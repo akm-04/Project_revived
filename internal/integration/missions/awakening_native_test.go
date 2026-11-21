@@ -494,3 +494,81 @@ func TestAwakeningNativeCampaignDropGenerationAndSourceQualification(t *testing.
 		t.Fatal("unfrozen goal accepted", e)
 	}
 }
+
+// D200: completing the ordinary final fight through the campaign producer must
+// carry the composed Function27 readiness badge, not just the awake channel.
+func TestAwakeningNativeCampaignCompletionEmitsReadinessBadge(t *testing.T) {
+	p, s, a, h, at := awakeningNative(t)
+	ctx := context.Background()
+	values := i5store.Store{Queryer: p}
+	if _, e := s.ChangeAwakening(ctx, a, "open", 1001001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	// Declared stage-one fixture; the equipment transition itself is qualified by
+	// TestAwakeningNativeHeroEquipmentAdvancesOnlyBoundOccurrence.
+	tr, e := p.Begin(ctx, tx.Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	root, e := values.LockAwakeningTx(ctx, tr, a.PlayerID)
+	if e != nil {
+		tr.Rollback(ctx)
+		t.Fatal(e)
+	}
+	old := root.Version
+	stageOne := root.Active[0]
+	if e = root.Complete(1, stageOne.Mission, stageOne.Generation, 1); e != nil {
+		tr.Rollback(ctx)
+		t.Fatal(e)
+	}
+	root.Version++
+	if e = values.SaveAwakeningTx(ctx, tr, a.PlayerID, root, old); e != nil {
+		tr.Rollback(ctx)
+		t.Fatal(e)
+	}
+	if e = tr.Commit(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ChangeAwakening(ctx, a, "claim", 1001001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	// Production creates the mission root at login; materialize it before the
+	// composed badge read.
+	if _, e = s.ReadMissions(ctx, a, objective.Daily, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	s.Missions.Awakening = values
+	frozen, e := s.FreezeAwakeningCampaignTx(ctx, p, a.PlayerID, 1100006, 1, []int64{h.PartnerID}, 0, false)
+	if e != nil || frozen.Final == nil {
+		t.Fatal(frozen, e)
+	}
+	tr, e = p.Begin(ctx, tx.Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer tr.Rollback(ctx)
+	_, body, e := s.SettleAwakeningCampaignTx(ctx, tr, a.PlayerID, frozen, 1001003, 0, true)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if body[objective.AwakeChannel(1)] == nil {
+		t.Fatal("awake completion channel missing", body)
+	}
+	marks, ok := body["redmarks_"].(map[string]any)
+	if !ok {
+		t.Fatalf("D200 readiness badge missing: %#v", body)
+	}
+	function, ok := marks["27"].(map[string]any)
+	if !ok {
+		t.Fatalf("function 27 badge missing: %#v", marks)
+	}
+	found := false
+	for _, id := range function["redmark_list"].([]int64) {
+		if id == 2705 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("awake readiness 2705 missing: %#v", function)
+	}
+}
