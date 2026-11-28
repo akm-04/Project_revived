@@ -28,13 +28,6 @@ func TestDisplayUnsafeActivityIDs(t *testing.T) {
 	if !wanted[1109] {
 		t.Fatal("1109 must be refused for DISPLAY")
 	}
-	entry, err := DisplayUnsafeActivityFor(1109)
-	if err != nil || entry == nil || entry.Reads != "details.base_info.is_passed" || entry.Lua != "app/model/Activities.lua:1340" {
-		t.Fatalf("1109 entry = %+v err %v", entry, err)
-	}
-	if entry, err := DisplayUnsafeActivityFor(1083); err != nil || entry != nil {
-		t.Fatalf("1083 = %+v err %v, want no entry", entry, err)
-	}
 }
 
 // TestDisplayUnsafeActivityMap pins the injected form: the same ids, each with

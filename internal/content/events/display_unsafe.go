@@ -69,18 +69,3 @@ func DisplayUnsafeActivityMap() (map[int64]string, error) {
 func (entry DisplayUnsafeActivity) explanation() string {
 	return fmt.Sprintf("the stock lobby reads %s at %s (%s); see %s", entry.Reads, entry.Lua, entry.Via, DisplayUnsafeActivityIDsFile)
 }
-
-// DisplayUnsafeActivityFor reports the catalogue entry of an activity id a
-// DISPLAY definition may not use. A missing id returns nil.
-func DisplayUnsafeActivityFor(activityID int64) (*DisplayUnsafeActivity, error) {
-	entries, err := loadDisplayUnsafeActivities()
-	if err != nil {
-		return nil, err
-	}
-	for index := range entries {
-		if entries[index].ActivityID == activityID {
-			return &entries[index], nil
-		}
-	}
-	return nil, nil
-}
