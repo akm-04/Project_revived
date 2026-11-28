@@ -1,9 +1,11 @@
 package i5
 
 import (
-	"gxb.local/backend/v2/internal/domain/objective"
+	"slices"
 	"testing"
 	"time"
+
+	"gxb.local/backend/v2/internal/domain/objective"
 )
 
 func TestMissionPartnerReadAndCommonHookHaveTheirOwnSourceShapes(t *testing.T) {
@@ -88,5 +90,66 @@ func TestAwakeningBadgeComposesWithOtherTaskBadges(t *testing.T) {
 	marks = MissionProjection(view, at, 0)["redmarks_"].(map[string]any)["27"].(map[string]any)["redmark_list"].([]int64)
 	if len(marks) != 1 || marks[0] != 2706 {
 		t.Fatal("unrelated badge cleared", marks)
+	}
+}
+
+func missionRedmarks(view MissionView, at time.Time) []int64 {
+	return MissionProjection(view, at, 0)["redmarks_"].(map[string]any)["27"].(map[string]any)["redmark_list"].([]int64)
+}
+
+func TestHiddenMissionRowsKeepTheirRowsButSkipTabBadges(t *testing.T) {
+	at := time.Unix(100000, 0).UTC()
+	root, err := objective.NewMissionRoot(100001, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	definition := func(id int64, hidden bool) objective.MissionDefinition {
+		return objective.MissionDefinition{ObjectiveID: id, Presentation: objective.MissionPresentation{Hidden: hidden}}
+	}
+	completed := func(program string, id int64) objective.Instance {
+		return objective.Instance{ProgramID: program, ObjectiveID: id, GenerationID: "day:1", CompletedAt: &at}
+	}
+	for _, testCase := range []struct {
+		name        string
+		definitions []objective.MissionDefinition
+		instances   []objective.Instance
+		want        []int64
+	}{
+		{name: "hidden grow only", definitions: []objective.MissionDefinition{definition(50001, true)}, instances: []objective.Instance{completed("mission:2", 50001)}, want: []int64{}},
+		{name: "hidden daily 10005", definitions: []objective.MissionDefinition{definition(10005, true)}, instances: []objective.Instance{completed("mission:1", 10005)}, want: []int64{}},
+		{name: "hidden daily 10024", definitions: []objective.MissionDefinition{definition(10024, true)}, instances: []objective.Instance{completed("mission:1", 10024)}, want: []int64{}},
+		{name: "visible completed grow", definitions: []objective.MissionDefinition{definition(50001, false)}, instances: []objective.Instance{completed("mission:2", 50001)}, want: []int64{2702}},
+		{name: "catalogue revision without hidden field", definitions: []objective.MissionDefinition{{ObjectiveID: 50001}}, instances: []objective.Instance{completed("mission:2", 50001)}, want: []int64{2702}},
+		{name: "mixed hidden and visible", definitions: []objective.MissionDefinition{definition(50001, true), definition(50002, false)}, instances: []objective.Instance{completed("mission:2", 50001), completed("mission:2", 50002)}, want: []int64{2702}},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			view := MissionView{Root: root, Definitions: testCase.definitions, Instances: testCase.instances}
+			if got := missionRedmarks(view, at); !slices.Equal(got, testCase.want) {
+				t.Fatalf("redmarks = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+	view := MissionView{Root: root, Definitions: []objective.MissionDefinition{definition(50001, true)}, Instances: []objective.Instance{completed("mission:2", 50001)}}
+	rows := MissionProjection(view, at, objective.GrowMain)["mission_list"].([]any)
+	if len(rows) != 1 || rows[0].(map[string]any)["table_id"] != int64(50001) {
+		t.Fatalf("hidden rows must stay listed for the client filter: %v", rows)
+	}
+}
+
+func TestHiddenDailyMissionDoesNotSuppressReadyDayChest(t *testing.T) {
+	at := time.Unix(100000, 0).UTC()
+	root, err := objective.NewMissionRoot(100001, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root.DayHuoyue = 30
+	view := MissionView{
+		Root:        root,
+		Activity:    &objective.ActivityCatalog{Rules: []objective.ActivityRule{{Period: "DAY", Index: 1, Medal: 30}}},
+		Definitions: []objective.MissionDefinition{{ObjectiveID: 10005, Presentation: objective.MissionPresentation{Hidden: true}}},
+		Instances:   []objective.Instance{{ProgramID: "mission:1", ObjectiveID: 10005, GenerationID: "day:1", CompletedAt: &at}},
+	}
+	if got := missionRedmarks(view, at); !slices.Equal(got, []int64{2701}) {
+		t.Fatalf("ready day chest redmarks = %v, want [2701]", got)
 	}
 }

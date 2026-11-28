@@ -48,6 +48,24 @@ func definitions(t *testing.T) map[int64]objective.MissionDefinition {
 	return out
 }
 
+func TestCatalogMarksHiddenMissionRows(t *testing.T) {
+	rows := definitions(t)
+	hidden := []int64{10004, 10005, 10024, 10034, 10035, 10036}
+	for id := int64(50001); id <= 50020; id++ {
+		hidden = append(hidden, id)
+	}
+	for _, id := range hidden {
+		if row, ok := rows[id]; !ok || !row.Presentation.Hidden {
+			t.Fatalf("mission %d must be hidden", id)
+		}
+	}
+	for _, id := range []int64{10002, 20001} {
+		if rows[id].Presentation.Hidden {
+			t.Fatalf("visible mission %d marked hidden", id)
+		}
+	}
+}
+
 func TestReaderUsesCampaignClearsAndExplicitUnavailableSource(t *testing.T) {
 	rows := definitions(t)
 	r := Reader{Campaigns: campaignRows{campaign.Record{Progress: campaign.Progress{Nodes: map[int64]campaign.NodeState{100019: {CampaignID: 100019, Star: 3, ClearCountFloor: 2}}}}}}

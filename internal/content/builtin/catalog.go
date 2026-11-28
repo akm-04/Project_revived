@@ -1169,7 +1169,7 @@ func validateManifest(raw []byte, manifest *Manifest) error {
 	if manifest.CompilerVersion == "i11a-events-gifts" {
 		expectedSources, expectedArtifacts = 598, 61
 	}
-	if manifest.CompilerVersion == "i11a-operator-catalogue" || manifest.CompilerVersion == "i11a-operator-catalogue-skins" {
+	if manifest.CompilerVersion == "i11a-operator-catalogue" || manifest.CompilerVersion == "i11a-operator-catalogue-skins" || manifest.CompilerVersion == "repair-a225-hidden-mission-badges" {
 		expectedSources, expectedArtifacts = 598, 62
 	}
 	if len(manifest.Sources) != expectedSources {

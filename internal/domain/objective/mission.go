@@ -25,6 +25,7 @@ type MissionPresentation struct {
 	DeferredUntil   string              `json:"deferred_until"`
 	BaseReward      grant.Plan          `json:"base_reward"`
 	BattlepassScore int64               `json:"battlepass_score"`
+	Hidden          bool                `json:"hidden,omitempty"`
 	VIPSweepReward  bool                `json:"vip_sweep_reward"`
 	VIPSweepItemID  int64               `json:"vip_sweep_item_id"`
 	VIPSweepByLevel []int64             `json:"vip_sweep_by_level,omitempty"`

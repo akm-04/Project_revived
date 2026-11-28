@@ -39,6 +39,10 @@ class MissionCompilerTests(unittest.TestCase):
         self.assertEqual(len(rows[10031]['presentation']['inscription_pool']), 12)
         self.assertIn(dict(item_id=160400101, weight=8), rows[10031]['presentation']['inscription_pool'])
         self.assertEqual(rows[10002]['presentation']['inscription_pool'], [])
+        for mission_id in (10004, 10005, 10024, 10034, 10035, 10036, *range(50001, 50021)):
+            self.assertTrue(rows[mission_id]['presentation']['hidden'], mission_id)
+        self.assertFalse(rows[10002]['presentation']['hidden'])
+        self.assertFalse(rows[20001]['presentation']['hidden'])
 
     def test_unknown_condition_and_broken_chain_refused(self):
         source = gen.parse_generated_lua_table(self.blobs['data/tables/mission.lua'].data)

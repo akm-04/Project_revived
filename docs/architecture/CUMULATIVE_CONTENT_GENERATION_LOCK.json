@@ -633,14 +633,23 @@
       "revision_id": "85230eb30d47d93453b9145eeee6bdc7d9912f98f7e66ccf25ba0f9a56b48fd8",
       "scope": "item_presentation_catalog.json gains item.lua's consumable sub_type so subtype-8 skin items are catalogued as Skins; every other artifact byte-identical.",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 81,
+      "stage": "A-225 Hidden Mission Badges",
+      "compiler_version": "repair-a225-hidden-mission-badges",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "99fef52793745b78e110bfeb8c4f5c892c37c2642757e866e52945fb392337bd",
+      "scope": "objective_catalog.json presentation gains mission.lua display=0 as hidden=true so readiness badges skip hidden rows; every other artifact byte-identical.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A GUI-G6b2 Catalogue Skins",
-    "compiler_version": "i11a-operator-catalogue-skins",
+    "stage": "A-225 Hidden Mission Badges",
+    "compiler_version": "repair-a225-hidden-mission-badges",
     "parser_version": "lua-generated-v18-guild-invite",
-    "revision_id": "85230eb30d47d93453b9145eeee6bdc7d9912f98f7e66ccf25ba0f9a56b48fd8",
-    "scope": "item_presentation_catalog.json gains item.lua's consumable sub_type so subtype-8 skin items are catalogued as Skins; every other artifact byte-identical.",
+    "revision_id": "99fef52793745b78e110bfeb8c4f5c892c37c2642757e866e52945fb392337bd",
+    "scope": "objective_catalog.json presentation gains mission.lua display=0 as hidden=true so readiness badges skip hidden rows; every other artifact byte-identical.",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

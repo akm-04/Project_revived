@@ -115,6 +115,8 @@ def build_missions(blobs, parse):
             raise ValueError('Unknown mission condition kind: %d' % kind)
         if kind in (18, 111, 118):
             target = 1
+        if row['display'] not in ('0', '1'):
+            raise ValueError('Unknown mission display')
         if target <= 0 or (kind in (15, 19, 111) and len(parameters) != 2) or (kind not in (15, 19, 111) and len(parameters) != 1):
             raise ValueError('Mission condition arity/target drift')
         if kind in (110, 129, 130, 131) and not live_entitlement(kind, gate):
@@ -130,6 +132,7 @@ def build_missions(blobs, parse):
                                 prerequisite_policy=dict(gate=gate, previous=previous, deferred_until=gate_deferred, unavailable_reason=unavailable),
                                 reward_plan=rewards(row, '_new'), huoyue=int(row['medal'] or 0),
                                 presentation=dict(condition=kind, parameters=parameters, next=following, detail_type=int(row['detail_type']),
+                                                  hidden=row['display'] == '0',
                                                   deferred_until=deferred, base_reward=rewards(row, ''),
                                                   battlepass_score=int(row['battlepass_score'] or 0),
                                                   vip_sweep_reward=kind == 113, vip_sweep_item_id=int(row['award_id_new']) if kind == 113 else 0,
