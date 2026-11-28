@@ -256,4 +256,43 @@ func TestTouchActivityRefusesExpiredSessionNative(t *testing.T) {
 	}
 }
 
+// A-224: a revoked session is never advanced, even while its idle window would allow it.
+func TestTouchActivityLeavesRevokedSessionNative(t *testing.T) {
+	pool := onlinePool(t)
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	account, session := newUUID(t), newUUID(t)
+	storedActivity := now.Add(-60 * time.Second)
+	t.Cleanup(func() {
+		_, _ = pool.Raw().Exec(ctx, `DELETE FROM account_sessions WHERE account_id=$1::uuid`, account)
+		_, _ = pool.Raw().Exec(ctx, `DELETE FROM accounts WHERE account_id=$1::uuid`, account)
+	})
+	if _, err := pool.Raw().Exec(ctx, `INSERT INTO accounts(account_id,account_uid,status,created_at) VALUES($1::uuid,$2,'ACTIVE',$3)`, account, "touch-revoked-"+account, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Raw().Exec(ctx, `INSERT INTO account_sessions(session_id,account_id,auth_profile,issued_at,idle_timeout_seconds,last_activity_at,revoked_at,revocation_reason,liveness_version) VALUES($1::uuid,$2::uuid,'stock',$3,86400,$4,$5,'logout',1)`, session, account, now.Add(-time.Hour), storedActivity, now.Add(-time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	sessionID, err := identity.SessionIDFrom(mustParseUUID(t, session))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := identitystore.Store{}
+	transaction := mustBegin(t, pool)
+	changed, err := store.TouchSessionActivityTx(ctx, transaction, sessionID, now.Add(-30*time.Second), now)
+	if err != nil || changed {
+		t.Fatalf("revoked touch changed=%v err=%v, want refused", changed, err)
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var stored time.Time
+	if err := pool.Raw().QueryRow(ctx, `SELECT last_activity_at FROM account_sessions WHERE session_id=$1::uuid`, session).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if !stored.Equal(storedActivity) {
+		t.Fatalf("last_activity_at moved to %v, want %v", stored, storedActivity)
+	}
+}
+
 func ptrTime(value time.Time) *time.Time { return &value }
