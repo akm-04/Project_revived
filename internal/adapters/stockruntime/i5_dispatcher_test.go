@@ -15,16 +15,18 @@ import (
 	"gxb.local/backend/v2/internal/domain/player"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
+	"gxb.local/backend/v2/internal/protocol/replyconformance"
 	"gxb.local/backend/v2/internal/protocol/wire"
 )
 
 type i5WireFake struct {
 	I5ServicePort
-	claimed    mail.Address
-	batch      []mail.Address
-	projection appi5.SettlementProjection
-	guideID    int64
-	guide      player.GuideReturnState
+	claimed     mail.Address
+	batch       []mail.Address
+	claimAwards []appi5.Award
+	projection  appi5.SettlementProjection
+	guideID     int64
+	guide       player.GuideReturnState
 }
 
 func (f *i5WireFake) SaveStory(_ context.Context, _ identity.ActorContext, _, _, guideID int64, _ operation.Context) error {
@@ -82,10 +84,10 @@ func (f *i5WireFake) ClaimMailBatch(_ context.Context, _ identity.ActorContext, 
 	return appi5.MID370Result{Awards: []appi5.Award{{TableID: 9001, ItemNum: 3}}, Mail: appi5.MailListResult{}, Projection: f.projection}, nil
 }
 func (f *i5WireFake) ClaimObjectiveByID(_ context.Context, _ identity.ActorContext, _ int64, _ string, _ operation.Context) (appi5.ObjectiveClaimResult, error) {
-	return appi5.ObjectiveClaimResult{Awards: []appi5.Award{{ItemNum: 10}}, Projection: f.projection}, nil
+	return appi5.ObjectiveClaimResult{Awards: f.claimAwards, Projection: f.projection}, nil
 }
 func (f *i5WireFake) Redeem(_ context.Context, _ identity.ActorContext, _, _ string, _ operation.Context) (appi5.RedeemResult, error) {
-	return appi5.RedeemResult{Awards: []appi5.Award{{ItemNum: 10}}, Projection: f.projection}, nil
+	return appi5.RedeemResult{Awards: f.claimAwards, Projection: f.projection}, nil
 }
 func (f *i5WireFake) ListObjectives(_ context.Context, _ identity.ActorContext, _ objective.StockFamily, _ time.Time) ([]objective.Instance, []appi5.ObjectiveDefinition, error) {
 	return nil, nil, nil
@@ -162,6 +164,42 @@ func TestI5MID370CanonicalizesCompoundAddressSetAndNumericAwards(t *testing.T) {
 	awards, ok := got.Body["awards"].([]map[string]any)
 	if !ok || len(awards) != 1 || awards[0]["table_id"] != int64(9001) || awards[0]["item_num"] != int64(3) {
 		t.Fatalf("awards=%#v", got.Body["awards"])
+	}
+}
+
+func TestI5CurrencyOnlyClaimAwardsReachStockWindow(t *testing.T) {
+	now := time.Unix(701, 0).UTC()
+	currencyOnly := []appi5.Award{
+		{ResourceKey: "mana", ItemNum: 70000},
+		{ResourceKey: "crystal", ItemNum: 10},
+		{ResourceKey: "mana", ItemNum: 15000},
+	}
+	for _, tc := range []struct {
+		mid    uint16
+		params map[string]any
+	}{
+		{mid: 161, params: map[string]any{"table_id": int64(90007)}},
+		{mid: 230, params: map[string]any{"code": "ABC", "platform": int64(1)}},
+	} {
+		svc := &i5WireFake{claimAwards: currencyOnly}
+		d := I5Dispatcher{Authority: httpAuthority{actorForHTTP(t)}, Service: svc}
+		got := d.Dispatch(context.Background(), i5Req(tc.mid, tc.params, now))
+		if got.HTTPStatus != 200 {
+			t.Fatalf("mid %d: %+v", tc.mid, got)
+		}
+		replyconformance.Check(t, tc.mid, got.Body)
+		awards, ok := got.Body["awards"].([]map[string]any)
+		if !ok || len(awards) != len(currencyOnly) {
+			t.Fatalf("mid %d awards=%#v", tc.mid, got.Body["awards"])
+		}
+		for i, want := range []struct {
+			resourceKey string
+			amount      int64
+		}{{"mana", 70000}, {"crystal", 10}, {"mana", 15000}} {
+			if awards[i]["table_id"] != int64(-1) || awards[i]["item_num"] != want.amount || awards[i][want.resourceKey] != want.amount {
+				t.Fatalf("mid %d award %d=%#v", tc.mid, i, awards[i])
+			}
+		}
 	}
 }
 

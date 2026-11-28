@@ -1792,16 +1792,25 @@ func StockBulkAwards(in []Award) ([]map[string]any, error) {
 	return out, nil
 }
 
-// StockRepresentableBulkAwards preserves the stock numeric award collection
-// without inventing table IDs for semantic effects (for example PlayerExp).
-// Those effects are projected through the global economy_ sideband instead.
+// StockRepresentableBulkAwards preserves the stock award collection without
+// inventing table IDs for semantic effects (for example PlayerExp). Scalar
+// currencies use the stock AlertAwardWindow shape: table_id -1 plus the
+// resource key that names its eco_type icon. Unnamed effects are projected
+// through the global economy_ sideband instead.
 func StockRepresentableBulkAwards(in []Award) []map[string]any {
 	out := make([]map[string]any, 0, len(in))
 	for _, a := range in {
-		if a.ItemNum <= 0 || a.TableID <= 0 {
+		if a.ItemNum <= 0 {
 			continue
 		}
-		out = append(out, map[string]any{"table_id": a.TableID, "item_num": a.ItemNum})
+		row := map[string]any{"table_id": a.TableID, "item_num": a.ItemNum, "is_partner": false, "to_stone": false}
+		if a.ResourceKey != "" {
+			row["table_id"] = int64(-1)
+			row[a.ResourceKey] = a.ItemNum
+		} else if a.TableID <= 0 {
+			continue
+		}
+		out = append(out, row)
 	}
 	return out
 }
