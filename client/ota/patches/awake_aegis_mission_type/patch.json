@@ -1,0 +1,8 @@
+{
+  "target": "data/tables/awaken_mission.lua",
+  "stock_sha256": "fdbcaf96386a7aa775c23b071bfe9952ef6acfc57982d17300b8308417fdb123",
+  "kind": "replace_exact",
+  "anchor": "\t\t\t\"Chapter %s\",\n\t\t\t\"1\",\n\t\t\t\"50001893|60001433\"\n\t\t},\n\t\t{\n\t\t\t\"1105002\",\n\t\t\t\"2\",\n\t\t\t\"10001105\",\n\t\t\t\"11001105\",\n\t\t\t\"images/icon/awaken_icon/jiling_icon\",\n\t\t\t\"Aegis joins and clears Elite chapter 13-Safe Corner with no death of allies.\",\n\t\t\t\"Protector Shield:\\\"Counter-attack is my motto.\\\"\",\n\t\t\t\"1105001\",\n\t\t\t\"0\",\n\t\t\t\"1\",\n\t\t\t\"1300021\",\n\t\t\t\"0\",\n\t\t\t\"images/campaign/sushe.png\",\n\t\t\t\"images/bust/jiling\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"4\",\n\t\t\t\"0\",\n\t\t\t\"Exclusive Gear:\",\n",
+  "insert": "overlay.lua",
+  "origin": "#107: official awaken_mission.lua swaps mission_type of 1105001/1105002; TaskAwakeCell.lua:268-271 prints stage 1 verbatim and formats stage 2 (fleet_t0034/01-t0034.md)"
+}
