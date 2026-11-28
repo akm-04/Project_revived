@@ -15,7 +15,6 @@ import (
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	ec "gxb.local/backend/v2/internal/domain/eventcentre"
 	"gxb.local/backend/v2/internal/domain/identity"
-	"gxb.local/backend/v2/internal/domain/objective"
 	"gxb.local/backend/v2/internal/domain/player"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
@@ -97,7 +96,6 @@ func startChoiceService(at time.Time, owner *startChoiceOwner, combat *startChoi
 		Levels:         startChoiceLevels{},
 		Stats:          startChoiceStats{},
 		Combat:         combat,
-		Facts:          startChoiceFacts{},
 		BattleObserver: observer,
 	}
 }
@@ -193,16 +191,6 @@ func (startChoiceLevels) ReadProgressionTx(context.Context, tx.Queryer, identity
 }
 
 type startChoiceStats struct{ BoardStats }
-
-type startChoiceFacts struct{ FactsPort }
-
-func (startChoiceFacts) PrepareTx(context.Context, tx.Tx, identity.PlayerID, gen.TimedOperation) (context.Context, error) {
-	return context.Background(), nil
-}
-
-func (startChoiceFacts) RecordTx(context.Context, tx.Tx, operation.Context, ...objective.Fact) error {
-	return nil
-}
 
 type startChoiceTx struct{}
 

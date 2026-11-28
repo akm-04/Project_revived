@@ -84,19 +84,8 @@
   "internal/adapters/stockruntime/eventcentre_dispatcher.go"
  ],
  "facts": {
-  "consumers": {
-   "VOYAGE_FINISHED": {
-    "missions": [
-     125
-    ],
-    "stages": [
-     "I9-10"
-    ]
-   }
-  },
-  "emits": [
-   "VOYAGE_FINISHED"
-  ],
+  "consumers": {},
+  "emits": [],
   "reads": []
  },
  "locks": {

@@ -1356,9 +1356,7 @@
     "*ApplyMaterialDebitTx",
     "*FenceActorTx",
     "*PrepareMaterialDebitTx",
-    "*PrepareTx",
     "*ReadProgressionTx",
-    "*RecordTx",
     "*SettleGrantTx"
    ],
    "events": [
@@ -3976,9 +3974,7 @@
     "*ApplyMaterialDebitTx",
     "*FenceActorTx",
     "*PrepareMaterialDebitTx",
-    "*PrepareTx",
     "*ReadProgressionTx",
-    "*RecordTx",
     "*SettleGrantTx"
    ],
    "interface:eventcentre.BoardHeroes": [

@@ -3,6 +3,7 @@
 package playerdisplay_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"gxb.local/backend/v2/internal/adapters/postgres/dailyconsumestore"
@@ -42,7 +43,15 @@ func campaignMode(t *testing.T, p *pg.Pool) app.Mode {
 		StoryWire: heroproj.StockHero, StoryHeroes: hero.Service{AcquisitionStore: heroes, Acquisition: content, CollectionAdmission: hero.CatalogCollectionAdmission{Content: content}, FreshFacets: characterbirth.FreshHeroFacets()},
 		Pets: pet.Service{Store: heroes, Progression: content}, MaxColor: i5.CurrentMaxHeroColorProvider{},
 		Privileges: privilegeProvider(p), Costs: i5.MaterialCostDebiter{Store: values, Content: content}, Progression: values,
-		Combat: combatService(t, p), Energy: owner, Grants: owner, Stages: owner, Facts: i5.ObjectiveFacts{Owner: owner, Open: values}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, BattleCounts: battleCountObserver(p)}
+		Combat: combatService(t, p), Energy: owner, Grants: owner, Stages: owner, Facts: i5.ObjectiveFacts{Owner: owner, Open: values}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, BattleCounts: battleCountObserver(p), Drops: noDropHooks{}}
+}
+
+// noDropHooks keeps event drop multipliers out of campaign fixtures that do not
+// exercise them; Mode.ready requires the port.
+type noDropHooks struct{}
+
+func (noDropHooks) DropHooksTx(context.Context, tx.Queryer, int64, time.Time) ([]app.DropHook, error) {
+	return nil, nil
 }
 
 func campaignRow(t *testing.T, rows any, id int64) map[string]any {
