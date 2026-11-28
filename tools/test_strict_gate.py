@@ -401,6 +401,10 @@ def fingerprint_gate():
     generated.mkdir(parents=True)
     for name in ('book_input_catalog.json', 'workshop_input_catalog.json', 'social_input_catalog.json', 'catalog.json'):
         (generated / name).write_text('{"content": 1}\n')
+    ota = source / 'tools/strict_gate/ota_fixture'
+    (ota / 'updates/assets').mkdir(parents=True)
+    (ota / 'releases.json').write_text('{"version": 1}\n')
+    (ota / 'updates/assets/volume.zip.001').write_bytes(b'x')
     provision = source / 'internal/integration/publication'
     provision.mkdir(parents=True)
     (provision / 'provision.go').write_text('package publication\n')
@@ -451,6 +455,7 @@ assert altered(instance, instance.source / 'internal/fake/fake.go', b'package fa
 assert altered(instance, instance.source / 'internal/fake/golden/input.json', b'{"value": 2}\n') != base, 'class 2 runtime'
 assert altered(instance, instance.source / 'go.sum', b'example.com/dependency v1.0.0 h1:changed\n') != base, 'class 3 external'
 assert altered(instance, instance.source / 'migrations/0001_init.sql', b'create table changed ();\n') != base, 'class 4 database'
+assert altered(instance, instance.source / 'tools/strict_gate/ota_fixture/releases.json', b'{"version": 2}\n') != base, 'suite fixture'
 assert altered(instance, instance.work / 'binaries/fake-binary', b'changed') != base, 'class 5 binary'
 instance.environment['GATE_SELF_CHECK_VARIABLE'] = 'two'
 assert refingerprint(instance) != base, 'class 6 environment'

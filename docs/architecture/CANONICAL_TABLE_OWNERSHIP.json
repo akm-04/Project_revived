@@ -10669,9 +10669,7 @@
         "via": null,
         "kind": "state",
         "backup": true,
-        "references": [
-          "semantic_key"
-        ],
+        "references": [],
         "retention": null
       }
     }

@@ -15,7 +15,6 @@ import (
 	appevents "gxb.local/backend/v2/internal/application/events"
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/domain/events"
-	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -119,7 +118,7 @@ func TestGlobalGroupsLifecycle(t *testing.T) {
 
 	// The global list reports N current servers, K joined and the blocked
 	// server's name and reason (EA-15 item 5).
-	service := appevents.Service{Runner: tx.Runner{DB: pool}, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Clock: clock.System{}, Servers: i4store.ServerDirectoryReader{}}
+	service := appevents.Service{Runner: tx.Runner{DB: pool}, Operations: operation.Factory{Clock: e4Clock{at: at}}, Store: eventstore.Store{}, Clock: e4Clock{at: at}, Servers: i4store.ServerDirectoryReader{}}
 	page, err := service.List(context.Background(), appevents.OccurrenceFilter{Limit: 50})
 	if err != nil {
 		t.Fatal(err)

@@ -38,6 +38,7 @@ func TestBackupSnapshotRestoreRenameNative(t *testing.T) {
 	t.Cleanup(func() {
 		cleanupNativeDatabases(context.Background(), tools, adminDSN, database)
 	})
+	cleanupNativeDatabases(context.Background(), tools, adminDSN, database)
 	ctx := context.Background()
 	if err := tools.Execute(ctx, dsn, "DROP TABLE IF EXISTS backup_native_probe"); err != nil {
 		t.Fatal(err)
@@ -150,6 +151,7 @@ func TestBackupRestoreMigratesOlderSnapshotNative(t *testing.T) {
 	t.Cleanup(func() {
 		cleanupNativeDatabases(ctx, tools, adminDSN, oldDatabase)
 	})
+	cleanupNativeDatabases(ctx, tools, adminDSN, oldDatabase)
 	_ = tools.Execute(ctx, adminDSN, `DROP DATABASE IF EXISTS "`+oldDatabase+`"`)
 	if err := tools.Execute(ctx, adminDSN, `CREATE DATABASE "`+oldDatabase+`"`); err != nil {
 		t.Fatal(err)
@@ -253,7 +255,7 @@ func assertProbeValue(t *testing.T, tools DatabaseTools, dsn, wanted string) {
 // cleanupNativeDatabases drops the restore and prerestore databases this test
 // created, so a rerun on the same fresh database starts clean.
 func cleanupNativeDatabases(ctx context.Context, tools DatabaseTools, adminDSN, database string) {
-	entries, err := tools.Query(ctx, adminDSN, `SELECT datname FROM pg_database WHERE datname LIKE '`+database+`\\_%'`)
+	entries, err := tools.Query(ctx, adminDSN, `SELECT datname FROM pg_database WHERE datname LIKE '`+database+`\_%'`)
 	if err != nil {
 		return
 	}
