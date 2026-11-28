@@ -78,15 +78,22 @@ func TestDisplayActivityListsInDirectory(t *testing.T) {
 	if _, present, err := directory.LookupAt(context.Background(), actor, time.Now().UTC(), displayListActivityID, nil); err != nil || !present {
 		t.Fatalf("MID 234 lookup: present=%v err=%v", present, err)
 	}
-
-	e4Applied(t, bus, e4Command(t, "events.end_now", &occurrence.Revision, "global", map[string]any{"occurrence_id": occurrence.ID}))
-	// The claim window keeps the row (I11A_EVENTS_V1 ruling 11); after it the
-	// row is gone, so the asset lane's end_now clears the window.
-	if rows := listAt(time.Now().UTC().Add(time.Hour)); len(rows) != 1 {
-		t.Fatalf("229 must keep the CLAIM_WINDOW row: %#v", rows)
+	if occurrence.EndsAt == nil || occurrence.ClaimUntil == nil || !occurrence.ClaimUntil.Equal(*occurrence.EndsAt) {
+		t.Fatalf("a DISPLAY occurrence must carry no claim window: %+v", occurrence)
 	}
-	if rows := listAt(time.Now().UTC().Add(25 * time.Hour)); len(rows) != 0 {
-		t.Fatalf("229 must drop the row after the claim window: %#v", rows)
+
+	// A DISPLAY has no claim window, so its row leaves the list at its end.
+	if rows := listAt(occurrence.EndsAt.Add(time.Second)); len(rows) != 0 {
+		t.Fatalf("229 must drop a DISPLAY row at its end: %#v", rows)
+	}
+
+	// end_now must not reopen a claim window the activity can never honour.
+	e4Applied(t, bus, e4Command(t, "events.end_now", &occurrence.Revision, "global", map[string]any{"occurrence_id": occurrence.ID}))
+	if rows := listAt(time.Now().UTC().Add(time.Second)); len(rows) != 0 {
+		t.Fatalf("end_now must not keep a DISPLAY row: %#v", rows)
+	}
+	if rows := listAt(time.Now().UTC().Add(time.Hour)); len(rows) != 0 {
+		t.Fatalf("end_now must not reopen a DISPLAY claim window: %#v", rows)
 	}
 }
 

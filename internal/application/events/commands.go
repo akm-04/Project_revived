@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"gxb.local/backend/v2/internal/application/operator"
+	eventscontent "gxb.local/backend/v2/internal/content/events"
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
 	otadomain "gxb.local/backend/v2/internal/domain/otarelease"
@@ -59,6 +60,32 @@ func requireRevision(expected *int64, current int64) *operator.Refusal {
 	return nil
 }
 
+// claimWindowFor keeps the configured claim window only for the archetypes that
+// can serve a claim (TIERED_CLAIM). RULE_MODIFIER keeps the window it always
+// had. Every other archetype ends the occurrence at ends_at, so a DISPLAY row
+// leaves the activity list when it ends instead of staying for a claim window
+// it can never honour (I11A_EVENTS_V1 ruling 11).
+func claimWindowFor(archetype events.Archetype, settings Settings) time.Duration {
+	if archetype == events.ArchetypeTieredClaim || archetype == events.ArchetypeRuleModifier {
+		return settings.ClaimWindow
+	}
+	return 0
+}
+
+// occurrenceArchetype reads the archetype of the immutable definition revision
+// an occurrence points at. An occurrence without a definition cannot serve a
+// claim, so it reports a non-claiming archetype.
+func occurrenceArchetype(ctx context.Context, store Store, query tx.Queryer, occurrence events.Occurrence) (events.Archetype, error) {
+	definition, err := store.DefinitionTx(ctx, query, occurrence.ActivityID, occurrence.DefinitionRevision)
+	if err != nil {
+		return "", err
+	}
+	if definition == nil {
+		return events.ArchetypeDisplay, nil
+	}
+	return definition.Body.Archetype, nil
+}
+
 // DeployResult is the events.definition.deploy reply.
 type DeployResult struct {
 	ActivityID int64  `json:"activity_id"`
@@ -96,6 +123,9 @@ func (commands Commands) Deploy(ctx context.Context, transaction tx.Tx, commandK
 	}
 	if err := definition.Validate(); err != nil {
 		return DeployResult{}, operator.Refuse(CodeDefinitionInvalid, err.Error(), nil)
+	}
+	if err := checkDisplayLobbyReads(definition); err != nil {
+		return DeployResult{}, err
 	}
 	if err := commands.checkRewards(ctx, transaction, definition); err != nil {
 		return DeployResult{}, err
@@ -138,6 +168,23 @@ func deployReplay(existing *DefinitionRecord, sha string) (DeployResult, error) 
 		return DeployResult{ActivityID: existing.ActivityID, Revision: existing.Revision, SHA256: existing.SHA256}, nil
 	}
 	return DeployResult{}, operator.Refuse(CodeRevisionExists, "the revision is immutable and already holds another body", map[string]any{"activity_id": existing.ActivityID, "revision": existing.Revision, "sha256": existing.SHA256})
+}
+
+// checkDisplayLobbyReads refuses a DISPLAY definition for an activity id whose
+// details the stock lobby reads before the player opens it: a DISPLAY projects
+// empty details, so the read would crash the lobby (MainSceneTopWindow).
+func checkDisplayLobbyReads(definition events.Definition) error {
+	if definition.Archetype != events.ArchetypeDisplay {
+		return nil
+	}
+	entry, err := eventscontent.DisplayUnsafeActivityFor(definition.ActivityID)
+	if err != nil {
+		return err
+	}
+	if entry == nil {
+		return nil
+	}
+	return operator.Refuse(CodeDefinitionInvalid, fmt.Sprintf("a DISPLAY definition is refused for activity %d: the stock lobby reads %s at %s (%s); see %s", definition.ActivityID, entry.Reads, entry.Lua, entry.Via, eventscontent.DisplayUnsafeActivityIDsFile), nil)
 }
 
 func (commands Commands) checkRewards(ctx context.Context, q tx.Queryer, definition events.Definition) error {
@@ -334,7 +381,7 @@ func (commands Commands) Schedule(ctx context.Context, transaction tx.Tx, comman
 	}
 	result := scheduleResult{Occurrences: make([]OccurrenceView, 0, len(servers))}
 	for _, server := range servers {
-		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, activityID, server, start, duration, at)
+		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body.Archetype, activityID, server, start, duration, at)
 		if err != nil {
 			return scheduleResult{}, err
 		}
@@ -368,7 +415,7 @@ func (commands Commands) ScheduleGlobal(ctx context.Context, transaction tx.Tx, 
 	}
 	occurrences := make([]events.Occurrence, 0, len(directory))
 	for _, server := range directory {
-		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, activityID, server.ServerID, start, duration, at)
+		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body.Archetype, activityID, server.ServerID, start, duration, at)
 		if err != nil {
 			return scheduleResult{}, err
 		}
@@ -423,7 +470,7 @@ func (commands Commands) schedulableDefinition(ctx context.Context, transaction 
 
 // preparedOccurrence validates the server and the overlap law and builds the
 // occurrence a schedule inserts (ruling 2).
-func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.Tx, definitionRevision, activityID, server int64, start time.Time, duration Duration, at time.Time) (events.Occurrence, error) {
+func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.Tx, definitionRevision int64, archetype events.Archetype, activityID, server int64, start time.Time, duration Duration, at time.Time) (events.Occurrence, error) {
 	settings, err := commands.Store.EnsureSettingsTx(ctx, transaction, server, at)
 	if err != nil {
 		if errors.Is(err, ErrServerUnknown) {
@@ -437,7 +484,7 @@ func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.
 	}
 	if !duration.Permanent {
 		end := start.Add(duration.Span)
-		claimUntil := end.Add(settings.ClaimWindow)
+		claimUntil := end.Add(claimWindowFor(archetype, settings))
 		occurrence.EndsAt = &end
 		occurrence.ClaimUntil = &claimUntil
 	}
@@ -601,7 +648,11 @@ func (commands Commands) endNowHandler(ctx context.Context, scope tx.Scope, comm
 		if err != nil {
 			return err
 		}
-		claimUntil := at.Add(settings.ClaimWindow)
+		archetype, err := occurrenceArchetype(ctx, commands.Store, scope.Tx, *occurrence)
+		if err != nil {
+			return err
+		}
+		claimUntil := at.Add(claimWindowFor(archetype, settings))
 		occurrence.EndsAt = &at
 		occurrence.ClaimUntil = &claimUntil
 		occurrence.EndedEarlyByCommand = command.Envelope.SemanticKey
@@ -730,7 +781,11 @@ func (commands Commands) endGroupOccurrences(ctx context.Context, transaction tx
 		if err != nil {
 			return err
 		}
-		claimUntil := at.Add(settings.ClaimWindow)
+		archetype, err := occurrenceArchetype(ctx, commands.Store, transaction, occurrences[index])
+		if err != nil {
+			return err
+		}
+		claimUntil := at.Add(claimWindowFor(archetype, settings))
 		occurrences[index].EndsAt = &at
 		occurrences[index].ClaimUntil = &claimUntil
 		occurrences[index].EndedEarlyByCommand = commandKey

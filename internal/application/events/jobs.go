@@ -299,7 +299,11 @@ func (jobs Jobs) joinServer(ctx context.Context, transaction tx.Tx, group Global
 	}
 	if group.EndsAt != nil {
 		end := *group.EndsAt
-		claimUntil := end.Add(settings.ClaimWindow)
+		archetype, err := occurrenceArchetype(ctx, jobs.Store, transaction, events.Occurrence{ActivityID: group.ActivityID, DefinitionRevision: group.DefinitionRevision})
+		if err != nil {
+			return err
+		}
+		claimUntil := end.Add(claimWindowFor(archetype, settings))
 		occurrence.EndsAt = &end
 		occurrence.ClaimUntil = &claimUntil
 	}
@@ -347,7 +351,7 @@ func (jobs Jobs) MaterialiseServer(ctx context.Context, op operation.Context, se
 			cycle = parsed
 		}
 		for _, slot := range cycle.NextSlots(at, settings.Lookahead, settings.ClaimWindow) {
-			if err := jobs.materialiseSlot(ctx, scope.Tx, int64(server), slot, at); err != nil {
+			if err := jobs.materialiseSlot(ctx, scope.Tx, int64(server), slot, settings, at); err != nil {
 				return err
 			}
 		}
@@ -355,7 +359,7 @@ func (jobs Jobs) MaterialiseServer(ctx context.Context, op operation.Context, se
 	})
 }
 
-func (jobs Jobs) materialiseSlot(ctx context.Context, transaction tx.Tx, server int64, slot events.Slot, at time.Time) error {
+func (jobs Jobs) materialiseSlot(ctx context.Context, transaction tx.Tx, server int64, slot events.Slot, settings Settings, at time.Time) error {
 	definition, err := jobs.Store.LatestDefinitionTx(ctx, transaction, slot.ActivityID)
 	if err != nil {
 		return err
@@ -363,6 +367,7 @@ func (jobs Jobs) materialiseSlot(ctx context.Context, transaction tx.Tx, server 
 	if definition == nil {
 		return nil
 	}
+	slot.ClaimUntil = slot.EndsAt.Add(claimWindowFor(definition.Body.Archetype, settings))
 	readiness, err := EvaluateReadiness(ctx, definition.Body, jobs.Hooks, jobs.Coverage)
 	if err != nil {
 		return err

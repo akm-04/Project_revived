@@ -235,6 +235,23 @@ func TestGiftUnsupportedRefused(t *testing.T) {
 	}
 }
 
+func TestDisplayDeployRefusesLobbyReadActivity(t *testing.T) {
+	bus := e1Bus(t, e1Pool(t))
+	refused := json.RawMessage(`{"activity_id":1109,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":3}`)
+	outcome := e1Execute(t, bus, e1Command(t, "events.definition.deploy", nil, "global", refused))
+	if outcome.State != operator.StateRefused || e1Code(t, outcome) != appevents.CodeDefinitionInvalid {
+		t.Fatalf("DISPLAY 1109 must be EVENT_DEFINITION_INVALID: %s %s", outcome.State, outcome.Result)
+	}
+	if !strings.Contains(string(outcome.Result), eventscontent.DisplayUnsafeActivityIDsFile) || !strings.Contains(string(outcome.Result), "app/model/Activities.lua:1340") {
+		t.Fatalf("the refusal must name the catalogue and the Lua line: %s", outcome.Result)
+	}
+	accepted := json.RawMessage(`{"activity_id":1083,"revision":2,"archetype":"DISPLAY","client_requirements":{},"default_days":3}`)
+	outcome = e1Execute(t, bus, e1Command(t, "events.definition.deploy", nil, "global", accepted))
+	if outcome.State != operator.StateApplied {
+		t.Fatalf("DISPLAY 1083 must deploy: %s %s", outcome.State, outcome.Result)
+	}
+}
+
 func TestScheduleOverlapAndLifecycle(t *testing.T) {
 	bus := e1Bus(t, e1Pool(t))
 	e1Deploy(t, bus, 1080, 1, 2)
