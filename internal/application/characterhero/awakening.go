@@ -172,6 +172,28 @@ func (s Service) OverlayRosterTx(c context.Context, q tx.Queryer, actor identity
 	return nil
 }
 
+// HasAwakeningBloodEquipmentTx observes the equipped Blood gear through the shared
+// equipment-state reader; Blood definitions carry material 0, so the mission item is
+// the only gear identity.
+func (s Service) HasAwakeningBloodEquipmentTx(c context.Context, q tx.Queryer, h character.Hero, d objective.AwakeDefinition, revision string) (bool, error) {
+	if d.Type != 2 || d.Stage != 1 || h.TableID != d.Before {
+		return false, objective.ErrAwakeningRefused
+	}
+	if s.EquipmentState == nil {
+		return false, ErrHeroEquipmentUnavailable
+	}
+	state, e := s.EquipmentState.RawEquipmentStateTx(c, q, h.PlayerID, h.PartnerID, revision)
+	if e != nil {
+		return false, e
+	}
+	for _, slot := range state.Slots {
+		if int64(slot.TemplateID) == d.Item {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 // HasAwakeningHeroEquipmentTx observes the exact source item, never a previous mission's progress.
 func (s Service) HasAwakeningHeroEquipmentTx(c context.Context, q tx.Queryer, h character.Hero, d objective.AwakeDefinition, revision string) (bool, error) {
 	if d.Type != 1 || d.Stage != 1 || h.TableID != d.Before {

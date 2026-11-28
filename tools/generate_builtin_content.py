@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
-COMPILER_VERSION = "repair-a225-hidden-mission-badges"
+COMPILER_VERSION = "i11a-awakening-stopgap"
 PARSER_VERSION = "lua-generated-v18-guild-invite"
 EXPECTED_SOURCE_ARCHIVE_SHA256 = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 SOURCE_PREFIX = "app-assets/output/assets/src_64/"
@@ -737,7 +737,7 @@ from memoir_content import build_memoir
 from march_content import build_march
 from summon_content import build_summon
 from charge_content import build_charge
-from awakening_content import build_awakening
+from awakening_content import build_awakening, build_event_entitlements
 from signin_content import build_signin
 from missions_content import build_missions
 from one_on_one_content import build_one_on_one
@@ -2558,6 +2558,8 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
     awakening_pets = {r["table_id"] for r in pet_templates}
     awakening_items = {r["item_id"] for r in equipment_items}
     awakening_stacks = {r["item_id"] for r in resources if r.get("class") == "STACK_ITEM" and r.get("settlement_activation") == "ENABLED_R4"}
+    objective_artifact["awakening"]["event_entitlements"] = build_event_entitlements(
+        {r["id"]: r for r in objective_artifact["awakening"]["definitions"]}, awakening_stacks, by_parent)
     for definition in objective_artifact["awakening"]["definitions"]:
         identities = awakening_pets if definition["type"] == 3 else awakening_heroes
         if definition["before"] not in identities or definition["after"] not in identities:
