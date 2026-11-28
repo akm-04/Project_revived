@@ -3,8 +3,58 @@
 from collections import Counter, defaultdict
 
 
+# AWAKENING_STOPGAP_V1: the 12 stage-1 missions whose material event is not yet
+# recoverable. Grant data lives here, never in a generated catalog edit.
+EVENT_ENTITLEMENT_ROWS = (
+    dict(awake_type=1, mission_id=1157001, origin_table_id=10001157, intermediate_item=50001526, exclusive_gear_item=20001343, restore_after_give_up=False),
+    dict(awake_type=1, mission_id=1158001, origin_table_id=10001158, intermediate_item=50001524, exclusive_gear_item=20001341, restore_after_give_up=False),
+    dict(awake_type=1, mission_id=1258001, origin_table_id=10001258, intermediate_item=50002082, exclusive_gear_item=20001482, restore_after_give_up=True),
+    dict(awake_type=1, mission_id=1260001, origin_table_id=10001260, intermediate_item=50001978, exclusive_gear_item=20001452, restore_after_give_up=False),
+    dict(awake_type=1, mission_id=1262001, origin_table_id=10001262, intermediate_item=50002024, exclusive_gear_item=20001465, restore_after_give_up=False),
+    dict(awake_type=2, mission_id=2122001, origin_table_id=11001122, intermediate_item=50001601, exclusive_gear_item=21001031, restore_after_give_up=False),
+    dict(awake_type=2, mission_id=2157001, origin_table_id=11001157, intermediate_item=50009222, exclusive_gear_item=21001062, restore_after_give_up=False),
+    dict(awake_type=2, mission_id=2158001, origin_table_id=11001158, intermediate_item=50009224, exclusive_gear_item=21001063, restore_after_give_up=False),
+    dict(awake_type=2, mission_id=2190001, origin_table_id=11001190, intermediate_item=50009324, exclusive_gear_item=21001070, restore_after_give_up=False),
+    dict(awake_type=2, mission_id=2200001, origin_table_id=11001200, intermediate_item=50002078, exclusive_gear_item=21001073, restore_after_give_up=False),
+    dict(awake_type=2, mission_id=2232001, origin_table_id=11001232, intermediate_item=50002176, exclusive_gear_item=21001079, restore_after_give_up=False),
+    dict(awake_type=2, mission_id=2258001, origin_table_id=11001258, intermediate_item=50002182, exclusive_gear_item=21001081, restore_after_give_up=False),
+)
+
+
 def numbers(value):
     return [int(v) for v in value.split('|') if v and int(v) > 0]
+
+
+def build_event_entitlements(definitions, enabled_stack_ids, recipe_components, rows=EVENT_ENTITLEMENT_ROWS):
+    out = []
+    seen = set()
+    for row in rows:
+        d = definitions.get(row['mission_id'])
+        if d is None or d['stage'] != 1 or d['type'] != row['awake_type']:
+            raise ValueError('Awakening event entitlement is not a stage-1 mission of its type: ' + str(row['mission_id']))
+        if d['item'] != row['exclusive_gear_item'] or d['before'] != row['origin_table_id']:
+            raise ValueError('Awakening event entitlement gear/origin drift: ' + str(row['mission_id']))
+        if row['intermediate_item'] not in enabled_stack_ids:
+            raise ValueError('Awakening event entitlement is not an enabled stack item: ' + str(row['mission_id']))
+        if row['awake_type'] == 1:
+            if row['intermediate_item'] != d['material']:
+                raise ValueError('Awakening event entitlement material drift: ' + str(row['mission_id']))
+        elif row['awake_type'] == 2:
+            if d['material'] != 0:
+                raise ValueError('Blood awakening event entitlement material is not zero: ' + str(row['mission_id']))
+            components = recipe_components.get(row['exclusive_gear_item'])
+            if not components or components[0] != row['intermediate_item']:
+                raise ValueError('Blood awakening event entitlement is not the gear first component: ' + str(row['mission_id']))
+        else:
+            raise ValueError('Awakening event entitlement type drift: ' + str(row['mission_id']))
+        if row['mission_id'] in seen:
+            raise ValueError('Duplicate awakening event entitlement: ' + str(row['mission_id']))
+        seen.add(row['mission_id'])
+        out.append(dict(row))
+    if len(out) != len(EVENT_ENTITLEMENT_ROWS):
+        raise ValueError('Awakening event entitlement census drift')
+    return out
+
 
 
 def build_awakening(blobs, parse):

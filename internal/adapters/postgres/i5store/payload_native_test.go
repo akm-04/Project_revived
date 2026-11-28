@@ -112,6 +112,9 @@ func TestPayloadVersionRoundTripI5Store(t *testing.T) {
 	}
 	locked.Version++
 	locked.NextGeneration++
+	locked.EventEntitlements = map[string]objective.AwakeEntitlementState{
+		objective.AwakeEntitlementKey(1, 1157001): {AwakeType: 1, MissionID: 1157001, IntermediateItem: 50001526, ExclusiveGearItem: 20001343, Status: objective.AwakeEntitlementLive, GrantCount: 1},
+	}
 	if err = store.SaveAwakeningTx(ctx, tr, pid, locked, read.Version); err != nil {
 		t.Fatal(err)
 	}

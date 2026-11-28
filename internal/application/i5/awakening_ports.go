@@ -25,6 +25,7 @@ type AwakeningHero struct {
 }
 type AwakeningHeroes interface {
 	HasAwakeningHeroEquipmentTx(context.Context, tx.Queryer, character.Hero, objective.AwakeDefinition, string) (bool, error)
+	HasAwakeningBloodEquipmentTx(context.Context, tx.Queryer, character.Hero, objective.AwakeDefinition, string) (bool, error)
 	AwakeningHeroesTx(context.Context, tx.Queryer, identity.PlayerID, string) ([]AwakeningHero, error)
 	LockAwakeningHeroesTx(context.Context, tx.Tx, identity.PlayerID, string) ([]AwakeningHero, error)
 	ApplyAwakeningHeroLockedTx(context.Context, tx.Tx, AwakeningHero, objective.AwakeDefinition, objective.AwakeInstance, string, operation.Context, time.Time) (AwakeningHero, error)

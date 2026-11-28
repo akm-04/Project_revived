@@ -41,12 +41,24 @@ type AwakeDropRoute struct {
 }
 
 type AwakeCatalog struct {
-	PrivatePolicy        AwakePolicy       `json:"private_policy"`
-	Definitions          []AwakeDefinition `json:"definitions"`
-	Drops                []AwakeDropRoute  `json:"drops"`
-	WishItem             int64             `json:"wish_item"`
-	WishExcludedItems    []int64           `json:"wish_excluded_items"`
-	WishExcludedMissions []int64           `json:"wish_excluded_missions"`
+	PrivatePolicy        AwakePolicy             `json:"private_policy"`
+	Definitions          []AwakeDefinition       `json:"definitions"`
+	Drops                []AwakeDropRoute        `json:"drops"`
+	WishItem             int64                   `json:"wish_item"`
+	WishExcludedItems    []int64                 `json:"wish_excluded_items"`
+	WishExcludedMissions []int64                 `json:"wish_excluded_missions"`
+	EventEntitlements    []AwakeEventEntitlement `json:"event_entitlements,omitempty"`
+}
+
+// AwakeEventEntitlement is one recovered-event stopgap row; the grant item always
+// comes from the row because a Blood definition's material is 0.
+type AwakeEventEntitlement struct {
+	AwakeType          int64 `json:"awake_type"`
+	MissionID          int64 `json:"mission_id"`
+	OriginTableID      int64 `json:"origin_table_id"`
+	IntermediateItem   int64 `json:"intermediate_item"`
+	ExclusiveGearItem  int64 `json:"exclusive_gear_item"`
+	RestoreAfterGiveUp bool  `json:"restore_after_give_up"`
 }
 
 type AwakePolicy struct {
@@ -64,6 +76,15 @@ func (c AwakeCatalog) Definition(id int64) (AwakeDefinition, bool) {
 		}
 	}
 	return AwakeDefinition{}, false
+}
+
+func (c AwakeCatalog) EventEntitlement(mission int64) (AwakeEventEntitlement, bool) {
+	for _, row := range c.EventEntitlements {
+		if row.MissionID == mission {
+			return row, true
+		}
+	}
+	return AwakeEventEntitlement{}, false
 }
 
 func (c AwakeCatalog) Validate() error {
@@ -106,6 +127,18 @@ func (c AwakeCatalog) Validate() error {
 		if !ok || d.Stage != 1 || d.Type == 3 || r.Campaign <= 0 || r.Type < 1 || r.Type > 2 || r.Box <= 0 || r.Item <= 0 || r.Rate < 0 || r.Rate > 10000 || d.Type == 1 && !slices.Contains(d.Routes, r.Campaign) {
 			return errors.New("invalid awakening drop route")
 		}
+	}
+	entitled := map[int64]bool{}
+	for _, row := range c.EventEntitlements {
+		d, ok := seen[row.MissionID]
+		if !ok || entitled[row.MissionID] || row.AwakeType < 1 || row.AwakeType > 3 || row.MissionID <= 0 || row.OriginTableID <= 0 || row.IntermediateItem <= 0 || row.ExclusiveGearItem <= 0 ||
+			d.Type != row.AwakeType || d.Stage != 1 || d.Before != row.OriginTableID || d.Item != row.ExclusiveGearItem {
+			return errors.New("invalid awakening event entitlement")
+		}
+		if row.AwakeType == 1 && row.IntermediateItem != d.Material || row.AwakeType == 2 && d.Material != 0 {
+			return errors.New("invalid awakening event entitlement material")
+		}
+		entitled[row.MissionID] = true
 	}
 	return nil
 }
@@ -161,11 +194,32 @@ type AwakeReplay struct {
 	Body       json.RawMessage `json:"body"`
 }
 
+const (
+	AwakeEntitlementLive       = "LIVE"
+	AwakeEntitlementRestorable = "RESTORABLE"
+)
+
+// AwakeEntitlementState is the per-mission v1 "keep one live copy" ledger.
+type AwakeEntitlementState struct {
+	AwakeType         int64  `json:"awake_type"`
+	MissionID         int64  `json:"mission_id"`
+	IntermediateItem  int64  `json:"intermediate_item"`
+	ExclusiveGearItem int64  `json:"exclusive_gear_item"`
+	Status            string `json:"status"`
+	GrantCount        int64  `json:"grant_count"`
+	RestorationCount  int64  `json:"restoration_count,omitempty"`
+}
+
+func AwakeEntitlementKey(kind, mission int64) string {
+	return fmt.Sprintf("%d:%d", kind, mission)
+}
+
 type AwakeRoot struct {
-	Version        int64                  `json:"version"`
-	NextGeneration int64                  `json:"next_generation"`
-	Active         [3]AwakeInstance       `json:"active"`
-	Replays        map[string]AwakeReplay `json:"replays"`
+	Version           int64                            `json:"version"`
+	NextGeneration    int64                            `json:"next_generation"`
+	Active            [3]AwakeInstance                 `json:"active"`
+	Replays           map[string]AwakeReplay           `json:"replays"`
+	EventEntitlements map[string]AwakeEntitlementState `json:"event_entitlements,omitempty"`
 }
 
 func NewAwakeRoot() AwakeRoot {
@@ -198,7 +252,49 @@ func (s AwakeRoot) Validate() error {
 			return errors.New("invalid awakening replay")
 		}
 	}
+	if len(s.EventEntitlements) > 64 {
+		return errors.New("too many awakening event entitlements")
+	}
+	for key, state := range s.EventEntitlements {
+		if key != AwakeEntitlementKey(state.AwakeType, state.MissionID) || state.AwakeType < 1 || state.AwakeType > 3 || state.MissionID <= 0 || state.IntermediateItem <= 0 || state.ExclusiveGearItem <= 0 ||
+			(state.Status != AwakeEntitlementLive && state.Status != AwakeEntitlementRestorable) || state.GrantCount < 1 || state.RestorationCount < 0 {
+			return errors.New("invalid awakening event entitlement state")
+		}
+	}
 	return nil
+}
+
+func (s AwakeRoot) AwakeEntitlement(kind, mission int64) (AwakeEntitlementState, bool) {
+	state, ok := s.EventEntitlements[AwakeEntitlementKey(kind, mission)]
+	return state, ok
+}
+
+// GrantAwakeEntitlement records one v1 grant; a repeat increments the restore count and keeps one live copy.
+func (s *AwakeRoot) GrantAwakeEntitlement(row AwakeEventEntitlement) {
+	if s.EventEntitlements == nil {
+		s.EventEntitlements = map[string]AwakeEntitlementState{}
+	}
+	key := AwakeEntitlementKey(row.AwakeType, row.MissionID)
+	state, exists := s.EventEntitlements[key]
+	if exists {
+		state.RestorationCount++
+	}
+	state.AwakeType, state.MissionID = row.AwakeType, row.MissionID
+	state.IntermediateItem, state.ExclusiveGearItem = row.IntermediateItem, row.ExclusiveGearItem
+	state.Status = AwakeEntitlementLive
+	state.GrantCount++
+	s.EventEntitlements[key] = state
+}
+
+func (s *AwakeRoot) MarkAwakeEntitlementRestorable(kind, mission int64) bool {
+	key := AwakeEntitlementKey(kind, mission)
+	state, exists := s.EventEntitlements[key]
+	if !exists {
+		return false
+	}
+	state.Status = AwakeEntitlementRestorable
+	s.EventEntitlements[key] = state
+	return true
 }
 
 func (s *AwakeRoot) Open(d AwakeDefinition, owner int64, revision string) (AwakeInstance, error) {

@@ -286,6 +286,21 @@ func (s Service) ChangeAwakening(ctx context.Context, actor identity.ActorContex
 				}
 				a = root.Active[kind-1]
 			}
+			gearEquipped := collected
+			if _, stopgap := c.EventEntitlement(a.Mission); stopgap && kind == 2 {
+				for _, h := range heroes {
+					if h.Hero.PartnerID == owner {
+						gearEquipped, e = s.Awakening.Heroes.HasAwakeningBloodEquipmentTx(ctx, tr.Tx, h.Hero, d, revision)
+						break
+					}
+				}
+				if e != nil {
+					return e
+				}
+			}
+			if e = s.awakenEventGrant(ctx, tr.Tx, actor, &root, c, a, gearEquipped, pinned, body); e != nil {
+				return e
+			}
 			if kind == 2 {
 				if e = s.applyAwakeningHero(ctx, tr.Tx, heroes, d, a, action, pinned, scope.DecisionAt, body); e != nil {
 					return e
@@ -302,7 +317,11 @@ func (s Service) ChangeAwakening(ctx context.Context, actor identity.ActorContex
 					return e
 				}
 			}
-			if e = s.deleteAwakeningItems(ctx, tr.Tx, actor.PlayerID, d.DeleteItems, pinned); e != nil {
+			deleted, e := s.deleteAwakeningItems(ctx, tr.Tx, actor.PlayerID, d.DeleteItems, pinned)
+			if e != nil {
+				return e
+			}
+			if e = s.restoreAwakeningEntitlement(ctx, tr.Tx, actor.PlayerID, c, d, a, heroes, revision, &root, deleted); e != nil {
 				return e
 			}
 			body[objective.AwakeChannel(kind)] = []map[string]any{a.Wire(false)}
@@ -436,27 +455,29 @@ func (s Service) applyAwakeningHero(ctx context.Context, t tx.Tx, heroes []Awake
 	return objective.ErrAwakeningRefused
 }
 
-func (s Service) deleteAwakeningItems(ctx context.Context, t tx.Tx, pid identity.PlayerID, items []int64, op operation.Context) error {
+func (s Service) deleteAwakeningItems(ctx context.Context, t tx.Tx, pid identity.PlayerID, items []int64, op operation.Context) (map[int64]int64, error) {
+	deleted := map[int64]int64{}
 	if len(items) == 0 {
-		return nil
+		return deleted, nil
 	}
 	if s.Awakening.Stacks == nil || s.Awakening.Costs == nil {
-		return errors.New("awakening material owner unavailable")
+		return deleted, errors.New("awakening material owner unavailable")
 	}
 	stacks, e := s.Awakening.Stacks.ListStacksTx(ctx, t, pid)
 	if e != nil {
-		return e
+		return deleted, e
 	}
 	cost := MaterialCost{}
 	seen := map[int64]bool{}
 	for _, st := range stacks {
 		if st.Quantity > 0 && slices.Contains(items, st.ItemID) && !seen[st.ItemID] {
 			cost.Stacks = append(cost.Stacks, StackMaterialCost{ItemID: st.ItemID, Amount: st.Quantity})
+			deleted[st.ItemID] = st.Quantity
 			seen[st.ItemID] = true
 		}
 	}
 	if len(cost.Stacks) == 0 {
-		return nil
+		return deleted, nil
 	}
 	slices.SortFunc(cost.Stacks, func(a, b StackMaterialCost) int {
 		if a.ItemID < b.ItemID {
@@ -468,7 +489,89 @@ func (s Service) deleteAwakeningItems(ctx context.Context, t tx.Tx, pid identity
 		return 0
 	})
 	_, e = s.Awakening.Costs.DebitMaterialCostTx(ctx, t, pid, cost, op)
-	return e
+	return deleted, e
+}
+
+func awakeningStackQuantity(stacks []economy.StackState, item int64) int64 {
+	for _, st := range stacks {
+		if st.ItemID == item {
+			return st.Quantity
+		}
+	}
+	return 0
+}
+
+// awakeningGearOwned is the v1 "exclusive gear not owned" half: bag quantity or the equipped slot.
+func (s Service) awakeningGearOwned(ctx context.Context, q tx.Queryer, pid identity.PlayerID, d objective.AwakeDefinition, ownerID int64, heroes []AwakeningHero, revision string) (bool, error) {
+	if s.Awakening.Stacks == nil {
+		return false, errors.New("awakening material owner unavailable")
+	}
+	stacks, e := s.Awakening.Stacks.ListStacksTx(ctx, q, pid)
+	if e != nil {
+		return false, e
+	}
+	if awakeningStackQuantity(stacks, d.Item) > 0 {
+		return true, nil
+	}
+	for _, h := range heroes {
+		if h.Hero.PartnerID != ownerID {
+			continue
+		}
+		switch d.Type {
+		case 1:
+			return s.Awakening.Heroes.HasAwakeningHeroEquipmentTx(ctx, q, h.Hero, d, revision)
+		case 2:
+			return s.Awakening.Heroes.HasAwakeningBloodEquipmentTx(ctx, q, h.Hero, d, revision)
+		}
+	}
+	return false, nil
+}
+
+// awakenEventGrant ports the v1 "keep one live copy" stopgap: grant one intermediate
+// when absent, RESTORABLE, or LIVE with no live material and no owned exclusive gear.
+func (s Service) awakenEventGrant(ctx context.Context, t tx.Tx, actor identity.ActorContext, root *objective.AwakeRoot, c objective.AwakeCatalog, a objective.AwakeInstance, gearEquipped bool, op operation.Context, body map[string]any) error {
+	row, ok := c.EventEntitlement(a.Mission)
+	if !ok || row.AwakeType != a.Type {
+		return nil
+	}
+	if s.Awakening.Stacks == nil {
+		return errors.New("awakening material owner unavailable")
+	}
+	stacks, e := s.Awakening.Stacks.ListStacksTx(ctx, t, actor.PlayerID)
+	if e != nil {
+		return e
+	}
+	state, exists := root.AwakeEntitlement(row.AwakeType, row.MissionID)
+	if exists && state.Status == objective.AwakeEntitlementLive &&
+		(awakeningStackQuantity(stacks, row.IntermediateItem) > 0 || gearEquipped || awakeningStackQuantity(stacks, row.ExclusiveGearItem) > 0) {
+		return nil
+	}
+	plan := grant.Plan{PlayerID: actor.PlayerID, Source: grant.SourceIdentity{Domain: "objective", Operation: "awakening-event-material", BusinessKey: fmt.Sprint(row.MissionID), Occurrence: op.ID.String(), PolicyVersion: objective.AwakeningContract}, Lines: []grant.Line{{Kind: grant.StackItem, ItemID: row.IntermediateItem, Amount: 1}}}
+	got, e := s.SettleGrantTx(ctx, t, actor, plan, op, GrantTxOptions{AllowOverflowMail: true})
+	if e != nil {
+		return e
+	}
+	root.GrantAwakeEntitlement(row)
+	for _, award := range got.Awards {
+		if award.TableID == row.IntermediateItem && award.ItemNum > 0 {
+			body["extra_drops_"] = []any{map[string]any{"table_id": award.TableID, "item_num": award.ItemNum}}
+		}
+	}
+	return nil
+}
+
+// restoreAwakeningEntitlement sets RESTORABLE only for a restore row whose material was actually purged.
+func (s Service) restoreAwakeningEntitlement(ctx context.Context, t tx.Tx, pid identity.PlayerID, c objective.AwakeCatalog, d objective.AwakeDefinition, a objective.AwakeInstance, heroes []AwakeningHero, revision string, root *objective.AwakeRoot, deleted map[int64]int64) error {
+	row, ok := c.EventEntitlement(a.Mission)
+	if !ok || !row.RestoreAfterGiveUp || deleted[row.IntermediateItem] <= 0 {
+		return nil
+	}
+	owned, e := s.awakeningGearOwned(ctx, t, pid, d, a.OwnerID, heroes, revision)
+	if e != nil || owned {
+		return e
+	}
+	root.MarkAwakeEntitlementRestorable(a.Type, a.Mission)
+	return nil
 }
 
 type AwakeningBootstrap struct{ Owner Service }

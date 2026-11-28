@@ -44,6 +44,7 @@ func awakeningNativeAt(t *testing.T, at time.Time) (*pg.Pool, i5.Service, identi
 		characterstore.Store
 		characterstore.RawAwakeningStore
 	}{Store: store}}
+	heroOwner.EquipmentState = &characterhero.EquipmentStateReader{Store: store, Content: content, Awakening: &characterhero.AwakeningPositionResolver{Raw: characterstore.RawAwakeningStore{}, Content: content}}
 	petOwner := characterpet.Service{Store: store, Awakening: store, Equipment: content}
 	s.Awakening = &i5.AwakeningRuntime{Store: i5store.Store{Queryer: p}, Content: content, Heroes: heroOwner, Pets: petOwner, Stacks: i5store.Store{Queryer: p}, Costs: i5.MaterialCostDebiter{Store: i5store.Store{Queryer: p}, Content: content}}
 	rev, e := content.ActiveRevision(ctx, p)
@@ -84,6 +85,142 @@ func awakeStack(t *testing.T, p *pg.Pool, pid identity.PlayerID, item, n int64, 
 		t.Fatal(e)
 	}
 }
+func wakeEventHero(t *testing.T, p *pg.Pool, pid identity.PlayerID, partnerID, tableID int64) {
+	t.Helper()
+	if _, e := p.Raw().Exec(context.Background(), `UPDATE player_heroes SET table_id=$3 WHERE player_id=$1 AND partner_id=$2`, int64(pid), partnerID, tableID); e != nil {
+		t.Fatal(e)
+	}
+}
+
+func wakeEntitlement(t *testing.T, p *pg.Pool, pid identity.PlayerID, kind, mission int64) (objective.AwakeEntitlementState, bool) {
+	t.Helper()
+	root, e := (i5store.Store{Queryer: p}).ReadAwakeningTx(context.Background(), p, pid)
+	if e != nil {
+		t.Fatal(e)
+	}
+	return root.AwakeEntitlement(kind, mission)
+}
+
+func TestAwakeningNativeEventEntitlementOpenGrantTipAndReplay(t *testing.T) {
+	p, s, a, h, at := awakeningNative(t)
+	ctx := context.Background()
+	wakeEventHero(t, p, a.PlayerID, h.PartnerID, 10001157)
+	op := runtimeOperation(t, at)
+	body, e := s.ChangeAwakening(ctx, a, "open", 1157001, 1, op)
+	if e != nil {
+		t.Fatal(e)
+	}
+	drops, ok := body["extra_drops_"].([]any)
+	if !ok || len(drops) != 1 || drops[0].(map[string]any)["table_id"] != int64(50001526) || drops[0].(map[string]any)["item_num"] != int64(1) {
+		t.Fatalf("open tip %#v", body)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50001526) != 1 {
+		t.Fatal("open grant missing")
+	}
+	state, ok := wakeEntitlement(t, p, a.PlayerID, 1, 1157001)
+	if !ok || state.Status != objective.AwakeEntitlementLive || state.GrantCount != 1 || state.RestorationCount != 0 {
+		t.Fatal(state, ok)
+	}
+	replay, e := s.ChangeAwakening(ctx, a, "open", 1157001, 1, op)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if drops, ok = replay["extra_drops_"].([]any); !ok || len(drops) != 1 {
+		t.Fatalf("retry replay tip %#v", replay)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50001526) != 1 {
+		t.Fatal("retry granted twice")
+	}
+	if _, e = s.ChangeAwakening(ctx, a, "cancel", 1157001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ChangeAwakening(ctx, a, "open", 1157001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50001526) != 1 {
+		t.Fatal("live copy regranted while material held")
+	}
+	state, _ = wakeEntitlement(t, p, a.PlayerID, 1, 1157001)
+	if state.Status != objective.AwakeEntitlementLive || state.GrantCount != 1 {
+		t.Fatal(state)
+	}
+	if _, e = s.ChangeAwakening(ctx, a, "cancel", 1157001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	// A fresh row through the production dispatcher carries the same tip shape.
+	wakeEventHero(t, p, a.PlayerID, h.PartnerID, 10001158)
+	dispatcher := stockruntime.I5Dispatcher{Authority: activityFixtureAuthority{a}, Service: s, Awakening: &s}
+	response := dispatcher.Dispatch(ctx, httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{
+		Operation: runtimeOperation(t, at), MID: 2738, ReceivedAt: at,
+		Params: map[string]any{"mission_id": int64(1158001), "awake_type": int64(1)},
+		Claims: wire.CredentialClaims{Token: "fixture", Region: 1},
+	}})
+	if response.HTTPStatus != 200 {
+		t.Fatalf("MID2738 status %d body %#v cause %v", response.HTTPStatus, response.Body, response.Cause)
+	}
+	drops, ok = response.Body["extra_drops_"].([]any)
+	if !ok || len(drops) != 1 || drops[0].(map[string]any)["table_id"] != int64(50001524) {
+		t.Fatalf("dispatcher tip %#v", response.Body)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50001524) != 1 {
+		t.Fatal("dispatcher grant missing")
+	}
+}
+
+func TestAwakeningNativeEventEntitlementGiveUpRestoresExactlyOne(t *testing.T) {
+	p, s, a, h, at := awakeningNative(t)
+	ctx := context.Background()
+	wakeEventHero(t, p, a.PlayerID, h.PartnerID, 10001258)
+	awakeStack(t, p, a.PlayerID, 60001483, 3, at)
+	if _, e := s.ChangeAwakening(ctx, a, "open", 1258001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50002082) != 1 {
+		t.Fatal("open grant missing")
+	}
+	if _, e := s.ChangeAwakening(ctx, a, "cancel", 1258001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50002082) != 0 || awakeQuantity(t, p, a.PlayerID, 60001483) != 0 {
+		t.Fatal("give up did not purge material and piece")
+	}
+	state, ok := wakeEntitlement(t, p, a.PlayerID, 1, 1258001)
+	if !ok || state.Status != objective.AwakeEntitlementRestorable {
+		t.Fatal(state, ok)
+	}
+	if _, e := s.ChangeAwakening(ctx, a, "open", 1258001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50002082) != 1 {
+		t.Fatal("restore did not grant exactly one")
+	}
+	state, _ = wakeEntitlement(t, p, a.PlayerID, 1, 1258001)
+	if state.Status != objective.AwakeEntitlementLive || state.GrantCount != 2 || state.RestorationCount != 1 {
+		t.Fatal(state)
+	}
+}
+
+func TestAwakeningNativeEventEntitlementBloodUsesRowItem(t *testing.T) {
+	p, s, a, h, at := awakeningNative(t)
+	ctx := context.Background()
+	wakeEventHero(t, p, a.PlayerID, h.PartnerID, 11001122)
+	body, e := s.ChangeAwakening(ctx, a, "open", 2122001, 2, runtimeOperation(t, at))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50001601) != 1 {
+		t.Fatal("blood grant is not the row intermediate 50001601")
+	}
+	drops, ok := body["extra_drops_"].([]any)
+	if !ok || len(drops) != 1 || drops[0].(map[string]any)["table_id"] != int64(50001601) {
+		t.Fatalf("blood tip %#v", body)
+	}
+	state, ok := wakeEntitlement(t, p, a.PlayerID, 2, 2122001)
+	if !ok || state.IntermediateItem != 50001601 || state.Status != objective.AwakeEntitlementLive {
+		t.Fatal(state, ok)
+	}
+}
+
 func awakeQuantity(t *testing.T, p *pg.Pool, pid identity.PlayerID, item int64) int64 {
 	t.Helper()
 	var n int64

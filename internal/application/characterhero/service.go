@@ -89,6 +89,7 @@ type Service struct {
 	CollectionAdmission       CollectionAdmissionAuthorizer
 	Capacity                  CapacityAuthorizer
 	Equipment                 EquipmentOperationContent
+	EquipmentState            *EquipmentStateReader
 	EquipmentResources        appi5.TxHeroEquipmentResourceDebiter
 	Fumo                      FumoOperationContent
 	DailyConsume              QuickFumoCounters

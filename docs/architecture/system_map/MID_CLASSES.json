@@ -7924,7 +7924,7 @@
    "isolation": [
     {
      "file": "internal/application/characterhero/service.go",
-     "line": 269,
+     "line": 270,
      "value": "serializable"
     }
    ],
@@ -7932,17 +7932,17 @@
    "read_only": [
     {
      "file": "internal/application/characterhero/service.go",
-     "line": 269,
+     "line": 270,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/characterhero/service.go:302"
+    "internal/application/characterhero/service.go:303"
    ],
    "retry": [
     {
      "file": "internal/application/characterhero/service.go",
-     "line": 269,
+     "line": 270,
      "value": "3"
     }
    ],
@@ -7955,7 +7955,7 @@
      "file": "internal/application/characterhero/service.go",
      "function": "Service.SaveBackpackSortType",
      "isolation": "serializable",
-     "line": 269,
+     "line": 270,
      "read_only": "false",
      "retry": "3"
     }
@@ -8009,7 +8009,7 @@
    "isolation": [
     {
      "file": "internal/application/characterhero/service.go",
-     "line": 323,
+     "line": 324,
      "value": "serializable"
     }
    ],
@@ -8017,17 +8017,17 @@
    "read_only": [
     {
      "file": "internal/application/characterhero/service.go",
-     "line": 323,
+     "line": 324,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/characterhero/service.go:356"
+    "internal/application/characterhero/service.go:357"
    ],
    "retry": [
     {
      "file": "internal/application/characterhero/service.go",
-     "line": 323,
+     "line": 324,
      "value": "3"
     }
    ],
@@ -8040,7 +8040,7 @@
      "file": "internal/application/characterhero/service.go",
      "function": "Service.SaveSortType",
      "isolation": "serializable",
-     "line": 323,
+     "line": 324,
      "read_only": "false",
      "retry": "3"
     }
@@ -15252,7 +15252,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/awakening.go:419",
+    "internal/application/i5/awakening.go:438",
     "internal/application/i5/mission_runtime.go:358",
     "internal/application/i5/service.go:1331",
     "internal/application/i5/service.go:729"
@@ -15385,6 +15385,11 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 45,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
      "line": 135,
      "statement": "SELECT kind,origin_table_id,fragment_item_id,initial_star FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=$2"
     },
@@ -15492,6 +15497,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 821,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 36,
+     "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -15611,7 +15626,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/awakening.go:419",
+    "internal/application/i5/awakening.go:438",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -15711,6 +15726,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
      "line": 55,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 45,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -15816,6 +15836,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 781,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 36,
+     "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -15905,7 +15935,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/awakening.go:419",
+    "internal/application/i5/awakening.go:438",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -16005,6 +16035,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
      "line": 55,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 45,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -16110,6 +16145,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 781,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 36,
+     "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -16199,7 +16244,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/awakening.go:419",
+    "internal/application/i5/awakening.go:438",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -16299,6 +16344,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
      "line": 55,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 45,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -16404,6 +16454,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 781,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 36,
+     "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -16493,7 +16553,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/awakening.go:419",
+    "internal/application/i5/awakening.go:438",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -16593,6 +16653,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
      "line": 55,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 45,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -16698,6 +16763,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 781,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 36,
+     "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -16787,7 +16862,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/awakening.go:419",
+    "internal/application/i5/awakening.go:438",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -16887,6 +16962,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
      "line": 55,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 45,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -16992,6 +17072,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 781,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 36,
+     "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -17081,7 +17171,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/awakening.go:419",
+    "internal/application/i5/awakening.go:438",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -17181,6 +17271,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
      "line": 55,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 45,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -17286,6 +17381,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 781,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 36,
+     "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -17931,7 +18036,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/awakening.go:419",
+    "internal/application/i5/awakening.go:438",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -18031,6 +18136,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
      "line": 55,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 45,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -18136,6 +18246,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 781,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 36,
+     "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -131827,7 +131947,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/awakening.go:419",
+    "internal/application/i5/awakening.go:438",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -131927,6 +132047,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
      "line": 55,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 45,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -132032,6 +132157,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 781,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 36,
+     "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -135969,7 +136104,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/awakening.go:419",
+    "internal/application/i5/awakening.go:438",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -136069,6 +136204,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
      "line": 55,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 45,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -136174,6 +136314,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 781,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 36,
+     "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -136263,7 +136413,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/awakening.go:419",
+    "internal/application/i5/awakening.go:438",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -136363,6 +136513,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
      "line": 55,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 45,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -136468,6 +136623,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 781,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 36,
+     "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
