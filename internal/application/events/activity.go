@@ -12,13 +12,17 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// ServedActivityIDs is the static list of activities the events owner can
-// project: 1008 (normal drops double) and 1071 (rookie level gift, EA-2/EA-5).
-var ServedActivityIDs = []int64{1008, 1071}
-
 // permanentEndTime is the int32-safe far future a permanent occurrence reports
 // so neither stock drop rule fires (EA-1 amendment 3).
 const permanentEndTime int64 = math.MaxInt32
+
+// servedActivityArchetypes are the ids whose built gameplay keeps listing. Any
+// other id lists only a DISPLAY definition, so an unbuilt RULE_MODIFIER or
+// TIERED_CLAIM for a new id never reaches MID 229 (LQ-20).
+var servedActivityArchetypes = map[int64]events.Archetype{
+	1008: events.ArchetypeRuleModifier,
+	1071: events.ArchetypeTieredClaim,
+}
 
 // ActivityProvider projects one events activity into the I6B directory. It is
 // present only while the server has a RUNNING or CLAIM_WINDOW occurrence, and
@@ -29,11 +33,12 @@ type ActivityProvider struct {
 	Queryer tx.Queryer
 }
 
-// ActivityRegistrations is one registration per served activity id. No other
-// owner registers 1008 or 1071 (I6B registry, registry revision 40).
-func ActivityRegistrations(store Store, queryer tx.Queryer) []activitydirectory.Registration {
-	out := make([]activitydirectory.Registration, 0, len(ServedActivityIDs))
-	for _, activityID := range ServedActivityIDs {
+// ActivityRegistrations is one registration per activity id the events owner
+// serves. The caller passes the client activity ids that no other owner already
+// registers; the I6B registry refuses a duplicate table id (registry.go:34).
+func ActivityRegistrations(store Store, queryer tx.Queryer, activityIDs []int64) []activitydirectory.Registration {
+	out := make([]activitydirectory.Registration, 0, len(activityIDs))
+	for _, activityID := range activityIDs {
 		id := strconv.FormatInt(activityID, 10)
 		out = append(out, activitydirectory.Registration{
 			Name: "events-" + id, TableID: activityID,
@@ -68,6 +73,13 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 	}
 	if definition == nil {
 		return activity.Projection{}, false, ErrUnavailable
+	}
+	if expected, served := servedActivityArchetypes[activityID]; served {
+		if definition.Body.Archetype != expected {
+			return activity.Projection{}, false, nil
+		}
+	} else if definition.Body.Archetype != events.ArchetypeDisplay {
+		return activity.Projection{}, false, nil
 	}
 	start := occurrence.StartsAt.Unix()
 	end := permanentEndTime

@@ -189,6 +189,7 @@
    "activity_test.go",
    "claim_grant_test.go",
    "commands_test.go",
+   "display_native_test.go",
    "global_groups_native_test.go",
    "jobs_native_test.go",
    "module_test.go",
