@@ -205,3 +205,55 @@ func TestTouchActivityCoalescesNative(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A-224: a touch that lands after the idle or absolute deadline must not revive the session.
+func TestTouchActivityRefusesExpiredSessionNative(t *testing.T) {
+	pool := onlinePool(t)
+	ctx := context.Background()
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	store := identitystore.Store{}
+	cases := []struct {
+		name         string
+		lastActivity time.Time
+		absolute     *time.Time
+	}{
+		{"idle expired", now.Add(-86400*time.Second - time.Millisecond), nil},
+		{"absolute expired", now.Add(-60 * time.Second), ptrTime(now.Add(-time.Millisecond))},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			account, session := newUUID(t), newUUID(t)
+			t.Cleanup(func() {
+				_, _ = pool.Raw().Exec(ctx, `DELETE FROM account_sessions WHERE account_id=$1::uuid`, account)
+				_, _ = pool.Raw().Exec(ctx, `DELETE FROM accounts WHERE account_id=$1::uuid`, account)
+			})
+			if _, err := pool.Raw().Exec(ctx, `INSERT INTO accounts(account_id,account_uid,status,created_at) VALUES($1::uuid,$2,'ACTIVE',$3)`, account, "touch-expired-"+account, now); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := pool.Raw().Exec(ctx, `INSERT INTO account_sessions(session_id,account_id,auth_profile,issued_at,absolute_expires_at,idle_timeout_seconds,last_activity_at,liveness_version) VALUES($1::uuid,$2::uuid,'stock',$3,$4,86400,$5,1)`, session, account, now.Add(-48*time.Hour), testCase.absolute, testCase.lastActivity); err != nil {
+				t.Fatal(err)
+			}
+			sessionID, err := identity.SessionIDFrom(mustParseUUID(t, session))
+			if err != nil {
+				t.Fatal(err)
+			}
+			transaction := mustBegin(t, pool)
+			changed, err := store.TouchSessionActivityTx(ctx, transaction, sessionID, now.Add(-30*time.Second), now)
+			if err != nil || changed {
+				t.Fatalf("expired touch changed=%v err=%v, want refused", changed, err)
+			}
+			if err := transaction.Commit(ctx); err != nil {
+				t.Fatal(err)
+			}
+			var stored time.Time
+			if err := pool.Raw().QueryRow(ctx, `SELECT last_activity_at FROM account_sessions WHERE session_id=$1::uuid`, session).Scan(&stored); err != nil {
+				t.Fatal(err)
+			}
+			if !stored.Equal(testCase.lastActivity) {
+				t.Fatalf("last_activity_at moved to %v, want %v", stored, testCase.lastActivity)
+			}
+		})
+	}
+}
+
+func ptrTime(value time.Time) *time.Time { return &value }
