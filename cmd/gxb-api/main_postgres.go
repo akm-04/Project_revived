@@ -283,7 +283,22 @@ func main() {
 		log.Fatalf("I6B content capability set: %v", err)
 	}
 	activityRegistrations := []appactivity.Registration{{Name: "worldboss", TableID: 1026, RuntimeCapability: "activity.worldboss", Provider: appworldboss.ActivityProvider{Queryer: pool, Directory: i4store.PlayerDirectoryReader{}}}}
-	activityRegistrations = append(activityRegistrations, appevents.ActivityRegistrations(eventstore.Store{}, pool)...)
+	clientActivityIDs, err := eventscontent.ActivityIDs()
+	if err != nil {
+		log.Fatalf("events activity id catalogue: %v", err)
+	}
+	ownedActivityIDs := make(map[int64]struct{}, len(activityRegistrations))
+	for _, registration := range activityRegistrations {
+		ownedActivityIDs[registration.TableID] = struct{}{}
+	}
+	eventActivityIDs := make([]int64, 0, len(clientActivityIDs))
+	for _, activityID := range clientActivityIDs {
+		if _, owned := ownedActivityIDs[activityID]; owned {
+			continue
+		}
+		eventActivityIDs = append(eventActivityIDs, activityID)
+	}
+	activityRegistrations = append(activityRegistrations, appevents.ActivityRegistrations(eventstore.Store{}, pool, eventActivityIDs)...)
 	activityProviders, err := appactivity.NewRegistry(activityRegistrations, activityContentCapabilities)
 	if err != nil {
 		log.Fatalf("I6B Activity provider registry: %v", err)

@@ -3,8 +3,11 @@ package events
 import (
 	"context"
 	"math"
+	"reflect"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"gxb.local/backend/v2/internal/application/activitydirectory"
 	"gxb.local/backend/v2/internal/domain/activity"
@@ -12,13 +15,17 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// ServedActivityIDs is the static list of activities the events owner can
-// project: 1008 (normal drops double) and 1071 (rookie level gift, EA-2/EA-5).
-var ServedActivityIDs = []int64{1008, 1071}
-
 // permanentEndTime is the int32-safe far future a permanent occurrence reports
 // so neither stock drop rule fires (EA-1 amendment 3).
 const permanentEndTime int64 = math.MaxInt32
+
+// servedActivityArchetypes are the ids whose built gameplay keeps listing. Any
+// other id lists only a DISPLAY definition, so an unbuilt RULE_MODIFIER or
+// TIERED_CLAIM for a new id never reaches MID 229 (LQ-20).
+var servedActivityArchetypes = map[int64]events.Archetype{
+	1008: events.ArchetypeRuleModifier,
+	1071: events.ArchetypeTieredClaim,
+}
 
 // ActivityProvider projects one events activity into the I6B directory. It is
 // present only while the server has a RUNNING or CLAIM_WINDOW occurrence, and
@@ -27,18 +34,82 @@ type ActivityProvider struct {
 	Store   Store
 	TableID int64
 	Queryer tx.Queryer
+	memo    *occurrenceMemo
 }
 
-// ActivityRegistrations is one registration per served activity id. No other
-// owner registers 1008 or 1071 (I6B registry, registry revision 40).
-func ActivityRegistrations(store Store, queryer tx.Queryer) []activitydirectory.Registration {
-	out := make([]activitydirectory.Registration, 0, len(ServedActivityIDs))
-	for _, activityID := range ServedActivityIDs {
+// occurrenceMemoLimit bounds the recent (queryer, server, decision time) keys a
+// registration set remembers; one entry per MID 229 list collapses its 233
+// provider reads into one occurrence query (login path).
+const occurrenceMemoLimit = 8
+
+type occurrenceKey struct {
+	queryer tx.Queryer
+	server  int64
+	at      time.Time
+}
+
+// occurrenceMemo serves one server's active occurrences to every provider of an
+// activity list. It is shared by all providers of one registration set.
+type occurrenceMemo struct {
+	mutex  sync.Mutex
+	order  []occurrenceKey
+	cached map[occurrenceKey][]events.Occurrence
+}
+
+func newOccurrenceMemo() *occurrenceMemo {
+	return &occurrenceMemo{cached: make(map[occurrenceKey][]events.Occurrence)}
+}
+
+func (m *occurrenceMemo) activeAt(ctx context.Context, store Store, queryer tx.Queryer, server int64, at time.Time) ([]events.Occurrence, error) {
+	if !memoizableQueryer(queryer) {
+		return store.ActiveOccurrencesTx(ctx, queryer, server, at)
+	}
+	key := occurrenceKey{queryer: queryer, server: server, at: at}
+	m.mutex.Lock()
+	cached, hit := m.cached[key]
+	m.mutex.Unlock()
+	if hit {
+		return cached, nil
+	}
+	occurrences, err := store.ActiveOccurrencesTx(ctx, queryer, server, at)
+	if err != nil {
+		return nil, err
+	}
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	if cached, hit := m.cached[key]; hit {
+		return cached, nil
+	}
+	if len(m.order) >= occurrenceMemoLimit {
+		delete(m.cached, m.order[0])
+		m.order = m.order[1:]
+	}
+	m.cached[key] = occurrences
+	m.order = append(m.order, key)
+	return occurrences, nil
+}
+
+// memoizableQueryer rejects a queryer whose dynamic type cannot key a map; such
+// a caller reads without memoization instead of panicking on insert.
+func memoizableQueryer(queryer tx.Queryer) bool {
+	if queryer == nil {
+		return false
+	}
+	return reflect.TypeOf(queryer).Comparable()
+}
+
+// ActivityRegistrations is one registration per activity id the events owner
+// serves. The caller passes the client activity ids that no other owner already
+// registers; the I6B registry refuses a duplicate table id (registry.go:34).
+func ActivityRegistrations(store Store, queryer tx.Queryer, activityIDs []int64) []activitydirectory.Registration {
+	memo := newOccurrenceMemo()
+	out := make([]activitydirectory.Registration, 0, len(activityIDs))
+	for _, activityID := range activityIDs {
 		id := strconv.FormatInt(activityID, 10)
 		out = append(out, activitydirectory.Registration{
 			Name: "events-" + id, TableID: activityID,
 			RuntimeCapability: "activity.events." + id,
-			Provider:          ActivityProvider{Store: store, TableID: activityID, Queryer: queryer},
+			Provider:          ActivityProvider{Store: store, TableID: activityID, Queryer: queryer, memo: memo},
 		})
 	}
 	return out
@@ -55,10 +126,11 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 		return activity.Projection{}, false, ErrUnavailable
 	}
 	activityID := p.activityID()
-	occurrence, err := p.Store.ActiveOccurrenceTx(c, queryer, int64(pc.Actor.LogicalServerID), activityID, pc.DecisionAt)
+	occurrences, err := p.activeOccurrences(c, queryer, int64(pc.Actor.LogicalServerID), pc.DecisionAt)
 	if err != nil {
 		return activity.Projection{}, false, err
 	}
+	occurrence := occurrenceOf(occurrences, activityID)
 	if occurrence == nil {
 		return activity.Projection{}, false, nil
 	}
@@ -68,6 +140,13 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 	}
 	if definition == nil {
 		return activity.Projection{}, false, ErrUnavailable
+	}
+	if expected, served := servedActivityArchetypes[activityID]; served {
+		if definition.Body.Archetype != expected {
+			return activity.Projection{}, false, nil
+		}
+	} else if definition.Body.Archetype != events.ArchetypeDisplay {
+		return activity.Projection{}, false, nil
 	}
 	start := occurrence.StartsAt.Unix()
 	end := permanentEndTime
@@ -85,6 +164,22 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 		details["end_time"] = end
 	}
 	return activity.Projection{TableID: activityID, IsOpen: 1, StartTime: start, EndTime: end, Days: definition.Body.DefaultDays, Details: details}, true, nil
+}
+
+func (p ActivityProvider) activeOccurrences(c context.Context, queryer tx.Queryer, server int64, at time.Time) ([]events.Occurrence, error) {
+	if p.memo == nil {
+		return p.Store.ActiveOccurrencesTx(c, queryer, server, at)
+	}
+	return p.memo.activeAt(c, p.Store, queryer, server, at)
+}
+
+func occurrenceOf(occurrences []events.Occurrence, activityID int64) *events.Occurrence {
+	for index := range occurrences {
+		if occurrences[index].ActivityID == activityID {
+			return &occurrences[index]
+		}
+	}
+	return nil
 }
 
 // activityID is the registration's table id; the provider is constructed per

@@ -4039,7 +4039,7 @@
    ],
    "store:eventstore": [
     "*ActiveHooksTx",
-    "*ActiveOccurrenceTx",
+    "*ActiveOccurrencesTx",
     "*CheckRewardsTx",
     "*ClaimOccurrenceTx",
     "*ClaimsForPlayerTx",

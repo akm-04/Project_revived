@@ -1,11 +1,204 @@
 package events
 
 import (
+	"context"
+	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
+	"gxb.local/backend/v2/internal/application/activitydirectory"
+	eventscontent "gxb.local/backend/v2/internal/content/events"
 	"gxb.local/backend/v2/internal/domain/events"
+	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/foundation/ids"
+	"gxb.local/backend/v2/internal/foundation/tx"
 )
+
+// TestActivityRegistrationsCoverEveryPassedID keeps one provider per client
+// activity id, in the order the composition root supplies (LQ-20).
+func TestActivityRegistrationsCoverEveryPassedID(t *testing.T) {
+	ids := []int64{1008, 1032, 1071}
+	registrations := ActivityRegistrations(nil, nil, ids)
+	if len(registrations) != len(ids) {
+		t.Fatalf("registrations = %d, want %d", len(registrations), len(ids))
+	}
+	for index, registration := range registrations {
+		id := strconv.FormatInt(ids[index], 10)
+		if registration.TableID != ids[index] || registration.Name != "events-"+id ||
+			registration.RuntimeCapability != "activity.events."+id {
+			t.Fatalf("registration %d = %+v", index, registration)
+		}
+		if registration.Provider == nil {
+			t.Fatalf("registration %d has no provider", index)
+		}
+	}
+}
+
+// TestActivityListReadsOccurrencesOnce proves one MID 229 list reads the
+// server's active occurrences once for all 233 registered providers, with and
+// without a running DISPLAY occurrence (login path).
+func TestActivityListReadsOccurrencesOnce(t *testing.T) {
+	ids := eventRegistrationIDs(t)
+	store := &memoStore{definitions: map[[2]int64]DefinitionRecord{}}
+	queryer := &memoQueryer{}
+	registry, err := activitydirectory.NewRegistry(ActivityRegistrations(store, queryer, ids), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := activitydirectory.Directory{Registry: registry}
+	actor := memoActor(t)
+	base := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+
+	rows, err := directory.ListAt(context.Background(), actor, base, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 0 {
+		t.Fatalf("no occurrence listed %d rows", len(rows))
+	}
+	if calls := store.calls.Load(); calls != 1 {
+		t.Fatalf("no-occurrence list ran %d occurrence queries, want 1", calls)
+	}
+
+	first, second := ids[0], ids[1]
+	start, end := base.Add(-time.Hour), base.Add(time.Hour)
+	store.occurrences = []events.Occurrence{
+		{ID: 11, LogicalServerID: 7, ActivityID: first, DefinitionRevision: 1, StartsAt: start, EndsAt: &end},
+		{ID: 12, LogicalServerID: 7, ActivityID: second, DefinitionRevision: 1, StartsAt: start, EndsAt: &end},
+	}
+	for _, activityID := range []int64{first, second} {
+		store.definitions[[2]int64{activityID, 1}] = DefinitionRecord{
+			ActivityID: activityID, Revision: 1,
+			Body: events.Definition{ActivityID: activityID, Revision: 1, Archetype: events.ArchetypeDisplay, DefaultDays: 3},
+		}
+	}
+
+	rows, err = directory.ListAt(context.Background(), actor, base.Add(time.Minute), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 2 {
+		t.Fatalf("two running DISPLAY occurrences listed %d rows", len(rows))
+	}
+	listed := map[int64]bool{}
+	for _, row := range rows {
+		listed[row.TableID] = true
+	}
+	if !listed[first] || !listed[second] {
+		t.Fatalf("listed table ids = %v, want %d and %d", listed, first, second)
+	}
+	if calls := store.calls.Load(); calls != 2 {
+		t.Fatalf("two lists ran %d total occurrence queries, want 2 (one per list)", calls)
+	}
+}
+
+// TestActivityListMemoIsConcurrencySafe runs one list per key in parallel; each
+// key reads once and the shared memo survives -race.
+func TestActivityListMemoIsConcurrencySafe(t *testing.T) {
+	ids := eventRegistrationIDs(t)
+	store := &memoStore{definitions: map[[2]int64]DefinitionRecord{}}
+	registry, err := activitydirectory.NewRegistry(ActivityRegistrations(store, &memoQueryer{}, ids), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := activitydirectory.Directory{Registry: registry}
+	actor := memoActor(t)
+	base := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+
+	const requests = 4
+	var wait sync.WaitGroup
+	errors := make(chan error, requests)
+	for index := range requests {
+		wait.Add(1)
+		go func(index int) {
+			defer wait.Done()
+			if _, err := directory.ListAt(context.Background(), actor, base.Add(time.Duration(index)*time.Minute), nil); err != nil {
+				errors <- err
+			}
+		}(index)
+	}
+	wait.Wait()
+	close(errors)
+	for err := range errors {
+		t.Fatal(err)
+	}
+	if calls := store.calls.Load(); calls != requests {
+		t.Fatalf("parallel lists ran %d occurrence queries, want %d", calls, requests)
+	}
+}
+
+// eventRegistrationIDs is the events owner's share of the composition root's
+// activity registrations: every client id but the worldboss-owned 1026.
+func eventRegistrationIDs(t *testing.T) []int64 {
+	t.Helper()
+	ids, err := eventscontent.ActivityIDs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := make([]int64, 0, len(ids))
+	for _, activityID := range ids {
+		if activityID == 1026 {
+			continue
+		}
+		out = append(out, activityID)
+	}
+	if len(out) != 233 {
+		t.Fatalf("events registrations = %d ids, want 233", len(out))
+	}
+	return out
+}
+
+func memoActor(t *testing.T) identity.ActorContext {
+	t.Helper()
+	makeUUID := func(b byte) ids.UUID {
+		var uuid ids.UUID
+		uuid[15] = b
+		return uuid
+	}
+	accountID, err := identity.AccountIDFrom(makeUUID(20))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessionID, err := identity.SessionIDFrom(makeUUID(21))
+	if err != nil {
+		t.Fatal(err)
+	}
+	contextID, err := identity.ContextIDFrom(makeUUID(22))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return identity.ActorContext{
+		AccountID: accountID, AccountUID: "memo-uid", SessionID: sessionID, ContextID: contextID,
+		LogicalServerID: 7, PlayerID: 900700, ContextGeneration: 1, SessionLivenessVersion: 1, ContextLivenessVersion: 1,
+	}
+}
+
+type memoStore struct {
+	Store
+	occurrences []events.Occurrence
+	definitions map[[2]int64]DefinitionRecord
+	calls       atomic.Int64
+}
+
+func (s *memoStore) ActiveOccurrencesTx(context.Context, tx.Queryer, int64, time.Time) ([]events.Occurrence, error) {
+	s.calls.Add(1)
+	return s.occurrences, nil
+}
+
+func (s *memoStore) DefinitionTx(_ context.Context, _ tx.Queryer, activityID, revision int64) (*DefinitionRecord, error) {
+	record, found := s.definitions[[2]int64{activityID, revision}]
+	if !found {
+		return nil, nil
+	}
+	return &record, nil
+}
+
+type memoQueryer struct{}
+
+func (*memoQueryer) QueryRow(context.Context, string, ...any) tx.Row { return nil }
 
 // awardFlags positions come from the definition's tier ids, so a sparse gap
 // stays a placeholder and an id above 100 is not dropped.
