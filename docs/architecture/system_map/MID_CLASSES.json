@@ -15214,7 +15214,7 @@
     },
     {
      "file": "internal/application/i5/mission_runtime.go",
-     "line": 244,
+     "line": 246,
      "value": "serializable"
     },
     {
@@ -15237,7 +15237,7 @@
     },
     {
      "file": "internal/application/i5/mission_runtime.go",
-     "line": 244,
+     "line": 246,
      "value": "false"
     },
     {
@@ -15253,7 +15253,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/awakening.go:419",
-    "internal/application/i5/mission_runtime.go:356",
+    "internal/application/i5/mission_runtime.go:358",
     "internal/application/i5/service.go:1331",
     "internal/application/i5/service.go:729"
    ],
@@ -15265,7 +15265,7 @@
     },
     {
      "file": "internal/application/i5/mission_runtime.go",
-     "line": 244,
+     "line": 246,
      "value": "3"
     },
     {
@@ -15321,7 +15321,7 @@
      "file": "internal/application/i5/mission_runtime.go",
      "function": "Service.ClaimMission",
      "isolation": "serializable",
-     "line": 244,
+     "line": 246,
      "read_only": "false",
      "retry": "3"
     },
