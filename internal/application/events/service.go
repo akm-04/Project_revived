@@ -258,6 +258,7 @@ type Store interface {
 	LockOccurrenceTx(context.Context, tx.Tx, int64) (*events.Occurrence, error)
 	LockOccurrenceSharedTx(context.Context, tx.Tx, int64) (*events.Occurrence, error)
 	ActiveOccurrenceTx(context.Context, tx.Queryer, int64, int64, time.Time) (*events.Occurrence, error)
+	ActiveOccurrencesTx(context.Context, tx.Queryer, int64, time.Time) ([]events.Occurrence, error)
 	ClaimOccurrenceTx(context.Context, tx.Queryer, int64, int64, time.Time) (*events.Occurrence, error)
 	OccurrenceTx(context.Context, tx.Queryer, int64) (*events.Occurrence, error)
 	SaveOccurrenceTx(context.Context, tx.Tx, events.Occurrence) error

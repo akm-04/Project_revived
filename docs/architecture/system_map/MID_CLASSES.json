@@ -28825,7 +28825,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 803,
+     "line": 386,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at) ORDER BY activity_id, starts_at DESC, id DESC),'[]'::jsonb)::text FROM ("
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/store.go",
+     "line": 386,
+     "statement": "SELECT DISTINCT ON (activity_id) * FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2 OR claim_until > $2) ORDER BY activity_id, starts_at DESC, id DESC) active"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/store.go",
+     "line": 822,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -29123,8 +29133,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:741",
-    "internal/adapters/postgres/eventstore/store.go:778",
+    "internal/adapters/postgres/eventstore/store.go:760",
+    "internal/adapters/postgres/eventstore/store.go:797",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -29270,7 +29280,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 435,
+     "line": 454,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -29396,7 +29406,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 803,
+     "line": 386,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at) ORDER BY activity_id, starts_at DESC, id DESC),'[]'::jsonb)::text FROM ("
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/store.go",
+     "line": 386,
+     "statement": "SELECT DISTINCT ON (activity_id) * FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2 OR claim_until > $2) ORDER BY activity_id, starts_at DESC, id DESC) active"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/store.go",
+     "line": 822,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {

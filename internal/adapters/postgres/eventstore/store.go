@@ -375,6 +375,25 @@ func (Store) ActiveOccurrenceTx(ctx context.Context, query tx.Queryer, server, a
 	return occurrenceAt(ctx, query, selectActiveOccurrence, server, activityID, at)
 }
 
+const selectActiveOccurrences = `SELECT COALESCE(jsonb_agg(` + occurrenceColumns + ` ORDER BY activity_id, starts_at DESC, id DESC),'[]'::jsonb)::text FROM (
+	SELECT DISTINCT ON (activity_id) * FROM event_occurrences
+	WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL
+	AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2 OR claim_until > $2)
+	ORDER BY activity_id, starts_at DESC, id DESC) active`
+
+// ActiveOccurrencesTx reads every RUNNING or CLAIM_WINDOW occurrence of one
+// server at at, newest per activity id, in one query (MID 229 login path).
+func (Store) ActiveOccurrencesTx(ctx context.Context, query tx.Queryer, server int64, at time.Time) ([]events.Occurrence, error) {
+	if query == nil || server <= 0 || at.IsZero() {
+		return nil, errInvalid
+	}
+	var raw string
+	if err := query.QueryRow(ctx, selectActiveOccurrences, server, at.UTC()).Scan(&raw); err != nil {
+		return nil, err
+	}
+	return decodeOccurrences(raw)
+}
+
 const selectClaimOccurrence = `SELECT ` + occurrenceColumns + ` FROM event_occurrences
 WHERE logical_server_id=$1 AND activity_id=$2 AND cancelled_at IS NULL
 AND starts_at <= $3
