@@ -29,7 +29,7 @@ SIZES=100 RAMP=0 bash tools/load_test/run_sweep.sh
 ```
 
 `run_sweep.sh` does, per size: `fresh_load_db.sh <db>` (drops `load_nSRAMP` on the
-shared `i853_dev` cluster, migrates, deploys content), `stack.sh start <db>`,
+shared `dev` cluster, migrates, deploys content), `stack.sh start <db>`,
 `load_test.py setup`, `load_test.py run`, `stack.sh stop`. It holds
 `$W/tmp/vc.lock` for each run. Results go to `$W/tmp/load/results/`.
 
