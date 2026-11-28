@@ -1193,7 +1193,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "UNKNOWN"
     },
     {
@@ -1211,7 +1211,7 @@
    "read_only": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "false"
     },
     {
@@ -1226,7 +1226,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/sweep.go:291",
+    "internal/application/campaign/sweep.go:292",
     "internal/application/i5/mission_facts.go:129",
     "internal/application/i5/service.go:1421",
     "internal/application/i5/service.go:729",
@@ -1235,7 +1235,7 @@
    "retry": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "6"
     },
     {
@@ -1285,7 +1285,7 @@
      "file": "internal/application/campaign/sweep.go",
      "function": "Mode.purchase",
      "isolation": "UNKNOWN",
-     "line": 228,
+     "line": 229,
      "read_only": "false",
      "retry": "6"
     },
@@ -1547,11 +1547,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/fumo_service.go:270",
-    "UNRESOLVED apply at internal/application/campaign/sweep.go:272",
+    "UNRESOLVED apply at internal/application/campaign/sweep.go:273",
     "UNRESOLVED body at internal/application/itemsenergy/service.go:212",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
     "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:122",
-    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:228"
+    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:229"
    ],
    "writes": "state"
   },
@@ -10618,7 +10618,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "UNKNOWN"
     }
    ],
@@ -10626,17 +10626,17 @@
    "read_only": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/sweep.go:291"
+    "internal/application/campaign/sweep.go:292"
    ],
    "retry": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "6"
     }
    ],
@@ -10659,7 +10659,7 @@
      "file": "internal/application/campaign/sweep.go",
      "function": "Mode.purchase",
      "isolation": "UNKNOWN",
-     "line": 228,
+     "line": 229,
      "read_only": "false",
      "retry": "6"
     }
@@ -10792,9 +10792,9 @@
     }
    ],
    "unknown": [
-    "UNRESOLVED apply at internal/application/campaign/sweep.go:272",
+    "UNRESOLVED apply at internal/application/campaign/sweep.go:273",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
-    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:228"
+    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:229"
    ],
    "writes": "state"
   },
@@ -10803,7 +10803,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "UNKNOWN"
     }
    ],
@@ -10811,12 +10811,12 @@
    "read_only": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/sweep.go:291",
+    "internal/application/campaign/sweep.go:292",
     "internal/application/i5/mission_facts.go:129",
     "internal/application/i5/service.go:1421",
     "internal/application/i5/service.go:729"
@@ -10824,7 +10824,7 @@
    "retry": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "6"
     }
    ],
@@ -10863,7 +10863,7 @@
      "file": "internal/application/campaign/sweep.go",
      "function": "Mode.purchase",
      "isolation": "UNKNOWN",
-     "line": 228,
+     "line": 229,
      "read_only": "false",
      "retry": "6"
     }
@@ -11063,9 +11063,9 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/campaign/sweep.go:272",
+    "UNRESOLVED apply at internal/application/campaign/sweep.go:273",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
-    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:228"
+    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:229"
    ],
    "writes": "state"
   },
@@ -11074,7 +11074,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "UNKNOWN"
     }
    ],
@@ -11082,18 +11082,18 @@
    "read_only": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/sweep.go:291",
+    "internal/application/campaign/sweep.go:292",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "6"
     }
    ],
@@ -11129,7 +11129,7 @@
      "file": "internal/application/campaign/sweep.go",
      "function": "Mode.purchase",
      "isolation": "UNKNOWN",
-     "line": 228,
+     "line": 229,
      "read_only": "false",
      "retry": "6"
     }
@@ -11314,9 +11314,9 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/campaign/sweep.go:272",
+    "UNRESOLVED apply at internal/application/campaign/sweep.go:273",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
-    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:228"
+    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:229"
    ],
    "writes": "state"
   },
@@ -67236,32 +67236,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -67279,39 +67279,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -67327,37 +67325,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -67375,10 +67372,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -67391,7 +67384,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -67421,7 +67413,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -67429,7 +67421,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -67437,7 +67429,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -67445,7 +67437,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -67453,7 +67445,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -67461,7 +67453,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -67648,16 +67640,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -67794,11 +67776,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -67841,16 +67818,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -67907,32 +67874,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -67950,39 +67917,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -67998,37 +67963,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -68046,10 +68010,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -68062,7 +68022,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -68092,7 +68051,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -68100,7 +68059,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -68108,7 +68067,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -68116,7 +68075,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -68124,7 +68083,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -68132,7 +68091,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -68319,16 +68278,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -68465,11 +68414,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -68512,16 +68456,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -68578,32 +68512,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -68621,39 +68555,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -68669,37 +68601,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -68717,10 +68648,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -68733,7 +68660,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -68763,7 +68689,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -68771,7 +68697,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -68779,7 +68705,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -68787,7 +68713,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -68795,7 +68721,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -68803,7 +68729,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -68990,16 +68916,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -69136,11 +69052,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -69183,16 +69094,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -69249,32 +69150,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -69292,39 +69193,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -69340,37 +69239,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -69388,10 +69286,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -69404,7 +69298,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -69434,7 +69327,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -69442,7 +69335,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -69450,7 +69343,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -69458,7 +69351,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -69466,7 +69359,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -69474,7 +69367,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -69661,16 +69554,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -69807,11 +69690,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -69854,16 +69732,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -69920,32 +69788,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -69963,39 +69831,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -70011,37 +69877,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -70059,10 +69924,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -70075,7 +69936,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -70105,7 +69965,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -70113,7 +69973,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -70121,7 +69981,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -70129,7 +69989,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -70137,7 +69997,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -70145,7 +70005,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -70332,16 +70192,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -70478,11 +70328,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -70525,16 +70370,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -72015,32 +71850,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -72058,39 +71893,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -72106,37 +71939,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -72154,10 +71986,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -72170,7 +71998,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -72200,7 +72027,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -72208,7 +72035,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -72216,7 +72043,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -72224,7 +72051,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -72232,7 +72059,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -72240,7 +72067,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -72427,16 +72254,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -72573,11 +72390,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -72620,16 +72432,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -72686,32 +72488,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -72729,39 +72531,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -72777,37 +72577,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -72825,10 +72624,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -72841,7 +72636,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -72871,7 +72665,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -72879,7 +72673,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -72887,7 +72681,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -72895,7 +72689,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -72903,7 +72697,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -72911,7 +72705,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -73098,16 +72892,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -73244,11 +73028,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -73291,16 +73070,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -73357,32 +73126,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -73400,39 +73169,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -73448,37 +73215,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -73496,10 +73262,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -73512,7 +73274,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -73542,7 +73303,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -73550,7 +73311,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -73558,7 +73319,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -73566,7 +73327,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -73574,7 +73335,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -73582,7 +73343,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -73769,16 +73530,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -73915,11 +73666,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -73962,16 +73708,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -74028,32 +73764,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -74071,39 +73807,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -74119,37 +73853,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -74167,10 +73900,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -74183,7 +73912,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -74213,7 +73941,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -74221,7 +73949,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -74229,7 +73957,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -74237,7 +73965,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -74245,7 +73973,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -74253,7 +73981,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -74440,16 +74168,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -74586,11 +74304,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -74633,16 +74346,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -74699,32 +74402,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -74742,39 +74445,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -74790,37 +74491,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -74838,10 +74538,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -74854,7 +74550,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -74884,7 +74579,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -74892,7 +74587,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -74900,7 +74595,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -74908,7 +74603,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -74916,7 +74611,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -74924,7 +74619,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -75111,16 +74806,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -75257,11 +74942,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -75304,16 +74984,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -75370,32 +75040,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -75413,39 +75083,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -75461,37 +75129,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -75509,10 +75176,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -75525,7 +75188,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -75555,7 +75217,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -75563,7 +75225,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -75571,7 +75233,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -75579,7 +75241,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -75587,7 +75249,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -75595,7 +75257,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -75782,16 +75444,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -75928,11 +75580,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -75975,16 +75622,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -76041,32 +75678,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -76084,39 +75721,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -76132,37 +75767,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -76180,10 +75814,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -76196,7 +75826,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -76226,7 +75855,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -76234,7 +75863,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -76242,7 +75871,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -76250,7 +75879,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -76258,7 +75887,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -76266,7 +75895,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -76453,16 +76082,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -76599,11 +76218,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -76646,16 +76260,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -76712,32 +76316,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -76755,39 +76359,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -76803,37 +76405,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -76851,10 +76452,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -76867,7 +76464,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -76897,7 +76493,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -76905,7 +76501,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -76913,7 +76509,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -76921,7 +76517,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -76929,7 +76525,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -76937,7 +76533,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -77124,16 +76720,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -77270,11 +76856,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -77317,16 +76898,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -77383,32 +76954,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -77426,39 +76997,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -77474,37 +77043,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -77522,10 +77090,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -77538,7 +77102,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -77568,7 +77131,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -77576,7 +77139,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -77584,7 +77147,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -77592,7 +77155,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -77600,7 +77163,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -77608,7 +77171,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -77795,16 +77358,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -77941,11 +77494,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -77988,16 +77536,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -78054,32 +77592,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -78097,39 +77635,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -78145,37 +77681,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -78193,10 +77728,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -78209,7 +77740,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -78239,7 +77769,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -78247,7 +77777,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -78255,7 +77785,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -78263,7 +77793,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -78271,7 +77801,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -78279,7 +77809,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -78466,16 +77996,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -78612,11 +78132,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -78659,16 +78174,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -78725,32 +78230,32 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "repeatable_read"
     }
    ],
@@ -78768,39 +78273,37 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:271",
-    "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1421",
+    "internal/application/eventcentre/service.go:265",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -78816,37 +78319,36 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 311,
+     "line": 310,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 381,
+     "line": 380,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 609,
+     "line": 604,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 306,
+     "line": 300,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 360,
+     "line": 354,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 413,
+     "line": 407,
      "value": "1"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:154",
@@ -78864,10 +78366,6 @@
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
-    "internal/adapters/postgres/i5store/missions.go:14",
-    "internal/adapters/postgres/i5store/missions.go:45",
-    "internal/adapters/postgres/i5store/missions.go:57",
-    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:273",
@@ -78880,7 +78378,6 @@
     "internal/adapters/postgres/i5store/store.go:522",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
-    "internal/adapters/postgres/i5store/store.go:780",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/logs.go:32",
@@ -78910,7 +78407,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 311,
+     "line": 310,
      "read_only": "false",
      "retry": "8"
     },
@@ -78918,7 +78415,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 381,
+     "line": 380,
      "read_only": "false",
      "retry": "8"
     },
@@ -78926,7 +78423,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 609,
+     "line": 604,
      "read_only": "false",
      "retry": "1"
     },
@@ -78934,7 +78431,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 306,
+     "line": 300,
      "read_only": "false",
      "retry": "1"
     },
@@ -78942,7 +78439,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 360,
+     "line": 354,
      "read_only": "false",
      "retry": "8"
     },
@@ -78950,7 +78447,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 413,
+     "line": 407,
      "read_only": "false",
      "retry": "1"
     }
@@ -79137,16 +78634,6 @@
      "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 19,
-     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/missions.go",
-     "line": 44,
-     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
-    },
-    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 21,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -79283,11 +78770,6 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 821,
-     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 933,
      "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
     },
@@ -79330,16 +78812,6 @@
      "file": "internal/adapters/postgres/i5store/store.go",
      "line": 540,
      "statement": "SELECT payload::text,payload_version FROM mail_tuning"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
-    },
-    {
-     "file": "internal/adapters/postgres/i5store/store.go",
-     "line": 708,
-     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -96878,7 +96350,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "UNKNOWN"
     }
    ],
@@ -96886,18 +96358,18 @@
    "read_only": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/sweep.go:291",
+    "internal/application/campaign/sweep.go:292",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "6"
     }
    ],
@@ -96934,7 +96406,7 @@
      "file": "internal/application/campaign/sweep.go",
      "function": "Mode.purchase",
      "isolation": "UNKNOWN",
-     "line": 228,
+     "line": 229,
      "read_only": "false",
      "retry": "6"
     }
@@ -97139,9 +96611,9 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/campaign/sweep.go:272",
+    "UNRESOLVED apply at internal/application/campaign/sweep.go:273",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
-    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:228"
+    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:229"
    ],
    "writes": "state"
   },
@@ -133207,7 +132679,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "UNKNOWN"
     }
    ],
@@ -133215,18 +132687,18 @@
    "read_only": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/sweep.go:291",
+    "internal/application/campaign/sweep.go:292",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 228,
+     "line": 229,
      "value": "6"
     }
    ],
@@ -133262,7 +132734,7 @@
      "file": "internal/application/campaign/sweep.go",
      "function": "Mode.purchase",
      "isolation": "UNKNOWN",
-     "line": 228,
+     "line": 229,
      "read_only": "false",
      "retry": "6"
     }
@@ -133447,9 +132919,9 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/campaign/sweep.go:272",
+    "UNRESOLVED apply at internal/application/campaign/sweep.go:273",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
-    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:228"
+    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:229"
    ],
    "writes": "state"
   },

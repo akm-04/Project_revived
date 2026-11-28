@@ -367,11 +367,27 @@ func TestI910ABoardReceiveConcurrencyNative(t *testing.T) {
 	}
 }
 
-func TestI910AVoyageFinishedMissionFactNative(t *testing.T) {
+func TestI910ABoardSettleDoesNotAdvanceVoyageMissionNative(t *testing.T) {
 	database := pool(t)
 	actor, revision, books := bookFixture(t, database)
 	bornHero(t, database, actor, revision, 10001001, 1)
 	exec(t, database, `UPDATE player_progression SET level=14,updated_at=clock_timestamp() WHERE player_id=$1`, int64(actor.PlayerID))
+	if _, err := missionOwner(database).ReadMissions(ctx, actor, 1, op()); err != nil {
+		t.Fatalf("materialize daily missions: %v", err)
+	}
+	instances, err := (i5store.Store{}).ListMissionInstancesTx(ctx, database, actor.PlayerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	materialized := false
+	for _, instance := range instances {
+		if instance.ObjectiveID == 10030 {
+			materialized = true
+		}
+	}
+	if !materialized {
+		t.Fatal("mission 10030 did not materialize")
+	}
 	dispatcher := stockruntime.EventCentreDispatcher{Authority: playtestAuthority{actor}, Service: boardService(t, database, books)}
 	if listed := dispatcher.Dispatch(ctx, playtestRequest(actor, 1083, map[string]any{})); listed.HTTPStatus != 200 {
 		t.Fatalf("voyage setup list: %d %+v", listed.HTTPStatus, listed.Body)
@@ -385,14 +401,14 @@ func TestI910AVoyageFinishedMissionFactNative(t *testing.T) {
 	if finish := boardList(t, settled.Body, "finish_mission_list"); len(finish) != 1 {
 		t.Fatalf("voyage finish list = %+v", finish)
 	}
-	if progress := missionProgress(t, database, actor.PlayerID, 10030); progress != 1 {
-		t.Fatalf("mission 10030 progress after one voyage = %d", progress)
+	if progress := missionProgress(t, database, actor.PlayerID, 10030); progress != 0 {
+		t.Fatalf("mission 10030 advanced on a Notice Board settle = %d, want 0", progress)
 	}
 	again := dispatcher.Dispatch(ctx, playtestRequest(actor, 1083, map[string]any{}))
 	if again.HTTPStatus != 200 {
 		t.Fatalf("voyage re-read: %d %+v", again.HTTPStatus, again.Body)
 	}
-	if progress := missionProgress(t, database, actor.PlayerID, 10030); progress != 1 {
+	if progress := missionProgress(t, database, actor.PlayerID, 10030); progress != 0 {
 		t.Fatalf("mission 10030 advanced on a read: %d", progress)
 	}
 }

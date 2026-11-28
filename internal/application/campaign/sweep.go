@@ -142,6 +142,12 @@ func (s Mode) Sweep(c context.Context, a identity.ActorContext, q Sweep, op oper
 		if err = s.Facts.RecordTx(c, sc.Tx, current, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "campaign", SourceBusinessKey: current.ID.String() + "/sweep", Kind: objective.CampaignSweepKind, Delta: q.Count}); err != nil {
 			return nil, err
 		}
+		// One sweep action counts one Voyage finish, not one per swept run.
+		if trial && d.VoyageMission(group.ID) {
+			if err = s.Facts.RecordTx(c, sc.Tx, current, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "campaign", SourceBusinessKey: current.ID.String() + "/voyage", Kind: objective.VoyageFinishedKind, Delta: 1}); err != nil {
+				return nil, err
+			}
+		}
 		for i := int64(0); i < q.Count; i++ {
 			key := fmt.Sprintf("%s/%d", current.ID, i)
 			if err = s.Facts.RecordTx(c, sc.Tx, current, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "campaign", SourceBusinessKey: key, Kind: kind, Delta: 1}); err != nil {
@@ -149,11 +155,6 @@ func (s Mode) Sweep(c context.Context, a identity.ActorContext, q Sweep, op oper
 			}
 			if !trial {
 				continue
-			}
-			if d.VoyageMission(group.ID) {
-				if err = s.Facts.RecordTx(c, sc.Tx, current, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "campaign", SourceBusinessKey: key, Kind: objective.VoyageFinishedKind, Delta: 1}); err != nil {
-					return nil, err
-				}
 			}
 			if group.NextID == 0 {
 				continue
