@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"gxb.local/backend/v2/internal/application/operator"
-	eventscontent "gxb.local/backend/v2/internal/content/events"
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
 	otadomain "gxb.local/backend/v2/internal/domain/otarelease"
@@ -108,7 +107,7 @@ func (commands Commands) Deploy(ctx context.Context, transaction tx.Tx, commandK
 	if transaction == nil || commandKey == "" || at.IsZero() || commands.Store == nil {
 		return DeployResult{}, operator.ErrUnavailable
 	}
-	if commands.Gifts == nil || commands.Catalogue == nil {
+	if commands.Gifts == nil || commands.Catalogue == nil || commands.DisplayUnsafe == nil {
 		return DeployResult{}, operator.ErrUnavailable
 	}
 	for _, giftID := range definition.GiftIDs() {
@@ -124,7 +123,7 @@ func (commands Commands) Deploy(ctx context.Context, transaction tx.Tx, commandK
 	if err := definition.Validate(); err != nil {
 		return DeployResult{}, operator.Refuse(CodeDefinitionInvalid, err.Error(), nil)
 	}
-	if err := checkDisplayLobbyReads(definition); err != nil {
+	if err := commands.checkDisplayLobbyReads(definition); err != nil {
 		return DeployResult{}, err
 	}
 	if err := commands.checkRewards(ctx, transaction, definition); err != nil {
@@ -173,18 +172,15 @@ func deployReplay(existing *DefinitionRecord, sha string) (DeployResult, error) 
 // checkDisplayLobbyReads refuses a DISPLAY definition for an activity id whose
 // details the stock lobby reads before the player opens it: a DISPLAY projects
 // empty details, so the read would crash the lobby (MainSceneTopWindow).
-func checkDisplayLobbyReads(definition events.Definition) error {
+func (commands Commands) checkDisplayLobbyReads(definition events.Definition) error {
 	if definition.Archetype != events.ArchetypeDisplay {
 		return nil
 	}
-	entry, err := eventscontent.DisplayUnsafeActivityFor(definition.ActivityID)
-	if err != nil {
-		return err
-	}
-	if entry == nil {
+	explanation, unsafe := commands.DisplayUnsafe[definition.ActivityID]
+	if !unsafe {
 		return nil
 	}
-	return operator.Refuse(CodeDefinitionInvalid, fmt.Sprintf("a DISPLAY definition is refused for activity %d: the stock lobby reads %s at %s (%s); see %s", definition.ActivityID, entry.Reads, entry.Lua, entry.Via, eventscontent.DisplayUnsafeActivityIDsFile), nil)
+	return operator.Refuse(CodeDefinitionInvalid, fmt.Sprintf("a DISPLAY definition is refused for activity %d: %s", definition.ActivityID, explanation), nil)
 }
 
 func (commands Commands) checkRewards(ctx context.Context, q tx.Queryer, definition events.Definition) error {

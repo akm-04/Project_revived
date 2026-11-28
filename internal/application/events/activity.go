@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"gxb.local/backend/v2/internal/application/activitydirectory"
-	eventscontent "gxb.local/backend/v2/internal/content/events"
 	"gxb.local/backend/v2/internal/domain/activity"
 	"gxb.local/backend/v2/internal/domain/events"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -32,10 +31,11 @@ var servedActivityArchetypes = map[int64]events.Archetype{
 // present only while the server has a RUNNING or CLAIM_WINDOW occurrence, and
 // reads the occurrence and the player's claims through the caller's snapshot.
 type ActivityProvider struct {
-	Store   Store
-	TableID int64
-	Queryer tx.Queryer
-	memo    *occurrenceMemo
+	Store         Store
+	TableID       int64
+	Queryer       tx.Queryer
+	DisplayUnsafe DisplayUnsafeActivities
+	memo          *occurrenceMemo
 }
 
 // occurrenceMemoLimit bounds the recent (queryer, server, decision time) keys a
@@ -102,7 +102,7 @@ func memoizableQueryer(queryer tx.Queryer) bool {
 // ActivityRegistrations is one registration per activity id the events owner
 // serves. The caller passes the client activity ids that no other owner already
 // registers; the I6B registry refuses a duplicate table id (registry.go:34).
-func ActivityRegistrations(store Store, queryer tx.Queryer, activityIDs []int64) []activitydirectory.Registration {
+func ActivityRegistrations(store Store, queryer tx.Queryer, displayUnsafe DisplayUnsafeActivities, activityIDs []int64) []activitydirectory.Registration {
 	memo := newOccurrenceMemo()
 	out := make([]activitydirectory.Registration, 0, len(activityIDs))
 	for _, activityID := range activityIDs {
@@ -110,7 +110,7 @@ func ActivityRegistrations(store Store, queryer tx.Queryer, activityIDs []int64)
 		out = append(out, activitydirectory.Registration{
 			Name: "events-" + id, TableID: activityID,
 			RuntimeCapability: "activity.events." + id,
-			Provider:          ActivityProvider{Store: store, TableID: activityID, Queryer: queryer, memo: memo},
+			Provider:          ActivityProvider{Store: store, TableID: activityID, Queryer: queryer, DisplayUnsafe: displayUnsafe, memo: memo},
 		})
 	}
 	return out
@@ -153,11 +153,7 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 		// A row stored before the deploy guard (T0015) can still name a lobby-read
 		// id, and a DISPLAY has no claims, so an ended occurrence must not stay
 		// listed through its claim window.
-		unsafe, err := eventscontent.DisplayUnsafeActivityFor(activityID)
-		if err != nil {
-			return activity.Projection{}, false, err
-		}
-		if unsafe != nil {
+		if _, unsafe := p.DisplayUnsafe[activityID]; unsafe {
 			return activity.Projection{}, false, nil
 		}
 		if occurrence.EndsAt != nil && !pc.DecisionAt.Before(*occurrence.EndsAt) {

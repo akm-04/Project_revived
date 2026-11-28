@@ -21,7 +21,7 @@ import (
 // activity id, in the order the composition root supplies (LQ-20).
 func TestActivityRegistrationsCoverEveryPassedID(t *testing.T) {
 	ids := []int64{1008, 1032, 1071}
-	registrations := ActivityRegistrations(nil, nil, ids)
+	registrations := ActivityRegistrations(nil, nil, nil, ids)
 	if len(registrations) != len(ids) {
 		t.Fatalf("registrations = %d, want %d", len(registrations), len(ids))
 	}
@@ -44,7 +44,7 @@ func TestActivityListReadsOccurrencesOnce(t *testing.T) {
 	ids := eventRegistrationIDs(t)
 	store := &memoStore{definitions: map[[2]int64]DefinitionRecord{}}
 	queryer := &memoQueryer{}
-	registry, err := activitydirectory.NewRegistry(ActivityRegistrations(store, queryer, ids), nil)
+	registry, err := activitydirectory.NewRegistry(ActivityRegistrations(store, queryer, nil, ids), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestActivityListReadsOccurrencesOnce(t *testing.T) {
 func TestActivityListMemoIsConcurrencySafe(t *testing.T) {
 	ids := eventRegistrationIDs(t)
 	store := &memoStore{definitions: map[[2]int64]DefinitionRecord{}}
-	registry, err := activitydirectory.NewRegistry(ActivityRegistrations(store, &memoQueryer{}, ids), nil)
+	registry, err := activitydirectory.NewRegistry(ActivityRegistrations(store, &memoQueryer{}, nil, ids), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -200,6 +200,17 @@ func (s *memoStore) ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64,
 	return nil, nil
 }
 
+// displayUnsafeForTest builds the shipped display-unsafe catalogue in the form
+// composition injects, so the projection tests exercise the real list.
+func displayUnsafeForTest(t *testing.T) DisplayUnsafeActivities {
+	t.Helper()
+	catalogue, err := eventscontent.DisplayUnsafeActivityMap()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return DisplayUnsafeActivities(catalogue)
+}
+
 // TestActivityProjectSkipsStoredUnsafeDisplay is A-227: a DISPLAY occurrence
 // stored before the deploy guard must not reach MID 229, while a safe DISPLAY
 // keeps listing.
@@ -219,10 +230,10 @@ func TestActivityProjectSkipsStoredUnsafeDisplay(t *testing.T) {
 			Body: events.Definition{ActivityID: activityID, Revision: 1, Archetype: events.ArchetypeDisplay, DefaultDays: 3},
 		}
 	}
-	if projectActivity(t, store, 1109, base) {
+	if projectActivity(t, store, displayUnsafeForTest(t), 1109, base) {
 		t.Fatal("a stored unsafe DISPLAY occurrence must not reach MID 229")
 	}
-	if !projectActivity(t, store, 1032, base) {
+	if !projectActivity(t, store, nil, 1032, base) {
 		t.Fatal("a safe DISPLAY occurrence must keep listing while running")
 	}
 }
@@ -243,13 +254,13 @@ func TestActivityProjectSkipsEndedDisplayInClaimWindow(t *testing.T) {
 		ActivityID: 1032, Revision: 1,
 		Body: events.Definition{ActivityID: 1032, Revision: 1, Archetype: events.ArchetypeDisplay, DefaultDays: 3},
 	}
-	if !projectActivity(t, store, 1032, base) {
+	if !projectActivity(t, store, nil, 1032, base) {
 		t.Fatal("a DISPLAY occurrence before its end must stay listed")
 	}
-	if projectActivity(t, store, 1032, end) {
+	if projectActivity(t, store, nil, 1032, end) {
 		t.Fatal("a DISPLAY occurrence at its end is in CLAIM_WINDOW and must not be listed")
 	}
-	if projectActivity(t, store, 1032, claimUntil.Add(-time.Second)) {
+	if projectActivity(t, store, nil, 1032, claimUntil.Add(-time.Second)) {
 		t.Fatal("a DISPLAY occurrence inside its claim window must not be listed")
 	}
 }
@@ -270,14 +281,14 @@ func TestActivityProjectKeepsTieredClaimInClaimWindow(t *testing.T) {
 		ActivityID: 1071, Revision: 1,
 		Body: events.Definition{ActivityID: 1071, Revision: 1, Archetype: events.ArchetypeTieredClaim, DefaultDays: 3},
 	}
-	if !projectActivity(t, store, 1071, base) {
+	if !projectActivity(t, store, displayUnsafeForTest(t), 1071, base) {
 		t.Fatal("a TIERED_CLAIM occurrence must keep listing in its claim window")
 	}
 }
 
-func projectActivity(t *testing.T, store *memoStore, activityID int64, at time.Time) bool {
+func projectActivity(t *testing.T, store *memoStore, displayUnsafe DisplayUnsafeActivities, activityID int64, at time.Time) bool {
 	t.Helper()
-	provider := ActivityProvider{Store: store, TableID: activityID, Queryer: &memoQueryer{}}
+	provider := ActivityProvider{Store: store, TableID: activityID, Queryer: &memoQueryer{}, DisplayUnsafe: displayUnsafe}
 	_, present, err := provider.Project(context.Background(), activitydirectory.ProjectionContext{Actor: memoActor(t), DecisionAt: at})
 	if err != nil {
 		t.Fatal(err)

@@ -336,6 +336,10 @@ func (registry HookRegistry) Registered(kind string) bool {
 	return ok
 }
 
+// DisplayUnsafeActivities maps an activity id to the reason a DISPLAY
+// definition is refused: the stock lobby reads details a DISPLAY cannot serve.
+type DisplayUnsafeActivities map[int64]string
+
 // Commands applies the events.* command handlers on the operator bus. Audit
 // records the operator_commands row a system-principal sync deploy references
 // (EA-13; the definition command key is a foreign key).
@@ -347,6 +351,9 @@ type Commands struct {
 	Hooks             HookRegistry
 	OperatorCatalogue operatorcatalog.Document
 	Audit             operator.Store
+	// DisplayUnsafe is the activity id -> refusal reason catalogue built by
+	// composition; a nil map is unavailable, so Deploy fails closed.
+	DisplayUnsafe DisplayUnsafeActivities
 	// Content reads the active content revision that keys a shipped-file sync
 	// (EA-14.3); it is the ContentRevision seam MID 231 already uses.
 	Content ContentRevision
