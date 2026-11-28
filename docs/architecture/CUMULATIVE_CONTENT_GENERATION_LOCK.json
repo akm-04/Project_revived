@@ -619,7 +619,7 @@
     {
       "ordinal": 79,
       "stage": "I11A-3 Operator Catalogue Rarity",
-      "compiler_version": "i11a-operator-catalogue",
+      "compiler_version": "i11a-operator-catalogue-rarity",
       "parser_version": "lua-generated-v18-guild-invite",
       "revision_id": "452d053b66a78451eccd4a423b3c6cb3f0b5c52b57a90f42834cc05c53ee67a7",
       "scope": "item_presentation_catalog.json gains item.lua's quality column as the operator catalogue rarity; every other artifact byte-identical.",
@@ -642,14 +642,23 @@
       "revision_id": "99fef52793745b78e110bfeb8c4f5c892c37c2642757e866e52945fb392337bd",
       "scope": "objective_catalog.json presentation gains mission.lua display=0 as hidden=true so readiness badges skip hidden rows; every other artifact byte-identical.",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 82,
+      "stage": "I11A Awakening Stopgap (AWAKENING_STOPGAP_V1)",
+      "compiler_version": "i11a-awakening-stopgap",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "335992c9d7077925e45b2136f2225dcc428e427d910553d946b6eef898ab9fa9",
+      "scope": "objective_catalog.json awakening gains event_entitlements (12 tip-box rows for unrecovered awakening events); every other artifact byte-identical. Ordinal 79 compiler_version renamed from the duplicate i11a-operator-catalogue (registration slip, lead 11-28).",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "A-225 Hidden Mission Badges",
-    "compiler_version": "repair-a225-hidden-mission-badges",
+    "stage": "I11A Awakening Stopgap (AWAKENING_STOPGAP_V1)",
+    "compiler_version": "i11a-awakening-stopgap",
     "parser_version": "lua-generated-v18-guild-invite",
-    "revision_id": "99fef52793745b78e110bfeb8c4f5c892c37c2642757e866e52945fb392337bd",
-    "scope": "objective_catalog.json presentation gains mission.lua display=0 as hidden=true so readiness badges skip hidden rows; every other artifact byte-identical.",
+    "revision_id": "335992c9d7077925e45b2136f2225dcc428e427d910553d946b6eef898ab9fa9",
+    "scope": "objective_catalog.json awakening gains event_entitlements (12 tip-box rows for unrecovered awakening events); every other artifact byte-identical. Ordinal 79 compiler_version renamed from the duplicate i11a-operator-catalogue (registration slip, lead 11-28).",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }
