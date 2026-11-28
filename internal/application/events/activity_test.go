@@ -196,6 +196,95 @@ func (s *memoStore) DefinitionTx(_ context.Context, _ tx.Queryer, activityID, re
 	return &record, nil
 }
 
+func (s *memoStore) ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]Claim, error) {
+	return nil, nil
+}
+
+// TestActivityProjectSkipsStoredUnsafeDisplay is A-227: a DISPLAY occurrence
+// stored before the deploy guard must not reach MID 229, while a safe DISPLAY
+// keeps listing.
+func TestActivityProjectSkipsStoredUnsafeDisplay(t *testing.T) {
+	base := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+	end := base.Add(time.Hour)
+	store := &memoStore{
+		definitions: map[[2]int64]DefinitionRecord{},
+		occurrences: []events.Occurrence{
+			{ID: 21, LogicalServerID: 7, ActivityID: 1109, DefinitionRevision: 1, StartsAt: base.Add(-time.Hour), EndsAt: &end},
+			{ID: 22, LogicalServerID: 7, ActivityID: 1032, DefinitionRevision: 1, StartsAt: base.Add(-time.Hour), EndsAt: &end},
+		},
+	}
+	for _, activityID := range []int64{1109, 1032} {
+		store.definitions[[2]int64{activityID, 1}] = DefinitionRecord{
+			ActivityID: activityID, Revision: 1,
+			Body: events.Definition{ActivityID: activityID, Revision: 1, Archetype: events.ArchetypeDisplay, DefaultDays: 3},
+		}
+	}
+	if projectActivity(t, store, 1109, base) {
+		t.Fatal("a stored unsafe DISPLAY occurrence must not reach MID 229")
+	}
+	if !projectActivity(t, store, 1032, base) {
+		t.Fatal("a safe DISPLAY occurrence must keep listing while running")
+	}
+}
+
+// TestActivityProjectSkipsEndedDisplayInClaimWindow is A-228: a DISPLAY row
+// past its end leaves the list even when its claim window still selects it.
+func TestActivityProjectSkipsEndedDisplayInClaimWindow(t *testing.T) {
+	base := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+	end := base.Add(time.Hour)
+	claimUntil := end.Add(time.Hour)
+	store := &memoStore{
+		definitions: map[[2]int64]DefinitionRecord{},
+		occurrences: []events.Occurrence{
+			{ID: 23, LogicalServerID: 7, ActivityID: 1032, DefinitionRevision: 1, StartsAt: base.Add(-time.Hour), EndsAt: &end, ClaimUntil: &claimUntil},
+		},
+	}
+	store.definitions[[2]int64{1032, 1}] = DefinitionRecord{
+		ActivityID: 1032, Revision: 1,
+		Body: events.Definition{ActivityID: 1032, Revision: 1, Archetype: events.ArchetypeDisplay, DefaultDays: 3},
+	}
+	if !projectActivity(t, store, 1032, base) {
+		t.Fatal("a DISPLAY occurrence before its end must stay listed")
+	}
+	if projectActivity(t, store, 1032, end) {
+		t.Fatal("a DISPLAY occurrence at its end is in CLAIM_WINDOW and must not be listed")
+	}
+	if projectActivity(t, store, 1032, claimUntil.Add(-time.Second)) {
+		t.Fatal("a DISPLAY occurrence inside its claim window must not be listed")
+	}
+}
+
+// TestActivityProjectKeepsTieredClaimInClaimWindow keeps the served archetypes
+// untouched: 1071 still lists through its claim period.
+func TestActivityProjectKeepsTieredClaimInClaimWindow(t *testing.T) {
+	base := time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC)
+	end := base.Add(-time.Minute)
+	claimUntil := base.Add(time.Hour)
+	store := &memoStore{
+		definitions: map[[2]int64]DefinitionRecord{},
+		occurrences: []events.Occurrence{
+			{ID: 24, LogicalServerID: 7, ActivityID: 1071, DefinitionRevision: 1, StartsAt: base.Add(-time.Hour), EndsAt: &end, ClaimUntil: &claimUntil},
+		},
+	}
+	store.definitions[[2]int64{1071, 1}] = DefinitionRecord{
+		ActivityID: 1071, Revision: 1,
+		Body: events.Definition{ActivityID: 1071, Revision: 1, Archetype: events.ArchetypeTieredClaim, DefaultDays: 3},
+	}
+	if !projectActivity(t, store, 1071, base) {
+		t.Fatal("a TIERED_CLAIM occurrence must keep listing in its claim window")
+	}
+}
+
+func projectActivity(t *testing.T, store *memoStore, activityID int64, at time.Time) bool {
+	t.Helper()
+	provider := ActivityProvider{Store: store, TableID: activityID, Queryer: &memoQueryer{}}
+	_, present, err := provider.Project(context.Background(), activitydirectory.ProjectionContext{Actor: memoActor(t), DecisionAt: at})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return present
+}
+
 type memoQueryer struct{}
 
 func (*memoQueryer) QueryRow(context.Context, string, ...any) tx.Row { return nil }

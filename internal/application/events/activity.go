@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"gxb.local/backend/v2/internal/application/activitydirectory"
+	eventscontent "gxb.local/backend/v2/internal/content/events"
 	"gxb.local/backend/v2/internal/domain/activity"
 	"gxb.local/backend/v2/internal/domain/events"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -145,8 +146,23 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 		if definition.Body.Archetype != expected {
 			return activity.Projection{}, false, nil
 		}
-	} else if definition.Body.Archetype != events.ArchetypeDisplay {
-		return activity.Projection{}, false, nil
+	} else {
+		if definition.Body.Archetype != events.ArchetypeDisplay {
+			return activity.Projection{}, false, nil
+		}
+		// A row stored before the deploy guard (T0015) can still name a lobby-read
+		// id, and a DISPLAY has no claims, so an ended occurrence must not stay
+		// listed through its claim window.
+		unsafe, err := eventscontent.DisplayUnsafeActivityFor(activityID)
+		if err != nil {
+			return activity.Projection{}, false, err
+		}
+		if unsafe != nil {
+			return activity.Projection{}, false, nil
+		}
+		if occurrence.EndsAt != nil && !pc.DecisionAt.Before(*occurrence.EndsAt) {
+			return activity.Projection{}, false, nil
+		}
 	}
 	start := occurrence.StartsAt.Unix()
 	end := permanentEndTime
