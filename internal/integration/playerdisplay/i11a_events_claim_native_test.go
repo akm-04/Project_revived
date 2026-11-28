@@ -75,7 +75,7 @@ func eventFixture(t *testing.T, p *postgres.Pool, a identity.ActorContext) event
 		Levels: i4store.PlayerDirectoryReader{}, Content: content, ChoiceGrant: choiceGrant,
 	}
 	authority := playtestAuthority{a}
-	registrations := appevents.ActivityRegistrations(eventstore.Store{}, p, []int64{1008, 1071})
+	registrations := appevents.ActivityRegistrations(eventstore.Store{}, p, nil, []int64{1008, 1071})
 	registry, err := activitydirectory.NewRegistry(registrations, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -98,7 +98,7 @@ func deployRookieGift(t *testing.T, p *postgres.Pool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}}
 	bus := operator.Bus{Runner: tx.Runner{DB: p}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 	key, _ := ids.NewUUID()
 	command, err := operator.NewCommand("events.definition.deploy", operator.Envelope{Principal: "root", Role: operator.RoleRoot, Scope: "global", Reason: "i11a e3 claim native", SemanticKey: key.String()}, json.RawMessage(raw))
@@ -128,7 +128,7 @@ func schedulePermanent(t *testing.T, p *postgres.Pool, activityID int64, start t
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}}
 	bus := operator.Bus{Runner: tx.Runner{DB: p}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 	payload, _ := json.Marshal(map[string]any{"activity_id": activityID, "logical_server_ids": []int64{1}, "duration": "permanent", "start": start.UTC().Format(time.RFC3339)})
 	key, _ := ids.NewUUID()
@@ -312,7 +312,7 @@ func eventOperatorBus(t *testing.T, p *postgres.Pool) operator.Bus {
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}}
 	return operator.Bus{Runner: tx.Runner{DB: p}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 }
 

@@ -73,13 +73,22 @@ func (content *fakeContentRevision) ActiveRevision(context.Context, tx.Queryer) 
 	return content.revision, nil
 }
 
+func e1DisplayUnsafe(t *testing.T) appevents.DisplayUnsafeActivities {
+	t.Helper()
+	catalogue, err := eventscontent.DisplayUnsafeActivityMap()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return appevents.DisplayUnsafeActivities(catalogue)
+}
+
 func e1BusFrom(t *testing.T, pool *pg.Pool, coverage appevents.Coverage) operator.Bus {
 	t.Helper()
 	hooks, err := appevents.NewHookRegistry()
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: coverage, Gifts: fakeGifts{}, Catalogue: fakeCatalogue{}, Hooks: hooks}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: coverage, Gifts: fakeGifts{}, Catalogue: fakeCatalogue{}, Hooks: hooks, DisplayUnsafe: e1DisplayUnsafe(t)}
 	return operator.Bus{Runner: tx.Runner{DB: pool}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 }
 
@@ -674,7 +683,7 @@ func TestContentAdaptersExpandShippedRookieGift(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, DisplayUnsafe: e1DisplayUnsafe(t)}
 	bus := operator.Bus{Runner: tx.Runner{DB: pool}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 	definition, err := os.ReadFile("../../../../internal/content/events/definitions/1071.json")
 	if err != nil {
@@ -818,7 +827,7 @@ func TestDefinitionSyncIsIdempotentAndKeepsStoredRevision(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: fakeGifts{}, Catalogue: fakeCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, Content: &fakeContentRevision{revision: strings.Repeat("a", 64)}}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: fakeGifts{}, Catalogue: fakeCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, DisplayUnsafe: e1DisplayUnsafe(t), Content: &fakeContentRevision{revision: strings.Repeat("a", 64)}}
 	activityID := int64(1195)
 	original := []byte(`{"activity_id":1195,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":3}`)
 	files := []appevents.DefinitionFile{{Name: "1195.json", Body: original}}
@@ -871,7 +880,7 @@ func TestDefinitionReloadDeploysShippedFilesThroughTheBus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, Content: &fakeContentRevision{revision: strings.Repeat("a", 64)}, Shipped: e1ShippedFiles(t)}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, DisplayUnsafe: e1DisplayUnsafe(t), Content: &fakeContentRevision{revision: strings.Repeat("a", 64)}, Shipped: e1ShippedFiles(t)}
 	bus := operator.Bus{Runner: tx.Runner{DB: pool}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 	outcome := e1Execute(t, bus, e1Command(t, "events.definition.reload", nil, "global", map[string]any{}))
 	if outcome.State != operator.StateApplied {
@@ -929,7 +938,7 @@ func TestDefinitionListShowsLatestRevisionAndClearsSupersededConflict(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: fakeGifts{}, Catalogue: fakeCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, Content: &fakeContentRevision{revision: strings.Repeat("a", 64)}}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: fakeGifts{}, Catalogue: fakeCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, DisplayUnsafe: e1DisplayUnsafe(t), Content: &fakeContentRevision{revision: strings.Repeat("a", 64)}}
 	activityID := int64(1196)
 	first := []byte(`{"activity_id":1196,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":3}`)
 	conflicting := []byte(`{"activity_id":1196,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":9}`)
@@ -969,7 +978,7 @@ func TestDefinitionSyncRetriesAfterContentRevisionChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	content := &fakeContentRevision{revision: strings.Repeat("a", 64)}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: fakeGifts{}, Catalogue: fakeCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, Content: content}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: fakeGifts{}, Catalogue: fakeCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, DisplayUnsafe: e1DisplayUnsafe(t), Content: content}
 	body := []byte(`{"activity_id":1197,"revision":1,"archetype":"TIERED_CLAIM","client_requirements":{},"default_days":-1,"tiers":[{"id":1,"requirement":{"kind":"player_level","value":10},"choices":[{"gift_id":90001428}]}]}`)
 	files := []appevents.DefinitionFile{{Name: "1197.json", Body: body}}
 

@@ -51,17 +51,21 @@ func loadDisplayUnsafeActivities() ([]DisplayUnsafeActivity, error) {
 	return entries, nil
 }
 
-// DisplayUnsafeActivityFor reports the catalogue entry of an activity id a
-// DISPLAY definition may not use. A missing id returns nil.
-func DisplayUnsafeActivityFor(activityID int64) (*DisplayUnsafeActivity, error) {
+// DisplayUnsafeActivityMap returns the catalogue keyed by activity id with the
+// refusal explanation an application owner prints without importing content.
+func DisplayUnsafeActivityMap() (map[int64]string, error) {
 	entries, err := loadDisplayUnsafeActivities()
 	if err != nil {
 		return nil, err
 	}
-	for index := range entries {
-		if entries[index].ActivityID == activityID {
-			return &entries[index], nil
-		}
+	out := make(map[int64]string, len(entries))
+	for _, entry := range entries {
+		out[entry.ActivityID] = entry.explanation()
 	}
-	return nil, nil
+	return out, nil
+}
+
+// explanation is the reason a DISPLAY definition is refused for this id.
+func (entry DisplayUnsafeActivity) explanation() string {
+	return fmt.Sprintf("the stock lobby reads %s at %s (%s); see %s", entry.Reads, entry.Lua, entry.Via, DisplayUnsafeActivityIDsFile)
 }

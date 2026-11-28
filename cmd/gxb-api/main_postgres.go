@@ -287,6 +287,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("events activity id catalogue: %v", err)
 	}
+	displayUnsafeActivities, err := eventscontent.DisplayUnsafeActivityMap()
+	if err != nil {
+		log.Fatalf("events display-unsafe activity catalogue: %v", err)
+	}
 	ownedActivityIDs := make(map[int64]struct{}, len(activityRegistrations))
 	for _, registration := range activityRegistrations {
 		ownedActivityIDs[registration.TableID] = struct{}{}
@@ -298,7 +302,7 @@ func main() {
 		}
 		eventActivityIDs = append(eventActivityIDs, activityID)
 	}
-	activityRegistrations = append(activityRegistrations, appevents.ActivityRegistrations(eventstore.Store{}, pool, eventActivityIDs)...)
+	activityRegistrations = append(activityRegistrations, appevents.ActivityRegistrations(eventstore.Store{}, pool, appevents.DisplayUnsafeActivities(displayUnsafeActivities), eventActivityIDs)...)
 	activityProviders, err := appactivity.NewRegistry(activityRegistrations, activityContentCapabilities)
 	if err != nil {
 		log.Fatalf("I6B Activity provider registry: %v", err)
@@ -606,7 +610,7 @@ func main() {
 	if err != nil {
 		log.Printf("events shipped definitions: %v", err)
 	}
-	eventCommands := appevents.Commands{Store: eventstore.Store{}, Coverage: otaServing, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: eventHooks, OperatorCatalogue: operatorCatalogue, Audit: operatorstore.Store{}, Content: contentDB, Servers: i4store.ServerDirectoryReader{}}
+	eventCommands := appevents.Commands{Store: eventstore.Store{}, Coverage: otaServing, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: eventHooks, OperatorCatalogue: operatorCatalogue, Audit: operatorstore.Store{}, DisplayUnsafe: appevents.DisplayUnsafeActivities(displayUnsafeActivities), Content: contentDB, Servers: i4store.ServerDirectoryReader{}}
 	for _, file := range shippedDefinitions {
 		eventCommands.Shipped = append(eventCommands.Shipped, appevents.DefinitionFile{Name: file.Name, Body: file.Body})
 	}

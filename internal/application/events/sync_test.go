@@ -122,7 +122,7 @@ func (content syncContent) ActiveRevision(context.Context, tx.Queryer) (string, 
 }
 
 func syncCommands(store Store, audit operator.Store, hooks HookRegistry, coverage Coverage) Commands {
-	return Commands{Store: store, Audit: audit, Hooks: hooks, Gifts: syncGifts{}, Catalogue: syncCatalogue{}, Coverage: coverage, Content: syncContent{revision: "content-1"}}
+	return Commands{Store: store, Audit: audit, Hooks: hooks, Gifts: syncGifts{}, Catalogue: syncCatalogue{}, Coverage: coverage, DisplayUnsafe: DisplayUnsafeActivities{}, Content: syncContent{revision: "content-1"}}
 }
 
 func syncDefinition(activityID, revision, defaultDays int64) []byte {
