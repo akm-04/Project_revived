@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The preflight's fresh-database DSN follows the worker cluster variables and still defaults to the shared i853_dev cluster."""
+"""The preflight's fresh-database DSN follows the worker cluster variables and still defaults to the shared dev cluster."""
 import os
 import sys
 import unittest
@@ -9,7 +9,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gate_preflight  # noqa: E402
 
-DEFAULT_DSN = 'postgres://postgres@/preflight?host=/home/akm/Chatgpt/EOL_Game/tmp/test-databases/i853_dev&port=55853'
+DEFAULT_DSN = 'postgres://postgres@/preflight?host=/home/akm/Chatgpt/EOL_Game/tmp/test-databases/dev&port=55853'
 
 
 class DatabaseDsnTests(unittest.TestCase):

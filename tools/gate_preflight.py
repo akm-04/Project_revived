@@ -37,7 +37,7 @@ import strict_gate  # noqa: E402
 REPOSITORY = strict_gate.REPOSITORY
 TOOL_LISTS = strict_gate.LISTS
 WORKSPACE = Path('/home/akm/Chatgpt/EOL_Game')
-DEFAULT_DATABASE_HOST = WORKSPACE / 'tmp/test-databases/i853_dev'
+DEFAULT_DATABASE_HOST = WORKSPACE / 'tmp/test-databases/dev'
 DEFAULT_DATABASE_PORT = '55853'
 LIST_NAMES = ('known_debt.json', 'skip_allowlist.json', 'parallel.json')
 
