@@ -63,26 +63,31 @@ func requireRevision(expected *int64, current int64) *operator.Refusal {
 // can serve a claim (TIERED_CLAIM). RULE_MODIFIER keeps the window it always
 // had. Every other archetype ends the occurrence at ends_at, so a DISPLAY row
 // leaves the activity list when it ends instead of staying for a claim window
-// it can never honour (I11A_EVENTS_V1 ruling 11).
-func claimWindowFor(archetype events.Archetype, settings Settings) time.Duration {
-	if archetype == events.ArchetypeTieredClaim || archetype == events.ArchetypeRuleModifier {
+// it can never honour (I11A_EVENTS_V1 ruling 11). A definition that declares
+// its own claim_window_hours overrides the archetype default: event 1102's
+// client accepts end_time + 86400 (Activity1102.lua:291).
+func claimWindowFor(definition events.Definition, settings Settings) time.Duration {
+	if definition.ClaimWindowHours > 0 {
+		return time.Duration(definition.ClaimWindowHours) * time.Hour
+	}
+	if definition.Archetype == events.ArchetypeTieredClaim || definition.Archetype == events.ArchetypeRuleModifier {
 		return settings.ClaimWindow
 	}
 	return 0
 }
 
-// occurrenceArchetype reads the archetype of the immutable definition revision
-// an occurrence points at. An occurrence without a definition cannot serve a
-// claim, so it reports a non-claiming archetype.
-func occurrenceArchetype(ctx context.Context, store Store, query tx.Queryer, occurrence events.Occurrence) (events.Archetype, error) {
+// occurrenceDefinition reads the immutable definition revision an occurrence
+// points at. An occurrence without a definition cannot serve a claim, so it
+// reports the non-claiming DISPLAY archetype.
+func occurrenceDefinition(ctx context.Context, store Store, query tx.Queryer, occurrence events.Occurrence) (events.Definition, error) {
 	definition, err := store.DefinitionTx(ctx, query, occurrence.ActivityID, occurrence.DefinitionRevision)
 	if err != nil {
-		return "", err
+		return events.Definition{}, err
 	}
 	if definition == nil {
-		return events.ArchetypeDisplay, nil
+		return events.Definition{Archetype: events.ArchetypeDisplay}, nil
 	}
-	return definition.Body.Archetype, nil
+	return definition.Body, nil
 }
 
 // DeployResult is the events.definition.deploy reply.
@@ -380,7 +385,7 @@ func (commands Commands) Schedule(ctx context.Context, transaction tx.Tx, comman
 	}
 	result := scheduleResult{Occurrences: make([]OccurrenceView, 0, len(servers))}
 	for _, server := range servers {
-		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body.Archetype, activityID, server, start, duration, at)
+		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body, activityID, server, start, duration, at)
 		if err != nil {
 			return scheduleResult{}, err
 		}
@@ -414,7 +419,7 @@ func (commands Commands) ScheduleGlobal(ctx context.Context, transaction tx.Tx, 
 	}
 	occurrences := make([]events.Occurrence, 0, len(directory))
 	for _, server := range directory {
-		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body.Archetype, activityID, server.ServerID, start, duration, at)
+		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body, activityID, server.ServerID, start, duration, at)
 		if err != nil {
 			return scheduleResult{}, err
 		}
@@ -469,7 +474,7 @@ func (commands Commands) schedulableDefinition(ctx context.Context, transaction 
 
 // preparedOccurrence validates the server and the overlap law and builds the
 // occurrence a schedule inserts (ruling 2).
-func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.Tx, definitionRevision int64, archetype events.Archetype, activityID, server int64, start time.Time, duration Duration, at time.Time) (events.Occurrence, error) {
+func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.Tx, definitionRevision int64, definition events.Definition, activityID, server int64, start time.Time, duration Duration, at time.Time) (events.Occurrence, error) {
 	settings, err := commands.Store.EnsureSettingsTx(ctx, transaction, server, at)
 	if err != nil {
 		if errors.Is(err, ErrServerUnknown) {
@@ -483,7 +488,7 @@ func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.
 	}
 	if !duration.Permanent {
 		end := start.Add(duration.Span)
-		claimUntil := end.Add(claimWindowFor(archetype, settings))
+		claimUntil := end.Add(claimWindowFor(definition, settings))
 		occurrence.EndsAt = &end
 		occurrence.ClaimUntil = &claimUntil
 	}
@@ -647,11 +652,11 @@ func (commands Commands) endNowHandler(ctx context.Context, scope tx.Scope, comm
 		if err != nil {
 			return err
 		}
-		archetype, err := occurrenceArchetype(ctx, commands.Store, scope.Tx, *occurrence)
+		definition, err := occurrenceDefinition(ctx, commands.Store, scope.Tx, *occurrence)
 		if err != nil {
 			return err
 		}
-		claimUntil := at.Add(claimWindowFor(archetype, settings))
+		claimUntil := at.Add(claimWindowFor(definition, settings))
 		occurrence.EndsAt = &at
 		occurrence.ClaimUntil = &claimUntil
 		occurrence.EndedEarlyByCommand = command.Envelope.SemanticKey
@@ -780,11 +785,11 @@ func (commands Commands) endGroupOccurrences(ctx context.Context, transaction tx
 		if err != nil {
 			return err
 		}
-		archetype, err := occurrenceArchetype(ctx, commands.Store, transaction, occurrences[index])
+		definition, err := occurrenceDefinition(ctx, commands.Store, transaction, occurrences[index])
 		if err != nil {
 			return err
 		}
-		claimUntil := at.Add(claimWindowFor(archetype, settings))
+		claimUntil := at.Add(claimWindowFor(definition, settings))
 		occurrences[index].EndsAt = &at
 		occurrences[index].ClaimUntil = &claimUntil
 		occurrences[index].EndedEarlyByCommand = commandKey

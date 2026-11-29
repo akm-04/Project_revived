@@ -309,9 +309,9 @@ func (s Service) Summon(c context.Context, a identity.ActorContext, q SummonRequ
 // ClaimMilestone answers the 1083 arm of MID 231: one raffle milestone per
 // occurrence. A permanent refusal is the events claim refusal so the MID 231
 // edge keeps answering 409 (EA-7).
-func (s Service) ClaimMilestone(c context.Context, a identity.ActorContext, activityID, awardID int64, op operation.Context) ([]map[string]any, error) {
+func (s Service) ClaimMilestone(c context.Context, a identity.ActorContext, activityID, awardID int64, _ int, op operation.Context) (appevents.ClaimResult, error) {
 	if activityID != d.ActivityID {
-		return nil, fmt.Errorf("%w: activity %d is not 1083", appevents.ErrClaimRejected, activityID)
+		return appevents.ClaimResult{}, fmt.Errorf("%w: activity %d is not 1083", appevents.ErrClaimRejected, activityID)
 	}
 	q := ClaimRequest{ActivityID: activityID, AwardID: awardID}
 	body, err := s.mutate(c, a, op, "231", q, func(c context.Context, sc gen.TimedScope, state d.State, catalog d.Catalog, _ *cd.Stream) (d.Result, error) {
@@ -323,11 +323,15 @@ func (s Service) ClaimMilestone(c context.Context, a identity.ActorContext, acti
 	})
 	if err != nil {
 		if errors.Is(err, d.ErrRefused) || errors.Is(err, d.ErrInvalid) {
-			return nil, fmt.Errorf("%w: %v", appevents.ErrClaimRejected, err)
+			return appevents.ClaimResult{}, fmt.Errorf("%w: %v", appevents.ErrClaimRejected, err)
 		}
-		return nil, err
+		return appevents.ClaimResult{}, err
 	}
-	return awardsFromReply(body)
+	awards, err := awardsFromReply(body)
+	if err != nil {
+		return appevents.ClaimResult{}, err
+	}
+	return appevents.ClaimResult{Awards: awards}, nil
 }
 
 // ShopExchange answers 1437.

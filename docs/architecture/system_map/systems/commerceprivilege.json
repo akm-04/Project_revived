@@ -161,6 +161,7 @@
  "tables": {
   "owned": [
    "commerce_charge_cards",
+   "commerce_charge_events",
    "commerce_charge_purchases",
    "commerce_privilege_roots",
    "commerce_recharge_tuning",
@@ -185,6 +186,7 @@
   ],
   "written": [
    "commerce_charge_cards",
+   "commerce_charge_events",
    "commerce_charge_purchases",
    "commerce_privilege_roots",
    "commerce_vip_awards",

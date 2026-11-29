@@ -644,6 +644,7 @@
    "combat_snapshots": "combat",
    "combat_start_packages": "combat",
    "commerce_charge_cards": "commerceprivilege",
+   "commerce_charge_events": "commerceprivilege",
    "commerce_charge_purchases": "commerceprivilege",
    "commerce_privilege_roots": "commerceprivilege",
    "commerce_recharge_tuning": "commerceprivilege",
@@ -1045,7 +1046,7 @@
    "name": "commerceprivilege",
    "path": "internal/application/commerceprivilege",
    "purpose": "owns narrow canonical manual privilege facts",
-   "tables": 5
+   "tables": 6
   },
   {
    "callees": 3,

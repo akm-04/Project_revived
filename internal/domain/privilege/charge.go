@@ -3,8 +3,10 @@ package privilege
 import (
 	"errors"
 	"strconv"
+	"time"
 
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/foundation/ids"
 )
 
 // I9_COMMERCE_CHARGE_V1: a tap is a PRIVATE_POLICY grant, no payment exists (D455).
@@ -247,4 +249,27 @@ func LeftDays(end, now int64) int64 {
 		return 0
 	}
 	return (end - now + secondsPerDay - 1) / secondsPerDay
+}
+
+// ChargeEvent is one row of the paid-recharge ledger (I11A_EVENT_RECHARGE_V1
+// section 1): the base product diamonds of one settled tap. Gift, mail, quest,
+// operator and redeem diamonds never reach it.
+type ChargeEvent struct {
+	EventID            ids.UUID
+	PlayerID           identity.PlayerID
+	LogicalServerID    identity.LogicalServerID
+	ChargeID           int64
+	QualifyingDiamonds int64
+	At                 time.Time
+	OperationID        ids.UUID
+}
+
+func (e ChargeEvent) Validate() error {
+	if e.EventID.IsZero() || e.OperationID.IsZero() || !e.PlayerID.Valid() || !e.LogicalServerID.Valid() {
+		return ErrUnavailable
+	}
+	if e.ChargeID <= 0 || e.QualifyingDiamonds <= 0 || e.At.IsZero() {
+		return ErrUnavailable
+	}
+	return nil
 }

@@ -260,6 +260,13 @@ func (s Service) EnsureBuiltinInstalled(ctx context.Context, op operation.Contex
 			if gotEventLvbu != 1 {
 				return errors.New("content registry event lvbu count")
 			}
+			gotEventRecharge, err := s.Repo.InsertEventRecharge(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventRecharge != 1 {
+				return errors.New("content registry event recharge count")
+			}
 			gotIllusion, err := s.Repo.InsertIllusion(tctx, scope.Tx, b)
 			if err != nil {
 				return err

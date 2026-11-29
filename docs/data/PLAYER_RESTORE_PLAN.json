@@ -102,6 +102,16 @@
      ]
     },
     {
+     "constraint": "commerce_charge_events_player_id_fkey",
+     "table": "commerce_charge_events",
+     "columns": [
+      "player_id"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
      "constraint": "commerce_charge_purchases_player_id_fkey",
      "table": "commerce_charge_purchases",
      "columns": [
@@ -1333,6 +1343,16 @@
    "versioned": {
     "state_version": false,
     "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "commerce_charge_events",
+   "action": "keep",
+   "select": "SELECT * FROM \"commerce_charge_events\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
    },
    "inbound": []
   },
