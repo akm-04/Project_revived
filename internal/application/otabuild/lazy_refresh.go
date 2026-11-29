@@ -41,9 +41,20 @@ func shippedInSilentRelease(catalogPath string) bool {
 // A recovered row the assets release did not deliver whose path is in
 // silentShippedExtensions travels in the silent package itself as a force=1 row
 // with no marker and no /res sidecar row, because its client loader never calls
-// AssetDownload (LQ-30). The directly shipped bytes must stay under 10% of the
-// active assets release's bytes. LazyRecovered counts only the recovered rows
-// still served lazily.
+// AssetDownload (LQ-30).
+//
+// A catalogue path the ACTIVE assets release delivered whose recovered bytes
+// differ from the delivered md5 also travels inside the silent package, at its
+// writable bulk alias whatever its extension: the device already holds the
+// delivered file, so AssetDownload never fetches it again and only the package
+// overwrite reaches it (OTA_SILENT_STOCK_REPLACE_V1). Its row is force=1 with
+// the recovered md5 and size, with no marker and no /res sidecar row. A
+// delivered path with equal bytes, or no recovered file, is left as delivered.
+//
+// All directly shipped bytes must stay under 10% of the active assets release's
+// bytes, and the report counts the replacement paths beside the shipped ones so
+// an operator sees which delivered files a code release overwrites.
+// LazyRecovered counts only the recovered rows still served lazily.
 //
 // The same recovered rows are returned as a catalogue document: the client
 // builds every load-on-demand URL from version.json (AssetDownload.getDownloadInfo_,
@@ -66,14 +77,18 @@ func lazyRefreshPackage(recoveredResPath, sidecarPath string, catalogBaseline st
 	if err != nil {
 		return nil, nil, nil, nil, report, err
 	}
-	supplied, err := deliveredCataloguePaths(deliveredEntries)
+	delivered, err := deliveredCataloguePaths(deliveredEntries)
 	if err != nil {
 		return nil, nil, nil, nil, report, err
 	}
-	if len(supplied) == 0 {
+	if len(delivered) == 0 {
 		return nil, nil, nil, nil, report, fmt.Errorf("%w: the active assets release delivered no file", ErrNoExactAssets)
 	}
-	rows, sidecar, shipped, recovered, err := recoveredLazyRows(rows, supplied, root)
+	supplied := make(map[string]struct{}, len(delivered))
+	for catalogPath := range delivered {
+		supplied[catalogPath] = struct{}{}
+	}
+	rows, sidecar, shipped, recovered, replaced, err := recoveredLazyRows(rows, delivered, root)
 	if err != nil {
 		return nil, nil, nil, nil, report, err
 	}
@@ -82,11 +97,13 @@ func lazyRefreshPackage(recoveredResPath, sidecarPath string, catalogBaseline st
 		return nil, nil, nil, nil, report, err
 	}
 	var extraShipped []packageEntry
-	rows, sidecar, extraShipped, err = appendExtraRows(rows, sidecar, extras, supplied, root)
+	var extraReplaced []string
+	rows, sidecar, extraShipped, extraReplaced, err = appendExtraRows(rows, sidecar, extras, delivered, root)
 	if err != nil {
 		return nil, nil, nil, nil, report, err
 	}
 	shipped = append(shipped, extraShipped...)
+	replaced = append(replaced, extraReplaced...)
 	assetsBytes := int64(0)
 	for _, entry := range deliveredEntries {
 		assetsBytes += entry.Size
@@ -117,6 +134,8 @@ func lazyRefreshPackage(recoveredResPath, sidecarPath string, catalogBaseline st
 	report.Shipped = len(shipped)
 	report.ShippedBytes = shippedBytes
 	report.ShippedSample = sample(shippedPaths)
+	report.Replaced = len(replaced)
+	report.ReplacedSample = sample(replaced)
 	lazyBytes, err := marshalLazyFile(lazyMap)
 	if err != nil {
 		return nil, nil, nil, nil, report, err
@@ -140,17 +159,18 @@ func marshalCatalog(rows []catalogRow) ([]byte, error) {
 }
 
 // deliveredCataloguePaths maps the assets release's res-index paths to the
-// catalogue paths buildLazyMap compares against.
-func deliveredCataloguePaths(entries []resSidecarEntry) (map[string]struct{}, error) {
-	supplied := make(map[string]struct{}, len(entries))
+// catalogue paths buildLazyMap compares against, carrying the delivered md5 so a
+// recovered file with different bytes can be told apart (OTA_SILENT_STOCK_REPLACE_V1).
+func deliveredCataloguePaths(entries []resSidecarEntry) (map[string]string, error) {
+	delivered := make(map[string]string, len(entries))
 	for _, entry := range entries {
 		resourcePath := normalizeCatalogPath(entry.Path)
 		if !validCatalogPath(resourcePath) || !validMD5(strings.ToLower(entry.MD5)) {
 			return nil, fmt.Errorf("%w: asset sidecar row %q", ErrCatalogInvalid, entry.Path)
 		}
-		supplied[cataloguePathFromResource(resourcePath)] = struct{}{}
+		delivered[cataloguePathFromResource(resourcePath)] = strings.ToLower(entry.MD5)
 	}
-	return supplied, nil
+	return delivered, nil
 }
 
 // resolveRecoveredResRoot resolves the optional recovery folder; empty means the
@@ -171,27 +191,51 @@ func resolveRecoveredResRoot(recoveredResPath string) (resRoot, error) {
 // force=1 with a package entry and no sidecar row; every other found row stays
 // lazy with a sidecar row, and an unrecovered row keeps its catalogue row and
 // points at the path the recovery lane will supply (res/web/... -> web/...).
-func recoveredLazyRows(rows []catalogRow, supplied map[string]struct{}, root resRoot) ([]catalogRow, []resSidecarEntry, []packageEntry, int, error) {
+//
+// A path the ACTIVE assets release delivered whose recovered bytes differ from
+// the delivered md5 becomes force=1 at the recovered md5 and size with a package
+// entry and no sidecar row, whatever the row's own force and the extension, and
+// its path is returned in replaced; the delivered file is on the device already,
+// so only the package overwrite reaches it (OTA_SILENT_STOCK_REPLACE_V1). A
+// delivered path with equal bytes, or no recovered file, stays as delivered.
+func recoveredLazyRows(rows []catalogRow, delivered map[string]string, root resRoot) ([]catalogRow, []resSidecarEntry, []packageEntry, int, []string, error) {
 	adjusted := make([]catalogRow, len(rows))
 	copy(adjusted, rows)
 	sidecar := make([]resSidecarEntry, 0, len(rows))
 	shipped := make([]packageEntry, 0)
+	replaced := make([]string, 0)
 	recovered := 0
 	for index := range adjusted {
 		row := &adjusted[index]
-		if row.Force == 1 {
-			continue
-		}
 		catalogPath := normalizeCatalogPath(row.Path)
 		if catalogPath == "" {
 			continue
 		}
-		if _, delivered := supplied[catalogPath]; delivered {
+		if deliveredMD5, isDelivered := delivered[catalogPath]; isDelivered {
+			relative, size, md5Text, found, err := recoveredFile(root, catalogPath)
+			if err != nil {
+				return nil, nil, nil, 0, nil, err
+			}
+			if !found || md5Text == deliveredMD5 {
+				continue
+			}
+			entry, err := shippedPackageEntry(catalogPath, relative, size, md5Text, root)
+			if err != nil {
+				return nil, nil, nil, 0, nil, err
+			}
+			row.MD5 = md5Text
+			row.Size = size
+			row.Force = 1
+			shipped = append(shipped, entry)
+			replaced = append(replaced, catalogPath)
+			continue
+		}
+		if row.Force == 1 {
 			continue
 		}
 		relative, size, md5Text, found, err := recoveredFile(root, catalogPath)
 		if err != nil {
-			return nil, nil, nil, 0, err
+			return nil, nil, nil, 0, nil, err
 		}
 		if !found {
 			sidecar = append(sidecar, resSidecarEntry{Path: strings.TrimPrefix(catalogPath, "res/"), MD5: strings.ToLower(row.MD5), Size: row.Size})
@@ -202,7 +246,7 @@ func recoveredLazyRows(rows []catalogRow, supplied map[string]struct{}, root res
 		if shippedInSilentRelease(catalogPath) {
 			entry, err := shippedPackageEntry(catalogPath, relative, size, md5Text, root)
 			if err != nil {
-				return nil, nil, nil, 0, err
+				return nil, nil, nil, 0, nil, err
 			}
 			row.Force = 1
 			shipped = append(shipped, entry)
@@ -211,7 +255,7 @@ func recoveredLazyRows(rows []catalogRow, supplied map[string]struct{}, root res
 		recovered++
 		sidecar = append(sidecar, resSidecarEntry{Path: relative, MD5: md5Text, Size: size})
 	}
-	return adjusted, sidecar, shipped, recovered, nil
+	return adjusted, sidecar, shipped, recovered, replaced, nil
 }
 
 // shippedPackageEntry is one recovered file the silent package carries at its
