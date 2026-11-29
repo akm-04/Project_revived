@@ -46,7 +46,7 @@ func TestExtraCatalogueAddsRows(t *testing.T) {
 	if len(extras) != 1 || extras[0].Path != "res/web/sound/legacy2018/x/x_voice1.ogg" {
 		t.Fatalf("unexpected extras: %#v", extras)
 	}
-	rows, sidecar, err := appendExtraRows([]catalogRow{{Path: "res/web/sound/old.ogg", MD5: "0", Size: 0, Force: 1}}, nil, extras)
+	rows, sidecar, err := appendExtraRows([]catalogRow{{Path: "res/web/sound/old.ogg", MD5: "0", Size: 0, Force: 1}}, nil, extras, nil)
 	if err != nil {
 		t.Fatalf("append: %v", err)
 	}
@@ -102,7 +102,7 @@ func TestExtraCatalogueRejectsDuplicateStockRow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	if _, _, err := appendExtraRows([]catalogRow{{Path: extras[0].Path}}, nil, extras); err == nil {
+	if _, _, err := appendExtraRows([]catalogRow{{Path: extras[0].Path}}, nil, extras, nil); err == nil {
 		t.Fatal("expected a duplicate error")
 	}
 }

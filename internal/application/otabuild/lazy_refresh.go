@@ -21,7 +21,8 @@ import (
 // rows get no marker; every other force=0 row keeps one. A row whose file is
 // recovered under recovered_res_path carries that file's md5 and size and is
 // added to the code release's res sidecar, so /res serves it at that md5
-// (OA-8, OA-9).
+// (OA-8, OA-9). An extra-catalogue row the ACTIVE assets release already
+// delivered is force=1; every other extra keeps the force=0 marker.
 //
 // The same recovered rows are returned as a catalogue document: the client
 // builds every load-on-demand URL from version.json (AssetDownload.getDownloadInfo_,
@@ -59,7 +60,7 @@ func lazyRefreshPackage(recoveredResPath, sidecarPath string, catalogBaseline st
 	if err != nil {
 		return nil, nil, nil, report, err
 	}
-	rows, sidecar, err = appendExtraRows(rows, sidecar, extras)
+	rows, sidecar, err = appendExtraRows(rows, sidecar, extras, supplied)
 	if err != nil {
 		return nil, nil, nil, report, err
 	}
