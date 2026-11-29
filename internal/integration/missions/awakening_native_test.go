@@ -709,3 +709,102 @@ func TestAwakeningNativeCampaignCompletionEmitsReadinessBadge(t *testing.T) {
 		t.Fatalf("awake readiness 2705 missing: %#v", function)
 	}
 }
+
+func awakenHeroThroughMission(t *testing.T, p *pg.Pool, s i5.Service, a identity.ActorContext, h character.Hero, at time.Time) {
+	t.Helper()
+	ctx := context.Background()
+	values := i5store.Store{Queryer: p}
+	if _, e := s.ChangeAwakening(ctx, a, "open", 1001001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	// Declared stage-one completion; the equipment transition is qualified by
+	// TestAwakeningNativeHeroEquipmentAdvancesOnlyBoundOccurrence.
+	tr, e := p.Begin(ctx, tx.Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	root, e := values.LockAwakeningTx(ctx, tr, a.PlayerID)
+	if e != nil {
+		tr.Rollback(ctx)
+		t.Fatal(e)
+	}
+	old := root.Version
+	stageOne := root.Active[0]
+	if e = root.Complete(1, stageOne.Mission, stageOne.Generation, 1); e != nil {
+		tr.Rollback(ctx)
+		t.Fatal(e)
+	}
+	root.Version++
+	if e = values.SaveAwakeningTx(ctx, tr, a.PlayerID, root, old); e != nil {
+		tr.Rollback(ctx)
+		t.Fatal(e)
+	}
+	if e = tr.Commit(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ChangeAwakening(ctx, a, "claim", 1001001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ReadMissions(ctx, a, objective.Daily, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	s.Missions.Awakening = values
+	frozen, e := s.FreezeAwakeningCampaignTx(ctx, p, a.PlayerID, 1100006, 1, []int64{h.PartnerID}, 0, false)
+	if e != nil || frozen.Final == nil {
+		t.Fatal(frozen, e)
+	}
+	tr, e = p.Begin(ctx, tx.Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer tr.Rollback(ctx)
+	if _, _, e = s.SettleAwakeningCampaignTx(ctx, tr, a.PlayerID, frozen, 1001003, 0, true); e != nil {
+		t.Fatal(e)
+	}
+	if e = tr.Commit(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ChangeAwakening(ctx, a, "claim", 1001003, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+}
+
+func heroAppearanceRow(t *testing.T, p *pg.Pool, a identity.ActorContext, partnerID int64) character.Hero {
+	t.Helper()
+	tr, e := p.Begin(context.Background(), tx.Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer tr.Rollback(context.Background())
+	hero, e := (characterstore.Store{Queryer: p}).ReadHeroByPartnerIDTx(context.Background(), tr, a.PlayerID, partnerID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	return hero
+}
+
+func TestAwakeningNativeClaimEquipsAwakeningSkinOverDefault(t *testing.T) {
+	p, s, a, h, at := awakeningNative(t)
+	ctx := context.Background()
+	if _, e := p.Raw().Exec(ctx, `UPDATE player_heroes SET current_skin_id=0,illusion_skin_id=0 WHERE player_id=$1 AND partner_id=$2`, int64(a.PlayerID), h.PartnerID); e != nil {
+		t.Fatal(e)
+	}
+	awakenHeroThroughMission(t, p, s, a, h, at)
+	hero := heroAppearanceRow(t, p, a, h.PartnerID)
+	if hero.TableID != 11001001 || hero.IllusionSkinID != character.AwakenedIllusionSkinID || hero.CurrentSkinID != 0 {
+		t.Fatalf("awakened appearance %+v", hero)
+	}
+}
+
+func TestAwakeningNativeClaimKeepsEquippedEventSkin(t *testing.T) {
+	p, s, a, h, at := awakeningNative(t)
+	ctx := context.Background()
+	if _, e := p.Raw().Exec(ctx, `UPDATE player_heroes SET current_skin_id=40001001,illusion_skin_id=-1 WHERE player_id=$1 AND partner_id=$2`, int64(a.PlayerID), h.PartnerID); e != nil {
+		t.Fatal(e)
+	}
+	awakenHeroThroughMission(t, p, s, a, h, at)
+	hero := heroAppearanceRow(t, p, a, h.PartnerID)
+	if hero.TableID != 11001001 || hero.IllusionSkinID != character.DefaultIllusionSkinID || hero.CurrentSkinID != 40001001 {
+		t.Fatalf("event skin replaced %+v", hero)
+	}
+}

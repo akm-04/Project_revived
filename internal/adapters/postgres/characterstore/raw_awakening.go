@@ -76,7 +76,7 @@ func (Store) SaveHeroAwakeningTx(c context.Context, t tx.Tx, h character.Hero, o
 	if t == nil || h.ValidatePersistent() != nil || h.StateVersion != old+1 {
 		return character.ErrRawAwakeningUnavailable
 	}
-	tag, e := t.Exec(c, `UPDATE player_heroes SET table_id=$3,state_version=$4,updated_at=$5 WHERE player_id=$1 AND partner_id=$2 AND state_version=$6 AND origin_table_id=$7`, int64(h.PlayerID), h.PartnerID, h.TableID, h.StateVersion, h.UpdatedAt, old, h.OriginTableID)
+	tag, e := t.Exec(c, `UPDATE player_heroes SET table_id=$3,current_skin_id=$4,illusion_skin_id=$5,state_version=$6,updated_at=$7 WHERE player_id=$1 AND partner_id=$2 AND state_version=$8 AND origin_table_id=$9`, int64(h.PlayerID), h.PartnerID, h.TableID, h.CurrentSkinID, h.IllusionSkinID, h.StateVersion, h.UpdatedAt, old, h.OriginTableID)
 	if e != nil {
 		return e
 	}
