@@ -75,7 +75,11 @@ func eventFixture(t *testing.T, p *postgres.Pool, a identity.ActorContext) event
 		Levels: i4store.PlayerDirectoryReader{}, Content: content, ChoiceGrant: choiceGrant,
 	}
 	authority := playtestAuthority{a}
-	registrations := appevents.ActivityRegistrations(eventstore.Store{}, p, nil, nil, []int64{1008, 1071})
+	modules, err := appevents.NewModules(appevents.CoreModules()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registrations := appevents.ActivityRegistrations(eventstore.Store{}, p, nil, modules, []int64{1008, 1071})
 	registry, err := activitydirectory.NewRegistry(registrations, nil)
 	if err != nil {
 		t.Fatal(err)

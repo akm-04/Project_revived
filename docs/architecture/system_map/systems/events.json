@@ -206,6 +206,7 @@
    "global_groups_native_test.go",
    "jobs_native_test.go",
    "module_test.go",
+   "modules_test.go",
    "sync_test.go"
   ]
  }
