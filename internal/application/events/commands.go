@@ -123,6 +123,9 @@ func (commands Commands) Deploy(ctx context.Context, transaction tx.Tx, commandK
 	if err := definition.Validate(); err != nil {
 		return DeployResult{}, operator.Refuse(CodeDefinitionInvalid, err.Error(), nil)
 	}
+	if refusal := minigameOwnerGate(definition, commands.Modules); refusal != nil {
+		return DeployResult{}, refusal
+	}
 	if err := commands.checkDisplayLobbyReads(definition); err != nil {
 		return DeployResult{}, err
 	}
@@ -245,7 +248,7 @@ func (commands Commands) definitionListHandler(ctx context.Context, scope tx.Sco
 	result := definitionListResult{Definitions: make([]DefinitionSummary, 0, len(rows))}
 	for _, row := range rows {
 		summary := DefinitionSummary{ActivityID: row.ActivityID, Revision: row.Revision, Archetype: string(row.Body.Archetype), SHA256: row.SHA256, DeployedAt: row.DeployedAt.UTC().Format(time.RFC3339Nano), DefaultDays: row.Body.DefaultDays}
-		readiness, err := EvaluateReadiness(ctx, row.Body, commands.Hooks, commands.Coverage)
+		readiness, err := EvaluateReadiness(ctx, row.Body, commands.Modules, commands.Hooks, commands.Coverage)
 		if err != nil {
 			return nil, err
 		}
@@ -454,7 +457,7 @@ func (commands Commands) schedulableDefinition(ctx context.Context, transaction 
 	if definition == nil {
 		return nil, operator.Refuse(CodeDefinitionUnknown, "no definition revision is deployed for this activity", map[string]int64{"activity_id": activityID})
 	}
-	readiness, err := EvaluateReadiness(ctx, definition.Body, commands.Hooks, commands.Coverage)
+	readiness, err := EvaluateReadiness(ctx, definition.Body, commands.Modules, commands.Hooks, commands.Coverage)
 	if err != nil {
 		return nil, err
 	}

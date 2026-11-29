@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sort"
+	"log"
 	"time"
 
 	appi5 "gxb.local/backend/v2/internal/application/i5"
@@ -88,8 +88,9 @@ type Jobs struct {
 	Mail         Mailer
 	Content      ContentRevision
 	ClaimGrant   ChoiceGrant
-	// Minigames are the built MINIGAME children by activity id (EA-16).
-	Minigames map[int64]MinigameChild
+	// Modules are the built events; a MINIGAME occurrence settles through
+	// its module's child and a removed module settles as nothing (EA-17).
+	Modules Modules
 	// Directory enumerates every registered logical server for the global
 	// group join (EA-15 item 4), not only servers that already hold players.
 	Directory ServerDirectory
@@ -382,7 +383,7 @@ func (jobs Jobs) materialiseSlot(ctx context.Context, transaction tx.Tx, server 
 		return nil
 	}
 	slot.ClaimUntil = slot.EndsAt.Add(claimWindowFor(definition.Body.Archetype, settings))
-	readiness, err := EvaluateReadiness(ctx, definition.Body, jobs.Hooks, jobs.Coverage)
+	readiness, err := EvaluateReadiness(ctx, definition.Body, jobs.Modules, jobs.Hooks, jobs.Coverage)
 	if err != nil {
 		return err
 	}
@@ -707,11 +708,14 @@ func settlementSourceKey(occurrenceID int64, playerID identity.PlayerID, tier in
 }
 
 // settleMinigame calls the built child settler of the occurrence's activity.
-// Event 1083 settles nothing before L3: the child only proves it exists.
+// Event 1083 settles nothing before L3: the child only proves it exists. A
+// module removed from the composition root settles as nothing, so a stale
+// occurrence never wedges the job (EA-17 section 6).
 func (jobs Jobs) settleMinigame(ctx context.Context, op operation.Context, occurrence events.Occurrence, at time.Time) error {
-	child := jobs.Minigames[occurrence.ActivityID]
+	child := jobs.Modules.Minigame(occurrence.ActivityID)
 	if child == nil {
-		return fmt.Errorf("events: activity %d is a MINIGAME without a built child", occurrence.ActivityID)
+		log.Printf("events: settlement occurrence %d activity %d has no MINIGAME module; nothing to settle", occurrence.ID, occurrence.ActivityID)
+		return nil
 	}
 	return jobs.write(ctx, op, "events-settlement-minigame", func(ctx context.Context, scope tx.Scope) error {
 		return child.SettleMinigameTx(ctx, scope.Tx, occurrence, at)
@@ -719,9 +723,11 @@ func (jobs Jobs) settleMinigame(ctx context.Context, op operation.Context, occur
 }
 
 // purgeMinigames deletes one bounded batch of each child's progress rows whose
-// occurrence settled before the 15-day CLEAR window (EA-16 ruling 13).
+// occurrence settled before the 15-day CLEAR window (EA-16 ruling 13). A
+// removed module keeps its progress rows until it returns (EA-17 section 6).
 func (jobs Jobs) purgeMinigames(ctx context.Context) error {
-	if len(jobs.Minigames) == 0 {
+	activities := jobs.Modules.MinigameIDs()
+	if len(activities) == 0 {
 		return nil
 	}
 	if jobs.Clock == nil {
@@ -732,13 +738,8 @@ func (jobs Jobs) purgeMinigames(ctx context.Context) error {
 		return err
 	}
 	cutoff := jobs.Clock.Now().UTC().Add(-MinigamePurgeAfter)
-	activities := make([]int64, 0, len(jobs.Minigames))
-	for activityID := range jobs.Minigames {
-		activities = append(activities, activityID)
-	}
-	sort.Slice(activities, func(left, right int) bool { return activities[left] < activities[right] })
 	for _, activityID := range activities {
-		child := jobs.Minigames[activityID]
+		child := jobs.Modules.Minigame(activityID)
 		if child == nil {
 			continue
 		}

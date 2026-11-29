@@ -366,6 +366,9 @@ type Commands struct {
 	Shipped []DefinitionFile
 	// Servers enumerates every logical server a global schedule covers (EA-15).
 	Servers ServerDirectory
+	// Modules are the built events: a MINIGAME definition deploys only for an
+	// id whose module carries a child (EA-17).
+	Modules Modules
 }
 
 // Service serves the bounded reads and the ActiveModifiers seam.

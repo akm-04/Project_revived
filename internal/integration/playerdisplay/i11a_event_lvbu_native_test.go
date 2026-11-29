@@ -63,8 +63,11 @@ func lvbuServices(t *testing.T, p *pg.Pool) lvbuFixture {
 		Costs: appi5.MaterialCostDebiter{Store: values, Content: content}, Grants: i5svc,
 		Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: p},
 	}
-	registrations := appevents.ActivityRegistrations(eventstore.Store{}, p, nil,
-		map[int64]appevents.ActivityDetailBuilder{1083: appeventslvbu.Details{Store: eventstore.Store{}, Content: content}}, []int64{1083})
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, content))...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registrations := appevents.ActivityRegistrations(eventstore.Store{}, p, nil, modules, []int64{1083})
 	registry, err := activitydirectory.NewRegistry(registrations, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -85,17 +88,26 @@ func (f lvbuFixture) forActor(a identity.ActorContext) (stockruntime.LvbuDispatc
 	return lvbu, activity
 }
 
+func lvbuCommands(t *testing.T, p *pg.Pool) appevents.Commands {
+	t.Helper()
+	hooks, err := appevents.NewHookRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: p}))...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}, Modules: modules}
+}
+
 func deployEventsDefinition(t *testing.T, p *pg.Pool, activityID int64) {
 	t.Helper()
 	raw, err := os.ReadFile("../../../internal/content/events/definitions/" + strconv.FormatInt(activityID, 10) + ".json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	hooks, err := appevents.NewHookRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}}
+	commands := lvbuCommands(t, p)
 	bus := operator.Bus{Runner: tx.Runner{DB: p}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 	key, _ := ids.NewUUID()
 	command, err := operator.NewCommand("events.definition.deploy", operator.Envelope{Principal: "root", Role: operator.RoleRoot, Scope: "global", Reason: "i11a event lvbu native", SemanticKey: key.String()}, json.RawMessage(raw))
@@ -113,11 +125,7 @@ func deployEventsDefinition(t *testing.T, p *pg.Pool, activityID int64) {
 
 func scheduleLvbu(t *testing.T, p *pg.Pool, start time.Time) {
 	t.Helper()
-	hooks, err := appevents.NewHookRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}}
+	commands := lvbuCommands(t, p)
 	bus := operator.Bus{Runner: tx.Runner{DB: p}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 	payload, _ := json.Marshal(map[string]any{"activity_id": 1083, "logical_server_ids": []int64{1}, "duration": "permanent", "start": start.UTC().Format(time.RFC3339)})
 	key, _ := ids.NewUUID()
@@ -453,7 +461,11 @@ func TestEventLvbuL1DetailsAndRules(t *testing.T) {
 
 	t.Run("settlement job calls the child purge", func(t *testing.T) {
 		probe := &probeChild{}
-		jobs := appevents.Jobs{Runner: tx.Runner{DB: p}, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Clock: clock.System{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5store.Store{Queryer: p}}, Minigames: map[int64]appevents.MinigameChild{1083: probe}}
+		modules, err := appevents.NewModules(append(appevents.CoreModules(), appevents.Module{ActivityID: 1083, Archetype: domevents.ArchetypeMinigame, Minigame: probe})...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		jobs := appevents.Jobs{Runner: tx.Runner{DB: p}, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Clock: clock.System{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5store.Store{Queryer: p}}, Modules: modules}
 		if err := jobs.SettleDue(ctx); err != nil {
 			t.Fatal(err)
 		}
