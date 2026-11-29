@@ -89,6 +89,12 @@ type MinigameClaim interface {
 	ClaimMilestone(context.Context, identity.ActorContext, int64, int64, int, operation.Context) (ClaimResult, error)
 }
 
+// DailyClaim is the MID 231 arm of a MINIGAME child whose client sends no
+// award_id (activity 1109, ZR R18). Only such a child implements it.
+type DailyClaim interface {
+	ClaimDaily(context.Context, identity.ActorContext, int64, operation.Context) (ClaimResult, error)
+}
+
 // ClaimService serves MID 231: one generic TIERED_CLAIM path dispatching by
 // archetype (I11A_EVENTS_V1 ruling 12, EA-3, EA-7), plus one child arm per
 // MINIGAME activity registered in Minigames whose module is built (EA-17).
@@ -232,6 +238,24 @@ func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op
 		return ClaimResult{}, err
 	}
 	return out, nil
+}
+
+// ClaimDaily serves a no-tier MID 231 request. Only the events contract's
+// no-award client (1109) may omit award_id; every other activity stays a
+// malformed claim.
+func (s ClaimService) ClaimDaily(ctx context.Context, actor identity.ActorContext, op operation.Context, activityID int64) (ClaimResult, error) {
+	if !s.ready() || activityID != 1109 {
+		return ClaimResult{}, ErrClaimMalformed
+	}
+	child, present := s.Minigames[activityID]
+	if !present || s.Modules.Minigame(activityID) == nil {
+		return ClaimResult{}, ErrClaimRejected
+	}
+	daily, ok := child.(DailyClaim)
+	if !ok {
+		return ClaimResult{}, ErrClaimRejected
+	}
+	return daily.ClaimDaily(ctx, actor, activityID, op)
 }
 
 // PinContentRevision binds the active content revision to the operation, once

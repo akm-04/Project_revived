@@ -79,6 +79,10 @@
    {
     "lock_timeout_ms": 5000,
     "name": "events-lvbu"
+   },
+   {
+    "lock_timeout_ms": 5000,
+    "name": "events-zhuge"
    }
   ],
   "ranks": [
@@ -89,6 +93,10 @@
    {
     "name": "events.OccurrenceLockRank",
     "rank": 355
+   },
+   {
+    "name": "events.ZhugeStateLockRank",
+    "rank": 357
    }
   ],
   "row_lock_methods": {
@@ -133,7 +141,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
-    "line": 30
+    "line": 31
    },
    "mid": 231,
    "name": "GET_ACTIVITY_REWARD"
@@ -157,7 +165,8 @@
    "event_occurrences",
    "player_event_claims",
    "player_event_lvbu_record",
-   "player_event_lvbu_state"
+   "player_event_lvbu_state",
+   "player_event_zhuge_state"
   ],
   "read": [
    "account_sessions",
@@ -182,6 +191,7 @@
    "player_event_claims",
    "player_event_lvbu_record",
    "player_event_lvbu_state",
+   "player_event_zhuge_state",
    "players"
   ],
   "written": [
@@ -194,7 +204,8 @@
    "operator_commands",
    "player_event_claims",
    "player_event_lvbu_record",
-   "player_event_lvbu_state"
+   "player_event_lvbu_state",
+   "player_event_zhuge_state"
   ]
  },
  "tests": {

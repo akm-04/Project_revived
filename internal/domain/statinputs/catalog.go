@@ -369,16 +369,26 @@ func (m *Materializer) BaseGrowth(id int64, star, level int) (Vector, error) {
 // element, spirit, evolution, course, conquer, feed, album) are genuinely
 // absent for a mode robot, so their leaves are explicit zeros.
 func (m *Materializer) RobotHeroForce(model string, tableID int64, level, star, color int, equipFlags []int64) (float64, error) {
-	if m == nil || (model != "NormalHero" && model != "SuperHero") || tableID <= 0 || level < 1 || star < 1 || color < 1 || color > len(colors) {
-		return 0, ErrUnqualified
+	result, err := m.RobotHeroStats(model, tableID, level, star, color, equipFlags)
+	if err != nil {
+		return 0, err
+	}
+	return result.Force, nil
+}
+
+// RobotHeroStats exposes the same robot snapshot as RobotHeroForce for event
+// children that need absolute attributes, such as max HP (attribute 4).
+func (m *Materializer) RobotHeroStats(model string, tableID int64, level, star, color int, equipFlags []int64) (rules.Result, error) {
+	if m == nil || (model != "NormalHero" && model != "SuperHero" && model != "Pet") || tableID <= 0 || level < 1 || star < 1 || color < 1 || color > len(colors) {
+		return rules.Result{}, ErrUnqualified
 	}
 	row, err := m.Inputs.Row(table(model), tableID)
 	if err != nil {
-		return 0, err
+		return rules.Result{}, err
 	}
 	current, err := Numbers(row[colors[color-1]])
 	if err != nil {
-		return 0, err
+		return rules.Result{}, err
 	}
 	slots := []Slot{}
 	for index, flag := range equipFlags {
@@ -394,12 +404,12 @@ func (m *Materializer) RobotHeroForce(model string, tableID int64, level, star, 
 	}
 	equip, promotion, fumo, err := m.Inputs.Equipment(model, tableID, color, slots)
 	if err != nil {
-		return 0, err
+		return rules.Result{}, err
 	}
 	raw := [6]int64{1, 1, 1, 1, 1, 1}
 	skillAttrs, skillForce, err := m.SkillNumbers(SkillState{Model: model, TemplateID: tableID, Level: level, Star: star, Color: color, Raw: raw})
 	if err != nil {
-		return 0, err
+		return rules.Result{}, err
 	}
 	actor := fmt.Sprintf("TEMPLATE/%s/%d/%d/%d/%d", model, tableID, level, star, color)
 	zeros := Vector{}.Map()
@@ -415,9 +425,9 @@ func (m *Materializer) RobotHeroForce(model string, tableID int64, level, star, 
 	result, err := m.Engine.Evaluate(rules.Snapshot{Model: model, TemplateID: tableID, Level: level, Star: star, Color: color, ActorReference: actor,
 		ObservationID: "TEMPLATE_FORCE", ContentRevision: m.revision, PolicyID: rules.PolicyID, ObservedAt: time.Unix(0, 0).UTC(), Inputs: in})
 	if err != nil {
-		return 0, err
+		return rules.Result{}, err
 	}
-	return result.Force, nil
+	return result, nil
 }
 
 type SkillState struct {

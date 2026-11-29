@@ -56,6 +56,10 @@ const (
 // player root 315 and the Guild audit rank 350, before the i5 grant ranks 610+.
 const OccurrenceLockRank uint16 = 355
 
+// ZhugeStateLockRank is the 1109 child state row (EA-18 free band 356-357):
+// after the occurrence root, before Character 400 and i5 610+.
+const ZhugeStateLockRank uint16 = 357
+
 // LvbuStateLockRank is the 1083 child state row (EA-16): after the occurrence
 // root, before i5 grants and debits.
 // 358, not 360: 360 is the social root (TestI911BLockRanksAreUnique).
