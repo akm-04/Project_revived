@@ -56,5 +56,17 @@ go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
   client/ota/patches/league_room_stop_close/tests/test_league_room_stop.lua
 ```
 
+The awakening-claim test reuses that runner with the `awake_claim_skin_refresh` patch. It loads the stock
+`TaskAwakeCell.lua` and the overlay, then drives the MID 161 success callback: a claim that moves the hero to her
+awakened table must select the awakening card (illusion selector 1), while an explicit illusion card, a refused claim
+and a stage-1 claim stay unchanged.
+
+```sh
+GXB_STOCK_TASK_AWAKE_CELL=<stock source>/app/windows/TaskAwakeCell.lua \
+GXB_AWAKE_SKIN_PATCH=client/ota/patches/awake_claim_skin_refresh \
+go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
+  client/ota/patches/awake_claim_skin_refresh/tests/test_awake_claim_skin_refresh.lua
+```
+
 No symlinks (Windows). `stock_baseline` still feeds the catalogue and the origin carriers; `stock_source` is the
 decompiled Lua tree every patch is pinned to.

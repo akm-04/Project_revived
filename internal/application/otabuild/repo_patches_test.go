@@ -40,6 +40,21 @@ func TestOptInRepositoryPatchesApplyToStock(t *testing.T) {
 	if len(finalStage) < 9 || strings.TrimSpace(finalStage[8]) != "\"1197001\"," {
 		t.Fatalf("1197003 must link back to the active stage 1197001, not the cancelled 1197002:\n%s", strings.Join(finalStage, "\n"))
 	}
+
+	_, awakeSkinRefresh, err := applyPatchDirectory(filepath.Join(patchesRoot, "awake_claim_skin_refresh"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("awake_claim_skin_refresh: %v", err)
+	}
+	patchedAwake := string(awakeSkinRefresh)
+	if !strings.Contains(patchedAwake, "\n\t\t\t\tvar_39_2:setTableID(var_0_6:afterAwakenID(var_37_1))\n") {
+		t.Fatalf("awake_claim_skin_refresh dropped the stock table update")
+	}
+	if !strings.Contains(patchedAwake, "\n\t\t\t\tif var_39_2.illusionSkinId_ ~= nil and var_39_2.illusionSkinId_ <= 1 then\n\t\t\t\t\tvar_39_2.illusionSkinId_ = 1\n\t\t\t\tend\n") {
+		t.Fatalf("awake_claim_skin_refresh must select the awakening card in the claim callback")
+	}
+	if strings.Count(patchedAwake, "var_39_2.illusionSkinId_ = 1") != 1 {
+		t.Fatalf("awake_claim_skin_refresh must select the awakening card exactly once")
+	}
 }
 
 func awakenMissionRow(t *testing.T, table, id string) string {
