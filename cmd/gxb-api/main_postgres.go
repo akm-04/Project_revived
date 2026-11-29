@@ -303,7 +303,7 @@ func main() {
 		}
 		eventActivityIDs = append(eventActivityIDs, activityID)
 	}
-	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}))...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}))...)
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}
@@ -754,6 +754,7 @@ func main() {
 	eventCentreSvc.Levels = i5db
 	eventCentreSvc.Stats = publicStats
 	eventCentreSvc.Combat = fight
+	eventLvbu.Combat, eventLvbu.Directory = fight, i4store.PlayerDirectoryReader{}
 	rentalRuntime := guildRentalRuntime{Service: rentalSvc, Reads: rentalReads}
 	campaignCatalog, err := guildcampaigncatalog.LoadBuiltin()
 	if err != nil {

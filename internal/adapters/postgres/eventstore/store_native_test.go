@@ -17,9 +17,11 @@ import (
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/eventstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
 	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appeventslvbu "gxb.local/backend/v2/internal/application/events/lvbu"
+	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/operator"
 	eventscontent "gxb.local/backend/v2/internal/content/events"
 	domainevents "gxb.local/backend/v2/internal/domain/events"
@@ -882,7 +884,7 @@ func TestDefinitionReloadDeploysShippedFilesThroughTheBus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}))...)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}))...)
 	if err != nil {
 		t.Fatal(err)
 	}

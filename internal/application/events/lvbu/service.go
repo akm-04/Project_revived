@@ -13,9 +13,12 @@ import (
 	"strings"
 	"time"
 
+	ca "gxb.local/backend/v2/internal/application/characterasset"
+	"gxb.local/backend/v2/internal/application/combat"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	"gxb.local/backend/v2/internal/application/i5"
+	"gxb.local/backend/v2/internal/application/playerdirectory"
 	"gxb.local/backend/v2/internal/application/playerroot"
 	"gxb.local/backend/v2/internal/domain/character"
 	cd "gxb.local/backend/v2/internal/domain/combat"
@@ -26,7 +29,9 @@ import (
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/itemsenergy"
 	"gxb.local/backend/v2/internal/domain/modes"
+	"gxb.local/backend/v2/internal/domain/topfloor"
 	"gxb.local/backend/v2/internal/foundation/changes"
+	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
 	"gxb.local/backend/v2/internal/foundation/receipt"
@@ -60,6 +65,13 @@ type Store interface {
 	LockLvbuStateTx(context.Context, tx.Tx, identity.PlayerID, int64, d.State, time.Time) (d.State, int64, error)
 	SaveLvbuStateTx(context.Context, tx.Tx, identity.PlayerID, int64, d.State, int64, time.Time) error
 	PurgeLvbuSettledTx(context.Context, tx.Tx, time.Time, int) (int64, error)
+	LvbuCandidatesTx(context.Context, tx.Queryer, int64, identity.PlayerID, int64, int) ([]d.Candidate, error)
+	LvbuLadderTx(context.Context, tx.Queryer, int64, int) ([]d.LadderRow, error)
+	LvbuSelfRankTx(context.Context, tx.Queryer, int64, identity.PlayerID, int64) (int64, error)
+	InsertLvbuRecordTx(context.Context, tx.Tx, d.Record) error
+	ReadLvbuRecordsTx(context.Context, tx.Queryer, identity.PlayerID, int64, int) ([]d.Record, error)
+	ReadLvbuRecordTx(context.Context, tx.Queryer, identity.PlayerID, ids.UUID) (d.Record, bool, error)
+	PurgeLvbuRecordsSettledTx(context.Context, tx.Tx, time.Time, int) (int64, error)
 }
 
 // Occurrences is the events owner reads and locks the child needs.
@@ -75,6 +87,7 @@ type Content interface {
 	EventLvbuCatalogTx(context.Context, tx.Queryer, string) (d.Catalog, error)
 	HeroAcquisitionByItemTx(context.Context, tx.Queryer, string, int64) (character.HeroAcquisitionTemplate, error)
 	DailyBuyInputsTx(context.Context, tx.Queryer, string) (itemsenergy.Catalog, error)
+	TopFloorCatalogTx(context.Context, tx.Queryer, string) (topfloor.Catalog, error)
 }
 
 // Fence is the I5 actor fence.
@@ -128,6 +141,21 @@ type Balances interface {
 	ReadScalarTx(context.Context, tx.Queryer, identity.PlayerID, string) (economy.ScalarBalance, bool, error)
 }
 
+// CombatPort is the server-resolved battle owner seam for the tournament
+// rounds (I11A_EVENT_LVBU_L3_V1 sections 1-3).
+type CombatPort interface {
+	StartManyTx(context.Context, tx.Tx, ca.CoherentReadScope, []combat.StartRequest) ([]combat.Started, error)
+	Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error)
+	TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error)
+	CurrentAttemptTx(context.Context, tx.Queryer, cd.Locator) (combat.CurrentAttempt, bool, error)
+	ReplayTx(context.Context, tx.Queryer, ids.UUID, cd.Retention, time.Time) (combat.Resolved, bool, error)
+}
+
+// Directory is the existing I4 player profile projection the rank window reads.
+type Directory interface {
+	ProfileTx(context.Context, tx.Queryer, identity.PlayerID) (playerdirectory.Profile, bool, error)
+}
+
 // Service owns every mutating MID of event 1083.
 type Service struct {
 	Timed       gen.TimedRunner
@@ -149,6 +177,8 @@ type Service struct {
 	Privileges  Privileges
 	Stacks      Stacks
 	Balances    Balances
+	Combat      CombatPort
+	Directory   Directory
 }
 
 // GoForwardRequest is MID 1426.
