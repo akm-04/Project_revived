@@ -25,7 +25,7 @@ var supportedCapabilities = [...]string{
 	"MISSION_CATALOG_I9_4A", "SCALAR_MARCH_COIN_I9_4A", "MISSION_ACTIVITY_I9_4B", "MONTHLY_SIGNIN_I9_4C", "AWAKENING_MISSIONS_I9_4D", "SCALAR_GUILD_COIN_I9_4B", "DODGE_TICKET_STACK_I9_4B",
 	"SUMMON_GACHA_I9_3E",
 	"COMMERCE_CHARGE_I9_10G",
-	"CAMPAIGN_MODE_I9_3A", "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A", "DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A",
+	"CAMPAIGN_MODE_I9_3A", "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A", "DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_ZHUGE_I11A",
 	"COSMETIC_TITLE_CONDITION_I7C6",
 	"ACHIEVEMENT_CATALOG_I7C4FA",
 	"CHAMPIONS_LEAGUE_I7C5F",
@@ -85,6 +85,7 @@ type Bundle struct {
 	worldBossJSON                             []byte
 	eventLvbuJSON                             []byte
 	eventRechargeJSON                         []byte
+	eventZhugeJSON                            []byte
 	illusionJSON                              []byte
 	occultJSON                                []byte
 	adventureJSON                             []byte
@@ -367,6 +368,10 @@ func LoadBuiltinBundle() (Bundle, error) {
 	if err != nil {
 		return Bundle{}, err
 	}
+	eventZhuge, err := builtin.GeneratedFile("event_zhuge_catalog.json")
+	if err != nil {
+		return Bundle{}, err
+	}
 	illusion, err := builtin.GeneratedFile("illusion_catalog.json")
 	if err != nil {
 		return Bundle{}, err
@@ -433,6 +438,7 @@ func LoadBuiltinBundle() (Bundle, error) {
 		worldBossJSON:                          append([]byte(nil), worldBoss...),
 		eventLvbuJSON:                          append([]byte(nil), eventLvbu...),
 		eventRechargeJSON:                      append([]byte(nil), eventRecharge...),
+		eventZhugeJSON:                         append([]byte(nil), eventZhuge...),
 		illusionJSON:                           append([]byte(nil), illusion...),
 		occultJSON:                             append([]byte(nil), occult...),
 		adventureJSON:                          append([]byte(nil), adventure...),
@@ -528,7 +534,7 @@ func (b Bundle) Validate() error {
 	if b.manifest.SchemaVersion != builtin.SchemaVersion {
 		return fmt.Errorf("content registry: unsupported bundle schema %d", b.manifest.SchemaVersion)
 	}
-	for name, raw := range map[string][]byte{"league": b.leagueJSON, "conquer-mode": b.conquerModeJSON, "arena": b.arenaJSON, "one-on-one": b.oneOnOneJSON, "top-floor": b.topFloorJSON, "gods-trial": b.godsTrialJSON, "world-boss": b.worldBossJSON, "event-lvbu": b.eventLvbuJSON, "event-recharge": b.eventRechargeJSON, "illusion": b.illusionJSON, "occult": b.occultJSON, "adventure": b.adventureJSON, "dodgeball": b.dodgeballJSON, "memoir": b.memoirJSON, "pet-campaign": b.petCampaignJSON, "workplace": b.workplaceJSON, "march": b.marchJSON, "campaign": b.campaignJSON, "summon": b.summonJSON, "charge": b.chargeJSON, "achievement": b.achievementJSON, "privilege": b.privilegeJSON, "stat-inputs": b.statInputsJSON, "stat-rules": b.statRulesJSON, "conquer-inputs": b.conquerInputsJSON, "evolution-inputs": b.evolutionInputsJSON, "spirit-inputs": b.spiritInputsJSON, "element-inputs": b.elementInputsJSON, "daily-buy-inputs": b.dailyBuyInputsJSON, "shop": b.shopJSON, "compat-message-push": b.compatMessagePushJSON, "inscription-inputs": b.inscriptionInputsJSON, "course-inputs": b.courseInputsJSON, "book-inputs": b.bookInputsJSON, "dorm-inputs": b.dormInputsJSON, "library-inputs": b.libraryInputsJSON, "manifest": b.manifestJSON, "resources": b.resourcesJSON, "progression": b.progressionJSON, "functions": b.functionGatesJSON, "objectives": b.objectivesJSON, "hero-core": b.heroCoreJSON, "pet-core": b.petCoreJSON, "pet-acquisition": b.petAcquisitionJSON, "pet-progression": b.petProgressionJSON, "equipment-primitives": b.equipmentPrimitivesJSON, "hero-equipment": b.heroEquipmentJSON, "super-equipment": b.superEquipmentJSON, "hero-fumo": b.heroFumoJSON, "hero-promotion-restoration": b.heroPromotionRestorationJSON, "pet-equipment": b.petEquipmentJSON, "pet-promotion-restoration": b.petPromotionRestorationJSON, "practice": b.practiceJSON, "appearance": b.appearanceJSON, "emoticons": b.emoticonsJSON, "social-gift": b.socialGiftJSON, "social-inputs": b.socialInputsJSON, "guild-invite": b.guildInviteJSON, "guild-broadcast": b.guildBroadcastJSON} {
+	for name, raw := range map[string][]byte{"league": b.leagueJSON, "conquer-mode": b.conquerModeJSON, "arena": b.arenaJSON, "one-on-one": b.oneOnOneJSON, "top-floor": b.topFloorJSON, "gods-trial": b.godsTrialJSON, "world-boss": b.worldBossJSON, "event-lvbu": b.eventLvbuJSON, "event-recharge": b.eventRechargeJSON, "event-zhuge": b.eventZhugeJSON, "illusion": b.illusionJSON, "occult": b.occultJSON, "adventure": b.adventureJSON, "dodgeball": b.dodgeballJSON, "memoir": b.memoirJSON, "pet-campaign": b.petCampaignJSON, "workplace": b.workplaceJSON, "march": b.marchJSON, "campaign": b.campaignJSON, "summon": b.summonJSON, "charge": b.chargeJSON, "achievement": b.achievementJSON, "privilege": b.privilegeJSON, "stat-inputs": b.statInputsJSON, "stat-rules": b.statRulesJSON, "conquer-inputs": b.conquerInputsJSON, "evolution-inputs": b.evolutionInputsJSON, "spirit-inputs": b.spiritInputsJSON, "element-inputs": b.elementInputsJSON, "daily-buy-inputs": b.dailyBuyInputsJSON, "shop": b.shopJSON, "compat-message-push": b.compatMessagePushJSON, "inscription-inputs": b.inscriptionInputsJSON, "course-inputs": b.courseInputsJSON, "book-inputs": b.bookInputsJSON, "dorm-inputs": b.dormInputsJSON, "library-inputs": b.libraryInputsJSON, "manifest": b.manifestJSON, "resources": b.resourcesJSON, "progression": b.progressionJSON, "functions": b.functionGatesJSON, "objectives": b.objectivesJSON, "hero-core": b.heroCoreJSON, "pet-core": b.petCoreJSON, "pet-acquisition": b.petAcquisitionJSON, "pet-progression": b.petProgressionJSON, "equipment-primitives": b.equipmentPrimitivesJSON, "hero-equipment": b.heroEquipmentJSON, "super-equipment": b.superEquipmentJSON, "hero-fumo": b.heroFumoJSON, "hero-promotion-restoration": b.heroPromotionRestorationJSON, "pet-equipment": b.petEquipmentJSON, "pet-promotion-restoration": b.petPromotionRestorationJSON, "practice": b.practiceJSON, "appearance": b.appearanceJSON, "emoticons": b.emoticonsJSON, "social-gift": b.socialGiftJSON, "social-inputs": b.socialInputsJSON, "guild-invite": b.guildInviteJSON, "guild-broadcast": b.guildBroadcastJSON} {
 		if len(raw) == 0 || !json.Valid(raw) {
 			return fmt.Errorf("content registry: invalid %s JSON", name)
 		}
@@ -546,6 +552,7 @@ func (b Bundle) GodsTrialJSON() []byte       { return append([]byte(nil), b.gods
 func (b Bundle) WorldBossJSON() []byte       { return append([]byte(nil), b.worldBossJSON...) }
 func (b Bundle) EventLvbuJSON() []byte       { return append([]byte(nil), b.eventLvbuJSON...) }
 func (b Bundle) EventRechargeJSON() []byte   { return append([]byte(nil), b.eventRechargeJSON...) }
+func (b Bundle) EventZhugeJSON() []byte      { return append([]byte(nil), b.eventZhugeJSON...) }
 func (b Bundle) IllusionJSON() []byte        { return append([]byte(nil), b.illusionJSON...) }
 func (b Bundle) OccultJSON() []byte          { return append([]byte(nil), b.occultJSON...) }
 func (b Bundle) AdventureJSON() []byte       { return append([]byte(nil), b.adventureJSON...) }
@@ -697,6 +704,7 @@ type Verification struct {
 	WorldBossCount                            int64
 	EventLvbuCount                            int64
 	EventRechargeCount                        int64
+	EventZhugeCount                           int64
 	IllusionCount                             int64
 	OccultCount                               int64
 	AdventureCount                            int64
@@ -792,6 +800,7 @@ type Repository interface {
 	InsertWorldBoss(context.Context, tx.Tx, Bundle) (int64, error)
 	InsertEventLvbu(context.Context, tx.Tx, Bundle) (int64, error)
 	InsertEventRecharge(context.Context, tx.Tx, Bundle) (int64, error)
+	InsertEventZhuge(context.Context, tx.Tx, Bundle) (int64, error)
 	InsertIllusion(context.Context, tx.Tx, Bundle) (int64, error)
 	InsertOccult(context.Context, tx.Tx, Bundle) (int64, error)
 	InsertAdventure(context.Context, tx.Tx, Bundle) (int64, error)
