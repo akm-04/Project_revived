@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 539,
+  "count": 535,
   "window_sender_mid_count": 135,
-  "non_window_sender_mid_count": 404,
+  "non_window_sender_mid_count": 400,
   "registration_status_counts": {
-   "inactive_fallback": 536,
+   "inactive_fallback": 532,
    "no_registration": 1,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
@@ -2093,58 +2093,6 @@
      "app/windows/SelectTeamWindow.lua"
     ],
     "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1431,
-    "name": "LVBU_BATTLE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1432,
-    "name": "LV_GET_RECORD_LIST",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1433,
-    "name": "LV_GET_BATTLE_REPORT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1436,
-    "name": "LVBU_GET_RANK_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
     "runtime_reachability": "unknown"
    },
    {
@@ -7419,7 +7367,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 611,
+  "count": 607,
   "mids": [
    6,
    17,
@@ -7611,10 +7559,6 @@
    1417,
    1418,
    1419,
-   1431,
-   1432,
-   1433,
-   1436,
    1552,
    1553,
    1554,

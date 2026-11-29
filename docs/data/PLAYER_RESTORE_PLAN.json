@@ -2387,6 +2387,16 @@
    "inbound": []
   },
   {
+   "table": "player_event_lvbu_record",
+   "action": "restore",
+   "select": "SELECT * FROM \"player_event_lvbu_record\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
    "table": "player_event_lvbu_state",
    "action": "restore",
    "select": "SELECT * FROM \"player_event_lvbu_state\" WHERE \"player_id\" = $1::bigint",

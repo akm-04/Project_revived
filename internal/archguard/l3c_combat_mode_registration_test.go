@@ -48,8 +48,8 @@ func TestL3CEveryCombatStartBuilderNamesItsMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if builders != 27 {
-		t.Fatalf("%d combat START builders, want the 27 registered by COMBAT_MODE_REGISTRY_V1", builders)
+	if builders != 28 {
+		t.Fatalf("%d combat START builders, want the 28 registered by COMBAT_MODE_REGISTRY_V1", builders)
 	}
 }
 

@@ -156,6 +156,7 @@
    "event_global_groups",
    "event_occurrences",
    "player_event_claims",
+   "player_event_lvbu_record",
    "player_event_lvbu_state"
   ],
   "read": [
@@ -178,6 +179,7 @@
    "operator_commands",
    "player_directory_profiles",
    "player_event_claims",
+   "player_event_lvbu_record",
    "player_event_lvbu_state",
    "players"
   ],
@@ -190,6 +192,7 @@
    "gxb_operation_receipts",
    "operator_commands",
    "player_event_claims",
+   "player_event_lvbu_record",
    "player_event_lvbu_state"
   ]
  },

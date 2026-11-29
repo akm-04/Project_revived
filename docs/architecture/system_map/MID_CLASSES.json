@@ -29258,7 +29258,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -29271,12 +29271,12 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -29287,7 +29287,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -29329,7 +29329,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -29509,7 +29509,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -88046,7 +88046,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -88054,18 +88054,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -88097,7 +88097,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -88267,7 +88267,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:304",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:313"
@@ -88279,7 +88279,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -88287,18 +88287,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -88330,7 +88330,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -88500,7 +88500,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -88510,7 +88510,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -88518,18 +88518,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -88561,7 +88561,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -88731,7 +88731,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:304",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:313"
@@ -88743,7 +88743,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -88751,18 +88751,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -88794,7 +88794,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -88964,7 +88964,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -88974,7 +88974,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -88982,18 +88982,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -89025,7 +89025,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -89195,7 +89195,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:304",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:313"
@@ -89207,7 +89207,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -89215,18 +89215,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -89258,7 +89258,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -89428,7 +89428,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -89438,7 +89438,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -89446,18 +89446,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -89489,7 +89489,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -89669,62 +89669,693 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
   },
   {
-   "handler": "",
-   "isolation": [],
+   "handler": "internal/adapters/stockruntime/lvbu_dispatcher.go",
+   "isolation": [
+    {
+     "file": "internal/application/combat/service.go",
+     "line": 357,
+     "value": "repeatable_read"
+    },
+    {
+     "file": "internal/application/combat/service.go",
+     "line": 392,
+     "value": "repeatable_read"
+    },
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 87,
+     "value": "serializable"
+    },
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 190,
+     "value": "serializable"
+    }
+   ],
    "mid": 1431,
-   "read_only": [],
-   "receipt_writes": [],
-   "retry": [],
-   "state_writes": [],
-   "transactions": [],
-   "unbounded_read": [],
-   "unknown": [
-    "inactive fallback registration: no dispatcher route to trace"
+   "read_only": [
+    {
+     "file": "internal/application/combat/service.go",
+     "line": 357,
+     "value": "false"
+    },
+    {
+     "file": "internal/application/combat/service.go",
+     "line": 392,
+     "value": "false"
+    },
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 87,
+     "value": "false"
+    },
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 190,
+     "value": "false"
+    }
    ],
-   "writes": "UNKNOWN"
+   "receipt_writes": [
+    "internal/application/events/lvbu/tournament.go:287",
+    "internal/application/i5/service.go:729"
+   ],
+   "retry": [
+    {
+     "file": "internal/application/combat/service.go",
+     "line": 357,
+     "value": "3"
+    },
+    {
+     "file": "internal/application/combat/service.go",
+     "line": 392,
+     "value": "3"
+    },
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 87,
+     "value": "6"
+    },
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 190,
+     "value": "6"
+    }
+   ],
+   "state_writes": [
+    "internal/adapters/postgres/characterstore/store.go:109",
+    "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/combatstore/store.go:154",
+    "internal/adapters/postgres/combatstore/store.go:176",
+    "internal/adapters/postgres/combatstore/store.go:196",
+    "internal/adapters/postgres/combatstore/store.go:225",
+    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:26",
+    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/eventstore/lvbu_record.go:21",
+    "internal/adapters/postgres/eventstore/lvbu_state.go:30",
+    "internal/adapters/postgres/eventstore/lvbu_state.go:55",
+    "internal/adapters/postgres/guildstore/rental.go:113",
+    "internal/adapters/postgres/guildstore/rental.go:131",
+    "internal/adapters/postgres/guildstore/rental.go:141",
+    "internal/adapters/postgres/i4store/directory_level_projection.go:34",
+    "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
+    "internal/adapters/postgres/i5store/store.go:252",
+    "internal/adapters/postgres/i5store/store.go:273",
+    "internal/adapters/postgres/i5store/store.go:330",
+    "internal/adapters/postgres/i5store/store.go:387",
+    "internal/adapters/postgres/i5store/store.go:418",
+    "internal/adapters/postgres/i5store/store.go:434",
+    "internal/adapters/postgres/i5store/store.go:453",
+    "internal/adapters/postgres/i5store/store.go:468",
+    "internal/adapters/postgres/i5store/store.go:522",
+    "internal/adapters/postgres/i5store/store.go:533",
+    "internal/adapters/postgres/i5store/store.go:567",
+    "internal/adapters/postgres/librarystore/facets.go:89",
+    "internal/adapters/postgres/librarystore/logs.go:32",
+    "internal/adapters/postgres/librarystore/missions.go:12",
+    "internal/adapters/postgres/librarystore/store.go:205",
+    "internal/adapters/postgres/spiritstore/store.go:43"
+   ],
+   "system": "events/lvbu",
+   "transactions": [
+    {
+     "file": "internal/application/combat/service.go",
+     "function": "Service.Resolve",
+     "isolation": "repeatable_read",
+     "line": 357,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
+     "file": "internal/application/combat/service.go",
+     "function": "Service.recordFailure",
+     "isolation": "repeatable_read",
+     "line": 392,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "function": "Service.Battle",
+     "isolation": "serializable",
+     "line": 87,
+     "read_only": "false",
+     "retry": "6"
+    },
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "function": "Service.Battle",
+     "isolation": "serializable",
+     "line": 190,
+     "read_only": "false",
+     "retry": "6"
+    }
+   ],
+   "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 26,
+     "statement": "SELECT 1 FROM combat_locator_roots WHERE domain_kind=$1 AND authority_scope=$2 AND domain_locator=$3 FOR UPDATE"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 72,
+     "statement": "SELECT attempt_id::text,domain_kind,authority_scope,domain_locator,actor_player_id,gameplay_context_id::text,generation_ref,start_fingerprint,snapshot_hash,rules_corpus_version,entropy_key_version,resolver_status,COALESCE(resolver_failure,''),state,started_at,result_deadline,state_version,COALESCE(resolution_hash,''),COALESCE(terminal_kind,''),terminal_at,COALESCE(semantic_receipt_id,''),trust_profile_id,trust_profile_version,replay_response,replay_error_code,COALESCE(supersedes_attempt_id::text,'') FROM combat_attempts WHERE domain_kind=$1 AND authority_scope=$2 AND domain_locator=$3 AND state<>'TERMINAL'"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 129,
+     "statement": "SELECT attempt_id::text,domain_kind,authority_scope,domain_locator,actor_player_id,gameplay_context_id::text,generation_ref,start_fingerprint,snapshot_hash,rules_corpus_version,entropy_key_version,resolver_status,COALESCE(resolver_failure,''),state,started_at,result_deadline,state_version,COALESCE(resolution_hash,''),COALESCE(terminal_kind,''),terminal_at,COALESCE(semantic_receipt_id,''),trust_profile_id,trust_profile_version,replay_response,replay_error_code,COALESCE(supersedes_attempt_id::text,'') FROM combat_attempts WHERE domain_kind=$1 AND authority_scope=$2 AND domain_locator=$3 AND state='TERMINAL' AND semantic_receipt_id=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 136,
+     "statement": "SELECT attempt_id::text,domain_kind,authority_scope,domain_locator,actor_player_id,gameplay_context_id::text,generation_ref,start_fingerprint,snapshot_hash,rules_corpus_version,entropy_key_version,resolver_status,COALESCE(resolver_failure,''),state,started_at,result_deadline,state_version,COALESCE(resolution_hash,''),COALESCE(terminal_kind,''),terminal_at,COALESCE(semantic_receipt_id,''),trust_profile_id,trust_profile_version,replay_response,replay_error_code,COALESCE(supersedes_attempt_id::text,'') FROM combat_attempts WHERE attempt_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 143,
+     "statement": "SELECT attempt_id::text,domain_kind,authority_scope,domain_locator,actor_player_id,gameplay_context_id::text,generation_ref,start_fingerprint,snapshot_hash,rules_corpus_version,entropy_key_version,resolver_status,COALESCE(resolver_failure,''),state,started_at,result_deadline,state_version,COALESCE(resolution_hash,''),COALESCE(terminal_kind,''),terminal_at,COALESCE(semantic_receipt_id,''),trust_profile_id,trust_profile_version,replay_response,replay_error_code,COALESCE(supersedes_attempt_id::text,'') FROM combat_attempts WHERE attempt_id=$1 FOR UPDATE"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 211,
+     "statement": "SELECT canonical FROM combat_snapshots WHERE snapshot_hash=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 237,
+     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 264,
+     "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 323,
+     "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
+     "line": 184,
+     "statement": "SELECT payload::text,payload_version FROM commerce_recharge_tuning"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/appearance.go",
+     "line": 47,
+     "statement": "SELECT hero_origin_table_id,skin_skill_id FROM gxb_content_appearance_skins WHERE revision_id=$1 AND model_id=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/appearance.go",
+     "line": 99,
+     "statement": "SELECT hero_origin_table_id,crystal_cost,activation_item_id,activation_item_count FROM gxb_content_appearance_live WHERE revision_id=$1 AND model_id=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/appearance.go",
+     "line": 123,
+     "statement": "SELECT pet_origin_table_id FROM gxb_content_appearance_pet_styles WHERE revision_id=$1 AND style_item_id=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/awakening.go",
+     "line": 11,
+     "statement": "SELECT payload::text FROM content_awakening_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/book_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/book_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_book_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/conquer_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/conquer_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_conquer_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/course_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/course_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_course_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_dorm_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
+     "line": 170,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/element_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/element_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_element_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/evolution_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/evolution_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_evolution_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
+     "line": 55,
+     "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 45,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 135,
+     "statement": "SELECT kind,origin_table_id,fragment_item_id,initial_star FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 246,
+     "statement": "SELECT h.table_id,h.origin_table_id,h.kind,h.initial_star,h.fragment_item_id FROM gxb_content_resource_definitions r JOIN gxb_content_hero_templates h ON h.revision_id=r.revision_id AND h.table_id=r.partner_id WHERE r.revision_id=$1 AND r.item_id=$2 AND r.partner_id IS NOT NULL AND h.table_id=h.origin_table_id"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_skills.go",
+     "line": 24,
+     "statement": "SELECT skill_slots::text FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=$2 AND skill_slots IS NOT NULL"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/inscription_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/inscription_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_inscription_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/library_inputs.go",
+     "line": 48,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/library_inputs.go",
+     "line": 48,
+     "statement": "SELECT payload::text FROM content_library_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
+     "line": 21,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
+     "line": 21,
+     "statement": "SELECT payload::text FROM"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/pet_acquisition.go",
+     "line": 69,
+     "statement": "SELECT starter_egg_item_id,hatch_cost_param FROM gxb_content_pet_acquisition_policy WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/pet_equipment.go",
+     "line": 41,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/pet_equipment.go",
+     "line": 59,
+     "statement": "SELECT item_id,classification FROM gxb_content_pet_equipment WHERE revision_id=$1 AND pet_table_id=$2 AND color=$3 AND slot=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/practice.go",
+     "line": 122,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('ordinal',ordinal,'need_value',need_value,'target_attr_type',target_attr_type,'bonus_value',bonus_value) ORDER BY ordinal),'[]'::jsonb)::text FROM gxb_content_hero_practice_thresholds WHERE revision_id=$1 AND hero_table_id=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/practice.go",
+     "line": 132,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('ordinal',ordinal,'need_value',need_value,'target_attr_type',target_attr_type,'bonus_value',bonus_value) ORDER BY ordinal),'[]'::jsonb)::text FROM gxb_content_pet_practice_thresholds WHERE revision_id=$1 AND pet_table_id=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/privilege.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/privilege.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_privilege_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/spirit_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/spirit_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_spirit_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/stat_inputs.go",
+     "line": 26,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/stat_inputs.go",
+     "line": 26,
+     "statement": "SELECT payload::text FROM content_stat_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/stat_rules.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/stat_rules.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_stat_rule_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 510,
+     "statement": "SELECT kind FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 527,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('table_id',table_id,'kind',kind)),'[]'::jsonb)::text FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=ANY($2)"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 582,
+     "statement": "SELECT EXISTS(SELECT 1 FROM a) AS exists, COALESCE((SELECT revision_id FROM a),'') AS revision_id, COALESCE((SELECT activation_version FROM a),0)::bigint AS activation_version, COALESCE((SELECT activated_at FROM a),'epoch'::timestamptz) AS activated_at, COALESCE((SELECT activated_by FROM a),'') AS activated_by"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 582,
+     "statement": "SELECT revision_id, activation_version, activated_at, activated_by FROM gxb_content_activation WHERE slot='content' )"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 582,
+     "statement": "WITH a AS ("
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 598,
+     "statement": "SELECT EXISTS(SELECT 1 FROM a) AS exists, COALESCE((SELECT revision_id FROM a),'') AS revision_id, COALESCE((SELECT activation_version FROM a),0)::bigint AS activation_version, COALESCE((SELECT activated_at FROM a),'epoch'::timestamptz) AS activated_at, COALESCE((SELECT activated_by FROM a),'') AS activated_by, COALESCE((SELECT schema_version FROM a),0)::integer AS schema_version, COALESCE((SELECT manifest::text FROM a),'{}') AS manifest_json"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 598,
+     "statement": "SELECT a.revision_id, a.activation_version, a.activated_at, a.activated_by, r.schema_version, r.manifest FROM gxb_content_activation a JOIN gxb_content_revisions r ON r.revision_id=a.revision_id WHERE a.slot='content' )"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 598,
+     "statement": "WITH a AS ("
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 683,
+     "statement": "SELECT class,catalog_status,settlement_activation,COALESCE(resource_key,''),COALESCE(item_id,0), COALESCE(stack_cap,0),COALESCE(overflow_to_mail,false),COALESCE(regen_seconds,0), COALESCE(regen_amount,0),COALESCE(cap_rule,''),COALESCE(static_cap,0),COALESCE(specialized_owner,''),COALESCE(reason,'') FROM gxb_content_resource_definitions WHERE revision_id=$1 AND class=$2 AND resource_key=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 683,
+     "statement": "SELECT class,catalog_status,settlement_activation,COALESCE(resource_key,''),COALESCE(item_id,0), COALESCE(stack_cap,0),COALESCE(overflow_to_mail,false),COALESCE(regen_seconds,0), COALESCE(regen_amount,0),COALESCE(cap_rule,''),COALESCE(static_cap,0),COALESCE(specialized_owner,''),COALESCE(reason,'') FROM gxb_content_resource_definitions WHERE revision_id=$1 AND item_id=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 757,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'level',level,'max_energy',max_energy,'award_energy',award_energy,'total_exp',total_exp ) ORDER BY level),'[]'::jsonb)::text FROM gxb_content_player_progression WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 787,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 939,
+     "statement": "SELECT COALESCE(manifest->>'source_archive_sha256','') FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/super_equipment.go",
+     "line": 36,
+     "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/store.go",
+     "line": 124,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/store.go",
+     "line": 454,
+     "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at) FROM event_occurrences WHERE id=$1 FOR SHARE"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 120,
+     "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 226,
+     "statement": "SELECT 1 FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id WHERE gc.digest=$1 AND c.ended_at IS NOT NULL AND c.end_reason='superseded' AND s.revoked_at IS NULL AND (s.absolute_expires_at IS NULL OR $2 < s.absolute_expires_at) AND (s.idle_timeout_seconds IS NULL OR $2 < s.last_activity_at + make_interval(secs => s.idle_timeout_seconds::double precision)))"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 226,
+     "statement": "SELECT EXISTS("
+    },
+    {
+     "file": "internal/adapters/postgres/i5store/store.go",
+     "line": 223,
+     "statement": "SELECT COALESCE(temporal_regen_seconds,0),COALESCE(temporal_regen_amount,0),COALESCE(temporal_natural_cap,0),temporal_allow_explicit_above_cap FROM i5_resource_registry WHERE class='TEMPORAL' AND resource_key=$1 AND policy_version=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/i5store/store.go",
+     "line": 540,
+     "statement": "SELECT payload::text,payload_version FROM mail_tuning"
+    },
+    {
+     "file": "internal/adapters/postgres/kernelstore/store.go",
+     "line": 25,
+     "statement": "SELECT EXISTS(SELECT 1 FROM ins) AS inserted"
+    },
+    {
+     "file": "internal/adapters/postgres/kernelstore/store.go",
+     "line": 61,
+     "statement": "SELECT receipt_id::text, COALESCE(operation_id::text, '') AS operation_id, owner_kind, owner_key, domain, operation, semantic_key, operation_class, encode(request_fingerprint, 'hex') AS request_fingerprint_hex, result_schema, result_payload::text, operation_started_at, COALESCE(policy_version, '') AS policy_version, operation_policy_refs::text, COALESCE(actor_account_uid, '') AS actor_account_uid, COALESCE(context_id::text, '') AS context_id, recorded_at, retain_until IS NOT NULL AS has_retain_until, COALESCE(retain_until, 'epoch'::timestamptz) AS retain_until, payload_version FROM gxb_operation_receipts WHERE owner_kind = $1 AND owner_key = $2 AND domain = $3 AND operation = $4 AND semantic_key = $5"
+    },
+    {
+     "file": "internal/adapters/postgres/realtime_wakeup_core.go",
+     "line": 22,
+     "statement": "SELECT pg_notify($1,$2)"
+    },
+    {
+     "file": "internal/adapters/postgres/sharedroomstore/store.go",
+     "line": 42,
+     "statement": "SELECT room_id,logical_server_id,family,slot,owner_player,status,capacity,expires_at,state_version,notice_version,payload::text,created_at,updated_at,closed_at FROM shared_rooms WHERE room_id=$1 FOR UPDATE"
+    },
+    {
+     "file": "internal/adapters/postgres/sharedroomstore/store.go",
+     "line": 156,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('seat_index',seat_index,'player_id',player_id,'stage',stage,'ready',ready,'joined_at',joined_at) ORDER BY seat_index,player_id),'[]'::jsonb)::text FROM shared_room_seats WHERE room_id=$1"
+    }
+   ],
+   "unknown": [
+    "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
+    "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:328",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:375",
+    "FANOUT Validate has 134 implementers, not followed: achievement.Event.Validate, achievement.Notice.Validate, activitydirectory.ProjectionContext.Validate, bookskill.Command.Validate, bootstrap.PlayerActivityObservation.Validate, broadcast.Message.Validate, characterasset.ActorOrigin.Validate, characterasset.AppearanceLIVEDefinition.Validate, characterasset.AppearancePetStyleDefinition.Validate, characterasset.AppearanceSkinDefinition.Validate, characterasset.AppearanceSkinItemDefinition.Validate, characterasset.BattleCharacterScopeWitness.Validate, characterasset.BorrowedCapabilityProvenance.Validate, characterasset.BorrowedHeroBattleContribution.Validate, characterasset.BorrowedHeroComposite.Validate, characterasset.BorrowedPetBattleContribution.Validate, characterasset.BorrowedPetComposite.Validate, characterasset.CoherentReadScope.Validate, characterasset.EffectiveHeroAppearance.Validate, characterasset.EffectivePetAppearance.Validate, characterasset.HeroAppearanceContribution.Validate, characterasset.HeroBaseObservation.Validate, characterasset.OwnedHeroBattleContribution.Validate, characterasset.OwnedHeroComposite.Validate, characterasset.OwnedPetBattleContribution.Validate, characterasset.OwnedPetComposite.Validate, characterasset.PetAppearanceContribution.Validate, characterasset.PetBaseObservation.Validate, characterasset.PracticeContribution.Validate, characterasset.ProviderDisposition.Validate, characterasset.QualifiedBorrowedHeroReference.Validate, characterasset.QualifiedBorrowedPetReference.Validate, characterasset.RawEquipmentState.Validate, characterasset.RestorationOwner.Validate, characterasset.SavedPresetReferenceState.Validate, characterasset.SyntheticActorIdentity.Validate, characterasset.SyntheticFeaturePayload.Validate, characterasset.SyntheticHeroBase.Validate, characterasset.SyntheticHeroBattleContribution.Validate, characterasset.SyntheticHeroProjection.Validate, characterasset.SyntheticHeroSourceLineage.Validate, characterasset.SyntheticPetBase.Validate, characterasset.SyntheticPetBattleContribution.Validate, characterasset.SyntheticPetProjection.Validate, characterasset.SyntheticPetSourceLineage.Validate, characterasset.SyntheticProfileProvenance.Validate, characterhero.HeroSkillLevelResult.Validate, characterpet.AcquisitionPolicy.Validate, characterpet.AcquisitionTemplate.Validate, characterpet.PetUniqueEquipmentCommittedFact.Validate, characterpet.ProgressionPolicy.Validate, characterpet.ProgressionTemplate.Validate, characterpet.SkillSlotDefinition.Validate, characterpractice.HeroPracticeSnapshot.Validate, characterpractice.PetPracticeSnapshot.Validate, characterpractice.PolicyFacts.Validate, characterpractice.PracticeDelta.Validate, characterpractice.Proposal.Validate, characterpractice.Root.Validate, commerceprivilege.Authority.Validate, commerceprivilege.Import.Validate, course.Command.Validate, directorysync.CanonicalSnapshot.Validate, directorysync.ProjectionSnapshot.Validate, dormhouse.Command.Validate, elementequipment.Command.Validate, eventcentre.Command.Validate, frienddm.Delivery.Validate, frienddm.Manifest.Validate, frienddm.Occurrence.Validate, frienddm.Projection.Validate, generaldm.Intent.Validate, generation.TimedOperation.Validate, guildbroadcast.ContentPolicy.Validate, guildcore.Policy.Validate, guildcore.PolicyBinding.Validate, guildinvite.ContentPolicy.Validate, guildrental.Policy.Validate, guildtea.Policy.Validate, heroevolution.Command.Validate, i5.AdminOperator.Validate, i5.PartnerEntityLineIdentity.Validate, i5.PublicPlayerBasis.Validate, i5.SpiritLineIdentity.Validate, identitylifecycle.BearerDerivationKey.Validate, inscription.Command.Validate, libraryforum.Command.Validate, libraryforum.PageQuery.Validate, librarylocal.Command.Validate, operator.Envelope.Validate, operatoragent.Config.Validate, operatoragent.PublicURLs.Validate, playerdata.Plan.Validate, playerdirectory.Profile.Validate, playerdisplay.Command.Validate, playerdisplay.Origin.Validate, playerdisplay.State.Validate, playerpresentation.Minimal.Validate, playerroot.NameSnapshot.Validate, playerroot.Root.Validate, profilefeedback.PageRequest.Validate, publicprofile.ContentPolicy.Validate, publicprofile.MediaHistory.Validate, publicprofile.MediaReference.Validate, publicprofile.Root.Validate, publicprofile.Selection.Validate, publicprofile.ShowcaseContentPolicy.Validate, realtimewakeup.Envelope.Validate, retentionstore.Policies.Validate, socialgift.Content.Validate, socialgift.Epoch.Validate, socialgift.Transfer.Validate, socialinbox.Notice.Validate, socialinbox.RoomInvite.Validate, socialinbox.SourceKey.Validate, socialinvite.BindingRecord.Validate, socialinvite.ClaimRecord.Validate, socialinvite.InviteeFacts.Validate, socialinvite.Mission.Validate, socialinvite.MissionCatalog.Validate, socialpresence.LeaseRef.Validate, socialpresence.Observation.Validate, socialprojection.SearchQuery.Validate, socialrecall.AwardCatalog.Validate, socialrecall.AwardRecord.Validate, socialrecall.AwardSpec.Validate, socialrelation.Block.Validate, socialrelation.FriendRequest.Validate, socialrelation.Friendship.Validate, socialrelation.RequestEpoch.Validate, socialrelation.Root.Validate, socialreloadref.ReloadReference.Validate, spirit.Command.Validate, topfloor.StartCommand.Validate at internal/adapters/postgres/librarystore/facets.go:32",
+    "UNRESOLVED build at internal/application/combat/service.go:243",
+    "UNRESOLVED liveDef at internal/application/characterasset/appearance_projection.go:200",
+    "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
+    "UNRESOLVED skinDef at internal/application/characterasset/appearance_projection.go:153",
+    "UNRESOLVED styleDef at internal/application/characterasset/appearance_projection.go:248"
+   ],
+   "writes": "state"
   },
   {
-   "handler": "",
-   "isolation": [],
+   "handler": "internal/adapters/stockruntime/lvbu_dispatcher.go",
+   "isolation": [
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 448,
+     "value": "repeatable_read"
+    }
+   ],
    "mid": 1432,
-   "read_only": [],
-   "receipt_writes": [],
-   "retry": [],
-   "state_writes": [],
-   "transactions": [],
-   "unbounded_read": [],
-   "unknown": [
-    "inactive fallback registration: no dispatcher route to trace"
+   "read_only": [
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 448,
+     "value": "true"
+    }
    ],
-   "writes": "UNKNOWN"
+   "receipt_writes": [],
+   "retry": [
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 448,
+     "value": "6"
+    }
+   ],
+   "state_writes": [],
+   "system": "events/lvbu",
+   "transactions": [
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "function": "Service.RecordList",
+     "isolation": "repeatable_read",
+     "line": 448,
+     "read_only": "true",
+     "retry": "6"
+    }
+   ],
+   "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 120,
+     "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 226,
+     "statement": "SELECT 1 FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id WHERE gc.digest=$1 AND c.ended_at IS NOT NULL AND c.end_reason='superseded' AND s.revoked_at IS NULL AND (s.absolute_expires_at IS NULL OR $2 < s.absolute_expires_at) AND (s.idle_timeout_seconds IS NULL OR $2 < s.last_activity_at + make_interval(secs => s.idle_timeout_seconds::double precision)))"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 226,
+     "statement": "SELECT EXISTS("
+    }
+   ],
+   "writes": "none"
   },
   {
-   "handler": "",
-   "isolation": [],
-   "mid": 1433,
-   "read_only": [],
-   "receipt_writes": [],
-   "retry": [],
-   "state_writes": [],
-   "transactions": [],
-   "unbounded_read": [],
-   "unknown": [
-    "inactive fallback registration: no dispatcher route to trace"
+   "handler": "internal/adapters/stockruntime/lvbu_dispatcher.go",
+   "isolation": [
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 489,
+     "value": "repeatable_read"
+    }
    ],
-   "writes": "UNKNOWN"
+   "mid": 1433,
+   "read_only": [
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 489,
+     "value": "true"
+    }
+   ],
+   "receipt_writes": [],
+   "retry": [
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 489,
+     "value": "6"
+    }
+   ],
+   "state_writes": [],
+   "system": "events/lvbu",
+   "transactions": [
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "function": "Service.BattleReport",
+     "isolation": "repeatable_read",
+     "line": 489,
+     "read_only": "true",
+     "retry": "6"
+    }
+   ],
+   "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 136,
+     "statement": "SELECT attempt_id::text,domain_kind,authority_scope,domain_locator,actor_player_id,gameplay_context_id::text,generation_ref,start_fingerprint,snapshot_hash,rules_corpus_version,entropy_key_version,resolver_status,COALESCE(resolver_failure,''),state,started_at,result_deadline,state_version,COALESCE(resolution_hash,''),COALESCE(terminal_kind,''),terminal_at,COALESCE(semantic_receipt_id,''),trust_profile_id,trust_profile_version,replay_response,replay_error_code,COALESCE(supersedes_attempt_id::text,'') FROM combat_attempts WHERE attempt_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 211,
+     "statement": "SELECT canonical FROM combat_snapshots WHERE snapshot_hash=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 237,
+     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 120,
+     "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 226,
+     "statement": "SELECT 1 FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id WHERE gc.digest=$1 AND c.ended_at IS NOT NULL AND c.end_reason='superseded' AND s.revoked_at IS NULL AND (s.absolute_expires_at IS NULL OR $2 < s.absolute_expires_at) AND (s.idle_timeout_seconds IS NULL OR $2 < s.last_activity_at + make_interval(secs => s.idle_timeout_seconds::double precision)))"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 226,
+     "statement": "SELECT EXISTS("
+    }
+   ],
+   "writes": "none"
   },
   {
    "handler": "internal/adapters/stockruntime/lvbu_dispatcher.go",
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -89732,18 +90363,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -89775,7 +90406,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -89945,7 +90576,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -89955,7 +90586,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -89963,18 +90594,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -90006,7 +90637,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -90176,32 +90807,73 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
   },
   {
-   "handler": "",
-   "isolation": [],
-   "mid": 1436,
-   "read_only": [],
-   "receipt_writes": [],
-   "retry": [],
-   "state_writes": [],
-   "transactions": [],
-   "unbounded_read": [],
-   "unknown": [
-    "inactive fallback registration: no dispatcher route to trace"
+   "handler": "internal/adapters/stockruntime/lvbu_dispatcher.go",
+   "isolation": [
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 529,
+     "value": "repeatable_read"
+    }
    ],
-   "writes": "UNKNOWN"
+   "mid": 1436,
+   "read_only": [
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 529,
+     "value": "true"
+    }
+   ],
+   "receipt_writes": [],
+   "retry": [
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "line": 529,
+     "value": "6"
+    }
+   ],
+   "state_writes": [],
+   "system": "events/lvbu",
+   "transactions": [
+    {
+     "file": "internal/application/events/lvbu/tournament.go",
+     "function": "Service.RankInfo",
+     "isolation": "repeatable_read",
+     "line": 529,
+     "read_only": "true",
+     "retry": "6"
+    }
+   ],
+   "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 120,
+     "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 226,
+     "statement": "SELECT 1 FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id WHERE gc.digest=$1 AND c.ended_at IS NOT NULL AND c.end_reason='superseded' AND s.revoked_at IS NULL AND (s.absolute_expires_at IS NULL OR $2 < s.absolute_expires_at) AND (s.idle_timeout_seconds IS NULL OR $2 < s.last_activity_at + make_interval(secs => s.idle_timeout_seconds::double precision)))"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 226,
+     "statement": "SELECT EXISTS("
+    }
+   ],
+   "writes": "none"
   },
   {
    "handler": "internal/adapters/stockruntime/lvbu_dispatcher.go",
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -90209,18 +90881,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -90252,7 +90924,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -90432,7 +91104,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -90442,7 +91114,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -90450,18 +91122,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -90493,7 +91165,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -90663,7 +91335,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -90673,7 +91345,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -90681,18 +91353,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -90724,7 +91396,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -90894,7 +91566,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -155178,7 +155850,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -155186,18 +155858,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:505",
+    "internal/application/events/lvbu/service.go:535",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 402,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -155229,7 +155901,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 402,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -155409,7 +156081,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:468",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:498",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"

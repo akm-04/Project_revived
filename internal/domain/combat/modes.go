@@ -27,6 +27,7 @@ const (
 	ModeGuildCampaign       ModeKey = "GUILD_CAMPAIGN"
 	ModeIllusionSolo        ModeKey = "ILLUSION_SOLO"
 	ModeIllusionTeam        ModeKey = "ILLUSION_TEAM"
+	ModeLvbuTournament      ModeKey = "LVBU_TOURNAMENT"
 	ModeMarch               ModeKey = "MARCH"
 	ModeMemoirBattle        ModeKey = "MEMOIR_BATTLE"
 	ModeMemoirPlayer        ModeKey = "MEMOIR_PLAYER"
@@ -90,6 +91,8 @@ var modeRegistrations = []ModeRegistration{
 	{Key: ModeGuildCampaign, Family: "GUILD_CAMPAIGN", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
 	{Key: ModeIllusionSolo, Family: "ILLUSION", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
 	{Key: ModeIllusionTeam, Family: "ILLUSION", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Producer: ProducerProfileID},
+	{Key: ModeLvbuTournament, Family: "LVBU_TOURNAMENT", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "LVBU_TOURNAMENT_TEMPLATE_V1", Producer: ProducerProfileID,
+		Retention: &Retention{ID: "I11A_LVBU_TOURNAMENT_REPORT_RETENTION_V1", Version: 1, Window: 15 * 24 * time.Hour, Ceiling: 15 * 24 * time.Hour}},
 	{Key: ModeMarch, Family: "CHAMPION_MARCH", Trust: ClientFullReportAttested, OnChoiceChange: ChoiceRefusedWhileOpen, Replay: ReplaySpec{Response: ReplayFightExist, ErrorCode: FightExistCode}, Producer: ProducerProfileID},
 	{Key: ModeMemoirBattle, Family: "MEMOIR", Trust: ClientFullReportAttested, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayFightExist, ErrorCode: FightExistCode}, Transform: "MEMOIR_CARRY_V1", Producer: ProducerProfileID},
 	{Key: ModeMemoirPlayer, Family: "MEMOIR", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "MEMOIR_CARRY_V1", Producer: ProducerProfileID},

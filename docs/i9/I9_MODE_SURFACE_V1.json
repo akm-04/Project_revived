@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 210,
+   "DELIVERED": 214,
    "ACTIVE": 371,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 488,
+   "LATER": 484,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -5138,27 +5138,27 @@
    "mid": 1431,
    "name": "LVBU_BATTLE",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 1432,
    "name": "LV_GET_RECORD_LIST",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 1433,
    "name": "LV_GET_BATTLE_REPORT",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -5183,9 +5183,9 @@
    "mid": 1436,
    "name": "LVBU_GET_RANK_INFO",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {

@@ -763,6 +763,7 @@
    "player_event_centre_board_reports": "eventcentre",
    "player_event_centre_roots": "eventcentre",
    "player_event_claims": "events",
+   "player_event_lvbu_record": "events",
    "player_event_lvbu_state": "events",
    "player_gm_questions": "gmquestion",
    "player_guild_activity_days": "guildcore",
@@ -1143,7 +1144,7 @@
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 7
+   "tables": 8
   },
   {
    "callees": 7,

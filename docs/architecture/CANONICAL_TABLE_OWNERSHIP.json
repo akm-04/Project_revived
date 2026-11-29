@@ -10650,6 +10650,31 @@
         "retention": null
       }
     },
+    "player_event_lvbu_record": {
+      "owner": "events",
+      "migration": "migrations/00199_i11a_event_lvbu_record.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "report",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "player_event_lvbu_state": {
       "owner": "events",
       "migration": "migrations/00197_i11a_event_lvbu_state.sql",
