@@ -8,15 +8,34 @@ must not. Exits 1 when the largest N still fails.
 usage: ssi_escalation_probe.py [--database c1_ssi_probe] [--rows 5,30,200] [--trials 10]
 """
 import argparse
+import os
 import sys
+from pathlib import Path
 
 import psycopg
 from psycopg import errors
 
-SOCKET = "/home/akm/Chatgpt/EOL_Game/tmp/test-databases/i853_dev"
-PORT = 55853
+WORKSPACE = Path(__file__).resolve().parents[2]
+FALLBACK_SOCKET = str(WORKSPACE / "tmp/test-databases/dev")
+FALLBACK_PORT = 55853
 PLAYERS = 50
 ROWS_PER_PLAYER = 200
+
+
+def cluster_location():
+    """(socket, port) from GXB_TEST_PGHOST/GXB_TEST_PGPORT, else ops/workspace_paths.py when seeded, else the literal."""
+    host, port = os.environ.get("GXB_TEST_PGHOST"), os.environ.get("GXB_TEST_PGPORT")
+    if host is None or port is None:
+        root = Path(__file__).resolve().parents[2]
+        if (root / "ops/workspace_paths.py").is_file():
+            sys.path.insert(0, str(root / "ops"))
+            import workspace_paths
+            host = host or str(workspace_paths.TEST_PGHOST)
+            port = port or str(workspace_paths.TEST_PGPORT)
+    return host or FALLBACK_SOCKET, int(port or FALLBACK_PORT)
+
+
+SOCKET, PORT = cluster_location()
 
 
 def connect(database, autocommit=False):

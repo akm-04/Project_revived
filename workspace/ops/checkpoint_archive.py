@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cumulative work checkpoint archive bound to a sealed PassMap base (v1 or v2 layout).
 
-  create:  --base <authority> --base-archive <zip> --root label=<dir> ... --rules-file RULES.md [--rules-file work/RULINGS.md] --output <zip>
+  create:  --base <authority> --base-archive <zip> --root label=<dir> ... --output <zip>
   restore: --base <restored authority> --restore <checkpoint.zip> --destination <new dir>
 
 A work file whose bytes already exist in the base HOT or COLD is stored as a reference; every other file is stored once by
@@ -57,33 +57,33 @@ def work_files(roots):
                 yield label + '/' + path.relative_to(root).as_posix(), path
 
 
-def create(base, archive, roots, output, rules):
+def create(base, archive, roots, output):
     if output.exists():
         raise ValueError('output exists')
-    if not rules or not all(path.is_file() for path in rules):
-        raise ValueError('canonical rules file required')
     identity = dict(base_identity(base), archive=dict(filename=archive.name, sha256=sha(archive), bytes=archive.stat().st_size,
                                                       role='REQUIRED_EXTERNAL_RETAINED_SEALED_BASE'))
     index = base_index(base)
-    files, objects = [], {}
-    for name, path in [*work_files(roots), *((path.name, path) for path in rules)]:
-        digest = sha(path)
-        row = dict(path=name, sha256=digest, bytes=path.stat().st_size, mode=path.stat().st_mode & 0o777)
-        reference = index.get(digest)
-        if reference and sha(base / reference['tier'] / reference['path']) == digest:
-            row['base_ref'] = reference
-        else:
-            objects.setdefault(digest, path)
-        files.append(row)
-    manifest = dict(format='GXB_CUMULATIVE_WORK_CHECKPOINT_V2', role='RECOVERY_NOT_NEW_ACCEPTANCE', base=identity, files=files,
-                    object_count=len(objects), logical_bytes=sum(row['bytes'] for row in files),
-                    base_reused_bytes=sum(row['bytes'] for row in files if 'base_ref' in row))
+    files, objects = [], set()
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as bundle:
+        for name, path in work_files(roots):
+            # One read per file: workers append to logs while this runs, so the
+            # digest must come from the bytes that are archived.
+            data = path.read_bytes()
+            digest = hashlib.sha256(data).hexdigest()
+            row = dict(path=name, sha256=digest, bytes=len(data), mode=path.stat().st_mode & 0o777)
+            reference = index.get(digest)
+            if reference and sha(base / reference['tier'] / reference['path']) == digest:
+                row['base_ref'] = reference
+            elif digest not in objects:
+                objects.add(digest)
+                bundle.writestr('objects/' + digest, data)
+            files.append(row)
+        manifest = dict(format='GXB_CUMULATIVE_WORK_CHECKPOINT_V2', role='RECOVERY_NOT_NEW_ACCEPTANCE', base=identity, files=files,
+                        object_count=len(objects), logical_bytes=sum(row['bytes'] for row in files),
+                        base_reused_bytes=sum(row['bytes'] for row in files if 'base_ref' in row))
         bundle.writestr('CHECKPOINT.json', json.dumps(manifest, separators=(',', ':')) + '\n')
         bundle.writestr('START_HERE.txt', 'Restore the retained base PassMap first, then: python3 ops/checkpoint_archive.py --base <authority> '
                                           '--restore <this.zip> --destination <new dir>. No earlier checkpoint chain is needed.\n')
-        for digest, path in sorted(objects.items()):
-            bundle.write(path, 'objects/' + digest)
     with zipfile.ZipFile(output) as bundle:
         if bundle.testzip() is not None:
             raise ValueError('checkpoint CRC')
@@ -140,14 +140,13 @@ if __name__ == '__main__':
     parser.add_argument('--base-archive', type=Path)
     parser.add_argument('--root', action='append', default=[])
     parser.add_argument('--output', type=Path)
-    parser.add_argument('--rules-file', type=Path, action='append')
     parser.add_argument('--restore', type=Path)
     parser.add_argument('--destination', type=Path)
     arguments = parser.parse_args()
     if arguments.restore:
         result = restore(arguments.base, arguments.restore, arguments.destination)
-    elif arguments.base_archive and arguments.root and arguments.output and arguments.rules_file:
-        result = create(arguments.base, arguments.base_archive, arguments.root, arguments.output, arguments.rules_file)
+    elif arguments.base_archive and arguments.root and arguments.output:
+        result = create(arguments.base, arguments.base_archive, arguments.root, arguments.output)
     else:
-        parser.error('create requires --base-archive, --root, --output, --rules-file')
+        parser.error('create requires --base-archive, --root, --output')
     print(json.dumps(result, indent=2))

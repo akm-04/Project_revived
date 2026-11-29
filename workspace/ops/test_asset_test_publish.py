@@ -1,385 +1,772 @@
 #!/usr/bin/env python3
-"""Tests for ops/asset_test_publish.py; the operator CLI is a fake executable."""
+"""Self-test for the staged asset-test publish script, using temporary trees and a fake operator binary."""
 
 import contextlib
-import fcntl
+import csv
+import errno
+import hashlib
 import importlib.util
 import io
 import json
-import stat
+import os
+import shutil
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
+from unittest import mock
 
-PASSWORD = "sup3rSecret!"
+MODULE_PATH = Path(__file__).resolve().with_name("asset_test_publish.py")
 
-FAKE_OPERATOR = r'''#!{interpreter}
+FAKE_OPERATOR = """#!{interpreter}
 import json
+import os
 import sys
 from pathlib import Path
 
-directory = Path(__file__).resolve().parent
+state = Path(os.environ["FAKE_OPERATOR_STATE"])
 arguments = sys.argv[1:]
-rest = []
-index = 0
-while index < len(arguments):
-    if arguments[index] == "--root":
-        index += 2
-        continue
-    rest.append(arguments[index])
-    index += 1
-stdin_text = sys.stdin.readline() if rest and rest[0] == "login" else ""
-with (directory / "calls.jsonl").open("a") as log:
-    log.write(json.dumps({{"arguments": rest, "stdin": stdin_text}}) + "\n")
-behaviour = {{}}
-behaviour_path = directory / "behaviour.json"
-if behaviour_path.exists():
-    behaviour = json.loads(behaviour_path.read_text())
-command = rest[0]
-if behaviour.get("fail_on") == command:
-    sys.stderr.write(behaviour.get("error", "boom") + "\n")
-    sys.exit(1)
+with open(state / "calls.jsonl", "a") as handle:
+    handle.write(json.dumps(arguments) + "\\n")
+command = arguments[2] if len(arguments) > 2 else ""
+rest = arguments[3:]
+
+
+def event_state():
+    path = state / "events.json"
+    if not path.exists():
+        return {{"definitions": {{}}, "groups": [], "next_group": 1, "next_occurrence": 1}}
+    return json.loads(path.read_text())
+
+
+def save_events(document):
+    (state / "events.json").write_text(json.dumps(document))
+
+
+def stored_password():
+    path = state / "password"
+    return path.read_text() if path.exists() else ""
+
+
+def fail(message):
+    print(message + stored_password())
+    raise SystemExit(5)
+
+
 if command == "login":
-    print("logged in; the session expires at 2030-01-01T00:00:00Z")
-elif command == "logout":
-    print('{{"state": "logged out"}}')
-elif command == "read":
-    print(json.dumps({{
-        "revision": 4,
-        "next_version": "1.631.3",
-        "settings": {{
-            "lazy_fetch": "auto",
-            "res_path": "/srv/res",
-            "apk_res_path": "",
-            "recovered_res_path": "/srv/accepted",
-            "download_base_seconds": 5,
-            "download_min_kib_per_second": 100,
-            "cache_max_age_seconds": 60,
-            "serving_refresh_seconds": 5,
-            "volume_mb": 99,
-        }},
-    }}))
-elif command == "cmd":
-    print(json.dumps({{"revision": 5}}))
-elif command == "ota":
-    action = rest[1]
-    if action == "build":
-        print(json.dumps({{"operation_id": "a" * 32}}))
-        print(json.dumps({{
-            "id": "a" * 32,
-            "kind": "ota.build",
-            "state": "DONE",
-            "steps": [],
-            "result": {{
-                "release": {{"version": "1.631.3"}},
-                "report": {{"version": "1.631.3", "lazy_recovered": 7}},
-            }},
-        }}))
-    else:
-        print(json.dumps({{"activation_id": 1, "version": rest[2], "action": "PUBLISH", "state": "ACTIVE"}}))
-'''
+    (state / "password").write_text(sys.stdin.readline().rstrip("\\n"))
+    raise SystemExit(0)
+if command == "logout":
+    raise SystemExit(0)
+if command == "read" and rest[0:1] == ["ota.status"]:
+    settings = json.loads((state / "settings.json").read_text())
+    print(json.dumps({{"next_version": "1.631.99", "settings": settings}}))
+    raise SystemExit(0)
+if command == "read" and rest[0:1] == ["events.list"]:
+    events = event_state()
+    print(json.dumps({{"occurrences": events.get("occurrences", []), "groups": events["groups"]}}))
+    raise SystemExit(0)
+if command == "cmd":
+    name = rest[0]
+    payload = "{{}}"
+    index = 1
+    while index < len(rest):
+        value = rest[index]
+        if value.startswith("--") and index + 1 < len(rest):
+            index += 2
+            continue
+        payload = value
+        index += 1
+    body = json.loads(payload)
+    if name == "ota.settings.set":
+        (state / "settings.json").write_text(json.dumps(body))
+        raise SystemExit(0)
+    if name == "events.definition.list":
+        events = event_state()
+        wanted = body.get("activity_id")
+        rows = []
+        for identifier, revisions in events["definitions"].items():
+            if wanted is not None and int(identifier) != wanted:
+                continue
+            for entry in revisions:
+                rows.append({{"activity_id": int(identifier), "revision": entry["revision"], "archetype": entry["body"].get("archetype")}})
+        print(json.dumps({{"state": "APPLIED", "result": {{"definitions": rows}}, "replayed": False}}))
+        raise SystemExit(0)
+    if name == "events.definition.deploy":
+        events = event_state()
+        identifier = str(body["activity_id"])
+        if os.environ.get("FAKE_OPERATOR_FAIL_DEPLOY") == identifier:
+            fail("deploy exploded: ")
+        existing = events["definitions"].setdefault(identifier, [])
+        for entry in existing:
+            if entry["revision"] == body["revision"]:
+                if entry["body"] == body:
+                    result = {{"activity_id": body["activity_id"], "revision": body["revision"], "sha256": "same", "created": False}}
+                    print(json.dumps({{"state": "APPLIED", "result": result, "replayed": True}}))
+                    raise SystemExit(0)
+                raise SystemExit(6)
+        existing.append({{"revision": body["revision"], "body": body}})
+        save_events(events)
+        result = {{"activity_id": body["activity_id"], "revision": body["revision"], "sha256": "deadbeef", "created": True}}
+        print(json.dumps({{"state": "APPLIED", "result": result, "replayed": False}}))
+        raise SystemExit(0)
+    if name == "events.schedule":
+        events = event_state()
+        identifier = str(body["activity_id"])
+        if os.environ.get("FAKE_OPERATOR_FAIL_SCHEDULE") == identifier:
+            fail("schedule exploded: ")
+        group_id = events["next_group"]
+        occurrence_id = events["next_occurrence"]
+        events["next_group"] = group_id + 1
+        events["next_occurrence"] = occurrence_id + 1
+        starts_at = body.get("start", "2026-11-29T05:00:00Z")
+        group_state = "RUNNING" if "start" in body else "SCHEDULED"
+        occurrence = {{"id": occurrence_id, "logical_server_id": 1, "activity_id": body["activity_id"], "definition_revision": 1, "state": group_state, "starts_at": starts_at, "ends_at": None, "claim_until": None, "source": "OPERATOR", "revision": 1, "global_group_id": group_id}}
+        group = {{"id": group_id, "activity_id": body["activity_id"], "definition_revision": 1, "state": group_state, "starts_at": starts_at, "ends_at": None, "revision": 1, "occurrences": [occurrence]}}
+        events["groups"].append(group)
+        save_events(events)
+        group_reply = {{"group_id": group_id, "state": group_state, "revision": 1, "starts_at": starts_at, "ends_at": None, "ended_at": None, "occurrence_count": 1}}
+        print(json.dumps({{"state": "APPLIED", "result": {{"occurrences": [occurrence], "group": group_reply}}, "replayed": False}}))
+        raise SystemExit(0)
+    if name in ("events.end_now", "events.cancel"):
+        if os.environ.get("FAKE_OPERATOR_REFUSE_END") == "1":
+            print("refused: OPERATOR_REVISION_STALE")
+            raise SystemExit(1)
+        events = event_state()
+        target_state = "ENDED" if name == "events.end_now" else "CANCELLED"
+        if "group_id" in body:
+            for group in events["groups"]:
+                if group["id"] == body["group_id"]:
+                    group["state"] = target_state
+                    for occurrence in group["occurrences"]:
+                        occurrence["state"] = target_state
+        if "occurrence_id" in body:
+            for group in events["groups"]:
+                for occurrence in group["occurrences"]:
+                    if occurrence["id"] == body["occurrence_id"]:
+                        occurrence["state"] = target_state
+        save_events(events)
+        print(json.dumps({{"state": "APPLIED", "result": {{}}, "replayed": False}}))
+        raise SystemExit(0)
+    raise SystemExit(9)
+if command == "ota" and "build" in rest:
+    print(json.dumps({{"state": "DONE", "result": {{"report": {{"version": "1.631.99", "lazy_recovered": 7}}}}}}))
+    raise SystemExit(0)
+if command == "ota" and "publish" in rest:
+    if os.environ.get("FAKE_OPERATOR_FAIL_PUBLISH") == "1":
+        print("publish exploded: " + stored_password())
+        print("publish context line")
+        print("publish stderr: " + stored_password(), file=sys.stderr)
+        raise SystemExit(5)
+    raise SystemExit(0)
+raise SystemExit(9)
+"""
 
 
 def load_module():
-    path = Path(__file__).with_name("asset_test_publish.py")
-    spec = importlib.util.spec_from_file_location("asset_test_publish", path)
+    spec = importlib.util.spec_from_file_location("asset_test_publish_under_test", MODULE_PATH)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-module = load_module()
+@contextmanager
+def no_lock():
+    yield
 
 
-class ScratchLaneCase(unittest.TestCase):
+class AssetTestPublishTest(unittest.TestCase):
     def setUp(self):
-        self.temporary = tempfile.TemporaryDirectory()
-        self.root = Path(self.temporary.name)
-        self.saved = {}
-        for name in ("LANE_ROOT", "LIVE_FILE", "LOCK_FILE", "OPERATOR_BINARY", "AGENT_ROOT", "PASSWORD_FILE"):
-            self.saved[name] = getattr(module, name)
-        self.lane = self.root / "lane"
-        self.lane.mkdir()
-        module.LANE_ROOT = self.lane
-        module.LIVE_FILE = self.lane / "LIVE.json"
-        module.LOCK_FILE = self.lane / ".live.lock"
-        self.agent = self.root / "agent"
-        self.agent.mkdir()
-        module.AGENT_ROOT = self.agent
-        self.password_file = self.root / "state" / "operator_password"
-        self.password_file.parent.mkdir()
-        self.password_file.write_text(PASSWORD + "\n")
-        module.PASSWORD_FILE = self.password_file
+        self.root = Path(tempfile.mkdtemp(prefix="asset-publish-"))
+        self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
+        self.lane_root = self.root / "lane"
+        self.lane_root.mkdir()
+        self.accepted_root = self.root / "accepted" / "res"
+        self.stage_root = self.root / "stage"
+        self.password = "s3cret-test-value"
+        self.password_file = self.root / "operator_password"
+        self.password_file.write_text(self.password + "\n")
+        self.activity_ids_file = self.root / "activity_ids.json"
+        self.activity_ids_file.write_text(
+            json.dumps({"activity_ids": [1008, 1026, 1050, 1051, 1052, 1060, 1071, 1090]})
+        )
+        self.fake_state = self.root / "fake-state"
+        self.fake_state.mkdir()
+        self.write_settings({"recovered_res_path": str(self.accepted_root)})
+        self.operator = self.create_fake_operator()
+        self.module = load_module()
+        self.live_file = self.lane_root / "LIVE.json"
+        self.patch_module_attributes()
+        self.environment = mock.patch.dict(
+            os.environ, {"FAKE_OPERATOR_STATE": str(self.fake_state)}, clear=False
+        )
+        self.environment.start()
+        self.addCleanup(self.environment.stop)
+        self.create_trees()
+        self.last_output = ""
 
-    def tearDown(self):
-        for name, value in self.saved.items():
-            setattr(module, name, value)
-        self.temporary.cleanup()
+    def patch_module_attributes(self):
+        attributes = {
+            "LANE_ROOT": self.lane_root,
+            "LIVE_FILE": self.live_file,
+            "LOCK_FILE": self.lane_root / ".live.lock",
+            "ACCEPTED_RES_PATH": self.accepted_root,
+            "STAGE_ROOT": self.stage_root,
+            "PASSWORD_FILE": self.password_file,
+            "OPERATOR_BINARY": self.operator,
+            "AGENT_ROOT": self.root / "agent",
+            "ACTIVITY_IDS_FILE": self.activity_ids_file,
+        }
+        for name, value in attributes.items():
+            patcher = mock.patch.object(self.module, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        for name in ("integration_lock", "lane_lock"):
+            patcher = mock.patch.object(self.module, name, no_lock)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        patcher = mock.patch.object(self.module, "utc_now_text", lambda: "2026-11-28T15:30:00+00:00")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
-    def install_fake_operator(self):
-        binary = self.root / "bin" / "gxb-operator"
-        binary.parent.mkdir()
-        binary.write_text(FAKE_OPERATOR.format(interpreter=sys.executable))
-        binary.chmod(binary.stat().st_mode | stat.S_IXUSR)
-        module.OPERATOR_BINARY = binary
-        return binary
+    def create_fake_operator(self):
+        operator = self.root / "bin" / "gxb-operator"
+        operator.parent.mkdir()
+        operator.write_text(FAKE_OPERATOR.format(interpreter=sys.executable))
+        operator.chmod(0o755)
+        return operator
 
-    def set_behaviour(self, **behaviour):
-        (module.OPERATOR_BINARY.parent / "behaviour.json").write_text(json.dumps(behaviour))
+    def write_settings(self, settings):
+        (self.fake_state / "settings.json").write_text(json.dumps(settings))
 
-    def calls(self):
-        path = module.OPERATOR_BINARY.parent / "calls.jsonl"
+    def read_settings(self):
+        return json.loads((self.fake_state / "settings.json").read_text())
+
+    def read_events(self):
+        path = self.fake_state / "events.json"
+        if not path.exists():
+            return {"definitions": {}, "groups": [], "next_group": 1, "next_occurrence": 1}
+        return json.loads(path.read_text())
+
+    def write_events(self, document):
+        (self.fake_state / "events.json").write_text(json.dumps(document))
+
+    def seed_group(self, activity_id, state, group_id, occurrence_ids):
+        events = self.read_events()
+        occurrences = [
+            {
+                "id": occurrence_id,
+                "logical_server_id": 1,
+                "activity_id": activity_id,
+                "definition_revision": 1,
+                "state": state,
+                "starts_at": "2026-11-29T05:00:00Z",
+                "ends_at": None,
+                "claim_until": None,
+                "source": "OPERATOR",
+                "revision": 1,
+                "global_group_id": group_id,
+            }
+            for occurrence_id in occurrence_ids
+        ]
+        events["groups"].append(
+            {
+                "id": group_id,
+                "activity_id": activity_id,
+                "definition_revision": 1,
+                "state": state,
+                "starts_at": "2026-11-29T05:00:00Z",
+                "ends_at": None,
+                "revision": 1,
+                "occurrences": occurrences,
+            }
+        )
+        events["next_group"] = max(events.get("next_group", 1), group_id + 1)
+        events["next_occurrence"] = max(
+            events.get("next_occurrence", 1), max(occurrence_ids, default=0) + 1
+        )
+        self.write_events(events)
+
+    def seed_live(self, events=None):
+        self.live_file.write_text(
+            json.dumps(
+                {
+                    "accepted_res_path": str(self.accepted_root),
+                    "live_task": "x03-merged-test",
+                    "live_res_path": str(self.staged_root()),
+                    "release": "1.631.98",
+                    "events": events or [],
+                }
+            )
+        )
+
+    def write_extra_catalogue(self, path, rows):
+        lines = ["path,md5,size"]
+        for catalog_path, content in rows:
+            lines.append(f"{catalog_path},{hashlib.md5(content).hexdigest()},{len(content)}")
+        path.write_text("\n".join(lines) + "\n")
+
+    def stage_extra_rows(self):
+        with (self.staged_root() / "_extra_catalogue.csv").open(newline="") as handle:
+            return list(csv.reader(handle))
+
+    def create_trees(self):
+        accepted_web = self.accepted_root / "web"
+        (accepted_web / "images").mkdir(parents=True)
+        (accepted_web / "sound").mkdir(parents=True)
+        accepted_kept = b"accepted-kept"
+        accepted_both = b"accepted-both"
+        accepted_sound = b"accepted-sound"
+        (accepted_web / "images" / "kept.png").write_bytes(accepted_kept)
+        (accepted_web / "images" / "both.png").write_bytes(accepted_both)
+        (accepted_web / "sound" / "kept.mp3").write_bytes(accepted_sound)
+        self.write_extra_catalogue(
+            self.accepted_root / "_extra_catalogue.csv",
+            [
+                ("res/web/images/kept.png", accepted_kept),
+                ("res/web/images/both.png", accepted_both),
+                ("res/web/sound/kept.mp3", accepted_sound),
+            ],
+        )
+        task = self.task_res_root()
+        (task / "web" / "images").mkdir(parents=True)
+        task_both = b"task-both"
+        task_new = b"task-new"
+        (task / "web" / "images" / "both.png").write_bytes(task_both)
+        (task / "web" / "images" / "new.png").write_bytes(task_new)
+        self.write_extra_catalogue(
+            task / "_extra_catalogue.csv",
+            [
+                ("res/web/images/both.png", task_both),
+                ("res/web/images/new.png", task_new),
+            ],
+        )
+
+    def task_res_root(self):
+        return self.lane_root / "x03-merged-test" / "res"
+
+    def staged_root(self):
+        return self.stage_root / "x03-merged-test" / "res"
+
+    def run_main(self, arguments):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            code = self.module.main(arguments)
+        self.last_output = output.getvalue()
+        return code
+
+    def operator_calls(self):
+        path = self.fake_state / "calls.jsonl"
         if not path.exists():
             return []
-        return [json.loads(line) for line in path.read_text().splitlines()]
+        return [json.loads(line) for line in path.read_text().splitlines() if line]
 
-    def make_task(self, task_id="x01-sound", files=("a.png",)):
-        tree = self.lane / task_id / "res" / "web"
-        tree.mkdir(parents=True)
-        for name in files:
-            (tree / name).write_bytes(b"asset")
-        return tree
+    def called_commands(self):
+        return [" ".join(call[2:4]) for call in self.operator_calls() if len(call) > 3]
 
-    def live(self):
-        return json.loads(module.LIVE_FILE.read_text())
+    def command_payloads(self, name):
+        payloads = []
+        for call in self.operator_calls():
+            if len(call) > 3 and call[2] == "cmd" and call[3] == name:
+                payloads.append(json.loads(call[-1]))
+        return payloads
 
-    def capture(self, action):
-        output = io.StringIO()
-        error = io.StringIO()
-        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
-            result = action()
-        return result, output.getvalue(), error.getvalue()
+    def test_publish_stages_accepted_and_task_files(self):
+        code = self.run_main(["x03-merged-test"])
 
+        self.assertEqual(code, 0)
+        stage = self.staged_root()
+        self.assertEqual((stage / "web" / "images" / "kept.png").read_bytes(), b"accepted-kept")
+        self.assertEqual((stage / "web" / "sound" / "kept.mp3").read_bytes(), b"accepted-sound")
+        self.assertEqual((stage / "web" / "images" / "new.png").read_bytes(), b"task-new")
+        self.assertEqual(
+            self.stage_extra_rows(),
+            [
+                ["path", "md5", "size"],
+                ["res/web/images/kept.png", hashlib.md5(b"accepted-kept").hexdigest(), "13"],
+                ["res/web/images/both.png", hashlib.md5(b"task-both").hexdigest(), "9"],
+                ["res/web/sound/kept.mp3", hashlib.md5(b"accepted-sound").hexdigest(), "14"],
+                ["res/web/images/new.png", hashlib.md5(b"task-new").hexdigest(), "8"],
+            ],
+        )
+        self.assertIn("extra rows: accepted 3, task 2, replaced 1, dropped 0, merged 4", self.last_output)
+        self.assertTrue((self.accepted_root / "_extra_catalogue.csv").read_text().startswith("path,md5,size\nres/web/images/kept.png,"))
+        self.assertEqual(
+            os.stat(stage / "web" / "images" / "kept.png").st_ino,
+            os.stat(self.accepted_root / "web" / "images" / "kept.png").st_ino,
+        )
 
-class TaskTreeValidationTest(ScratchLaneCase):
-    def test_valid_tree_resolves_to_web_and_res(self):
-        tree = self.make_task()
-        resolved, res_root = module.resolve_task_tree("x01-sound", self.lane)
-        self.assertEqual(resolved, tree.resolve())
-        self.assertEqual(res_root, tree.resolve().parent)
+    def test_task_file_overrides_accepted_file_and_is_listed(self):
+        code = self.run_main(["x03-merged-test"])
 
-    def test_traversal_ids_are_refused(self):
-        for task_id in ("x01-../../evil", "../x01-evil", "x1-short", "x01-Upper", "x01-a_b", ""):
-            with self.subTest(task_id=task_id):
-                with self.assertRaises(module.Refused):
-                    module.resolve_task_tree(task_id, self.lane)
+        self.assertEqual(code, 0)
+        stage = self.staged_root()
+        self.assertEqual((stage / "web" / "images" / "both.png").read_bytes(), b"task-both")
+        self.assertIn("override: web/images/both.png", self.last_output)
+        self.assertIn("staged files: 5", self.last_output)
+        self.assertIn(f"staged tree: {stage}", self.last_output)
+        self.assertEqual(self.read_settings()["recovered_res_path"], str(stage))
+        live = json.loads(self.live_file.read_text())
+        self.assertEqual(live["live_task"], "x03-merged-test")
+        self.assertEqual(live["live_res_path"], str(stage))
+        self.assertEqual(live["accepted_res_path"], str(self.accepted_root))
 
-    def test_missing_tree_is_refused(self):
-        with self.assertRaises(module.Refused):
-            module.resolve_task_tree("x01-missing", self.lane)
+    def test_removal_list_drops_accepted_files_from_the_stage_only(self):
+        (self.task_res_root().parent / "REMOVE.txt").write_text("# shadows\nsound/kept.mp3\n")
 
-    def test_symlinked_web_is_refused(self):
-        real = self.lane / "shared" / "web"
-        real.mkdir(parents=True)
-        (real / "a.png").write_bytes(b"asset")
-        tree = self.lane / "x01-sound" / "res"
-        tree.mkdir(parents=True)
-        (tree / "web").symlink_to(real)
-        with self.assertRaises(module.Refused):
-            module.resolve_task_tree("x01-sound", self.lane)
+        code = self.run_main(["x03-merged-test"])
 
-    def test_symlinked_res_is_refused(self):
-        real = self.lane / "shared"
-        (real / "web").mkdir(parents=True)
-        (real / "web" / "a.png").write_bytes(b"asset")
-        task = self.lane / "x01-sound"
-        task.mkdir()
-        (task / "res").symlink_to(real)
-        with self.assertRaises(module.Refused):
-            module.resolve_task_tree("x01-sound", self.lane)
+        self.assertEqual(code, 0)
+        self.assertFalse((self.staged_root() / "web" / "sound" / "kept.mp3").exists())
+        self.assertEqual((self.accepted_root / "web" / "sound" / "kept.mp3").read_bytes(), b"accepted-sound")
+        self.assertIn("remove: web/sound/kept.mp3", self.last_output)
+        self.assertIn("staged files: 4", self.last_output)
 
-    def test_symlinked_task_directory_outside_lane_is_refused(self):
-        outside = self.root / "outside"
-        (outside / "res" / "web").mkdir(parents=True)
-        (outside / "res" / "web" / "a.png").write_bytes(b"asset")
-        (self.lane / "x01-sound").symlink_to(outside)
-        with self.assertRaises(module.Refused):
-            module.resolve_task_tree("x01-sound", self.lane)
+    def test_extra_catalogue_drops_a_row_whose_file_is_removed(self):
+        (self.task_res_root().parent / "REMOVE.txt").write_text("sound/kept.mp3\n")
 
-    def test_symlinked_file_inside_tree_is_refused(self):
-        outside = self.root / "secret.json"
-        outside.write_bytes(b"secret")
-        web = self.lane / "x01-sound" / "res" / "web" / "sound"
-        web.mkdir(parents=True)
-        (web / "a.mp3").write_bytes(b"asset")
-        (web / "b.mp3").symlink_to(outside)
-        with self.assertRaises(module.Refused):
-            module.resolve_task_tree("x01-sound", self.lane)
+        code = self.run_main(["x03-merged-test"])
 
-    def test_empty_tree_is_refused(self):
-        self.make_task(files=())
-        with self.assertRaises(module.Refused):
-            module.resolve_task_tree("x01-sound", self.lane)
+        self.assertEqual(code, 0)
+        paths = [row[0] for row in self.stage_extra_rows()[1:]]
+        self.assertNotIn("res/web/sound/kept.mp3", paths)
+        self.assertIn("extra rows: accepted 3, task 2, replaced 1, dropped 1, merged 3", self.last_output)
 
-    def test_web_file_is_refused(self):
-        tree = self.lane / "x01-sound" / "res"
-        tree.mkdir(parents=True)
-        (tree / "web").write_bytes(b"not a directory")
-        with self.assertRaises(module.Refused):
-            module.resolve_task_tree("x01-sound", self.lane)
+    def test_extra_catalogue_refuses_a_mismatched_staged_file(self):
+        self.write_extra_catalogue(
+            self.task_res_root() / "_extra_catalogue.csv",
+            [("res/web/images/new.png", b"not the staged bytes")],
+        )
 
-    def test_restore_requires_a_web_folder(self):
-        accepted = self.root / "accepted"
-        accepted.mkdir()
-        with self.assertRaises(module.Refused):
-            module.resolve_restore_tree(str(accepted))
-        with self.assertRaises(module.Refused):
-            module.resolve_restore_tree("")
-        with self.assertRaises(module.Refused):
-            module.resolve_restore_tree("relative/path")
+        with self.assertRaisesRegex(self.module.Refused, "does not match extra catalogue row"):
+            self.module.stage_merged_tree("x03-merged-test", self.accepted_root, self.task_res_root())
 
+    def test_removal_list_refuses_unknown_escaping_or_task_supplied_paths(self):
+        for line in ("images/missing.png", "../web/images/kept.png", "images/new.png"):
+            (self.task_res_root().parent / "REMOVE.txt").write_text(line + "\n")
+            with self.assertRaises(self.module.Refused):
+                self.module.stage_merged_tree("x03-merged-test", self.accepted_root, self.task_res_root())
 
-class PasswordFilterTest(unittest.TestCase):
-    def test_lines_with_the_password_are_dropped(self):
-        text = "first\nleak sup3rSecret! here\nlast\n"
-        self.assertEqual(module.filter_password(text, PASSWORD), "first\nlast\n")
+    def test_status_reports_live_tree_and_file_count(self):
+        self.assertEqual(self.run_main(["x03-merged-test"]), 0)
+        code = self.run_main(["--status"])
 
-    def test_text_without_the_password_is_unchanged(self):
-        self.assertEqual(module.filter_password("plain\n", PASSWORD), "plain\n")
+        self.assertEqual(code, 0)
+        report = json.loads(self.last_output)
+        self.assertEqual(report["live_tree"], str(self.staged_root()))
+        self.assertEqual(report["live_tree_kind"], "staged")
+        self.assertEqual(report["file_count"], 5)
+        self.assertEqual(report["events"], [])
 
-    def test_empty_password_does_not_drop_everything(self):
-        self.assertEqual(module.filter_password("plain\n", ""), "plain\n")
+    def test_restore_points_back_and_removes_stage(self):
+        self.assertEqual(self.run_main(["x03-merged-test"]), 0)
+        self.assertTrue(self.staged_root().is_dir())
 
-    def test_json_objects_ignores_separating_whitespace(self):
-        objects = module.json_objects('{"one": 1}\n {"two": 2}\n')
-        self.assertEqual(objects, [{"one": 1}, {"two": 2}])
+        code = self.run_main(["--restore"])
 
-
-class LiveRecordTest(ScratchLaneCase):
-    def test_accepted_path_is_seeded_only_when_missing(self):
-        live = {}
-        self.assertTrue(module.record_accepted(live, "/srv/accepted"))
-        self.assertEqual(live, {"accepted_res_path": "/srv/accepted"})
-        self.assertFalse(module.record_accepted(live, "/other/accepted"))
-        self.assertEqual(live["accepted_res_path"], "/srv/accepted")
-        lead_edited = {"accepted_res_path": "/lead/accepted"}
-        self.assertFalse(module.record_accepted(lead_edited, "/other/accepted"))
-        self.assertEqual(lead_edited["accepted_res_path"], "/lead/accepted")
-        empty_recorded = {}
-        self.assertTrue(module.record_accepted(empty_recorded, ""))
-        self.assertFalse(module.record_accepted(empty_recorded, "/experimental/x01/res"))
-        self.assertEqual(empty_recorded["accepted_res_path"], "")
-
-    def test_write_and_load_round_trip(self):
-        module.write_live({"accepted_res_path": "/srv/accepted"})
-        self.assertEqual(module.load_live(), {"accepted_res_path": "/srv/accepted"})
-
-    def test_malformed_live_file_is_refused(self):
-        module.LIVE_FILE.write_text("not json")
-        with self.assertRaises(module.Refused):
-            module.load_live()
-
-
-class PublishFlowTest(ScratchLaneCase):
-    def setUp(self):
-        super().setUp()
-        self.install_fake_operator()
-        self.tree = self.make_task()
-
-    def test_publish_switches_builds_publishes_and_records_live(self):
-        result, output, error = self.capture(lambda: module.publish("x01-sound"))
-        self.assertIsNone(result)
-        self.assertIn("task: x01-sound", output)
-        self.assertIn("recovered lazy rows: 7", output)
-        self.assertIn("OK", output)
-        self.assertEqual(error, "")
-
-        calls = self.calls()
-        self.assertEqual([call["arguments"][0] for call in calls], ["login", "read", "cmd", "ota", "ota", "logout"])
-        login = calls[0]
-        self.assertEqual(login["stdin"], PASSWORD + "\n")
-        for call in calls:
-            self.assertNotIn(PASSWORD, " ".join(call["arguments"]))
-
-        settings_call = calls[2]["arguments"]
-        self.assertEqual(settings_call[:2], ["cmd", "ota.settings.set"])
-        payload = json.loads(settings_call[-1])
-        self.assertEqual(payload["recovered_res_path"], str(self.tree.parent))
-        self.assertEqual(payload["res_path"], "/srv/res")
-        self.assertEqual(payload["volume_mb"], 99)
-
-        build = calls[3]["arguments"]
-        for token in ("--lane", "code", "--version", "1.631.3", "--lazy-refresh"):
-            self.assertIn(token, build)
-        self.assertEqual(calls[4]["arguments"][:3], ["ota", "publish", "1.631.3"])
-
-        live = self.live()
-        self.assertEqual(live["accepted_res_path"], "/srv/accepted")
-        self.assertEqual(live["live_task"], "x01-sound")
-        self.assertEqual(live["live_res_path"], str(self.tree.parent))
-        self.assertEqual(live["release"], "1.631.3")
-        self.assertIn("at", live)
-
-    def test_accepted_path_is_never_overwritten(self):
-        module.write_live({"accepted_res_path": "/lead/accepted", "release": "1.631.1"})
-        self.capture(lambda: module.publish("x01-sound"))
-        self.assertEqual(self.live()["accepted_res_path"], "/lead/accepted")
-        self.assertEqual(self.live()["release"], "1.631.3")
-
-    def test_cli_failure_prints_filtered_error_and_keeps_live_fields(self):
-        self.set_behaviour(fail_on="cmd", error="leaked " + PASSWORD + "\ncommand failed after that")
-        output = io.StringIO()
-        error = io.StringIO()
-        with self.assertRaises(module.Refused), contextlib.redirect_stdout(output), contextlib.redirect_stderr(error):
-            module.publish("x01-sound")
-        self.assertNotIn(PASSWORD, output.getvalue() + error.getvalue())
-        self.assertIn("command failed after that", output.getvalue())
-        live = self.live()
-        self.assertEqual(live["accepted_res_path"], "/srv/accepted")
-        self.assertNotIn("release", live)
-        self.assertNotIn("live_task", live)
-        self.assertNotIn("live_res_path", live)
-        self.assertEqual(self.calls()[-1]["arguments"][0], "logout")
-
-    def test_another_publish_holding_the_lock_is_refused(self):
-        handle = open(module.LOCK_FILE, "a+")
-        try:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-            with self.assertRaises(module.Refused):
-                module.publish("x01-sound")
-        finally:
-            handle.close()
-        self.assertEqual(self.calls(), [])
-
-    def test_empty_password_file_is_refused(self):
-        module.PASSWORD_FILE.write_text("\n")
-        with self.assertRaises(module.Refused):
-            module.publish("x01-sound")
-        self.assertEqual(self.calls(), [])
-
-    def test_restore_switches_to_the_accepted_tree(self):
-        accepted = self.root / "accepted"
-        (accepted / "web").mkdir(parents=True)
-        (accepted / "web" / "a.png").write_bytes(b"asset")
-        module.write_live({"accepted_res_path": str(accepted)})
-        self.capture(lambda: module.publish(None, restore=True))
-        calls = self.calls()
-        settings_call = calls[2]["arguments"]
-        payload = json.loads(settings_call[-1])
-        self.assertEqual(payload["recovered_res_path"], str(accepted))
-        live = self.live()
+        self.assertEqual(code, 0)
+        self.assertEqual(self.read_settings()["recovered_res_path"], str(self.accepted_root))
+        self.assertFalse((self.stage_root / "x03-merged-test").exists())
+        live = json.loads(self.live_file.read_text())
         self.assertIsNone(live["live_task"])
-        self.assertEqual(live["live_res_path"], str(accepted))
+        self.assertEqual(live["live_res_path"], str(self.accepted_root))
+        self.assertIn("task: restore", self.last_output)
+        self.assertNotIn(self.password, self.last_output)
 
-    def test_restore_without_an_accepted_tree_is_refused(self):
-        with self.assertRaises(module.Refused):
-            module.publish(None, restore=True)
-        self.assertEqual(self.calls(), [])
+    def test_password_never_appears_in_output_on_failure(self):
+        with mock.patch.dict(os.environ, {"FAKE_OPERATOR_FAIL_PUBLISH": "1"}):
+            code = self.run_main(["x03-merged-test"])
 
-    def test_status_prints_the_live_record_without_the_cli(self):
-        module.write_live({"accepted_res_path": "/srv/accepted", "release": "1.631.2"})
-        result, output, error = self.capture(lambda: module.main(["--status"]))
-        self.assertEqual(result, 0)
-        self.assertEqual(error, "")
-        self.assertIn('"release": "1.631.2"', output)
-        self.assertEqual(self.calls(), [])
+        self.assertEqual(code, 1)
+        self.assertIn("refused: ota failed with exit code 5", self.last_output)
+        self.assertIn("publish context line", self.last_output)
+        self.assertNotIn("publish exploded:", self.last_output)
+        self.assertNotIn(self.password, self.last_output)
 
-    def test_status_without_a_record_says_so(self):
-        result, output, _ = self.capture(lambda: module.main(["--status"]))
-        self.assertEqual(result, 0)
-        self.assertIn("no live record", output)
+    def test_successful_output_never_contains_password(self):
+        code = self.run_main(["x03-merged-test"])
+
+        self.assertEqual(code, 0)
+        self.assertNotIn(self.password, self.last_output)
+
+    def test_copy_fallback_when_hardlink_is_refused(self):
+        accepted = self.module.resolve_accepted_tree(str(self.accepted_root))
+        cross_device = OSError(errno.EXDEV, "cross-device link")
+
+        with mock.patch.object(self.module.os, "link", side_effect=cross_device):
+            staged = self.module.stage_merged_tree("x03-merged-test", accepted, self.task_res_root())
+
+        self.assertEqual(staged.copied_files, 5)
+        self.assertEqual(staged.total_files, 5)
+        self.assertEqual((staged.path / "web" / "images" / "both.png").read_bytes(), b"task-both")
+        self.assertEqual((staged.path / "web" / "images" / "kept.png").read_bytes(), b"accepted-kept")
+
+    def test_publish_with_event_deploys_and_schedules_globally(self):
+        code = self.run_main(
+            ["x03-merged-test", "--event", "1050", "--event", "1051", "--days", "3"]
+        )
+
+        self.assertEqual(code, 0, self.last_output)
+        self.assertEqual(
+            self.command_payloads("events.definition.deploy"),
+            [
+                {
+                    "activity_id": 1050,
+                    "revision": 1,
+                    "archetype": "DISPLAY",
+                    "client_requirements": {},
+                    "default_days": 3,
+                },
+                {
+                    "activity_id": 1051,
+                    "revision": 1,
+                    "archetype": "DISPLAY",
+                    "client_requirements": {},
+                    "default_days": 3,
+                },
+            ],
+        )
+        self.assertEqual(
+            self.command_payloads("events.schedule"),
+            [
+                {
+                    "activity_id": 1050,
+                    "scope": "global",
+                    "start": "2026-11-28T15:30:00+00:00",
+                    "duration": "3d",
+                },
+                {
+                    "activity_id": 1051,
+                    "scope": "global",
+                    "start": "2026-11-28T15:30:00+00:00",
+                    "duration": "3d",
+                },
+            ],
+        )
+        live = json.loads(self.live_file.read_text())
+        self.assertEqual(
+            live["events"],
+            [
+                {
+                    "activity_id": 1050,
+                    "definition_revision": 1,
+                    "group_id": 1,
+                    "occurrence_ids": [1],
+                },
+                {
+                    "activity_id": 1051,
+                    "definition_revision": 1,
+                    "group_id": 2,
+                    "occurrence_ids": [2],
+                },
+            ],
+        )
+        self.assertNotIn(self.password, self.last_output)
+        commands = self.called_commands()
+        self.assertLess(commands.index("ota publish"), commands.index("cmd events.definition.deploy"))
+
+    def test_second_publish_does_not_reschedule_a_recorded_event(self):
+        self.assertEqual(self.run_main(["x03-merged-test", "--event", "1050"]), 0)
+        code = self.run_main(["x03-merged-test", "--event", "1050"])
+
+        self.assertEqual(code, 0, self.last_output)
+        self.assertEqual(len(self.command_payloads("events.definition.deploy")), 1)
+        self.assertEqual(len(self.command_payloads("events.schedule")), 1)
+        self.assertIn("already runs from this wrapper", self.last_output)
+        live = json.loads(self.live_file.read_text())
+        self.assertEqual(len(live["events"]), 1)
+        self.assertEqual(live["events"][0]["group_id"], 1)
+
+    def test_run_twice_uses_the_next_free_definition_revision(self):
+        self.assertEqual(self.run_main(["x03-merged-test", "--event", "1050"]), 0)
+        self.assertEqual(self.run_main(["--restore"]), 0)
+        code = self.run_main(["x03-merged-test", "--event", "1050"])
+
+        self.assertEqual(code, 0, self.last_output)
+        revisions = [payload["revision"] for payload in self.command_payloads("events.definition.deploy")]
+        self.assertEqual(revisions, [1, 2])
+
+    def test_unknown_activity_is_refused_before_any_operator_call(self):
+        code = self.run_main(["x03-merged-test", "--event", "9999"])
+
+        self.assertEqual(code, 1)
+        self.assertIn("not a client activity id", self.last_output)
+        self.assertEqual(self.operator_calls(), [])
+
+    def test_reserved_activity_ids_are_refused(self):
+        for activity_id in (1008, 1026, 1071):
+            code = self.run_main(["x03-merged-test", "--event", str(activity_id)])
+
+            self.assertEqual(code, 1)
+            self.assertIn("built event owner", self.last_output)
+        self.assertEqual(self.operator_calls(), [])
+
+    def test_duplicate_activity_is_refused(self):
+        code = self.run_main(["x03-merged-test", "--event", "1050", "--event", "1050"])
+
+        self.assertEqual(code, 1)
+        self.assertIn("given more than once", self.last_output)
+        self.assertEqual(self.operator_calls(), [])
+
+    def test_foreign_live_event_is_refused_before_publish(self):
+        self.seed_group(1052, "RUNNING", group_id=9, occurrence_ids=[90])
+
+        code = self.run_main(["x03-merged-test", "--event", "1052"])
+
+        self.assertEqual(code, 1)
+        self.assertIn("did not start", self.last_output)
+        commands = self.called_commands()
+        self.assertNotIn("cmd events.definition.deploy", commands)
+        self.assertNotIn("cmd events.schedule", commands)
+        self.assertNotIn("cmd ota.settings.set", commands)
+        self.assertNotIn("ota publish", commands)
+
+    def test_days_must_be_one_three_or_seven(self):
+        with self.assertRaises(SystemExit):
+            self.run_main(["x03-merged-test", "--event", "1050", "--days", "2"])
+        with self.assertRaises(SystemExit):
+            self.run_main(["x03-merged-test", "--days", "3"])
+
+    def test_status_lists_recorded_events(self):
+        self.assertEqual(self.run_main(["x03-merged-test", "--event", "1050"]), 0)
+        code = self.run_main(["--status"])
+
+        self.assertEqual(code, 0)
+        report = json.loads(self.last_output)
+        self.assertEqual(len(report["events"]), 1)
+        self.assertEqual(report["events"][0]["activity_id"], 1050)
+
+    def test_event_failure_never_prints_password(self):
+        with mock.patch.dict(os.environ, {"FAKE_OPERATOR_FAIL_DEPLOY": "1050"}):
+            code = self.run_main(["x03-merged-test", "--event", "1050"])
+
+        self.assertEqual(code, 1)
+        self.assertNotIn(self.password, self.last_output)
+        self.assertNotIn("deploy exploded:", self.last_output)
+        live = json.loads(self.live_file.read_text())
+        self.assertEqual(live.get("events", []), [])
+        self.assertEqual(self.read_settings()["recovered_res_path"], str(self.staged_root()))
+
+    def test_partial_failure_records_the_deploy_and_restore_cleans_it(self):
+        with mock.patch.dict(os.environ, {"FAKE_OPERATOR_FAIL_SCHEDULE": "1051"}):
+            code = self.run_main(["x03-merged-test", "--event", "1050", "--event", "1051"])
+
+        self.assertEqual(code, 1)
+        self.assertIn("refused: cmd failed with exit code 5", self.last_output)
+        self.assertIn("activity 1051 definition revision 1 deployed", self.last_output)
+        self.assertIn("was deployed but not scheduled", self.last_output)
+        self.assertNotIn(self.password, self.last_output)
+        live = json.loads(self.live_file.read_text())
+        self.assertEqual(
+            live["events"],
+            [
+                {
+                    "activity_id": 1050,
+                    "definition_revision": 1,
+                    "group_id": 1,
+                    "occurrence_ids": [1],
+                },
+                {
+                    "activity_id": 1051,
+                    "definition_revision": 1,
+                    "group_id": None,
+                    "occurrence_ids": [],
+                },
+            ],
+        )
+        code = self.run_main(["--restore"])
+
+        self.assertEqual(code, 0, self.last_output)
+        self.assertEqual(self.command_payloads("events.end_now"), [{"group_id": 1}])
+        live = json.loads(self.live_file.read_text())
+        self.assertEqual(live["events"], [])
+        self.assertEqual(self.read_settings()["recovered_res_path"], str(self.accepted_root))
+
+    def test_restore_ends_only_the_recorded_running_group(self):
+        self.seed_group(1050, "RUNNING", group_id=7, occurrence_ids=[70])
+        self.seed_group(1060, "RUNNING", group_id=8, occurrence_ids=[80])
+        self.seed_live(
+            [{"activity_id": 1050, "definition_revision": 1, "group_id": 7, "occurrence_ids": [70]}]
+        )
+
+        code = self.run_main(["--restore"])
+
+        self.assertEqual(code, 0, self.last_output)
+        self.assertEqual(self.command_payloads("events.end_now"), [{"group_id": 7}])
+        end_calls = [call for call in self.operator_calls() if call[2:4] == ["cmd", "events.end_now"]]
+        self.assertEqual(end_calls[0][end_calls[0].index("--revision") + 1], "1")
+        self.assertEqual(self.command_payloads("events.cancel"), [])
+        events = self.read_events()
+        self.assertEqual(events["groups"][0]["state"], "ENDED")
+        self.assertEqual(events["groups"][1]["state"], "RUNNING")
+        live = json.loads(self.live_file.read_text())
+        self.assertEqual(live["events"], [])
+        self.assertEqual(self.read_settings()["recovered_res_path"], str(self.accepted_root))
+
+    def test_restore_refuses_a_scheduled_recorded_group(self):
+        self.seed_group(1060, "RUNNING", group_id=8, occurrence_ids=[80])
+        self.seed_group(1050, "SCHEDULED", group_id=7, occurrence_ids=[70, 71])
+        records = [
+            {"activity_id": 1060, "definition_revision": 1, "group_id": 8, "occurrence_ids": [80]},
+            {"activity_id": 1050, "definition_revision": 1, "group_id": 7, "occurrence_ids": [70, 71]},
+        ]
+        self.seed_live(records)
+
+        code = self.run_main(["--restore"])
+
+        self.assertEqual(code, 1)
+        self.assertIn("activity 1050 global group is SCHEDULED", self.last_output)
+        self.assertIn("no command that closes a scheduled group", self.last_output)
+        self.assertEqual(self.command_payloads("events.end_now"), [])
+        self.assertEqual(self.command_payloads("events.cancel"), [])
+        commands = self.called_commands()
+        self.assertNotIn("cmd ota.settings.set", commands)
+        self.assertNotIn("ota build", commands)
+        self.assertNotIn("ota publish", commands)
+        events = self.read_events()
+        self.assertEqual(
+            [occurrence["state"] for occurrence in events["groups"][1]["occurrences"]],
+            ["SCHEDULED", "SCHEDULED"],
+        )
+        self.assertEqual(json.loads(self.live_file.read_text())["events"], records)
+        self.assertEqual(self.read_settings()["recovered_res_path"], str(self.accepted_root))
+
+    def test_restore_keeps_the_record_when_the_group_cannot_be_found(self):
+        self.seed_live(
+            [{"activity_id": 1050, "definition_revision": 1, "group_id": 7, "occurrence_ids": [70]}]
+        )
+
+        code = self.run_main(["--restore"])
+
+        self.assertEqual(code, 1)
+        self.assertIn("cannot find the recorded event", self.last_output)
+        self.assertEqual(self.command_payloads("events.end_now"), [])
+        self.assertEqual(self.command_payloads("events.cancel"), [])
+        live = json.loads(self.live_file.read_text())
+        self.assertEqual(len(live["events"]), 1)
+        self.assertEqual(self.read_settings()["recovered_res_path"], str(self.accepted_root))
+
+    def test_restore_fails_closed_when_the_end_is_refused(self):
+        self.seed_group(1050, "RUNNING", group_id=7, occurrence_ids=[70])
+        self.seed_live(
+            [{"activity_id": 1050, "definition_revision": 1, "group_id": 7, "occurrence_ids": [70]}]
+        )
+
+        with mock.patch.dict(os.environ, {"FAKE_OPERATOR_REFUSE_END": "1"}):
+            code = self.run_main(["--restore"])
+
+        self.assertEqual(code, 1)
+        self.assertIn("ending activity 1050 with events.end_now", self.last_output)
+        self.assertIn("refused: cmd failed with exit code 1", self.last_output)
+        commands = self.called_commands()
+        self.assertNotIn("cmd ota.settings.set", commands)
+        self.assertNotIn("ota build", commands)
+        self.assertNotIn("ota publish", commands)
+        live = json.loads(self.live_file.read_text())
+        self.assertEqual(len(live["events"]), 1)
+        self.assertEqual(self.read_settings()["recovered_res_path"], str(self.accepted_root))
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main()

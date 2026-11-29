@@ -10,13 +10,18 @@
 set -euo pipefail
 generation=$1
 root=$(cd "$(dirname "$0")/.." && pwd)
-backend=$root/work/backend_i7c4_full/backend
-head=$(git -C "$backend" rev-parse --short=7 HEAD)
-name=gxb-virtual-client-kit-p$generation-$head
+[ -f "$root/ops/workspace_paths.sh" ] && . "$root/ops/workspace_paths.sh"
+record=$root/work/authority_p$generation/hot/records/backend.json
+[ -f "$record" ] || { echo "package refused: $record is missing (the seal must sync it first)" >&2; exit 1; }
+backend=${GXB_CANONICAL:-$root/work/backend_i7c4_full/backend}
+head=$("$root/.toolchain/bin/python3" -B -c 'import json, sys; print(json.load(open(sys.argv[1]))["head"])' "$record")
+git -C "$backend" cat-file -e "$head^{commit}" 2>/dev/null || { echo "package refused: sealed head $head is not in $backend" >&2; exit 1; }
+head7=$(printf %s "$head" | cut -c1-7)
+name=gxb-virtual-client-kit-p$generation-$head7
 staging=$root/tmp/package_virtualclient_$generation
 kit=$staging/$name
 rm -rf "$staging" && mkdir -p "$staging/backend" "$kit/bin"
-git -C "$backend" archive HEAD | tar -x -C "$staging/backend"
+git -C "$backend" archive "$head" | tar -x -C "$staging/backend"
 (
   . "$root/ops/testing/goenv.sh"
   cd "$staging/backend"
@@ -31,7 +36,7 @@ cp -a "$root/tmp/cache/virtualclient/go-mod/cache/download" "$kit/go-mod-downloa
 cp -a "$root/ops/testing" "$kit/testing"
 cp "$root/ops/TESTING_GUIDE.md" "$kit/"
 cat > "$kit/KIT_README.md" <<EOF
-# GXB virtual client kit, seal $generation, backend $(git -C "$backend" rev-parse HEAD)
+# GXB virtual client kit, seal $generation, backend $head
 
 The emulated stock client (I8.5-4/5) ready to run against gxb-api. See TESTING_GUIDE.md section 3.
 - bin/ was built from that backend commit with the r4 toolchain (Go 1.27.3); its source is backend/virtualclient in

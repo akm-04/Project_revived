@@ -23,7 +23,7 @@ PLAYTEST_TOOLS = Path(
 )
 PLAYTEST_BIND = os.environ.get("PLAYTEST_BIND", "127.0.0.1")
 ENGINE_ORIGIN = os.environ.get(
-    "PLAYTEST_ENGINE_ORIGIN", "https://gxbv2engine.shares.zrok.io"
+    "PLAYTEST_ENGINE_ORIGIN", "https://api.gxbengine.dpdns.org"
 ).rstrip("/")
 FRONT_BASE = f"http://{PLAYTEST_BIND}:{int(os.environ.get('PLAYTEST_FRONT_PORT', '18956'))}"
 SDK_BASE = f"http://{PLAYTEST_BIND}:18955"

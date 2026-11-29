@@ -1,0 +1,24 @@
+{
+  "W": "/home/akm/Chatgpt/EOL_Game",
+  "CANONICAL": "/home/akm/Chatgpt/EOL_Game/work/backend_i7c4_full/backend",
+  "INTEGRATION_TREE": "/home/akm/Chatgpt/EOL_Game/work/backend_i11a",
+  "INTEGRATION_BRANCH": "i11a",
+  "SEALED_HEAD": "fa9e8f59847d90e4a74f763339cea9512594a76f",
+  "PHASE": "I11",
+  "PHASE_DIR": "/home/akm/Chatgpt/EOL_Game/work/i11",
+  "TEST_PGHOST": "/home/akm/Chatgpt/EOL_Game/tmp/test-databases/dev",
+  "TEST_PGPORT": 55853,
+  "LANES": {
+    "main": "work/lanes/main",
+    "repair": "work/lanes/repair",
+    "asset": "work/asset_recovery",
+    "audit": "work/audit"
+  },
+  "PREFIXES": {
+    "r": "main",
+    "rp": "repair",
+    "ar": "asset",
+    "x": "asset",
+    "a": "audit"
+  }
+}

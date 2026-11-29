@@ -3,11 +3,12 @@
 # MainScene, optionally plays $SCENARIO, writes tmp/virtualclient/runs/<run-name>/{api.log,client.log,report.json}.
 # Does NOT build binaries (see TESTING_GUIDE.md). Env: VC_PORT (default 18853; realtime +1, own lock) VC_ROOT VCDB LIMIT TAPS UPDATE_TREE SCENARIO COVERAGE REPORTS WAIT (default 5s between steps).
 # usage: vc_run.sh <run-name>
-W=/home/akm/Chatgpt/EOL_Game; V=${VC_ROOT:-$W/tmp/virtualclient}
+W=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd); V=${VC_ROOT:-$W/tmp/virtualclient}
+[ -f "$W/ops/workspace_paths.sh" ] && . "$W/ops/workspace_paths.sh"
 P=${VC_PORT:-18853}; L=$W/tmp/vc.lock; [ $P = 18853 ] || L=$W/tmp/vc.$P.lock
 exec 9>$L; flock -w 7200 9 || { echo "vc_run: another virtual-client run holds $L"; exit 75; }
 RUN=$V/runs/$1; rm -rf $RUN; mkdir -p $RUN/device
-DSN="postgres://postgres@/${VCDB:-vc}?host=$W/tmp/test-databases/i853_dev&port=55853"
+DSN="postgres://postgres@/${VCDB:-vc}?host=${GXB_TEST_PGHOST:-$W/tmp/test-databases/dev}&port=${GXB_TEST_PGPORT:-55853}"
 ORIGIN=http://127.0.0.1:$P
 export GXB_CREDENTIAL_DIGEST_SECRET=vc-fixture-digest-key-000000001
 env GXB_POSTGRES_DSN="$DSN" GXB_HTTP_ADDR=127.0.0.1:$P GXB_PUBLIC_ENGINE_URL=$ORIGIN/engine GXB_CLIENT_LOG_URL=$ORIGIN/client-log \

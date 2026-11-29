@@ -499,7 +499,7 @@ def findings_of(passmap, repository, workspace=None):
 
 
 def command_check(arguments):
-    findings = findings_of(PassMap(arguments.authority), arguments.backend)
+    findings = findings_of(PassMap(arguments.authority), arguments.backend, arguments.workspace)
     for finding in findings[:300]:
         print('FINDING', finding)
     print(json.dumps(dict(status='PASS' if not findings else 'FAIL', findings=len(findings))))
@@ -603,6 +603,7 @@ def main():
     check = sub.add_parser('check')
     check.add_argument('--authority', type=Path, required=True)
     check.add_argument('--backend', type=Path)
+    check.add_argument('--workspace', type=Path)
     package = sub.add_parser('package')
     package.add_argument('--authority', type=Path, required=True)
     package.add_argument('--output', type=Path, required=True)

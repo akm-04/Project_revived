@@ -25,7 +25,7 @@ PLAYTEST_TOOLS = Path(
 )
 PLAYTEST_BIND = os.environ.get("PLAYTEST_BIND", "127.0.0.1")
 ENGINE_ORIGIN = os.environ.get(
-    "PLAYTEST_ENGINE_ORIGIN", "https://gxbv2engine.shares.zrok.io"
+    "PLAYTEST_ENGINE_ORIGIN", "https://api.gxbengine.dpdns.org"
 ).rstrip("/")
 
 API_HOST = "127.0.0.1"
@@ -250,17 +250,6 @@ def asset_front_environment():
 
 
 def service_command(service):
-    if service["kind"] == "tunnel":
-        share = [
-            "zrok2",
-            "share",
-            "public",
-            f"localhost:{service['target_port']}",
-            "-n",
-            f"public:{service['share']}",
-            "--headless",
-        ]
-        return share, str(RUN_DIRECTORY)
     if service["kind"] == "binary":
         return [str(BINARY_DIRECTORY / service["name"])], str(BINARY_DIRECTORY)
     if service["kind"] == "agent":
@@ -271,8 +260,6 @@ def service_command(service):
 
 
 def service_environment(name, secrets_value):
-    if name.startswith("zrok-"):
-        return child_environment({})
     if name == "gxb-agent":
         return api_environment(secrets_value)
     if name == "gxb-realtime":
@@ -308,22 +295,6 @@ SERVICES = (
         "port": ASSET_FRONT_PORT,
         "listen_host": PLAYTEST_BIND,
     },
-    {
-        "name": "zrok-gxbv2sdk",
-        "kind": "tunnel",
-        "share": "gxbv2sdk",
-        "target_port": SDK_PORT,
-        "port": None,
-        "listen_host": None,
-    },
-    {
-        "name": "zrok-gxbv2engine",
-        "kind": "tunnel",
-        "share": "gxbv2engine",
-        "target_port": ASSET_FRONT_PORT,
-        "port": None,
-        "listen_host": None,
-    },
 )
 SERVICE_NAMES = tuple(service["name"] for service in SERVICES)
 
@@ -332,8 +303,6 @@ EXPECTED_COMMANDLINE = {
     "gxb-worker": "gxb-worker",
     "gxb-realtime": "gxb-realtime",
     "gxb-asset-front": "asset_front.py",
-    "zrok-gxbv2sdk": "public:gxbv2sdk",
-    "zrok-gxbv2engine": "public:gxbv2engine",
 }
 
 

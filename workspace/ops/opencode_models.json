@@ -1,0 +1,3998 @@
+{
+ "catalogue": {
+  "generated": "2026-11-29T01:55:58+00:00",
+  "models": {
+   "opencode-go/beam-free": {
+    "context": 1048576,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": true,
+    "id": "beam-free",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": false
+   },
+   "opencode-go/claude-haiku-5-5": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-haiku-5-5",
+    "input": null,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.01,
+     "cache_write": 0.125,
+     "input": 0.1,
+     "output": 0.5
+    },
+    "provider": "opencode-go",
+    "recommended_api": "messages",
+    "training": false,
+    "zdr": false
+   },
+   "opencode-go/deepseek-v4-pro": {
+    "context": 1000000,
+    "effort": [
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "deepseek-v4-pro",
+    "input": null,
+    "multipliers": [
+     {
+      "days": [
+       "mon",
+       "tue",
+       "wed",
+       "thu",
+       "fri"
+      ],
+      "factor": 2,
+      "windows": [
+       [
+        "01:00",
+        "04:00"
+       ],
+       [
+        "06:00",
+        "10:00"
+       ]
+      ]
+     }
+    ],
+    "output": 384000,
+    "price": {
+     "cache_read": 0.022,
+     "cache_write": null,
+     "input": 0.66,
+     "output": 1.98
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/deepseek-v4.1-flash": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "deepseek-v4.1-flash",
+    "input": null,
+    "multipliers": [
+     {
+      "days": [
+       "mon",
+       "tue",
+       "wed",
+       "thu",
+       "fri"
+      ],
+      "factor": 2,
+      "windows": [
+       [
+        "01:00",
+        "04:00"
+       ],
+       [
+        "06:00",
+        "10:00"
+       ]
+      ]
+     }
+    ],
+    "output": 384000,
+    "price": {
+     "cache_read": 0.003,
+     "cache_write": null,
+     "input": 0.15,
+     "output": 0.6
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/gemini-4-argon": {
+    "context": 1048576,
+    "effort": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gemini-4-argon",
+    "input": null,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": 2,
+      "windows": []
+     }
+    ],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.1,
+     "cache_write": null,
+     "input": 2,
+     "output": 10
+    },
+    "provider": "opencode-go",
+    "recommended_api": "interactions",
+    "training": false,
+    "zdr": false
+   },
+   "opencode-go/gemini-decision-1": {
+    "context": 262144,
+    "effort": null,
+    "free": false,
+    "id": "gemini-decision-1",
+    "input": null,
+    "multipliers": [],
+    "output": null,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.1,
+     "output": 0
+    },
+    "provider": "opencode-go",
+    "recommended_api": "systemone",
+    "training": false,
+    "zdr": false
+   },
+   "opencode-go/gemini-embedding-2": {
+    "context": 8192,
+    "effort": null,
+    "free": false,
+    "id": "gemini-embedding-2",
+    "input": null,
+    "multipliers": [],
+    "output": 3072,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.2,
+     "output": 0
+    },
+    "provider": "opencode-go",
+    "recommended_api": "embeddings",
+    "training": false,
+    "zdr": false
+   },
+   "opencode-go/glm-5.3": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "glm-5.3",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.26,
+     "cache_write": null,
+     "input": 1.4,
+     "output": 4.4
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/glm-5.3-flash": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "glm-5.3-flash",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.03,
+     "cache_write": null,
+     "input": 0.15,
+     "output": 0.5
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/gpt-5.6-luna": {
+    "context": 1050000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "gpt-5.6-luna",
+    "input": 922000,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.02,
+     "cache_write": {
+      "12h": 0.5,
+      "30m": 0.25
+     },
+     "input": 0.2,
+     "output": 1.2
+    },
+    "provider": "opencode-go",
+    "recommended_api": "responses",
+    "training": false,
+    "zdr": false
+   },
+   "opencode-go/gpt-6-luna": {
+    "context": 1050000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "gpt-6-luna",
+    "input": 922000,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.01,
+     "cache_write": {
+      "12h": 0.25,
+      "30m": 0.125
+     },
+     "input": 0.1,
+     "output": 0.5
+    },
+    "provider": "opencode-go",
+    "recommended_api": "responses",
+    "training": false,
+    "zdr": false
+   },
+   "opencode-go/gpt-6-luna-decision": {
+    "context": 1050000,
+    "effort": null,
+    "free": false,
+    "id": "gpt-6-luna-decision",
+    "input": 922000,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.01,
+     "cache_write": {
+      "12h": 0.25,
+      "30m": 0.125
+     },
+     "input": 0.1,
+     "output": 0
+    },
+    "provider": "opencode-go",
+    "recommended_api": "systemone",
+    "training": false,
+    "zdr": false
+   },
+   "opencode-go/grok-4.7": {
+    "context": 500000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "grok-4.7",
+    "input": null,
+    "multipliers": [],
+    "output": 500000,
+    "price": {
+     "cache_read": 0.5,
+     "cache_write": null,
+     "input": 2,
+     "output": 6
+    },
+    "provider": "opencode-go",
+    "recommended_api": "responses",
+    "training": false,
+    "zdr": false
+   },
+   "opencode-go/hungerg-free": {
+    "context": 1000000,
+    "effort": null,
+    "free": true,
+    "id": "hungerg-free",
+    "input": 1000000,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/hy3": {
+    "context": 256000,
+    "effort": [
+     "none",
+     "low",
+     "high"
+    ],
+    "free": false,
+    "id": "hy3",
+    "input": 192000,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.035,
+     "cache_write": null,
+     "input": 0.14,
+     "output": 0.58
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/hy4": {
+    "context": 1048576,
+    "effort": [
+     "none",
+     "high"
+    ],
+    "free": false,
+    "id": "hy4",
+    "input": 983040,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.042,
+     "cache_write": null,
+     "input": 0.834,
+     "output": 2.501
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/hy4-flash-free": {
+    "context": 1048576,
+    "effort": [
+     "none",
+     "high"
+    ],
+    "free": true,
+    "id": "hy4-flash-free",
+    "input": 983040,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/hy4-preview": {
+    "context": 1048576,
+    "effort": [
+     "none",
+     "high"
+    ],
+    "free": false,
+    "id": "hy4-preview",
+    "input": 983040,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.042,
+     "cache_write": null,
+     "input": 0.834,
+     "output": 2.501
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/iceman-contributor-free": {
+    "context": 262144,
+    "effort": null,
+    "free": true,
+    "id": "iceman-contributor-free",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": true,
+    "zdr": false
+   },
+   "opencode-go/jev-1.14": {
+    "context": 64000,
+    "effort": null,
+    "free": false,
+    "id": "jev-1.14",
+    "input": null,
+    "multipliers": [],
+    "output": null,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.042,
+     "output": 0
+    },
+    "provider": "opencode-go",
+    "recommended_api": "systemone",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/kimi-k2.7-code": {
+    "context": 262144,
+    "effort": null,
+    "free": false,
+    "id": "kimi-k2.7-code",
+    "input": null,
+    "multipliers": [],
+    "output": 262144,
+    "price": {
+     "cache_read": 0.19,
+     "cache_write": null,
+     "input": 0.95,
+     "output": 4
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/kimi-k3": {
+    "context": 1048576,
+    "effort": [
+     "max"
+    ],
+    "free": false,
+    "id": "kimi-k3",
+    "input": null,
+    "multipliers": [],
+    "output": 1048576,
+    "price": {
+     "cache_read": 0.3,
+     "cache_write": 3,
+     "input": 3,
+     "output": 15
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/kimi-k3.1-pro": {
+    "context": 1048576,
+    "effort": [
+     "low",
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "kimi-k3.1-pro",
+    "input": null,
+    "multipliers": [],
+    "output": 1048576,
+    "price": {
+     "cache_read": 0.2,
+     "cache_write": 2,
+     "input": 2,
+     "output": 10
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/longcat-2.5": {
+    "context": 1000000,
+    "effort": null,
+    "free": false,
+    "id": "longcat-2.5",
+    "input": null,
+    "multipliers": [],
+    "output": 262144,
+    "price": {
+     "cache_read": 0.006,
+     "cache_write": 0,
+     "input": 0.3,
+     "output": 1.2
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/mimo-v2.6-flash": {
+    "context": 1048576,
+    "effort": null,
+    "free": false,
+    "id": "mimo-v2.6-flash",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.0028,
+     "cache_write": null,
+     "input": 0.14,
+     "output": 0.28
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/mimo-v2.6-pro": {
+    "context": 1048576,
+    "effort": null,
+    "free": false,
+    "id": "mimo-v2.6-pro",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.003625,
+     "cache_write": null,
+     "input": 0.435,
+     "output": 0.87
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/minimax-m3": {
+    "context": 1000000,
+    "effort": null,
+    "free": false,
+    "id": "minimax-m3",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.06,
+     "cache_write": null,
+     "input": 0.3,
+     "output": 1.2
+    },
+    "provider": "opencode-go",
+    "recommended_api": "messages",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/minimax-m3.1-flash": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "minimax-m3.1-flash",
+    "input": null,
+    "multipliers": [],
+    "output": 512000,
+    "price": {
+     "cache_read": 0.015,
+     "cache_write": null,
+     "input": 0.15,
+     "output": 0.6
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/muse-spark-1.2-contributor": {
+    "context": 1048576,
+    "effort": [
+     "minimal",
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "muse-spark-1.2-contributor",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.002,
+     "cache_write": null,
+     "input": 0.1,
+     "output": 0.2
+    },
+    "provider": "opencode-go",
+    "recommended_api": "responses",
+    "training": true,
+    "zdr": false
+   },
+   "opencode-go/muse-spark-1.3-contributor": {
+    "context": 1048576,
+    "effort": [
+     "minimal",
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "muse-spark-1.3-contributor",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.002,
+     "cache_write": null,
+     "input": 0.1,
+     "output": 0.2
+    },
+    "provider": "opencode-go",
+    "recommended_api": "responses",
+    "training": true,
+    "zdr": false
+   },
+   "opencode-go/qwen3-embedding-8b": {
+    "context": 32768,
+    "effort": null,
+    "free": false,
+    "id": "qwen3-embedding-8b",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.01,
+     "output": 0
+    },
+    "provider": "opencode-go",
+    "recommended_api": "embeddings",
+    "training": false,
+    "zdr": false
+   },
+   "opencode-go/qwen3.7-plus": {
+    "context": 1000000,
+    "effort": null,
+    "free": false,
+    "id": "qwen3.7-plus",
+    "input": null,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.04,
+     "cache_write": 0.5,
+     "input": 0.4,
+     "output": 1.6
+    },
+    "provider": "opencode-go",
+    "recommended_api": "messages",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/qwen3.8-flash": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "qwen3.8-flash",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.016,
+     "cache_write": 0.2,
+     "input": 0.15,
+     "output": 0.47
+    },
+    "provider": "opencode-go",
+    "recommended_api": "messages",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/qwen3.8-max": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "qwen3.8-max",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.25,
+     "cache_write": 2.5,
+     "input": 2,
+     "output": 6
+    },
+    "provider": "opencode-go",
+    "recommended_api": "messages",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/qwen4-max": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "qwen4-max",
+    "input": null,
+    "multipliers": [],
+    "output": 262144,
+    "price": {
+     "cache_read": 0.075,
+     "cache_write": {
+      "1h": 3,
+      "5m": 1.875
+     },
+     "input": 1.5,
+     "output": 4.5
+    },
+    "provider": "opencode-go",
+    "recommended_api": "messages",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/step-5-preview": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "step-5-preview",
+    "input": 1000000,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.1,
+     "cache_write": null,
+     "input": 1,
+     "output": 2.7
+    },
+    "provider": "opencode-go",
+    "recommended_api": "chat-completions",
+    "training": false,
+    "zdr": true
+   },
+   "opencode-go/text-embedding-3-small": {
+    "context": 8192,
+    "effort": null,
+    "free": false,
+    "id": "text-embedding-3-small",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.02,
+     "output": 0
+    },
+    "provider": "opencode-go",
+    "recommended_api": "embeddings",
+    "training": false,
+    "zdr": false
+   },
+   "opencode/beam-free": {
+    "context": 1048576,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": true,
+    "id": "beam-free",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/bge-m3": {
+    "context": 8192,
+    "effort": null,
+    "free": false,
+    "id": "bge-m3",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.01,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "embeddings",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/big-pickle": {
+    "context": 200000,
+    "effort": null,
+    "free": true,
+    "id": "big-pickle",
+    "input": 160000,
+    "multipliers": [],
+    "output": 32000,
+    "price": {
+     "cache_read": 0,
+     "cache_write": 0,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-fable-5": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-fable-5",
+    "input": null,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 1,
+     "cache_write": 12.5,
+     "input": 10,
+     "output": 50
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-fable-5-1": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-fable-5-1",
+    "input": null,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.25,
+     "cache_write": 12.5,
+     "input": 10,
+     "output": 50
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-fable-5-2": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-fable-5-2",
+    "input": null,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.2,
+     "cache_write": 10,
+     "input": 8,
+     "output": 40
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-haiku-4-5": {
+    "context": 200000,
+    "effort": null,
+    "free": false,
+    "id": "claude-haiku-4-5",
+    "input": null,
+    "multipliers": [],
+    "output": 64000,
+    "price": {
+     "cache_read": 0.1,
+     "cache_write": 1.25,
+     "input": 1,
+     "output": 5
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-haiku-5-5": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-haiku-5-5",
+    "input": null,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.01,
+     "cache_write": 0.125,
+     "input": 0.1,
+     "output": 0.5
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-opus-4-5": {
+    "context": 200000,
+    "effort": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "claude-opus-4-5",
+    "input": null,
+    "multipliers": [],
+    "output": 64000,
+    "price": {
+     "cache_read": 0.5,
+     "cache_write": 6.25,
+     "input": 5,
+     "output": 25
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-opus-4-6": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-opus-4-6",
+    "input": null,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.5,
+     "cache_write": 6.25,
+     "input": 5,
+     "output": 25
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-opus-4-7": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-opus-4-7",
+    "input": null,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.5,
+     "cache_write": 6.25,
+     "input": 5,
+     "output": 25
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-opus-4-8": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-opus-4-8",
+    "input": null,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.5,
+     "cache_write": 6.25,
+     "input": 5,
+     "output": 25
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-opus-5": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-opus-5",
+    "input": null,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.5,
+     "cache_write": 6.25,
+     "input": 5,
+     "output": 25
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-opus-5-5": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-opus-5-5",
+    "input": null,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.2,
+     "cache_write": 5,
+     "input": 4,
+     "output": 20
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-sonnet-4-5": {
+    "context": 1000000,
+    "effort": null,
+    "free": false,
+    "id": "claude-sonnet-4-5",
+    "input": null,
+    "multipliers": [],
+    "output": 64000,
+    "price": {
+     "cache_read": 0.3,
+     "cache_write": 3.75,
+     "input": 3,
+     "output": 15
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-sonnet-4-6": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-sonnet-4-6",
+    "input": null,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.3,
+     "cache_write": 3.75,
+     "input": 3,
+     "output": 15
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-sonnet-5": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-sonnet-5",
+    "input": null,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.2,
+     "cache_write": 2.5,
+     "input": 2,
+     "output": 10
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/claude-sonnet-5-5": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "claude-sonnet-5-5",
+    "input": null,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.1,
+     "cache_write": 2.5,
+     "input": 2,
+     "output": 10
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/codestral-embed": {
+    "context": 8192,
+    "effort": null,
+    "free": false,
+    "id": "codestral-embed",
+    "input": null,
+    "multipliers": [],
+    "output": 3072,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.15,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "embeddings",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/cohere-embed-v5-fast": {
+    "context": 128000,
+    "effort": null,
+    "free": false,
+    "id": "cohere-embed-v5-fast",
+    "input": null,
+    "multipliers": [],
+    "output": 2048,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.08,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "embeddings",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/cohere-embed-v5-pro": {
+    "context": 128000,
+    "effort": null,
+    "free": false,
+    "id": "cohere-embed-v5-pro",
+    "input": null,
+    "multipliers": [],
+    "output": 2048,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.12,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "embeddings",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/deepseek-v4-pro": {
+    "context": 1000000,
+    "effort": [
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "deepseek-v4-pro",
+    "input": null,
+    "multipliers": [],
+    "output": 384000,
+    "price": {
+     "cache_read": 0.145,
+     "cache_write": null,
+     "input": 1.74,
+     "output": 3.48
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/deepseek-v4.1-flash": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "deepseek-v4.1-flash",
+    "input": null,
+    "multipliers": [],
+    "output": 384000,
+    "price": {
+     "cache_read": 0.0024,
+     "cache_write": null,
+     "input": 0.12,
+     "output": 0.48
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/deepseek-v4.1-flash-free": {
+    "context": 200000,
+    "effort": [
+     "low",
+     "high",
+     "max"
+    ],
+    "free": true,
+    "id": "deepseek-v4.1-flash-free",
+    "input": null,
+    "multipliers": [],
+    "output": 32000,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/flint-40b-free": {
+    "context": 262144,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": true,
+    "id": "flint-40b-free",
+    "input": null,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-3.5-flash": {
+    "context": 1048576,
+    "effort": [
+     "minimal",
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gemini-3.5-flash",
+    "input": null,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.15,
+     "cache_write": null,
+     "input": 1.5,
+     "output": 9
+    },
+    "provider": "opencode",
+    "recommended_api": "interactions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-3.5-flash-lite": {
+    "context": 1048576,
+    "effort": [
+     "minimal",
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gemini-3.5-flash-lite",
+    "input": null,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.03,
+     "cache_write": null,
+     "input": 0.3,
+     "output": 2.5
+    },
+    "provider": "opencode",
+    "recommended_api": "interactions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-3.6-flash": {
+    "context": 1048576,
+    "effort": [
+     "minimal",
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gemini-3.6-flash",
+    "input": null,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": 2,
+      "windows": []
+     }
+    ],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.075,
+     "cache_write": null,
+     "input": 0.75,
+     "output": 3.75
+    },
+    "provider": "opencode",
+    "recommended_api": "interactions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-3.7-flash": {
+    "context": 1048576,
+    "effort": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gemini-3.7-flash",
+    "input": null,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": 2,
+      "windows": []
+     }
+    ],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.075,
+     "cache_write": null,
+     "input": 0.75,
+     "output": 3.75
+    },
+    "provider": "opencode",
+    "recommended_api": "interactions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-3.8-flash": {
+    "context": 1048576,
+    "effort": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gemini-3.8-flash",
+    "input": null,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": 2,
+      "windows": []
+     }
+    ],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.075,
+     "cache_write": null,
+     "input": 0.75,
+     "output": 3.75
+    },
+    "provider": "opencode",
+    "recommended_api": "interactions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-4-argon": {
+    "context": 1048576,
+    "effort": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gemini-4-argon",
+    "input": null,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": 2,
+      "windows": []
+     }
+    ],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.1,
+     "cache_write": null,
+     "input": 2,
+     "output": 10
+    },
+    "provider": "opencode",
+    "recommended_api": "interactions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-4-carbon": {
+    "context": 1048576,
+    "effort": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gemini-4-carbon",
+    "input": null,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": 2,
+      "windows": []
+     }
+    ],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.1,
+     "cache_write": null,
+     "input": 2,
+     "output": 10
+    },
+    "provider": "opencode",
+    "recommended_api": "interactions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-4-hydrogen": {
+    "context": 1048576,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gemini-4-hydrogen",
+    "input": null,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.075,
+     "cache_write": null,
+     "input": 1.5,
+     "output": 7.5
+    },
+    "provider": "opencode",
+    "recommended_api": "interactions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-4-neon": {
+    "context": 1048576,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gemini-4-neon",
+    "input": null,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.15,
+     "cache_write": null,
+     "input": 3,
+     "output": 15
+    },
+    "provider": "opencode",
+    "recommended_api": "interactions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-decision-1": {
+    "context": 262144,
+    "effort": null,
+    "free": false,
+    "id": "gemini-decision-1",
+    "input": null,
+    "multipliers": [],
+    "output": null,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.1,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "systemone",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-embedding-001": {
+    "context": 2048,
+    "effort": null,
+    "free": false,
+    "id": "gemini-embedding-001",
+    "input": null,
+    "multipliers": [],
+    "output": 1,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.15,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "embeddings",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-embedding-2": {
+    "context": 8192,
+    "effort": null,
+    "free": false,
+    "id": "gemini-embedding-2",
+    "input": null,
+    "multipliers": [],
+    "output": 3072,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.2,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "embeddings",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-nano-banana-2.1": {
+    "context": 131072,
+    "effort": [
+     "minimal",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gemini-nano-banana-2.1",
+    "input": null,
+    "multipliers": [],
+    "output": 32768,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 1.5,
+     "output": 7.5
+    },
+    "provider": "opencode",
+    "recommended_api": "images",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gemini-omni-1.2-flash": {
+    "context": 131072,
+    "effort": null,
+    "free": false,
+    "id": "gemini-omni-1.2-flash",
+    "input": null,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 1.5,
+     "output": 9
+    },
+    "provider": "opencode",
+    "recommended_api": "videos",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/glm-5.3": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "glm-5.3",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.104,
+     "cache_write": null,
+     "input": 0.56,
+     "output": 1.76
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/glm-5.3-flash": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "glm-5.3-flash",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.03,
+     "cache_write": null,
+     "input": 0.15,
+     "output": 0.5
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5": {
+    "context": 400000,
+    "effort": [
+     "minimal",
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gpt-5",
+    "input": 272000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.107,
+     "cache_write": null,
+     "input": 1.07,
+     "output": 8.5
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5-codex": {
+    "context": 400000,
+    "effort": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gpt-5-codex",
+    "input": 272000,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.107,
+     "cache_write": null,
+     "input": 1.07,
+     "output": 8.5
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5-nano": {
+    "context": 400000,
+    "effort": [
+     "minimal",
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gpt-5-nano",
+    "input": 272000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.005,
+     "cache_write": null,
+     "input": 0.05,
+     "output": 0.4
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.1": {
+    "context": 400000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gpt-5.1",
+    "input": 272000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.107,
+     "cache_write": null,
+     "input": 1.07,
+     "output": 8.5
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.1-codex": {
+    "context": 400000,
+    "effort": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gpt-5.1-codex",
+    "input": 272000,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.107,
+     "cache_write": null,
+     "input": 1.07,
+     "output": 8.5
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.1-codex-max": {
+    "context": 400000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gpt-5.1-codex-max",
+    "input": 272000,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.125,
+     "cache_write": null,
+     "input": 1.25,
+     "output": 10
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.1-codex-mini": {
+    "context": 400000,
+    "effort": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "gpt-5.1-codex-mini",
+    "input": 272000,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.025,
+     "cache_write": null,
+     "input": 0.25,
+     "output": 2
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.2": {
+    "context": 400000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gpt-5.2",
+    "input": 272000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.175,
+     "cache_write": null,
+     "input": 1.75,
+     "output": 14
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.2-codex": {
+    "context": 400000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gpt-5.2-codex",
+    "input": 272000,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.175,
+     "cache_write": null,
+     "input": 1.75,
+     "output": 14
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.3-codex": {
+    "context": 400000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gpt-5.3-codex",
+    "input": 272000,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.175,
+     "cache_write": null,
+     "input": 1.75,
+     "output": 14
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.3-codex-spark": {
+    "context": 128000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gpt-5.3-codex-spark",
+    "input": 128000,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.175,
+     "cache_write": null,
+     "input": 1.75,
+     "output": 14
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.4": {
+    "context": 1050000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gpt-5.4",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.25,
+     "cache_write": null,
+     "input": 2.5,
+     "output": 15
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.4-mini": {
+    "context": 400000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gpt-5.4-mini",
+    "input": 272000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.075,
+     "cache_write": null,
+     "input": 0.75,
+     "output": 4.5
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.4-nano": {
+    "context": 400000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gpt-5.4-nano",
+    "input": 272000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.02,
+     "cache_write": null,
+     "input": 0.2,
+     "output": 1.25
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.4-pro": {
+    "context": 1050000,
+    "effort": [
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gpt-5.4-pro",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 30,
+     "cache_write": null,
+     "input": 30,
+     "output": 180
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.5": {
+    "context": 1050000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gpt-5.5",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2.5
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.5,
+     "cache_write": null,
+     "input": 5,
+     "output": 30
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.5-pro": {
+    "context": 1050000,
+    "effort": [
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "gpt-5.5-pro",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 30,
+     "cache_write": null,
+     "input": 30,
+     "output": 180
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.6-luna": {
+    "context": 1050000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "gpt-5.6-luna",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.02,
+     "cache_write": {
+      "12h": 0.5,
+      "30m": 0.25
+     },
+     "input": 0.2,
+     "output": 1.2
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.6-sol": {
+    "context": 1050000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "gpt-5.6-sol",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.4,
+     "cache_write": {
+      "12h": 10,
+      "30m": 5
+     },
+     "input": 4,
+     "output": 20
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-5.6-terra": {
+    "context": 1050000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "gpt-5.6-terra",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.2,
+     "cache_write": {
+      "12h": 5,
+      "30m": 2.5
+     },
+     "input": 2,
+     "output": 12
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-6-astra": {
+    "context": 1050000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "gpt-6-astra",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 6
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 1,
+     "cache_write": {
+      "12h": 25,
+      "30m": 12.5
+     },
+     "input": 10,
+     "output": 50
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-6-luna": {
+    "context": 1050000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "gpt-6-luna",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.01,
+     "cache_write": {
+      "12h": 0.25,
+      "30m": 0.125
+     },
+     "input": 0.1,
+     "output": 0.5
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-6-luna-decision": {
+    "context": 1050000,
+    "effort": null,
+    "free": false,
+    "id": "gpt-6-luna-decision",
+    "input": 922000,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.01,
+     "cache_write": {
+      "12h": 0.25,
+      "30m": 0.125
+     },
+     "input": 0.1,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "systemone",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-6-sol": {
+    "context": 1050000,
+    "effort": [
+     "none",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "gpt-6-sol",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.2,
+     "cache_write": {
+      "12h": 5,
+      "30m": 2.5
+     },
+     "input": 2,
+     "output": 10
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-6.1-sol": {
+    "context": 1050000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "gpt-6.1-sol",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 6
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 0.5
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.1,
+     "cache_write": {
+      "12h": 5,
+      "30m": 2.5
+     },
+     "input": 2,
+     "output": 10
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-6.2-astra": {
+    "context": 1050000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "gpt-6.2-astra",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 3
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 6
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.4,
+     "cache_write": {
+      "12h": 20,
+      "30m": 10
+     },
+     "input": 8,
+     "output": 40
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-6.2-sol": {
+    "context": 1050000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "gpt-6.2-sol",
+    "input": 922000,
+    "multipliers": [
+     {
+      "days": [],
+      "factor": {
+       "text": 2
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 3
+      },
+      "windows": []
+     },
+     {
+      "days": [],
+      "factor": {
+       "text": 6
+      },
+      "windows": []
+     }
+    ],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.1,
+     "cache_write": {
+      "12h": 5,
+      "30m": 2.5
+     },
+     "input": 2,
+     "output": 10
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-image-2.5-sunburst": {
+    "context": 0,
+    "effort": null,
+    "free": false,
+    "id": "gpt-image-2.5-sunburst",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 8,
+     "output": 30
+    },
+    "provider": "opencode",
+    "recommended_api": "images",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-live-1": {
+    "context": 0,
+    "effort": null,
+    "free": false,
+    "id": "gpt-live-1",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": null,
+     "output": null
+    },
+    "provider": "opencode",
+    "recommended_api": "live",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-live-1.1": {
+    "context": 0,
+    "effort": null,
+    "free": false,
+    "id": "gpt-live-1.1",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": null,
+     "output": null
+    },
+    "provider": "opencode",
+    "recommended_api": "live",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/gpt-transcribe": {
+    "context": 0,
+    "effort": null,
+    "free": false,
+    "id": "gpt-transcribe",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": null,
+     "output": null
+    },
+    "provider": "opencode",
+    "recommended_api": "transcriptions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/grok-4.5": {
+    "context": 500000,
+    "effort": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "free": false,
+    "id": "grok-4.5",
+    "input": null,
+    "multipliers": [],
+    "output": 500000,
+    "price": {
+     "cache_read": 0.3,
+     "cache_write": null,
+     "input": 2,
+     "output": 6
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/grok-4.6": {
+    "context": 500000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "grok-4.6",
+    "input": null,
+    "multipliers": [],
+    "output": 500000,
+    "price": {
+     "cache_read": 0.5,
+     "cache_write": null,
+     "input": 2,
+     "output": 6
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/grok-4.7": {
+    "context": 500000,
+    "effort": [
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "grok-4.7",
+    "input": null,
+    "multipliers": [],
+    "output": 500000,
+    "price": {
+     "cache_read": 0.5,
+     "cache_write": null,
+     "input": 2,
+     "output": 6
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/grok-build-0.1": {
+    "context": 256000,
+    "effort": null,
+    "free": false,
+    "id": "grok-build-0.1",
+    "input": null,
+    "multipliers": [],
+    "output": 256000,
+    "price": {
+     "cache_read": 0.2,
+     "cache_write": null,
+     "input": 1,
+     "output": 2
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/grok-imagine-image-2.0": {
+    "context": 64000,
+    "effort": null,
+    "free": false,
+    "id": "grok-imagine-image-2.0",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": null,
+     "output": null
+    },
+    "provider": "opencode",
+    "recommended_api": "images",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/grok-imagine-video-1.5": {
+    "context": 1024,
+    "effort": null,
+    "free": false,
+    "id": "grok-imagine-video-1.5",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": null,
+     "output": null
+    },
+    "provider": "opencode",
+    "recommended_api": "videos",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/grok-imagine-video-1.5-lite": {
+    "context": 1024,
+    "effort": null,
+    "free": false,
+    "id": "grok-imagine-video-1.5-lite",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": null,
+     "output": null
+    },
+    "provider": "opencode",
+    "recommended_api": "videos",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/grok-voice-transcribe-2.0": {
+    "context": 0,
+    "effort": null,
+    "free": false,
+    "id": "grok-voice-transcribe-2.0",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": null,
+     "output": null
+    },
+    "provider": "opencode",
+    "recommended_api": "transcriptions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/hy4-flash-free": {
+    "context": 1048576,
+    "effort": [
+     "none",
+     "high"
+    ],
+    "free": true,
+    "id": "hy4-flash-free",
+    "input": 983040,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/iceman-free": {
+    "context": 262144,
+    "effort": null,
+    "free": true,
+    "id": "iceman-free",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/jev-1.13": {
+    "context": 64000,
+    "effort": null,
+    "free": false,
+    "id": "jev-1.13",
+    "input": null,
+    "multipliers": [],
+    "output": null,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.042,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "systemone",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/jev-1.13-free": {
+    "context": 64000,
+    "effort": null,
+    "free": true,
+    "id": "jev-1.13-free",
+    "input": null,
+    "multipliers": [],
+    "output": null,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "systemone",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/jev-1.14": {
+    "context": 64000,
+    "effort": null,
+    "free": false,
+    "id": "jev-1.14",
+    "input": null,
+    "multipliers": [],
+    "output": null,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.042,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "systemone",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/kimi-k2.7-code": {
+    "context": 262144,
+    "effort": null,
+    "free": false,
+    "id": "kimi-k2.7-code",
+    "input": null,
+    "multipliers": [],
+    "output": 262144,
+    "price": {
+     "cache_read": 0.19,
+     "cache_write": null,
+     "input": 0.95,
+     "output": 4
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/kimi-k3": {
+    "context": 1048576,
+    "effort": [
+     "low",
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "kimi-k3",
+    "input": null,
+    "multipliers": [],
+    "output": 1048576,
+    "price": {
+     "cache_read": 0.3,
+     "cache_write": 3,
+     "input": 3,
+     "output": 15
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/kimi-k3.1-pro": {
+    "context": 1048576,
+    "effort": [
+     "low",
+     "high",
+     "max"
+    ],
+    "free": false,
+    "id": "kimi-k3.1-pro",
+    "input": null,
+    "multipliers": [],
+    "output": 1048576,
+    "price": {
+     "cache_read": 0.2,
+     "cache_write": 2,
+     "input": 2,
+     "output": 10
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/mimo-v2.6-flash-free": {
+    "context": 200000,
+    "effort": null,
+    "free": true,
+    "id": "mimo-v2.6-flash-free",
+    "input": null,
+    "multipliers": [],
+    "output": 32000,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/minimax-m2.5": {
+    "context": 204800,
+    "effort": null,
+    "free": false,
+    "id": "minimax-m2.5",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.06,
+     "cache_write": null,
+     "input": 0.3,
+     "output": 1.2
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/minimax-m2.7": {
+    "context": 204800,
+    "effort": null,
+    "free": false,
+    "id": "minimax-m2.7",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.06,
+     "cache_write": null,
+     "input": 0.3,
+     "output": 1.2
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/minimax-m3": {
+    "context": 512000,
+    "effort": null,
+    "free": false,
+    "id": "minimax-m3",
+    "input": null,
+    "multipliers": [],
+    "output": 128000,
+    "price": {
+     "cache_read": 0.06,
+     "cache_write": null,
+     "input": 0.3,
+     "output": 1.2
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/mistral-embed": {
+    "context": 8000,
+    "effort": null,
+    "free": false,
+    "id": "mistral-embed",
+    "input": null,
+    "multipliers": [],
+    "output": 3072,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.1,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "embeddings",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/mistral-large-4": {
+    "context": 524288,
+    "effort": [
+     "none",
+     "high"
+    ],
+    "free": false,
+    "id": "mistral-large-4",
+    "input": null,
+    "multipliers": [],
+    "output": 262144,
+    "price": {
+     "cache_read": 0.07,
+     "cache_write": null,
+     "input": 0.68,
+     "output": 2.09
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/muse-ember-1.0": {
+    "context": 1048576,
+    "effort": [
+     "minimal",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "muse-ember-1.0",
+    "input": null,
+    "multipliers": [],
+    "output": 270000,
+    "price": {
+     "cache_read": 0.004,
+     "cache_write": 0,
+     "input": 0.1,
+     "output": 0.5
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/muse-spark-1.2": {
+    "context": 1048576,
+    "effort": [
+     "minimal",
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "muse-spark-1.2",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.15,
+     "cache_write": null,
+     "input": 1.25,
+     "output": 4.25
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/muse-spark-1.3": {
+    "context": 1048576,
+    "effort": [
+     "minimal",
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "muse-spark-1.3",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.15,
+     "cache_write": null,
+     "input": 1.25,
+     "output": 4.25
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/muse-wonder-1.0": {
+    "context": 1048576,
+    "effort": [
+     "minimal",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": false,
+    "id": "muse-wonder-1.0",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.2,
+     "cache_write": null,
+     "input": 4,
+     "output": 20
+    },
+    "provider": "opencode",
+    "recommended_api": "responses",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/nemotron-3.5-lightning-free": {
+    "context": 262144,
+    "effort": null,
+    "free": true,
+    "id": "nemotron-3.5-lightning-free",
+    "input": null,
+    "multipliers": [],
+    "output": 262144,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/nemotron-3.5-super-vl-free": {
+    "context": 1048576,
+    "effort": [
+     "none",
+     "minimal",
+     "low",
+     "medium",
+     "high",
+     "xhigh"
+    ],
+    "free": true,
+    "id": "nemotron-3.5-super-vl-free",
+    "input": 1048576,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/qwen3-embedding-8b": {
+    "context": 32768,
+    "effort": null,
+    "free": false,
+    "id": "qwen3-embedding-8b",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.01,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "embeddings",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/qwen3.5-plus": {
+    "context": 262144,
+    "effort": null,
+    "free": false,
+    "id": "qwen3.5-plus",
+    "input": null,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.02,
+     "cache_write": 0.25,
+     "input": 0.2,
+     "output": 1.2
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/qwen3.6-plus": {
+    "context": 262144,
+    "effort": null,
+    "free": false,
+    "id": "qwen3.6-plus",
+    "input": null,
+    "multipliers": [],
+    "output": 65536,
+    "price": {
+     "cache_read": 0.05,
+     "cache_write": 0.625,
+     "input": 0.5,
+     "output": 3
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/qwen3.8-flash": {
+    "context": 1000000,
+    "effort": [
+     "low",
+     "medium",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "qwen3.8-flash",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.016,
+     "cache_write": 0.2,
+     "input": 0.15,
+     "output": 0.47
+    },
+    "provider": "opencode",
+    "recommended_api": "messages",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/qwen3.8-max": {
+    "context": 262144,
+    "effort": [
+     "low",
+     "medium",
+     "xhigh"
+    ],
+    "free": false,
+    "id": "qwen3.8-max",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0.25,
+     "cache_write": 2.5,
+     "input": 2,
+     "output": 6
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/seaglass-alpha-free": {
+    "context": 1048576,
+    "effort": [
+     "minimal",
+     "low",
+     "medium",
+     "high",
+     "xhigh",
+     "max"
+    ],
+    "free": true,
+    "id": "seaglass-alpha-free",
+    "input": null,
+    "multipliers": [],
+    "output": 131072,
+    "price": {
+     "cache_read": 0,
+     "cache_write": null,
+     "input": 0,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "chat-completions",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/text-embedding-3-large": {
+    "context": 8192,
+    "effort": null,
+    "free": false,
+    "id": "text-embedding-3-large",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.13,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "embeddings",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/text-embedding-3-small": {
+    "context": 8192,
+    "effort": null,
+    "free": false,
+    "id": "text-embedding-3-small",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.02,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "embeddings",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/voyage-4": {
+    "context": 32000,
+    "effort": null,
+    "free": false,
+    "id": "voyage-4",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.06,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "embeddings",
+    "training": null,
+    "zdr": null
+   },
+   "opencode/voyage-code-4": {
+    "context": 32000,
+    "effort": null,
+    "free": false,
+    "id": "voyage-code-4",
+    "input": null,
+    "multipliers": [],
+    "output": 0,
+    "price": {
+     "cache_read": null,
+     "cache_write": null,
+     "input": 0.12,
+     "output": 0
+    },
+    "provider": "opencode",
+    "recommended_api": "embeddings",
+    "training": null,
+    "zdr": null
+   }
+  }
+ },
+ "handset": {
+  "aliases": {
+   "beam-free": {
+    "effort": "high",
+    "models": [
+     "opencode/deepseek-v4.1-flash-free"
+    ],
+    "notes": "legacy alias kept for old callers"
+   },
+   "big-pickle": {
+    "models": [
+     "opencode/big-pickle"
+    ],
+    "notes": "unnamed free model, heavily used, no effort levels"
+   },
+   "claude-haiku-5-5": {
+    "effort": null,
+    "models": [
+     "opencode-go/claude-haiku-5-5"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "deepseek-v4-pro": {
+    "effort": null,
+    "models": [
+     "opencode-go/deepseek-v4-pro"
+    ],
+    "notes": "DeepSeek model: peak hours apply"
+   },
+   "deepseek-v4.1-flash": {
+    "effort": null,
+    "models": [
+     "opencode-go/deepseek-v4.1-flash"
+    ],
+    "notes": "DeepSeek model: peak hours apply"
+   },
+   "flash": {
+    "effort": "high",
+    "models": [
+     "opencode-go/deepseek-v4.1-flash",
+     "opencode/deepseek-v4.1-flash-free",
+     "opencode/nemotron-3.5-super-vl-free"
+    ],
+    "notes": "owner-approved Go flash, then the same model free at 200k, then the SWE-bench free pick"
+   },
+   "flash-free": {
+    "effort": "high",
+    "models": [
+     "opencode/deepseek-v4.1-flash-free"
+    ],
+    "notes": "the approved Go model on the free Zen tier, 200k context"
+   },
+   "flash-max": {
+    "effort": "max",
+    "models": [
+     "opencode-go/deepseek-v4.1-flash"
+    ],
+    "notes": "DeepSeek Flash at max effort (benchmark arm 3)"
+   },
+   "gemini-4-argon": {
+    "effort": null,
+    "models": [
+     "opencode-go/gemini-4-argon"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "glm-5.3": {
+    "effort": null,
+    "models": [
+     "opencode-go/glm-5.3"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "glm-5.3-flash": {
+    "effort": null,
+    "models": [
+     "opencode-go/glm-5.3-flash"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "gpt-5.6-luna": {
+    "effort": null,
+    "models": [
+     "opencode-go/gpt-5.6-luna"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "gpt-6-luna": {
+    "effort": null,
+    "models": [
+     "opencode-go/gpt-6-luna"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "grok-4.7": {
+    "effort": null,
+    "models": [
+     "opencode-go/grok-4.7"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "hungerg-free": {
+    "effort": null,
+    "models": [
+     "opencode-go/hungerg-free"
+    ],
+    "notes": "free tier: requires --allow-free, may log prompts"
+   },
+   "hy3": {
+    "effort": null,
+    "models": [
+     "opencode-go/hy3"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "hy4": {
+    "effort": null,
+    "models": [
+     "opencode-go/hy4"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "hy4-flash-free": {
+    "effort": null,
+    "models": [
+     "opencode-go/hy4-flash-free"
+    ],
+    "notes": "free tier: requires --allow-free, may log prompts"
+   },
+   "hy4-preview": {
+    "effort": null,
+    "models": [
+     "opencode-go/hy4-preview"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "iceman-contributor-free": {
+    "effort": null,
+    "models": [
+     "opencode-go/iceman-contributor-free"
+    ],
+    "notes": "contributor model: always refused by the dispatcher policy"
+   },
+   "kimi-k2.7-code": {
+    "effort": null,
+    "models": [
+     "opencode-go/kimi-k2.7-code"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "kimi-k3": {
+    "effort": null,
+    "models": [
+     "opencode-go/kimi-k3"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "kimi-k3.1-pro": {
+    "effort": null,
+    "models": [
+     "opencode-go/kimi-k3.1-pro"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "longcat-2.5": {
+    "effort": null,
+    "models": [
+     "opencode-go/longcat-2.5"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "mimo": {
+    "models": [
+     "opencode/mimo-v2.6-flash-free"
+    ],
+    "notes": "DeepSWE 67.9, no effort levels"
+   },
+   "mimo-v2.6-flash": {
+    "effort": null,
+    "models": [
+     "opencode-go/mimo-v2.6-flash"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "mimo-v2.6-pro": {
+    "effort": null,
+    "models": [
+     "opencode-go/mimo-v2.6-pro"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "minimax-m3": {
+    "effort": null,
+    "models": [
+     "opencode-go/minimax-m3"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "minimax-m3.1-flash": {
+    "effort": null,
+    "models": [
+     "opencode-go/minimax-m3.1-flash"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "muse-spark-1.2-contributor": {
+    "effort": null,
+    "models": [
+     "opencode-go/muse-spark-1.2-contributor"
+    ],
+    "notes": "contributor model: always refused by the dispatcher policy"
+   },
+   "muse-spark-1.3-contributor": {
+    "effort": null,
+    "models": [
+     "opencode-go/muse-spark-1.3-contributor"
+    ],
+    "notes": "contributor model: always refused by the dispatcher policy"
+   },
+   "nemotron": {
+    "effort": "high",
+    "models": [
+     "opencode/nemotron-3.5-super-vl-free"
+    ],
+    "notes": "NVIDIA reports SWE-bench Verified 71.1 in the OpenCode harness; 1M context"
+   },
+   "qwen3.7-plus": {
+    "effort": null,
+    "models": [
+     "opencode-go/qwen3.7-plus"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "qwen3.8-flash": {
+    "effort": null,
+    "models": [
+     "opencode-go/qwen3.8-flash"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "qwen3.8-max": {
+    "effort": null,
+    "models": [
+     "opencode-go/qwen3.8-max"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "qwen4-max": {
+    "effort": null,
+    "models": [
+     "opencode-go/qwen4-max"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   },
+   "step-5-preview": {
+    "effort": null,
+    "models": [
+     "opencode-go/step-5-preview"
+    ],
+    "notes": "seeded from `opencode models` 2026-11-28; context size not reported by the CLI"
+   }
+  },
+  "approved_go": [
+   "deepseek-v4.1-flash"
+  ],
+  "models": {
+   "openai/gpt-6.1-luna": {
+    "compaction": "native-compact",
+    "notes": "Luna arm of part B"
+   },
+   "openai/gpt-6.1-sol": {
+    "compaction": "never-compact",
+    "context_cap": 140000,
+    "notes": "manual Codex/OpenCode sessions only"
+   },
+   "opencode-go/deepseek-v4-pro": {
+    "compaction": "auto-compact",
+    "notes": "not owner-approved"
+   },
+   "opencode-go/deepseek-v4.1-flash": {
+    "compaction": "auto-compact",
+    "auto_compact_input": 450000,
+    "context_cap": 250000,
+    "notes": "the one owner-approved Go model; default effort high"
+   }
+  }
+ }
+}

@@ -7,7 +7,7 @@ again. This wrapper resolves each seed login to its product account id (the
 product SDK login row), forces a fresh session for that account, then runs the
 existing seed import. It never creates an identity.
 
-Run with the harness up; read the report in work/i11/HARNESS_ACCOUNT_FINDINGS.md.
+Run with the harness up; read the report in the current phase folder's HARNESS_ACCOUNT_FINDINGS.md.
 """
 
 import argparse

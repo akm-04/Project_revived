@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 BIND_ADDRESS = os.environ.get("PLAYTEST_BIND", "127.0.0.1")
-ENGINE_ORIGIN = os.environ.get("PLAYTEST_ENGINE_ORIGIN", "https://gxbv2engine.shares.zrok.io").rstrip("/")
+ENGINE_ORIGIN = os.environ.get("PLAYTEST_ENGINE_ORIGIN", "https://api.gxbengine.dpdns.org").rstrip("/")
 # Cloudflare Tunnel zone: clients that reach api.<domain> are handed api.<domain> and assets.<domain> URLs instead of ENGINE_ORIGIN.
 PUBLIC_DOMAIN = os.environ.get("PLAYTEST_PUBLIC_DOMAIN", "gxbengine.dpdns.org")
 LISTEN_PORT = int(os.environ.get("PLAYTEST_FRONT_PORT", "18956"))

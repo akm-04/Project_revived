@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "name": "<name>",
+  "kind": "custom",
+  "status": "active",
+  "extra_folders": [],
+  "series": [],
+  "history_nodes": [],
+  "leads": [],
+  "next_task": 1
+}

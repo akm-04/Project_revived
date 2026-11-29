@@ -14,14 +14,14 @@ place: forward migrations on the existing database, keeping `runtime/state/`, th
 | Task | Command or place |
 |---|---|
 | Is it up? which commit? | `systemctl --user is-active gxb-test-harness`; `.toolchain/bin/python3 -I -B test_harness/harness.py status` |
-| Deploy a backend | `bash ops/harness_deploy.sh <branch or commit>`, default canonical HEAD. Takes 1-2 min |
+| Deploy a backend | `bash ops/harness_deploy.sh <branch or commit>`, default the registry integration tree HEAD (`--source TREE --source-override` for another tree; a wipe needs `--wipe` AND `HARNESS_DEPLOY_WIPE=1`). Takes 1-2 min |
 | Stop or start | `systemctl --user stop gxb-test-harness`, `start`; only to move the laptop, leave it running during strict gates (D524) |
 | What the user just did | `.toolchain/bin/python3 -I -B test_harness/helpers.py report --hours 2`, add `--timeline` |
 | Why a MID failed | `helpers.py fight-report <login>`, or the journal: `sys.path.insert(0,'test_harness'); import import_legacy; import_legacy.query_text(sql)`, table `request_journal` (`error_code` is bigint; `raw_envelope` is null on most rows, so never filter on it) |
 | Service logs | `test_harness/runtime/logs/gxb-api.log`; `harness.py logs gxb-api -f` |
 | User's written reports | `test_harness/psk/user_report/` |
-| APK for phones | `test_harness/apk/gxb-v2-playtest.apk`; rebuild only when the client patch changes: `bash test_harness/build_apk.sh`. Changing the backend or the laptop's IP needs no rebuild |
-| Public URLs | `https://gxbv2sdk.shares.zrok.io`, `https://gxbv2engine.shares.zrok.io`; names are tracked in `start_zrok.sh` on workshop v2 |
+| APK for phones | `test_harness/apk/gxb-v2-playtest-cloudflare.apk` (engine `api.`, SDK `sdk.gxbengine.dpdns.org`); rebuild only when the client patch changes: `bash test_harness/build_apk.sh`. Changing the backend or the laptop's IP needs no rebuild |
+| Public URLs | Cloudflare Tunnel (system service `cloudflared`, token in /etc/cloudflared, never read it): `https://sdk.gxbengine.dpdns.org` (SDK login, port 18955), `https://api.gxbengine.dpdns.org` (engine, asset front 18956), `https://assets.gxbengine.dpdns.org` (asset downloads; asset_front hands it to api. clients). zrok is superseded (2026-11-22) |
 
 **What a deploy does:** archives logs, snapshots the live database, stops all services, replaces the backend copy with the given commit, runs `harness.py upgrade` (forward goose migrations on the existing database, then the idempotent content deploy and publication preparation) and starts. Accounts, passwords, guilds, played progress and the OTA releases survive. `HARNESS_DEPLOY_WIPE=1` instead wipes the database and reseeds stand-in players and bots with `seed.sh`; that loses the owner's phone (product SDK) accounts (recovery: `ops/reimport_legacy_players.py`, or `backup restore` of the pre-redeploy snapshot). `ops/seal_passmap.sh` runs it after each seal; a failure there does not fail the seal.
 
@@ -39,7 +39,7 @@ place: forward migrations on the existing database, keeping `runtime/state/`, th
 5. `bash ops/harness_deploy.sh`, then `harness.py status`, then `selfcheck.py`.
 6. `bash test_harness/build_apk.sh` needs `inputs/client_baseline/base.apk`. Firewall (user runs it): `sudo firewall-cmd --permanent --add-port=18954/tcp`.
 
-**Known gaps:** `DIRECTORY_SERVERS_SQL` in `import_legacy.py` goes before seal 798, once migration 00107 is canonical (D435); it has `ON CONFLICT DO NOTHING`, so it is harmless meanwhile. Realtime over zrok2 is a later wish, `work/i9/PLAYTEST_HARNESS_PLAN.md`, "Later". Bots enter 1 on 1 only in its window, 00:00-14:00 UTC: rerun `bots.py enter`.
+**Known gaps:** `DIRECTORY_SERVERS_SQL` in `import_legacy.py` goes before seal 798, once migration 00107 is canonical (D435); it has `ON CONFLICT DO NOTHING`, so it is harmless meanwhile. Chat reaches phones off the LAN by HTTP long polling over the public path. Bots enter 1 on 1 only in its window, 00:00-14:00 UTC: rerun `bots.py enter`.
 
 ## Ports and paths
 
@@ -50,7 +50,6 @@ place: forward migrations on the existing database, keeping `runtime/state/`, th
 | SDK (`sdk.py`) | `PLAYTEST_BIND`:18955 |
 | asset front (`asset_front.py`) | `PLAYTEST_BIND`:18956 |
 | PostgreSQL | unix socket in `$PLAYTEST_HOME/pg`, port 18957, `listen_addresses=''` |
-| zrok2 tunnels | `gxbv2sdk` to 18955, `gxbv2engine` to 18956, stopped by pid with the rest; a new share takes some seconds to answer |
 
 Runtime home defaults to `test_harness/runtime`. Environment:
 
@@ -58,7 +57,7 @@ Runtime home defaults to `test_harness/runtime`. Environment:
 - `PLAYTEST_TOOLS` - bundled psql/createdb/dropdb/initdb/pg_ctl/goose bin directory
   (default `tmp/tools_r4_accept/gxb-e2e-self-contained/bin`).
 - `PLAYTEST_BIND` - bind address of the SDK and asset front (default 127.0.0.1).
-- `PLAYTEST_ENGINE_ORIGIN` - public engine origin (default `https://gxbv2engine.shares.zrok.io`).
+- `PLAYTEST_ENGINE_ORIGIN` - public engine origin (default `https://api.gxbengine.dpdns.org`).
 - `PLAYTEST_LAN_HOST` - realtime public host; default is the source address of `ip -4 route get 1.1.1.1`.
 
 The media root is `$PLAYTEST_HOME/media` (mode 700, as the blob store requires). Its public origin is the
@@ -77,6 +76,7 @@ Run with the bundled Python:
 .toolchain/bin/python3 -I -B test_harness/harness.py reset /path/to/backend
 .toolchain/bin/python3 -I -B test_harness/harness.py up
 .toolchain/bin/python3 -I -B test_harness/harness.py status
+.toolchain/bin/python3 -I -B test_harness/harness.py snapshot [reason]
 .toolchain/bin/python3 -I -B test_harness/harness.py logs gxb-api [-f]
 .toolchain/bin/python3 -I -B test_harness/harness.py down
 .toolchain/bin/python3 -I -B test_harness/selfcheck.py

@@ -2,7 +2,10 @@
 # One private PostgreSQL cluster per worker task (ACCEPTANCE_V2_DESIGN.md section 7); clusters live under tmp/worker_clusters.
 # usage: worker_cluster.sh start|env <name> | worker_cluster.sh stop [--remove] <name>
 set -euo pipefail
-W=/home/akm/Chatgpt/EOL_Game
+W=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+[ -f "$W/ops/workspace_paths.sh" ] && . "$W/ops/workspace_paths.sh"
+# The shared test cluster's parent directory, as the registry (or the fallback literal) places it.
+TEST_DB_ROOT=$(dirname "${GXB_TEST_PGHOST:-$W/tmp/test-databases/dev}")
 WORKER_ROOT=${GXB_WORKER_CLUSTERS_ROOT:-$W/tmp/worker_clusters}
 SEATS=${GXB_TEST_SEATS:-3}
 SEAT_WAIT_SECONDS=${GXB_TEST_SEAT_WAIT_SECONDS:-1800}
@@ -43,7 +46,7 @@ print_environment() {
 
 socket_lock_holds_port() {
   local lock
-  for lock in "$WORKER_ROOT"/*/".s.PGSQL.$1.lock" "$W"/tmp/test-databases/*/".s.PGSQL.$1.lock"; do
+  for lock in "$WORKER_ROOT"/*/".s.PGSQL.$1.lock" "$TEST_DB_ROOT"/*/".s.PGSQL.$1.lock"; do
     if [ -e "$lock" ]; then return 0; fi
   done
   return 1
@@ -51,7 +54,7 @@ socket_lock_holds_port() {
 
 postmaster_holds_port() {
   local pid_file
-  for pid_file in "$WORKER_ROOT"/*/data/postmaster.pid "$W"/tmp/test-databases/*/data/postmaster.pid; do
+  for pid_file in "$WORKER_ROOT"/*/data/postmaster.pid "$TEST_DB_ROOT"/*/data/postmaster.pid; do
     if [ ! -f "$pid_file" ]; then continue; fi
     if [ "$(sed -n '4p' "$pid_file")" != "$1" ]; then continue; fi
     if "$PG_BIN/pg_ctl" -D "$(dirname "$pid_file")" status > /dev/null 2>&1; then return 0; fi

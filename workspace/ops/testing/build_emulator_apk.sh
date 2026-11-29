@@ -4,7 +4,7 @@
 # repo; the stock APK is the repo's untracked app_repack/app/base.apk. Output: tmp/android/apk_build/signed/*.apk.
 # usage: build_emulator_apk.sh [engine-origin] [sdk-origin]
 set -euo pipefail
-W=/home/akm/Chatgpt/EOL_Game
+W=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 REPO=${WORKSHOP_REPO:-$W/inputs/Supplimental_Materials/gxb_workshop}
 B=$W/tmp/android/apk_build
 ENGINE=${1:-http://10.0.2.2:18853}

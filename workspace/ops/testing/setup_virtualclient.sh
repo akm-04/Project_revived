@@ -8,7 +8,8 @@
 # (tmp/cache/virtualclient, or the go-mod-download/ of a kit zip: GOMOD_DOWNLOAD=<dir>).
 # usage: setup_virtualclient.sh [destination]
 set -euo pipefail
-W=/home/akm/Chatgpt/EOL_Game
+W=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+[ -f "$W/ops/workspace_paths.sh" ] && . "$W/ops/workspace_paths.sh"
 V=$(realpath -m "${1:-$W/tmp/virtualclient}")
 BASELINE=$W/inputs/client_baseline
 GAME_ASSETS=$W/inputs/Supplimental_Materials/Game-Assets

@@ -86,6 +86,7 @@ Do not explain how the system works there; the code already shows that.
 - End every commit message with your pool's trailer, never Claude Code's default `Co-Authored-By: Claude Code` line, which names no pool and blocks the merge: DeepSeek routes `Co-Authored-By: DeepSeek <noreply@deepseek.com>`, Codex routes `Co-Authored-By: Codex Luna via cc-fleet <noreply@openai.com>`.
 - Never read or send credentials, API keys or tokens, and never open `~/.claude` or `~/.ssh`. `inputs/Supplimental_Materials` may be read and is never executed.
 - Use `.toolchain/bin/python3 -B` for Python. Kill by pid only, and only processes you started. Do not poll with sleeps.
+- Item names and descriptions: look the id up in the backend's operator catalogue, `internal/content/builtin/generated/item_presentation_catalog.json` (name, icon, quality), and `resource_catalog.json` (class, stack cap). The client's `data/tables/item.lua` is not encrypted: it returns one base64 string of a UTF-8 tab-separated table (`base64 -d`). Never report item names as unknown or encrypted.
 - After the same failure survives three runs, stop and report it. Read `ops/TESTING_GUIDE.md` section 3a before a virtual client scenario.
 
 ## Code style

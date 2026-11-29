@@ -1228,7 +1228,7 @@ class SealCheckTests(unittest.TestCase):
         commands = [line for line in script if line and not line.startswith(("#", " ", "set ", "if ")) and "=" not in line.split()[0]]
         # Only refusal guards (clean tree, gate evidence) may run before the contract check.
         check = next(index for index, line in enumerate(commands) if "contract_manifest.py\" seal-check" in line)
-        self.assertIn("contract_manifest.py\" seal-check $stage_flag > \"$logs/contracts_$generation.log\" 2>&1 \\", commands[check])
+        self.assertIn("contract_manifest.py\" seal-check $stage_flag $export_flag > \"$logs/contracts_$generation.log\" 2>&1 \\", commands[check])
         self.assertIn("exit 1", script[script.index(commands[check]) + 1])
         self.assertEqual(commands[0], 'mkdir -p "$logs"')
         for guard in commands[1:check]:

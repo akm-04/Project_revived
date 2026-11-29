@@ -4,7 +4,8 @@
 #        probe-errorlog [text] | down
 # up expects a fresh, deployed database (the strict-gate recipe) and the binaries in tmp/virtualclient/bin.
 set -euo pipefail
-W=/home/akm/Chatgpt/EOL_Game
+W=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+[ -f "$W/ops/workspace_paths.sh" ] && . "$W/ops/workspace_paths.sh"
 A=$W/tmp/android
 V=$W/tmp/virtualclient
 RUN=$A/run
@@ -20,7 +21,7 @@ start() { "$@" & echo $! >> "$RUN/pids"; }
 up() {
   local database=$1
   rm -rf "$RUN" && mkdir -p "$RUN/shots"
-  local dsn="postgres://postgres@/$database?host=$W/tmp/test-databases/i853_dev&port=55853"
+  local dsn="postgres://postgres@/$database?host=${GXB_TEST_PGHOST:-$W/tmp/test-databases/dev}&port=${GXB_TEST_PGPORT:-55853}"
   export GXB_CREDENTIAL_DIGEST_SECRET=vc-fixture-digest-key-000000001
   start env GXB_POSTGRES_DSN="$dsn" GXB_HTTP_ADDR=127.0.0.1:18853 GXB_PUBLIC_ENGINE_URL=$DEVICE_ORIGIN/engine \
     GXB_CLIENT_LOG_URL=$DEVICE_ORIGIN/client-log GXB_REALTIME_PUBLIC_HOST=10.0.2.2 GXB_REALTIME_PUBLIC_PORT=18854 \

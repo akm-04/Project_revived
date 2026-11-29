@@ -8,10 +8,11 @@ import pathlib
 import subprocess
 import sys
 
-STAGING_OPS = pathlib.Path("/home/akm/Chatgpt/EOL_Game/work/i9/stages/I9-11/gate_v2/staging_tc/ops")
-LIVE_OPS = pathlib.Path("/home/akm/Chatgpt/EOL_Game/ops")
-REGISTRY = pathlib.Path("/home/akm/Chatgpt/EOL_Game/work/i9/stages/I9-11/REGISTRY")
-TREE = pathlib.Path("/home/akm/Chatgpt/EOL_Game/work/backend_repair_combined")
+WORKSPACE = pathlib.Path(__file__).resolve().parents[1]
+STAGING_OPS = WORKSPACE / "work/i9/stages/I9-11/gate_v2/staging_tc/ops"
+LIVE_OPS = WORKSPACE / "ops"
+REGISTRY = WORKSPACE / "work/i9/stages/I9-11/REGISTRY"
+TREE = WORKSPACE / "work/backend_repair_combined"
 SYSTEMS = ("combat", "achievement", "bookskill")
 
 

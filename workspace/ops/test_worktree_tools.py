@@ -1,7 +1,9 @@
-"""Tests for ops/worktree_index.py and ops/worktree_gc.py on a throwaway repo under tmp/fleet_ws/.
+"""Tests for ops/worktree_index.py and the retired ops/worktree_gc.py on a throwaway repo under tmp/fleet_ws/.
 
 Run: cd ops && ../.toolchain/bin/python3 -B -m unittest test_worktree_tools
 """
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -14,8 +16,10 @@ from pathlib import Path
 
 OPS = Path(__file__).resolve().parent
 sys.path.insert(0, str(OPS))
+import workspace_registry
 import worktree_gc
 import worktree_index
+from test_workspace_registry import build_fixture, seed
 
 SCRATCH = OPS.parent / 'tmp' / 'fleet_ws'
 CANONICAL_RELATIVE = 'work/backend_i7c4_full/backend'
@@ -174,37 +178,51 @@ class IndexTests(WorktreeFixture):
         self.assertTrue(worktree_index.stale(self.root, self.document))
 
 
-class GcTests(WorktreeFixture):
+class RetiredGcTests(unittest.TestCase):
+    def test_the_old_gc_refuses_and_points_at_workspace_gc(self):
+        error = io.StringIO()
+        with contextlib.redirect_stderr(error):
+            status = worktree_gc.main([])
+        self.assertEqual(status, 1)
+        self.assertIn('ops/workspace_gc.py', error.getvalue())
+
+
+class RegistryModeTests(unittest.TestCase):
+    """A seeded registry supplies the canonical repo, integration branch, lane folders and phase folder (R3-6)."""
+
     def setUp(self):
-        super().setUp()
-        self.document = worktree_index.scan(self.root, with_sizes=False)
-        self.context = worktree_gc.build_context(self.root, min_age_days=14)
-        self.reasons = {record['path']: worktree_gc.exclusion_reason(record, self.context)
-                        for record in self.document['worktrees']}
+        self.temporary = tempfile.TemporaryDirectory()
+        self.facts = build_fixture(self.temporary.name)
+        self.root = self.facts['root']
+        seed(self.root)
+        self.registry = workspace_registry.load(self.root)
 
-    def reason(self, name):
-        return self.reasons[f'work/{name}']
+    def tearDown(self):
+        self.temporary.cleanup()
 
-    def test_only_clean_merged_old_branches_are_candidates(self):
-        eligible = sorted(path for path, reason in self.reasons.items() if reason is None)
-        self.assertEqual(eligible, ['work/backend_i11a_only', 'work/backend_merged_old'])
+    def test_canonical_and_integration_branch_come_from_the_registry(self):
+        backend = self.registry.workspace['backend']
+        self.assertEqual(worktree_index.canonical_path(self.root), self.root / backend['canonical_repo'])
+        self.assertEqual(worktree_index.integration_branch(self.registry), backend['integration_branch'])
+        document = worktree_index.scan(self.root, with_sizes=False)
+        self.assertEqual(document['canonical']['integration_branch'], backend['integration_branch'])
+        records = {record['path']: record for record in document['worktrees']}
+        self.assertEqual(records['work/backend_i7c4_full/backend']['lane'], 'canonical')
 
-    def test_exclusion_reasons(self):
-        self.assertEqual(self.reason('backend_i7c4_full/backend'), 'canonical backend tree')
-        self.assertEqual(self.reason('backend_detached'), 'detached HEAD (no branch)')
-        self.assertEqual(self.reason('backend_audit_a001'), 'audit lane')
-        self.assertEqual(self.reason('backend_unmerged'), 'branch not merged into canonical HEAD or i11a')
-        self.assertTrue(self.reason('backend_dirty').startswith('dirty ('))
-        self.assertIn('WORKSPACE_LAYOUT.json', self.reason('backend_protected'))
-        self.assertIn('work/i11/notes/queue.manifest.json', self.reason('backend_referenced'))
-        self.assertIn('LATEST_I11_CHECKPOINT.json', self.reason('backend_in_latest'))
-        self.assertIn('newer than 14 days', self.reason('backend_recent'))
-
-    def test_min_age_days_can_admit_young_branches(self):
-        context = worktree_gc.build_context(self.root, min_age_days=0)
-        reasons = {record['path']: worktree_gc.exclusion_reason(record, context)
-                   for record in self.document['worktrees']}
-        self.assertIsNone(reasons['work/backend_recent'])
+    def test_classify_uses_registry_folders_leaves_and_branches(self):
+        cases = {
+            'work/lanes/main/x': ('phase', '-'),
+            'work/leaves/main/x': ('phase', '-'),
+            'work/asset_recovery/x': ('asset', 'ASSET'),
+            'work/asset_experimental/x': ('asset', 'ASSET'),
+            'work/leaves/repair/T1': ('repair', '-'),
+            'work/audit/x': ('audit', 'AUDIT'),
+        }
+        for path, expected in cases.items():
+            self.assertEqual(worktree_index.classify(path, 'other', False, self.registry), expected, path)
+        self.assertEqual(worktree_index.classify('work/other', 'asset/x1', False, self.registry), ('asset', 'ASSET'))
+        self.assertEqual(worktree_index.classify('work/other', 'audit/A-1', False, self.registry), ('audit', 'AUDIT'))
+        self.assertEqual(worktree_index.classify('work/other', 'repair/rp1', False, self.registry), ('repair', '-'))
 
 
 if __name__ == '__main__':

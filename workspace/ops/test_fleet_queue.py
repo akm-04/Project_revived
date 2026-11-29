@@ -168,7 +168,7 @@ class WorkerClusterTaskTests(unittest.TestCase):
 
     def arguments(self, profile):
         return types.SimpleNamespace(pin={'provider': 'OpenCode', 'model': 'probe', 'peak': False}, allow_peak=False,
-                                     profile=profile, rotate_context=150000)
+                                     profile=profile, rotate_context=150000, no_cluster=False)
 
     def run_work(self, queue, arguments, events, failure=None):
         envelope = {'ok': True, 'result': 'done', 'session_id': 'probe'}

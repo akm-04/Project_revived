@@ -1,10 +1,10 @@
 #!/bin/bash
 # Fresh, deployed, publication-prepared database <name> (TESTING_GUIDE.md section 0): clone a per-tree template, or build it once.
-# Target cluster: GXB_TEST_PGHOST/GXB_TEST_PGPORT, defaulting to the shared i853_dev cluster.
+# Target cluster: GXB_TEST_PGHOST/GXB_TEST_PGPORT (ops/workspace_paths.sh in registry mode), else the shared dev cluster.
 # usage: fresh_db.sh <name>
 set -euo pipefail
-. /home/akm/Chatgpt/EOL_Game/ops/testing/goenv.sh > /dev/null
-H=${GXB_TEST_PGHOST:-$W/tmp/test-databases/i853_dev}
+. "$(dirname "${BASH_SOURCE[0]}")/goenv.sh" > /dev/null
+H=${GXB_TEST_PGHOST:-$W/tmp/test-databases/dev}
 P=${GXB_TEST_PGPORT:-55853}
 # Workers test before they commit, so the key covers uncommitted and untracked files as well as HEAD and migrations.
 tree_state() {

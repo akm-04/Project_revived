@@ -2,7 +2,7 @@
 
 `.toolchain/bin/python3 -B ops/fleet_queue.py <queue dir> [--route primary|fallback|codex|codex-strong] [--profile slim-ro|slim] [--max-turns 80] [--timeout 1800s] [--rotate-context 150000] [--allow-peak]`, or `--wait peak|off-peak` alone
 
-Tasks are `NN-name.prompt`; the answer is `NN-name.md`; failures land in `NN-name.error.json`. Each pool has three slots: DeepSeek (`primary`, `fallback`) and Codex (`codex`, `codex-strong`) are separate pools, so up to six queues run at once, one per stream of work (a fourth in a pool waits; a second run of the same queue is refused). `--slots N` (at most 10) lets one queue take a pool slot past the third; it is only for a burst of independent read-only tasks the user approved, such as the 2026-11-10 contract-recovery audits, and normal work goes back to three. A rerun skips answered tasks. Launch it in the background if your shell wakes you on exit; otherwise in the foreground with a long timeout.
+Tasks are `NN-name.prompt`; the answer is `NN-name.md`; failures land in `NN-name.error.json`. Each pool has three slots: DeepSeek (`primary`, `fallback`) and Codex (`codex`, `codex-strong`) are separate pools, so up to six queues run at once, one per stream of work (a fourth in a pool waits; a second run of the same queue is refused). `--slots N` (at most 10) lets one queue run more workers. Standing owner rule (2026-11-17): up to 10 workers at a time, as long as the system load can handle it (check load/temperature before a burst). Codex Luna is paused (DeepSeek wherever possible) and Sol never runs through this tool, only in a manual Codex session the owner starts. A rerun skips answered tasks. Launch it in the background if your shell wakes you on exit; otherwise in the foreground with a long timeout.
 
 ## Leaf loop (from I9-8 results, `work/i9/stages/I9-8/USAGE_REPORT.md`)
 The worker writes a lot of plausible code and does not prove it holds. Being told a rule was not enough: 8D's RULES.md named lock order, real-path tests, server scoping and one-shot notices, and 8D broke all four. The same model, doing nothing but checking, found 24 real defects for $0.26. So implementing and checking are separate tasks.
@@ -61,6 +61,7 @@ DeepSeek routes run DeepSeek Flash and nothing else. The pins live only in `ops/
 
 ## Which profile
 - `slim-ro` (default): research, checking and anything during a strict gate. No Bash, Write or Edit, so it cannot build, test or wander. Does not load CLAUDE.md; the queue still sends the worker rules.
+- A queue task writes its final answer to `<task>.md`. A prompt that tells the worker to write its own report must name another file (e.g. `<task>.report.md`): the queue overwrites `<task>.md` with the final message (fleet_t0037 lost its 33 KB answer this way, 2026-11-29; recovered from the session transcript).
 - An audit that must compare files (git diff, sha256), inventory a tree with a script or run the tests it cites needs `slim`, not `slim-ro`: the queue removes Bash on `slim-ro` (fleet_queue.py), and a `slim-ro` worker cannot write a report file either (the I9-10 registry scan, 2026-11-10, did 25 turns, no git, no REPORT.md). Give such a `slim` audit an explicit read-only rule, a scratch directory under `tmp/` for its script and a report file it updates after each item, record `git status` of the trees it reads before launch, and check them again when it exits.
 - `slim`: implementation and focused tests, in the leaf's own worktree. Runs with skills and MCP off. It receives CLAUDE.md and the worker rules.
 - `full` is not needed. It adds Claude Code's session prompt and no project contract. Thinking is already on in `slim` at effort high.
@@ -118,38 +119,128 @@ Evidence comparison: work/i9/stages/I9-10/evidence/lead_onboarding/FLEET_BATCHIN
 
 After adjudicating a worker, implement the highest-priority actionable lead prerequisite or release a ready dependent batch. A reserved idle slot is not progress. Do not replace transaction/contract/composition work with repeated research, status checks or checkpoints. Make authorized decisions, write production code, verify focused regressions, then delegate the coherent remaining work. Keep independent review and mandatory qualification; use the existing completion callback. A concrete unresolved protected decision may pause only its affected path.
 
-## OpenCode one-shot (ops/opencode_dispatch.py)
+## OpenCode fleet tool (ops/opencode_dispatch.py)
 
-A second, simpler dispatch path: one prompt file, one native `opencode run` (CLI v2.4.2 at
-`/home/akm/.opencode/bin/opencode`). No queue, slots, sessions, contract manifest or compliance check. Use it for
-self-contained tooling or research where the caller already owns the prompt and reads the result itself; the queue
-(`ops/fleet_queue.py`) remains the path for contract-bound product work.
+The OpenCode counterpart of fleet_queue.py: same worker rules, contract manifest, compliance follow-up, preflight and
+queue semantics, plus sessions, a live model catalogue and a per-model policy. Use it for self-contained tooling and
+research, for volume work on the free Zen models, and for DeepSeek Flash at a chosen effort. Contract-bound product
+work keeps the same guard rails as fleet_queue.
+
+Benchmark T0025 (2026-11-29, `work/i11/research/bench_t0025/RESULTS.md`): cc-fleet slim, OpenCode flash-high and
+flash-max on one research, one small-fix and one hard-design task. All 9 runs were DONE with no blockers or majors, so
+the tool makes no quality difference on the same model. Routing: build leaves default to OpenCode `flash-max`; research
+and audit sweeps stay on cc-fleet slim (fastest, smallest context); small fixes go to either, by free seats. Always pass
+`--slots 10` (the default 2 blocks a third worker silently). Rerun the benchmark when the model or a tool changes.
 
 ```sh
-.toolchain/bin/python3 -B ops/opencode_dispatch.py \
-  --model <provider/model> --cwd <dir> [--label <text>] [--timeout 3600] \
-  [--out <dir>] [--background] [--allow-free] [--ignore-peak] <name>.prompt
+.toolchain/bin/python3 -B ops/opencode_dispatch.py --model <alias|provider/model[#effort]> --cwd <tree>
+    [--effort <level>] [--read-only] [--session <id>] [--steps 80] [--timeout 3600] [--context-cap N]
+    [--label <text>] [--out <dir>] [--background] [--ignore-peak] <name>.prompt
+.toolchain/bin/python3 -B ops/opencode_dispatch.py --queue <dir> [--slots 2] --model ... --cwd <tree>
 .toolchain/bin/python3 -B ops/opencode_dispatch.py --status <name> [--out <dir>]
+.toolchain/bin/python3 -B ops/opencode_dispatch.py --usage [--since YYYY-MM-DD]
+.toolchain/bin/python3 -B ops/opencode_dispatch.py --refresh-models
+.toolchain/bin/python3 -B ops/opencode_dispatch.py --wait peak|off-peak
 ```
 
-- The prompt file is sent as the message with `ops/FLEET_RULES_WORKER.md` prepended, exactly as a fresh queue
-  session receives it. The model is `--model` in `provider/model` form (see `opencode models`); `--cwd` is required
-  and must be inside the workspace.
-- Output lands beside the prompt (or in `--out`): `<name>.result.md` is the final assistant message,
-  `<name>.events.jsonl` the raw `--format json` events, and on failure `<name>.error.json` with `error_code`
-  `TIMEOUT`, `EXIT_NONZERO`, `NO_RESULT` or `MODEL_REFUSED`. Exit 0 only on success, 1 on task failure, 2 on a usage
-  error (missing prompt, missing `--cwd`, cwd outside the workspace).
-- `--timeout` is wall-clock (default 3600 s); on expiry the whole process group is killed.
-- `--background` detaches, writes `<name>.pid` and returns at once. `--status <name>` reports `running`, `done` or
-  `failed` from the pid/result/error files.
-- Model policy is enforced in code: ids containing `contributor` are always refused (they train on prompts); ids
-  ending in `-free` require `--allow-free` and print that free tiers may log prompts; a DeepSeek model is refused
-  during peak hours (01:00-04:00 and 06:00-10:00 UTC, Monday-Friday) unless `--ignore-peak`. Peak time comes from the
-  `Date` header of a HEAD request to `https://api.deepseek.com`; if that is unavailable the system clock is used with
-  a warning, because it may be forwarded.
-- This path does not check `Contract-Systems`, build or verify a contract manifest, resume a session, rotate context
-  or run `Post-Check`. Those stay with `ops/fleet_queue.py`.
+### Model catalogue and policy
 
-Regression tests: `cd ops && ../.toolchain/bin/python3 -B -m unittest test_opencode_dispatch`.
+- `--refresh-models` fetches https://opencode.ai/inference/go/v1/models (Go) and https://opencode.ai/zen/v1/models
+  (Zen, which carries the free models) and rebuilds the `catalogue` section of `ops/opencode_models.json`. Per model it
+  keeps the provider prefix, id, effort list (`capabilities.reasoning.effort`), context/output limits, prices, cost
+  multipliers, training, zdr and recommended_api. The hand-set `handset` section (aliases, notes, context_cap,
+  compaction policy, the Go approval list) is never overwritten. A refresh prints added, removed and changed models;
+  free models rotate monthly. Every run warns when the file is more than 7 days old.
+- Go pool (owner rule 2026-11-29): only the models named in `handset.approved_go` may run — today only
+  `opencode-go/deepseek-v4.1-flash`. Any other Go model is refused with "not owner-approved", including inside a
+  fallback chain. The Go pool is one shared monthly allowance: `--usage` prints a `go-pool` total for the month.
+- Free Zen models run without a flag (a `-free` id or a zero price); `--allow-free` is kept as a deprecated no-op.
+  Training/zdr are logged, not refused. Contributor ids are still refused: they train on prompts.
+- Paid Zen models are refused: only the owner-approved Go models and free Zen models have an approval.
+- `--effort` must be one of the model's levels; otherwise the run is refused and the valid levels are printed. The
+  pair maps to `provider/model#variant`. The approved Go flash defaults to high; `flash-max` is the max-effort alias.
+- An alias names an ordered fallback chain. A model refused (unapproved, removed, too small, peak) or failing at the
+  provider (quota/usage window, 429, 5xx) moves to the next one, and `model_used`/`fallback_position`/`fallbacks` in
+  the usage row say what happened. A provider error is retried once, a spent usage window after LIMIT_POLL_SECONDS,
+  then the chain moves on. The Go pool running out is a provider failure and falls through to the free models.
+- A task whose rules + manifest + prompt exceed 50% of a model's context skips that model (a 200k free model fits about
+  400k characters of prompt; the estimate is characters/4 tokens).
+
+### Free-model pick list (confirmed with one bounded read-and-reply task, 2026-11-29)
+
+| Model | Why | Confirmed run |
+|---|---|---|
+| `opencode/deepseek-v4.1-flash-free` | the approved Go model on the free tier, 200k context | PASS, code mode, 163.7 out tok/s, cache 0.95 |
+| `opencode/nemotron-3.5-super-vl-free` | NVIDIA reports SWE-bench Verified 71.1 in the OpenCode harness; 1M context | PASS with 1 invalid tool call, 174.1 out tok/s |
+| `opencode/big-pickle` | unnamed free model, heavily used | PASS, 123.1 out tok/s |
+| `opencode/mimo-v2.6-flash-free` | DeepSWE 67.9 | FAILED: emits `<tool_call>` XML as text, never calls a tool; not in a default chain |
+| `flash` chain | Go flash -> flash-free -> nemotron | backend default chain; the last two are the confirmed picks |
+
+Sources: the model list fields (limit, price, effort) come from the live Zen/Go endpoints above; the benchmark figures
+are the vendor/leaderboard claims named in the table. A free model enters a default chain only after a real bounded run
+passes; mimo did not.
+
+### Sessions, prompt prefix and compaction
+
+- Queue tasks run serially in one session (`DIR/session.json`), as fleet_queue does. `NN-name.fresh.prompt`, a changed
+  `--cwd`, a changed model, or a fresh-session policy starts a new session. `--session <id>` resumes or creates one.
+- The message is byte-stable: `FLEET_RULES_WORKER.md`, then `Task:`, then the rendered contract manifest, then the
+  prompt. Nothing volatile (timestamp, run id) goes before the task text, so the provider's prompt cache keeps hitting.
+  Measured on Go flash: a 3-task queue reused one session with cache_hit_ratio 0.989/0.984/0.985.
+- Compaction policy is hand-set per model: `compact-between-tasks` for DeepSeek (never mid-task; between queued tasks
+  once the session context passes `context_cap`, default 400000; `--context-cap` overrides for a proof) and
+  `fresh-session` for other models (a new session per prompt). The per-run config sets `compaction.auto=false` for all
+  policies and `limit.input=500000` for the compact-between-tasks models. OpenCode's manual compaction is
+  `opencode api post /api/session/<id>/compact`; it steers ahead of the next prompt. Every usage row counts completed
+  compactions and says `compacted_between_tasks`; a fresh-session run that compacts anyway is flagged.
+
+### Per-run config, code mode and read-only
+
+- Every run writes `.opencode/opencode.json` in the run's cwd (and appends `.opencode/` to `.git/info/exclude`): the
+  model, `compaction.auto=false`, `experimental.full_codemode=true`, `agents.build.steps` and the model `limit.input`.
+- Project config cannot drop the owner's global plugins: OpenCode merges plugin arrays, so superpowers and ponytail
+  would still load. The dispatcher therefore also writes a private config directory and runs with
+  `OPENCODE_CONFIG_DIR=<out>/state/opencode-config`, whose `plugins` list is only `@upstash/context7-opencode`.
+  Verified on a run: only context7 loaded. Auth and sessions are unaffected (they live in the data directory).
+- Code mode is checked, not assumed: a `tool_use` event whose tool is `execute` is a code-mode call. The usage row has
+  `codemode`, `codemode_observed` and the counts; a run that used tools but never `execute` is flagged in the log.
+- `--read-only` runs `--agent plan`: the edit/write tools are denied under `--auto` while shell stays
+  permission-controlled. Verified: `tools.write` returned "Cannot use write to modify files outside the Plan
+  directory" and no file appeared. Audits that need shell to build keep the build agent with a read-only prompt rule.
+
+### Rules, contracts and preflight (fleet parity)
+
+- A fresh session's first message carries `ops/FLEET_RULES_WORKER.md`; a resumed session gets `RESUMED_TASK_HEADER`.
+- A prompt with a `Contract-Systems:` header gets the stage registry's manifest built from the tree's system map,
+  rendered above the task and pinned as `NN-name.manifest.json`. `tmp/fleet_contracts/CONTRACTS_CURRENT.md` and
+  `CONTRACT_DOCUMENTS.txt` are regenerated before every task. A missing/unknown header or a closed registry is
+  `CONTRACT_HEADER_MISSING`/`CONTRACT_SYSTEM_UNKNOWN`/`CONTRACT_REGISTRY_NOT_OPEN`. Queue tasks fail closed without
+  the header; a one-shot prompt without one warns and runs without a manifest (kept for the old one-shot use).
+- After the answer, `contract_manifest.verify` runs against a transcript built from the event stream (code-mode reads
+  are mapped to the Read tool and absolute paths), with one corrective follow-up in the same session. Then
+  `Post-Check: preflight` runs tools/gate_preflight.py under the shared lock; RED gets one follow-up and a second run.
+  The outcome goes to the registry's `dispatches.jsonl` and a failed task is marked `NN-name.held.json`.
+- `tools/system_map.py --check` runs once per tree (the tool is slow, 60 s cap) and warns when the map is stale or the
+  check could not finish; the map itself is never inlined.
+
+### Queue, peak and usage
+
+- `--queue` runs every `DIR/*.prompt` without a `.result.md`, serially in one session. `--slots N` (1..10) is the pool
+  slot ceiling taken through `fleet_queue.acquire_worker_slot` (pools `go` and `free`), like fleet_queue: one queue
+  holds one slot at a time, and separate queues run concurrently up to the pool limit. A failed task stops the queue
+  and records `NN-name.error.json` with session, commits and uncommitted files; the next non-fresh prompt resumes it.
+  `queue.log` gets one line per finished task.
+- DeepSeek models pause at peak (01:00-04:00/06:00-10:00 UTC Mon-Fri, real time from the Date header). In a queue the
+  dispatcher waits for off-peak when no later chain model is free, or moves to the free fallback; a one-shot DeepSeek
+  prompt is refused at peak unless `--ignore-peak`. Free non-DeepSeek models do not pause. The windows come from the
+  catalogue cost multiplier when present, else `PEAK_HOURS_UTC`. `--wait peak|off-peak` blocks and exits.
+- One usage row per run and the same columns as fleet_queue where they exist, plus provider, model used, effort,
+  fallback position, session and fresh/resumed, steps, tool calls, invalid tool calls, reasoning, input/cache/output,
+  cache_hit_ratio, provider cost, catalogue list_cost (peak multiplier applied, 0 free), wall seconds,
+  output_tokens_per_second, time_to_first_token_ms, rules_sha256, contract fields, codemode and compactions.
+  `--usage` totals per model and effort and prints the Go-pool month total.
+
+Regression tests: `cd ops && ../.toolchain/bin/python3 -B -m unittest test_opencode_dispatch` (54 tests, fake binary,
+no provider calls).
 
 OpenAI models (`openai/gpt-6.x-*` in `opencode models`) draw on the owner's ChatGPT/Codex usage window, which Sol shares. Use them only for hard review or design work, or while DeepSeek is at peak. Never use them for volume work. Owner note, 2026-11-27: OpenCode's event-driven completion avoids the shell-polling waste seen under the official Codex CLI.

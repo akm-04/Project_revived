@@ -14,10 +14,10 @@ for argument in "$@"; do
     *) positional+=("$argument") ;;
   esac
 done
-engine=${positional[0]:-https://gxbv2engine.shares.zrok.io}
-sdk=${positional[1]:-https://gxbv2sdk.shares.zrok.io/}
+engine=${positional[0]:-https://api.gxbengine.dpdns.org}
+sdk=${positional[1]:-https://sdk.gxbengine.dpdns.org/}
 build=${GXB_APK_BUILD_DIR:-$harness/runtime/apk_build}
-output=${GXB_APK_OUTPUT:-$harness/apk/gxb-v2-playtest.apk}
+output=${GXB_APK_OUTPUT:-$harness/apk/gxb-v2-playtest-cloudflare.apk}
 export PATH=$root/.toolchain/bin:$PATH
 rm -rf "$build"
 mkdir -p "$build/repack" "$(dirname "$output")" "$build/stock"

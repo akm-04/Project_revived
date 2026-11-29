@@ -11,7 +11,8 @@ replaced atomically, so a pinned manifest path stays readable and a failed comma
 
   contract_registry.py open <stage>      copy the sealed registry, the phase inputs' contracts and the stage's
                                          contracts/ (*.json, *.md) into work/<phase>/stages/<stage>/REGISTRY; the
-                                         system and path bindings carry over from the newest earlier registry
+                                         system and path bindings carry over from the newest earlier registry; the
+                                         base commit is the sealed backend head (--base-commit overrides it)
   contract_registry.py add <stage> <document> --id ID --title T [--status S] [--supersedes OLD]
         [--kind ruling --amends ID[:clause] ...]
         [--origin-stage STAGE --origin-phase PHASE --origin-commit COMMIT --note TEXT]
@@ -767,6 +768,7 @@ def main():
         if name == "open":
             command.add_argument("--scope-from", type=pathlib.Path,
                                  help="the predecessor stage's REGISTRY, only for a seal that carries no contract scope")
+            command.add_argument("--base-commit", help="override the commit the stage starts from (default: the sealed backend head)")
     adding = commands.add_parser("add")
     adding.add_argument("stage")
     adding.add_argument("document", type=pathlib.Path)
@@ -826,7 +828,8 @@ def main():
     phase_inputs = phase_directory / "passmap/inputs"
     if arguments.command == "open":
         generation, _ = state.sealed_authority()
-        base_commit = subprocess.run(["git", "-C", str(state.BACKEND), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        facts = state.facts()
+        base_commit = arguments.base_commit or facts["sealed_backend"]["head"]
         bindings, path_bindings, kinds, scope_provenance = opening_scope(ROOT / f"work/authority_p{generation}/hot", arguments.scope_from, generation)
         registry = open_registry(directory, generation, ROOT / f"work/authority_p{generation}/hot", phase_inputs,
                                  phase_directory / "stages" / arguments.stage / "contracts", arguments.stage, bindings, path_bindings, base_commit,

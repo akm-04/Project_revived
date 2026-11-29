@@ -24,9 +24,10 @@ on a binding row must cite a non-test file changed between the manifest's `base_
                                                       any problem below; --dry-run previews without absorbing
   contract_manifest.py merge-hook                     the backend's merge hooks: merge-check a merge commit in the
                                                       stage's integration worktree (other worktrees pass)
-  contract_manifest.py seal-check                     ops/seal_passmap.sh: registry check, merge-check of the canonical
+  contract_manifest.py seal-check [--no-export]       ops/seal_passmap.sh: registry check, merge-check of the integration
                                                       backend since the stage's base commit, the control-plane
-                                                      obligations due at this step or stage, then export
+                                                      obligations due at this step or stage, then export (--no-export
+                                                      checks only: a seal dry run writes nothing into phase inputs)
   contract_manifest.py record-verdicts FILE --by POOL [--reviewed]
                                                       file audit verdicts (a JSON list) in REGISTRY/verdicts.json,
                                                       each pinned to the contract's current sha256, the integration
@@ -92,14 +93,16 @@ VERDICT_SEVERITY = ("VIOLATED", "PARTIAL", "NOT_IMPLEMENTED", "UNKNOWN", "UPHELD
 
 
 def registry_for(stage=None):
+    """The stage's registry under the current phase; the stage is the phase FRONTIER's in registry mode (R3-17/18)."""
     import state
-    phase_directory = ROOT / state.facts()["phase_workspace"]["path"]
-    return contract_registry.registry_directory(phase_directory, stage or state.facts()["frontier"]["stage"])
+    facts = state.facts()
+    phase_directory = ROOT / facts["phase_workspace"]["path"]
+    return contract_registry.registry_directory(phase_directory, stage or state.working_stage(facts))
 
 
 def default_tree():
-    """The frontier stage's recorded integration tree, else canonical: a stage built on an unpromoted base (I9-11 on
-    repair-final) has systems and blobs canonical lacks."""
+    """The live stage's recorded integration tree, else state.BACKEND (the registry's integration tree; canonical
+    before seeding): a stage built on an unpromoted base (I9-11 on repair-final) has systems and blobs canonical lacks."""
     import state
     registry = registry_for() / "registry.json"
     integration = json.loads(registry.read_text(encoding="utf-8")).get("integration") if registry.is_file() else None
@@ -1144,11 +1147,12 @@ def sealed_obligations(directory, frontier):
     return obligation_problems((directory / entry["document"]).read_text(encoding="utf-8"), frontier)
 
 
-def seal_check(stage_start=False):
+def seal_check(stage_start=False, export=True):
     """Run by ops/seal_passmap.sh before the sync: the frontier stage's registry checks clean against its folder and
     the canonical backend, everything the canonical backend changed since the stage began passes the merge check, and
     the stage's contracts are exported to passmap/inputs. A stage without a registry is refused unless the caller
-    declares a genuine stage-start seal, which is never inferred from the missing registry alone."""
+    declares a genuine stage-start seal, which is never inferred from the missing registry alone. A dry run passes
+    export=False so it writes nothing into the live phase inputs."""
     import state
     directory = registry_for()
     if not (directory / "registry.json").is_file():
@@ -1164,7 +1168,7 @@ def seal_check(stage_start=False):
         problems.append(f"VERDICTS_MISSING {directory / 'verdicts.json'}: a registry must carry its verdicts, "
                         "or a lost file reads as no breach; restore it or record the audit verdicts")
     problems += contract_registry.check(directory, [
-        (phase_directory / "stages" / state.facts()["frontier"]["stage"] / "contracts", contract_registry.stage_contract_identifier),
+        (phase_directory / "stages" / registry["stage"] / "contracts", contract_registry.stage_contract_identifier),
         (state.BACKEND / "docs" / phase_directory.name, contract_registry.contract_identifier)])
     problems += contract_registry.sweep(directory, contract_registry.sweep_roots(directory, state.BACKEND))
     problems += sealed_obligations(directory, state.facts()["frontier"])
@@ -1180,9 +1184,13 @@ def seal_check(stage_start=False):
     if contract_registry.failure_problems(problems):
         print("SEAL_CONTRACT_CHECK FAIL")
         return 1
-    exported = contract_registry.export(directory, phase_directory / "passmap/inputs",
-                                        contract_registry.sealed_document_names(ROOT / f"work/authority_p{registry['base_seal']}/hot"))
-    print(f"exported: {', '.join(exported)}\nSEAL_CONTRACT_CHECK PASS")
+    if export:
+        exported = contract_registry.export(directory, phase_directory / "passmap/inputs",
+                                            contract_registry.sealed_document_names(ROOT / f"work/authority_p{registry['base_seal']}/hot"))
+        print(f"exported: {', '.join(exported)}")
+    else:
+        print("export skipped: --no-export")
+    print("SEAL_CONTRACT_CHECK PASS")
     return 0
 
 
@@ -1196,9 +1204,10 @@ def main():
         return merge_hook()
     if sys.argv[1:2] == ["seal-check"]:
         extra = sys.argv[2:]
-        if extra not in ([], ["--stage-start"]):
-            sys.exit("seal-check takes only --stage-start")
-        return seal_check("--stage-start" in extra)
+        allowed = {"--stage-start", "--no-export"}
+        if len(extra) != len(set(extra)) or not set(extra) <= allowed:
+            sys.exit("seal-check takes only --stage-start and --no-export")
+        return seal_check("--stage-start" in extra, export="--no-export" not in extra)
     if sys.argv[1:2] == ["seal-roundtrip"] and len(sys.argv) == 3:
         problems = contract_registry.roundtrip(registry_for(), pathlib.Path(sys.argv[2]))
         print("\n".join(problems) or "SEAL_ROUNDTRIP PASS")

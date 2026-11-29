@@ -101,8 +101,9 @@ def render(contracts, generation):
 
 def write():
     generation, _ = state.sealed_authority()
-    phase_directory = ROOT / state.facts()["phase_workspace"]["path"]
-    stage = state.facts()["frontier"]["stage"]
+    facts = state.facts()
+    phase_directory = ROOT / facts["phase_workspace"]["path"]
+    stage = state.working_stage(facts)
     portable = phase_directory / "stages" / stage / "REGISTRY"
     if (portable / "registry.json").is_file():
         registry = json.loads((portable / "registry.json").read_text(encoding="utf-8"))

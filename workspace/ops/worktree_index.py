@@ -19,6 +19,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
+import workspace_registry
+
 DEFAULT_WORKSPACE = Path(__file__).resolve().parents[1]
 CANONICAL_RELATIVE = posixpath.join('work', 'backend_i7c4_full', 'backend')
 INTEGRATION_BRANCH = 'i11a'
@@ -40,8 +42,24 @@ def workspace_root():
     return DEFAULT_WORKSPACE
 
 
-def canonical_path(workspace):
-    return workspace / CANONICAL_RELATIVE
+def registry_at(workspace):
+    """The seeded registry at workspace, or None when it is not seeded (fallback mode)."""
+    if not (Path(workspace) / 'work' / 'WORKSPACE.json').is_file():
+        return None
+    return workspace_registry.load(workspace)
+
+
+def canonical_relative(registry=None):
+    return registry.workspace['backend']['canonical_repo'] if registry is not None else CANONICAL_RELATIVE
+
+
+def canonical_path(workspace, registry=None):
+    registry = registry_at(workspace) if registry is None else registry
+    return Path(workspace) / canonical_relative(registry)
+
+
+def integration_branch(registry=None):
+    return registry.workspace['backend']['integration_branch'] if registry is not None else INTEGRATION_BRANCH
 
 
 def git(cwd, *arguments, timeout=300):
@@ -117,15 +135,39 @@ def phase_from(text):
     return f'I{major}{letter.upper() if letter else ""}{minor or ""}'
 
 
-def classify(relative_path, branch, detached):
-    """(lane, phase) from the branch and path prefix; BRANCH_OVERRIDES covers names the convention misses."""
+def _lane_category(lane, branch, path):
+    if lane.kind == 'roadmap':
+        return 'phase', phase_from(branch) or phase_from(path) or '-'
+    return {'repair': ('repair', '-'), 'asset': ('asset', 'ASSET'),
+            'audit': ('audit', 'AUDIT')}.get(lane.kind, ('misc', '-'))
+
+
+def registry_lane(relative_path, branch, registry):
+    """The registry lane (R3-6) for a lane folder, extra folder, work/leaves/<lane>/ path or <lane>/* branch."""
+    path = relative_path.replace(os.sep, '/')
+    for lane in registry.lanes:
+        leaf = f'work/leaves/{lane.name}'
+        if any(path == folder or path.startswith(folder + '/') for folder in lane.folders()) \
+                or path == leaf or path.startswith(leaf + '/'):
+            return _lane_category(lane, branch, path)
+        if branch == lane.name or (branch or '').startswith(lane.name + '/'):
+            return _lane_category(lane, branch, path)
+    return None
+
+
+def classify(relative_path, branch, detached, registry=None):
+    """(lane, phase) from the branch and path prefix; BRANCH_OVERRIDES covers names the convention misses.
+    A seeded registry's lane folders, leaves and branches decide first (R3-6); today's fallbacks still apply."""
     path = relative_path.replace(os.sep, '/')
     name = posixpath.basename(path.rstrip('/'))
     normalized_branch = (branch or '')
     normalized_branch = normalized_branch[4:] if normalized_branch.startswith('wip/') else normalized_branch
 
-    if path == CANONICAL_RELATIVE:
+    if path == canonical_relative(registry):
         return 'canonical', phase_from(normalized_branch) or '-'
+    registered = registry_lane(path, normalized_branch, registry) if registry is not None else None
+    if registered is not None:
+        return registered
     if normalized_branch in BRANCH_OVERRIDES:
         return BRANCH_OVERRIDES[normalized_branch]
     if (normalized_branch.startswith(('audit/', 'audit-')) or name.startswith('backend_audit')
@@ -198,12 +240,14 @@ def _inspect(entry):
 
 def scan(workspace=None, with_sizes=True, git_workers=16, size_workers=8):
     workspace = Path(workspace or workspace_root())
-    canonical = canonical_path(workspace)
+    registry = registry_at(workspace)
+    canonical = canonical_path(workspace, registry)
+    branch = integration_branch(registry)
     canonical_head = (git(canonical, 'rev-parse', 'HEAD') or '').strip()
     canonical_branch = (git(canonical, 'rev-parse', '--abbrev-ref', 'HEAD') or '').strip()
-    i11a_head = (git(canonical, 'rev-parse', '--verify', INTEGRATION_BRANCH) or '').strip() or None
+    i11a_head = (git(canonical, 'rev-parse', '--verify', branch) or '').strip() or None
     canonical_commits = reachable_commits(canonical, 'HEAD')
-    i11a_commits = reachable_commits(canonical, INTEGRATION_BRANCH) if i11a_head else set()
+    i11a_commits = reachable_commits(canonical, branch) if i11a_head else set()
 
     listed = list_worktrees(canonical)
     with ThreadPoolExecutor(max_workers=git_workers) as pool:
@@ -213,7 +257,7 @@ def scan(workspace=None, with_sizes=True, git_workers=16, size_workers=8):
     for item in inspected:
         relative = display_path(workspace, item['path'])
         head = item['head'] or ''
-        lane, phase = classify(relative, item['branch'], item['detached'])
+        lane, phase = classify(relative, item['branch'], item['detached'], registry)
         records.append({
             'path': relative,
             'absolute': item['path'],
@@ -245,10 +289,11 @@ def scan(workspace=None, with_sizes=True, git_workers=16, size_workers=8):
         'generated_at': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
         'workspace': str(workspace),
         'canonical': {
-            'path': CANONICAL_RELATIVE,
+            'path': canonical_relative(registry),
             'branch': canonical_branch,
             'head': canonical_head,
             'head_short': canonical_head[:7],
+            'integration_branch': branch,
             'i11a_head': i11a_head,
             'i11a_head_short': (i11a_head or '')[:7],
         },
@@ -282,6 +327,7 @@ def _cell(value):
 
 def render_markdown(document, include_sizes=True):
     canonical = document['canonical']
+    integration = canonical.get('integration_branch', INTEGRATION_BRANCH)
     found = document['counts']
     lines = [
         '# work/ index',
@@ -291,14 +337,14 @@ def render_markdown(document, include_sizes=True):
         '',
         f"Generated: {document['generated_at']}",
         f"Canonical: `{canonical['path']}` @ `{canonical['head_short']}` ({canonical['branch']}); "
-        f"`{INTEGRATION_BRANCH}` @ `{canonical['i11a_head_short'] or '-'}`",
+        f"`{integration}` @ `{canonical['i11a_head_short'] or '-'}`",
         f"Worktrees: {found['total']} ({found['at_branch']} at a branch, {found['detached']} detached); "
-        f"merged into canonical HEAD: {found['merged_canonical']}; into {INTEGRATION_BRANCH}: {found['merged_i11a']}; "
+        f"merged into canonical HEAD: {found['merged_canonical']}; into {integration}: {found['merged_i11a']}; "
         f"dirty: {found['dirty']}"
         + (f"; apparent size: {found['apparent_mb']} MB" if include_sizes else ''),
         '',
         '| Lane | Phase | Path | Branch | HEAD | HEAD date | Subject | Detached | Merged canonical | Merged '
-        f'{INTEGRATION_BRANCH} | Dirty | Size MB |',
+        f'{integration} | Dirty | Size MB |',
         '|---|---|---|---|---|---|---|---|---|---|---|---|',
     ]
     for record in document['worktrees']:
@@ -362,12 +408,13 @@ def write(workspace, document):
 
 def summary(document):
     canonical = document['canonical']
+    integration = canonical.get('integration_branch', INTEGRATION_BRANCH)
     found = document['counts']
     lanes = ', '.join(f'{lane} {count}' for lane, count in found['lanes'].items())
     return (f"canonical {canonical['path']} @ {canonical['head_short']} ({canonical['branch']}); "
-            f"{INTEGRATION_BRANCH} @ {canonical['i11a_head_short'] or '-'}\n"
+            f"{integration} @ {canonical['i11a_head_short'] or '-'}\n"
             f"worktrees {found['total']} ({found['at_branch']} at a branch, {found['detached']} detached); "
-            f"merged canonical {found['merged_canonical']}, merged {INTEGRATION_BRANCH} {found['merged_i11a']}, "
+            f"merged canonical {found['merged_canonical']}, merged {integration} {found['merged_i11a']}, "
             f"dirty {found['dirty']}" + (f", {found['apparent_mb']} MB apparent" if document['worktrees'] and
                                          document['worktrees'][0]['size_mb'] is not None else '') + '\n'
             f"lanes: {lanes}")
