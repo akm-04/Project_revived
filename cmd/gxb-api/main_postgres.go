@@ -1119,6 +1119,7 @@ func main() {
 		Runner: runner, Store: eventstore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{},
 		Levels: i4store.PlayerDirectoryReader{}, Content: contentDB,
 		Minigames:   map[int64]appevents.MinigameClaim{1083: eventLvbu},
+		Modules:     eventModules,
 		ChoiceGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero},
 	}
 	eventRewardD := stockruntime.ActivityRewardDispatcher{Authority: authority, Service: eventClaims}

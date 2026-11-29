@@ -63,10 +63,15 @@ func lvbuL2Services(t *testing.T, p *pg.Pool) lvbuL2Fixture {
 		Heroes: heroSvc, HeroWire: heroproj.StockAwardHero, Fragments: content, Roster: heroDB,
 		Awakenings: characterstore.RawAwakeningStore{}, Privileges: privileges, Stacks: values, Balances: values,
 	}
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, content))...)
+	if err != nil {
+		t.Fatal(err)
+	}
 	claims := appevents.ClaimService{
 		Runner: runner, Store: eventstore.Store{}, Fence: values, Players: i4store.PlayerRootLocker{},
 		Levels: i4store.PlayerDirectoryReader{}, Content: content,
 		Minigames:   map[int64]appevents.MinigameClaim{1083: service},
+		Modules:     modules,
 		ChoiceGrant: appevents.ChoiceGrant{HeroContent: content, Heroes: heroSvc, Fragments: content, Grants: i5svc, HeroWire: heroproj.StockAwardHero},
 	}
 	return lvbuL2Fixture{
