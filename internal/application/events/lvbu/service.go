@@ -17,12 +17,14 @@ import (
 	gen "gxb.local/backend/v2/internal/application/generation"
 	"gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/playerroot"
+	"gxb.local/backend/v2/internal/domain/character"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/lvbu"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/itemsenergy"
 	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/foundation/changes"
 	"gxb.local/backend/v2/internal/foundation/operation"
@@ -35,6 +37,22 @@ const (
 	PurgeAfter = appevents.MinigamePurgeAfter
 	PurgeBatch = appevents.MinigamePurgeBatch
 )
+
+// Client hard-coded shop unlock items (LvbuShopWindow.lua:64,74); the other
+// gates read the Kratos and Lvlingqi heroes named by the generated catalogue.
+const (
+	memoirUnlockItem       int64 = 230001005
+	raisingChildUnlockItem int64 = 230001008
+)
+
+// twiceAwakeCompleteRawStage is xyd.AwakeTwiceStage.COMPLETE: the character raw
+// awakening stage the client treats as twice-awakened (enums.lua:2309-2314).
+const twiceAwakeCompleteRawStage int64 = 3
+
+// heroItemType is the client item table row of a hero: gift vectors name the
+// hero by this entry instead of a stack item (eventstore.ContentGifts uses the
+// same rule).
+const heroItemType int64 = -1
 
 // Store is the event 1083 progress port.
 type Store interface {
@@ -55,6 +73,8 @@ type Occurrences interface {
 type Content interface {
 	ActiveRevision(context.Context, tx.Queryer) (string, error)
 	EventLvbuCatalogTx(context.Context, tx.Queryer, string) (d.Catalog, error)
+	HeroAcquisitionByItemTx(context.Context, tx.Queryer, string, int64) (character.HeroAcquisitionTemplate, error)
+	DailyBuyInputsTx(context.Context, tx.Queryer, string) (itemsenergy.Catalog, error)
 }
 
 // Fence is the I5 actor fence.
@@ -65,6 +85,47 @@ type Fence interface {
 // Grants is the I5 caller-transaction settlement seam.
 type Grants interface {
 	SettleGrantTx(context.Context, tx.Tx, identity.ActorContext, grant.Plan, operation.Context, i5.GrantTxOptions) (i5.GrantResult, error)
+}
+
+// Heroes is the Character owner's story-award seam: the same one the summon
+// reply builds its hero rows from.
+type Heroes interface {
+	LockStoryRosterTx(context.Context, tx.Tx, identity.PlayerID) error
+	OwnsOriginTx(context.Context, tx.Tx, identity.PlayerID, int64) (bool, error)
+	AwardStoryPartnerTx(context.Context, tx.Tx, identity.PlayerID, int64, string, operation.Context) (character.Hero, *character.CollectionAdmissionProof, error)
+}
+
+// HeroWire projects an awarded hero into the stock row (heroproj.StockAwardHero).
+type HeroWire func(character.Hero) (map[string]any, error)
+
+// Fragments is the summon owner's duplicate conversion of an owned hero.
+type Fragments interface {
+	HeroFragmentsTx(context.Context, tx.Queryer, string, int64) ([2]int64, error)
+}
+
+// Roster is the Character roster read the shop gates use.
+type Roster interface {
+	ListHeroesTx(context.Context, tx.Queryer, identity.PlayerID) ([]character.Hero, error)
+}
+
+// Awakenings reads the twice-awake stage that selects the fengxian tier.
+type Awakenings interface {
+	ListRawAwakeningsTx(context.Context, tx.Queryer, identity.PlayerID, []int64) (map[int64]character.RawAwakeningBirth, error)
+}
+
+// Privileges is the existing Commerce VIP reader (commerceprivilege.Provider).
+type Privileges interface {
+	SnapshotTx(context.Context, tx.Queryer, identity.PlayerID, time.Time) (i5.PrivilegeSnapshot, error)
+}
+
+// Stacks reads the I5 item counts the 1430/1438 gates use.
+type Stacks interface {
+	ReadStackTx(context.Context, tx.Queryer, identity.PlayerID, int64) (economy.StackState, bool, error)
+}
+
+// Balances reads the lvbu_coin balance a negative 1426 row clamps its loss to.
+type Balances interface {
+	ReadScalarTx(context.Context, tx.Queryer, identity.PlayerID, string) (economy.ScalarBalance, bool, error)
 }
 
 // Service owns every mutating MID of event 1083.
@@ -80,6 +141,14 @@ type Service struct {
 	Grants      Grants
 	Receipts    receipt.Store
 	ReceiptRead receipt.Reader
+	Heroes      Heroes
+	HeroWire    HeroWire
+	Fragments   Fragments
+	Roster      Roster
+	Awakenings  Awakenings
+	Privileges  Privileges
+	Stacks      Stacks
+	Balances    Balances
 }
 
 // GoForwardRequest is MID 1426.
@@ -94,9 +163,34 @@ type SetTeamRequest struct {
 	Team []int64
 }
 
+// SummonRequest is MID 1428.
+type SummonRequest struct {
+	SummonType  int64
+	SummonIndex int64
+}
+
+// ShopRequest is MID 1430/3117.
+type ShopRequest struct {
+	ID  int64
+	Num int64
+}
+
+// ExchangeRequest is MID 1437.
+type ExchangeRequest struct {
+	ID int64
+}
+
+// ClaimRequest is the 1083 arm of MID 231.
+type ClaimRequest struct {
+	ActivityID int64
+	AwardID    int64
+}
+
 func (s Service) ready() bool {
 	return s.Timed.Runner.DB != nil && s.Timed.Binder.Time != nil && s.Fresh != nil && s.Store != nil && s.Events != nil && s.Content != nil &&
-		s.Fence != nil && s.Players != nil && s.Costs != nil && s.Grants != nil && s.Receipts != nil && s.ReceiptRead != nil
+		s.Fence != nil && s.Players != nil && s.Costs != nil && s.Grants != nil && s.Receipts != nil && s.ReceiptRead != nil &&
+		s.Heroes != nil && s.HeroWire != nil && s.Fragments != nil && s.Roster != nil && s.Awakenings != nil &&
+		s.Privileges != nil && s.Stacks != nil && s.Balances != nil
 }
 
 func modeProfile() tx.Profile {
@@ -124,55 +218,174 @@ func (s Service) pin(c context.Context, op operation.Context) (operation.Context
 
 // RandomTeam answers 1424.
 func (s Service) RandomTeam(c context.Context, a identity.ActorContext, op operation.Context) (map[string]any, error) {
-	return s.mutate(c, a, op, "1424", struct{}{}, func(state d.State, catalog d.Catalog, stream *cd.Stream) (d.Result, error) {
+	return s.mutate(c, a, op, "1424", struct{}{}, func(_ context.Context, _ gen.TimedScope, state d.State, catalog d.Catalog, stream *cd.Stream) (d.Result, error) {
 		return d.RandomTeam(state, catalog, stream)
 	})
 }
 
 // SetTeam answers 1425.
 func (s Service) SetTeam(c context.Context, a identity.ActorContext, team []int64, op operation.Context) (map[string]any, error) {
-	return s.mutate(c, a, op, "1425", SetTeamRequest{Team: team}, func(state d.State, catalog d.Catalog, stream *cd.Stream) (d.Result, error) {
+	return s.mutate(c, a, op, "1425", SetTeamRequest{Team: team}, func(_ context.Context, _ gen.TimedScope, state d.State, _ d.Catalog, _ *cd.Stream) (d.Result, error) {
 		return d.SetTeam(state, team)
 	})
 }
 
 // GoForward answers 1426.
 func (s Service) GoForward(c context.Context, a identity.ActorContext, q GoForwardRequest, op operation.Context) (map[string]any, error) {
-	return s.mutate(c, a, op, "1426", q, func(state d.State, catalog d.Catalog, stream *cd.Stream) (d.Result, error) {
-		return d.GoForward(state, catalog, q.CampaignID, q.EventID, q.IsSucc, stream)
+	return s.mutate(c, a, op, "1426", q, func(c context.Context, sc gen.TimedScope, state d.State, catalog d.Catalog, stream *cd.Stream) (d.Result, error) {
+		balance, _, err := s.Balances.ReadScalarTx(c, sc.Tx, a.PlayerID, "lvbu_coin")
+		if err != nil {
+			return d.Result{}, err
+		}
+		return d.GoForward(state, catalog, q.CampaignID, q.EventID, q.IsSucc, balance.Amount, stream)
 	})
 }
 
 // BuyWalk answers 1427.
 func (s Service) BuyWalk(c context.Context, a identity.ActorContext, op operation.Context) (map[string]any, error) {
-	return s.mutate(c, a, op, "1427", struct{}{}, func(state d.State, catalog d.Catalog, stream *cd.Stream) (d.Result, error) {
+	return s.mutate(c, a, op, "1427", struct{}{}, func(_ context.Context, _ gen.TimedScope, state d.State, catalog d.Catalog, _ *cd.Stream) (d.Result, error) {
 		return d.BuyWalk(state, catalog)
 	})
 }
 
 // SetCurrentHero answers 1434.
 func (s Service) SetCurrentHero(c context.Context, a identity.ActorContext, team []int64, op operation.Context) (map[string]any, error) {
-	return s.mutate(c, a, op, "1434", SetTeamRequest{Team: team}, func(state d.State, catalog d.Catalog, stream *cd.Stream) (d.Result, error) {
+	return s.mutate(c, a, op, "1434", SetTeamRequest{Team: team}, func(_ context.Context, _ gen.TimedScope, state d.State, _ d.Catalog, _ *cd.Stream) (d.Result, error) {
 		return d.SetCurrentHero(state, team)
 	})
 }
 
 // GiveUpTeam answers 1435.
 func (s Service) GiveUpTeam(c context.Context, a identity.ActorContext, op operation.Context) (map[string]any, error) {
-	return s.mutate(c, a, op, "1435", struct{}{}, func(state d.State, catalog d.Catalog, stream *cd.Stream) (d.Result, error) {
+	return s.mutate(c, a, op, "1435", struct{}{}, func(_ context.Context, _ gen.TimedScope, state d.State, _ d.Catalog, _ *cd.Stream) (d.Result, error) {
 		return d.GiveUpTeam(state)
 	})
 }
 
 // ShowRule answers 1536.
 func (s Service) ShowRule(c context.Context, a identity.ActorContext, op operation.Context) (map[string]any, error) {
-	return s.mutate(c, a, op, "1536", struct{}{}, func(state d.State, catalog d.Catalog, stream *cd.Stream) (d.Result, error) {
+	return s.mutate(c, a, op, "1536", struct{}{}, func(_ context.Context, _ gen.TimedScope, state d.State, _ d.Catalog, _ *cd.Stream) (d.Result, error) {
 		return d.ShowRule(state)
 	})
 }
 
+// Summon answers 1428.
+func (s Service) Summon(c context.Context, a identity.ActorContext, q SummonRequest, op operation.Context) (map[string]any, error) {
+	return s.mutate(c, a, op, "1428", q, func(_ context.Context, _ gen.TimedScope, state d.State, catalog d.Catalog, stream *cd.Stream) (d.Result, error) {
+		return d.Summon(state, catalog, q.SummonType, q.SummonIndex, stream)
+	})
+}
+
+// ClaimMilestone answers the 1083 arm of MID 231: one raffle milestone per
+// occurrence. A permanent refusal is the events claim refusal so the MID 231
+// edge keeps answering 409 (EA-7).
+func (s Service) ClaimMilestone(c context.Context, a identity.ActorContext, activityID, awardID int64, op operation.Context) ([]map[string]any, error) {
+	if activityID != d.ActivityID {
+		return nil, fmt.Errorf("%w: activity %d is not 1083", appevents.ErrClaimRejected, activityID)
+	}
+	q := ClaimRequest{ActivityID: activityID, AwardID: awardID}
+	body, err := s.mutate(c, a, op, "231", q, func(c context.Context, sc gen.TimedScope, state d.State, catalog d.Catalog, _ *cd.Stream) (d.Result, error) {
+		heroes, err := s.heroGiftItems(c, sc, catalog)
+		if err != nil {
+			return d.Result{}, err
+		}
+		return d.ClaimMilestone(state, catalog, awardID, heroes)
+	})
+	if err != nil {
+		if errors.Is(err, d.ErrRefused) || errors.Is(err, d.ErrInvalid) {
+			return nil, fmt.Errorf("%w: %v", appevents.ErrClaimRejected, err)
+		}
+		return nil, err
+	}
+	return awardsFromReply(body)
+}
+
+// ShopExchange answers 1437.
+func (s Service) ShopExchange(c context.Context, a identity.ActorContext, q ExchangeRequest, op operation.Context) (map[string]any, error) {
+	return s.mutate(c, a, op, "1437", q, func(c context.Context, sc gen.TimedScope, state d.State, catalog d.Catalog, _ *cd.Stream) (d.Result, error) {
+		snapshot, err := s.Privileges.SnapshotTx(c, sc.Tx, a.PlayerID, sc.Operation.DecisionAt())
+		if err != nil {
+			return d.Result{}, err
+		}
+		heroes, err := s.heroGiftItems(c, sc, catalog)
+		if err != nil {
+			return d.Result{}, err
+		}
+		return d.ShopExchange(state, catalog, q.ID, snapshot.VIPLevel, heroes)
+	})
+}
+
+// GetCard answers 1438.
+func (s Service) GetCard(c context.Context, a identity.ActorContext, op operation.Context) (map[string]any, error) {
+	return s.mutate(c, a, op, "1438", struct{}{}, func(c context.Context, sc gen.TimedScope, state d.State, catalog d.Catalog, _ *cd.Stream) (d.Result, error) {
+		hero, err := catalog.MiscInt("lvbu_partner_id")
+		if err != nil {
+			return d.Result{}, d.ErrUnavailable
+		}
+		card, err := catalog.MiscInt("lvbu_broken_card")
+		if err != nil {
+			return d.Result{}, d.ErrUnavailable
+		}
+		heroes, err := s.Roster.ListHeroesTx(c, sc.Tx, a.PlayerID)
+		if err != nil {
+			return d.Result{}, err
+		}
+		_, owned := heroByOrigin(heroes, hero)
+		stack, _, err := s.Stacks.ReadStackTx(c, sc.Tx, a.PlayerID, card)
+		if err != nil {
+			return d.Result{}, err
+		}
+		return d.CardGrant(state, catalog, d.CardFacts{HeroOwned: owned, CardCount: stack.Quantity})
+	})
+}
+
+// Repair answers 1429.
+func (s Service) Repair(c context.Context, a identity.ActorContext, op operation.Context) (map[string]any, error) {
+	return s.mutate(c, a, op, "1429", struct{}{}, func(_ context.Context, _ gen.TimedScope, state d.State, catalog d.Catalog, _ *cd.Stream) (d.Result, error) {
+		return d.Repair(state, catalog)
+	})
+}
+
+// ShopBuy answers 1430.
+func (s Service) ShopBuy(c context.Context, a identity.ActorContext, q ShopRequest, op operation.Context) (map[string]any, error) {
+	return s.mutate(c, a, op, "1430", q, func(c context.Context, sc gen.TimedScope, state d.State, catalog d.Catalog, _ *cd.Stream) (d.Result, error) {
+		facts, err := s.shopFacts(c, sc, a.PlayerID, catalog)
+		if err != nil {
+			return d.Result{}, err
+		}
+		heroes, err := s.heroGiftItems(c, sc, catalog)
+		if err != nil {
+			return d.Result{}, err
+		}
+		return d.ShopBuy(state, catalog, q.ID, q.Num, facts, heroes)
+	})
+}
+
+// ExchangeLvbuSP answers 3117: the client names the stage it computed from its
+// own hero; the server re-derives it and refuses a stale request.
+func (s Service) ExchangeLvbuSP(c context.Context, a identity.ActorContext, q ShopRequest, op operation.Context) (map[string]any, error) {
+	return s.mutate(c, a, op, "3117", q, func(c context.Context, sc gen.TimedScope, state d.State, catalog d.Catalog, _ *cd.Stream) (d.Result, error) {
+		facts, err := s.shopFacts(c, sc, a.PlayerID, catalog)
+		if err != nil {
+			return d.Result{}, err
+		}
+		stage := d.LvbuspStage(catalog, facts.KratosStar, facts.KratosFengxianTier)
+		if stage <= 0 {
+			return d.Result{}, fmt.Errorf("%w: the SP shop is not unlocked", d.ErrRefused)
+		}
+		if q.ID != stage {
+			return d.Result{}, fmt.Errorf("%w: the SP stage moved to %d", d.ErrRefused, stage)
+		}
+		heroes, err := s.heroGiftItems(c, sc, catalog)
+		if err != nil {
+			return d.Result{}, err
+		}
+		return d.ExchangeLvbuSP(state, catalog, stage, q.Num, heroes)
+	})
+}
+
 // mutate is the shared §3 transaction of every mutating MID.
-func (s Service) mutate(c context.Context, a identity.ActorContext, op operation.Context, mid string, request any, apply func(d.State, d.Catalog, *cd.Stream) (d.Result, error)) (map[string]any, error) {
+func (s Service) mutate(c context.Context, a identity.ActorContext, op operation.Context, mid string, request any, apply func(context.Context, gen.TimedScope, d.State, d.Catalog, *cd.Stream) (d.Result, error)) (map[string]any, error) {
 	if !s.ready() || !a.PlayerID.Valid() || op.ID.IsZero() || op.StartedAt.IsZero() {
 		return nil, d.ErrUnavailable
 	}
@@ -252,7 +465,11 @@ func (s Service) mutate(c context.Context, a identity.ActorContext, op operation
 			return json.Unmarshal(stored.ResultPayload, &out)
 		}
 		stream := cd.NewStream(sc.Operation.Operation().Derive("events.lvbu/"+mid+"/v1", 0))
-		transition, err := apply(state, catalog, stream)
+		transition, err := apply(c, sc, state, catalog, stream)
+		if err != nil {
+			return err
+		}
+		decisions, err := s.prepareHeroes(c, sc, a.PlayerID, revision, transition.HeroAwards)
 		if err != nil {
 			return err
 		}
@@ -260,7 +477,11 @@ func (s Service) mutate(c context.Context, a identity.ActorContext, op operation
 		if err := s.debit(c, sc, a.PlayerID, transition.Cost, balances); err != nil {
 			return err
 		}
-		if err := s.settle(c, sc, a, occurrence, mid, transition.Grants); err != nil {
+		heroGrants, err := s.awardHeroes(c, sc, a, revision, decisions, transition.Reply)
+		if err != nil {
+			return err
+		}
+		if err := s.settle(c, sc, a, occurrence, mid, append(transition.Grants, heroGrants...)); err != nil {
 			return err
 		}
 		if err := s.Store.SaveLvbuStateTx(c, sc.Tx, a.PlayerID, occurrence.ID, transition.State, score, at); err != nil {
@@ -294,6 +515,231 @@ func (s Service) mutate(c context.Context, a identity.ActorContext, op operation
 	return out, err
 }
 
+// heroDecision is one resolved HeroAward: a hero to materialize, or an owned
+// hero paying its fragments.
+type heroDecision struct {
+	award d.HeroAward
+	owned bool
+	stone [2]int64
+}
+
+// prepareHeroes takes the Character roster lock (rank 400, before every I5
+// debit) and refuses an owned hero the transition must not duplicate.
+func (s Service) prepareHeroes(c context.Context, sc gen.TimedScope, player identity.PlayerID, revision string, awards []d.HeroAward) ([]heroDecision, error) {
+	if len(awards) == 0 {
+		return nil, nil
+	}
+	if err := s.Heroes.LockStoryRosterTx(c, sc.Tx, player); err != nil {
+		return nil, err
+	}
+	out := make([]heroDecision, 0, len(awards))
+	for _, award := range awards {
+		owned, err := s.Heroes.OwnsOriginTx(c, sc.Tx, player, award.TableID)
+		if err != nil {
+			return nil, err
+		}
+		decision := heroDecision{award: award, owned: owned}
+		if owned {
+			if award.RefuseWhenOwned {
+				return nil, fmt.Errorf("%w: the hero %d is owned", d.ErrRefused, award.TableID)
+			}
+			stone, err := s.Fragments.HeroFragmentsTx(c, sc.Tx, revision, award.TableID)
+			if err != nil {
+				return nil, fmt.Errorf("%w: the hero %d fragments", d.ErrUnavailable, award.TableID)
+			}
+			decision.stone = stone
+		}
+		out = append(out, decision)
+	}
+	return out, nil
+}
+
+// awardHeroes materializes the new heroes and fills their reply rows; an owned
+// gift hero pays the stone line instead.
+func (s Service) awardHeroes(c context.Context, sc gen.TimedScope, a identity.ActorContext, revision string, decisions []heroDecision, reply map[string]any) ([]d.Grant, error) {
+	extra := make([]d.Grant, 0, len(decisions))
+	for _, decision := range decisions {
+		if decision.owned {
+			extra = append(extra, d.Grant{ItemID: decision.stone[0], Amount: decision.stone[1]})
+			if err := fillAwardRow(reply, decision.award.AwardIndex, map[string]any{"table_id": decision.stone[0], "item_num": decision.stone[1], "to_stone": true, "is_partner": false}); err != nil {
+				return nil, err
+			}
+			continue
+		}
+		hero, admission, err := s.Heroes.AwardStoryPartnerTx(c, sc.Tx, a.PlayerID, decision.award.TableID, revision, sc.Operation.Operation())
+		if err != nil {
+			return nil, err
+		}
+		if admission == nil {
+			return nil, fmt.Errorf("%w: the hero %d was already created", d.ErrRefused, decision.award.TableID)
+		}
+		wire, err := s.HeroWire(hero)
+		if err != nil {
+			return nil, err
+		}
+		if decision.award.ReplyKey != "" {
+			reply[decision.award.ReplyKey] = wire
+			continue
+		}
+		wire["is_partner"] = true
+		wire["to_stone"] = false
+		wire["item_num"] = int64(1)
+		if err := fillAwardRow(reply, decision.award.AwardIndex, wire); err != nil {
+			return nil, err
+		}
+	}
+	return extra, nil
+}
+
+func fillAwardRow(reply map[string]any, index int, row map[string]any) error {
+	if index < 0 {
+		return nil
+	}
+	awards, ok := reply["awards"].([]any)
+	if !ok || index >= len(awards) {
+		return d.ErrUnavailable
+	}
+	awards[index] = row
+	return nil
+}
+
+// shopFacts reads the roster and backpack facts the shop gates re-check.
+func (s Service) shopFacts(c context.Context, sc gen.TimedScope, player identity.PlayerID, catalog d.Catalog) (d.ShopFacts, error) {
+	kratosID, err := catalog.MiscInt("lvbu_partner_id")
+	if err != nil {
+		return d.ShopFacts{}, d.ErrUnavailable
+	}
+	lvlingqiID, err := catalog.MiscInt("lvlingqi_partner_id")
+	if err != nil {
+		return d.ShopFacts{}, d.ErrUnavailable
+	}
+	lilyID, err := s.fengxianHeroID(c, sc, catalog)
+	if err != nil {
+		return d.ShopFacts{}, err
+	}
+	heroes, err := s.Roster.ListHeroesTx(c, sc.Tx, player)
+	if err != nil {
+		return d.ShopFacts{}, err
+	}
+	facts := d.ShopFacts{}
+	kratos, hasKratos := heroByOrigin(heroes, kratosID)
+	lvlingqi, hasLvlingqi := heroByOrigin(heroes, lvlingqiID)
+	lily, hasLily := heroByOrigin(heroes, lilyID)
+	partners := make([]int64, 0, 3)
+	if hasKratos {
+		partners = append(partners, kratos.PartnerID)
+	}
+	if hasLvlingqi {
+		partners = append(partners, lvlingqi.PartnerID)
+	}
+	if hasLily {
+		partners = append(partners, lily.PartnerID)
+	}
+	raw, err := s.Awakenings.ListRawAwakeningsTx(c, sc.Tx, player, partners)
+	if err != nil {
+		return d.ShopFacts{}, err
+	}
+	if hasKratos {
+		facts.KratosStar = kratos.Star
+		facts.KratosAwakened = kratos.TableID != kratos.OriginTableID
+		facts.KratosFengxianTier = awakenTier(kratos, raw)
+	}
+	if hasLvlingqi {
+		facts.LvlingqiAwakened = lvlingqi.TableID != lvlingqi.OriginTableID
+	}
+	if hasLily {
+		facts.LilyStar = lily.Star
+	}
+	memoir, _, err := s.Stacks.ReadStackTx(c, sc.Tx, player, memoirUnlockItem)
+	if err != nil {
+		return d.ShopFacts{}, err
+	}
+	raisingChild, _, err := s.Stacks.ReadStackTx(c, sc.Tx, player, raisingChildUnlockItem)
+	if err != nil {
+		return d.ShopFacts{}, err
+	}
+	facts.MemoirOwned = memoir.Quantity > 0
+	facts.RaisingChildOwned = raisingChild.Quantity > 0
+	return facts, nil
+}
+
+// fengxianHeroID is the hero of the fengxian shop row: the row's show item is
+// the hero's acquisition item (row 12 shows 40001232 -> hero 10001232).
+func (s Service) fengxianHeroID(c context.Context, sc gen.TimedScope, catalog d.Catalog) (int64, error) {
+	itemID, err := catalog.MiscInt("activity_lvbu_shop_fengxian_item_id")
+	if err != nil {
+		return 0, d.ErrUnavailable
+	}
+	revision, _ := sc.Operation.Operation().Policies.Get("content")
+	template, err := s.Content.HeroAcquisitionByItemTx(c, sc.Tx, revision, itemID)
+	if err != nil {
+		return 0, err
+	}
+	return template.OriginTableID, nil
+}
+
+// heroGiftItems is the set of client item ids that name a hero rather than a
+// stack item (item type -1). eventstore.ContentGifts classifies gifts the same
+// way; the generated event catalogue does not repeat the item type.
+func (s Service) heroGiftItems(c context.Context, sc gen.TimedScope, catalog d.Catalog) (map[int64]bool, error) {
+	revision, _ := sc.Operation.Operation().Policies.Get("content")
+	items, err := s.Content.DailyBuyInputsTx(c, sc.Tx, revision)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[int64]bool, 128)
+	for id, item := range items.Items {
+		if item.Type == heroItemType {
+			out[id] = true
+		}
+	}
+	return out, nil
+}
+
+func heroByOrigin(heroes []character.Hero, origin int64) (character.Hero, bool) {
+	for _, hero := range heroes {
+		if hero.OriginTableID == origin {
+			return hero, true
+		}
+	}
+	return character.Hero{}, false
+}
+
+// awakenTier is the client's awaken selection 0/1/2: twice-awakened reads the
+// raw stage COMPLETE, an awakened form is any hero whose table differs from its
+// origin.
+func awakenTier(hero character.Hero, raw map[int64]character.RawAwakeningBirth) int64 {
+	if stage, present := raw[hero.PartnerID]; present && stage.RawStage >= twiceAwakeCompleteRawStage {
+		return 2
+	}
+	if hero.TableID != hero.OriginTableID {
+		return 1
+	}
+	return 0
+}
+
+func awardsFromReply(body map[string]any) ([]map[string]any, error) {
+	raw, present := body["awards"]
+	if !present {
+		return []map[string]any{}, nil
+	}
+	switch rows := raw.(type) {
+	case []map[string]any:
+		return rows, nil
+	case []any:
+		out := make([]map[string]any, 0, len(rows))
+		for _, row := range rows {
+			entry, ok := row.(map[string]any)
+			if !ok {
+				return nil, d.ErrUnavailable
+			}
+			out = append(out, entry)
+		}
+		return out, nil
+	}
+	return nil, d.ErrUnavailable
+}
+
 func (s Service) debit(c context.Context, sc gen.TimedScope, player identity.PlayerID, cost d.Cost, balances map[string]int64) error {
 	material := i5.MaterialCost{}
 	if cost.Crystal > 0 {
@@ -302,7 +748,13 @@ func (s Service) debit(c context.Context, sc gen.TimedScope, player identity.Pla
 	if cost.LvbuCoin > 0 {
 		material.Scalars = append(material.Scalars, i5.ScalarMaterialCost{ResourceKey: "lvbu_coin", Amount: cost.LvbuCoin})
 	}
-	if len(material.Scalars) == 0 {
+	for _, item := range cost.Items {
+		if item.Amount <= 0 || item.ItemID <= 0 {
+			continue
+		}
+		material.Stacks = append(material.Stacks, i5.StackMaterialCost{ItemID: item.ItemID, Amount: item.Amount})
+	}
+	if len(material.Scalars) == 0 && len(material.Stacks) == 0 {
 		return nil
 	}
 	debited, err := s.Costs.DebitMaterialCostTx(c, sc.Tx, player, material, sc.Operation.Operation())
@@ -325,6 +777,10 @@ func (s Service) settle(c context.Context, sc gen.TimedScope, a identity.ActorCo
 	current := sc.Operation.Operation()
 	lines := make([]grant.Line, 0, len(grants))
 	for _, line := range grants {
+		if line.ItemID > 0 {
+			lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: line.ItemID, Amount: line.Amount})
+			continue
+		}
 		lines = append(lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: line.ResourceKey, Amount: line.Amount})
 	}
 	businessKey := "event:" + strconv.FormatInt(occurrence.ID, 10) + ":" + strconv.FormatInt(int64(a.PlayerID), 10) + ":lvbu:" + mid + ":" + current.ID.String()

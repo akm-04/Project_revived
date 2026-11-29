@@ -173,6 +173,7 @@
    "gxb_content_hero_templates",
    "gxb_content_resource_definitions",
    "gxb_content_revisions",
+   "gxb_operation_receipts",
    "logical_servers",
    "operator_commands",
    "player_directory_profiles",
@@ -186,6 +187,7 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "gxb_operation_receipts",
    "operator_commands",
    "player_event_claims",
    "player_event_lvbu_state"
