@@ -253,6 +253,13 @@ func (s Service) EnsureBuiltinInstalled(ctx context.Context, op operation.Contex
 			if gotWorldBoss != 1 {
 				return errors.New("content registry world boss count")
 			}
+			gotEventLvbu, err := s.Repo.InsertEventLvbu(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventLvbu != 1 {
+				return errors.New("content registry event lvbu count")
+			}
 			gotIllusion, err := s.Repo.InsertIllusion(tctx, scope.Tx, b)
 			if err != nil {
 				return err

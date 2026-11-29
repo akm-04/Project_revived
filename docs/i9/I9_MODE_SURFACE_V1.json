@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 197,
+   "DELIVERED": 204,
    "ACTIVE": 371,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 501,
+   "LATER": 494,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -5075,36 +5075,36 @@
    "mid": 1424,
    "name": "LVBU_RANDOM_TEAM",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 1425,
    "name": "LVBU_SET_TEAM",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 1426,
    "name": "LVBU_GO_FORWARD",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 1427,
    "name": "LVBU_BUY_WALK",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -5165,18 +5165,18 @@
    "mid": 1434,
    "name": "LVBU_SET_CURRENT_HERO",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 1435,
    "name": "LVBU_GIVE_UP_TEAM",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -5210,9 +5210,9 @@
    "mid": 1536,
    "name": "LVBU_SHOW_RULE",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {

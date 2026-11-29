@@ -1,0 +1,20 @@
+{
+  "activity_id": 1083,
+  "revision": 1,
+  "archetype": "MINIGAME",
+  "client_requirements": {
+    "client_paths": [
+      "src_64/app/model/LvbuFestival.lua",
+      "src_64/app/windows/LvbuDoorWindow.lua",
+      "src_64/app/windows/LvbuEntryWindow.lua",
+      "src_64/app/windows/LvbuRaffleWindow.lua",
+      "src_64/app/windows/LvbuSelectHeroWindow.lua",
+      "src_64/app/windows/LvbuShopWindow.lua",
+      "src_64/app/windows/LvbuStoryTalkWindow.lua",
+      "src_64/app/windows/LvbuSureExchangeWindow.lua",
+      "src_64/app/windows/LvbuWindow.lua"
+    ],
+    "min_code_version": "1.631.0"
+  },
+  "default_days": 14
+}

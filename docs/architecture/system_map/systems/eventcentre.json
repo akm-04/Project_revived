@@ -3,6 +3,10 @@
  "content": [],
  "contracts": [
   {
+   "count": 1,
+   "file": "docs/architecture/CUMULATIVE_CONTENT_GENERATION_LOCK.json"
+  },
+  {
    "count": 14,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },

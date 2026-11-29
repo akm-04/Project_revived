@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 552,
-  "window_sender_mid_count": 137,
-  "non_window_sender_mid_count": 415,
+  "count": 545,
+  "window_sender_mid_count": 136,
+  "non_window_sender_mid_count": 409,
   "registration_status_counts": {
-   "inactive_fallback": 549,
+   "inactive_fallback": 542,
    "no_registration": 1,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
@@ -2096,58 +2096,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 1424,
-    "name": "LVBU_RANDOM_TEAM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1425,
-    "name": "LVBU_SET_TEAM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1426,
-    "name": "LVBU_GO_FORWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1427,
-    "name": "LVBU_BUY_WALK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 1428,
     "name": "LVBU_SUMMON",
     "registration_status": "inactive_fallback",
@@ -2226,32 +2174,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 1434,
-    "name": "LVBU_SET_CURRENT_HERO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1435,
-    "name": "LVBU_GIVE_UP_TEAM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 1436,
     "name": "LVBU_GET_RANK_INFO",
     "registration_status": "inactive_fallback",
@@ -2291,19 +2213,6 @@
     "non_window_sender_files": [
      "app/model/LvbuFestival.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1536,
-    "name": "LVBU_SHOW_RULE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/LvbuDoorWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/LvbuDoorWindow.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -7591,7 +7500,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 624,
+  "count": 617,
   "mids": [
    6,
    17,
@@ -7783,22 +7692,15 @@
    1417,
    1418,
    1419,
-   1424,
-   1425,
-   1426,
-   1427,
    1428,
    1429,
    1430,
    1431,
    1432,
    1433,
-   1434,
-   1435,
    1436,
    1437,
    1438,
-   1536,
    1552,
    1553,
    1554,
@@ -8995,14 +8897,7 @@
    "declared": true
   }
  ],
- "tables_without_owner_row": [
-  {
-   "table": "player_event_lvbu_state",
-   "migrations": [
-    "migrations/00197_i11a_event_lvbu_state.sql"
-   ]
-  }
- ],
+ "tables_without_owner_row": [],
  "unattributed_mids": [
   {
    "mid": 3,
