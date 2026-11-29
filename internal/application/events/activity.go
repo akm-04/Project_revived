@@ -12,6 +12,7 @@ import (
 	"gxb.local/backend/v2/internal/application/activitydirectory"
 	"gxb.local/backend/v2/internal/domain/activity"
 	"gxb.local/backend/v2/internal/domain/events"
+	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -25,6 +26,7 @@ const permanentEndTime int64 = math.MaxInt32
 var servedActivityArchetypes = map[int64]events.Archetype{
 	1008: events.ArchetypeRuleModifier,
 	1071: events.ArchetypeTieredClaim,
+	1083: events.ArchetypeMinigame,
 }
 
 // ActivityProvider projects one events activity into the I6B directory. It is
@@ -35,7 +37,14 @@ type ActivityProvider struct {
 	TableID       int64
 	Queryer       tx.Queryer
 	DisplayUnsafe DisplayUnsafeActivities
+	Details       map[int64]ActivityDetailBuilder
 	memo          *occurrenceMemo
+}
+
+// ActivityDetailBuilder builds the stock MID 229 details object of one activity
+// from an indexed read. It must not insert or advance shared state.
+type ActivityDetailBuilder interface {
+	DetailsTx(context.Context, tx.Queryer, identity.PlayerID, events.Occurrence, time.Time) (map[string]any, error)
 }
 
 // occurrenceMemoLimit bounds the recent (queryer, server, decision time) keys a
@@ -102,7 +111,7 @@ func memoizableQueryer(queryer tx.Queryer) bool {
 // ActivityRegistrations is one registration per activity id the events owner
 // serves. The caller passes the client activity ids that no other owner already
 // registers; the I6B registry refuses a duplicate table id (registry.go:34).
-func ActivityRegistrations(store Store, queryer tx.Queryer, displayUnsafe DisplayUnsafeActivities, activityIDs []int64) []activitydirectory.Registration {
+func ActivityRegistrations(store Store, queryer tx.Queryer, displayUnsafe DisplayUnsafeActivities, details map[int64]ActivityDetailBuilder, activityIDs []int64) []activitydirectory.Registration {
 	memo := newOccurrenceMemo()
 	out := make([]activitydirectory.Registration, 0, len(activityIDs))
 	for _, activityID := range activityIDs {
@@ -110,7 +119,7 @@ func ActivityRegistrations(store Store, queryer tx.Queryer, displayUnsafe Displa
 		out = append(out, activitydirectory.Registration{
 			Name: "events-" + id, TableID: activityID,
 			RuntimeCapability: "activity.events." + id,
-			Provider:          ActivityProvider{Store: store, TableID: activityID, Queryer: queryer, DisplayUnsafe: displayUnsafe, memo: memo},
+			Provider:          ActivityProvider{Store: store, TableID: activityID, Queryer: queryer, DisplayUnsafe: displayUnsafe, Details: details, memo: memo},
 		})
 	}
 	return out
@@ -174,6 +183,13 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 		details["is_awards"] = awardFlags(definition.Body, claims)
 		details["start_time"] = start
 		details["end_time"] = end
+	}
+	if builder := p.Details[activityID]; builder != nil {
+		built, err := builder.DetailsTx(c, queryer, pc.Actor.PlayerID, *occurrence, pc.DecisionAt)
+		if err != nil {
+			return activity.Projection{}, false, err
+		}
+		details = built
 	}
 	return activity.Projection{TableID: activityID, IsOpen: 1, StartTime: start, EndTime: end, Days: definition.Body.DefaultDays, Details: details}, true, nil
 }

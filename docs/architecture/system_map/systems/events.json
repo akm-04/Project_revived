@@ -75,9 +75,17 @@
    {
     "lock_timeout_ms": 2000,
     "name": "events-claim"
+   },
+   {
+    "lock_timeout_ms": 5000,
+    "name": "events-lvbu"
    }
   ],
   "ranks": [
+   {
+    "name": "events.LvbuStateLockRank",
+    "rank": 360
+   },
    {
     "name": "events.OccurrenceLockRank",
     "rank": 355
@@ -147,7 +155,8 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
-   "player_event_claims"
+   "player_event_claims",
+   "player_event_lvbu_state"
   ],
   "read": [
    "account_sessions",
@@ -168,6 +177,7 @@
    "operator_commands",
    "player_directory_profiles",
    "player_event_claims",
+   "player_event_lvbu_state",
    "players"
   ],
   "written": [
@@ -177,7 +187,8 @@
    "event_global_groups",
    "event_occurrences",
    "operator_commands",
-   "player_event_claims"
+   "player_event_claims",
+   "player_event_lvbu_state"
   ]
  },
  "tests": {

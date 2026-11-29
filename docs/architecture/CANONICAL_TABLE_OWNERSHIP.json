@@ -8314,6 +8314,29 @@
         "retention": null
       }
     },
+    "content_event_lvbu_catalogs": {
+      "owner": "content-registry",
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00198_i11a_event_lvbu_catalog.sql",
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
     "content_world_boss_catalogs": {
       "owner": "content-registry",
       "allowed_query_owners": [
@@ -10622,6 +10645,31 @@
         ],
         "via": null,
         "kind": "ledger",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "player_event_lvbu_state": {
+      "owner": "events",
+      "migration": "migrations/00197_i11a_event_lvbu_state.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
         "backup": true,
         "references": [],
         "retention": null

@@ -21,7 +21,7 @@ import (
 // activity id, in the order the composition root supplies (LQ-20).
 func TestActivityRegistrationsCoverEveryPassedID(t *testing.T) {
 	ids := []int64{1008, 1032, 1071}
-	registrations := ActivityRegistrations(nil, nil, nil, ids)
+	registrations := ActivityRegistrations(nil, nil, nil, nil, ids)
 	if len(registrations) != len(ids) {
 		t.Fatalf("registrations = %d, want %d", len(registrations), len(ids))
 	}
@@ -44,7 +44,7 @@ func TestActivityListReadsOccurrencesOnce(t *testing.T) {
 	ids := eventRegistrationIDs(t)
 	store := &memoStore{definitions: map[[2]int64]DefinitionRecord{}}
 	queryer := &memoQueryer{}
-	registry, err := activitydirectory.NewRegistry(ActivityRegistrations(store, queryer, nil, ids), nil)
+	registry, err := activitydirectory.NewRegistry(ActivityRegistrations(store, queryer, nil, nil, ids), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestActivityListReadsOccurrencesOnce(t *testing.T) {
 func TestActivityListMemoIsConcurrencySafe(t *testing.T) {
 	ids := eventRegistrationIDs(t)
 	store := &memoStore{definitions: map[[2]int64]DefinitionRecord{}}
-	registry, err := activitydirectory.NewRegistry(ActivityRegistrations(store, &memoQueryer{}, nil, ids), nil)
+	registry, err := activitydirectory.NewRegistry(ActivityRegistrations(store, &memoQueryer{}, nil, nil, ids), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

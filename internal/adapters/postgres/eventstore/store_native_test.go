@@ -402,8 +402,8 @@ func seedPlayer(t *testing.T, pool *pg.Pool, playerID int64, uid string) {
 func TestClaimUniqueUnderConcurrentInserts(t *testing.T) {
 	pool := e1Pool(t)
 	bus := e1Bus(t, pool)
-	e1Deploy(t, bus, 1083, 1, 2)
-	occurrence := e1Schedule(t, bus, 1083, time.Now().UTC().Add(-time.Hour).Format(time.RFC3339), "3d")
+	e1Deploy(t, bus, 1099, 1, 2)
+	occurrence := e1Schedule(t, bus, 1099, time.Now().UTC().Add(-time.Hour).Format(time.RFC3339), "3d")
 
 	ctx := context.Background()
 	const playerID int64 = 100001

@@ -117,6 +117,7 @@ import (
 	appelement "gxb.local/backend/v2/internal/application/elementequipment"
 	appeventcentre "gxb.local/backend/v2/internal/application/eventcentre"
 	appevents "gxb.local/backend/v2/internal/application/events"
+	appeventslvbu "gxb.local/backend/v2/internal/application/events/lvbu"
 	"gxb.local/backend/v2/internal/application/frienddm"
 	"gxb.local/backend/v2/internal/application/generaldm"
 	appgeneration "gxb.local/backend/v2/internal/application/generation"
@@ -302,7 +303,8 @@ func main() {
 		}
 		eventActivityIDs = append(eventActivityIDs, activityID)
 	}
-	activityRegistrations = append(activityRegistrations, appevents.ActivityRegistrations(eventstore.Store{}, pool, appevents.DisplayUnsafeActivities(displayUnsafeActivities), eventActivityIDs)...)
+	eventDetails := map[int64]appevents.ActivityDetailBuilder{1083: appeventslvbu.Details{Store: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}}}
+	activityRegistrations = append(activityRegistrations, appevents.ActivityRegistrations(eventstore.Store{}, pool, appevents.DisplayUnsafeActivities(displayUnsafeActivities), eventDetails, eventActivityIDs)...)
 	activityProviders, err := appactivity.NewRegistry(activityRegistrations, activityContentCapabilities)
 	if err != nil {
 		log.Fatalf("I6B Activity provider registry: %v", err)
@@ -341,6 +343,7 @@ func main() {
 	savedPresetSvc := appsavedpreset.MutationService{Runner: runner, Store: heroDB, Fencer: i5db, References: appsavedpreset.ReferenceOwners{Heroes: heroDB, Pets: heroDB}, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}
 	heroEconomy := appi5.HeroProgressionDebiter{Store: i5db, Content: contentDB}
 	heroMaterialCosts := appi5.MaterialCostDebiter{Store: i5db, Content: contentDB}
+	eventLvbu := appeventslvbu.Service{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}, Fresh: pool, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentDB, Fence: i5db, Players: i4store.PlayerRootLocker{}, Costs: heroMaterialCosts, Grants: i5svc, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}
 	heroEquipmentResources := appi5.HeroEquipmentResourceDebiter{Store: i5db, Content: contentDB}
 	heroEconomyProjection := appi5.ScalarProjector{Runner: runner, Store: i5db, FloorPolicies: contentDB}
 	i5CrossOwner := appi5.CrossOwner{Store: i5db, FloorPolicies: contentDB}
@@ -670,7 +673,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("events default cycle: %v", err)
 	}
-	eventJobs := appevents.Jobs{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Coverage: otaServing, Hooks: eventHooks, Clock: clock.System{}, DefaultCycle: defaultCycle, Servers: i4store.PlayerRootLocker{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5db}, Content: contentDB, ClaimGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero}, Directory: i4store.ServerDirectoryReader{}}
+	eventJobs := appevents.Jobs{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Coverage: otaServing, Hooks: eventHooks, Clock: clock.System{}, DefaultCycle: defaultCycle, Servers: i4store.PlayerRootLocker{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5db}, Content: contentDB, ClaimGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero}, Minigames: map[int64]appevents.MinigameChild{1083: appeventslvbu.Child{Store: eventstore.Store{}}}, Directory: i4store.ServerDirectoryReader{}}
 	startEventsJobs(ctx, pool, eventJobs)
 	startOperator(ctx, runner, registry.Handlers(), registry.Reads(), registry.Modules(), operatorVersionReply, otaAfterCommit{Root: cfg.OTARoot, RecordSettings: otaState.SettingsSync.Record, Serving: otaServing})
 	dailyCounterReset := dailyconsume.Service{Store: dailyconsumestore.Store{}, Runner: runner, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}
@@ -980,6 +983,10 @@ func main() {
 	}
 	for _, mid := range stockruntime.SummonMIDs {
 		mustRegister(mid, stockruntime.SummonDispatcher{Authority: authority, Service: vending})
+	}
+	lvbuDispatch := stockruntime.LvbuDispatcher{Authority: authority, Service: eventLvbu}
+	for _, mid := range stockruntime.LvbuMIDs {
+		mustRegister(mid, lvbuDispatch)
 	}
 	for _, mid := range stockruntime.ChargeMIDs {
 		mustRegister(mid, stockruntime.ChargeDispatcher{Authority: authority, Service: charge})

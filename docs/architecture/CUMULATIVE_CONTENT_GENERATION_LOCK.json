@@ -651,14 +651,23 @@
       "revision_id": "335992c9d7077925e45b2136f2225dcc428e427d910553d946b6eef898ab9fa9",
       "scope": "objective_catalog.json awakening gains event_entitlements (12 tip-box rows for unrecovered awakening events); every other artifact byte-identical. Ordinal 79 compiler_version renamed from the duplicate i11a-operator-catalogue (registration slip, lead 11-28).",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 83,
+      "stage": "I11A Event 1083 L1 (I11A_EVENT_LVBU_V1)",
+      "compiler_version": "i11a-event-lvbu-l1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "616c3529ba021304f6695d34bd4b2cb9e27ef2c086b012ca488a880f53151ced",
+      "scope": "event_lvbu_catalog.json gains the event 1083 campaign, events, shop, exchange, milestones, match, rank award, summon 21/22, misc, team pool, gift and dropbox rows; resource_catalog.json gains scalar_currency:lvbu_coin; every other artifact byte-identical.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A Awakening Stopgap (AWAKENING_STOPGAP_V1)",
-    "compiler_version": "i11a-awakening-stopgap",
+    "stage": "I11A Event 1083 L1 (I11A_EVENT_LVBU_V1)",
+    "compiler_version": "i11a-event-lvbu-l1",
     "parser_version": "lua-generated-v18-guild-invite",
-    "revision_id": "335992c9d7077925e45b2136f2225dcc428e427d910553d946b6eef898ab9fa9",
-    "scope": "objective_catalog.json awakening gains event_entitlements (12 tip-box rows for unrecovered awakening events); every other artifact byte-identical. Ordinal 79 compiler_version renamed from the duplicate i11a-operator-catalogue (registration slip, lead 11-28).",
+    "revision_id": "616c3529ba021304f6695d34bd4b2cb9e27ef2c086b012ca488a880f53151ced",
+    "scope": "event_lvbu_catalog.json gains the event 1083 campaign, events, shop, exchange, milestones, match, rank award, summon 21/22, misc, team pool, gift and dropbox rows; resource_catalog.json gains scalar_currency:lvbu_coin; every other artifact byte-identical.",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

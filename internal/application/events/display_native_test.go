@@ -42,7 +42,7 @@ func TestDisplayActivityListsInDirectory(t *testing.T) {
 	occurrence := e4Schedule(t, bus, e4Server, displayListActivityID, start, "1d")
 	actor := displayActor(t, e4Server, 400900)
 
-	registry, err := appactivity.NewRegistry(appevents.ActivityRegistrations(eventstore.Store{}, p, nil, []int64{displayListActivityID}), nil)
+	registry, err := appactivity.NewRegistry(appevents.ActivityRegistrations(eventstore.Store{}, p, nil, nil, []int64{displayListActivityID}), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

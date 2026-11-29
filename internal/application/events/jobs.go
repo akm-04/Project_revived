@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	appi5 "gxb.local/backend/v2/internal/application/i5"
@@ -24,7 +25,18 @@ const (
 	DefaultSettlementOccurrences = 50
 	DefaultSettlementPlayers     = 200
 	DefaultGlobalGroupPageSize   = 100
+	// MinigamePurgeAfter is the EA-16 ruling 13 progress CLEAR window.
+	MinigamePurgeAfter = 15 * 24 * time.Hour
+	MinigamePurgeBatch = 500
 )
+
+// MinigameChild is one built MINIGAME child keyed by activity id (EA-16). The
+// settlement job calls it for its own occurrences and purges its progress rows
+// once the occurrence has been settled past the CLEAR window.
+type MinigameChild interface {
+	SettleMinigameTx(context.Context, tx.Tx, events.Occurrence, time.Time) error
+	PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, error)
+}
 
 // SettlementMailSourceKind is the i5 source kind of an unclaimed tier mail.
 // The source key is occurrence:player:tier, which is also the claim receipt.
@@ -76,6 +88,8 @@ type Jobs struct {
 	Mail         Mailer
 	Content      ContentRevision
 	ClaimGrant   ChoiceGrant
+	// Minigames are the built MINIGAME children by activity id (EA-16).
+	Minigames map[int64]MinigameChild
 	// Directory enumerates every registered logical server for the global
 	// group join (EA-15 item 4), not only servers that already hold players.
 	Directory ServerDirectory
@@ -406,6 +420,9 @@ func (jobs Jobs) SettleDue(ctx context.Context) error {
 	if err := jobs.settleReady(); err != nil {
 		return err
 	}
+	if err := jobs.purgeMinigames(ctx); err != nil {
+		return err
+	}
 	op, err := jobs.newOperation()
 	if err != nil {
 		return err
@@ -471,12 +488,17 @@ func (jobs Jobs) SettleOccurrence(ctx context.Context, op operation.Context, occ
 	if definition == nil {
 		return fmt.Errorf("events: settlement occurrence %d has no definition %d/%d", occurrence.ID, occurrence.ActivityID, occurrence.DefinitionRevision)
 	}
-	if definition.Body.Archetype == events.ArchetypeTieredClaim {
+	switch definition.Body.Archetype {
+	case events.ArchetypeTieredClaim:
 		op, revision, err := jobs.settlementRevision(ctx, op, definition.Body)
 		if err != nil {
 			return err
 		}
 		if err := jobs.settleTiers(ctx, op, occurrence, definition.Body, revision, at); err != nil {
+			return err
+		}
+	case events.ArchetypeMinigame:
+		if err := jobs.settleMinigame(ctx, op, occurrence, at); err != nil {
 			return err
 		}
 	}
@@ -682,6 +704,52 @@ func choiceGrantLines(tier events.Tier) ([]grant.Line, error) {
 
 func settlementSourceKey(occurrenceID int64, playerID identity.PlayerID, tier int64) string {
 	return fmt.Sprintf("%d:%d:%d", occurrenceID, int64(playerID), tier)
+}
+
+// settleMinigame calls the built child settler of the occurrence's activity.
+// Event 1083 settles nothing before L3: the child only proves it exists.
+func (jobs Jobs) settleMinigame(ctx context.Context, op operation.Context, occurrence events.Occurrence, at time.Time) error {
+	child := jobs.Minigames[occurrence.ActivityID]
+	if child == nil {
+		return fmt.Errorf("events: activity %d is a MINIGAME without a built child", occurrence.ActivityID)
+	}
+	return jobs.write(ctx, op, "events-settlement-minigame", func(ctx context.Context, scope tx.Scope) error {
+		return child.SettleMinigameTx(ctx, scope.Tx, occurrence, at)
+	})
+}
+
+// purgeMinigames deletes one bounded batch of each child's progress rows whose
+// occurrence settled before the 15-day CLEAR window (EA-16 ruling 13).
+func (jobs Jobs) purgeMinigames(ctx context.Context) error {
+	if len(jobs.Minigames) == 0 {
+		return nil
+	}
+	if jobs.Clock == nil {
+		return ErrUnavailable
+	}
+	op, err := jobs.newOperation()
+	if err != nil {
+		return err
+	}
+	cutoff := jobs.Clock.Now().UTC().Add(-MinigamePurgeAfter)
+	activities := make([]int64, 0, len(jobs.Minigames))
+	for activityID := range jobs.Minigames {
+		activities = append(activities, activityID)
+	}
+	sort.Slice(activities, func(left, right int) bool { return activities[left] < activities[right] })
+	for _, activityID := range activities {
+		child := jobs.Minigames[activityID]
+		if child == nil {
+			continue
+		}
+		if err := jobs.write(ctx, op, "events-minigame-purge", func(ctx context.Context, scope tx.Scope) error {
+			_, err := child.PurgeMinigameTx(ctx, scope.Tx, cutoff, MinigamePurgeBatch)
+			return err
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (jobs Jobs) settleMark(ctx context.Context, op operation.Context, occurrenceID int64, at time.Time) error {
