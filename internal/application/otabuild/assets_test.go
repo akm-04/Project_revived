@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	apprelease "gxb.local/backend/v2/internal/application/otarelease"
@@ -264,5 +265,108 @@ func TestAssetsDeterministicAndIdempotent(t *testing.T) {
 	}
 	if _, err := Build(context.Background(), fixture.assetsInput("1.631.1", resPath)); !errors.Is(err, ErrTargetExists) {
 		t.Fatalf("a changed sidecar was not refused: %v", err)
+	}
+}
+
+// TestAssetsShipsExtraCatalogueFile is design item 1: a declared extra file is
+// shipped at its bulk alias with a sidecar row, gets no lazy marker, and counts
+// as an extra rather than an exact catalogue row.
+func TestAssetsShipsExtraCatalogueFile(t *testing.T) {
+	fixture := newFixture(t)
+	resPath := t.TempDir()
+	stock := []byte("stock asset bytes")
+	assetResFile(t, resPath, "res/web/images/stock.png", stock)
+	fixture.addCatalog(t, []catalogRow{assetRow("res/web/images/stock.png", md5Hex(stock), int64(len(stock)))})
+
+	shadowPath := "res/web/windows/activities/normal_activity.csb"
+	shadow := []byte("recovered activity bytes")
+	assetResFile(t, resPath, shadowPath, shadow)
+	writeTestFile(t, filepath.Join(resPath, extraCatalogueFile),
+		[]byte("path,md5,size\n"+shadowPath+","+md5Hex(shadow)+","+strconv.Itoa(len(shadow))+"\n"))
+
+	result := fixture.buildResult(t, fixture.assetsInput("1.631.1", resPath))
+	if result.Report.Exact != 1 || result.Report.Extra != 1 {
+		t.Fatalf("report = %+v", result.Report)
+	}
+	if len(result.Report.ExtraSample) != 1 || result.Report.ExtraSample[0] != shadowPath {
+		t.Fatalf("extra sample = %v", result.Report.ExtraSample)
+	}
+
+	input := fixture.assetsInput("1.631.1", resPath)
+	assembled := readAssembled(t, input.UpdatesDir, result.Request)
+	if got := zipEntry(t, assembled, "res/windows/activities/normal_activity.csb"); !bytes.Equal(got, shadow) {
+		t.Fatal("the extra file was not shipped at its writable alias")
+	}
+
+	key, err := lazyKey(shadowPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var lazyMap map[string]string
+	if err := json.Unmarshal(zipEntry(t, assembled, lazyFileMember), &lazyMap); err != nil {
+		t.Fatal(err)
+	}
+	if _, marked := lazyMap[key]; marked {
+		t.Fatal("the extra file got a lazy marker")
+	}
+
+	name := result.Request.Version + "-" + result.Request.SHA256[:12] + ".zip.res.json"
+	content, err := os.ReadFile(filepath.Join(input.UpdatesDir, name))
+	if err != nil {
+		t.Fatalf("read sidecar: %v", err)
+	}
+	var document resSidecarDocument
+	if err := json.Unmarshal(content, &document); err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, entry := range document.Entries {
+		if entry.Path == shadowPath {
+			found = entry.MD5 == md5Hex(shadow) && entry.Size == int64(len(shadow))
+		}
+	}
+	if !found {
+		t.Fatalf("the sidecar does not carry the extra file: %+v", document.Entries)
+	}
+}
+
+// TestAssetsRefusesExtraCatalogueMismatch is design item 1's fail-closed rule:
+// a declared extra whose bytes do not match its md5 stops the build before any
+// artifact is committed.
+func TestAssetsRefusesExtraCatalogueMismatch(t *testing.T) {
+	fixture := newFixture(t)
+	resPath := t.TempDir()
+	stock := []byte("stock asset bytes")
+	assetResFile(t, resPath, "res/web/images/stock.png", stock)
+	fixture.addCatalog(t, []catalogRow{assetRow("res/web/images/stock.png", md5Hex(stock), int64(len(stock)))})
+
+	extra := []byte("extra bytes")
+	assetResFile(t, resPath, "res/web/images/extra.png", extra)
+	writeTestFile(t, filepath.Join(resPath, extraCatalogueFile),
+		[]byte("path,md5,size\nres/web/images/extra.png,00000000000000000000000000000000,"+strconv.Itoa(len(extra))+"\n"))
+
+	input := fixture.assetsInput("1.631.1", resPath)
+	if _, err := Build(context.Background(), input); !errors.Is(err, ErrCatalogInvalid) {
+		t.Fatalf("error = %v, want %v", err, ErrCatalogInvalid)
+	}
+	if entries, err := os.ReadDir(input.UpdatesDir); err == nil && len(entries) > 0 {
+		t.Fatalf("a refused build committed updates: %v", entries)
+	}
+}
+
+// TestAssetsRefusesExtraCatalogueDuplicateStockRow is design item 1's duplicate
+// rule: an extra that repeats a stock catalogue row is a mistake, not a second
+// copy of the file.
+func TestAssetsRefusesExtraCatalogueDuplicateStockRow(t *testing.T) {
+	fixture := newFixture(t)
+	resPath := t.TempDir()
+	stock := []byte("stock asset bytes")
+	assetResFile(t, resPath, "res/web/images/stock.png", stock)
+	fixture.addCatalog(t, []catalogRow{assetRow("res/web/images/stock.png", md5Hex(stock), int64(len(stock)))})
+	writeTestFile(t, filepath.Join(resPath, extraCatalogueFile),
+		[]byte("path,md5,size\nres/web/images/stock.png,"+md5Hex(stock)+","+strconv.Itoa(len(stock))+"\n"))
+
+	if _, err := Build(context.Background(), fixture.assetsInput("1.631.1", resPath)); !errors.Is(err, ErrCatalogInvalid) {
+		t.Fatalf("error = %v, want %v", err, ErrCatalogInvalid)
 	}
 }

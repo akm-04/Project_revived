@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -409,5 +410,74 @@ func TestLazyRefreshShipsRefreshedCatalogue(t *testing.T) {
 		"__lazy__res___web___windows___awake_hero_wnd___awake_hero.csb")
 	if lazyValue.MD5 != recovered.MD5 || lazyValue.Size != recovered.Size {
 		t.Fatalf("lazy marker %s/%d does not match the catalogue %s/%d", lazyValue.MD5, lazyValue.Size, recovered.MD5, recovered.Size)
+	}
+}
+
+// TestLazyRefreshDeliveredExtraIsForceOne is design item 2: an extra the ACTIVE
+// assets release already delivered is a force=1 row (the client applies it from
+// that package), so it gets no lazy marker and no code sidecar row; an extra it
+// did not deliver keeps the force=0 marker.
+func TestLazyRefreshDeliveredExtraIsForceOne(t *testing.T) {
+	deliveredContent := []byte("delivered")
+	deliveredExtraPath := "res/web/windows/activities/normal_activity.csb"
+	deliveredExtra := []byte("shadow bytes")
+	undeliveredExtraPath := "res/web/sound/legacy2018/x/x_voice1.ogg"
+	undeliveredExtra := []byte("voice bytes")
+	rows := []catalogRow{assetRow("res/web/images/delivered.png", md5Hex(deliveredContent), int64(len(deliveredContent)))}
+	delivered := []resSidecarEntry{
+		{Path: "web/images/delivered.png", MD5: md5Hex(deliveredContent), Size: int64(len(deliveredContent))},
+		{Path: deliveredExtraPath, MD5: md5Hex(deliveredExtra), Size: int64(len(deliveredExtra))},
+	}
+	testCase := newLazyRefreshCase(t, rows, delivered)
+	assetResFile(t, testCase.recoveredPath, "web/windows/activities/normal_activity.csb", deliveredExtra)
+	assetResFile(t, testCase.recoveredPath, "web/sound/legacy2018/x/x_voice1.ogg", undeliveredExtra)
+	writeTestFile(t, filepath.Join(testCase.recoveredPath, extraCatalogueFile), []byte(
+		"path,md5,size\n"+
+			deliveredExtraPath+","+md5Hex(deliveredExtra)+","+strconv.Itoa(len(deliveredExtra))+"\n"+
+			undeliveredExtraPath+","+md5Hex(undeliveredExtra)+","+strconv.Itoa(len(undeliveredExtra))+"\n"))
+
+	result := testCase.fixture.buildResult(t, testCase.input)
+	assembled := readAssembled(t, testCase.fixture.updates, result.Request)
+	var catalog []catalogRow
+	if err := json.Unmarshal(zipEntry(t, assembled, "src_64/"+catalogMember), &catalog); err != nil {
+		t.Fatal(err)
+	}
+	byPath := make(map[string]catalogRow, len(catalog))
+	for _, row := range catalog {
+		byPath[row.Path] = row
+	}
+	deliveredRow, found := byPath[deliveredExtraPath]
+	if !found || deliveredRow.Force != 1 || deliveredRow.MD5 != md5Hex(deliveredExtra) || deliveredRow.Size != int64(len(deliveredExtra)) {
+		t.Fatalf("delivered extra row = %+v, found %v", deliveredRow, found)
+	}
+	undeliveredRow, found := byPath[undeliveredExtraPath]
+	if !found || undeliveredRow.Force != 0 || undeliveredRow.MD5 != md5Hex(undeliveredExtra) {
+		t.Fatalf("undelivered extra row = %+v, found %v", undeliveredRow, found)
+	}
+
+	lazyMap := readLazyMap(t, testCase.fixture.updates, result.Request)
+	deliveredKey, err := lazyKey(deliveredExtraPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, marked := lazyMap[deliveredKey]; marked {
+		t.Fatal("a delivered extra kept a lazy marker")
+	}
+	undeliveredKey, err := lazyKey(undeliveredExtraPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	value := lazyValueOf(t, lazyMap, undeliveredKey)
+	if value.MD5 != md5Hex(undeliveredExtra) || value.Size != int64(len(undeliveredExtra)) {
+		t.Fatalf("undelivered extra marker = %+v", value)
+	}
+
+	sidecar := readCodeSidecar(t, testCase.fixture.updates, result.Request)
+	if _, shipped := sidecar["web/windows/activities/normal_activity.csb"]; shipped {
+		t.Fatal("a delivered extra reached the code sidecar")
+	}
+	row := sidecar["web/sound/legacy2018/x/x_voice1.ogg"]
+	if row.MD5 != md5Hex(undeliveredExtra) || row.Size != int64(len(undeliveredExtra)) {
+		t.Fatalf("undelivered extra sidecar row = %+v", row)
 	}
 }
