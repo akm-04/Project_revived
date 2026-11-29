@@ -1,0 +1,8 @@
+			"1197003",
+			"2",
+			"10001197",
+			"11001197",
+			"images/icon/awaken_icon/beimihu_icon",
+			"Himiko joins and clears Elite chapter 13-Rules Had Changed with no death of allies.",
+			"Lotus Leaf: \"Complete the trial, I will grant you the ability to summon storms and heavy rain.\"",
+			"1197001",

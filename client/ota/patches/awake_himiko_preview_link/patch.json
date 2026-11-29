@@ -1,0 +1,8 @@
+{
+  "target": "data/tables/awaken_mission.lua",
+  "stock_sha256": "fdbcaf96386a7aa775c23b071bfe9952ef6acfc57982d17300b8308417fdb123",
+  "kind": "replace_exact",
+  "anchor": "\t\t\t\"1197003\",\n\t\t\t\"2\",\n\t\t\t\"10001197\",\n\t\t\t\"11001197\",\n\t\t\t\"images/icon/awaken_icon/beimihu_icon\",\n\t\t\t\"Himiko joins and clears Elite chapter 13-Rules Had Changed with no death of allies.\",\n\t\t\t\"Lotus Leaf: \\\"Complete the trial, I will grant you the ability to summon storms and heavy rain.\\\"\",\n\t\t\t\"1197002\",\n",
+  "insert": "overlay.lua",
+  "origin": "A-226 (Sol T41): 1197003 previous link points at cancelled stage -1 row 1197002; TaskAwakeCell.lua:443-456 previews it. Relink to active 1197001 so Himiko cycles 1->2->1; 1197002 kept as data."
+}
