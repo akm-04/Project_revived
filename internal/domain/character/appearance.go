@@ -9,6 +9,11 @@ import (
 
 const DefaultIllusionSkinID int64 = -1
 
+// AwakenedIllusionSkinID is the stock presentation selector that follows the
+// Hero's current table model, so an awakened Hero shows the awakening card
+// (HeroTable:modelID(getTableID()) in the client).
+const AwakenedIllusionSkinID int64 = 1
+
 // HeroSkinEntitlement is Hero-owned appearance authority. ExpiresAt=nil means
 // permanent ownership; a non-nil UTC instant is a timed entitlement. Expiry is
 // qualified at the operation decision instant and does not require a timer write.
