@@ -168,6 +168,14 @@ func TestResetAdventureGeneratesFortyBlockMap(t *testing.T) {
 	if events != 8 {
 		t.Fatalf("event cells %d", events)
 	}
+	wire := d.Details(state)["map_info"].(map[string]any)["points"].([]any)
+	if len(wire) != d.BlockCount {
+		t.Fatalf("wire points %d, want %d", len(wire), d.BlockCount)
+	}
+	firstWire := wire[0].(map[string]any)
+	if firstWire["x"] != int64(1) || firstWire["y"] != int64(1) {
+		t.Fatalf("wire points[1] = %#v, want the map's first cell", firstWire)
+	}
 	if state.Base.BlockNum != 40 || state.Base.CurEnergy != 30 || state.Base.PassCount != 0 || len(state.Members) != 0 {
 		t.Fatalf("reset base %+v members %d", state.Base, len(state.Members))
 	}
@@ -388,6 +396,17 @@ func TestSkipCompletesRun(t *testing.T) {
 	}
 	if again.IsFirstComplete {
 		t.Fatal("second skip marked first complete")
+	}
+}
+
+func TestSkipWithoutAGeneratedMapCompletes(t *testing.T) {
+	catalog := testCatalog(t)
+	skipped, err := d.Skip(initialState(t, catalog), catalog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !skipped.IsComplete || skipped.State.Base.IsPassed != 1 || skipped.State.Base.PassCount != d.BlockCount {
+		t.Fatalf("skip without a map: complete=%v base=%+v", skipped.IsComplete, skipped.State.Base)
 	}
 }
 

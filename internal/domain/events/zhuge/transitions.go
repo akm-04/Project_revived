@@ -452,7 +452,10 @@ func adventureReply(state State, complete, first bool) map[string]any {
 		"skill_effect":      state.SkillEffect,
 		"is_complete":       boolInt(complete),
 		"is_first_complete": boolInt(first),
-		"awards":            []any{},
+		// The client's enemy-event reader takes this field on every 2181
+		// reply (ZhugeAdventureWindow.lua:656); L1 serves no battle, so it is empty.
+		"battle_report": "",
+		"awards":        []any{},
 	}
 	return reply
 }
@@ -635,7 +638,7 @@ func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, par
 	case 7:
 		return Result{}, fmt.Errorf("%w: server battle lands with L3", ErrRefused)
 	case 8:
-		if params.OpenIndex <= 0 || !onPage(out, params.OpenIndex) {
+		if params.OpenIndex <= 0 || params.OpenIndex == index || !onPage(out, params.OpenIndex) {
 			return Result{}, fmt.Errorf("%w: open index %d", ErrRefused, params.OpenIndex)
 		}
 		opened := out.Map.Points[params.OpenIndex]
@@ -893,7 +896,8 @@ func Skip(state State, catalog Catalog) (Result, error) {
 	out.Base.CurEnergy = 0
 	out.Base.CurCost += grade
 	out.Base.Status = 1
-	for index := 1; index <= BlockCount; index++ {
+	// A fresh player can reach skip without a generated map; the run still completes.
+	for index := 1; index <= BlockCount && index < len(out.Map.Points); index++ {
 		out.Map.Points[index].IsPassed = 1
 	}
 	if out.Base.LeastUseCost == 0 || grade < out.Base.LeastUseCost {
@@ -985,7 +989,7 @@ func ClaimNotebook(state State, catalog Catalog) (Result, error) {
 	}
 	out := Clone(state)
 	out.Base.IsAwarded = 1
-	awards := []map[string]any{{"table_id": NotebookItem, "item_num": int64(NotebookNum), "is_partner": false, "to_stone": false}}
+	awards := []map[string]any{{"table_id": int64(NotebookItem), "item_num": int64(NotebookNum), "is_partner": false, "to_stone": false}}
 	return Result{State: out, Grants: []Grant{{ItemID: NotebookItem, Amount: NotebookNum}}, Reply: map[string]any{"awards": awards}, Awards: awards}, nil
 }
 

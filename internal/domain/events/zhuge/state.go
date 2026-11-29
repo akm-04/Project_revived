@@ -368,8 +368,11 @@ func Details(state State) map[string]any {
 			"health": member.Health, "mp": member.MP, "partner_type": member.PartnerType,
 		})
 	}
-	points := make([]any, 0, len(state.Map.Points))
-	for _, point := range state.Map.Points {
+	// The client indexes points[cur_point] and map[x][y] into points[1..40];
+	// the internal zero slot is not part of the wire array.
+	points := make([]any, 0, BlockCount)
+	for index := 1; index <= BlockCount && index < len(state.Map.Points); index++ {
+		point := state.Map.Points[index]
 		points = append(points, map[string]any{
 			"x": point.X, "y": point.Y, "point": point.Point, "event_id": point.EventID, "dialog_id": point.DialogID,
 			"is_passed": point.IsPassed, "is_searched": point.IsSearched,
