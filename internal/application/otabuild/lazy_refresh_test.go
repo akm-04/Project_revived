@@ -354,9 +354,10 @@ func TestLazyRefreshReadsStockCatalog(t *testing.T) {
 }
 
 // TestLazyRefreshShipsRefreshedCatalogue is the silent-patch route for a
-// recovered file whose bytes differ from the stock catalogue: the client builds
-// every lazy URL from version.json and verifies the download against it, so the
-// release must carry the recovered md5 and size in both ABI copies.
+// recovered .csb whose bytes differ from the stock catalogue: the release
+// carries the recovered md5 and size in both ABI copies and ships the file at
+// its writable alias as force=1 (design item 1), so the client applies it from
+// the package instead of waiting for a lazy fetch CSLoader never makes.
 func TestLazyRefreshShipsRefreshedCatalogue(t *testing.T) {
 	recoveredContent := []byte("recovered bytes")
 	recoveredPath := "res/web/windows/awake_hero_wnd/awake_hero.csb"
@@ -366,7 +367,7 @@ func TestLazyRefreshShipsRefreshedCatalogue(t *testing.T) {
 		assetRow("res/web/images/keep.png", untouchedMD5, 7),
 		{Path: "src_64/app/example/Feature.lua", MD5: strings.Repeat("e", 32), Size: 12, Force: 1},
 	}
-	delivered := []resSidecarEntry{{Path: "web/images/delivered.png", MD5: strings.Repeat("d", 32), Size: 5}}
+	delivered := []resSidecarEntry{{Path: "web/images/delivered.png", MD5: strings.Repeat("d", 32), Size: 1_000_000}}
 	testCase := newLazyRefreshCase(t, rows, delivered)
 	assetResFile(t, testCase.recoveredPath, "web/windows/awake_hero_wnd/awake_hero.csb", recoveredContent)
 
@@ -394,8 +395,8 @@ func TestLazyRefreshShipsRefreshedCatalogue(t *testing.T) {
 	if !found {
 		t.Fatalf("%s is missing from the shipped catalogue", recoveredPath)
 	}
-	if recovered.MD5 != md5Hex(recoveredContent) || recovered.Size != int64(len(recoveredContent)) {
-		t.Fatalf("recovered row = %s/%d, want %s/%d", recovered.MD5, recovered.Size, md5Hex(recoveredContent), len(recoveredContent))
+	if recovered.Force != 1 || recovered.MD5 != md5Hex(recoveredContent) || recovered.Size != int64(len(recoveredContent)) {
+		t.Fatalf("recovered row = %s/%d force=%d, want %s/%d force=1", recovered.MD5, recovered.Size, recovered.Force, md5Hex(recoveredContent), len(recoveredContent))
 	}
 	untouched, found := byPath["res/web/images/keep.png"]
 	if !found || untouched.MD5 != untouchedMD5 || untouched.Size != 7 {
@@ -406,10 +407,162 @@ func TestLazyRefreshShipsRefreshedCatalogue(t *testing.T) {
 		t.Fatalf("force row = %+v", forced)
 	}
 
-	lazyValue := lazyValueOf(t, readLazyMap(t, testCase.fixture.updates, result.Request),
-		"__lazy__res___web___windows___awake_hero_wnd___awake_hero.csb")
-	if lazyValue.MD5 != recovered.MD5 || lazyValue.Size != recovered.Size {
-		t.Fatalf("lazy marker %s/%d does not match the catalogue %s/%d", lazyValue.MD5, lazyValue.Size, recovered.MD5, recovered.Size)
+	key, err := lazyKey(recoveredPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, marked := readLazyMap(t, testCase.fixture.updates, result.Request)[key]; marked {
+		t.Fatal("a directly shipped csb kept a lazy marker")
+	}
+	if got := zipEntry(t, assembled, "res/windows/awake_hero_wnd/awake_hero.csb"); !bytes.Equal(got, recoveredContent) {
+		t.Fatal("the recovered csb was not shipped at its writable alias")
+	}
+	if result.Report.Shipped != 1 || result.Report.LazyRecovered != 0 {
+		t.Fatalf("report = %+v", result.Report)
+	}
+}
+
+// TestLazyRefreshShipsCsbsDirectly is design item 1: a recovered stock .csb and
+// an undelivered extra .csb travel in the silent package as force=1 rows at
+// their real md5 and size, with no lazy marker and no sidecar row; a recovered
+// .png and an extra .ogg stay lazy.
+func TestLazyRefreshShipsCsbsDirectly(t *testing.T) {
+	deliveredContent := []byte("delivered")
+	stockCsbPath := "res/web/windows/awake_hero_wnd/awake_hero.csb"
+	stockCsb := []byte("recovered stock csb bytes")
+	recoveredPngPath := "res/web/images/recovered.png"
+	recoveredPng := []byte("recovered png bytes")
+	extraCsbPath := "res/web/windows/activities/normal_activity.csb"
+	extraCsb := []byte("extra csb bytes")
+	extraOggPath := "res/web/sound/legacy2018/x/x_voice1.ogg"
+	extraOgg := []byte("extra ogg bytes")
+	rows := []catalogRow{
+		assetRow("res/web/images/delivered.png", md5Hex(deliveredContent), int64(len(deliveredContent))),
+		assetRow(stockCsbPath, strings.Repeat("a", 32), 856),
+		assetRow(recoveredPngPath, strings.Repeat("c", 32), 4),
+	}
+	delivered := []resSidecarEntry{
+		{Path: "web/images/delivered.png", MD5: md5Hex(deliveredContent), Size: 1_000_000},
+	}
+	testCase := newLazyRefreshCase(t, rows, delivered)
+	assetResFile(t, testCase.recoveredPath, "web/windows/awake_hero_wnd/awake_hero.csb", stockCsb)
+	assetResFile(t, testCase.recoveredPath, "web/images/recovered.png", recoveredPng)
+	assetResFile(t, testCase.recoveredPath, "web/windows/activities/normal_activity.csb", extraCsb)
+	assetResFile(t, testCase.recoveredPath, "web/sound/legacy2018/x/x_voice1.ogg", extraOgg)
+	writeTestFile(t, filepath.Join(testCase.recoveredPath, extraCatalogueFile), []byte(
+		"path,md5,size\n"+
+			extraCsbPath+","+md5Hex(extraCsb)+","+strconv.Itoa(len(extraCsb))+"\n"+
+			extraOggPath+","+md5Hex(extraOgg)+","+strconv.Itoa(len(extraOgg))+"\n"))
+
+	result := testCase.fixture.buildResult(t, testCase.input)
+	if result.Report.Shipped != 2 || result.Report.ShippedBytes != int64(len(stockCsb)+len(extraCsb)) || len(result.Report.ShippedSample) != 2 {
+		t.Fatalf("shipped report = %+v", result.Report)
+	}
+	if result.Report.LazyRecovered != 1 {
+		t.Fatalf("lazy recovered = %d, want 1 (the png)", result.Report.LazyRecovered)
+	}
+
+	assembled := readAssembled(t, testCase.fixture.updates, result.Request)
+	if got := zipEntry(t, assembled, "res/windows/awake_hero_wnd/awake_hero.csb"); !bytes.Equal(got, stockCsb) {
+		t.Fatal("the recovered stock csb was not shipped at its writable alias")
+	}
+	if got := zipEntry(t, assembled, "res/windows/activities/normal_activity.csb"); !bytes.Equal(got, extraCsb) {
+		t.Fatal("the extra csb was not shipped at its writable alias")
+	}
+
+	var catalog []catalogRow
+	if err := json.Unmarshal(zipEntry(t, assembled, "src_64/"+catalogMember), &catalog); err != nil {
+		t.Fatal(err)
+	}
+	byPath := make(map[string]catalogRow, len(catalog))
+	for _, row := range catalog {
+		byPath[row.Path] = row
+	}
+	for _, want := range []struct {
+		path string
+		body []byte
+	}{
+		{stockCsbPath, stockCsb},
+		{extraCsbPath, extraCsb},
+	} {
+		row, found := byPath[want.path]
+		if !found || row.Force != 1 || row.MD5 != md5Hex(want.body) || row.Size != int64(len(want.body)) {
+			t.Fatalf("shipped row %s = %+v, found %v", want.path, row, found)
+		}
+	}
+	for _, want := range []struct {
+		path string
+		body []byte
+	}{
+		{recoveredPngPath, recoveredPng},
+		{extraOggPath, extraOgg},
+	} {
+		row, found := byPath[want.path]
+		if !found || row.Force != 0 || row.MD5 != md5Hex(want.body) || row.Size != int64(len(want.body)) {
+			t.Fatalf("lazy row %s = %+v, found %v", want.path, row, found)
+		}
+	}
+
+	lazyMap := readLazyMap(t, testCase.fixture.updates, result.Request)
+	for _, path := range []string{stockCsbPath, extraCsbPath} {
+		key, err := lazyKey(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, marked := lazyMap[key]; marked {
+			t.Fatalf("a shipped csb kept a lazy marker: %s", path)
+		}
+	}
+	for _, want := range []struct {
+		path string
+		body []byte
+	}{
+		{recoveredPngPath, recoveredPng},
+		{extraOggPath, extraOgg},
+	} {
+		key, err := lazyKey(want.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		value := lazyValueOf(t, lazyMap, key)
+		if value.MD5 != md5Hex(want.body) || value.Size != int64(len(want.body)) {
+			t.Fatalf("lazy marker %s = %+v", want.path, value)
+		}
+	}
+
+	sidecar := readCodeSidecar(t, testCase.fixture.updates, result.Request)
+	if _, shipped := sidecar["web/windows/awake_hero_wnd/awake_hero.csb"]; shipped {
+		t.Fatal("a shipped stock csb reached the code sidecar")
+	}
+	if _, shipped := sidecar["web/windows/activities/normal_activity.csb"]; shipped {
+		t.Fatal("a shipped extra csb reached the code sidecar")
+	}
+	if row := sidecar["web/images/recovered.png"]; row.MD5 != md5Hex(recoveredPng) || row.Size != int64(len(recoveredPng)) {
+		t.Fatalf("recovered png sidecar row = %+v", row)
+	}
+	if row := sidecar["web/sound/legacy2018/x/x_voice1.ogg"]; row.MD5 != md5Hex(extraOgg) || row.Size != int64(len(extraOgg)) {
+		t.Fatalf("extra ogg sidecar row = %+v", row)
+	}
+}
+
+// TestLazyRefreshRefusesOversizedCsbShipment is design item 2: the directly
+// shipped bytes may not exceed 10% of the active assets release's bytes, and a
+// refusal commits no artifact.
+func TestLazyRefreshRefusesOversizedCsbShipment(t *testing.T) {
+	extraCsb := []byte("a csb that is far larger than the delivered set")
+	extraCsbPath := "res/web/windows/activities/normal_activity.csb"
+	rows := []catalogRow{assetRow("res/web/images/delivered.png", strings.Repeat("d", 32), 1)}
+	delivered := []resSidecarEntry{{Path: "web/images/delivered.png", MD5: strings.Repeat("d", 32), Size: 1}}
+	testCase := newLazyRefreshCase(t, rows, delivered)
+	assetResFile(t, testCase.recoveredPath, "web/windows/activities/normal_activity.csb", extraCsb)
+	writeTestFile(t, filepath.Join(testCase.recoveredPath, extraCatalogueFile),
+		[]byte("path,md5,size\n"+extraCsbPath+","+md5Hex(extraCsb)+","+strconv.Itoa(len(extraCsb))+"\n"))
+
+	if _, err := Build(context.Background(), testCase.input); !errors.Is(err, ErrCatalogInvalid) {
+		t.Fatalf("error = %v, want %v", err, ErrCatalogInvalid)
+	}
+	if entries, err := os.ReadDir(testCase.fixture.updates); err == nil && len(entries) > 0 {
+		t.Fatalf("a refused build committed updates: %v", entries)
 	}
 }
 
@@ -438,6 +591,11 @@ func TestLazyRefreshDeliveredExtraIsForceOne(t *testing.T) {
 
 	result := testCase.fixture.buildResult(t, testCase.input)
 	assembled := readAssembled(t, testCase.fixture.updates, result.Request)
+	for _, file := range zipEntries(t, assembled) {
+		if file.Name == "res/windows/activities/normal_activity.csb" {
+			t.Fatal("a delivered extra was shipped again in the code package")
+		}
+	}
 	var catalog []catalogRow
 	if err := json.Unmarshal(zipEntry(t, assembled, "src_64/"+catalogMember), &catalog); err != nil {
 		t.Fatal(err)

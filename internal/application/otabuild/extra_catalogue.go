@@ -104,18 +104,29 @@ func checkExtraCatalogueDuplicates(rows []catalogRow, extras []extraCatalogueEnt
 
 // appendExtraRows adds the declared rows to the shipped catalogue. An extra the
 // ACTIVE assets release already delivered becomes force=1 so the client applies
-// it from that package and buildLazyMap gives it no marker; every other extra
-// keeps the force=0 row with the res sidecar row so /res can serve it.
-func appendExtraRows(rows []catalogRow, sidecar []resSidecarEntry, extras []extraCatalogueEntry, supplied map[string]struct{}) ([]catalogRow, []resSidecarEntry, error) {
+// it from that package; an undelivered extra in silentShippedExtensions is
+// force=1 with a package entry and no sidecar row; every other extra keeps the
+// force=0 row with the res sidecar row so /res can serve it.
+func appendExtraRows(rows []catalogRow, sidecar []resSidecarEntry, extras []extraCatalogueEntry, supplied map[string]struct{}, root resRoot) ([]catalogRow, []resSidecarEntry, []packageEntry, error) {
 	if len(extras) == 0 {
-		return rows, sidecar, nil
+		return rows, sidecar, nil, nil
 	}
 	if err := checkExtraCatalogueDuplicates(rows, extras); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
+	shipped := make([]packageEntry, 0)
 	for _, extra := range extras {
 		if _, delivered := supplied[extra.Path]; delivered {
 			rows = append(rows, catalogRow{Path: extra.Path, MD5: extra.MD5, Size: extra.Size, Force: 1})
+			continue
+		}
+		if shippedInSilentRelease(extra.Path) {
+			entry, err := shippedPackageEntry(extra.Path, extra.Relative, extra.Size, extra.MD5, root)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			rows = append(rows, catalogRow{Path: extra.Path, MD5: extra.MD5, Size: extra.Size, Force: 1})
+			shipped = append(shipped, entry)
 			continue
 		}
 		rows = append(rows, catalogRow{Path: extra.Path, MD5: extra.MD5, Size: extra.Size, Force: 0})
@@ -125,5 +136,5 @@ func appendExtraRows(rows []catalogRow, sidecar []resSidecarEntry, extras []extr
 			Size: extra.Size,
 		})
 	}
-	return rows, sidecar, nil
+	return rows, sidecar, shipped, nil
 }

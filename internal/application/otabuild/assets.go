@@ -55,7 +55,8 @@ type assetFile struct {
 
 // Report is the build report the agent records in the operation: the collection
 // counts, the physical bytes and the first 100 missing, mismatching and extra
-// paths (I11A_1_PLAN "L4c decisions").
+// paths, plus the files a silent release shipped directly (I11A_1_PLAN "L4c
+// decisions").
 type Report struct {
 	Lane           string   `json:"lane"`
 	Version        string   `json:"version"`
@@ -69,6 +70,9 @@ type Report struct {
 	LazySupplied   int      `json:"lazy_supplied"`
 	LazyRetained   int      `json:"lazy_retained"`
 	LazyRecovered  int      `json:"lazy_recovered"`
+	Shipped        int      `json:"shipped"`
+	ShippedBytes   int64    `json:"shipped_bytes"`
+	ShippedSample  []string `json:"shipped_sample"`
 	MissingSample  []string `json:"missing_sample"`
 	MismatchSample []string `json:"mismatch_sample"`
 	ExtraSample    []string `json:"extra_sample"`

@@ -15,6 +15,20 @@ import (
 	"gxb.local/backend/v2/internal/domain/otarelease"
 )
 
+// silentShippedExtensions is the file kinds a silent code release ships
+// directly instead of through a lazy marker: cocos CSLoader loads .csb files and
+// never calls AssetDownload (LQ-30). Extend only with a client-loading proof.
+var silentShippedExtensions = []string{".csb"}
+
+func shippedInSilentRelease(catalogPath string) bool {
+	for _, extension := range silentShippedExtensions {
+		if strings.HasSuffix(catalogPath, extension) {
+			return true
+		}
+	}
+	return false
+}
+
 // lazyRefreshPackage rebuilds the code lane's lazyFile.json with the assets
 // lane's own rule (buildLazyMap): the stock catalogue rows are the input and the
 // ACTIVE assets release's delivered paths are `supplied`. force=1 and delivered
@@ -24,6 +38,13 @@ import (
 // (OA-8, OA-9). An extra-catalogue row the ACTIVE assets release already
 // delivered is force=1; every other extra keeps the force=0 marker.
 //
+// A recovered row the assets release did not deliver whose path is in
+// silentShippedExtensions travels in the silent package itself as a force=1 row
+// with no marker and no /res sidecar row, because its client loader never calls
+// AssetDownload (LQ-30). The directly shipped bytes must stay under 10% of the
+// active assets release's bytes. LazyRecovered counts only the recovered rows
+// still served lazily.
+//
 // The same recovered rows are returned as a catalogue document: the client
 // builds every load-on-demand URL from version.json (AssetDownload.getDownloadInfo_,
 // basename.md5) and verifies the download against it, so a recovered file whose
@@ -31,63 +52,81 @@ import (
 // version.json carries its md5 and size. A shipped src_32/src_64 version.json is
 // promoted to the client's own catalogue at the next boot
 // (UpdateScene_64.lua:424-462), which is the silent-patch route for it.
-func lazyRefreshPackage(recoveredResPath, sidecarPath string, catalogBaseline stockBaseline, version string) ([]byte, []byte, []resSidecarEntry, Report, error) {
+func lazyRefreshPackage(recoveredResPath, sidecarPath string, catalogBaseline stockBaseline, version string) ([]byte, []byte, []resSidecarEntry, []packageEntry, Report, error) {
 	report := Report{Lane: string(otarelease.LaneCode), Version: version, MissingSample: []string{}, MismatchSample: []string{}}
 	rows, err := readCatalog(catalogBaseline)
 	if err != nil {
-		return nil, nil, nil, report, err
+		return nil, nil, nil, nil, report, err
 	}
 	root, err := resolveRecoveredResRoot(recoveredResPath)
 	if err != nil {
-		return nil, nil, nil, report, err
+		return nil, nil, nil, nil, report, err
 	}
 	deliveredEntries, err := readResourceSidecar(sidecarPath)
 	if err != nil {
-		return nil, nil, nil, report, err
+		return nil, nil, nil, nil, report, err
 	}
 	supplied, err := deliveredCataloguePaths(deliveredEntries)
 	if err != nil {
-		return nil, nil, nil, report, err
+		return nil, nil, nil, nil, report, err
 	}
 	if len(supplied) == 0 {
-		return nil, nil, nil, report, fmt.Errorf("%w: the active assets release delivered no file", ErrNoExactAssets)
+		return nil, nil, nil, nil, report, fmt.Errorf("%w: the active assets release delivered no file", ErrNoExactAssets)
 	}
-	rows, sidecar, recovered, err := recoveredLazyRows(rows, supplied, root)
+	rows, sidecar, shipped, recovered, err := recoveredLazyRows(rows, supplied, root)
 	if err != nil {
-		return nil, nil, nil, report, err
+		return nil, nil, nil, nil, report, err
 	}
 	extras, err := readExtraCatalogue(root)
 	if err != nil {
-		return nil, nil, nil, report, err
+		return nil, nil, nil, nil, report, err
 	}
-	rows, sidecar, err = appendExtraRows(rows, sidecar, extras, supplied)
+	var extraShipped []packageEntry
+	rows, sidecar, extraShipped, err = appendExtraRows(rows, sidecar, extras, supplied, root)
 	if err != nil {
-		return nil, nil, nil, report, err
+		return nil, nil, nil, nil, report, err
+	}
+	shipped = append(shipped, extraShipped...)
+	assetsBytes := int64(0)
+	for _, entry := range deliveredEntries {
+		assetsBytes += entry.Size
+	}
+	shippedBytes := int64(0)
+	shippedPaths := make([]string, 0, len(shipped))
+	for _, entry := range shipped {
+		shippedBytes += entry.size
+		shippedPaths = append(shippedPaths, entry.path)
+	}
+	if shippedBytes*10 > assetsBytes {
+		return nil, nil, nil, nil, report, fmt.Errorf("%w: the silent release would ship %d bytes, over 10%% of the active assets release's %d", ErrCatalogInvalid, shippedBytes, assetsBytes)
 	}
 	lazyMap, summary, err := buildLazyMap(rows, supplied)
 	if err != nil {
-		return nil, nil, nil, report, err
+		return nil, nil, nil, nil, report, err
 	}
 	if err := checkDeliveredUnmarked(lazyMap, supplied); err != nil {
-		return nil, nil, nil, report, err
+		return nil, nil, nil, nil, report, err
 	}
 	if len(lazyMap) == 0 {
-		return nil, nil, nil, report, fmt.Errorf("%w: the lazy refresh would ship no marker", ErrCatalogInvalid)
+		return nil, nil, nil, nil, report, fmt.Errorf("%w: the lazy refresh would ship no marker", ErrCatalogInvalid)
 	}
 	report.LazyConsidered = summary.considered
 	report.LazySupplied = summary.supplied
 	report.LazyRetained = summary.retained
 	report.LazyRecovered = recovered
+	report.Shipped = len(shipped)
+	report.ShippedBytes = shippedBytes
+	report.ShippedSample = sample(shippedPaths)
 	lazyBytes, err := marshalLazyFile(lazyMap)
 	if err != nil {
-		return nil, nil, nil, report, err
+		return nil, nil, nil, nil, report, err
 	}
 	catalogBytes, err := marshalCatalog(rows)
 	if err != nil {
-		return nil, nil, nil, report, err
+		return nil, nil, nil, nil, report, err
 	}
 	sort.Slice(sidecar, func(left, right int) bool { return sidecar[left].Path < sidecar[right].Path })
-	return lazyBytes, catalogBytes, sidecar, report, nil
+	return lazyBytes, catalogBytes, sidecar, shipped, report, nil
 }
 
 // marshalCatalog serialises the refreshed rows in the stock file's shape so the
@@ -128,13 +167,15 @@ func resolveRecoveredResRoot(recoveredResPath string) (resRoot, error) {
 }
 
 // recoveredLazyRows replaces a marker row's catalogue md5 and size with the
-// file found under recovered_res_path and returns the sidecar rows for every
-// marker. An unrecovered row keeps its catalogue row and points at the path the
-// recovery lane will supply (res/web/... -> web/...).
-func recoveredLazyRows(rows []catalogRow, supplied map[string]struct{}, root resRoot) ([]catalogRow, []resSidecarEntry, int, error) {
+// file found under recovered_res_path. A found row in silentShippedExtensions is
+// force=1 with a package entry and no sidecar row; every other found row stays
+// lazy with a sidecar row, and an unrecovered row keeps its catalogue row and
+// points at the path the recovery lane will supply (res/web/... -> web/...).
+func recoveredLazyRows(rows []catalogRow, supplied map[string]struct{}, root resRoot) ([]catalogRow, []resSidecarEntry, []packageEntry, int, error) {
 	adjusted := make([]catalogRow, len(rows))
 	copy(adjusted, rows)
 	sidecar := make([]resSidecarEntry, 0, len(rows))
+	shipped := make([]packageEntry, 0)
 	recovered := 0
 	for index := range adjusted {
 		row := &adjusted[index]
@@ -150,18 +191,42 @@ func recoveredLazyRows(rows []catalogRow, supplied map[string]struct{}, root res
 		}
 		relative, size, md5Text, found, err := recoveredFile(root, catalogPath)
 		if err != nil {
-			return nil, nil, 0, err
+			return nil, nil, nil, 0, err
 		}
-		if found {
-			row.MD5 = md5Text
-			row.Size = size
-			recovered++
-			sidecar = append(sidecar, resSidecarEntry{Path: relative, MD5: md5Text, Size: size})
+		if !found {
+			sidecar = append(sidecar, resSidecarEntry{Path: strings.TrimPrefix(catalogPath, "res/"), MD5: strings.ToLower(row.MD5), Size: row.Size})
 			continue
 		}
-		sidecar = append(sidecar, resSidecarEntry{Path: strings.TrimPrefix(catalogPath, "res/"), MD5: strings.ToLower(row.MD5), Size: row.Size})
+		row.MD5 = md5Text
+		row.Size = size
+		if shippedInSilentRelease(catalogPath) {
+			entry, err := shippedPackageEntry(catalogPath, relative, size, md5Text, root)
+			if err != nil {
+				return nil, nil, nil, 0, err
+			}
+			row.Force = 1
+			shipped = append(shipped, entry)
+			continue
+		}
+		recovered++
+		sidecar = append(sidecar, resSidecarEntry{Path: relative, MD5: md5Text, Size: size})
 	}
-	return adjusted, sidecar, recovered, nil
+	return adjusted, sidecar, shipped, recovered, nil
+}
+
+// shippedPackageEntry is one recovered file the silent package carries at its
+// writable bulk alias.
+func shippedPackageEntry(catalogPath, relative string, size int64, md5Text string, root resRoot) (packageEntry, error) {
+	archiveName, err := bulkArchiveName(catalogPath)
+	if err != nil {
+		return packageEntry{}, err
+	}
+	return packageEntry{
+		path:   archiveName,
+		source: filepath.Join(root.lexical, filepath.FromSlash(relative)),
+		size:   size,
+		md5:    md5Text,
+	}, nil
 }
 
 // checkDeliveredUnmarked fails closed when the map and delivered set overlap.
