@@ -20,7 +20,23 @@ import (
 // never calls AssetDownload (LQ-30). Extend only with a client-loading proof.
 var silentShippedExtensions = []string{".csb"}
 
+// silentShippedPathPrefixes is the catalogue folders a silent code release
+// ships directly whatever the extension. Every activity window loads its title
+// picture with AssetLoader.loadSprite, which reads only the sprite frame cache
+// and never calls AssetDownload
+// (tmp/virtualclient/src_64/app/windows/activities/ActivityNormal.lua:26-27;
+// also Activity1001:29-30, 1018:32-33, 1019:20-23, 1038:32-33, 1065:57-58,
+// 1089:35-36, 1093:39-40, 1095:27-28 and 1123:23-24), so a lazy title marker is
+// never fetched and no title picture ever appears (OTA_SILENT_CSB_V1 amendment
+// A1). Extend only with a client-loading proof.
+var silentShippedPathPrefixes = []string{"res/web/windows/activities/title/"}
+
 func shippedInSilentRelease(catalogPath string) bool {
+	for _, prefix := range silentShippedPathPrefixes {
+		if strings.HasPrefix(catalogPath, prefix) {
+			return true
+		}
+	}
 	for _, extension := range silentShippedExtensions {
 		if strings.HasSuffix(catalogPath, extension) {
 			return true
@@ -39,17 +55,23 @@ func shippedInSilentRelease(catalogPath string) bool {
 // delivered is force=1; every other extra keeps the force=0 marker.
 //
 // A recovered row the assets release did not deliver whose path is in
-// silentShippedExtensions travels in the silent package itself as a force=1 row
-// with no marker and no /res sidecar row, because its client loader never calls
-// AssetDownload (LQ-30).
+// silentShippedExtensions or under silentShippedPathPrefixes travels in the
+// silent package itself as a force=1 row with no marker, because its client
+// loader never calls AssetDownload (LQ-30, OTA_SILENT_CSB_V1 amendment A1).
 //
 // A catalogue path the ACTIVE assets release delivered whose recovered bytes
 // differ from the delivered md5 also travels inside the silent package, at its
 // writable bulk alias whatever its extension: the device already holds the
 // delivered file, so AssetDownload never fetches it again and only the package
 // overwrite reaches it (OTA_SILENT_STOCK_REPLACE_V1). Its row is force=1 with
-// the recovered md5 and size, with no marker and no /res sidecar row. A
-// delivered path with equal bytes, or no recovered file, is left as delivered.
+// the recovered md5 and size and no marker. A delivered path with equal bytes,
+// or no recovered file, is left as delivered.
+//
+// Every directly shipped file also gets a /res sidecar row at its recovered
+// relative path, md5 and size, the same row a lazily served recovered file
+// gets, so a device that still holds a lazy marker for it downloads the shipped
+// bytes, the preload completes and the marker is cleared instead of retrying a
+// 404 forever (OTA_SILENT_CSB_V1 amendment A1.1).
 //
 // All directly shipped bytes must stay under 10% of the active assets release's
 // bytes, and the report counts the replacement paths beside the shipped ones so
@@ -187,14 +209,15 @@ func resolveRecoveredResRoot(recoveredResPath string) (resRoot, error) {
 }
 
 // recoveredLazyRows replaces a marker row's catalogue md5 and size with the
-// file found under recovered_res_path. A found row in silentShippedExtensions is
-// force=1 with a package entry and no sidecar row; every other found row stays
-// lazy with a sidecar row, and an unrecovered row keeps its catalogue row and
-// points at the path the recovery lane will supply (res/web/... -> web/...).
+// file found under recovered_res_path. A found row in silentShippedExtensions or
+// under silentShippedPathPrefixes is force=1 with a package entry and a sidecar
+// row at the same relative path and md5; every other found row stays lazy with a
+// sidecar row, and an unrecovered row keeps its catalogue row and points at the
+// path the recovery lane will supply (res/web/... -> web/...).
 //
 // A path the ACTIVE assets release delivered whose recovered bytes differ from
 // the delivered md5 becomes force=1 at the recovered md5 and size with a package
-// entry and no sidecar row, whatever the row's own force and the extension, and
+// entry and a sidecar row, whatever the row's own force and the extension, and
 // its path is returned in replaced; the delivered file is on the device already,
 // so only the package overwrite reaches it (OTA_SILENT_STOCK_REPLACE_V1). A
 // delivered path with equal bytes, or no recovered file, stays as delivered.
@@ -227,6 +250,7 @@ func recoveredLazyRows(rows []catalogRow, delivered map[string]string, root resR
 			row.Size = size
 			row.Force = 1
 			shipped = append(shipped, entry)
+			sidecar = append(sidecar, resSidecarEntry{Path: relative, MD5: md5Text, Size: size})
 			replaced = append(replaced, catalogPath)
 			continue
 		}
@@ -250,6 +274,7 @@ func recoveredLazyRows(rows []catalogRow, delivered map[string]string, root resR
 			}
 			row.Force = 1
 			shipped = append(shipped, entry)
+			sidecar = append(sidecar, resSidecarEntry{Path: relative, MD5: md5Text, Size: size})
 			continue
 		}
 		recovered++

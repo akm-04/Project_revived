@@ -105,11 +105,14 @@ func checkExtraCatalogueDuplicates(rows []catalogRow, extras []extraCatalogueEnt
 // appendExtraRows adds the declared rows to the shipped catalogue. An extra the
 // ACTIVE assets release delivered with the same md5 becomes force=1 so the
 // client applies it from that package; a delivered extra with different bytes is
-// force=1 with a package entry, no sidecar row and its path in replaced, because
-// the device's delivered copy is only overwritten by the package
+// force=1 with a package entry and its path in replaced, because the device's
+// delivered copy is only overwritten by the package
 // (OTA_SILENT_STOCK_REPLACE_V1); an undelivered extra in silentShippedExtensions
-// is force=1 with a package entry and no sidecar row; every other extra keeps
-// the force=0 row with the res sidecar row so /res can serve it.
+// or under silentShippedPathPrefixes is force=1 with a package entry; every
+// directly shipped extra also gets a /res sidecar row at its relative path and
+// md5, so a stale device marker downloads the shipped bytes
+// (OTA_SILENT_CSB_V1 amendment A1.1); every other extra keeps the force=0 row
+// with the res sidecar row so /res can serve it.
 func appendExtraRows(rows []catalogRow, sidecar []resSidecarEntry, extras []extraCatalogueEntry, delivered map[string]string, root resRoot) ([]catalogRow, []resSidecarEntry, []packageEntry, []string, error) {
 	if len(extras) == 0 {
 		return rows, sidecar, nil, nil, nil
@@ -130,6 +133,7 @@ func appendExtraRows(rows []catalogRow, sidecar []resSidecarEntry, extras []extr
 				return nil, nil, nil, nil, err
 			}
 			shipped = append(shipped, entry)
+			sidecar = append(sidecar, resSidecarEntry{Path: extra.Relative, MD5: extra.MD5, Size: extra.Size})
 			replaced = append(replaced, extra.Path)
 			continue
 		}
@@ -140,6 +144,7 @@ func appendExtraRows(rows []catalogRow, sidecar []resSidecarEntry, extras []extr
 			}
 			rows = append(rows, catalogRow{Path: extra.Path, MD5: extra.MD5, Size: extra.Size, Force: 1})
 			shipped = append(shipped, entry)
+			sidecar = append(sidecar, resSidecarEntry{Path: extra.Relative, MD5: extra.MD5, Size: extra.Size})
 			continue
 		}
 		rows = append(rows, catalogRow{Path: extra.Path, MD5: extra.MD5, Size: extra.Size, Force: 0})
