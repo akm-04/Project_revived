@@ -9,7 +9,7 @@
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
-   "count": 2,
+   "count": 3,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
@@ -49,7 +49,7 @@
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
-   "count": 1,
+   "count": 2,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
   },
   {
@@ -93,6 +93,10 @@
    {
     "name": "events.OccurrenceLockRank",
     "rank": 355
+   },
+   {
+    "name": "events.SkinconsumeStateLockRank",
+    "rank": 356
    },
    {
     "name": "events.ZhugeStateLockRank",
@@ -141,10 +145,18 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
-    "line": 31
+    "line": 33
    },
    "mid": 231,
    "name": "GET_ACTIVITY_REWARD"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
+    "line": 33
+   },
+   "mid": 3106,
+   "name": "ACTIVITY_1149_AWARD"
   }
  ],
  "name": "events",
@@ -166,12 +178,12 @@
    "player_event_claims",
    "player_event_lvbu_record",
    "player_event_lvbu_state",
+   "player_event_skinconsume_state",
    "player_event_zhuge_state"
   ],
   "read": [
    "account_sessions",
    "accounts",
-   "commerce_charge_events",
    "content_daily_buy_input_catalogs",
    "event_cycle_settings",
    "event_definition_sync_conflicts",
@@ -189,8 +201,6 @@
    "operator_commands",
    "player_directory_profiles",
    "player_event_claims",
-   "player_event_lvbu_record",
-   "player_event_lvbu_state",
    "player_event_zhuge_state",
    "players"
   ],
@@ -203,8 +213,6 @@
    "gxb_operation_receipts",
    "operator_commands",
    "player_event_claims",
-   "player_event_lvbu_record",
-   "player_event_lvbu_state",
    "player_event_zhuge_state"
   ]
  },

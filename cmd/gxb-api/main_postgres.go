@@ -119,6 +119,7 @@ import (
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appeventslvbu "gxb.local/backend/v2/internal/application/events/lvbu"
 	appeventsrecharge "gxb.local/backend/v2/internal/application/events/recharge"
+	appeventsskinconsume "gxb.local/backend/v2/internal/application/events/skinconsume"
 	appeventszhuge "gxb.local/backend/v2/internal/application/events/zhuge"
 	"gxb.local/backend/v2/internal/application/frienddm"
 	"gxb.local/backend/v2/internal/application/generaldm"
@@ -174,6 +175,7 @@ import (
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/config"
 	"gxb.local/backend/v2/internal/foundation/eventrecharge"
+	"gxb.local/backend/v2/internal/foundation/eventskinconsume"
 	"gxb.local/backend/v2/internal/foundation/observability"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
@@ -324,11 +326,12 @@ func main() {
 	// exist; the same list feeds MID 229/231, deploy/schedule and settlement.
 	eventRechargeMizhu := appeventsrecharge.Child{ActivityID: eventrecharge.MizhuActivityID, Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Charges: commerceprivilegestore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Grants: i5svc}
 	eventRechargeGoddess := appeventsrecharge.Child{ActivityID: eventrecharge.GoddessActivityID, Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Charges: commerceprivilegestore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Grants: i5svc}
+	eventSkinconsume := appeventsskinconsume.Child{Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Costs: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB}, Grants: i5svc, Privileges: privileges, Balances: i5db, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}
 	eventZhuge := appeventszhuge.Service{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}, Fresh: pool,
 		Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentDB, Fence: i5db, Players: i4store.PlayerRootLocker{},
 		Costs: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB}, Grants: i5svc, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool},
 		Roster: characterstore.Store{Queryer: pool}, Stacks: i5db, Privileges: privileges, Levels: i4store.PlayerDirectoryReader{}}
-	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventszhuge.Module(eventstore.Store{}, contentDB))...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsskinconsume.Module(eventSkinconsume), appeventszhuge.Module(eventstore.Store{}, contentDB))...)
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}
@@ -1134,7 +1137,7 @@ func main() {
 	eventClaims := appevents.ClaimService{
 		Runner: runner, Store: eventstore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{},
 		Levels: i4store.PlayerDirectoryReader{}, Content: contentDB,
-		Minigames:   map[int64]appevents.MinigameClaim{1083: eventLvbu, eventrecharge.MizhuActivityID: eventRechargeMizhu, eventrecharge.GoddessActivityID: eventRechargeGoddess, appeventszhuge.ActivityID: eventZhuge},
+		Minigames:   map[int64]appevents.MinigameClaim{1083: eventLvbu, eventrecharge.MizhuActivityID: eventRechargeMizhu, eventrecharge.GoddessActivityID: eventRechargeGoddess, eventskinconsume.ActivityID: eventSkinconsume, appeventszhuge.ActivityID: eventZhuge},
 		Modules:     eventModules,
 		ChoiceGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero},
 	}

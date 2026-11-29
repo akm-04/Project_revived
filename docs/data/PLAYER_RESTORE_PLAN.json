@@ -2427,6 +2427,16 @@
    "inbound": []
   },
   {
+   "table": "player_event_skinconsume_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"player_event_skinconsume_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
    "table": "player_event_zhuge_state",
    "action": "restore",
    "select": "SELECT * FROM \"player_event_zhuge_state\" WHERE \"player_id\" = $1::bigint",

@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 234,
+   "DELIVERED": 235,
    "ACTIVE": 371,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 464,
+   "LATER": 463,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -10829,9 +10829,9 @@
    "mid": 3106,
    "name": "ACTIVITY_1149_AWARD",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {

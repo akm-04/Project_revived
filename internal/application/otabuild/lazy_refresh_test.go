@@ -703,6 +703,73 @@ func TestLazyRefreshShipsActivityTitles(t *testing.T) {
 	}
 }
 
+// TestLazyRefreshShipsActivityHeroBanners is OTA_SILENT_CSB_V1 amendment A2:
+// every catalogue path under res/web/windows/activities/hero/ travels in the
+// silent package as a force=1 row with a package entry and a /res sidecar row
+// and no lazy marker, because Activity1002 probes the banner with io.exists and
+// loads it with AssetLoader.loadSprite, which never calls AssetDownload.
+func TestLazyRefreshShipsActivityHeroBanners(t *testing.T) {
+	heroPath := "res/web/windows/activities/hero/activities_99990011.png"
+	heroContent := []byte("activity hero bytes")
+	lazyPath := "res/web/windows/activities/1002.png"
+	lazyContent := []byte("sibling activity png bytes")
+	rows := []catalogRow{
+		assetRow(heroPath, strings.Repeat("a", 32), 4),
+		assetRow(lazyPath, strings.Repeat("b", 32), 5),
+	}
+	delivered := []resSidecarEntry{{Path: "web/images/delivered.png", MD5: strings.Repeat("d", 32), Size: 1_000_000}}
+	testCase := newLazyRefreshCase(t, rows, delivered)
+	assetResFile(t, testCase.recoveredPath, "web/windows/activities/hero/activities_99990011.png", heroContent)
+	assetResFile(t, testCase.recoveredPath, "web/windows/activities/1002.png", lazyContent)
+
+	result := testCase.fixture.buildResult(t, testCase.input)
+	if result.Report.Shipped != 1 || result.Report.ShippedBytes != int64(len(heroContent)) || result.Report.LazyRecovered != 1 {
+		t.Fatalf("report = %+v", result.Report)
+	}
+
+	assembled := readAssembled(t, testCase.fixture.updates, result.Request)
+	if got := zipEntry(t, assembled, "res/windows/activities/hero/activities_99990011.png"); !bytes.Equal(got, heroContent) {
+		t.Fatal("the hero banner was not shipped at its writable alias")
+	}
+	shippedRows := shippedCatalogRows(t, assembled)
+	heroRow, found := shippedRows[heroPath]
+	if !found || heroRow.Force != 1 || heroRow.MD5 != md5Hex(heroContent) || heroRow.Size != int64(len(heroContent)) {
+		t.Fatalf("hero row = %+v, found %v", heroRow, found)
+	}
+
+	lazyMap := readLazyMap(t, testCase.fixture.updates, result.Request)
+	heroKey, err := lazyKey(heroPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, marked := lazyMap[heroKey]; marked {
+		t.Fatal("a directly shipped hero banner kept a lazy marker")
+	}
+
+	sidecar := readCodeSidecar(t, testCase.fixture.updates, result.Request)
+	heroSidecar, found := sidecar["web/windows/activities/hero/activities_99990011.png"]
+	if !found || heroSidecar.MD5 != md5Hex(heroContent) || heroSidecar.Size != int64(len(heroContent)) {
+		t.Fatalf("hero sidecar row = %+v, found %v", heroSidecar, found)
+	}
+
+	lazyRow, present := shippedRows[lazyPath]
+	if !present || lazyRow.Force != 0 || lazyRow.MD5 != md5Hex(lazyContent) || lazyRow.Size != int64(len(lazyContent)) {
+		t.Fatalf("lazy row %s = %+v, found %v", lazyPath, lazyRow, present)
+	}
+	lazyKeyText, err := lazyKey(lazyPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	value := lazyValueOf(t, lazyMap, lazyKeyText)
+	if value.MD5 != md5Hex(lazyContent) || value.Size != int64(len(lazyContent)) {
+		t.Fatalf("lazy marker %s = %+v", lazyPath, value)
+	}
+	sidecarRow, present := sidecar["web/windows/activities/1002.png"]
+	if !present || sidecarRow.MD5 != md5Hex(lazyContent) {
+		t.Fatalf("lazy sidecar row = %+v, found %v", sidecarRow, present)
+	}
+}
+
 // TestLazyRefreshRefusesOversizedCsbShipment is design item 2: the directly
 // shipped bytes may not exceed 10% of the active assets release's bytes, and a
 // refusal commits no artifact.

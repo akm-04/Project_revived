@@ -28,8 +28,10 @@ var silentShippedExtensions = []string{".csb"}
 // also Activity1001:29-30, 1018:32-33, 1019:20-23, 1038:32-33, 1065:57-58,
 // 1089:35-36, 1093:39-40, 1095:27-28 and 1123:23-24), so a lazy title marker is
 // never fetched and no title picture ever appears (OTA_SILENT_CSB_V1 amendment
-// A1). Extend only with a client-loading proof.
-var silentShippedPathPrefixes = []string{"res/web/windows/activities/title/"}
+// A1). An event hero banner is probed with io.exists and loaded with
+// AssetLoader.loadSprite the same way (Activity1002.lua:27-33), so its folder
+// ships directly too (amendment A2). Extend only with a client-loading proof.
+var silentShippedPathPrefixes = []string{"res/web/windows/activities/title/", "res/web/windows/activities/hero/"}
 
 func shippedInSilentRelease(catalogPath string) bool {
 	for _, prefix := range silentShippedPathPrefixes {

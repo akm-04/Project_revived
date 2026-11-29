@@ -267,6 +267,13 @@ func (s Service) EnsureBuiltinInstalled(ctx context.Context, op operation.Contex
 			if gotEventRecharge != 1 {
 				return errors.New("content registry event recharge count")
 			}
+			gotEventSkinconsume, err := s.Repo.InsertEventSkinconsume(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventSkinconsume != 1 {
+				return errors.New("content registry event skinconsume count")
+			}
 			gotEventZhuge, err := s.Repo.InsertEventZhuge(tctx, scope.Tx, b)
 			if err != nil {
 				return err

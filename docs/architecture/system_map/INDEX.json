@@ -414,6 +414,7 @@
    "3099": "godstrial",
    "3100": "godstrial",
    "3101": "godstrial",
+   "3106": "events",
    "3112": "spirit",
    "3113": "spirit",
    "3114": "spirit",
@@ -766,6 +767,7 @@
    "player_event_claims": "events",
    "player_event_lvbu_record": "events",
    "player_event_lvbu_state": "events",
+   "player_event_skinconsume_state": "events",
    "player_event_zhuge_state": "events",
    "player_gm_questions": "gmquestion",
    "player_guild_activity_days": "guildcore",
@@ -1142,11 +1144,11 @@
   {
    "callees": 9,
    "callers": 1,
-   "mids": 1,
+   "mids": 2,
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 9
+   "tables": 10
   },
   {
    "callees": 7,
