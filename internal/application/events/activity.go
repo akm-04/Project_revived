@@ -20,15 +20,6 @@ import (
 // so neither stock drop rule fires (EA-1 amendment 3).
 const permanentEndTime int64 = math.MaxInt32
 
-// servedActivityArchetypes are the ids whose built gameplay keeps listing. Any
-// other id lists only a DISPLAY definition, so an unbuilt RULE_MODIFIER or
-// TIERED_CLAIM for a new id never reaches MID 229 (LQ-20).
-var servedActivityArchetypes = map[int64]events.Archetype{
-	1008: events.ArchetypeRuleModifier,
-	1071: events.ArchetypeTieredClaim,
-	1083: events.ArchetypeMinigame,
-}
-
 // ActivityProvider projects one events activity into the I6B directory. It is
 // present only while the server has a RUNNING or CLAIM_WINDOW occurrence, and
 // reads the occurrence and the player's claims through the caller's snapshot.
@@ -37,7 +28,7 @@ type ActivityProvider struct {
 	TableID       int64
 	Queryer       tx.Queryer
 	DisplayUnsafe DisplayUnsafeActivities
-	Details       map[int64]ActivityDetailBuilder
+	Modules       Modules
 	memo          *occurrenceMemo
 }
 
@@ -111,7 +102,7 @@ func memoizableQueryer(queryer tx.Queryer) bool {
 // ActivityRegistrations is one registration per activity id the events owner
 // serves. The caller passes the client activity ids that no other owner already
 // registers; the I6B registry refuses a duplicate table id (registry.go:34).
-func ActivityRegistrations(store Store, queryer tx.Queryer, displayUnsafe DisplayUnsafeActivities, details map[int64]ActivityDetailBuilder, activityIDs []int64) []activitydirectory.Registration {
+func ActivityRegistrations(store Store, queryer tx.Queryer, displayUnsafe DisplayUnsafeActivities, modules Modules, activityIDs []int64) []activitydirectory.Registration {
 	memo := newOccurrenceMemo()
 	out := make([]activitydirectory.Registration, 0, len(activityIDs))
 	for _, activityID := range activityIDs {
@@ -119,7 +110,7 @@ func ActivityRegistrations(store Store, queryer tx.Queryer, displayUnsafe Displa
 		out = append(out, activitydirectory.Registration{
 			Name: "events-" + id, TableID: activityID,
 			RuntimeCapability: "activity.events." + id,
-			Provider:          ActivityProvider{Store: store, TableID: activityID, Queryer: queryer, DisplayUnsafe: displayUnsafe, Details: details, memo: memo},
+			Provider:          ActivityProvider{Store: store, TableID: activityID, Queryer: queryer, DisplayUnsafe: displayUnsafe, Modules: modules, memo: memo},
 		})
 	}
 	return out
@@ -151,7 +142,7 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 	if definition == nil {
 		return activity.Projection{}, false, ErrUnavailable
 	}
-	if expected, served := servedActivityArchetypes[activityID]; served {
+	if expected, served := p.Modules.Served(activityID); served {
 		if definition.Body.Archetype != expected {
 			return activity.Projection{}, false, nil
 		}
@@ -184,7 +175,7 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 		details["start_time"] = start
 		details["end_time"] = end
 	}
-	if builder := p.Details[activityID]; builder != nil {
+	if builder := p.Modules.Details(activityID); builder != nil {
 		built, err := builder.DetailsTx(c, queryer, pc.Actor.PlayerID, *occurrence, pc.DecisionAt)
 		if err != nil {
 			return activity.Projection{}, false, err

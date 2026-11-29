@@ -85,7 +85,7 @@ type MinigameClaim interface {
 
 // ClaimService serves MID 231: one generic TIERED_CLAIM path dispatching by
 // archetype (I11A_EVENTS_V1 ruling 12, EA-3, EA-7), plus one child arm per
-// MINIGAME activity registered in Minigames.
+// MINIGAME activity registered in Minigames whose module is built (EA-17).
 type ClaimService struct {
 	Runner    tx.Runner
 	Store     Store
@@ -94,6 +94,7 @@ type ClaimService struct {
 	Levels    LevelReader
 	Content   ContentRevision
 	Minigames map[int64]MinigameClaim
+	Modules   Modules
 	ChoiceGrant
 }
 
@@ -126,9 +127,10 @@ func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op
 	if !s.ready() || !actor.PlayerID.Valid() || op.ID.IsZero() || op.StartedAt.IsZero() || activityID <= 0 || tierID <= 0 {
 		return ClaimResult{}, ErrUnavailable
 	}
-	// A MINIGAME child owns its activity's claim rows and transaction; every
-	// other activity keeps the generic TIERED_CLAIM path below.
-	if child, present := s.Minigames[activityID]; present {
+	// A built MINIGAME module's child owns its activity's claim rows and
+	// transaction; dropping the module from the list turns this arm off too.
+	// Every other activity keeps the generic TIERED_CLAIM path below.
+	if child, present := s.Minigames[activityID]; present && s.Modules.Minigame(activityID) != nil {
 		awards, err := child.ClaimMilestone(ctx, actor, activityID, tierID, op)
 		if err != nil {
 			return ClaimResult{}, err

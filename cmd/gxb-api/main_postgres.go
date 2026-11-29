@@ -303,8 +303,11 @@ func main() {
 		}
 		eventActivityIDs = append(eventActivityIDs, activityID)
 	}
-	eventDetails := map[int64]appevents.ActivityDetailBuilder{1083: appeventslvbu.Details{Store: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}}}
-	activityRegistrations = append(activityRegistrations, appevents.ActivityRegistrations(eventstore.Store{}, pool, appevents.DisplayUnsafeActivities(displayUnsafeActivities), eventDetails, eventActivityIDs)...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}))...)
+	if err != nil {
+		log.Fatalf("events modules: %v", err)
+	}
+	activityRegistrations = append(activityRegistrations, appevents.ActivityRegistrations(eventstore.Store{}, pool, appevents.DisplayUnsafeActivities(displayUnsafeActivities), eventModules, eventActivityIDs)...)
 	activityProviders, err := appactivity.NewRegistry(activityRegistrations, activityContentCapabilities)
 	if err != nil {
 		log.Fatalf("I6B Activity provider registry: %v", err)
@@ -614,7 +617,7 @@ func main() {
 	if err != nil {
 		log.Printf("events shipped definitions: %v", err)
 	}
-	eventCommands := appevents.Commands{Store: eventstore.Store{}, Coverage: otaServing, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: eventHooks, OperatorCatalogue: operatorCatalogue, Audit: operatorstore.Store{}, DisplayUnsafe: appevents.DisplayUnsafeActivities(displayUnsafeActivities), Content: contentDB, Servers: i4store.ServerDirectoryReader{}}
+	eventCommands := appevents.Commands{Store: eventstore.Store{}, Coverage: otaServing, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: eventHooks, OperatorCatalogue: operatorCatalogue, Audit: operatorstore.Store{}, DisplayUnsafe: appevents.DisplayUnsafeActivities(displayUnsafeActivities), Content: contentDB, Servers: i4store.ServerDirectoryReader{}, Modules: eventModules}
 	for _, file := range shippedDefinitions {
 		eventCommands.Shipped = append(eventCommands.Shipped, appevents.DefinitionFile{Name: file.Name, Body: file.Body})
 	}
@@ -674,7 +677,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("events default cycle: %v", err)
 	}
-	eventJobs := appevents.Jobs{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Coverage: otaServing, Hooks: eventHooks, Clock: clock.System{}, DefaultCycle: defaultCycle, Servers: i4store.PlayerRootLocker{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5db}, Content: contentDB, ClaimGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero}, Minigames: map[int64]appevents.MinigameChild{1083: appeventslvbu.Child{Store: eventstore.Store{}}}, Directory: i4store.ServerDirectoryReader{}}
+	eventJobs := appevents.Jobs{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Coverage: otaServing, Hooks: eventHooks, Clock: clock.System{}, DefaultCycle: defaultCycle, Servers: i4store.PlayerRootLocker{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5db}, Content: contentDB, ClaimGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero}, Modules: eventModules, Directory: i4store.ServerDirectoryReader{}}
 	startEventsJobs(ctx, pool, eventJobs)
 	startOperator(ctx, runner, registry.Handlers(), registry.Reads(), registry.Modules(), operatorVersionReply, otaAfterCommit{Root: cfg.OTARoot, RecordSettings: otaState.SettingsSync.Record, Serving: otaServing})
 	dailyCounterReset := dailyconsume.Service{Store: dailyconsumestore.Store{}, Runner: runner, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}
@@ -1116,6 +1119,7 @@ func main() {
 		Runner: runner, Store: eventstore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{},
 		Levels: i4store.PlayerDirectoryReader{}, Content: contentDB,
 		Minigames:   map[int64]appevents.MinigameClaim{1083: eventLvbu},
+		Modules:     eventModules,
 		ChoiceGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero},
 	}
 	eventRewardD := stockruntime.ActivityRewardDispatcher{Authority: authority, Service: eventClaims}

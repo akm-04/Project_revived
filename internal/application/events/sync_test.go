@@ -387,3 +387,23 @@ func TestReloadWithNoShippedFilesRefuses(t *testing.T) {
 		t.Fatalf("code = %s, want %s", refusal.Code, CodeDefinitionsNotComposed)
 	}
 }
+
+func TestSyncFilesRefusesMinigameWithoutModule(t *testing.T) {
+	hooks, err := NewHookRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := newSyncMemoryStore()
+	commands := syncCommands(store, newSyncMemoryAudit(), hooks, syncCoverage{covered: true})
+	body := []byte("{\"activity_id\":2085,\"revision\":1,\"archetype\":\"MINIGAME\",\"client_requirements\":{},\"default_days\":3}")
+	results, err := commands.SyncFiles(context.Background(), stubTx{}, time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC), []DefinitionFile{{Name: "2085.json", Body: body}})
+	if err != nil || len(results) != 1 || results[0].Outcome != SyncInvalid {
+		t.Fatalf("results = %+v %v", results, err)
+	}
+	if !strings.Contains(results[0].Error, CodeDefinitionInvalid) || !strings.Contains(results[0].Error, "activity 2085 has no MINIGAME owner") {
+		t.Fatalf("error = %q", results[0].Error)
+	}
+	if len(store.definitions) != 0 {
+		t.Fatal("a MINIGAME without a module must not be stored")
+	}
+}

@@ -25,9 +25,6 @@ const (
 	ArchetypeMinigame     Archetype = "MINIGAME"
 )
 
-// MinigameActivities are the ids with a built MINIGAME child owner (EA-16).
-var MinigameActivities = map[int64]struct{}{1083: {}}
-
 // HookCampaignDropMultiplier is the first typed hook (ruling 10, EA-8).
 const HookCampaignDropMultiplier = "campaign.drop_multiplier"
 
@@ -265,9 +262,6 @@ func (definition Definition) Validate() error {
 		}
 	case ArchetypeExchange, ArchetypeDisplay:
 	case ArchetypeMinigame:
-		if _, built := MinigameActivities[definition.ActivityID]; !built {
-			return fmt.Errorf("%w: activity %d has no MINIGAME owner", ErrInvalidDefinition, definition.ActivityID)
-		}
 		if len(definition.Hooks) != 0 || len(definition.Tiers) != 0 {
 			return fmt.Errorf("%w: a MINIGAME takes no hooks or tiers", ErrInvalidDefinition)
 		}

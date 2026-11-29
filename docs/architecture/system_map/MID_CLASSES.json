@@ -29253,7 +29253,7 @@
    "isolation": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 139,
+     "line": 141,
      "value": "serializable"
     },
     {
@@ -29266,7 +29266,7 @@
    "read_only": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 139,
+     "line": 141,
      "value": "false"
     },
     {
@@ -29282,7 +29282,7 @@
    "retry": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 139,
+     "line": 141,
      "value": "6"
     },
     {
@@ -29321,7 +29321,7 @@
      "file": "internal/application/events/claim.go",
      "function": "ClaimService.Claim",
      "isolation": "serializable",
-     "line": 139,
+     "line": 141,
      "read_only": "false",
      "retry": "6"
     },

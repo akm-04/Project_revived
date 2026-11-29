@@ -77,14 +77,31 @@ func e4Bus(t *testing.T, pool *pg.Pool) operator.Bus {
 	return e4BusAt(t, pool, clock.System{})
 }
 
+func e4Modules(t *testing.T) appevents.Modules {
+	t.Helper()
+	modules, err := appevents.NewModules(appevents.CoreModules()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return modules
+}
+
 func e4BusAt(t *testing.T, pool *pg.Pool, operatorClock clock.Clock) operator.Bus {
+	return e4BusWithModulesAt(t, pool, operatorClock, e4Modules(t))
+}
+
+func e4BusWithModulesAt(t *testing.T, pool *pg.Pool, operatorClock clock.Clock, modules appevents.Modules) operator.Bus {
 	t.Helper()
 	hooks, err := appevents.NewHookRegistry()
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: e4Coverage{}, Gifts: e4Gifts{}, Catalogue: e4Catalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}, Servers: i4store.ServerDirectoryReader{}}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: e4Coverage{}, Gifts: e4Gifts{}, Catalogue: e4Catalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}, Servers: i4store.ServerDirectoryReader{}, Modules: modules}
 	return operator.Bus{Runner: tx.Runner{DB: pool}, Clock: operatorClock, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
+}
+
+func e4BusWithModules(t *testing.T, pool *pg.Pool, modules appevents.Modules) operator.Bus {
+	return e4BusWithModulesAt(t, pool, clock.System{}, modules)
 }
 
 func e4Command(t *testing.T, name string, revision *int64, scope string, payload any) operator.Command {
@@ -177,6 +194,7 @@ func e4Jobs(t *testing.T, pool *pg.Pool, clk clock.Clock) appevents.Jobs {
 		Servers:      i4store.PlayerRootLocker{},
 		Players:      i4store.EventPlayerSource{},
 		Mail:         appi5.SettlementMail{Store: i5store.Store{}},
+		Modules:      e4Modules(t),
 		Directory:    i4store.ServerDirectoryReader{},
 	}
 }
@@ -854,5 +872,40 @@ func TestSettlementRecordsAPermanentGrantRefusalAndStillSettles(t *testing.T) {
 	}
 	if receipt != "refused" {
 		t.Fatalf("grant_receipt = %q, want refused", receipt)
+	}
+}
+
+type e4MinigameChild struct{}
+
+func (e4MinigameChild) SettleMinigameTx(context.Context, tx.Tx, domainevents.Occurrence, time.Time) error {
+	return nil
+}
+
+func (e4MinigameChild) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, error) {
+	return 0, nil
+}
+
+// TestSettlementMarksMinigameOccurrenceWithoutModuleSettled is EA-17 section 6:
+// an occurrence whose module left the composition root settles as nothing
+// instead of failing the job forever.
+func TestSettlementMarksMinigameOccurrenceWithoutModuleSettled(t *testing.T) {
+	pool := e4Pool(t)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appevents.Module{ActivityID: 2084, Archetype: domainevents.ArchetypeMinigame, Minigame: e4MinigameChild{}})...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bus := e4BusWithModules(t, pool, modules)
+	e4ResetServer(t, pool, e4Server)
+	e4SeedPlayer(t, pool, e4Server, 400020, 10, "e4-settle-minigame")
+	e4Deploy(t, bus, "{\"activity_id\":2084,\"revision\":1,\"archetype\":\"MINIGAME\",\"client_requirements\":{},\"default_days\":3}")
+	now := time.Now().UTC()
+	occurrence := e4Schedule(t, bus, e4Server, 2084, now.Add(-72*time.Hour), "1d")
+
+	jobs := e4SettlementJobs(t, pool, now, 10)
+	if err := jobs.SettleDue(context.Background()); err != nil {
+		t.Fatalf("a MINIGAME without a module must not fail the job: %v", err)
+	}
+	if settled := e4SettledAt(t, pool, occurrence.ID); settled == nil {
+		t.Fatal("the occurrence must settle once nothing is left to settle")
 	}
 }
