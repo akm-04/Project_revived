@@ -1,0 +1,10 @@
+{
+  "activity_id": 1102,
+  "revision": 1,
+  "archetype": "MINIGAME",
+  "client_requirements": {
+    "min_code_version": "1.631.0"
+  },
+  "default_days": 2,
+  "claim_window_hours": 24
+}

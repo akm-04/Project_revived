@@ -16,17 +16,26 @@ import (
 
 func TestClaimWindowFor(t *testing.T) {
 	settings := Settings{ClaimWindow: 24 * time.Hour}
-	if got := claimWindowFor(events.ArchetypeTieredClaim, settings); got != 24*time.Hour {
+	if got := claimWindowFor(events.Definition{Archetype: events.ArchetypeTieredClaim}, settings); got != 24*time.Hour {
 		t.Fatalf("TIERED_CLAIM window = %s, want 24h", got)
 	}
-	if got := claimWindowFor(events.ArchetypeRuleModifier, settings); got != 24*time.Hour {
+	if got := claimWindowFor(events.Definition{Archetype: events.ArchetypeRuleModifier}, settings); got != 24*time.Hour {
 		t.Fatalf("RULE_MODIFIER keeps its window, got %s", got)
 	}
-	if got := claimWindowFor(events.ArchetypeDisplay, settings); got != 0 {
+	if got := claimWindowFor(events.Definition{Archetype: events.ArchetypeDisplay}, settings); got != 0 {
 		t.Fatalf("DISPLAY window = %s, want 0", got)
 	}
-	if got := claimWindowFor(events.ArchetypeExchange, settings); got != 0 {
+	if got := claimWindowFor(events.Definition{Archetype: events.ArchetypeExchange}, settings); got != 0 {
 		t.Fatalf("EXCHANGE window = %s, want 0", got)
+	}
+	if got := claimWindowFor(events.Definition{Archetype: events.ArchetypeMinigame}, settings); got != 0 {
+		t.Fatalf("MINIGAME default window = %s, want 0", got)
+	}
+	if got := claimWindowFor(events.Definition{Archetype: events.ArchetypeMinigame, ClaimWindowHours: 24}, settings); got != 24*time.Hour {
+		t.Fatalf("declared claim window = %s, want 24h", got)
+	}
+	if got := claimWindowFor(events.Definition{Archetype: events.ArchetypeTieredClaim, ClaimWindowHours: 6}, settings); got != 6*time.Hour {
+		t.Fatalf("a declared window overrides the setting, got %s", got)
 	}
 }
 

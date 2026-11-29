@@ -314,11 +314,11 @@ func (jobs Jobs) joinServer(ctx context.Context, transaction tx.Tx, group Global
 	}
 	if group.EndsAt != nil {
 		end := *group.EndsAt
-		archetype, err := occurrenceArchetype(ctx, jobs.Store, transaction, events.Occurrence{ActivityID: group.ActivityID, DefinitionRevision: group.DefinitionRevision})
+		definition, err := occurrenceDefinition(ctx, jobs.Store, transaction, events.Occurrence{ActivityID: group.ActivityID, DefinitionRevision: group.DefinitionRevision})
 		if err != nil {
 			return err
 		}
-		claimUntil := end.Add(claimWindowFor(archetype, settings))
+		claimUntil := end.Add(claimWindowFor(definition, settings))
 		occurrence.EndsAt = &end
 		occurrence.ClaimUntil = &claimUntil
 	}
@@ -382,7 +382,7 @@ func (jobs Jobs) materialiseSlot(ctx context.Context, transaction tx.Tx, server 
 	if definition == nil {
 		return nil
 	}
-	slot.ClaimUntil = slot.EndsAt.Add(claimWindowFor(definition.Body.Archetype, settings))
+	slot.ClaimUntil = slot.EndsAt.Add(claimWindowFor(definition.Body, settings))
 	readiness, err := EvaluateReadiness(ctx, definition.Body, jobs.Modules, jobs.Hooks, jobs.Coverage)
 	if err != nil {
 		return err
@@ -518,7 +518,7 @@ func (jobs Jobs) settlementRevision(ctx context.Context, op operation.Context, d
 	revision := ""
 	err := jobs.read(ctx, op, "events-settlement-content", func(txCtx context.Context, scope tx.Scope) error {
 		var err error
-		op, revision, err = pinContentRevision(txCtx, op, jobs.Content, scope.Tx)
+		op, revision, err = PinContentRevision(txCtx, op, jobs.Content, scope.Tx)
 		return err
 	})
 	return op, revision, err

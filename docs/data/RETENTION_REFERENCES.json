@@ -169,6 +169,12 @@
    "foreign_key": false
   },
   {
+   "table": "commerce_charge_events",
+   "column": "operation_id",
+   "type": "uuid",
+   "foreign_key": false
+  },
+  {
    "table": "friend_dm_projection_receipts",
    "column": "operation_id",
    "type": "uuid",

@@ -8314,6 +8314,29 @@
         "retention": null
       }
     },
+    "content_event_recharge_catalogs": {
+      "owner": "content-registry",
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00201_i11a_event_recharge_catalog.sql",
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
     "content_event_lvbu_catalogs": {
       "owner": "content-registry",
       "allowed_query_owners": [
@@ -9594,6 +9617,31 @@
         ],
         "via": null,
         "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "commerce_charge_events": {
+      "owner": "commerce-privilege",
+      "allowed_query_owners": [
+        "commerce-privilege"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/commerceprivilegestore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/commerceprivilegestore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00200_i11a_commerce_charge_events.sql",
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "ledger",
         "backup": true,
         "references": [],
         "retention": null

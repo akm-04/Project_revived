@@ -56,12 +56,19 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 	if awards == nil {
 		awards = []map[string]any{}
 	}
-	return httpedge.Response{HTTPStatus: http.StatusOK, Body: map[string]any{"awards": awards, "activity_id": activityID}}
+	body := map[string]any{"awards": awards, "activity_id": activityID}
+	// A child whose client assigns the refreshed details after a claim (1103)
+	// answers base_info; the consumer list marks it REQUIRED for that branch.
+	if result.BaseInfo != nil {
+		body["base_info"] = result.BaseInfo
+	}
+	return httpedge.Response{HTTPStatus: http.StatusOK, Body: body}
 }
 
 // EA-7: every MID 231 refusal is 409 with the D5 unproven code; only an absent
 // owner is a transient fault.
 var activityRewardFailureRows = []failureRow{
+	{match: appevents.ErrClaimMalformed, class: failureMalformed, detail: "invalid_activity_reward_parameter"},
 	{match: appevents.ErrClaimRejected, class: failureRefusal, code: unprovenRefusalCode},
 	{match: appevents.ErrUnavailable, class: failureUnavailable},
 }

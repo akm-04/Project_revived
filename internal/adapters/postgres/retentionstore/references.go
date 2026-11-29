@@ -55,6 +55,7 @@ var receiptIdReferences = []string{
 
 var operationIdReferences = []string{
 	"achievement_award_claims.operation_id",
+	"commerce_charge_events.operation_id",
 	"friend_dm_projection_receipts.operation_id",
 	"guild_audit_log.operation_id",
 	"guild_invite_send_events.operation_id",

@@ -162,6 +162,7 @@
   "read": [
    "account_sessions",
    "accounts",
+   "commerce_charge_events",
    "content_daily_buy_input_catalogs",
    "event_cycle_settings",
    "event_definition_sync_conflicts",

@@ -660,14 +660,23 @@
       "revision_id": "616c3529ba021304f6695d34bd4b2cb9e27ef2c086b012ca488a880f53151ced",
       "scope": "event_lvbu_catalog.json gains the event 1083 campaign, events, shop, exchange, milestones, match, rank award, summon 21/22, misc, team pool, gift and dropbox rows; resource_catalog.json gains scalar_currency:lvbu_coin; every other artifact byte-identical.",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 84,
+      "stage": "I11A Event Recharge (I11A_EVENT_RECHARGE_V1)",
+      "compiler_version": "i11a-event-recharge-l1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "cfaa5ff38e1ac38dd9871cc84690757056c1b362ac61143972fcb270381be6ed",
+      "scope": "event_recharge_catalog.json gains the event 1102 and 1103 recharge-board rows (thresholds, get_point, gift lines) from activity_mizhu_treasure.lua and activity_goddess_strategy.lua; enabled capability EVENT_RECHARGE_I11A; two source records added; every other artifact byte-identical.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A Event 1083 L1 (I11A_EVENT_LVBU_V1)",
-    "compiler_version": "i11a-event-lvbu-l1",
+    "stage": "I11A Event Recharge (I11A_EVENT_RECHARGE_V1)",
+    "compiler_version": "i11a-event-recharge-l1",
     "parser_version": "lua-generated-v18-guild-invite",
-    "revision_id": "616c3529ba021304f6695d34bd4b2cb9e27ef2c086b012ca488a880f53151ced",
-    "scope": "event_lvbu_catalog.json gains the event 1083 campaign, events, shop, exchange, milestones, match, rank award, summon 21/22, misc, team pool, gift and dropbox rows; resource_catalog.json gains scalar_currency:lvbu_coin; every other artifact byte-identical.",
+    "revision_id": "cfaa5ff38e1ac38dd9871cc84690757056c1b362ac61143972fcb270381be6ed",
+    "scope": "event_recharge_catalog.json gains the event 1102 and 1103 recharge-board rows (thresholds, get_point, gift lines) from activity_mizhu_treasure.lua and activity_goddess_strategy.lua; enabled capability EVENT_RECHARGE_I11A; two source records added; every other artifact byte-identical.",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }
