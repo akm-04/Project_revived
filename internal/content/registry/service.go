@@ -274,6 +274,13 @@ func (s Service) EnsureBuiltinInstalled(ctx context.Context, op operation.Contex
 			if gotEventSkinconsume != 1 {
 				return errors.New("content registry event skinconsume count")
 			}
+			gotEventZhuge, err := s.Repo.InsertEventZhuge(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventZhuge != 1 {
+				return errors.New("content registry event zhuge count")
+			}
 			gotIllusion, err := s.Repo.InsertIllusion(tctx, scope.Tx, b)
 			if err != nil {
 				return err

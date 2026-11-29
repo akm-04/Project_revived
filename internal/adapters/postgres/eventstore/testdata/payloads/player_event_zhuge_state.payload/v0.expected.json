@@ -1,0 +1,53 @@
+{
+  "base_info": {
+    "is_passed": 0,
+    "summon_type": 26,
+    "missions": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "is_awarded": 0,
+    "day_count": 1,
+    "extra_partner_num": 0,
+    "fight_fail": 0,
+    "event_id": 0,
+    "is_avoid": 0,
+    "cur_point": 0,
+    "least_use_cost": 0,
+    "skin_least_use_cost": 0,
+    "sweep_energy": 30,
+    "cur_shop_num": 0,
+    "extra_shop_num": 0,
+    "cur_energy": 30,
+    "pass_count": 0,
+    "block_num": 40,
+    "cur_cost": 0,
+    "free_times": 1,
+    "status": 0
+  },
+  "member_infos": [],
+  "map_info": {
+    "map": [],
+    "points": []
+  },
+  "boss_info": {
+    "is_passed": 0,
+    "cur_damage": 0,
+    "free_times": 1,
+    "total_hp": 10000000
+  },
+  "note_info": {
+    "black_task": 0,
+    "white_task": 0,
+    "cur_select": 0
+  },
+  "skill_effect": 0
+}

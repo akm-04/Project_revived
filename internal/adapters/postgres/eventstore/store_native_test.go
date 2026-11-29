@@ -22,6 +22,8 @@ import (
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appeventslvbu "gxb.local/backend/v2/internal/application/events/lvbu"
 	appeventsrecharge "gxb.local/backend/v2/internal/application/events/recharge"
+	appeventsskinconsume "gxb.local/backend/v2/internal/application/events/skinconsume"
+	appeventszhuge "gxb.local/backend/v2/internal/application/events/zhuge"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/operator"
 	eventscontent "gxb.local/backend/v2/internal/content/events"
@@ -886,7 +888,7 @@ func TestDefinitionReloadDeploysShippedFilesThroughTheBus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.MizhuActivityID}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.GoddessActivityID}))...)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.MizhuActivityID}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.GoddessActivityID}), appeventsskinconsume.Module(appeventsskinconsume.Child{}), appeventszhuge.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}))...)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -678,14 +678,32 @@
       "revision_id": "f295f0207c9433b305989d734b3c6b1fa5611eea305291559842052fa8042895",
       "scope": "event_skinconsume_catalog.json gains the event 1149 skin-consume rows (consume price, exclude, gift expansion, vip_limit) from activity_skin_consume_set.lua and gift.lua; enabled capability EVENT_SKINCONSUME_I11A; one source record added; every other artifact byte-identical.",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 86,
+      "stage": "I11A Event 1109 Zhuge (I11A_EVENT_ZHUGE_V1)",
+      "compiler_version": "i11a-event-zhuge-l1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "0f176704468b5461bf7a456e32b7bb5f7766374ae1092a10a103ede7165b970a",
+      "scope": "event_zhuge_catalog.json gains the event 1109 Zhuge partner, pet, skill, block-point, maze, dialog, note, mission, shop, shop-item, sweep and sweep-cost rows from the twelve zhuge_*.lua tables; enabled capability EVENT_ZHUGE_I11A; twelve source records added; every other artifact byte-identical. Generated on i11a (main/T0038); registered at its merge into main/T0043.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 87,
+      "stage": "I11A Event 1149 Skin Consume + 1109 Zhuge (I11A_EVENT_SKINCONSUME_V1, I11A_EVENT_ZHUGE_V1)",
+      "compiler_version": "i11a-event-skinconsume-zhuge-l1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "5c93fbd269a807cac78d8ed4768a02696dbd7672708431d08d72f5ca166fc6d9",
+      "scope": "Merge of the two parallel event catalogues: event_skinconsume_catalog.json (event 1149 rows from activity_skin_consume_set.lua and gift.lua) and event_zhuge_catalog.json (event 1109 rows from the twelve zhuge_*.lua tables); both capabilities EVENT_SKINCONSUME_I11A and EVENT_ZHUGE_I11A enabled; 13 source records added over ordinal 84; every other artifact byte-identical. Revision recomputed over both artifact sets (main/T0043 merge of i11a 97afdadd).",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A Event Skin Consume (I11A_EVENT_SKINCONSUME_V1)",
-    "compiler_version": "i11a-event-skinconsume-l1",
+    "stage": "I11A Event 1149 Skin Consume + 1109 Zhuge (I11A_EVENT_SKINCONSUME_V1, I11A_EVENT_ZHUGE_V1)",
+    "compiler_version": "i11a-event-skinconsume-zhuge-l1",
     "parser_version": "lua-generated-v18-guild-invite",
-    "revision_id": "f295f0207c9433b305989d734b3c6b1fa5611eea305291559842052fa8042895",
-    "scope": "event_skinconsume_catalog.json gains the event 1149 skin-consume rows (consume price, exclude, gift expansion, vip_limit) from activity_skin_consume_set.lua and gift.lua; enabled capability EVENT_SKINCONSUME_I11A; one source record added; every other artifact byte-identical.",
+    "revision_id": "5c93fbd269a807cac78d8ed4768a02696dbd7672708431d08d72f5ca166fc6d9",
+    "scope": "Merge of the two parallel event catalogues: event_skinconsume_catalog.json (event 1149 rows from activity_skin_consume_set.lua and gift.lua) and event_zhuge_catalog.json (event 1109 rows from the twelve zhuge_*.lua tables); both capabilities EVENT_SKINCONSUME_I11A and EVENT_ZHUGE_I11A enabled; 13 source records added over ordinal 84; every other artifact byte-identical. Revision recomputed over both artifact sets (main/T0043 merge of i11a 97afdadd).",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

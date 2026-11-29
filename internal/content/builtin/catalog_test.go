@@ -10,7 +10,7 @@ func TestLoadGeneratedCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := c.RevisionID(), "f295f0207c9433b305989d734b3c6b1fa5611eea305291559842052fa8042895"; got != want {
+	if got, want := c.RevisionID(), "5c93fbd269a807cac78d8ed4768a02696dbd7672708431d08d72f5ca166fc6d9"; got != want {
 		t.Fatalf("revision id = %s, want %s", got, want)
 	}
 	if got, want := len(c.PlayerProgression.Rows), 100; got != want {

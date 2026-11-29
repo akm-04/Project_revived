@@ -8383,6 +8383,29 @@
         "retention": null
       }
     },
+    "content_event_zhuge_catalogs": {
+      "owner": "content-registry",
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00203_i11a_event_zhuge_catalog.sql",
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
     "content_world_boss_catalogs": {
       "owner": "content-registry",
       "allowed_query_owners": [
@@ -10774,6 +10797,31 @@
     "player_event_skinconsume_state": {
       "owner": "events",
       "migration": "migrations/00204_i11a_event_skinconsume_state.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "player_event_zhuge_state": {
+      "owner": "events",
+      "migration": "migrations/00202_i11a_event_zhuge_state.sql",
       "allowed_query_owners": [
         "events"
       ],

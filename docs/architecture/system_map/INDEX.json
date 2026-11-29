@@ -768,6 +768,7 @@
    "player_event_lvbu_record": "events",
    "player_event_lvbu_state": "events",
    "player_event_skinconsume_state": "events",
+   "player_event_zhuge_state": "events",
    "player_gm_questions": "gmquestion",
    "player_guild_activity_days": "guildcore",
    "player_guild_activity_totals": "guildcore",
@@ -1147,7 +1148,7 @@
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 9
+   "tables": 10
   },
   {
    "callees": 7,

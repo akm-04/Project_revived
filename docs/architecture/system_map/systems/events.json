@@ -79,6 +79,10 @@
    {
     "lock_timeout_ms": 5000,
     "name": "events-lvbu"
+   },
+   {
+    "lock_timeout_ms": 5000,
+    "name": "events-zhuge"
    }
   ],
   "ranks": [
@@ -93,6 +97,10 @@
    {
     "name": "events.SkinconsumeStateLockRank",
     "rank": 356
+   },
+   {
+    "name": "events.ZhugeStateLockRank",
+    "rank": 357
    }
   ],
   "row_lock_methods": {
@@ -137,7 +145,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
-    "line": 32
+    "line": 33
    },
    "mid": 231,
    "name": "GET_ACTIVITY_REWARD"
@@ -145,7 +153,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
-    "line": 32
+    "line": 33
    },
    "mid": 3106,
    "name": "ACTIVITY_1149_AWARD"
@@ -170,12 +178,12 @@
    "player_event_claims",
    "player_event_lvbu_record",
    "player_event_lvbu_state",
-   "player_event_skinconsume_state"
+   "player_event_skinconsume_state",
+   "player_event_zhuge_state"
   ],
   "read": [
    "account_sessions",
    "accounts",
-   "commerce_charge_events",
    "content_daily_buy_input_catalogs",
    "event_cycle_settings",
    "event_definition_sync_conflicts",
@@ -191,12 +199,9 @@
    "gxb_operation_receipts",
    "logical_servers",
    "operator_commands",
-   "player_currency_balances",
    "player_directory_profiles",
    "player_event_claims",
-   "player_event_lvbu_record",
-   "player_event_lvbu_state",
-   "player_event_skinconsume_state",
+   "player_event_zhuge_state",
    "players"
   ],
   "written": [
@@ -208,9 +213,7 @@
    "gxb_operation_receipts",
    "operator_commands",
    "player_event_claims",
-   "player_event_lvbu_record",
-   "player_event_lvbu_state",
-   "player_event_skinconsume_state"
+   "player_event_zhuge_state"
   ]
  },
  "tests": {

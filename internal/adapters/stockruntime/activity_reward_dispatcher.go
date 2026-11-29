@@ -19,6 +19,7 @@ var ActivityRewardMIDs = []uint16{231, 3106}
 // ActivityRewardPort is the events owner's MID 231 claim.
 type ActivityRewardPort interface {
 	Claim(context.Context, identity.ActorContext, operation.Context, int64, int64, int) (appevents.ClaimResult, error)
+	ClaimDaily(context.Context, identity.ActorContext, operation.Context, int64) (appevents.ClaimResult, error)
 }
 
 // ActivityRewardDispatcher serves MID 231. The client request carries
@@ -38,8 +39,27 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 		return failureReply(defect(nil))
 	}
 	activityID, firstErr := requiredInt64(req.Envelope.Params, "activity_id")
+	if firstErr != nil || activityID <= 0 {
+		return failureReply(malformed("invalid_activity_reward_parameter"))
+	}
+	if _, present := req.Envelope.Params["award_id"]; !present {
+		// 1109's notebook claim is the one client request with no award_id
+		// (Activities.lua:132-143; ZR R18). Every other activity still needs it.
+		if activityID != 1109 {
+			return failureReply(malformed("invalid_activity_reward_parameter"))
+		}
+		result, err := d.Service.ClaimDaily(c, actor, req.Envelope.Operation, activityID)
+		if err != nil {
+			return failureFromRows(activityRewardFailureRows, err)
+		}
+		awards := result.Awards
+		if awards == nil {
+			awards = []map[string]any{}
+		}
+		return httpedge.Response{HTTPStatus: http.StatusOK, Body: map[string]any{"awards": awards, "activity_id": activityID}}
+	}
 	tierID, secondErr := requiredInt64(req.Envelope.Params, "award_id")
-	if firstErr != nil || secondErr != nil || activityID <= 0 || tierID <= 0 {
+	if secondErr != nil || tierID <= 0 {
 		return failureReply(malformed("invalid_activity_reward_parameter"))
 	}
 	choice := int64(0)
