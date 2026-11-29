@@ -326,10 +326,11 @@ func (s Service) GetCard(c context.Context, a identity.ActorContext, op operatio
 		if err != nil {
 			return d.Result{}, d.ErrUnavailable
 		}
-		owned, err := s.Heroes.OwnsOriginTx(c, sc.Tx, a.PlayerID, hero)
+		heroes, err := s.Roster.ListHeroesTx(c, sc.Tx, a.PlayerID)
 		if err != nil {
 			return d.Result{}, err
 		}
+		_, owned := heroByOrigin(heroes, hero)
 		stack, _, err := s.Stacks.ReadStackTx(c, sc.Tx, a.PlayerID, card)
 		if err != nil {
 			return d.Result{}, err
