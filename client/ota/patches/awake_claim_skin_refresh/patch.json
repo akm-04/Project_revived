@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/TaskAwakeCell.lua",
+  "stock_sha256": "ff133e4afc528f2c5a31e2ec51a88f3ac9e1d3ab6b137f8ddbdff3dec7671ff6",
+  "kind": "replace_exact",
+  "anchor": "\t\t\t\tvar_39_2:setTableID(var_0_6:afterAwakenID(var_37_1))",
+  "insert": "overlay.lua",
+  "origin": "bug #152 item 3 (T0035): TaskAwakeCell.lua:959-978 discards the MID 161 reply; the server equips illusion selector 1 in the claim (T0041, internal/application/characterhero/awakening.go:104-112) but the client keeps the pre-claim selector until relog. Mirrors the skin tab apply path (HeroMainWindow.lua:4277-4289)."
+}
