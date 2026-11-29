@@ -25,6 +25,7 @@ type State struct {
 	ExchangeTimes   []int64 `json:"exchange_times"`
 	FengxianTimes   int64   `json:"fengxian_times"`
 	LvbuSPTimes     int64   `json:"lvbusp_times"`
+	CardClaimed     bool    `json:"card_claimed"`
 	PartnerIDs      []int64 `json:"partner_ids"`
 	RandomIDs       []int64 `json:"random_ids"`
 	CurSelect       []int64 `json:"cur_select"`

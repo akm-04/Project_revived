@@ -132,7 +132,7 @@ func TestSetTeamRefusesOutsideCandidates(t *testing.T) {
 
 func TestGoForwardSuccessFailureAndFinalNode(t *testing.T) {
 	state := initial(t, 1)
-	success, err := d.GoForward(state, catalog(t), 0, 0, 1, stream())
+	success, err := d.GoForward(state, catalog(t), 0, 0, 1, 0, stream())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestGoForwardSuccessFailureAndFinalNode(t *testing.T) {
 	if success.Reply["campaign_id"] != int64(1) || success.Reply["walk"] != int64(9) {
 		t.Fatalf("first reply %+v", success.Reply)
 	}
-	failure, err := d.GoForward(state, catalog(t), 0, 0, 0, nil)
+	failure, err := d.GoForward(state, catalog(t), 0, 0, 0, 0, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestGoForwardSuccessFailureAndFinalNode(t *testing.T) {
 	last.CampaignID = 54
 	last.EventID = 10021
 	last.Walk = 4
-	final, err := d.GoForward(last, catalog(t), 54, 10021, 1, stream())
+	final, err := d.GoForward(last, catalog(t), 54, 10021, 1, 0, stream())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func TestGoForwardSuccessFailureAndFinalNode(t *testing.T) {
 func TestGoForwardRequiresWalk(t *testing.T) {
 	state := initial(t, 1)
 	state.Walk = 0
-	if _, err := d.GoForward(state, catalog(t), 0, 0, 1, stream()); !errors.Is(err, d.ErrRefused) {
+	if _, err := d.GoForward(state, catalog(t), 0, 0, 1, 0, stream()); !errors.Is(err, d.ErrRefused) {
 		t.Fatalf("walk 0: %v", err)
 	}
 }

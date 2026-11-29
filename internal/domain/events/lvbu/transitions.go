@@ -12,21 +12,47 @@ import (
 type Cost struct {
 	Crystal  int64
 	LvbuCoin int64
+	Items    []ItemCost
 }
 
-// Grant is one positive scalar the transition asks the service to settle.
+// ItemCost is one stack item a transition debits through I5.
+type ItemCost struct {
+	ItemID int64
+	Amount int64
+}
+
+// Grant is one positive grant the transition asks the service to settle: a
+// scalar currency or one stack item line.
 type Grant struct {
 	ResourceKey string
+	ItemID      int64
 	Amount      int64
+}
+
+// HeroAward is one hero entity the service materializes through the Character
+// owner. The client item table marks a gift line with item type -1 when the id
+// names a hero (gift.lua 99000015 = 10001181); the transition never settles it
+// as a stack item.
+type HeroAward struct {
+	TableID int64
+	// AwardIndex is the reply awards[] row the service fills, or -1 when the
+	// hero is the reply's full partner_info object.
+	AwardIndex int
+	// RefuseWhenOwned refuses the whole tap for an owned hero (1429); a gift
+	// hero line pays the hero's fragments instead.
+	RefuseWhenOwned bool
+	// ReplyKey receives the full hero object (1429 "partner_info").
+	ReplyKey string
 }
 
 // Result is one pure transition: the next state, its cost, its grants and the
 // exact stock reply fields.
 type Result struct {
-	State  State
-	Cost   Cost
-	Grants []Grant
-	Reply  map[string]any
+	State      State
+	Cost       Cost
+	Grants     []Grant
+	HeroAwards []HeroAward
+	Reply      map[string]any
 }
 
 // RandomTeam is MID 1424: roll five pools of three heroes, free while the
@@ -111,8 +137,10 @@ func BuyWalk(state State, catalog Catalog) (Result, error) {
 
 // GoForward is MID 1426: one successful tap spends a walk, applies the current
 // event row, then advances to next_id; the final node sets campaign_id -1.
-// A failed tap changes nothing (R1083-01).
-func GoForward(state State, catalog Catalog, campaignID, eventID, success int64, stream *cd.Stream) (Result, error) {
+// A failed tap changes nothing (R1083-01). A negative dollars row is a loss
+// the tap debits as min(lvbuCoin, -dollars): a short balance never refuses the
+// forward move (lead decision for the L1 follow-up).
+func GoForward(state State, catalog Catalog, campaignID, eventID, success, lvbuCoin int64, stream *cd.Stream) (Result, error) {
 	if success != 0 && success != 1 {
 		return Result{}, ErrInvalid
 	}
@@ -146,7 +174,7 @@ func GoForward(state State, catalog Catalog, campaignID, eventID, success int64,
 		result.Grants = append(result.Grants, Grant{ResourceKey: "lvbu_coin", Amount: row.Dollars})
 	}
 	if row.Dollars < 0 {
-		result.Cost.LvbuCoin = -row.Dollars
+		result.Cost.LvbuCoin = minInt64(lvbuCoin, -row.Dollars)
 	}
 	if node.NextID < 0 {
 		out.CampaignID = -1

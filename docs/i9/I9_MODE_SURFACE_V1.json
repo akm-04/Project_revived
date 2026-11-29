@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 204,
+   "DELIVERED": 210,
    "ACTIVE": 371,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 494,
+   "LATER": 488,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -5111,27 +5111,27 @@
    "mid": 1428,
    "name": "LVBU_SUMMON",
    "family": "SUMMON_GACHA",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 1429,
    "name": "LVBU_REPAIR",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 1430,
    "name": "LVBU_EXCHANGE_ITEMS",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -5192,18 +5192,18 @@
    "mid": 1437,
    "name": "LVBU_SHOP_EXCHANGE",
    "family": "SHOP",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 1438,
    "name": "LVBU_GET_CARD",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -10910,9 +10910,9 @@
    "mid": 3117,
    "name": "EXCHANGE_LVBUSP",
    "family": "LVBU_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {

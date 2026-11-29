@@ -14,6 +14,8 @@ import (
 	"time"
 
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
+	"gxb.local/backend/v2/internal/adapters/postgres/characterbirth"
+	"gxb.local/backend/v2/internal/adapters/postgres/characterstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/eventstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
@@ -22,6 +24,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
 	"gxb.local/backend/v2/internal/adapters/stockruntime"
 	"gxb.local/backend/v2/internal/application/activitydirectory"
+	apphero "gxb.local/backend/v2/internal/application/characterhero"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appeventslvbu "gxb.local/backend/v2/internal/application/events/lvbu"
 	appgen "gxb.local/backend/v2/internal/application/generation"
@@ -36,6 +39,7 @@ import (
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
+	"gxb.local/backend/v2/internal/projection/hero"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
 	"gxb.local/backend/v2/internal/protocol/replyconformance"
 )
@@ -56,12 +60,19 @@ func lvbuServices(t *testing.T, p *pg.Pool) lvbuFixture {
 		Functions: appi5.PetStarterFunctionAnnouncements{}, Directory: i4store.DirectoryLevelProjection{},
 		Backpack: values, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: p},
 		RedeemSecret: []byte("i11a-event-lvbu-fixture-key-0000000")}
+	heroDB := characterstore.Store{Queryer: p}
+	heroSvc := apphero.Service{AcquisitionStore: heroDB, Acquisition: content,
+		CollectionAdmission: apphero.CatalogCollectionAdmission{Content: content},
+		FreshFacets:         characterbirth.FreshHeroFacets(), Content: content, Progression: content,
+		ProgressionStore: heroDB, Economy: appi5.HeroProgressionDebiter{Store: values, Content: content}}
 	service := appeventslvbu.Service{
 		Timed: appgen.TimedRunner{Binder: appgen.Binder{Time: pg.AuthoritativeTime{Queryer: p}}, Runner: runner},
 		Fresh: p, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: content,
 		Fence: values, Players: i4store.PlayerRootLocker{},
 		Costs: appi5.MaterialCostDebiter{Store: values, Content: content}, Grants: i5svc,
 		Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: p},
+		Heroes: heroSvc, HeroWire: hero.StockAwardHero, Fragments: content, Roster: heroDB,
+		Awakenings: characterstore.RawAwakeningStore{}, Privileges: privilegeProvider(p), Stacks: values, Balances: values,
 	}
 	registrations := appevents.ActivityRegistrations(eventstore.Store{}, p, nil,
 		map[int64]appevents.ActivityDetailBuilder{1083: appeventslvbu.Details{Store: eventstore.Store{}, Content: content}}, []int64{1083})
@@ -399,10 +410,14 @@ func TestEventLvbuL1DetailsAndRules(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		var definitionRevision int64
+		if err := p.Raw().QueryRow(ctx, `SELECT definition_revision FROM event_occurrences WHERE id=$1`, occurrence).Scan(&definitionRevision); err != nil {
+			t.Fatal(err)
+		}
 		insert := func(settled time.Time) int64 {
 			var id int64
-			err := p.Raw().QueryRow(ctx, `INSERT INTO event_occurrences(logical_server_id,activity_id,definition_revision,starts_at,ends_at,claim_until,source,revision,settled_at,created_at)VALUES(1,1083,1,$1,$2,$3,'OPERATOR',1,$4,$5) RETURNING id`,
-				now.Add(-30*24*time.Hour), now.Add(-29*24*time.Hour), now.Add(-28*24*time.Hour), settled, now).Scan(&id)
+			err := p.Raw().QueryRow(ctx, `INSERT INTO event_occurrences(logical_server_id,activity_id,definition_revision,starts_at,ends_at,claim_until,source,revision,settled_at,created_at)VALUES(1,1083,$6,$1,$2,$3,'OPERATOR',1,$4,$5) RETURNING id`,
+				now.Add(-30*24*time.Hour), now.Add(-29*24*time.Hour), now.Add(-28*24*time.Hour), settled, now, definitionRevision).Scan(&id)
 			if err != nil {
 				t.Fatal(err)
 			}

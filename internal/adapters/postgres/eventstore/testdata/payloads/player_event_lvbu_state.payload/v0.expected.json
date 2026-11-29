@@ -36,6 +36,7 @@
   ],
   "fengxian_times": 2,
   "lvbusp_times": 5,
+  "card_claimed": true,
   "partner_ids": [
     10001001,
     10001002,

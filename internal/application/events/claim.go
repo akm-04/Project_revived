@@ -77,15 +77,23 @@ type HeroFragments interface {
 // HeroWire projects a granted hero into the stock award entry.
 type HeroWire func(character.Hero) (map[string]any, error)
 
+// MinigameClaim is the EA-16 child arm of MID 231: the child owns the
+// activity's claim rules and grants, and answers the stock awards array.
+type MinigameClaim interface {
+	ClaimMilestone(context.Context, identity.ActorContext, int64, int64, operation.Context) ([]map[string]any, error)
+}
+
 // ClaimService serves MID 231: one generic TIERED_CLAIM path dispatching by
-// archetype (I11A_EVENTS_V1 ruling 12, EA-3, EA-7).
+// archetype (I11A_EVENTS_V1 ruling 12, EA-3, EA-7), plus one child arm per
+// MINIGAME activity registered in Minigames.
 type ClaimService struct {
-	Runner  tx.Runner
-	Store   Store
-	Fence   ActorFence
-	Players playerroot.TxLocker
-	Levels  LevelReader
-	Content ContentRevision
+	Runner    tx.Runner
+	Store     Store
+	Fence     ActorFence
+	Players   playerroot.TxLocker
+	Levels    LevelReader
+	Content   ContentRevision
+	Minigames map[int64]MinigameClaim
 	ChoiceGrant
 }
 
@@ -117,6 +125,15 @@ func claimRetry() tx.RetryPolicy {
 func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op operation.Context, activityID, tierID int64, choiceIndex int) (ClaimResult, error) {
 	if !s.ready() || !actor.PlayerID.Valid() || op.ID.IsZero() || op.StartedAt.IsZero() || activityID <= 0 || tierID <= 0 {
 		return ClaimResult{}, ErrUnavailable
+	}
+	// A MINIGAME child owns its activity's claim rows and transaction; every
+	// other activity keeps the generic TIERED_CLAIM path below.
+	if child, present := s.Minigames[activityID]; present {
+		awards, err := child.ClaimMilestone(ctx, actor, activityID, tierID, op)
+		if err != nil {
+			return ClaimResult{}, err
+		}
+		return ClaimResult{Awards: awards}, nil
 	}
 	var out ClaimResult
 	_, err := s.Runner.Run(ctx, op, claimProfile(), tx.Options{Isolation: tx.Serializable}, claimRetry(), nil, func(c context.Context, scope tx.Scope) error {
