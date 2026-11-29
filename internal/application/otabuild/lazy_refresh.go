@@ -62,12 +62,13 @@ func shippedInSilentRelease(catalogPath string) bool {
 // loader never calls AssetDownload (LQ-30, OTA_SILENT_CSB_V1 amendment A1).
 //
 // A catalogue path the ACTIVE assets release delivered whose recovered bytes
-// differ from the delivered md5 also travels inside the silent package, at its
-// writable bulk alias whatever its extension: the device already holds the
-// delivered file, so AssetDownload never fetches it again and only the package
-// overwrite reaches it (OTA_SILENT_STOCK_REPLACE_V1). Its row is force=1 with
-// the recovered md5 and size and no marker. A delivered path with equal bytes,
-// or no recovered file, is left as delivered.
+// differ from the delivered md5 also travels inside the silent package, at the
+// client's first search path res/web/<rest> whatever its extension: the device
+// already holds the delivered file, so AssetDownload never fetches it again and
+// only the package overwrite reaches it (OTA_SILENT_STOCK_REPLACE_V1,
+// OTA_SILENT_CSB_V1 amendment A3). Its row is force=1 with the recovered md5
+// and size and no marker. A delivered path with equal bytes, or no recovered
+// file, is left as delivered.
 //
 // Every directly shipped file also gets a /res sidecar row at its recovered
 // relative path, md5 and size, the same row a lazily served recovered file
@@ -219,10 +220,11 @@ func resolveRecoveredResRoot(recoveredResPath string) (resRoot, error) {
 //
 // A path the ACTIVE assets release delivered whose recovered bytes differ from
 // the delivered md5 becomes force=1 at the recovered md5 and size with a package
-// entry and a sidecar row, whatever the row's own force and the extension, and
-// its path is returned in replaced; the delivered file is on the device already,
-// so only the package overwrite reaches it (OTA_SILENT_STOCK_REPLACE_V1). A
-// delivered path with equal bytes, or no recovered file, stays as delivered.
+// entry at res/web/<rest> and a sidecar row, whatever the row's own force and the
+// extension, and its path is returned in replaced; the delivered file is on the
+// device already, so only the package overwrite reaches it
+// (OTA_SILENT_STOCK_REPLACE_V1, OTA_SILENT_CSB_V1 amendment A3). A delivered
+// path with equal bytes, or no recovered file, stays as delivered.
 func recoveredLazyRows(rows []catalogRow, delivered map[string]string, root resRoot) ([]catalogRow, []resSidecarEntry, []packageEntry, int, []string, error) {
 	adjusted := make([]catalogRow, len(rows))
 	copy(adjusted, rows)
@@ -285,10 +287,10 @@ func recoveredLazyRows(rows []catalogRow, delivered map[string]string, root resR
 	return adjusted, sidecar, shipped, recovered, replaced, nil
 }
 
-// shippedPackageEntry is one recovered file the silent package carries at its
-// writable bulk alias.
+// shippedPackageEntry is one recovered file the silent package carries at the
+// client's first search path, res/web/<rest>, so it replaces a stale lazy copy.
 func shippedPackageEntry(catalogPath, relative string, size int64, md5Text string, root resRoot) (packageEntry, error) {
-	archiveName, err := bulkArchiveName(catalogPath)
+	archiveName, err := silentArchiveName(catalogPath)
 	if err != nil {
 		return packageEntry{}, err
 	}

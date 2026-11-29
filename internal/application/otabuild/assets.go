@@ -393,6 +393,22 @@ func bulkArchiveName(catalogPath string) (string, error) {
 	return path.Join(append([]string{"res"}, parts[2:]...)...), nil
 }
 
+// silentArchiveName is the client's first search path alias: res/web/<rest>
+// stays res/web/<rest>. The silent package is unzipped into versionUpdatePath
+// (UpdateScene_64.lua:1090,1164), and boot_64.lua:9-17 searches
+// versionUpdatePath/res/web before versionUpdatePath/res and the APK copy.
+// AssetDownload writes a lazy fetch to the same versionUpdatePath/res/web/<rest>
+// (AssetDownload.lua:1113-1134), so the package entry must land there to
+// replace the stale bytes instead of being shadowed by them
+// (OTA_SILENT_CSB_V1 amendment A3).
+func silentArchiveName(catalogPath string) (string, error) {
+	parts := strings.Split(catalogPath, "/")
+	if len(parts) < 3 || parts[0] != "res" || parts[1] != "web" {
+		return "", fmt.Errorf("%w: %s", ErrCatalogInvalid, catalogPath)
+	}
+	return path.Join(parts...), nil
+}
+
 // withinResRoot refuses a symlink whose target leaves res_path. The candidate
 // is returned resolved, so the hash and the zip read the same bytes.
 func withinResRoot(root resRoot, candidate string) (string, bool) {
