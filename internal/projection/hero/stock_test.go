@@ -3,6 +3,7 @@ package hero
 import (
 	"gxb.local/backend/v2/internal/domain/character"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/librarylocal"
 	"testing"
 	"time"
 )
@@ -37,6 +38,62 @@ func TestStockHeroNeutralShapesAndSpiritOmission(t *testing.T) {
 		if v != int64(1) {
 			t.Fatalf("skills[%d]=%v, want neutral 1", i, v)
 		}
+	}
+}
+
+func TestStockAwardHeroCarriesRosterSeedFields(t *testing.T) {
+	h := fixture(character.NormalHero)
+	m, err := StockAwardHero(h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m["house_id"] != int64(0) || m["house_table_id"] != int64(0) || m["house_comfort"] != int64(0) || m["house_expand_lev"] != int64(0) {
+		t.Fatalf("dorm block %#v", m)
+	}
+	if m["house_equips"] != [5]int64{} {
+		t.Fatalf("house_equips=%#v", m["house_equips"])
+	}
+	if m["favor_degree"] != int64(0) || m["is_married"] != int64(0) || m["is_board"] != int64(0) || m["board_card"] != int64(1) || m["board_model_id"] != int64(0) {
+		t.Fatalf("library block %#v", m)
+	}
+	if m["feed_attrs"] != (librarylocal.FeedAttrs{}) || m["collect_quality_stage"] != int64(0) || m["collect_star_stage"] != int64(0) {
+		t.Fatalf("library facts %#v", m)
+	}
+	if _, ok := m["skill_book_info"].(map[string]int64); !ok {
+		t.Fatalf("skill_book_info=%#v", m["skill_book_info"])
+	}
+	if m["book_shelf_lev"] != int64(1) {
+		t.Fatalf("book_shelf_lev=%#v", m["book_shelf_lev"])
+	}
+	if got, ok := m["inscript_items"].([]int64); !ok || len(got) != 0 {
+		t.Fatalf("inscript_items=%#v", m["inscript_items"])
+	}
+	if got, ok := m["courses"].([]int64); !ok || len(got) != 0 {
+		t.Fatalf("courses=%#v", m["courses"])
+	}
+	if m["spirit_equip"] != [6]int64{} {
+		t.Fatalf("spirit_equip=%#v", m["spirit_equip"])
+	}
+	if items, ok := m["spirit_item"].([6]map[string]any); !ok || len(items) != 6 {
+		t.Fatalf("spirit_item=%#v", m["spirit_item"])
+	} else {
+		for index := range items {
+			if items[index] == nil || len(items[index]) != 0 {
+				t.Fatalf("spirit_item[%d]=%#v", index, items[index])
+			}
+		}
+	}
+	if m["element_equips"] != [4]int64{} || m["element_levels"] != [4]int64{} {
+		t.Fatalf("element block %#v", m)
+	}
+	if m["evo_stage"] != int64(1) || m["twice_awake_stage"] != int64(0) || m["region_arena_times"] != int64(0) {
+		t.Fatalf("lifecycle block %#v", m)
+	}
+	if m["current_skin_id"] != int64(0) || m["illusion_skin_id"] != int64(0) {
+		t.Fatalf("appearance block %#v", m)
+	}
+	if got, ok := m["fumo_levels"].([]any); !ok || len(got) != 6 {
+		t.Fatalf("fumo_levels=%#v", m["fumo_levels"])
 	}
 }
 

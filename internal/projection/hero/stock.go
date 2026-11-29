@@ -6,7 +6,15 @@ import (
 	"strings"
 	"time"
 
+	"gxb.local/backend/v2/internal/domain/bookskill"
 	"gxb.local/backend/v2/internal/domain/character"
+	"gxb.local/backend/v2/internal/domain/course"
+	"gxb.local/backend/v2/internal/domain/dormhouse"
+	"gxb.local/backend/v2/internal/domain/elementequipment"
+	"gxb.local/backend/v2/internal/domain/heroevolution"
+	"gxb.local/backend/v2/internal/domain/inscription"
+	"gxb.local/backend/v2/internal/domain/librarylocal"
+	"gxb.local/backend/v2/internal/domain/spirit"
 )
 
 type QualifiedSkinView struct {
@@ -99,6 +107,74 @@ func StockHeroWithFumoLevels(h character.Hero, levels character.HeroFumoSlots) (
 		wireLevels[i] = v
 	}
 	out["fumo_levels"] = wireLevels
+	return out, nil
+}
+
+// StockAwardHero is the row a reply sends for a hero its transaction just
+// created (summon, box, event, sign-in, campaign, march, shop or stone pull).
+// It carries the MID 49 roster keys for that hero: the shared roster builders
+// plus the fresh owner facets CharacterBirth writes for every new Hero. The
+// rating window reads house_id without a default, so a missing dorm block
+// crashes HeroMainWindow.updateFuncBtn in didOpen (bug #151).
+func StockAwardHero(h character.Hero) (map[string]any, error) {
+	out, err := StockHeroWithFumoLevels(h, character.HeroFumoSlots{})
+	if err != nil {
+		return nil, err
+	}
+	appearance := AppearanceView{OwnerStateVersion: h.StateVersion, CurrentSkinID: h.CurrentSkinID, IllusionSkinID: h.IllusionSkinID}
+	if err := applyAppearance(out, h, appearance); err != nil {
+		return nil, err
+	}
+
+	library := librarylocal.HeroFacts{Ref: h.Ref()}
+	out["favor_degree"] = library.Favor
+	out["is_married"] = int64(0)
+	out["feed_attrs"] = library.Applied
+	out["collect_quality_stage"] = library.QualityStage
+	out["collect_star_stage"] = library.StarStage
+	out["is_board"] = int64(0)
+	out["board_card"] = int64(librarylocal.CardNormal)
+	out["board_model_id"] = int64(0)
+
+	dorm := dormhouse.HeroFacts{}
+	out["house_id"] = dorm.HouseID
+	out["house_table_id"] = int64(0)
+	out["house_comfort"] = int64(0)
+	out["house_expand_lev"] = int64(0)
+	out["house_equips"] = dorm.Equipment
+
+	// shortcut: book_shelf_lev is the player's bookshelf level and this
+	// projection has no queryer, so it stays at the fresh content seed until
+	// the next roster read; upgrade if the book tab must be exact at once.
+	out["skill_book_info"] = map[string]int64{}
+	out["book_shelf_lev"] = bookskill.Seed().Buildings[4].Level
+
+	out["inscript_items"] = inscription.SeedHero().Wire()
+
+	courseArrays := map[string][]int64{"courses": {}, "courses_progress": {}, "courses_skill": {}, "courses_quality": {}, "courses_exp": {}}
+	for _, record := range course.SeedHero().Courses {
+		courseArrays["courses"] = append(courseArrays["courses"], record.ID)
+		courseArrays["courses_progress"] = append(courseArrays["courses_progress"], record.Progress)
+		courseArrays["courses_skill"] = append(courseArrays["courses_skill"], record.Skill)
+		courseArrays["courses_quality"] = append(courseArrays["courses_quality"], record.Quality)
+		courseArrays["courses_exp"] = append(courseArrays["courses_exp"], record.EXP)
+	}
+	for key, value := range courseArrays {
+		out[key] = value
+	}
+
+	spiritFacts := spirit.SeedHero()
+	out["spirit_equip"] = spiritFacts.Slots
+	out["spirit_item"] = [6]map[string]any{{}, {}, {}, {}, {}, {}}
+
+	for key, value := range elementequipment.SeedHero().Wire() {
+		out[key] = value
+	}
+	for key, value := range heroevolution.Seed().Wire() {
+		out[key] = value
+	}
+	out["twice_awake_stage"] = int64(0)
+	out["region_arena_times"] = int64(0)
 	return out, nil
 }
 
