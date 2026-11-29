@@ -104,6 +104,12 @@ func TestI9_3CAwardsNative(t *testing.T) {
 	if err != nil || body["story_drop_awards"] == nil {
 		t.Fatal("story", body, err)
 	}
+	// Bug #151: the new girl's story award row carries the MID 49 roster keys.
+	awards, _ := body["story_drop_awards"].([]any)
+	heroAward, _ := awards[0].(map[string]any)
+	if heroAward["is_partner"] != true || heroAward["house_id"] != int64(0) || heroAward["favor_degree"] != int64(0) || heroAward["twice_awake_stage"] != int64(0) {
+		t.Fatalf("story hero award row %#v", awards)
+	}
 	for _, requestOp := range []operation.Context{claimOp, op()} {
 		again, e := s.StoryAward(ctx, a, choice, requestOp)
 		if e != nil || canonicalJSON(again["story_drop_awards"]) != canonicalJSON(body["story_drop_awards"]) {

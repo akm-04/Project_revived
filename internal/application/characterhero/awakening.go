@@ -101,6 +101,9 @@ func (s Service) ApplyAwakeningHeroLockedTx(c context.Context, t tx.Tx, h appi5.
 			return h, objective.ErrAwakeningRefused
 		}
 		next.TableID = d.After
+		if next.TableID != h.Hero.TableID && awakeningEquipsAwakeningSkin(next) {
+			next.IllusionSkinID = character.AwakenedIllusionSkinID
+		}
 	} else if d.Type == 2 {
 		if h.Raw == nil || h.Raw.Validate() != nil {
 			return h, character.ErrRawAwakeningUnavailable
@@ -147,6 +150,20 @@ func (s Service) ApplyAwakeningHeroLockedTx(c context.Context, t tx.Tx, h appi5.
 	}
 	h.Hero = next
 	return h, nil
+}
+
+// awakeningEquipsAwakeningSkin decides the stock presentation follow rule at the
+// awakening completion. The awakening card is modelID(awaken_table_id); the base
+// card is modelID(first_table_id); every other model is an event skin card
+// (skin_skill.lua rows compiled into the qualified appearance catalogue).
+// A selected event skin keeps the equipped appearance; the default (-1 with no
+// ordinary skin card) and base (0) selectors switch to the awakening card.
+func awakeningEquipsAwakeningSkin(h character.Hero) bool {
+	if h.IllusionSkinID > character.AwakenedIllusionSkinID {
+		return false
+	}
+	keepsOrdinarySkin := h.IllusionSkinID == character.DefaultIllusionSkinID && h.CurrentSkinID != 0
+	return !keepsOrdinarySkin
 }
 
 // OverlayRosterTx projects the intrinsic facet without manufacturing a stage for legacy missing rows.

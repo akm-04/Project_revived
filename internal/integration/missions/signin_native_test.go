@@ -278,7 +278,7 @@ func TestSignInNativeSourceHeroFreshFacetsAndDuplicate(t *testing.T) {
 	s := runtimeService(p, clock)
 	content := contentstore.Store{Queryer: p}
 	heroes := characterstore.Store{Queryer: p}
-	s.SignIn = &i5.SignInRuntime{Store: i5store.Store{Queryer: p}, Content: signHeroCatalog{content}, Heroes: characterhero.Service{AcquisitionStore: heroes, Acquisition: content, CollectionAdmission: characterhero.CatalogCollectionAdmission{Content: content}, FreshFacets: characterbirth.FreshHeroFacets()}, HeroWire: heroproj.StockHero}
+	s.SignIn = &i5.SignInRuntime{Store: i5store.Store{Queryer: p}, Content: signHeroCatalog{content}, Heroes: characterhero.Service{AcquisitionStore: heroes, Acquisition: content, CollectionAdmission: characterhero.CatalogCollectionAdmission{Content: content}, FreshFacets: characterbirth.FreshHeroFacets()}, HeroWire: heroproj.StockAwardHero}
 	if _, err := s.ReadSignIn(ctx, a, runtimeOperation(t, at)); err != nil {
 		t.Fatal(err)
 	}
@@ -289,7 +289,7 @@ func TestSignInNativeSourceHeroFreshFacetsAndDuplicate(t *testing.T) {
 		t.Fatal(err)
 	}
 	award := body["award"].(map[string]any)
-	if award["is_partner"] != true {
+	if award["is_partner"] != true || award["house_id"] != int64(0) || award["favor_degree"] != int64(0) {
 		t.Fatal(body)
 	}
 	var count int64

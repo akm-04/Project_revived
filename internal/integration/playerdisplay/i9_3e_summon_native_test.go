@@ -28,13 +28,14 @@ import (
 	"gxb.local/backend/v2/internal/foundation/changes"
 	"gxb.local/backend/v2/internal/foundation/tx"
 	heroproj "gxb.local/backend/v2/internal/projection/hero"
+	"gxb.local/backend/v2/internal/protocol/replyconformance"
 )
 
 func summonMode(p *pg.Pool) app.Mode {
 	values, content, heroes := i5store.Store{Queryer: p}, contentstore.Store{Queryer: p}, characterstore.Store{Queryer: p}
 	mode := app.Mode{Timed: gen.TimedRunner{Binder: gen.Binder{Time: pg.AuthoritativeTime{Queryer: p}}, Runner: tx.Runner{DB: p}}, Fresh: p, Store: summonstore.Store{}, Content: content, Fence: values,
 		Heroes:   hero.Service{AcquisitionStore: heroes, Acquisition: content, CollectionAdmission: hero.CatalogCollectionAdmission{Content: content}, FreshFacets: characterbirth.FreshHeroFacets()},
-		HeroWire: heroproj.StockHero, Grants: compositeI5(p), Costs: i5.MaterialCostDebiter{Store: values, Content: content}, Facts: i5.ObjectiveFacts{Owner: compositeI5(p), Open: values}, Privileges: i5.BaselinePrivilegeProvider{}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, Broadcast: pg.BroadcastEmitter{}, Achievements: catalogAchievements(p, fixedCounts{})}
+		HeroWire: heroproj.StockAwardHero, Grants: compositeI5(p), Costs: i5.MaterialCostDebiter{Store: values, Content: content}, Facts: i5.ObjectiveFacts{Owner: compositeI5(p), Open: values}, Privileges: i5.BaselinePrivilegeProvider{}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, Broadcast: pg.BroadcastEmitter{}, Achievements: catalogAchievements(p, fixedCounts{})}
 	return mode
 }
 
@@ -71,6 +72,20 @@ func TestI9_3ESummonNative(t *testing.T) {
 	if e != nil || len(rows) != 1 || rows[0]["is_partner"] != true || fmt.Sprint(rows[0]["table_id"]) != "10001002" || fmt.Sprint(body["reward"]) != "map[item_id:50001002 item_num:10]" {
 		t.Fatal("Small tutorial pull is Lavia with summon_reward", body, e)
 	}
+	// Bug #151: HeroMainWindow.updateFuncBtn reads house_id without a default
+	// (src_64/app/windows/HeroMainWindow.lua:1536), so a new girl's reply row
+	// must carry the MID 49 roster keys the next login sends for her.
+	for key, want := range map[string]string{"house_id": "0", "house_table_id": "0", "house_comfort": "0", "house_expand_lev": "0", "favor_degree": "0", "is_married": "0", "is_board": "0", "board_card": "1", "board_model_id": "0", "collect_quality_stage": "0", "collect_star_stage": "0", "book_shelf_lev": "1", "evo_stage": "1", "twice_awake_stage": "0", "region_arena_times": "0", "current_skin_id": "0", "illusion_skin_id": "0"} {
+		if _, present := rows[0][key]; !present || fmt.Sprint(rows[0][key]) != want {
+			t.Fatalf("summon reply hero row %s=%v, want %s (roster keys)", key, rows[0][key], want)
+		}
+	}
+	for _, key := range []string{"house_equips", "feed_attrs", "skill_book_info", "inscript_items", "courses", "courses_exp", "courses_progress", "courses_quality", "courses_skill", "spirit_equip", "spirit_item", "element_equips", "element_levels", "element_bak_equips", "element_bak_levels", "evo_attr_points", "fumo_levels", "skin_ids"} {
+		if _, present := rows[0][key]; !present {
+			t.Fatalf("summon reply hero row lacks roster field %s", key)
+		}
+	}
+	replyconformance.Check(t, 50, body)
 	if _, present := body["economy_"]; present {
 		t.Fatal("a free pull without a balance change reports economy_ (I9_MODE_FRAMEWORK_V1 F17)", body["economy_"])
 	}
