@@ -56,6 +56,10 @@ const (
 // player root 315 and the Guild audit rank 350, before the i5 grant ranks 610+.
 const OccurrenceLockRank uint16 = 355
 
+// LvbuStateLockRank is the 1083 child state row (EA-16): after the occurrence
+// root, before i5 grants and debits.
+const LvbuStateLockRank uint16 = 360
+
 // DefinitionRecord is one stored immutable revision. SyncConflictSHA256 is the
 // shipped file sha that last conflicted with it (EA-13), empty when none.
 type DefinitionRecord struct {

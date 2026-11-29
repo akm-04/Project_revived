@@ -25,6 +25,7 @@ const permanentEndTime int64 = math.MaxInt32
 var servedActivityArchetypes = map[int64]events.Archetype{
 	1008: events.ArchetypeRuleModifier,
 	1071: events.ArchetypeTieredClaim,
+	1083: events.ArchetypeMinigame,
 }
 
 // ActivityProvider projects one events activity into the I6B directory. It is

@@ -77,7 +77,7 @@ func definitionFields() []operator.Field {
 	return []operator.Field{
 		operator.NewField("activity_id", operator.FieldInt, true, "client activity id"),
 		operator.NewField("revision", operator.FieldInt, true, "immutable revision number"),
-		operator.NewField("archetype", operator.FieldString, true, "behaviour family").WithEnum("RULE_MODIFIER", "TIERED_CLAIM", "EXCHANGE", "DISPLAY"),
+		operator.NewField("archetype", operator.FieldString, true, "behaviour family").WithEnum("RULE_MODIFIER", "TIERED_CLAIM", "EXCHANGE", "DISPLAY", "MINIGAME"),
 		operator.NewField("hooks", operator.FieldArray, false, "typed hooks; a RULE_MODIFIER needs at least one"),
 		operator.NewField("tiers", operator.FieldArray, false, "tiers with one to three choices; a TIERED_CLAIM needs at least one"),
 		operator.NewField("client_requirements", operator.FieldObject, false, "client content the OTA gate must cover"),

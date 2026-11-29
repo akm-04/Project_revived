@@ -8995,7 +8995,14 @@
    "declared": true
   }
  ],
- "tables_without_owner_row": [],
+ "tables_without_owner_row": [
+  {
+   "table": "player_event_lvbu_state",
+   "migrations": [
+    "migrations/00197_i11a_event_lvbu_state.sql"
+   ]
+  }
+ ],
  "unattributed_mids": [
   {
    "mid": 3,

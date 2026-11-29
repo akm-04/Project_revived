@@ -79,6 +79,10 @@
   ],
   "ranks": [
    {
+    "name": "events.LvbuStateLockRank",
+    "rank": 360
+   },
+   {
     "name": "events.OccurrenceLockRank",
     "rank": 355
    }
