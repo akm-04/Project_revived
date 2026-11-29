@@ -69,13 +69,17 @@ func eventFixture(t *testing.T, p *postgres.Pool, a identity.ActorContext) event
 		CollectionAdmission: apphero.CatalogCollectionAdmission{Content: content},
 		FreshFacets:         characterbirth.FreshHeroFacets(), Content: content, Progression: content,
 		ProgressionStore: heroDB, Economy: appi5.HeroProgressionDebiter{Store: values, Content: content}}
-	choiceGrant := appevents.ChoiceGrant{HeroContent: content, Heroes: heroSvc, Fragments: content, Grants: i5svc, HeroWire: hero.StockHero}
+	choiceGrant := appevents.ChoiceGrant{HeroContent: content, Heroes: heroSvc, Fragments: content, Grants: i5svc, HeroWire: hero.StockAwardHero}
 	claims := appevents.ClaimService{
 		Runner: runner, Store: eventstore.Store{}, Fence: values, Players: i4store.PlayerRootLocker{},
 		Levels: i4store.PlayerDirectoryReader{}, Content: content, ChoiceGrant: choiceGrant,
 	}
 	authority := playtestAuthority{a}
-	registrations := appevents.ActivityRegistrations(eventstore.Store{}, p)
+	modules, err := appevents.NewModules(appevents.CoreModules()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registrations := appevents.ActivityRegistrations(eventstore.Store{}, p, nil, modules, []int64{1008, 1071})
 	registry, err := activitydirectory.NewRegistry(registrations, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -98,7 +102,7 @@ func deployRookieGift(t *testing.T, p *postgres.Pool) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}}
 	bus := operator.Bus{Runner: tx.Runner{DB: p}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 	key, _ := ids.NewUUID()
 	command, err := operator.NewCommand("events.definition.deploy", operator.Envelope{Principal: "root", Role: operator.RoleRoot, Scope: "global", Reason: "i11a e3 claim native", SemanticKey: key.String()}, json.RawMessage(raw))
@@ -128,7 +132,7 @@ func schedulePermanent(t *testing.T, p *postgres.Pool, activityID int64, start t
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}}
 	bus := operator.Bus{Runner: tx.Runner{DB: p}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 	payload, _ := json.Marshal(map[string]any{"activity_id": activityID, "logical_server_ids": []int64{1}, "duration": "permanent", "start": start.UTC().Format(time.RFC3339)})
 	key, _ := ids.NewUUID()
@@ -312,7 +316,7 @@ func eventOperatorBus(t *testing.T, p *postgres.Pool) operator.Bus {
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: eventsCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}}
 	return operator.Bus{Runner: tx.Runner{DB: p}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 }
 
@@ -568,7 +572,8 @@ func assertItemAward(t *testing.T, awards []map[string]any, itemID, amount int64
 func hasPartnerAward(awards []map[string]any) bool {
 	for _, award := range awards {
 		count, ok := numberValue(award["item_num"])
-		if award["is_partner"] == true && ok && count == 1 {
+		_, rosterKey := award["house_id"]
+		if award["is_partner"] == true && ok && count == 1 && rosterKey {
 			return true
 		}
 	}

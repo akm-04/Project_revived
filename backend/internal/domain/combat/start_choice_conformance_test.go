@@ -38,6 +38,7 @@ var startChoiceConformance = map[ModeKey]struct {
 	ModeGuildCampaign:       {rule: ChoiceSupersedes, test: "TestStartChoiceConformanceGuildCampaign"},
 	ModeIllusionSolo:        {rule: ChoiceSupersedes, test: "TestStartChoiceConformanceIllusionSolo"},
 	ModeIllusionTeam:        {rule: ChoiceReplaysFrozen, test: "TestStartChoiceConformanceIllusionTeam"},
+	ModeLvbuTournament:      {rule: ChoiceReplaysFrozen, test: "TestStartChoiceConformanceLvbuTournament", reason: "the round teams are the server-chosen tournament lineup; a duplicate same-stage START replays the frozen attempt"},
 	ModeMarch:               {rule: ChoiceRefusedWhileOpen, test: "TestStartChoiceConformanceMarch"},
 	ModeMemoirBattle:        {rule: ChoiceReplaysFrozen, test: "TestStartChoiceConformanceMemoirBattle"},
 	ModeMemoirPlayer:        {rule: ChoiceReplaysFrozen, test: "TestClosureE4MemoirPlayerStartReplayIdentityNative"},

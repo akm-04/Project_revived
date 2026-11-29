@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "releases": [
+    {
+      "id": 1,
+      "version": "1.631.1",
+      "lane": "assets",
+      "state": "ACTIVE",
+      "package_files": [
+        {
+          "name": "1.631.1-aaaaaaaaaaaa.zip.001",
+          "size": 1,
+          "md5": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "total_size": 1,
+      "md5": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "manifest": {
+        "files": []
+      },
+      "built_at": "2026-01-01T00:00:00Z",
+      "published_at": "2026-01-01T00:00:00Z"
+    }
+  ],
+  "activations": []
+}

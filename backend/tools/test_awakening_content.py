@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 import generate_builtin_content as gen
-from awakening_content import build_awakening
+from awakening_content import build_awakening, build_event_entitlements
 
 class AwakeningCompilerTests(unittest.TestCase):
     @classmethod
@@ -42,5 +42,38 @@ class AwakeningCompilerTests(unittest.TestCase):
             row[key]=value
             def parse(data): return rows if data==source else gen.parse_generated_lua_table(data)
             with self.subTest(path=path),self.assertRaises(ValueError):build_awakening(self.blobs,parse)
+
+    def test_event_entitlement_rows_and_mutations(self):
+        artifacts=gen.build_artifacts(self.blobs,gen.EXPECTED_SOURCE_ARCHIVE_SHA256)
+        awakening=artifacts['objective_catalog.json']['awakening']
+        rows=awakening['event_entitlements']
+        self.assertEqual(len(rows),12)
+        self.assertEqual([r['mission_id'] for r in rows],[1157001,1158001,1258001,1260001,1262001,2122001,2157001,2158001,2190001,2200001,2232001,2258001])
+        self.assertTrue(next(r for r in rows if r['mission_id']==1258001)['restore_after_give_up'])
+        self.assertEqual([r['mission_id'] for r in rows if r['restore_after_give_up']],[1258001])
+        definitions={d['id']:d for d in awakening['definitions']}
+        stacks={r['item_id'] for r in artifacts['resource_catalog.json']['resources'] if r.get('class')=='STACK_ITEM' and r.get('settlement_activation')=='ENABLED_R4'}
+        components={}
+        for edge in sorted(artifacts['equipment_primitives_catalog.json']['recipe_edges'],key=lambda e:(e['parent_item_id'],e['ordinal'])):
+            components.setdefault(edge['parent_item_id'],[]).append(edge['component_item_id'])
+        build_event_entitlements(definitions,stacks,components)
+        blood=next(r for r in rows if r['awake_type']==2)
+        def mutated(mutate,definitions=definitions):
+            bad=copy.deepcopy(rows)
+            mutate(bad)
+            return lambda:build_event_entitlements(definitions,stacks,components,rows=bad)
+        cases={
+            'wrong gear':mutated(lambda bad:bad[0].__setitem__('exclusive_gear_item',999999)),
+            'not a stack':mutated(lambda bad:bad[0].__setitem__('intermediate_item',999999)),
+            'type1 material drift':mutated(lambda bad:bad[0].__setitem__('intermediate_item',50001524)),
+            'type2 not first component':mutated(lambda bad:next(r for r in bad if r['mission_id']==blood['mission_id']).__setitem__('intermediate_item',components[blood['exclusive_gear_item']][1])),
+            'wrong stage':mutated(lambda bad:bad[0].__setitem__('mission_id',1001003)),
+        }
+        drifted=copy.deepcopy(definitions)
+        drifted[blood['mission_id']]['material']=123
+        cases['type2 material nonzero']=mutated(lambda bad:None,definitions=drifted)
+        for name,run in cases.items():
+            with self.subTest(name=name),self.assertRaises(ValueError):
+                run()
 
 if __name__=='__main__':unittest.main()

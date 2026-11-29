@@ -51,16 +51,7 @@ BINARY_COMMANDS = {'API': ('gxb-api', 'postgres,river'), 'REALTIME': ('gxb-realt
                    'MAINT': ('gxb-profile-media-maint', 'postgres'), 'ACTIVATION': ('gxb-content-broadcast-deploy', 'postgres,river')}
 # Variables the gate itself provides to every run, and test outputs that are only written when a freeze tool asks for them.
 MACHINE_VARIABLES = {'GXB_LUAJIT', 'GXB_I7B5B_ASSET_ROOT', 'GXB_I7A8_FULL_ROSTER_PROBE'}
-SUITE_FIXTURE_VARIABLES = {'GXB_BOOK_COMPILER_PAYLOAD', 'GXB_I9_10A_SCRATCH_JSON', 'GXB_SOCIAL_CATALOG_PATH'}
-
-
-def suite_fixtures(source):
-    generated = source / 'internal/content/builtin/generated'
-    return {
-        'GXB_BOOK_COMPILER_PAYLOAD': str(generated / 'book_input_catalog.json'),
-        'GXB_I9_10A_SCRATCH_JSON': str(generated / 'workshop_input_catalog.json'),
-        'GXB_SOCIAL_CATALOG_PATH': str(generated / 'social_input_catalog.json'),
-    }
+SUITE_FIXTURE_VARIABLES = {'GXB_BOOK_COMPILER_PAYLOAD', 'GXB_I9_10A_SCRATCH_JSON', 'GXB_SOCIAL_CATALOG_PATH', 'GXB_OTA_ROOT'}
 
 
 # Parallel units clone these DSN variables from the publication-prepared template; all others from the plain template.
@@ -75,6 +66,9 @@ def suite_fixtures(source):
         'GXB_BOOK_COMPILER_PAYLOAD': str(generated / 'book_input_catalog.json'),
         'GXB_I9_10A_SCRATCH_JSON': str(generated / 'workshop_input_catalog.json'),
         'GXB_SOCIAL_CATALOG_PATH': str(generated / 'social_input_catalog.json'),
+        # The backend refuses an open start without an ACTIVE assets release; the
+        # process tests inherit this root so they exercise serving, not the refusal.
+        'GXB_OTA_ROOT': str(source / 'tools/strict_gate/ota_fixture'),
     }
 
 
@@ -715,8 +709,11 @@ class Gate:
     def fixture_inputs(self):
         records = []
         for name, path in sorted(suite_fixtures(self.source).items()):
-            records.append([name, str(Path(path).relative_to(self.source)),
-                            gate_pool.sha256_file(path, self.input_hashes)])
+            relative = str(Path(path).relative_to(self.source))
+            if Path(path).is_dir():
+                records.append([name, relative, gate_pool.directory_files(path, self.input_hashes)])
+            else:
+                records.append([name, relative, gate_pool.sha256_file(path, self.input_hashes)])
         return records
 
     def external_inputs(self):

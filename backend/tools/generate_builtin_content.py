@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
-COMPILER_VERSION = "i11a-operator-catalogue-skins"
+COMPILER_VERSION = "i11a-event-skinconsume-zhuge-l1"
 PARSER_VERSION = "lua-generated-v18-guild-invite"
 EXPECTED_SOURCE_ARCHIVE_SHA256 = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 SOURCE_PREFIX = "app-assets/output/assets/src_64/"
@@ -444,7 +444,7 @@ ENABLED_CAPABILITIES = [
     "SUMMON_GACHA_I9_3E",
     "COMMERCE_CHARGE_I9_10G",
     "CAMPAIGN_MODE_I9_3A",
-    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D",
+    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A",
     "COSMETIC_TITLE_CONDITION_I7C6",
     "ACHIEVEMENT_CATALOG_I7C4FA",
     "CHAMPIONS_LEAGUE_I7C5F",
@@ -737,7 +737,7 @@ from memoir_content import build_memoir
 from march_content import build_march
 from summon_content import build_summon
 from charge_content import build_charge
-from awakening_content import build_awakening
+from awakening_content import build_awakening, build_event_entitlements
 from signin_content import build_signin
 from missions_content import build_missions
 from one_on_one_content import build_one_on_one
@@ -748,6 +748,36 @@ from course_content import build_course
 from social_content import build_social
 from daily_buy_content import build_daily_buy_inputs
 from compat_content import build_message_push
+from lvbu_content import build_lvbu
+from recharge_content import build_recharge
+from skinconsume_content import build_skinconsume
+from zhuge_content import build_zhuge
+SOURCE_MANIFEST.append(('data/tables/activity_lvbu_campaign.lua', '8a912f4ee43f4fdc9f275c0a2ba8a5f4ef7d6b337e080fc0e10c2c744906ef65', 'I11A_EVENT_LVBU_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_lvbu_event.lua', 'c30f8f627dc6b033a4ce82ccdc6fc3a8fb0e4b70b994dd28d52f844789bea72a', 'I11A_EVENT_LVBU_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_lvbu_shop_item.lua', 'aaa4c006a2252d8e8137a7f631dc7cd37c1891e46a06d1106e45242c47eeac94', 'I11A_EVENT_LVBU_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_lvbu_shop_fengxian.lua', '5d15ccd83644263f59695c9430780df0ee77fca3bddf64ea62ea04d3f48e74ee', 'I11A_EVENT_LVBU_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_lvbu_shop_lvbusp.lua', '90d073d4020b7d43bc7da59219aa8f93d227ef550880df9d967b29215088ca33', 'I11A_EVENT_LVBU_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_lvbu_exchange.lua', '2b662444e3a103d1d81e762162bcace57a2f599aba61a804e01d87212721eb54', 'I11A_EVENT_LVBU_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_lvbu_raffle_gift.lua', 'ae807ef84b34a7380e342135888c63ab1e91e31b3e9f8a9ec0eb3c23fa69135e', 'I11A_EVENT_LVBU_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_lvbu_match.lua', 'a6dfaa50f0641473299a2a55bc373f5ff174f5277f27de789e2f92bd289b292a', 'I11A_EVENT_LVBU_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_lvbu_award.lua', '9b19fd17b91ff3e28f9710248f7a78a05dae81cfb2227ba817d2a583d349c440', 'I11A_EVENT_LVBU_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_mizhu_treasure.lua', 'f78f9ef9c2457b59521980be149bd26e2c4f4b7ef0be0bc8e5cc5adf07368774', 'I11A_EVENT_RECHARGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_goddess_strategy.lua', 'df364b29948321fb23bad6abaea6dd722709b1a58d2cea628337eb1120ec4ccc', 'I11A_EVENT_RECHARGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_skin_consume_set.lua', 'e594ec2d5d4ae939cd7ca4ce6f91c105dab6682c6afcf9087f6b31c11e8f045a', 'I11A_EVENT_SKINCONSUME_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_hero.lua', '136cd3e78f379f8a69671c2b7ee8df066e9365a469b1010aac8dac3d9ea575d2', 'I11A_EVENT_LVBU_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_select.lua', '4c23691828e4fee812ba05e56cf1a2ceba984f41308b981ce1cb39c0818cdb41', 'I11A_EVENT_LVBU_V1'))
+SOURCE_MANIFEST.append(('data/tables/zhuge_partner.lua', '49a0f407a1f484ce7b980b79a225313ddc91ce1919b1f27f5fd580301fe7a981', 'I11A_EVENT_ZHUGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/zhuge_pet.lua', '8f6f24672cf0fb2b1facaa9fe709f2ad4268ede4c281154b1bcc9d58f6daff85', 'I11A_EVENT_ZHUGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/zhuge_skill.lua', '0b72e78fcec1625250951a5d09b337a3f0f1aa5c40582f4c30008f49288fc408', 'I11A_EVENT_ZHUGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/zhuge_block_point.lua', '2601453e5f0488f32c1f3260af38d87b2891ba53953d94283665ef8616744477', 'I11A_EVENT_ZHUGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/zhuge_maze_event.lua', '14074899f301fee63253ac1bd48624183f4a0c9e80944e37346250bebf243c62', 'I11A_EVENT_ZHUGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/zhuge_event_dialog.lua', '0458f67fece56f1caf26c6feca414cad77d6029054fc34231037c0a30ec2d75f', 'I11A_EVENT_ZHUGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/zhuge_note.lua', 'e994554c8c3e3c14d9bf23dea5aa476cbd2b7a3434b6bd2fbe2745fe59e50f47', 'I11A_EVENT_ZHUGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/zhuge_note_mission.lua', '99e79e2e32b8899ce71be8ff3a54822d59677d4c30fa3600636287b18aa1931d', 'I11A_EVENT_ZHUGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/zhuge_shop.lua', '36a198bb333a7897290bf48c71836cb13ef15142273a918b21323ddb001756ce', 'I11A_EVENT_ZHUGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/zhuge_shop_item.lua', '23d0ad3df95954ffa7b81833e9b2047666200316831b59ecf2006debe95e57e7', 'I11A_EVENT_ZHUGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/zhuge_sweep_event.lua', '1404aa84261bb94806faad0a7c62ca46c8123d24ff3cfd67de9004895e05fb3a', 'I11A_EVENT_ZHUGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/zhuge_sweep_explore_cost.lua', 'a2f28fe948f935b2552923b025dd487444e6503189d2a3fb7704249da10b34d1', 'I11A_EVENT_ZHUGE_V1'))
 class CompileError(ValueError):
     pass
 
@@ -1409,6 +1439,13 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
     for key in ('magic_dust','magic_liquid','magic_energy','magic_exp','degree_cer','graduate_cer','patent_cer'):
         if key not in economy_names or key in asset_by_name:raise CompileError("Workshop named scalar identity drift: "+key)
         resources.append({"catalog_status":"QUALIFIED","class":"SCALAR_CURRENCY","definition_key":"scalar_currency:"+key,"resource_key":key,"settlement_activation":"ENABLED_R4"})
+    # I11A_EVENT_LVBU_V1: the Kratos festival shop currency (eco_type.lua row 18,
+    # "lvbu_coin"; SelfPlayer.lvbuCoin). No asset.lua row exists.
+    if "lvbu_coin" not in economy_names or "lvbu_coin" in asset_by_name:
+        raise CompileError("Lvbu event lvbu_coin named scalar identity drift")
+    resources.append({"catalog_status":"QUALIFIED","class":"SCALAR_CURRENCY",
+        "definition_key":"scalar_currency:lvbu_coin","resource_key":"lvbu_coin",
+        "settlement_activation":"ENABLED_R4","source_asset_id":-20})
     # I7C-5C 1 on 1 is the income owner of the named top_coin scalar (no numeric asset ID).
     if "top_coin" not in economy_names or "top_coin" in asset_by_name:
         raise CompileError("1 on 1 top_coin named scalar identity drift")
@@ -2558,6 +2595,8 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
     awakening_pets = {r["table_id"] for r in pet_templates}
     awakening_items = {r["item_id"] for r in equipment_items}
     awakening_stacks = {r["item_id"] for r in resources if r.get("class") == "STACK_ITEM" and r.get("settlement_activation") == "ENABLED_R4"}
+    objective_artifact["awakening"]["event_entitlements"] = build_event_entitlements(
+        {r["id"]: r for r in objective_artifact["awakening"]["definitions"]}, awakening_stacks, by_parent)
     for definition in objective_artifact["awakening"]["definitions"]:
         identities = awakening_pets if definition["type"] == 3 else awakening_heroes
         if definition["before"] not in identities or definition["after"] not in identities:
@@ -2800,6 +2839,10 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         "pet_campaign_catalog.json":build_petcampaign(blobs,parse_generated_lua_table,resources),
         "gods_trial_catalog.json":build_godstrial(blobs,parse_generated_lua_table,items),
         "world_boss_catalog.json":build_world_boss(blobs,parse_generated_lua_table),
+        "event_lvbu_catalog.json":build_lvbu(blobs,parse_generated_lua_table),
+        "event_recharge_catalog.json":build_recharge(blobs,parse_generated_lua_table),
+        "event_skinconsume_catalog.json":build_skinconsume(blobs,parse_generated_lua_table),
+        "event_zhuge_catalog.json":build_zhuge(blobs,parse_generated_lua_table,parse_base64_indexed_lua_table,indexed_field),
         "illusion_catalog.json":build_illusion(blobs,parse_generated_lua_table),
         "occult_catalog.json":build_occult(blobs,parse_generated_lua_table),
         "adventure_catalog.json":build_adventure(blobs,parse_generated_lua_table),

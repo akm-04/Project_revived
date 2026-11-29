@@ -619,7 +619,7 @@
     {
       "ordinal": 79,
       "stage": "I11A-3 Operator Catalogue Rarity",
-      "compiler_version": "i11a-operator-catalogue",
+      "compiler_version": "i11a-operator-catalogue-rarity",
       "parser_version": "lua-generated-v18-guild-invite",
       "revision_id": "452d053b66a78451eccd4a423b3c6cb3f0b5c52b57a90f42834cc05c53ee67a7",
       "scope": "item_presentation_catalog.json gains item.lua's quality column as the operator catalogue rarity; every other artifact byte-identical.",
@@ -633,14 +633,77 @@
       "revision_id": "85230eb30d47d93453b9145eeee6bdc7d9912f98f7e66ccf25ba0f9a56b48fd8",
       "scope": "item_presentation_catalog.json gains item.lua's consumable sub_type so subtype-8 skin items are catalogued as Skins; every other artifact byte-identical.",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 81,
+      "stage": "A-225 Hidden Mission Badges",
+      "compiler_version": "repair-a225-hidden-mission-badges",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "99fef52793745b78e110bfeb8c4f5c892c37c2642757e866e52945fb392337bd",
+      "scope": "objective_catalog.json presentation gains mission.lua display=0 as hidden=true so readiness badges skip hidden rows; every other artifact byte-identical.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 82,
+      "stage": "I11A Awakening Stopgap (AWAKENING_STOPGAP_V1)",
+      "compiler_version": "i11a-awakening-stopgap",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "335992c9d7077925e45b2136f2225dcc428e427d910553d946b6eef898ab9fa9",
+      "scope": "objective_catalog.json awakening gains event_entitlements (12 tip-box rows for unrecovered awakening events); every other artifact byte-identical. Ordinal 79 compiler_version renamed from the duplicate i11a-operator-catalogue (registration slip, lead 11-28).",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 83,
+      "stage": "I11A Event 1083 L1 (I11A_EVENT_LVBU_V1)",
+      "compiler_version": "i11a-event-lvbu-l1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "616c3529ba021304f6695d34bd4b2cb9e27ef2c086b012ca488a880f53151ced",
+      "scope": "event_lvbu_catalog.json gains the event 1083 campaign, events, shop, exchange, milestones, match, rank award, summon 21/22, misc, team pool, gift and dropbox rows; resource_catalog.json gains scalar_currency:lvbu_coin; every other artifact byte-identical.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 84,
+      "stage": "I11A Event Recharge (I11A_EVENT_RECHARGE_V1)",
+      "compiler_version": "i11a-event-recharge-l1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "cfaa5ff38e1ac38dd9871cc84690757056c1b362ac61143972fcb270381be6ed",
+      "scope": "event_recharge_catalog.json gains the event 1102 and 1103 recharge-board rows (thresholds, get_point, gift lines) from activity_mizhu_treasure.lua and activity_goddess_strategy.lua; enabled capability EVENT_RECHARGE_I11A; two source records added; every other artifact byte-identical.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 85,
+      "stage": "I11A Event Skin Consume (I11A_EVENT_SKINCONSUME_V1)",
+      "compiler_version": "i11a-event-skinconsume-l1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "f295f0207c9433b305989d734b3c6b1fa5611eea305291559842052fa8042895",
+      "scope": "event_skinconsume_catalog.json gains the event 1149 skin-consume rows (consume price, exclude, gift expansion, vip_limit) from activity_skin_consume_set.lua and gift.lua; enabled capability EVENT_SKINCONSUME_I11A; one source record added; every other artifact byte-identical.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 86,
+      "stage": "I11A Event 1109 Zhuge (I11A_EVENT_ZHUGE_V1)",
+      "compiler_version": "i11a-event-zhuge-l1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "0f176704468b5461bf7a456e32b7bb5f7766374ae1092a10a103ede7165b970a",
+      "scope": "event_zhuge_catalog.json gains the event 1109 Zhuge partner, pet, skill, block-point, maze, dialog, note, mission, shop, shop-item, sweep and sweep-cost rows from the twelve zhuge_*.lua tables; enabled capability EVENT_ZHUGE_I11A; twelve source records added; every other artifact byte-identical. Generated on i11a (main/T0038); registered at its merge into main/T0043.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 87,
+      "stage": "I11A Event 1149 Skin Consume + 1109 Zhuge (I11A_EVENT_SKINCONSUME_V1, I11A_EVENT_ZHUGE_V1)",
+      "compiler_version": "i11a-event-skinconsume-zhuge-l1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "5c93fbd269a807cac78d8ed4768a02696dbd7672708431d08d72f5ca166fc6d9",
+      "scope": "Merge of the two parallel event catalogues: event_skinconsume_catalog.json (event 1149 rows from activity_skin_consume_set.lua and gift.lua) and event_zhuge_catalog.json (event 1109 rows from the twelve zhuge_*.lua tables); both capabilities EVENT_SKINCONSUME_I11A and EVENT_ZHUGE_I11A enabled; 13 source records added over ordinal 84; every other artifact byte-identical. Revision recomputed over both artifact sets (main/T0043 merge of i11a 97afdadd).",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A GUI-G6b2 Catalogue Skins",
-    "compiler_version": "i11a-operator-catalogue-skins",
+    "stage": "I11A Event 1149 Skin Consume + 1109 Zhuge (I11A_EVENT_SKINCONSUME_V1, I11A_EVENT_ZHUGE_V1)",
+    "compiler_version": "i11a-event-skinconsume-zhuge-l1",
     "parser_version": "lua-generated-v18-guild-invite",
-    "revision_id": "85230eb30d47d93453b9145eeee6bdc7d9912f98f7e66ccf25ba0f9a56b48fd8",
-    "scope": "item_presentation_catalog.json gains item.lua's consumable sub_type so subtype-8 skin items are catalogued as Skins; every other artifact byte-identical.",
+    "revision_id": "5c93fbd269a807cac78d8ed4768a02696dbd7672708431d08d72f5ca166fc6d9",
+    "scope": "Merge of the two parallel event catalogues: event_skinconsume_catalog.json (event 1149 rows from activity_skin_consume_set.lua and gift.lua) and event_zhuge_catalog.json (event 1109 rows from the twelve zhuge_*.lua tables); both capabilities EVENT_SKINCONSUME_I11A and EVENT_ZHUGE_I11A enabled; 13 source records added over ordinal 84; every other artifact byte-identical. Revision recomputed over both artifact sets (main/T0043 merge of i11a 97afdadd).",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

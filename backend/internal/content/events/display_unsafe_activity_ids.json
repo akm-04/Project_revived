@@ -1,0 +1,188 @@
+[
+  {
+    "activity_id": 1019,
+    "reads": "details.is_awards",
+    "lua": "app/model/Activities.lua:560",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1020,
+    "reads": "details.end_time",
+    "lua": "app/model/Activities.lua:554",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1022,
+    "reads": "details.is_awards",
+    "lua": "app/model/Activities.lua:525",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1023,
+    "reads": "details.is_awards",
+    "lua": "app/model/Activities.lua:535",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1029,
+    "reads": "details.server_time",
+    "lua": "app/model/Activities.lua:864",
+    "via": "Activities.lua:200 onLoadActivities_ -> :318 onlineActivityCount; also :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1037,
+    "reads": "details.times",
+    "lua": "app/model/Activities.lua:573",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1040,
+    "reads": "details.award_count",
+    "lua": "app/model/Activities.lua:778",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1042,
+    "reads": "details.done_ids",
+    "lua": "app/windows/MainSceneTopWindow.lua:1949",
+    "via": "MainSceneTopWindow.lua:272 updateButtonTable -> :412 createActNode -> :1926 openServiceSetup"
+  },
+  {
+    "activity_id": 1047,
+    "reads": "details.is_awards",
+    "lua": "app/model/Activities.lua:596",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1058,
+    "reads": "details.can_award",
+    "lua": "app/model/Activities.lua:614",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1063,
+    "reads": "details.can_award",
+    "lua": "app/model/Activities.lua:603",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1102,
+    "reads": "details.self_awarded",
+    "lua": "app/model/Activities.lua:784",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1103,
+    "reads": "details.daily_awarded",
+    "lua": "app/model/Activities.lua:810",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1109,
+    "reads": "details.base_info.is_passed",
+    "lua": "app/model/Activities.lua:1340",
+    "via": "MainSceneTopWindow.lua:36 initActList -> :319 isActivityShow -> Activities.lua:1338 isZhugeActivityShow"
+  },
+  {
+    "activity_id": 1136,
+    "reads": "details.award_infos",
+    "lua": "app/model/Activities.lua:716",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1137,
+    "reads": "details.base_info.is_awarded",
+    "lua": "app/model/Activities.lua:986",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1140,
+    "reads": "details.base_info.is_awards",
+    "lua": "app/model/Activities.lua:728",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1146,
+    "reads": "details.mission_list",
+    "lua": "app/model/Activities.lua:740",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1155,
+    "reads": "details.lev_time",
+    "lua": "app/windows/MainSceneTopWindow.lua:3334",
+    "via": "MainSceneTopWindow.lua:37 willOpen onEnterAction"
+  },
+  {
+    "activity_id": 1167,
+    "reads": "details.day_count",
+    "lua": "app/model/Activities.lua:1351",
+    "via": "MainSceneTopWindow.lua:319 isActivityShow -> Activities.lua:1350 isNewOpenServiceShow"
+  },
+  {
+    "activity_id": 1168,
+    "reads": "details.base_info.free_times",
+    "lua": "app/model/Activities.lua:915",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1174,
+    "reads": "details.is_awarded",
+    "lua": "app/model/Activities.lua:899",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1178,
+    "reads": "details.mission_info",
+    "lua": "app/windows/MainSceneTopWindow.lua:3019",
+    "via": "MainSceneTopWindow.lua:3052 activityRecall -> :3061 updateRecallRedPointShow; also Activities.lua:1297 isRecallShow details.base_info.recall_time"
+  },
+  {
+    "activity_id": 1179,
+    "reads": "details.base_info.cur_mission",
+    "lua": "app/model/Activities.lua:919",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1197,
+    "reads": "details.base_info.is_awards",
+    "lua": "app/model/Activities.lua:928",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1200,
+    "reads": "details.is_award",
+    "lua": "app/model/Activities.lua:1097",
+    "via": "MainSceneTopWindow.lua:874 updateWalfareOpen -> Activities.lua:1071 refreshWalfareRedMark -> :1091 getWalfareActivityRedMark"
+  },
+  {
+    "activity_id": 1205,
+    "reads": "details.is_award",
+    "lua": "app/model/Activities.lua:976",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1207,
+    "reads": "details.progress",
+    "lua": "app/model/Activities.lua:941",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1212,
+    "reads": "details.create_time",
+    "lua": "app/windows/MainSceneTopWindow.lua:823",
+    "via": "MainSceneTopWindow.lua:846 updateWalfareOpen -> activityVanishCheck; also Activities.lua:1113 getWalfareActivityRedMark"
+  },
+  {
+    "activity_id": 1224,
+    "reads": "details.is_awards",
+    "lua": "app/model/Activities.lua:955",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1234,
+    "reads": "details.self_awarded",
+    "lua": "app/model/Activities.lua:997",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  }
+]

@@ -1,0 +1,68 @@
+package otabuild
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// TestOptInRepositoryPatchesApplyToStock applies every client/ota patch to the
+// decompiled stock tree, so a stale anchor or pin fails here instead of in ota build.
+func TestOptInRepositoryPatchesApplyToStock(t *testing.T) {
+	stockRoot := os.Getenv("GXB_STOCK_SOURCE")
+	if stockRoot == "" {
+		t.Skip("GXB_STOCK_SOURCE not set")
+	}
+	patchesRoot := filepath.Join("..", "..", "..", "client", "ota", "patches")
+	if _, err := collectPatches(patchesRoot, stockSource{root: stockRoot}, map[string][]byte{}); err != nil {
+		t.Fatalf("repository patches: %v", err)
+	}
+
+	_, patched, err := applyPatchDirectory(filepath.Join(patchesRoot, "awake_aegis_mission_type"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("awake_aegis_mission_type: %v", err)
+	}
+	stageOne := awakenMissionRow(t, string(patched), "1105001")
+	stageTwo := awakenMissionRow(t, string(patched), "1105002")
+	if !strings.Contains(stageOne, "\"Exclusive Gear:\"") || strings.Contains(stageOne, "Chapter %s") {
+		t.Fatalf("1105001 (stage 1 is printed verbatim) must read Exclusive Gear:\n%s", stageOne)
+	}
+	if !strings.Contains(stageTwo, "\"Chapter %s\"") || strings.Contains(stageTwo, "Exclusive Gear:") {
+		t.Fatalf("1105002 (stage 2 formats the chapter) must read Chapter %%s:\n%s", stageTwo)
+	}
+
+	_, himiko, err := applyPatchDirectory(filepath.Join(patchesRoot, "awake_himiko_preview_link"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("awake_himiko_preview_link: %v", err)
+	}
+	finalStage := strings.Split(awakenMissionRow(t, string(himiko), "1197003"), "\n")
+	if len(finalStage) < 9 || strings.TrimSpace(finalStage[8]) != "\"1197001\"," {
+		t.Fatalf("1197003 must link back to the active stage 1197001, not the cancelled 1197002:\n%s", strings.Join(finalStage, "\n"))
+	}
+
+	_, awakeSkinRefresh, err := applyPatchDirectory(filepath.Join(patchesRoot, "awake_claim_skin_refresh"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("awake_claim_skin_refresh: %v", err)
+	}
+	patchedAwake := string(awakeSkinRefresh)
+	if !strings.Contains(patchedAwake, "\n\t\t\t\tvar_39_2:setTableID(var_0_6:afterAwakenID(var_37_1))\n") {
+		t.Fatalf("awake_claim_skin_refresh dropped the stock table update")
+	}
+	if !strings.Contains(patchedAwake, "\n\t\t\t\tif var_39_2.illusionSkinId_ ~= nil and var_39_2.illusionSkinId_ <= 1 then\n\t\t\t\t\tvar_39_2.illusionSkinId_ = 1\n\t\t\t\tend\n") {
+		t.Fatalf("awake_claim_skin_refresh must select the awakening card in the claim callback")
+	}
+	if strings.Count(patchedAwake, "var_39_2.illusionSkinId_ = 1") != 1 {
+		t.Fatalf("awake_claim_skin_refresh must select the awakening card exactly once")
+	}
+}
+
+func awakenMissionRow(t *testing.T, table, id string) string {
+	t.Helper()
+	start := strings.Index(table, "{\n\t\t\t\""+id+"\",")
+	if start < 0 {
+		t.Fatalf("row %s not found", id)
+	}
+	end := strings.Index(table[start:], "\n\t\t}")
+	return table[start : start+end]
+}

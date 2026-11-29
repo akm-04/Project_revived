@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	appi5 "gxb.local/backend/v2/internal/application/i5"
@@ -24,7 +25,18 @@ const (
 	DefaultSettlementOccurrences = 50
 	DefaultSettlementPlayers     = 200
 	DefaultGlobalGroupPageSize   = 100
+	// MinigamePurgeAfter is the EA-16 ruling 13 progress CLEAR window.
+	MinigamePurgeAfter = 15 * 24 * time.Hour
+	MinigamePurgeBatch = 500
 )
+
+// MinigameChild is one built MINIGAME child keyed by activity id (EA-16). The
+// settlement job calls it for its own occurrences and purges its progress rows
+// once the occurrence has been settled past the CLEAR window.
+type MinigameChild interface {
+	SettleMinigameTx(context.Context, tx.Tx, events.Occurrence, time.Time) error
+	PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, error)
+}
 
 // SettlementMailSourceKind is the i5 source kind of an unclaimed tier mail.
 // The source key is occurrence:player:tier, which is also the claim receipt.
@@ -76,6 +88,9 @@ type Jobs struct {
 	Mail         Mailer
 	Content      ContentRevision
 	ClaimGrant   ChoiceGrant
+	// Modules are the built events; a MINIGAME occurrence settles through
+	// its module's child and a removed module settles as nothing (EA-17).
+	Modules Modules
 	// Directory enumerates every registered logical server for the global
 	// group join (EA-15 item 4), not only servers that already hold players.
 	Directory ServerDirectory
@@ -299,7 +314,11 @@ func (jobs Jobs) joinServer(ctx context.Context, transaction tx.Tx, group Global
 	}
 	if group.EndsAt != nil {
 		end := *group.EndsAt
-		claimUntil := end.Add(settings.ClaimWindow)
+		definition, err := occurrenceDefinition(ctx, jobs.Store, transaction, events.Occurrence{ActivityID: group.ActivityID, DefinitionRevision: group.DefinitionRevision})
+		if err != nil {
+			return err
+		}
+		claimUntil := end.Add(claimWindowFor(definition, settings))
 		occurrence.EndsAt = &end
 		occurrence.ClaimUntil = &claimUntil
 	}
@@ -347,7 +366,7 @@ func (jobs Jobs) MaterialiseServer(ctx context.Context, op operation.Context, se
 			cycle = parsed
 		}
 		for _, slot := range cycle.NextSlots(at, settings.Lookahead, settings.ClaimWindow) {
-			if err := jobs.materialiseSlot(ctx, scope.Tx, int64(server), slot, at); err != nil {
+			if err := jobs.materialiseSlot(ctx, scope.Tx, int64(server), slot, settings, at); err != nil {
 				return err
 			}
 		}
@@ -355,7 +374,7 @@ func (jobs Jobs) MaterialiseServer(ctx context.Context, op operation.Context, se
 	})
 }
 
-func (jobs Jobs) materialiseSlot(ctx context.Context, transaction tx.Tx, server int64, slot events.Slot, at time.Time) error {
+func (jobs Jobs) materialiseSlot(ctx context.Context, transaction tx.Tx, server int64, slot events.Slot, settings Settings, at time.Time) error {
 	definition, err := jobs.Store.LatestDefinitionTx(ctx, transaction, slot.ActivityID)
 	if err != nil {
 		return err
@@ -363,7 +382,8 @@ func (jobs Jobs) materialiseSlot(ctx context.Context, transaction tx.Tx, server 
 	if definition == nil {
 		return nil
 	}
-	readiness, err := EvaluateReadiness(ctx, definition.Body, jobs.Hooks, jobs.Coverage)
+	slot.ClaimUntil = slot.EndsAt.Add(claimWindowFor(definition.Body, settings))
+	readiness, err := EvaluateReadiness(ctx, definition.Body, jobs.Modules, jobs.Hooks, jobs.Coverage)
 	if err != nil {
 		return err
 	}
@@ -399,6 +419,9 @@ func (jobs Jobs) materialiseSlot(ctx context.Context, transaction tx.Tx, server 
 // permanent occurrence has no claim window and never settles.
 func (jobs Jobs) SettleDue(ctx context.Context) error {
 	if err := jobs.settleReady(); err != nil {
+		return err
+	}
+	if err := jobs.purgeMinigames(ctx); err != nil {
 		return err
 	}
 	op, err := jobs.newOperation()
@@ -466,12 +489,17 @@ func (jobs Jobs) SettleOccurrence(ctx context.Context, op operation.Context, occ
 	if definition == nil {
 		return fmt.Errorf("events: settlement occurrence %d has no definition %d/%d", occurrence.ID, occurrence.ActivityID, occurrence.DefinitionRevision)
 	}
-	if definition.Body.Archetype == events.ArchetypeTieredClaim {
+	switch definition.Body.Archetype {
+	case events.ArchetypeTieredClaim:
 		op, revision, err := jobs.settlementRevision(ctx, op, definition.Body)
 		if err != nil {
 			return err
 		}
 		if err := jobs.settleTiers(ctx, op, occurrence, definition.Body, revision, at); err != nil {
+			return err
+		}
+	case events.ArchetypeMinigame:
+		if err := jobs.settleMinigame(ctx, op, occurrence, at); err != nil {
 			return err
 		}
 	}
@@ -490,7 +518,7 @@ func (jobs Jobs) settlementRevision(ctx context.Context, op operation.Context, d
 	revision := ""
 	err := jobs.read(ctx, op, "events-settlement-content", func(txCtx context.Context, scope tx.Scope) error {
 		var err error
-		op, revision, err = pinContentRevision(txCtx, op, jobs.Content, scope.Tx)
+		op, revision, err = PinContentRevision(txCtx, op, jobs.Content, scope.Tx)
 		return err
 	})
 	return op, revision, err
@@ -677,6 +705,52 @@ func choiceGrantLines(tier events.Tier) ([]grant.Line, error) {
 
 func settlementSourceKey(occurrenceID int64, playerID identity.PlayerID, tier int64) string {
 	return fmt.Sprintf("%d:%d:%d", occurrenceID, int64(playerID), tier)
+}
+
+// settleMinigame calls the built child settler of the occurrence's activity.
+// Event 1083 settles nothing before L3: the child only proves it exists. A
+// module removed from the composition root settles as nothing, so a stale
+// occurrence never wedges the job (EA-17 section 6).
+func (jobs Jobs) settleMinigame(ctx context.Context, op operation.Context, occurrence events.Occurrence, at time.Time) error {
+	child := jobs.Modules.Minigame(occurrence.ActivityID)
+	if child == nil {
+		log.Printf("events: settlement occurrence %d activity %d has no MINIGAME module; nothing to settle", occurrence.ID, occurrence.ActivityID)
+		return nil
+	}
+	return jobs.write(ctx, op, "events-settlement-minigame", func(ctx context.Context, scope tx.Scope) error {
+		return child.SettleMinigameTx(ctx, scope.Tx, occurrence, at)
+	})
+}
+
+// purgeMinigames deletes one bounded batch of each child's progress rows whose
+// occurrence settled before the 15-day CLEAR window (EA-16 ruling 13). A
+// removed module keeps its progress rows until it returns (EA-17 section 6).
+func (jobs Jobs) purgeMinigames(ctx context.Context) error {
+	activities := jobs.Modules.MinigameIDs()
+	if len(activities) == 0 {
+		return nil
+	}
+	if jobs.Clock == nil {
+		return ErrUnavailable
+	}
+	op, err := jobs.newOperation()
+	if err != nil {
+		return err
+	}
+	cutoff := jobs.Clock.Now().UTC().Add(-MinigamePurgeAfter)
+	for _, activityID := range activities {
+		child := jobs.Modules.Minigame(activityID)
+		if child == nil {
+			continue
+		}
+		if err := jobs.write(ctx, op, "events-minigame-purge", func(ctx context.Context, scope tx.Scope) error {
+			_, err := child.PurgeMinigameTx(ctx, scope.Tx, cutoff, MinigamePurgeBatch)
+			return err
+		}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (jobs Jobs) settleMark(ctx context.Context, op operation.Context, occurrenceID int64, at time.Time) error {

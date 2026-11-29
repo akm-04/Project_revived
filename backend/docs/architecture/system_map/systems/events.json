@@ -9,7 +9,7 @@
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
-   "count": 2,
+   "count": 3,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
@@ -49,7 +49,7 @@
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
-   "count": 1,
+   "count": 2,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
   },
   {
@@ -75,12 +75,32 @@
    {
     "lock_timeout_ms": 2000,
     "name": "events-claim"
+   },
+   {
+    "lock_timeout_ms": 5000,
+    "name": "events-lvbu"
+   },
+   {
+    "lock_timeout_ms": 5000,
+    "name": "events-zhuge"
    }
   ],
   "ranks": [
    {
+    "name": "events.LvbuStateLockRank",
+    "rank": 358
+   },
+   {
     "name": "events.OccurrenceLockRank",
     "rank": 355
+   },
+   {
+    "name": "events.SkinconsumeStateLockRank",
+    "rank": 356
+   },
+   {
+    "name": "events.ZhugeStateLockRank",
+    "rank": 357
    }
   ],
   "row_lock_methods": {
@@ -125,10 +145,18 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
-    "line": 30
+    "line": 33
    },
    "mid": 231,
    "name": "GET_ACTIVITY_REWARD"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
+    "line": 33
+   },
+   "mid": 3106,
+   "name": "ACTIVITY_1149_AWARD"
   }
  ],
  "name": "events",
@@ -147,7 +175,11 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
-   "player_event_claims"
+   "player_event_claims",
+   "player_event_lvbu_record",
+   "player_event_lvbu_state",
+   "player_event_skinconsume_state",
+   "player_event_zhuge_state"
   ],
   "read": [
    "account_sessions",
@@ -164,10 +196,12 @@
    "gxb_content_hero_templates",
    "gxb_content_resource_definitions",
    "gxb_content_revisions",
+   "gxb_operation_receipts",
    "logical_servers",
    "operator_commands",
    "player_directory_profiles",
    "player_event_claims",
+   "player_event_zhuge_state",
    "players"
   ],
   "written": [
@@ -176,8 +210,10 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "gxb_operation_receipts",
    "operator_commands",
-   "player_event_claims"
+   "player_event_claims",
+   "player_event_zhuge_state"
   ]
  },
  "tests": {
@@ -189,9 +225,11 @@
    "activity_test.go",
    "claim_grant_test.go",
    "commands_test.go",
+   "display_native_test.go",
    "global_groups_native_test.go",
    "jobs_native_test.go",
    "module_test.go",
+   "modules_test.go",
    "sync_test.go"
   ]
  }

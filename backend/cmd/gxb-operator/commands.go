@@ -204,41 +204,54 @@ func runBackend(root string, args []string) error {
 }
 
 func runCommand(root string, args []string) error {
+	name, request, err := parseCommandArguments(args)
+	if err != nil {
+		return err
+	}
+	client, err := newAgentClient(root, true)
+	if err != nil {
+		return err
+	}
+	status, body, err := client.request(http.MethodPost, "/agent/v1/commands/"+name, request)
+	if err != nil {
+		return err
+	}
+	return printResult(status, body)
+}
+
+func parseCommandArguments(args []string) (string, map[string]any, error) {
 	if len(args) == 0 {
-		return errors.New("usage: cmd <module.command> --reason <text> [--key <key>] [json payload]")
+		return "", nil, errors.New("usage: cmd <module.command> --reason <text> [--key <key>] [--revision <n>] [json payload]")
 	}
 	name := args[0]
 	flags := flag.NewFlagSet("cmd", flag.ContinueOnError)
 	flags.SetOutput(os.Stderr)
 	reason := flags.String("reason", "", "why the operator runs the command")
 	semanticKey := flags.String("key", "", "idempotency key; a new one is chosen when omitted")
+	revision := flags.Int64("revision", 0, "expected revision of the record the command changes (events end_now/cancel/extend)")
 	if err := flags.Parse(args[1:]); err != nil {
-		return err
+		return "", nil, err
 	}
 	if *reason == "" {
-		return errors.New("--reason is required")
+		return "", nil, errors.New("--reason is required")
 	}
 	if err := defaultSemanticKey(semanticKey); err != nil {
-		return err
+		return "", nil, err
 	}
 	payload := "{}"
 	if flags.NArg() > 0 {
 		payload = flags.Arg(0)
 	}
 	if !json.Valid([]byte(payload)) {
-		return errors.New("the payload is not JSON")
+		return "", nil, errors.New("the payload is not JSON")
 	}
-	client, err := newAgentClient(root, true)
-	if err != nil {
-		return err
-	}
-	status, body, err := client.request(http.MethodPost, "/agent/v1/commands/"+name, map[string]any{
-		"reason": *reason, "semantic_key": *semanticKey, "payload": json.RawMessage(payload),
+	request := map[string]any{"reason": *reason, "semantic_key": *semanticKey, "payload": json.RawMessage(payload)}
+	flags.Visit(func(set *flag.Flag) {
+		if set.Name == "revision" {
+			request["expected_revision"] = *revision
+		}
 	})
-	if err != nil {
-		return err
-	}
-	return printResult(status, body)
+	return name, request, nil
 }
 
 func runBackup(root string, args []string) error {

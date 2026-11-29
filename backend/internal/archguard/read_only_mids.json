@@ -66,6 +66,9 @@
   {"mid": 384, "function": "ReadService.Read", "file": "internal/application/socialinvite/read.go"},
   {"mid": 1537, "function": "Service.Read", "file": "internal/application/publication/service.go"},
   {"mid": 1808, "function": "Service.read", "file": "internal/application/guildtea/service.go"},
-  {"mid": 8193, "function": "Service.Read", "file": "internal/application/publication/service.go"}
+  {"mid": 8193, "function": "Service.Read", "file": "internal/application/publication/service.go"},
+  {"mid": 1432, "function": "Service.RecordList", "file": "internal/application/events/lvbu/tournament.go"},
+  {"mid": 1433, "function": "Service.BattleReport", "file": "internal/application/events/lvbu/tournament.go"},
+  {"mid": 1436, "function": "Service.RankInfo", "file": "internal/application/events/lvbu/tournament.go"}
  ]
 }

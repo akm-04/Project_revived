@@ -34,8 +34,9 @@ fi
 
 DB=${2:?usage: stack.sh start <load_db>}
 mkdir -p "$RUN/logs" "$RUN/private-media"
-H=$W/tmp/test-databases/i853_dev
-DSN="postgres://postgres@/${DB}?host=$H&port=55853"
+H=${GXB_TEST_PGHOST:-$W/tmp/test-databases/dev}
+P=${GXB_TEST_PGPORT:-55853}
+DSN="postgres://postgres@/${DB}?host=$H&port=$P"
 ORIGIN=http://127.0.0.1:$API_PORT
 
 stop_process "$API_PID_FILE"

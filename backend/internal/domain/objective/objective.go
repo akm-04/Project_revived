@@ -56,8 +56,8 @@ const IntimacyImprovedKind = "INTIMACY_IMPROVED"
 // Adventure 10003 (C4, D368).
 const ShopPurchaseKind = "SHOP_PURCHASE"
 
-// VoyageFinishedKind is one notice board mission the Event Centre settled; it
-// feeds mission 10030 (fact 125, I9-MISSION-PRODUCERS).
+// VoyageFinishedKind is one finished Voyage (time_travel) stage or one Voyage
+// sweep action; it feeds mission 10030 (fact 125, I9-MISSION-PRODUCERS).
 const VoyageFinishedKind = "VOYAGE_FINISHED"
 
 func (f Fact) Validate() error {

@@ -414,6 +414,7 @@
    "3099": "godstrial",
    "3100": "godstrial",
    "3101": "godstrial",
+   "3106": "events",
    "3112": "spirit",
    "3113": "spirit",
    "3114": "spirit",
@@ -644,6 +645,7 @@
    "combat_snapshots": "combat",
    "combat_start_packages": "combat",
    "commerce_charge_cards": "commerceprivilege",
+   "commerce_charge_events": "commerceprivilege",
    "commerce_charge_purchases": "commerceprivilege",
    "commerce_privilege_roots": "commerceprivilege",
    "commerce_recharge_tuning": "commerceprivilege",
@@ -763,6 +765,10 @@
    "player_event_centre_board_reports": "eventcentre",
    "player_event_centre_roots": "eventcentre",
    "player_event_claims": "events",
+   "player_event_lvbu_record": "events",
+   "player_event_lvbu_state": "events",
+   "player_event_skinconsume_state": "events",
+   "player_event_zhuge_state": "events",
    "player_gm_questions": "gmquestion",
    "player_guild_activity_days": "guildcore",
    "player_guild_activity_totals": "guildcore",
@@ -1043,7 +1049,7 @@
    "name": "commerceprivilege",
    "path": "internal/application/commerceprivilege",
    "purpose": "owns narrow canonical manual privilege facts",
-   "tables": 5
+   "tables": 6
   },
   {
    "callees": 3,
@@ -1138,11 +1144,11 @@
   {
    "callees": 9,
    "callers": 1,
-   "mids": 1,
+   "mids": 2,
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 6
+   "tables": 10
   },
   {
    "callees": 7,

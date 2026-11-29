@@ -8,7 +8,7 @@
  ],
  "contracts": [
   {
-   "count": 1,
+   "count": 2,
    "file": "docs/architecture/CUMULATIVE_CONTENT_GENERATION_LOCK.json"
   },
   {
@@ -696,6 +696,7 @@
    "service_test.go",
    "settlement_projection_changes_test.go",
    "startup_test.go",
+   "stock_awards_test.go",
    "temporal_repin_test.go",
    "workplace_sp_test.go"
   ]

@@ -41,6 +41,10 @@ func TestPublishedInputSourceConstraints(t *testing.T) {
 	}
 	s.Items[0].Board.ID = 1
 	s.Items[0].Board.ImageURL = "https://example.invalid/image.png"
+	if e := s.Validate(); e != nil {
+		t.Fatal("https downloader prefix refused")
+	}
+	s.Items[0].Board.ImageURL = "ftp://example.invalid/image.png"
 	if s.Validate() == nil {
 		t.Fatal("unsupported downloader prefix accepted")
 	}

@@ -14,6 +14,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/identity"
 	d "gxb.local/backend/v2/internal/domain/privilege"
 	"gxb.local/backend/v2/internal/foundation/changes"
+	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
 	"gxb.local/backend/v2/internal/foundation/receipt"
@@ -33,6 +34,7 @@ type ChargeStore interface {
 	Store
 	ReadPurchaseCountTx(context.Context, tx.Queryer, identity.PlayerID, int64) (int64, error)
 	SavePurchaseTx(context.Context, tx.Tx, identity.PlayerID, int64, int64) error
+	InsertChargeEventTx(context.Context, tx.Tx, d.ChargeEvent) error
 	LockCardsTx(context.Context, tx.Queryer, identity.PlayerID) (d.Cards, error)
 	SaveCardsTx(context.Context, tx.Tx, identity.PlayerID, d.Cards, time.Time) error
 	ChargeTuningTx(context.Context, tx.Queryer) (d.ChargeTuning, bool, error)
@@ -258,6 +260,19 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 	}
 	if e = s.Store.SavePurchaseTx(c, sc.Tx, a.PlayerID, q.ChargeID, now); e != nil {
 		return nil, e
+	}
+	// I11A_EVENT_RECHARGE_V1 section 1: the recharge events read only this
+	// append-only ledger. The amount is the base product diamonds the tap adds
+	// to qualifying_charge; gift and first-buy bonus are excluded.
+	if decided.VIPXP > 0 {
+		eventID, e := ids.NewUUID()
+		if e != nil {
+			return nil, e
+		}
+		event := d.ChargeEvent{EventID: eventID, PlayerID: a.PlayerID, LogicalServerID: a.LogicalServerID, ChargeID: q.ChargeID, QualifyingDiamonds: decided.VIPXP, At: at, OperationID: sc.Operation.Operation().ID}
+		if e = s.Store.InsertChargeEventTx(c, sc.Tx, event); e != nil {
+			return nil, e
+		}
 	}
 	if e = s.Store.SaveCardsTx(c, sc.Tx, a.PlayerID, nextCards, at); e != nil {
 		return nil, e

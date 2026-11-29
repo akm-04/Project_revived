@@ -116,7 +116,9 @@ func MissionProjection(view MissionView, at time.Time, family objective.StockFam
 			continue
 		}
 		f := missionFamily(instance)
-		if instance.CompletedAt != nil && instance.ClaimState != objective.Claimed {
+		completedUnclaimed := instance.CompletedAt != nil && instance.ClaimState != objective.Claimed
+		hidden := definitions[instance.ObjectiveID].Presentation.Hidden
+		if completedUnclaimed && !hidden {
 			switch f {
 			case objective.Daily:
 				marks[2701] = true

@@ -462,7 +462,12 @@ func TestI9_10FMentorDenyBondAndLoginProjection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = service.AddDailyBondTx(ctx, transaction, teacher.PlayerID, student.PlayerID, at.Add(time.Hour)); err != nil {
+	// The second bond must fall on the same game day; a run just before 05:00 GMT+8 would otherwise cross it.
+	sameDayLater := at.Add(time.Hour)
+	if boundary := nextGameDayBoundary(at); !sameDayLater.Before(boundary) {
+		sameDayLater = boundary.Add(-time.Second)
+	}
+	if err = service.AddDailyBondTx(ctx, transaction, teacher.PlayerID, student.PlayerID, sameDayLater); err != nil {
 		t.Fatal(err)
 	}
 	if err = transaction.Commit(ctx); err != nil {

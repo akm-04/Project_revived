@@ -44,7 +44,6 @@ func boardService(t *testing.T, database *pg.Pool, books appbook.Service) appeve
 		Levels:         values,
 		Stats:          rawBirthStats(database),
 		Combat:         combatService(t, database),
-		Facts:          i5.ObjectiveFacts{Owner: missionOwner(database), Open: i5store.Store{Queryer: database}},
 		BattleObserver: libraryService(database, database),
 	}
 }
@@ -216,6 +215,31 @@ func TestI910ANoticeBoardNative(t *testing.T) {
 		t.Fatal("give up left a mission")
 	}
 
+	// Materialize mission 10030 (its level gate is 14) while the board fixture
+	// keeps the player's real level, so the offer tiers do not move.
+	var boardLevel int64
+	if err := database.QueryRow(ctx, `SELECT level FROM player_progression WHERE player_id=$1`, int64(actor.PlayerID)).Scan(&boardLevel); err != nil {
+		t.Fatal(err)
+	}
+	exec(t, database, `UPDATE player_progression SET level=14 WHERE player_id=$1`, int64(actor.PlayerID))
+	if _, err := missionOwner(database).ReadMissions(ctx, actor, 1, op()); err != nil {
+		t.Fatalf("materialize daily missions: %v", err)
+	}
+	exec(t, database, `UPDATE player_progression SET level=$2 WHERE player_id=$1`, int64(actor.PlayerID), boardLevel)
+	materialized := false
+	if instances, listErr := (i5store.Store{}).ListMissionInstancesTx(ctx, database, actor.PlayerID); listErr != nil {
+		t.Fatal(listErr)
+	} else {
+		for _, instance := range instances {
+			if instance.ObjectiveID == 10030 {
+				materialized = true
+			}
+		}
+	}
+	if !materialized {
+		t.Fatal("mission 10030 did not materialize")
+	}
+
 	// Loss settlement: a single weak hero loses, no award, report replayable.
 	second := dispatcher.Dispatch(ctx, playtestRequest(actor, 1084, map[string]any{"mission_id": int64(10001), "leader": int64(1), "partners": []any{}, "wish_crystal": int64(0)}))
 	if second.HTTPStatus != 200 {
@@ -247,6 +271,9 @@ func TestI910ANoticeBoardNative(t *testing.T) {
 	}
 	if manaAfter.Amount != manaBefore.Amount {
 		t.Fatalf("loss changed mana %d -> %d", manaBefore.Amount, manaAfter.Amount)
+	}
+	if progress := missionProgress(t, database, actor.PlayerID, 10030); progress != 0 {
+		t.Fatalf("a Notice Board loss advanced mission 10030: %d", progress)
 	}
 	if count := girlsLogCount(t, database, actor.PlayerID, 1); count != 1 {
 		t.Fatalf("settled board mission counted %d, want 1", count)
@@ -324,6 +351,9 @@ func TestI910ANoticeBoardNative(t *testing.T) {
 	}
 	if manaAfterWin.Amount != manaBeforeWin.Amount+500000 {
 		t.Fatalf("win award mana %d -> %d", manaBeforeWin.Amount, manaAfterWin.Amount)
+	}
+	if progress := missionProgress(t, database, actor.PlayerID, 10030); progress != 0 {
+		t.Fatalf("a Notice Board win advanced mission 10030: %d", progress)
 	}
 	if count := girlsLogCount(t, database, actor.PlayerID, 1); count != 2 {
 		t.Fatalf("the leader's two settled missions counted %d, want 2", count)

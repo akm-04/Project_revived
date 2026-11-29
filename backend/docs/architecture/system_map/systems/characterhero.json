@@ -593,6 +593,7 @@
    "appearance_service_test.go",
    "awakening_clock_test.go",
    "awakening_compose_test.go",
+   "awakening_skin_test.go",
    "base_observation_test.go",
    "ca4_5_recovery_test.go",
    "ca7_6_preservation_test.go",

@@ -50,7 +50,7 @@ func TestProphecyDayIsAlwaysAhead(t *testing.T) {
 	}
 }
 
-func trialSweepActor(t *testing.T, p *pg.Pool, s app.Mode, at time.Time) (identity.ActorContext, string) {
+func trialActor(t *testing.T, p *pg.Pool, s app.Mode, at time.Time) (identity.ActorContext, string, []int64) {
 	t.Helper()
 	a, revision := bornActor(t, p), installed(t, p)
 	bornHero(t, p, a, revision, 10001001, 1)
@@ -58,7 +58,12 @@ func trialSweepActor(t *testing.T, p *pg.Pool, s app.Mode, at time.Time) (identi
 	exec(t, p, `UPDATE player_directory_profiles SET lev=90 WHERE player_id=$1`, int64(a.PlayerID))
 	exec(t, p, `UPDATE player_heroes SET color=7 WHERE player_id=$1 AND partner_id=1`, int64(a.PlayerID))
 	exec(t, p, `INSERT INTO player_function_eligibility(player_id,function_id,content_revision,source_fact_key,eligible_at)VALUES($1,7,$2,'function.lua:7:1|11',$3) ON CONFLICT DO NOTHING`, int64(a.PlayerID), revision, at.Add(-time.Hour))
-	team := []int64{1, 0, 0, 0, 0}
+	return a, revision, []int64{1, 0, 0, 0, 0}
+}
+
+func trialSweepActor(t *testing.T, p *pg.Pool, s app.Mode, at time.Time) (identity.ActorContext, string) {
+	t.Helper()
+	a, revision, team := trialActor(t, p, s, at)
 	if _, err := s.Fight(ctx, a, app.Fight{CampaignID: 16001, Type: 16, Formation: team}, op()); err != nil {
 		t.Fatal("trial fight", err)
 	}

@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 552,
-  "window_sender_mid_count": 137,
-  "non_window_sender_mid_count": 415,
+  "count": 514,
+  "window_sender_mid_count": 134,
+  "non_window_sender_mid_count": 380,
   "registration_status_counts": {
-   "inactive_fallback": 549,
+   "inactive_fallback": 511,
    "no_registration": 1,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
@@ -2096,217 +2096,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 1424,
-    "name": "LVBU_RANDOM_TEAM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1425,
-    "name": "LVBU_SET_TEAM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1426,
-    "name": "LVBU_GO_FORWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1427,
-    "name": "LVBU_BUY_WALK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1428,
-    "name": "LVBU_SUMMON",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1429,
-    "name": "LVBU_REPAIR",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1430,
-    "name": "LVBU_EXCHANGE_ITEMS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1431,
-    "name": "LVBU_BATTLE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1432,
-    "name": "LV_GET_RECORD_LIST",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1433,
-    "name": "LV_GET_BATTLE_REPORT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1434,
-    "name": "LVBU_SET_CURRENT_HERO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1435,
-    "name": "LVBU_GIVE_UP_TEAM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1436,
-    "name": "LVBU_GET_RANK_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1437,
-    "name": "LVBU_SHOP_EXCHANGE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1438,
-    "name": "LVBU_GET_CARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua",
-     "app/windows/LvbuEntryWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/LvbuEntryWindow.lua"
-    ],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1536,
-    "name": "LVBU_SHOW_RULE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/LvbuDoorWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/LvbuDoorWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 1552,
     "name": "YUANXIAO_START_COOK",
     "registration_status": "inactive_fallback",
@@ -2647,125 +2436,8 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2176,
-    "name": "ZHUGE_SELECT_TEAM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2177,
-    "name": "ZHUGE_SET_EXTRA_PARTNER",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2178,
     "name": "ZHUGE_SWEEP",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2179,
-    "name": "ZHUGE_GET_EVENT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2180,
-    "name": "ZHUGE_SELECT_BRANCH",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2181,
-    "name": "ZHUGE_START_ADVENTURE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2182,
-    "name": "ZHUGE_RESET_ADVENTURE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2183,
-    "name": "ZHUGE_GET_NOTE_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2184,
-    "name": "ZHUGE_RAMDOM_TASK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2185,
-    "name": "ZHUGE_SELECT_TASK",
     "registration_status": "inactive_fallback",
     "senders": [
      "app/model/ZhugeFestival.lua"
@@ -2790,47 +2462,8 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2187,
-    "name": "ZHUGE_GET_RANK_LIST",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2188,
     "name": "ZHUGE_SUMMOM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2189,
-    "name": "ZHUGE_CHECK_AVOID_DAMAGE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2190,
-    "name": "ZHUGE_AVOID_DAMAGE",
     "registration_status": "inactive_fallback",
     "senders": [
      "app/model/ZhugeFestival.lua"
@@ -2881,71 +2514,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2194,
-    "name": "ZHUGE_GET_BOSS_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2195,
-    "name": "ZHUGE_SELECT_VIP",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2196,
-    "name": "ZHUGE_RECOVER_ENERGY",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2197,
-    "name": "ZHUGE_SELECT_DIALOG",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2198,
-    "name": "ZHUGE_END_DIALOG",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2199,
     "name": "ZHUGE_EXCHANGE_SKILL_BOOK",
     "registration_status": "inactive_fallback",
@@ -2961,45 +2529,6 @@
    {
     "mid": 2200,
     "name": "ZHUGE_ADVENTURE_LOG",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2201,
-    "name": "ZHUGE_ADVENTURE_SPY",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2202,
-    "name": "ZHUGE_CHANGE_SUMMON_TYPE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2203,
-    "name": "ZHUGE_SKIP_ADVENTURE",
     "registration_status": "inactive_fallback",
     "senders": [
      "app/model/ZhugeFestival.lua"
@@ -7436,19 +6965,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 3106,
-    "name": "ACTIVITY_1149_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1149.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1149.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 3107,
     "name": "ACTIVITY_1187_AWARD",
     "registration_status": "inactive_fallback",
@@ -7485,19 +7001,6 @@
      "app/windows/activities/Activity1231.lua"
     ],
     "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3117,
-    "name": "EXCHANGE_LVBUSP",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/LvbuFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/LvbuFestival.lua"
-    ],
     "runtime_reachability": "unknown"
    },
    {
@@ -7591,7 +7094,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 624,
+  "count": 586,
   "mids": [
    6,
    17,
@@ -7783,22 +7286,6 @@
    1417,
    1418,
    1419,
-   1424,
-   1425,
-   1426,
-   1427,
-   1428,
-   1429,
-   1430,
-   1431,
-   1432,
-   1433,
-   1434,
-   1435,
-   1436,
-   1437,
-   1438,
-   1536,
    1552,
    1553,
    1554,
@@ -7831,34 +7318,14 @@
    2089,
    2090,
    2091,
-   2176,
-   2177,
    2178,
-   2179,
-   2180,
-   2181,
-   2182,
-   2183,
-   2184,
-   2185,
    2186,
-   2187,
    2188,
-   2189,
-   2190,
    2191,
    2192,
    2193,
-   2194,
-   2195,
-   2196,
-   2197,
-   2198,
    2199,
    2200,
-   2201,
-   2202,
-   2203,
    2208,
    2209,
    2210,
@@ -8210,11 +7677,9 @@
    3098,
    3104,
    3105,
-   3106,
    3107,
    3108,
    3109,
-   3117,
    4097,
    8192
   ]

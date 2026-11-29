@@ -1,0 +1,9 @@
+{
+  "activity_id": 1083,
+  "revision": 4,
+  "archetype": "MINIGAME",
+  "client_requirements": {
+    "min_code_version": "1.631.0"
+  },
+  "default_days": 14
+}

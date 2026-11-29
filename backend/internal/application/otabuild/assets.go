@@ -17,8 +17,9 @@ import (
 )
 
 // The assets lane is the Go port of V1's bulk writable bootstrap: the stock
-// catalogue is the only authority for path, md5 and size, the package is the
-// exact-current force=0 res/web files plus a reconciled lazyFile.json, and it
+// catalogue is the authority for an exact-current row's path, md5 and size, the
+// package is the exact-current force=0 res/web files plus every file the asset
+// lane declares in _extra_catalogue.csv plus a reconciled lazyFile.json, and it
 // carries no version.json (I11A_1_PLAN "L4c decisions").
 
 const lazyFileMember = "lazyFile.json"
@@ -53,13 +54,15 @@ type assetFile struct {
 }
 
 // Report is the build report the agent records in the operation: the collection
-// counts, the physical bytes and the first 100 missing and mismatching paths
-// (I11A_1_PLAN "L4c decisions").
+// counts, the physical bytes and the first 100 missing, mismatching and extra
+// paths, plus the files a silent release shipped directly (I11A_1_PLAN "L4c
+// decisions").
 type Report struct {
 	Lane           string   `json:"lane"`
 	Version        string   `json:"version"`
 	Considered     int      `json:"considered"`
 	Exact          int      `json:"exact"`
+	Extra          int      `json:"extra"`
 	Missing        int      `json:"missing"`
 	Mismatching    int      `json:"mismatching"`
 	PhysicalBytes  int64    `json:"physical_bytes"`
@@ -67,8 +70,16 @@ type Report struct {
 	LazySupplied   int      `json:"lazy_supplied"`
 	LazyRetained   int      `json:"lazy_retained"`
 	LazyRecovered  int      `json:"lazy_recovered"`
+	Shipped        int      `json:"shipped"`
+	ShippedBytes   int64    `json:"shipped_bytes"`
+	ShippedSample  []string `json:"shipped_sample"`
+	// Replaced is the delivered paths a silent release overwrites with recovered
+	// bytes (OTA_SILENT_STOCK_REPLACE_V1); their bytes are in ShippedBytes.
+	Replaced       int      `json:"replaced"`
+	ReplacedSample []string `json:"replaced_sample"`
 	MissingSample  []string `json:"missing_sample"`
 	MismatchSample []string `json:"mismatch_sample"`
+	ExtraSample    []string `json:"extra_sample"`
 	// Reverted is the prior-release paths put back from stock; Unrevertable is
 	// the ones stock cannot supply (a file our tree added).
 	Reverted           int      `json:"reverted"`
@@ -85,11 +96,12 @@ type lazyStateSummary struct {
 	retained   int
 }
 
-// assetsPackage reads the stock catalogue, collects the exact-current files and
-// produces the package entries (found files plus lazyFile.json) and the res
-// sidecar entries.
+// assetsPackage reads the stock catalogue and the asset lane's extra-catalogue
+// declarations, collects the exact-current files and produces the package
+// entries (found files, declared extras plus lazyFile.json) and the res sidecar
+// entries.
 func assetsPackage(resPath, version string, baseline stockBaseline) ([]packageEntry, []resSidecarEntry, Report, error) {
-	report := Report{Lane: string(otarelease.LaneAssets), Version: version, MissingSample: []string{}, MismatchSample: []string{}}
+	report := Report{Lane: string(otarelease.LaneAssets), Version: version, MissingSample: []string{}, MismatchSample: []string{}, ExtraSample: []string{}}
 	rows, err := readCatalog(baseline)
 	if err != nil {
 		return nil, nil, report, err
@@ -102,9 +114,36 @@ func assetsPackage(resPath, version string, baseline stockBaseline) ([]packageEn
 	if err != nil {
 		return nil, nil, report, err
 	}
+	extras, err := readExtraCatalogue(root)
+	if err != nil {
+		return nil, nil, report, err
+	}
+	if err := checkExtraCatalogueDuplicates(rows, extras); err != nil {
+		return nil, nil, report, err
+	}
+	extraFiles := make([]assetFile, 0, len(extras))
+	extraPaths := make([]string, 0, len(extras))
+	for _, extra := range extras {
+		archiveName, err := bulkArchiveName(extra.Path)
+		if err != nil {
+			return nil, nil, report, err
+		}
+		extraFiles = append(extraFiles, assetFile{
+			source:      filepath.Join(root.lexical, filepath.FromSlash(extra.Relative)),
+			relative:    extra.Relative,
+			catalogPath: extra.Path,
+			archiveName: archiveName,
+			size:        extra.Size,
+			md5:         extra.MD5,
+		})
+		extraPaths = append(extraPaths, extra.Path)
+	}
 	supplied := make(map[string]struct{}, len(files))
 	for _, file := range files {
 		supplied[file.catalogPath] = struct{}{}
+		report.PhysicalBytes += file.size
+	}
+	for _, file := range extraFiles {
 		report.PhysicalBytes += file.size
 	}
 	lazyMap, lazySummary, err := buildLazyMap(rows, supplied)
@@ -120,6 +159,7 @@ func assetsPackage(resPath, version string, baseline stockBaseline) ([]packageEn
 	}
 	report.Considered = summary.considered
 	report.Exact = len(files)
+	report.Extra = len(extraFiles)
 	report.Missing = summary.missing
 	report.Mismatching = summary.mismatching
 	report.LazyConsidered = lazySummary.considered
@@ -127,7 +167,9 @@ func assetsPackage(resPath, version string, baseline stockBaseline) ([]packageEn
 	report.LazyRetained = lazySummary.retained
 	report.MissingSample = sample(summary.missingPaths)
 	report.MismatchSample = sample(summary.mismatchPaths)
+	report.ExtraSample = sample(extraPaths)
 
+	files = append(files, extraFiles...)
 	entries := make([]packageEntry, 0, len(files)+1)
 	sidecar := make([]resSidecarEntry, 0, len(files))
 	for _, file := range files {
@@ -349,6 +391,22 @@ func bulkArchiveName(catalogPath string) (string, error) {
 		return "", fmt.Errorf("%w: %s", ErrCatalogInvalid, catalogPath)
 	}
 	return path.Join(append([]string{"res"}, parts[2:]...)...), nil
+}
+
+// silentArchiveName is the client's first search path alias: res/web/<rest>
+// stays res/web/<rest>. The silent package is unzipped into versionUpdatePath
+// (UpdateScene_64.lua:1090,1164), and boot_64.lua:9-17 searches
+// versionUpdatePath/res/web before versionUpdatePath/res and the APK copy.
+// AssetDownload writes a lazy fetch to the same versionUpdatePath/res/web/<rest>
+// (AssetDownload.lua:1113-1134), so the package entry must land there to
+// replace the stale bytes instead of being shadowed by them
+// (OTA_SILENT_CSB_V1 amendment A3).
+func silentArchiveName(catalogPath string) (string, error) {
+	parts := strings.Split(catalogPath, "/")
+	if len(parts) < 3 || parts[0] != "res" || parts[1] != "web" {
+		return "", fmt.Errorf("%w: %s", ErrCatalogInvalid, catalogPath)
+	}
+	return path.Join(parts...), nil
 }
 
 // withinResRoot refuses a symlink whose target leaves res_path. The candidate

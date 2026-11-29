@@ -19,7 +19,6 @@ import (
 	"gxb.local/backend/v2/internal/domain/character"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
-	"gxb.local/backend/v2/internal/domain/objective"
 	"gxb.local/backend/v2/internal/domain/player"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
@@ -154,10 +153,6 @@ type BoardCombat interface {
 	TerminalTx(context.Context, tx.Tx, appcombat.TerminalRequest) (appcombat.Settled, error)
 	CloseTx(context.Context, tx.Tx, appcombat.TerminalRequest) (appcombat.Closed, error)
 }
-type FactsPort interface {
-	PrepareTx(context.Context, tx.Tx, identity.PlayerID, gen.TimedOperation) (context.Context, error)
-	RecordTx(context.Context, tx.Tx, operation.Context, ...objective.Fact) error
-}
 
 // BattleObserver is the Library owner's Girls Log battle-count port
 // (I9_11_GIRLS_LOG_V1 G2): one call per first settlement and owned hero.
@@ -181,7 +176,6 @@ type Service struct {
 	Levels         BoardLevels
 	Stats          BoardStats
 	Combat         BoardCombat
-	Facts          FactsPort
 	BattleObserver BattleObserver
 }
 

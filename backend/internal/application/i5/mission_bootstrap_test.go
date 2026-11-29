@@ -24,6 +24,30 @@ func TestMissionBootstrapClaimsTheMID2560Detail(t *testing.T) {
 	}
 }
 
+func TestMissionBootstrapSkipsHiddenCompletedRows(t *testing.T) {
+	at := time.Unix(100000, 0).UTC()
+	root, err := objective.NewMissionRoot(100001, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	memory := &missionMemory{
+		root: root,
+		rows: map[string]objective.Instance{
+			missionOccurrence(50001, "lifetime"): {PlayerID: 100001, ProgramID: "mission:2", ObjectiveID: 50001, GenerationID: "lifetime", CompletedAt: &at},
+		},
+		definitions: []objective.MissionDefinition{{ObjectiveID: 50001, Presentation: objective.MissionPresentation{Hidden: true}}},
+	}
+	service := Service{Missions: &MissionMaterializer{Store: memory, Catalog: memory}, Content: &testContent{}}
+	detail := map[string]any{}
+	if err := (MissionBootstrap{Owner: service}).OverlayMID1(context.Background(), nil, identity.ActorContext{PlayerID: 100001}, false, at, detail); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]any{"27": map[string]any{"function_id": int64(27), "redmark_list": []int64{}}}
+	if !reflect.DeepEqual(detail["2560"], want) {
+		t.Fatalf("MID1 2560 = %#v, want %#v", detail["2560"], want)
+	}
+}
+
 func TestMissionBootstrapPublishesMissionRedmarksAsMID2560(t *testing.T) {
 	at := time.Unix(100000, 0).UTC()
 	activity := missionActivityMemory{catalog: &objective.ActivityCatalog{Rules: []objective.ActivityRule{{Period: "DAY", Index: 1, Medal: 30}}}}

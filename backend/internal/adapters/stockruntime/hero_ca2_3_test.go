@@ -11,6 +11,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
+	"gxb.local/backend/v2/internal/protocol/replyconformance"
 	"gxb.local/backend/v2/internal/protocol/wire"
 )
 
@@ -91,6 +92,7 @@ func TestCA23MID59StrictRequestAndDirectHeroResponse(t *testing.T) {
 	if r.HTTPStatus != 200 || r.Body["table_id"] != int64(1001) || r.Body["partner_id"] != int64(7) {
 		t.Fatalf("response=%+v", r)
 	}
+	replyconformance.Check(t, 59, r.Body)
 	if economy, ok := r.Body["economy_"].(map[string]any); !ok || economy["mana"] != int64(777) {
 		t.Fatal("missing current source Mana projection", r)
 	}
@@ -117,6 +119,7 @@ func TestCA23MID305StrictRequestAndPartnerInfoEnvelope(t *testing.T) {
 	if !ok || p["table_id"] != int64(9001) || p["partner_type"] != int64(2) || p["partner_id"] != int64(8) {
 		t.Fatalf("partner_info=%#v", r.Body["partner_info"])
 	}
+	replyconformance.Check(t, 305, r.Body)
 	bad := d.Dispatch(context.Background(), heroReq(t, 305, map[string]any{"table_id": int64(9001), "extra": true}))
 	if bad.HTTPStatus != 400 {
 		t.Fatalf("invented MID305 field accepted: %+v", bad)

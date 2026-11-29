@@ -22,6 +22,7 @@ const (
 	ArchetypeTieredClaim  Archetype = "TIERED_CLAIM"
 	ArchetypeExchange     Archetype = "EXCHANGE"
 	ArchetypeDisplay      Archetype = "DISPLAY"
+	ArchetypeMinigame     Archetype = "MINIGAME"
 )
 
 // HookCampaignDropMultiplier is the first typed hook (ruling 10, EA-8).
@@ -29,6 +30,9 @@ const HookCampaignDropMultiplier = "campaign.drop_multiplier"
 
 // maxDropMultiplier keeps the count multiplication far from int64 overflow.
 const maxDropMultiplier = 100
+
+// maxClaimWindowHours matches the operator claim window bound (event_cycle_settings).
+const maxClaimWindowHours = 720
 
 var ErrInvalidDefinition = errors.New("events: invalid definition")
 
@@ -223,6 +227,11 @@ type Definition struct {
 	Tiers              []Tier             `json:"tiers,omitempty"`
 	ClientRequirements ClientRequirements `json:"client_requirements"`
 	DefaultDays        int64              `json:"default_days"`
+	// ClaimWindowHours is the definition's own claim window after ends_at.
+	// Zero keeps the archetype default (MINIGAME and DISPLAY 0, TIERED_CLAIM
+	// and RULE_MODIFIER the server setting). Event 1102's client accepts
+	// end_time + 86400 (Activity1102.lua:291), so its definition asks for 24 h.
+	ClaimWindowHours int64 `json:"claim_window_hours,omitempty"`
 }
 
 // ParseDefinition decodes the one strict JSON value a deploy stores.
@@ -250,6 +259,9 @@ func (definition Definition) Validate() error {
 	if definition.Revision <= 0 {
 		return fmt.Errorf("%w: revision must be positive", ErrInvalidDefinition)
 	}
+	if definition.ClaimWindowHours < 0 || definition.ClaimWindowHours > maxClaimWindowHours {
+		return fmt.Errorf("%w: claim_window_hours must be 0..%d", ErrInvalidDefinition, maxClaimWindowHours)
+	}
 	switch definition.Archetype {
 	case ArchetypeRuleModifier:
 		if len(definition.Hooks) == 0 {
@@ -260,6 +272,10 @@ func (definition Definition) Validate() error {
 			return fmt.Errorf("%w: a TIERED_CLAIM needs at least one tier", ErrInvalidDefinition)
 		}
 	case ArchetypeExchange, ArchetypeDisplay:
+	case ArchetypeMinigame:
+		if len(definition.Hooks) != 0 || len(definition.Tiers) != 0 {
+			return fmt.Errorf("%w: a MINIGAME takes no hooks or tiers", ErrInvalidDefinition)
+		}
 	default:
 		return fmt.Errorf("%w: unknown archetype %q", ErrInvalidDefinition, definition.Archetype)
 	}

@@ -101,6 +101,9 @@ func (s Service) ApplyAwakeningHeroLockedTx(c context.Context, t tx.Tx, h appi5.
 			return h, objective.ErrAwakeningRefused
 		}
 		next.TableID = d.After
+		if next.TableID != h.Hero.TableID && awakeningEquipsAwakeningSkin(next) {
+			next.IllusionSkinID = character.AwakenedIllusionSkinID
+		}
 	} else if d.Type == 2 {
 		if h.Raw == nil || h.Raw.Validate() != nil {
 			return h, character.ErrRawAwakeningUnavailable
@@ -149,6 +152,20 @@ func (s Service) ApplyAwakeningHeroLockedTx(c context.Context, t tx.Tx, h appi5.
 	return h, nil
 }
 
+// awakeningEquipsAwakeningSkin decides the stock presentation follow rule at the
+// awakening completion. The awakening card is modelID(awaken_table_id); the base
+// card is modelID(first_table_id); every other model is an event skin card
+// (skin_skill.lua rows compiled into the qualified appearance catalogue).
+// A selected event skin keeps the equipped appearance; the default (-1 with no
+// ordinary skin card) and base (0) selectors switch to the awakening card.
+func awakeningEquipsAwakeningSkin(h character.Hero) bool {
+	if h.IllusionSkinID > character.AwakenedIllusionSkinID {
+		return false
+	}
+	keepsOrdinarySkin := h.IllusionSkinID == character.DefaultIllusionSkinID && h.CurrentSkinID != 0
+	return !keepsOrdinarySkin
+}
+
 // OverlayRosterTx projects the intrinsic facet without manufacturing a stage for legacy missing rows.
 func (s Service) OverlayRosterTx(c context.Context, q tx.Queryer, actor identity.ActorContext, revision string, at time.Time, body map[string]any) error {
 	heroes, e := s.AwakeningHeroesTx(c, q, actor.PlayerID, revision)
@@ -170,6 +187,28 @@ func (s Service) OverlayRosterTx(c context.Context, q tx.Queryer, actor identity
 		row["twice_awake_stage"] = h.Raw.RawStage
 	}
 	return nil
+}
+
+// HasAwakeningBloodEquipmentTx observes the equipped Blood gear through the shared
+// equipment-state reader; Blood definitions carry material 0, so the mission item is
+// the only gear identity.
+func (s Service) HasAwakeningBloodEquipmentTx(c context.Context, q tx.Queryer, h character.Hero, d objective.AwakeDefinition, revision string) (bool, error) {
+	if d.Type != 2 || d.Stage != 1 || h.TableID != d.Before {
+		return false, objective.ErrAwakeningRefused
+	}
+	if s.EquipmentState == nil {
+		return false, ErrHeroEquipmentUnavailable
+	}
+	state, e := s.EquipmentState.RawEquipmentStateTx(c, q, h.PlayerID, h.PartnerID, revision)
+	if e != nil {
+		return false, e
+	}
+	for _, slot := range state.Slots {
+		if int64(slot.TemplateID) == d.Item {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // HasAwakeningHeroEquipmentTx observes the exact source item, never a previous mission's progress.

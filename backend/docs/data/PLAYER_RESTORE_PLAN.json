@@ -102,6 +102,16 @@
      ]
     },
     {
+     "constraint": "commerce_charge_events_player_id_fkey",
+     "table": "commerce_charge_events",
+     "columns": [
+      "player_id"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
      "constraint": "commerce_charge_purchases_player_id_fkey",
      "table": "commerce_charge_purchases",
      "columns": [
@@ -1337,6 +1347,16 @@
    "inbound": []
   },
   {
+   "table": "commerce_charge_events",
+   "action": "keep",
+   "select": "SELECT * FROM \"commerce_charge_events\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
    "table": "commerce_charge_purchases",
    "action": "keep",
    "select": "SELECT * FROM \"commerce_charge_purchases\" WHERE \"player_id\" = $1::bigint",
@@ -2383,6 +2403,46 @@
    "versioned": {
     "state_version": false,
     "updated_at": false
+   },
+   "inbound": []
+  },
+  {
+   "table": "player_event_lvbu_record",
+   "action": "restore",
+   "select": "SELECT * FROM \"player_event_lvbu_record\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
+   "table": "player_event_lvbu_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"player_event_lvbu_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "player_event_skinconsume_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"player_event_skinconsume_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "player_event_zhuge_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"player_event_zhuge_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
    },
    "inbound": []
   },

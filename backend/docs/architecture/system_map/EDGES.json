@@ -299,6 +299,7 @@
     "*ApplyAwakeningHeroLockedTx",
     "*AwakeningHeroesTx",
     "*AwardStoryPartnerTx",
+    "*HasAwakeningBloodEquipmentTx",
     "*HasAwakeningHeroEquipmentTx",
     "*LockAwakeningHeroesTx",
     "*LockPartnerEntityKeyTx",
@@ -1356,9 +1357,7 @@
     "*ApplyMaterialDebitTx",
     "*FenceActorTx",
     "*PrepareMaterialDebitTx",
-    "*PrepareTx",
     "*ReadProgressionTx",
-    "*RecordTx",
     "*SettleGrantTx"
    ],
    "events": [
@@ -3976,9 +3975,7 @@
     "*ApplyMaterialDebitTx",
     "*FenceActorTx",
     "*PrepareMaterialDebitTx",
-    "*PrepareTx",
     "*ReadProgressionTx",
-    "*RecordTx",
     "*SettleGrantTx"
    ],
    "interface:eventcentre.BoardHeroes": [
@@ -4043,7 +4040,7 @@
    ],
    "store:eventstore": [
     "*ActiveHooksTx",
-    "*ActiveOccurrenceTx",
+    "*ActiveOccurrencesTx",
     "*CheckRewardsTx",
     "*ClaimOccurrenceTx",
     "*ClaimsForPlayerTx",
@@ -4819,6 +4816,7 @@
     "*ApplyAwakeningHeroLockedTx",
     "*AwakeningHeroesTx",
     "*AwardStoryPartnerTx",
+    "*HasAwakeningBloodEquipmentTx",
     "*HasAwakeningHeroEquipmentTx",
     "*LockAwakeningHeroesTx",
     "*LockPartnerEntityKeyTx",

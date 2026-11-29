@@ -1,0 +1,54 @@
+{
+  "campaign_id": 2,
+  "event_id": 11111,
+  "status": 0,
+  "walk": 7,
+  "daily_enter": 1,
+  "free_change_times": 0,
+  "lucky_star": 3,
+  "luck": 15,
+  "normal": 0,
+  "super": 0,
+  "summon_times": 0,
+  "free_summon_times": 1,
+  "is_awards": [
+    1,
+    0,
+    0,
+    0,
+    0
+  ],
+  "exchange_times": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "fengxian_times": 2,
+  "lvbusp_times": 5,
+  "card_claimed": true,
+  "partner_ids": [
+    10001001,
+    10001002,
+    10001003,
+    10001004,
+    10001005
+  ],
+  "random_ids": [
+    10001006,
+    10001007
+  ],
+  "cur_select": [
+    10001001
+  ]
+}

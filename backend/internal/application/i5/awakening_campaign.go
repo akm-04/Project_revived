@@ -122,6 +122,11 @@ func (s Service) SettleAwakeningCampaignTx(ctx context.Context, t tx.Tx, pid ide
 			}
 		}
 		body[objective.AwakeChannel(1)] = []map[string]any{root.Active[0].Wire(true)}
+		// D200: a completed ordinary final must light the same 2705 readiness badge
+		// as the claim/open paths, composed with every other Function27 badge.
+		if e := s.awakeningRedmarksTx(ctx, t, pid, a.Revision, body); e != nil {
+			return nil, nil, e
+		}
 	}
 	return awards, body, nil
 }

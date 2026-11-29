@@ -61,7 +61,7 @@ func NewItemsEnergyComposition(d ItemsEnergyDependencies) ItemsEnergyComposition
 		Facts:       appi5.ObjectiveFacts{Owner: d.I5, Open: d.Values},
 		Heroes:      d.Heroes,
 		Fragments:   d.Content,
-		HeroWire:    app.HeroWire(heroproj.StockHero),
+		HeroWire:    app.HeroWire(heroproj.StockAwardHero),
 		Receipts:    d.Receipts,
 		ReceiptRead: d.ReceiptRead,
 	}

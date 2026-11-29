@@ -56,6 +56,21 @@ const (
 // player root 315 and the Guild audit rank 350, before the i5 grant ranks 610+.
 const OccurrenceLockRank uint16 = 355
 
+// SkinconsumeStateLockRank is the 1149 child state row (EA-16). 1109 takes 357
+// (main/T0038) and 358 is the 1083 state row, so 1149 takes 356; order stays
+// actor -> player 315 -> occurrence 355 -> 1149 state 356 -> 1109 state 357 ->
+// 1083 state 358 -> Character 400 -> i5 610+ (EVENTS_LOCKRANK_EA18_V1).
+const SkinconsumeStateLockRank uint16 = 356
+
+// ZhugeStateLockRank is the 1109 child state row (EA-18 free band 356-357):
+// after the occurrence root, before Character 400 and i5 610+.
+const ZhugeStateLockRank uint16 = 357
+
+// LvbuStateLockRank is the 1083 child state row (EA-16): after the occurrence
+// root, before i5 grants and debits.
+// 358, not 360: 360 is the social root (TestI911BLockRanksAreUnique).
+const LvbuStateLockRank uint16 = 358
+
 // DefinitionRecord is one stored immutable revision. SyncConflictSHA256 is the
 // shipped file sha that last conflicted with it (EA-13), empty when none.
 type DefinitionRecord struct {
@@ -258,6 +273,7 @@ type Store interface {
 	LockOccurrenceTx(context.Context, tx.Tx, int64) (*events.Occurrence, error)
 	LockOccurrenceSharedTx(context.Context, tx.Tx, int64) (*events.Occurrence, error)
 	ActiveOccurrenceTx(context.Context, tx.Queryer, int64, int64, time.Time) (*events.Occurrence, error)
+	ActiveOccurrencesTx(context.Context, tx.Queryer, int64, time.Time) ([]events.Occurrence, error)
 	ClaimOccurrenceTx(context.Context, tx.Queryer, int64, int64, time.Time) (*events.Occurrence, error)
 	OccurrenceTx(context.Context, tx.Queryer, int64) (*events.Occurrence, error)
 	SaveOccurrenceTx(context.Context, tx.Tx, events.Occurrence) error
@@ -335,6 +351,10 @@ func (registry HookRegistry) Registered(kind string) bool {
 	return ok
 }
 
+// DisplayUnsafeActivities maps an activity id to the reason a DISPLAY
+// definition is refused: the stock lobby reads details a DISPLAY cannot serve.
+type DisplayUnsafeActivities map[int64]string
+
 // Commands applies the events.* command handlers on the operator bus. Audit
 // records the operator_commands row a system-principal sync deploy references
 // (EA-13; the definition command key is a foreign key).
@@ -346,6 +366,9 @@ type Commands struct {
 	Hooks             HookRegistry
 	OperatorCatalogue operatorcatalog.Document
 	Audit             operator.Store
+	// DisplayUnsafe is the activity id -> refusal reason catalogue built by
+	// composition; a nil map is unavailable, so Deploy fails closed.
+	DisplayUnsafe DisplayUnsafeActivities
 	// Content reads the active content revision that keys a shipped-file sync
 	// (EA-14.3); it is the ContentRevision seam MID 231 already uses.
 	Content ContentRevision
@@ -354,6 +377,9 @@ type Commands struct {
 	Shipped []DefinitionFile
 	// Servers enumerates every logical server a global schedule covers (EA-15).
 	Servers ServerDirectory
+	// Modules are the built events: a MINIGAME definition deploys only for an
+	// id whose module carries a child (EA-17).
+	Modules Modules
 }
 
 // Service serves the bounded reads and the ActiveModifiers seam.

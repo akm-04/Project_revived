@@ -258,6 +258,30 @@ func (Store) VerifyRevision(ctx context.Context, q tx.Queryer, b registry.Bundle
 		return registry.Verification{}, err
 	}
 	v.Exact = v.Exact && worldBossExact
+	var eventLvbuExact bool
+	err = q.QueryRow(ctx, verifyEventLvbuSQL, b.RevisionID(), string(b.EventLvbuJSON())).Scan(&eventLvbuExact, &v.EventLvbuCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventLvbuExact
+	var eventRechargeExact bool
+	err = q.QueryRow(ctx, verifyEventRechargeSQL, b.RevisionID(), string(b.EventRechargeJSON())).Scan(&eventRechargeExact, &v.EventRechargeCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventRechargeExact
+	var eventSkinconsumeExact bool
+	err = q.QueryRow(ctx, verifyEventSkinconsumeSQL, b.RevisionID(), string(b.EventSkinconsumeJSON())).Scan(&eventSkinconsumeExact, &v.EventSkinconsumeCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventSkinconsumeExact
+	var eventZhugeExact bool
+	err = q.QueryRow(ctx, verifyEventZhugeSQL, b.RevisionID(), string(b.EventZhugeJSON())).Scan(&eventZhugeExact, &v.EventZhugeCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventZhugeExact
 	var illusionExact bool
 	err = q.QueryRow(ctx, verifyIllusionSQL, b.RevisionID(), string(b.IllusionJSON())).Scan(&illusionExact, &v.IllusionCount)
 	if err != nil {

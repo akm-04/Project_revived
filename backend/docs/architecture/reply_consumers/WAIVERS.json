@@ -2,6 +2,12 @@
  "schema_version": 1,
  "waivers": [
   {
+   "client": "app/windows/LvbuWorldCampusReportWindow.lua:127",
+   "mid": 1433,
+   "path": "report[].content",
+   "reason": "replayRecord tests next(arg_9_1) == nil on the report row before reading .content, so an expired or missing report is one empty object by design (I11A_EVENT_LVBU_L3_V1 section 3 out-of-date answer)"
+  },
+  {
    "client": "app/windows/DormFriendListWindow.lua:131",
    "mid": 176,
    "path": "friend_list[].name",

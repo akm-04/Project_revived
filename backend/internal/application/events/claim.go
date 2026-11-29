@@ -31,6 +31,11 @@ const ClaimPeriodPermanent = "permanent"
 // answers it 409 with the D5 unproven code, never a 200 body.
 var ErrClaimRejected = errors.New("events: claim rejected")
 
+// ErrClaimMalformed is a claim the stock request parser accepted but the
+// activity's own row set cannot express (a sub_award_id beyond the row's one
+// gift). MID 231 answers it 400, like a parser refusal.
+var ErrClaimMalformed = errors.New("events: malformed claim request")
+
 func claimRejected(reason string) error {
 	return fmt.Errorf("%w: %s", ErrClaimRejected, reason)
 }
@@ -77,24 +82,42 @@ type HeroFragments interface {
 // HeroWire projects a granted hero into the stock award entry.
 type HeroWire func(character.Hero) (map[string]any, error)
 
+// MinigameClaim is the EA-16 child arm of MID 231: the child owns the
+// activity's claim rules and grants, and answers the stock reply (awards, plus
+// base_info for an activity whose client assigns the refreshed details).
+type MinigameClaim interface {
+	ClaimMilestone(context.Context, identity.ActorContext, int64, int64, int, operation.Context) (ClaimResult, error)
+}
+
+// DailyClaim is the MID 231 arm of a MINIGAME child whose client sends no
+// award_id (activity 1109, ZR R18). Only such a child implements it.
+type DailyClaim interface {
+	ClaimDaily(context.Context, identity.ActorContext, int64, operation.Context) (ClaimResult, error)
+}
+
 // ClaimService serves MID 231: one generic TIERED_CLAIM path dispatching by
-// archetype (I11A_EVENTS_V1 ruling 12, EA-3, EA-7).
+// archetype (I11A_EVENTS_V1 ruling 12, EA-3, EA-7), plus one child arm per
+// MINIGAME activity registered in Minigames whose module is built (EA-17).
 type ClaimService struct {
-	Runner  tx.Runner
-	Store   Store
-	Fence   ActorFence
-	Players playerroot.TxLocker
-	Levels  LevelReader
-	Content ContentRevision
+	Runner    tx.Runner
+	Store     Store
+	Fence     ActorFence
+	Players   playerroot.TxLocker
+	Levels    LevelReader
+	Content   ContentRevision
+	Minigames map[int64]MinigameClaim
+	Modules   Modules
 	ChoiceGrant
 }
 
-// ClaimResult is the stock MID 231 reply. The client indexes only awards and
-// each entry's table_id/item_num, plus is_partner/to_stone for hero entries
+// ClaimResult is the stock MID 231 reply. The client indexes awards and each
+// entry's table_id/item_num, plus is_partner/to_stone for hero entries
 // (Activity1071.lua:190-193, SelectHeroGiftBagWindow.lua:203-207,
-// SelfPlayer.lua:4366-4381).
+// SelfPlayer.lua:4366-4381). BaseInfo is the refreshed MID 229 details object a
+// child activity's client assigns to its model after a claim (Activity1103.lua:279).
 type ClaimResult struct {
-	Awards []map[string]any `json:"awards"`
+	Awards   []map[string]any `json:"awards"`
+	BaseInfo map[string]any   `json:"base_info,omitempty"`
 }
 
 func (s ClaimService) ready() bool {
@@ -102,11 +125,14 @@ func (s ClaimService) ready() bool {
 		s.Levels != nil && s.Content != nil && s.ChoiceGrant.ready()
 }
 
-func claimProfile() tx.Profile {
+// ClaimProfile is the MID 231 transaction profile, shared by the generic path
+// and every child arm so one claim shape serves them all.
+func ClaimProfile() tx.Profile {
 	return tx.Profile{Name: "events-claim", AcquireTimeout: time.Second, LockTimeout: 2 * time.Second, StatementTimeout: 5 * time.Second, TransactionTimeout: 10 * time.Second, CleanupTimeout: time.Second, ReconcileTimeout: 2 * time.Second, OperationTimeout: 20 * time.Second}
 }
 
-func claimRetry() tx.RetryPolicy {
+// ClaimRetry is the MID 231 retry policy.
+func ClaimRetry() tx.RetryPolicy {
 	return tx.RetryPolicy{MaxAttempts: 6, RetryDefiniteAbort: true, DefiniteAbortBackoffBase: 20 * time.Millisecond, DefiniteAbortBackoffMax: 120 * time.Millisecond}
 }
 
@@ -118,8 +144,14 @@ func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op
 	if !s.ready() || !actor.PlayerID.Valid() || op.ID.IsZero() || op.StartedAt.IsZero() || activityID <= 0 || tierID <= 0 {
 		return ClaimResult{}, ErrUnavailable
 	}
+	// A built MINIGAME module's child owns its activity's claim rows and
+	// transaction; dropping the module from the list turns this arm off too.
+	// Every other activity keeps the generic TIERED_CLAIM path below.
+	if child, present := s.Minigames[activityID]; present && s.Modules.Minigame(activityID) != nil {
+		return child.ClaimMilestone(ctx, actor, activityID, tierID, choiceIndex, op)
+	}
 	var out ClaimResult
-	_, err := s.Runner.Run(ctx, op, claimProfile(), tx.Options{Isolation: tx.Serializable}, claimRetry(), nil, func(c context.Context, scope tx.Scope) error {
+	_, err := s.Runner.Run(ctx, op, ClaimProfile(), tx.Options{Isolation: tx.Serializable}, ClaimRetry(), nil, func(c context.Context, scope tx.Scope) error {
 		if err := s.Fence.FenceActorTx(c, scope.Tx, actor, op.StartedAt); err != nil {
 			return err
 		}
@@ -186,7 +218,7 @@ func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op
 			return claimRejected("the player level requirement is not met")
 		}
 		var revision string
-		op, revision, err = pinContentRevision(c, op, s.Content, scope.Tx)
+		op, revision, err = PinContentRevision(c, op, s.Content, scope.Tx)
 		if err != nil {
 			return err
 		}
@@ -208,9 +240,27 @@ func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op
 	return out, nil
 }
 
-// pinContentRevision binds the active content revision to the operation, once
-// per operation; MID 231 and settlement share it (I11A-2 E4c).
-func pinContentRevision(ctx context.Context, op operation.Context, content ContentRevision, query tx.Queryer) (operation.Context, string, error) {
+// ClaimDaily serves a no-tier MID 231 request. Only the events contract's
+// no-award client (1109) may omit award_id; every other activity stays a
+// malformed claim.
+func (s ClaimService) ClaimDaily(ctx context.Context, actor identity.ActorContext, op operation.Context, activityID int64) (ClaimResult, error) {
+	if !s.ready() || activityID != 1109 {
+		return ClaimResult{}, ErrClaimMalformed
+	}
+	child, present := s.Minigames[activityID]
+	if !present || s.Modules.Minigame(activityID) == nil {
+		return ClaimResult{}, ErrClaimRejected
+	}
+	daily, ok := child.(DailyClaim)
+	if !ok {
+		return ClaimResult{}, ErrClaimRejected
+	}
+	return daily.ClaimDaily(ctx, actor, activityID, op)
+}
+
+// PinContentRevision binds the active content revision to the operation, once
+// per operation; MID 231, settlement and every MINIGAME child share it (I11A-2 E4c).
+func PinContentRevision(ctx context.Context, op operation.Context, content ContentRevision, query tx.Queryer) (operation.Context, string, error) {
 	revision, pinned := op.Policies.Get("content")
 	if pinned {
 		return op, revision, nil

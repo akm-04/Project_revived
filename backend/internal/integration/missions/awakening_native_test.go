@@ -44,6 +44,7 @@ func awakeningNativeAt(t *testing.T, at time.Time) (*pg.Pool, i5.Service, identi
 		characterstore.Store
 		characterstore.RawAwakeningStore
 	}{Store: store}}
+	heroOwner.EquipmentState = &characterhero.EquipmentStateReader{Store: store, Content: content, Awakening: &characterhero.AwakeningPositionResolver{Raw: characterstore.RawAwakeningStore{}, Content: content}}
 	petOwner := characterpet.Service{Store: store, Awakening: store, Equipment: content}
 	s.Awakening = &i5.AwakeningRuntime{Store: i5store.Store{Queryer: p}, Content: content, Heroes: heroOwner, Pets: petOwner, Stacks: i5store.Store{Queryer: p}, Costs: i5.MaterialCostDebiter{Store: i5store.Store{Queryer: p}, Content: content}}
 	rev, e := content.ActiveRevision(ctx, p)
@@ -84,6 +85,142 @@ func awakeStack(t *testing.T, p *pg.Pool, pid identity.PlayerID, item, n int64, 
 		t.Fatal(e)
 	}
 }
+func wakeEventHero(t *testing.T, p *pg.Pool, pid identity.PlayerID, partnerID, tableID int64) {
+	t.Helper()
+	if _, e := p.Raw().Exec(context.Background(), `UPDATE player_heroes SET table_id=$3 WHERE player_id=$1 AND partner_id=$2`, int64(pid), partnerID, tableID); e != nil {
+		t.Fatal(e)
+	}
+}
+
+func wakeEntitlement(t *testing.T, p *pg.Pool, pid identity.PlayerID, kind, mission int64) (objective.AwakeEntitlementState, bool) {
+	t.Helper()
+	root, e := (i5store.Store{Queryer: p}).ReadAwakeningTx(context.Background(), p, pid)
+	if e != nil {
+		t.Fatal(e)
+	}
+	return root.AwakeEntitlement(kind, mission)
+}
+
+func TestAwakeningNativeEventEntitlementOpenGrantTipAndReplay(t *testing.T) {
+	p, s, a, h, at := awakeningNative(t)
+	ctx := context.Background()
+	wakeEventHero(t, p, a.PlayerID, h.PartnerID, 10001157)
+	op := runtimeOperation(t, at)
+	body, e := s.ChangeAwakening(ctx, a, "open", 1157001, 1, op)
+	if e != nil {
+		t.Fatal(e)
+	}
+	drops, ok := body["extra_drops_"].([]any)
+	if !ok || len(drops) != 1 || drops[0].(map[string]any)["table_id"] != int64(50001526) || drops[0].(map[string]any)["item_num"] != int64(1) {
+		t.Fatalf("open tip %#v", body)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50001526) != 1 {
+		t.Fatal("open grant missing")
+	}
+	state, ok := wakeEntitlement(t, p, a.PlayerID, 1, 1157001)
+	if !ok || state.Status != objective.AwakeEntitlementLive || state.GrantCount != 1 || state.RestorationCount != 0 {
+		t.Fatal(state, ok)
+	}
+	replay, e := s.ChangeAwakening(ctx, a, "open", 1157001, 1, op)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if drops, ok = replay["extra_drops_"].([]any); !ok || len(drops) != 1 {
+		t.Fatalf("retry replay tip %#v", replay)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50001526) != 1 {
+		t.Fatal("retry granted twice")
+	}
+	if _, e = s.ChangeAwakening(ctx, a, "cancel", 1157001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ChangeAwakening(ctx, a, "open", 1157001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50001526) != 1 {
+		t.Fatal("live copy regranted while material held")
+	}
+	state, _ = wakeEntitlement(t, p, a.PlayerID, 1, 1157001)
+	if state.Status != objective.AwakeEntitlementLive || state.GrantCount != 1 {
+		t.Fatal(state)
+	}
+	if _, e = s.ChangeAwakening(ctx, a, "cancel", 1157001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	// A fresh row through the production dispatcher carries the same tip shape.
+	wakeEventHero(t, p, a.PlayerID, h.PartnerID, 10001158)
+	dispatcher := stockruntime.I5Dispatcher{Authority: activityFixtureAuthority{a}, Service: s, Awakening: &s}
+	response := dispatcher.Dispatch(ctx, httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{
+		Operation: runtimeOperation(t, at), MID: 2738, ReceivedAt: at,
+		Params: map[string]any{"mission_id": int64(1158001), "awake_type": int64(1)},
+		Claims: wire.CredentialClaims{Token: "fixture", Region: 1},
+	}})
+	if response.HTTPStatus != 200 {
+		t.Fatalf("MID2738 status %d body %#v cause %v", response.HTTPStatus, response.Body, response.Cause)
+	}
+	drops, ok = response.Body["extra_drops_"].([]any)
+	if !ok || len(drops) != 1 || drops[0].(map[string]any)["table_id"] != int64(50001524) {
+		t.Fatalf("dispatcher tip %#v", response.Body)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50001524) != 1 {
+		t.Fatal("dispatcher grant missing")
+	}
+}
+
+func TestAwakeningNativeEventEntitlementGiveUpRestoresExactlyOne(t *testing.T) {
+	p, s, a, h, at := awakeningNative(t)
+	ctx := context.Background()
+	wakeEventHero(t, p, a.PlayerID, h.PartnerID, 10001258)
+	awakeStack(t, p, a.PlayerID, 60001483, 3, at)
+	if _, e := s.ChangeAwakening(ctx, a, "open", 1258001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50002082) != 1 {
+		t.Fatal("open grant missing")
+	}
+	if _, e := s.ChangeAwakening(ctx, a, "cancel", 1258001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50002082) != 0 || awakeQuantity(t, p, a.PlayerID, 60001483) != 0 {
+		t.Fatal("give up did not purge material and piece")
+	}
+	state, ok := wakeEntitlement(t, p, a.PlayerID, 1, 1258001)
+	if !ok || state.Status != objective.AwakeEntitlementRestorable {
+		t.Fatal(state, ok)
+	}
+	if _, e := s.ChangeAwakening(ctx, a, "open", 1258001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50002082) != 1 {
+		t.Fatal("restore did not grant exactly one")
+	}
+	state, _ = wakeEntitlement(t, p, a.PlayerID, 1, 1258001)
+	if state.Status != objective.AwakeEntitlementLive || state.GrantCount != 2 || state.RestorationCount != 1 {
+		t.Fatal(state)
+	}
+}
+
+func TestAwakeningNativeEventEntitlementBloodUsesRowItem(t *testing.T) {
+	p, s, a, h, at := awakeningNative(t)
+	ctx := context.Background()
+	wakeEventHero(t, p, a.PlayerID, h.PartnerID, 11001122)
+	body, e := s.ChangeAwakening(ctx, a, "open", 2122001, 2, runtimeOperation(t, at))
+	if e != nil {
+		t.Fatal(e)
+	}
+	if awakeQuantity(t, p, a.PlayerID, 50001601) != 1 {
+		t.Fatal("blood grant is not the row intermediate 50001601")
+	}
+	drops, ok := body["extra_drops_"].([]any)
+	if !ok || len(drops) != 1 || drops[0].(map[string]any)["table_id"] != int64(50001601) {
+		t.Fatalf("blood tip %#v", body)
+	}
+	state, ok := wakeEntitlement(t, p, a.PlayerID, 2, 2122001)
+	if !ok || state.IntermediateItem != 50001601 || state.Status != objective.AwakeEntitlementLive {
+		t.Fatal(state, ok)
+	}
+}
+
 func awakeQuantity(t *testing.T, p *pg.Pool, pid identity.PlayerID, item int64) int64 {
 	t.Helper()
 	var n int64
@@ -492,5 +629,182 @@ func TestAwakeningNativeCampaignDropGenerationAndSourceQualification(t *testing.
 	}
 	if _, _, e = s.SettleAwakeningCampaignTx(ctx, tr, a.PlayerID, frozen, 1001003, 0, true); !errors.Is(e, objective.ErrAwakeningRefused) {
 		t.Fatal("unfrozen goal accepted", e)
+	}
+}
+
+// D200: completing the ordinary final fight through the campaign producer must
+// carry the composed Function27 readiness badge, not just the awake channel.
+func TestAwakeningNativeCampaignCompletionEmitsReadinessBadge(t *testing.T) {
+	p, s, a, h, at := awakeningNative(t)
+	ctx := context.Background()
+	values := i5store.Store{Queryer: p}
+	if _, e := s.ChangeAwakening(ctx, a, "open", 1001001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	// Declared stage-one fixture; the equipment transition itself is qualified by
+	// TestAwakeningNativeHeroEquipmentAdvancesOnlyBoundOccurrence.
+	tr, e := p.Begin(ctx, tx.Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	root, e := values.LockAwakeningTx(ctx, tr, a.PlayerID)
+	if e != nil {
+		tr.Rollback(ctx)
+		t.Fatal(e)
+	}
+	old := root.Version
+	stageOne := root.Active[0]
+	if e = root.Complete(1, stageOne.Mission, stageOne.Generation, 1); e != nil {
+		tr.Rollback(ctx)
+		t.Fatal(e)
+	}
+	root.Version++
+	if e = values.SaveAwakeningTx(ctx, tr, a.PlayerID, root, old); e != nil {
+		tr.Rollback(ctx)
+		t.Fatal(e)
+	}
+	if e = tr.Commit(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ChangeAwakening(ctx, a, "claim", 1001001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	// Production creates the mission root at login; materialize it before the
+	// composed badge read.
+	if _, e = s.ReadMissions(ctx, a, objective.Daily, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	s.Missions.Awakening = values
+	frozen, e := s.FreezeAwakeningCampaignTx(ctx, p, a.PlayerID, 1100006, 1, []int64{h.PartnerID}, 0, false)
+	if e != nil || frozen.Final == nil {
+		t.Fatal(frozen, e)
+	}
+	tr, e = p.Begin(ctx, tx.Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer tr.Rollback(ctx)
+	_, body, e := s.SettleAwakeningCampaignTx(ctx, tr, a.PlayerID, frozen, 1001003, 0, true)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if body[objective.AwakeChannel(1)] == nil {
+		t.Fatal("awake completion channel missing", body)
+	}
+	marks, ok := body["redmarks_"].(map[string]any)
+	if !ok {
+		t.Fatalf("D200 readiness badge missing: %#v", body)
+	}
+	function, ok := marks["27"].(map[string]any)
+	if !ok {
+		t.Fatalf("function 27 badge missing: %#v", marks)
+	}
+	found := false
+	for _, id := range function["redmark_list"].([]int64) {
+		if id == 2705 {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("awake readiness 2705 missing: %#v", function)
+	}
+}
+
+func awakenHeroThroughMission(t *testing.T, p *pg.Pool, s i5.Service, a identity.ActorContext, h character.Hero, at time.Time) {
+	t.Helper()
+	ctx := context.Background()
+	values := i5store.Store{Queryer: p}
+	if _, e := s.ChangeAwakening(ctx, a, "open", 1001001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	// Declared stage-one completion; the equipment transition is qualified by
+	// TestAwakeningNativeHeroEquipmentAdvancesOnlyBoundOccurrence.
+	tr, e := p.Begin(ctx, tx.Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	root, e := values.LockAwakeningTx(ctx, tr, a.PlayerID)
+	if e != nil {
+		tr.Rollback(ctx)
+		t.Fatal(e)
+	}
+	old := root.Version
+	stageOne := root.Active[0]
+	if e = root.Complete(1, stageOne.Mission, stageOne.Generation, 1); e != nil {
+		tr.Rollback(ctx)
+		t.Fatal(e)
+	}
+	root.Version++
+	if e = values.SaveAwakeningTx(ctx, tr, a.PlayerID, root, old); e != nil {
+		tr.Rollback(ctx)
+		t.Fatal(e)
+	}
+	if e = tr.Commit(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ChangeAwakening(ctx, a, "claim", 1001001, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ReadMissions(ctx, a, objective.Daily, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+	s.Missions.Awakening = values
+	frozen, e := s.FreezeAwakeningCampaignTx(ctx, p, a.PlayerID, 1100006, 1, []int64{h.PartnerID}, 0, false)
+	if e != nil || frozen.Final == nil {
+		t.Fatal(frozen, e)
+	}
+	tr, e = p.Begin(ctx, tx.Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer tr.Rollback(ctx)
+	if _, _, e = s.SettleAwakeningCampaignTx(ctx, tr, a.PlayerID, frozen, 1001003, 0, true); e != nil {
+		t.Fatal(e)
+	}
+	if e = tr.Commit(ctx); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.ChangeAwakening(ctx, a, "claim", 1001003, 1, runtimeOperation(t, at)); e != nil {
+		t.Fatal(e)
+	}
+}
+
+func heroAppearanceRow(t *testing.T, p *pg.Pool, a identity.ActorContext, partnerID int64) character.Hero {
+	t.Helper()
+	tr, e := p.Begin(context.Background(), tx.Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer tr.Rollback(context.Background())
+	hero, e := (characterstore.Store{Queryer: p}).ReadHeroByPartnerIDTx(context.Background(), tr, a.PlayerID, partnerID)
+	if e != nil {
+		t.Fatal(e)
+	}
+	return hero
+}
+
+func TestAwakeningNativeClaimEquipsAwakeningSkinOverDefault(t *testing.T) {
+	p, s, a, h, at := awakeningNative(t)
+	ctx := context.Background()
+	if _, e := p.Raw().Exec(ctx, `UPDATE player_heroes SET current_skin_id=0,illusion_skin_id=0 WHERE player_id=$1 AND partner_id=$2`, int64(a.PlayerID), h.PartnerID); e != nil {
+		t.Fatal(e)
+	}
+	awakenHeroThroughMission(t, p, s, a, h, at)
+	hero := heroAppearanceRow(t, p, a, h.PartnerID)
+	if hero.TableID != 11001001 || hero.IllusionSkinID != character.AwakenedIllusionSkinID || hero.CurrentSkinID != 0 {
+		t.Fatalf("awakened appearance %+v", hero)
+	}
+}
+
+func TestAwakeningNativeClaimKeepsEquippedEventSkin(t *testing.T) {
+	p, s, a, h, at := awakeningNative(t)
+	ctx := context.Background()
+	if _, e := p.Raw().Exec(ctx, `UPDATE player_heroes SET current_skin_id=40001001,illusion_skin_id=-1 WHERE player_id=$1 AND partner_id=$2`, int64(a.PlayerID), h.PartnerID); e != nil {
+		t.Fatal(e)
+	}
+	awakenHeroThroughMission(t, p, s, a, h, at)
+	hero := heroAppearanceRow(t, p, a, h.PartnerID)
+	if hero.TableID != 11001001 || hero.IllusionSkinID != character.DefaultIllusionSkinID || hero.CurrentSkinID != 40001001 {
+		t.Fatalf("event skin replaced %+v", hero)
 	}
 }
