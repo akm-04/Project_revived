@@ -639,3 +639,168 @@ func TestLazyRefreshDeliveredExtraIsForceOne(t *testing.T) {
 		t.Fatalf("undelivered extra sidecar row = %+v", row)
 	}
 }
+
+// shippedCatalogRows indexes one ABI copy of the shipped version.json by path.
+func shippedCatalogRows(t *testing.T, assembled []byte) map[string]catalogRow {
+	t.Helper()
+	var catalog []catalogRow
+	if err := json.Unmarshal(zipEntry(t, assembled, "src_64/"+catalogMember), &catalog); err != nil {
+		t.Fatalf("src_64/%s: %v", catalogMember, err)
+	}
+	rows := make(map[string]catalogRow, len(catalog))
+	for _, row := range catalog {
+		rows[row.Path] = row
+	}
+	return rows
+}
+
+// TestLazyRefreshReplacesDeliveredStockFile is OTA_SILENT_STOCK_REPLACE_V1
+// clause 1 (x21): a delivered catalogue path whose recovered bytes differ travels
+// in the silent package at its writable alias whatever the extension, force=1 at
+// the recovered md5 and size, with no lazy marker and no sidecar row; the report
+// counts it in Replaced.
+func TestLazyRefreshReplacesDeliveredStockFile(t *testing.T) {
+	deliveredPath := "res/web/images/activities/1002.png"
+	deliveredContent := []byte("403x136 stock tile")
+	recoveredContent := []byte("recovered activity tile with other bytes")
+	rows := []catalogRow{
+		assetRow(deliveredPath, md5Hex(deliveredContent), int64(len(deliveredContent))),
+		assetRow("res/web/images/untouched.png", strings.Repeat("b", 32), 7),
+	}
+	delivered := []resSidecarEntry{
+		{Path: "web/images/activities/1002.png", MD5: md5Hex(deliveredContent), Size: 1_000_000},
+	}
+	testCase := newLazyRefreshCase(t, rows, delivered)
+	assetResFile(t, testCase.recoveredPath, "web/images/activities/1002.png", recoveredContent)
+
+	result := testCase.fixture.buildResult(t, testCase.input)
+	if result.Report.Replaced != 1 || len(result.Report.ReplacedSample) != 1 || result.Report.ReplacedSample[0] != deliveredPath {
+		t.Fatalf("replaced report = %+v", result.Report)
+	}
+	if result.Report.Shipped != 1 || result.Report.ShippedBytes != int64(len(recoveredContent)) || result.Report.LazyRecovered != 0 {
+		t.Fatalf("report = %+v", result.Report)
+	}
+
+	assembled := readAssembled(t, testCase.fixture.updates, result.Request)
+	if got := zipEntry(t, assembled, "res/images/activities/1002.png"); !bytes.Equal(got, recoveredContent) {
+		t.Fatal("the recovered tile was not shipped at its writable alias")
+	}
+	replacedRow, found := shippedCatalogRows(t, assembled)[deliveredPath]
+	if !found || replacedRow.Force != 1 || replacedRow.MD5 != md5Hex(recoveredContent) || replacedRow.Size != int64(len(recoveredContent)) {
+		t.Fatalf("replaced row = %+v, found %v", replacedRow, found)
+	}
+	key, err := lazyKey(deliveredPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, marked := readLazyMap(t, testCase.fixture.updates, result.Request)[key]; marked {
+		t.Fatal("a replaced delivered row kept a lazy marker")
+	}
+	sidecar := readCodeSidecar(t, testCase.fixture.updates, result.Request)
+	if _, shipped := sidecar["web/images/activities/1002.png"]; shipped {
+		t.Fatal("a replaced delivered row reached the code sidecar")
+	}
+	if len(sidecar) != 1 || sidecar["web/images/untouched.png"].MD5 != strings.Repeat("b", 32) {
+		t.Fatalf("code sidecar = %+v", sidecar)
+	}
+}
+
+// TestLazyRefreshKeepsDeliveredFileWithIdenticalBytes is
+// OTA_SILENT_STOCK_REPLACE_V1 clause 3: a delivered path whose recovered bytes
+// equal the delivered bytes stays exactly as the assets release delivered it.
+func TestLazyRefreshKeepsDeliveredFileWithIdenticalBytes(t *testing.T) {
+	deliveredPath := "res/web/images/activities/1021.png"
+	content := []byte("stock tile bytes")
+	rows := []catalogRow{
+		assetRow(deliveredPath, md5Hex(content), int64(len(content))),
+		assetRow("res/web/images/untouched.png", strings.Repeat("b", 32), 7),
+	}
+	delivered := []resSidecarEntry{
+		{Path: "web/images/activities/1021.png", MD5: md5Hex(content), Size: 1_000_000},
+	}
+	testCase := newLazyRefreshCase(t, rows, delivered)
+	assetResFile(t, testCase.recoveredPath, "web/images/activities/1021.png", content)
+
+	result := testCase.fixture.buildResult(t, testCase.input)
+	if result.Report.Replaced != 0 || result.Report.Shipped != 0 || result.Report.ShippedBytes != 0 || len(result.Report.ReplacedSample) != 0 {
+		t.Fatalf("report = %+v", result.Report)
+	}
+
+	assembled := readAssembled(t, testCase.fixture.updates, result.Request)
+	for _, file := range zipEntries(t, assembled) {
+		if file.Name == "res/images/activities/1021.png" {
+			t.Fatal("a delivered file with equal bytes was shipped again")
+		}
+	}
+	unchanged, found := shippedCatalogRows(t, assembled)[deliveredPath]
+	if !found || unchanged.Force != 0 || unchanged.MD5 != md5Hex(content) || unchanged.Size != int64(len(content)) {
+		t.Fatalf("delivered row = %+v, found %v", unchanged, found)
+	}
+}
+
+// TestLazyRefreshShipsDeliveredExtraReplacement is OTA_SILENT_STOCK_REPLACE_V1
+// clause 2: an extra-catalogue row on a delivered path whose bytes differ ships
+// in the silent package as force=1 with no marker and no sidecar row.
+func TestLazyRefreshShipsDeliveredExtraReplacement(t *testing.T) {
+	extraPath := "res/web/images/activities/1030.png"
+	deliveredContent := []byte("delivered extra bytes")
+	extraContent := []byte("recovered extra bytes with another md5")
+	rows := []catalogRow{assetRow("res/web/images/untouched.png", strings.Repeat("b", 32), 7)}
+	delivered := []resSidecarEntry{
+		{Path: "web/images/activities/1030.png", MD5: md5Hex(deliveredContent), Size: 1_000_000},
+	}
+	testCase := newLazyRefreshCase(t, rows, delivered)
+	assetResFile(t, testCase.recoveredPath, "web/images/activities/1030.png", extraContent)
+	writeTestFile(t, filepath.Join(testCase.recoveredPath, extraCatalogueFile),
+		[]byte("path,md5,size\n"+extraPath+","+md5Hex(extraContent)+","+strconv.Itoa(len(extraContent))+"\n"))
+
+	result := testCase.fixture.buildResult(t, testCase.input)
+	if result.Report.Replaced != 1 || len(result.Report.ReplacedSample) != 1 || result.Report.ReplacedSample[0] != extraPath {
+		t.Fatalf("replaced report = %+v", result.Report)
+	}
+	if result.Report.Shipped != 1 || result.Report.ShippedBytes != int64(len(extraContent)) {
+		t.Fatalf("report = %+v", result.Report)
+	}
+
+	assembled := readAssembled(t, testCase.fixture.updates, result.Request)
+	if got := zipEntry(t, assembled, "res/images/activities/1030.png"); !bytes.Equal(got, extraContent) {
+		t.Fatal("the replaced extra was not shipped at its writable alias")
+	}
+	replacedRow, found := shippedCatalogRows(t, assembled)[extraPath]
+	if !found || replacedRow.Force != 1 || replacedRow.MD5 != md5Hex(extraContent) || replacedRow.Size != int64(len(extraContent)) {
+		t.Fatalf("replaced extra row = %+v, found %v", replacedRow, found)
+	}
+	key, err := lazyKey(extraPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, marked := readLazyMap(t, testCase.fixture.updates, result.Request)[key]; marked {
+		t.Fatal("a replaced delivered extra kept a lazy marker")
+	}
+	sidecar := readCodeSidecar(t, testCase.fixture.updates, result.Request)
+	if _, shipped := sidecar["web/images/activities/1030.png"]; shipped {
+		t.Fatal("a replaced delivered extra reached the code sidecar")
+	}
+}
+
+// TestLazyRefreshRefusesOversizedDeliveredReplacement is
+// OTA_SILENT_STOCK_REPLACE_V1 clause 4: replacement bytes count toward the 10%
+// bound, so a replacement that pushes the silent package over it fails closed and
+// commits no artifact.
+func TestLazyRefreshRefusesOversizedDeliveredReplacement(t *testing.T) {
+	deliveredPath := "res/web/images/activities/1002.png"
+	recoveredContent := bytes.Repeat([]byte("x"), 50)
+	rows := []catalogRow{assetRow(deliveredPath, strings.Repeat("a", 32), 3)}
+	delivered := []resSidecarEntry{
+		{Path: "web/images/activities/1002.png", MD5: strings.Repeat("d", 32), Size: 100},
+	}
+	testCase := newLazyRefreshCase(t, rows, delivered)
+	assetResFile(t, testCase.recoveredPath, "web/images/activities/1002.png", recoveredContent)
+
+	if _, err := Build(context.Background(), testCase.input); !errors.Is(err, ErrCatalogInvalid) {
+		t.Fatalf("error = %v, want %v", err, ErrCatalogInvalid)
+	}
+	if entries, err := os.ReadDir(testCase.fixture.updates); err == nil && len(entries) > 0 {
+		t.Fatalf("a refused build committed updates: %v", entries)
+	}
+}

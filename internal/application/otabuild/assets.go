@@ -73,6 +73,10 @@ type Report struct {
 	Shipped        int      `json:"shipped"`
 	ShippedBytes   int64    `json:"shipped_bytes"`
 	ShippedSample  []string `json:"shipped_sample"`
+	// Replaced is the delivered paths a silent release overwrites with recovered
+	// bytes (OTA_SILENT_STOCK_REPLACE_V1); their bytes are in ShippedBytes.
+	Replaced       int      `json:"replaced"`
+	ReplacedSample []string `json:"replaced_sample"`
 	MissingSample  []string `json:"missing_sample"`
 	MismatchSample []string `json:"mismatch_sample"`
 	ExtraSample    []string `json:"extra_sample"`
