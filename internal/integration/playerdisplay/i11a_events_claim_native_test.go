@@ -69,7 +69,7 @@ func eventFixture(t *testing.T, p *postgres.Pool, a identity.ActorContext) event
 		CollectionAdmission: apphero.CatalogCollectionAdmission{Content: content},
 		FreshFacets:         characterbirth.FreshHeroFacets(), Content: content, Progression: content,
 		ProgressionStore: heroDB, Economy: appi5.HeroProgressionDebiter{Store: values, Content: content}}
-	choiceGrant := appevents.ChoiceGrant{HeroContent: content, Heroes: heroSvc, Fragments: content, Grants: i5svc, HeroWire: hero.StockHero}
+	choiceGrant := appevents.ChoiceGrant{HeroContent: content, Heroes: heroSvc, Fragments: content, Grants: i5svc, HeroWire: hero.StockAwardHero}
 	claims := appevents.ClaimService{
 		Runner: runner, Store: eventstore.Store{}, Fence: values, Players: i4store.PlayerRootLocker{},
 		Levels: i4store.PlayerDirectoryReader{}, Content: content, ChoiceGrant: choiceGrant,
@@ -568,7 +568,8 @@ func assertItemAward(t *testing.T, awards []map[string]any, itemID, amount int64
 func hasPartnerAward(awards []map[string]any) bool {
 	for _, award := range awards {
 		count, ok := numberValue(award["item_num"])
-		if award["is_partner"] == true && ok && count == 1 {
+		_, rosterKey := award["house_id"]
+		if award["is_partner"] == true && ok && count == 1 && rosterKey {
 			return true
 		}
 	}

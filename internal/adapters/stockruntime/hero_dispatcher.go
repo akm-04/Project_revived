@@ -500,7 +500,7 @@ func (d HeroDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchReque
 		if err != nil {
 			return failHero(err)
 		}
-		body, err := heroproj.StockHero(h)
+		body, err := heroproj.StockAwardHero(h)
 		if err != nil {
 			return failHero(err)
 		}
@@ -536,7 +536,7 @@ func (d HeroDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchReque
 		if err != nil {
 			return failHero(err)
 		}
-		partner, err := heroproj.StockHero(h)
+		partner, err := heroproj.StockAwardHero(h)
 		if err != nil {
 			return failHero(err)
 		}
