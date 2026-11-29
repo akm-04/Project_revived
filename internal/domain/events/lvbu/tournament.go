@@ -30,11 +30,10 @@ const (
 	// teams (5 stars, red+1, level 100, max skills).
 	TournamentTemplateProfileID = "LVBU_TOURNAMENT_TEMPLATE_V1"
 
-	// TournamentCampaignType is xyd.CampaignType.ARENA and TournamentBattleID is
-	// MapBattleID.ARENA, the battle the client replays reports in
-	// (LvbuWorldCampusReportWindow.lua:185).
+	// The client replays tournament reports as CampaignType.ARENA on
+	// MapBattleID.PEAK_ARENA (LvbuWorldCampusReportWindow.lua:185-186).
 	TournamentCampaignType int64 = 3
-	TournamentBattleID     int64 = 111001
+	TournamentBattleID     int64 = 114001
 
 	tournamentHeroStars = 5
 	tournamentLevel     = 100

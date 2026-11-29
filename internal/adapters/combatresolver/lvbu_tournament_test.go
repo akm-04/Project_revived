@@ -18,7 +18,7 @@ func TestLvbuTournamentTransformFormatsBothTeams(t *testing.T) {
 	snapshot := templateSnapshot(t, []combat.Actor{TemplateHero(t, 10001001, 1, 1, 1), TemplateHero(t, 10001002, 2, 30, 3)},
 		[]combat.Actor{TemplateHero(t, 10001003, 1, 1, 1), TemplateHero(t, 10001004, 3, 40, 4)})
 	snapshot.Battle.CampaignType = 3
-	snapshot.Battle.BattleID = 111001
+	snapshot.Battle.BattleID = 114001
 	snapshot.Battle.Context = &combat.BattleContext{Transform: "LVBU_TOURNAMENT_TEMPLATE_V1"}
 	before, err := json.Marshal(snapshot)
 	if err != nil {
