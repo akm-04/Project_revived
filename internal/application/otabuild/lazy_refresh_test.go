@@ -195,6 +195,78 @@ func TestCodeReleaseServesRecoveredUndeliveredMarker(t *testing.T) {
 	}
 }
 
+// TestCodeReleaseServesDirectlyShippedFileSidecar is OTA_SILENT_CSB_V1
+// amendment A1.1: a directly shipped file also gets a /res sidecar row at its
+// recovered relative path and md5, so the serving code opens it under
+// recovered_res_path and a device that still holds a lazy marker downloads the
+// shipped bytes instead of retrying a 404. The .csb covers the silent kind and
+// the title png covers the A1.2 path prefix.
+func TestCodeReleaseServesDirectlyShippedFileSidecar(t *testing.T) {
+	csbPath := "res/web/windows/awake_hero_wnd/awake_hero.csb"
+	csbContent := []byte("recovered stock csb bytes")
+	titlePath := "res/web/windows/activities/title/1002_title.png"
+	titleContent := []byte("activity title bytes")
+	rows := []catalogRow{
+		assetRow(csbPath, strings.Repeat("a", 32), 856),
+		assetRow(titlePath, strings.Repeat("b", 32), 4),
+		assetRow("res/web/images/missing.png", strings.Repeat("e", 32), 7),
+	}
+	delivered := []resSidecarEntry{{Path: "web/images/delivered.png", MD5: strings.Repeat("d", 32), Size: 1_000_000}}
+	testCase := newLazyRefreshCase(t, rows, delivered)
+	assetResFile(t, testCase.recoveredPath, "web/windows/awake_hero_wnd/awake_hero.csb", csbContent)
+	assetResFile(t, testCase.recoveredPath, "web/windows/activities/title/1002_title.png", titleContent)
+
+	result := testCase.fixture.buildResult(t, testCase.input)
+	if result.Report.Shipped != 2 {
+		t.Fatalf("shipped report = %+v", result.Report)
+	}
+
+	var volumes []domain.PackageVolume
+	if err := json.Unmarshal(result.Request.PackageFiles, &volumes); err != nil {
+		t.Fatal(err)
+	}
+	raw := domain.RawRelease{
+		Version:      result.Request.Version,
+		Lane:         result.Request.Lane,
+		State:        string(domain.StateActive),
+		PackageFiles: result.Request.PackageFiles,
+		TotalSize:    result.Request.TotalSize,
+		MD5:          result.Request.MD5,
+		SHA256:       result.Request.SHA256,
+		Manifest:     result.Request.Manifest,
+	}
+	settings := domain.DefaultSettings()
+	settings.RecoveredResPath = testCase.recoveredPath
+	serving := &apprelease.Serving{
+		Load:     func(context.Context) ([]domain.RawRelease, error) { return []domain.RawRelease{raw}, nil },
+		Root:     filepath.Dir(filepath.Dir(testCase.fixture.updates)),
+		Settings: apprelease.NewSettingsValue(settings),
+	}
+	if err := serving.Refresh(context.Background()); err != nil {
+		t.Fatalf("refresh: %v", err)
+	}
+	for _, want := range []struct {
+		name string
+		body []byte
+	}{
+		{"awake_hero.csb", csbContent},
+		{"1002_title.png", titleContent},
+	} {
+		file, _, servedPath, found, err := serving.OpenResource(context.Background(), want.name+"."+md5Hex(want.body))
+		if err != nil || !found {
+			t.Fatalf("the code release did not serve %s: %v", want.name, err)
+		}
+		content, readErr := io.ReadAll(file)
+		file.Close()
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		if !bytes.Equal(content, want.body) {
+			t.Fatalf("%s served %q from %s", want.name, content, servedPath)
+		}
+	}
+}
+
 // TestLazyRefreshRefusesUnusableDelivery is OA-8 item 3's fail-closed rule.
 func TestLazyRefreshRefusesUnusableDelivery(t *testing.T) {
 	delivered := []resSidecarEntry{{Path: "web/images/delivered.png", MD5: strings.Repeat("d", 32), Size: 5}}
@@ -424,8 +496,8 @@ func TestLazyRefreshShipsRefreshedCatalogue(t *testing.T) {
 
 // TestLazyRefreshShipsCsbsDirectly is design item 1: a recovered stock .csb and
 // an undelivered extra .csb travel in the silent package as force=1 rows at
-// their real md5 and size, with no lazy marker and no sidecar row; a recovered
-// .png and an extra .ogg stay lazy.
+// their real md5 and size, with no lazy marker and a /res sidecar row at the
+// shipped path (amendment A1.1); a recovered .png and an extra .ogg stay lazy.
 func TestLazyRefreshShipsCsbsDirectly(t *testing.T) {
 	deliveredContent := []byte("delivered")
 	stockCsbPath := "res/web/windows/awake_hero_wnd/awake_hero.csb"
@@ -531,17 +603,103 @@ func TestLazyRefreshShipsCsbsDirectly(t *testing.T) {
 	}
 
 	sidecar := readCodeSidecar(t, testCase.fixture.updates, result.Request)
-	if _, shipped := sidecar["web/windows/awake_hero_wnd/awake_hero.csb"]; shipped {
-		t.Fatal("a shipped stock csb reached the code sidecar")
+	for _, want := range []struct {
+		path string
+		body []byte
+	}{
+		{"web/windows/awake_hero_wnd/awake_hero.csb", stockCsb},
+		{"web/windows/activities/normal_activity.csb", extraCsb},
+		{"web/images/recovered.png", recoveredPng},
+		{"web/sound/legacy2018/x/x_voice1.ogg", extraOgg},
+	} {
+		row, found := sidecar[want.path]
+		if !found || row.MD5 != md5Hex(want.body) || row.Size != int64(len(want.body)) {
+			t.Fatalf("code sidecar row %s = %+v, found %v", want.path, row, found)
+		}
 	}
-	if _, shipped := sidecar["web/windows/activities/normal_activity.csb"]; shipped {
-		t.Fatal("a shipped extra csb reached the code sidecar")
+	if len(sidecar) != 4 {
+		t.Fatalf("code sidecar rows = %v", sidecar)
 	}
-	if row := sidecar["web/images/recovered.png"]; row.MD5 != md5Hex(recoveredPng) || row.Size != int64(len(recoveredPng)) {
-		t.Fatalf("recovered png sidecar row = %+v", row)
+}
+
+// TestLazyRefreshShipsActivityTitles is OTA_SILENT_CSB_V1 amendment A1.2: every
+// catalogue path under res/web/windows/activities/title/ travels in the silent
+// package as a force=1 row with a package entry and a /res sidecar row and no
+// lazy marker, because the activity windows load their title with
+// AssetLoader.loadSprite, which never calls AssetDownload; a recovered png
+// outside that folder stays lazy.
+func TestLazyRefreshShipsActivityTitles(t *testing.T) {
+	titlePath := "res/web/windows/activities/title/1002_title.png"
+	titleContent := []byte("activity title bytes")
+	siblingPath := "res/web/windows/activities/1002.png"
+	siblingContent := []byte("sibling activity png bytes")
+	plainPath := "res/web/images/plain.png"
+	plainContent := []byte("plain png bytes")
+	rows := []catalogRow{
+		assetRow(titlePath, strings.Repeat("a", 32), 4),
+		assetRow(siblingPath, strings.Repeat("b", 32), 5),
+		assetRow(plainPath, strings.Repeat("c", 32), 6),
 	}
-	if row := sidecar["web/sound/legacy2018/x/x_voice1.ogg"]; row.MD5 != md5Hex(extraOgg) || row.Size != int64(len(extraOgg)) {
-		t.Fatalf("extra ogg sidecar row = %+v", row)
+	delivered := []resSidecarEntry{{Path: "web/images/delivered.png", MD5: strings.Repeat("d", 32), Size: 1_000_000}}
+	testCase := newLazyRefreshCase(t, rows, delivered)
+	assetResFile(t, testCase.recoveredPath, "web/windows/activities/title/1002_title.png", titleContent)
+	assetResFile(t, testCase.recoveredPath, "web/windows/activities/1002.png", siblingContent)
+	assetResFile(t, testCase.recoveredPath, "web/images/plain.png", plainContent)
+
+	result := testCase.fixture.buildResult(t, testCase.input)
+	if result.Report.Shipped != 1 || result.Report.ShippedBytes != int64(len(titleContent)) || result.Report.LazyRecovered != 2 {
+		t.Fatalf("report = %+v", result.Report)
+	}
+
+	assembled := readAssembled(t, testCase.fixture.updates, result.Request)
+	if got := zipEntry(t, assembled, "res/windows/activities/title/1002_title.png"); !bytes.Equal(got, titleContent) {
+		t.Fatal("the title png was not shipped at its writable alias")
+	}
+	shippedRows := shippedCatalogRows(t, assembled)
+	titleRow, found := shippedRows[titlePath]
+	if !found || titleRow.Force != 1 || titleRow.MD5 != md5Hex(titleContent) || titleRow.Size != int64(len(titleContent)) {
+		t.Fatalf("title row = %+v, found %v", titleRow, found)
+	}
+
+	lazyMap := readLazyMap(t, testCase.fixture.updates, result.Request)
+	titleKey, err := lazyKey(titlePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, marked := lazyMap[titleKey]; marked {
+		t.Fatal("a directly shipped title kept a lazy marker")
+	}
+
+	sidecar := readCodeSidecar(t, testCase.fixture.updates, result.Request)
+	titleSidecar, found := sidecar["web/windows/activities/title/1002_title.png"]
+	if !found || titleSidecar.MD5 != md5Hex(titleContent) || titleSidecar.Size != int64(len(titleContent)) {
+		t.Fatalf("title sidecar row = %+v, found %v", titleSidecar, found)
+	}
+
+	for _, want := range []struct {
+		catalogPath string
+		relative    string
+		body        []byte
+	}{
+		{siblingPath, "web/windows/activities/1002.png", siblingContent},
+		{plainPath, "web/images/plain.png", plainContent},
+	} {
+		row, present := shippedRows[want.catalogPath]
+		if !present || row.Force != 0 || row.MD5 != md5Hex(want.body) || row.Size != int64(len(want.body)) {
+			t.Fatalf("lazy row %s = %+v, found %v", want.catalogPath, row, present)
+		}
+		key, err := lazyKey(want.catalogPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		value := lazyValueOf(t, lazyMap, key)
+		if value.MD5 != md5Hex(want.body) || value.Size != int64(len(want.body)) {
+			t.Fatalf("lazy marker %s = %+v", want.catalogPath, value)
+		}
+		sidecarRow, present := sidecar[want.relative]
+		if !present || sidecarRow.MD5 != md5Hex(want.body) {
+			t.Fatalf("lazy sidecar row %s = %+v, found %v", want.relative, sidecarRow, present)
+		}
 	}
 }
 
@@ -568,8 +726,9 @@ func TestLazyRefreshRefusesOversizedCsbShipment(t *testing.T) {
 
 // TestLazyRefreshDeliveredExtraIsForceOne is design item 2: an extra the ACTIVE
 // assets release already delivered is a force=1 row (the client applies it from
-// that package), so it gets no lazy marker and no code sidecar row; an extra it
-// did not deliver keeps the force=0 marker.
+// that package), so it gets no lazy marker and no code sidecar row because
+// nothing is shipped for it; an extra it did not deliver keeps the force=0
+// marker.
 func TestLazyRefreshDeliveredExtraIsForceOne(t *testing.T) {
 	deliveredContent := []byte("delivered")
 	deliveredExtraPath := "res/web/windows/activities/normal_activity.csb"
@@ -631,8 +790,8 @@ func TestLazyRefreshDeliveredExtraIsForceOne(t *testing.T) {
 	}
 
 	sidecar := readCodeSidecar(t, testCase.fixture.updates, result.Request)
-	if _, shipped := sidecar["web/windows/activities/normal_activity.csb"]; shipped {
-		t.Fatal("a delivered extra reached the code sidecar")
+	if _, present := sidecar["web/windows/activities/normal_activity.csb"]; present {
+		t.Fatal("a delivered extra with equal bytes reached the code sidecar")
 	}
 	row := sidecar["web/sound/legacy2018/x/x_voice1.ogg"]
 	if row.MD5 != md5Hex(undeliveredExtra) || row.Size != int64(len(undeliveredExtra)) {
@@ -657,8 +816,8 @@ func shippedCatalogRows(t *testing.T, assembled []byte) map[string]catalogRow {
 // TestLazyRefreshReplacesDeliveredStockFile is OTA_SILENT_STOCK_REPLACE_V1
 // clause 1 (x21): a delivered catalogue path whose recovered bytes differ travels
 // in the silent package at its writable alias whatever the extension, force=1 at
-// the recovered md5 and size, with no lazy marker and no sidecar row; the report
-// counts it in Replaced.
+// the recovered md5 and size, with no lazy marker and a /res sidecar row at the
+// shipped path (amendment A1.1); the report counts it in Replaced.
 func TestLazyRefreshReplacesDeliveredStockFile(t *testing.T) {
 	deliveredPath := "res/web/images/activities/1002.png"
 	deliveredContent := []byte("403x136 stock tile")
@@ -697,10 +856,15 @@ func TestLazyRefreshReplacesDeliveredStockFile(t *testing.T) {
 		t.Fatal("a replaced delivered row kept a lazy marker")
 	}
 	sidecar := readCodeSidecar(t, testCase.fixture.updates, result.Request)
-	if _, shipped := sidecar["web/images/activities/1002.png"]; shipped {
-		t.Fatal("a replaced delivered row reached the code sidecar")
+	replacedSidecar, found := sidecar["web/images/activities/1002.png"]
+	if !found || replacedSidecar.MD5 != md5Hex(recoveredContent) || replacedSidecar.Size != int64(len(recoveredContent)) {
+		t.Fatalf("replaced row sidecar = %+v, found %v", replacedSidecar, found)
 	}
-	if len(sidecar) != 1 || sidecar["web/images/untouched.png"].MD5 != strings.Repeat("b", 32) {
+	untouchedSidecar, found := sidecar["web/images/untouched.png"]
+	if !found || untouchedSidecar.MD5 != strings.Repeat("b", 32) {
+		t.Fatalf("untouched sidecar row = %+v, found %v", untouchedSidecar, found)
+	}
+	if len(sidecar) != 2 {
 		t.Fatalf("code sidecar = %+v", sidecar)
 	}
 }
@@ -740,7 +904,8 @@ func TestLazyRefreshKeepsDeliveredFileWithIdenticalBytes(t *testing.T) {
 
 // TestLazyRefreshShipsDeliveredExtraReplacement is OTA_SILENT_STOCK_REPLACE_V1
 // clause 2: an extra-catalogue row on a delivered path whose bytes differ ships
-// in the silent package as force=1 with no marker and no sidecar row.
+// in the silent package as force=1 with no marker and a /res sidecar row at the
+// shipped path (amendment A1.1).
 func TestLazyRefreshShipsDeliveredExtraReplacement(t *testing.T) {
 	extraPath := "res/web/images/activities/1030.png"
 	deliveredContent := []byte("delivered extra bytes")
@@ -778,8 +943,12 @@ func TestLazyRefreshShipsDeliveredExtraReplacement(t *testing.T) {
 		t.Fatal("a replaced delivered extra kept a lazy marker")
 	}
 	sidecar := readCodeSidecar(t, testCase.fixture.updates, result.Request)
-	if _, shipped := sidecar["web/images/activities/1030.png"]; shipped {
-		t.Fatal("a replaced delivered extra reached the code sidecar")
+	row, found := sidecar["web/images/activities/1030.png"]
+	if !found || row.MD5 != md5Hex(extraContent) || row.Size != int64(len(extraContent)) {
+		t.Fatalf("replaced extra sidecar row = %+v, found %v", row, found)
+	}
+	if len(sidecar) != 2 {
+		t.Fatalf("code sidecar = %+v", sidecar)
 	}
 }
 
