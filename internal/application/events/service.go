@@ -56,6 +56,13 @@ const (
 // player root 315 and the Guild audit rank 350, before the i5 grant ranks 610+.
 const OccurrenceLockRank uint16 = 355
 
+// SkinconsumeStateLockRank is the 1149 child state row (EA-16): the lowest free
+// rank of the 356-359 band. 357 is reserved for the 1109 child (main/T0038) and
+// 358 is the 1083 state row, so 1149 takes 356; order stays actor -> player
+// 315 -> occurrence 355 -> 1149 state 356 -> 1083 state 358 -> Character 400
+// -> i5 610+ (EVENTS_LOCKRANK_EA18_V1).
+const SkinconsumeStateLockRank uint16 = 356
+
 // LvbuStateLockRank is the 1083 child state row (EA-16): after the occurrence
 // root, before i5 grants and debits.
 // 358, not 360: 360 is the social root (TestI911BLockRanksAreUnique).

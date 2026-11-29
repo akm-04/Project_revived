@@ -6,13 +6,15 @@ import (
 
 	appevents "gxb.local/backend/v2/internal/application/events"
 	rt "gxb.local/backend/v2/internal/application/realtimeauth"
+	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
 )
 
-// ActivityRewardMIDs is the generic activity claim surface (MID 231).
-var ActivityRewardMIDs = []uint16{231}
+// ActivityRewardMIDs is the generic activity award surface: MID 231 for the
+// tiered claim path and MID 3106 for event 1149's skin purchase.
+var ActivityRewardMIDs = []uint16{231, 3106}
 
 // ActivityRewardPort is the events owner's MID 231 claim.
 type ActivityRewardPort interface {
@@ -70,5 +72,6 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 var activityRewardFailureRows = []failureRow{
 	{match: appevents.ErrClaimMalformed, class: failureMalformed, detail: "invalid_activity_reward_parameter"},
 	{match: appevents.ErrClaimRejected, class: failureRefusal, code: unprovenRefusalCode},
+	{match: economy.ErrInsufficientBalance, class: failureRefusal, balance: true},
 	{match: appevents.ErrUnavailable, class: failureUnavailable},
 }

@@ -669,14 +669,23 @@
       "revision_id": "cfaa5ff38e1ac38dd9871cc84690757056c1b362ac61143972fcb270381be6ed",
       "scope": "event_recharge_catalog.json gains the event 1102 and 1103 recharge-board rows (thresholds, get_point, gift lines) from activity_mizhu_treasure.lua and activity_goddess_strategy.lua; enabled capability EVENT_RECHARGE_I11A; two source records added; every other artifact byte-identical.",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 85,
+      "stage": "I11A Event Skin Consume (I11A_EVENT_SKINCONSUME_V1)",
+      "compiler_version": "i11a-event-skinconsume-l1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "f295f0207c9433b305989d734b3c6b1fa5611eea305291559842052fa8042895",
+      "scope": "event_skinconsume_catalog.json gains the event 1149 skin-consume rows (consume price, exclude, gift expansion, vip_limit) from activity_skin_consume_set.lua and gift.lua; enabled capability EVENT_SKINCONSUME_I11A; one source record added; every other artifact byte-identical.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A Event Recharge (I11A_EVENT_RECHARGE_V1)",
-    "compiler_version": "i11a-event-recharge-l1",
+    "stage": "I11A Event Skin Consume (I11A_EVENT_SKINCONSUME_V1)",
+    "compiler_version": "i11a-event-skinconsume-l1",
     "parser_version": "lua-generated-v18-guild-invite",
-    "revision_id": "cfaa5ff38e1ac38dd9871cc84690757056c1b362ac61143972fcb270381be6ed",
-    "scope": "event_recharge_catalog.json gains the event 1102 and 1103 recharge-board rows (thresholds, get_point, gift lines) from activity_mizhu_treasure.lua and activity_goddess_strategy.lua; enabled capability EVENT_RECHARGE_I11A; two source records added; every other artifact byte-identical.",
+    "revision_id": "f295f0207c9433b305989d734b3c6b1fa5611eea305291559842052fa8042895",
+    "scope": "event_skinconsume_catalog.json gains the event 1149 skin-consume rows (consume price, exclude, gift expansion, vip_limit) from activity_skin_consume_set.lua and gift.lua; enabled capability EVENT_SKINCONSUME_I11A; one source record added; every other artifact byte-identical.",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

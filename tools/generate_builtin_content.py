@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
-COMPILER_VERSION = "i11a-event-recharge-l1"
+COMPILER_VERSION = "i11a-event-skinconsume-l1"
 PARSER_VERSION = "lua-generated-v18-guild-invite"
 EXPECTED_SOURCE_ARCHIVE_SHA256 = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 SOURCE_PREFIX = "app-assets/output/assets/src_64/"
@@ -444,7 +444,7 @@ ENABLED_CAPABILITIES = [
     "SUMMON_GACHA_I9_3E",
     "COMMERCE_CHARGE_I9_10G",
     "CAMPAIGN_MODE_I9_3A",
-    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A",
+    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_SKINCONSUME_I11A",
     "COSMETIC_TITLE_CONDITION_I7C6",
     "ACHIEVEMENT_CATALOG_I7C4FA",
     "CHAMPIONS_LEAGUE_I7C5F",
@@ -750,6 +750,7 @@ from daily_buy_content import build_daily_buy_inputs
 from compat_content import build_message_push
 from lvbu_content import build_lvbu
 from recharge_content import build_recharge
+from skinconsume_content import build_skinconsume
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_campaign.lua', '8a912f4ee43f4fdc9f275c0a2ba8a5f4ef7d6b337e080fc0e10c2c744906ef65', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_event.lua', 'c30f8f627dc6b033a4ce82ccdc6fc3a8fb0e4b70b994dd28d52f844789bea72a', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_shop_item.lua', 'aaa4c006a2252d8e8137a7f631dc7cd37c1891e46a06d1106e45242c47eeac94', 'I11A_EVENT_LVBU_V1'))
@@ -761,6 +762,7 @@ SOURCE_MANIFEST.append(('data/tables/activity_lvbu_match.lua', 'a6dfaa50f0641473
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_award.lua', '9b19fd17b91ff3e28f9710248f7a78a05dae81cfb2227ba817d2a583d349c440', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_mizhu_treasure.lua', 'f78f9ef9c2457b59521980be149bd26e2c4f4b7ef0be0bc8e5cc5adf07368774', 'I11A_EVENT_RECHARGE_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_goddess_strategy.lua', 'df364b29948321fb23bad6abaea6dd722709b1a58d2cea628337eb1120ec4ccc', 'I11A_EVENT_RECHARGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_skin_consume_set.lua', 'e594ec2d5d4ae939cd7ca4ce6f91c105dab6682c6afcf9087f6b31c11e8f045a', 'I11A_EVENT_SKINCONSUME_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_hero.lua', '136cd3e78f379f8a69671c2b7ee8df066e9365a469b1010aac8dac3d9ea575d2', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_select.lua', '4c23691828e4fee812ba05e56cf1a2ceba984f41308b981ce1cb39c0818cdb41', 'I11A_EVENT_LVBU_V1'))
 class CompileError(ValueError):
@@ -2826,6 +2828,7 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         "world_boss_catalog.json":build_world_boss(blobs,parse_generated_lua_table),
         "event_lvbu_catalog.json":build_lvbu(blobs,parse_generated_lua_table),
         "event_recharge_catalog.json":build_recharge(blobs,parse_generated_lua_table),
+        "event_skinconsume_catalog.json":build_skinconsume(blobs,parse_generated_lua_table),
         "illusion_catalog.json":build_illusion(blobs,parse_generated_lua_table),
         "occult_catalog.json":build_occult(blobs,parse_generated_lua_table),
         "adventure_catalog.json":build_adventure(blobs,parse_generated_lua_table),

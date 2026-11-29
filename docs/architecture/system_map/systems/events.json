@@ -9,7 +9,7 @@
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
-   "count": 2,
+   "count": 3,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
@@ -49,7 +49,7 @@
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
-   "count": 1,
+   "count": 2,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
   },
   {
@@ -89,6 +89,10 @@
    {
     "name": "events.OccurrenceLockRank",
     "rank": 355
+   },
+   {
+    "name": "events.SkinconsumeStateLockRank",
+    "rank": 356
    }
   ],
   "row_lock_methods": {
@@ -133,10 +137,18 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
-    "line": 30
+    "line": 32
    },
    "mid": 231,
    "name": "GET_ACTIVITY_REWARD"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
+    "line": 32
+   },
+   "mid": 3106,
+   "name": "ACTIVITY_1149_AWARD"
   }
  ],
  "name": "events",
@@ -157,7 +169,8 @@
    "event_occurrences",
    "player_event_claims",
    "player_event_lvbu_record",
-   "player_event_lvbu_state"
+   "player_event_lvbu_state",
+   "player_event_skinconsume_state"
   ],
   "read": [
    "account_sessions",
@@ -178,10 +191,12 @@
    "gxb_operation_receipts",
    "logical_servers",
    "operator_commands",
+   "player_currency_balances",
    "player_directory_profiles",
    "player_event_claims",
    "player_event_lvbu_record",
    "player_event_lvbu_state",
+   "player_event_skinconsume_state",
    "players"
   ],
   "written": [
@@ -194,7 +209,8 @@
    "operator_commands",
    "player_event_claims",
    "player_event_lvbu_record",
-   "player_event_lvbu_state"
+   "player_event_lvbu_state",
+   "player_event_skinconsume_state"
   ]
  },
  "tests": {
