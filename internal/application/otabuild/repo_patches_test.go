@@ -31,6 +31,15 @@ func TestOptInRepositoryPatchesApplyToStock(t *testing.T) {
 	if !strings.Contains(stageTwo, "\"Chapter %s\"") || strings.Contains(stageTwo, "Exclusive Gear:") {
 		t.Fatalf("1105002 (stage 2 formats the chapter) must read Chapter %%s:\n%s", stageTwo)
 	}
+
+	_, himiko, err := applyPatchDirectory(filepath.Join(patchesRoot, "awake_himiko_preview_link"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("awake_himiko_preview_link: %v", err)
+	}
+	finalStage := strings.Split(awakenMissionRow(t, string(himiko), "1197003"), "\n")
+	if len(finalStage) < 9 || strings.TrimSpace(finalStage[8]) != "\"1197001\"," {
+		t.Fatalf("1197003 must link back to the active stage 1197001, not the cancelled 1197002:\n%s", strings.Join(finalStage, "\n"))
+	}
 }
 
 func awakenMissionRow(t *testing.T, table, id string) string {
