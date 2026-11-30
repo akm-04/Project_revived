@@ -85,6 +85,7 @@ func AgentOTAModule() operator.Module {
 				operator.NewField("version", operator.FieldString, false, "release number; omitted builds the lane's next last-component increment; a lower number is a rollback"),
 				operator.NewField("rollback", operator.FieldBool, false, "acknowledge a number below the lane's active release; clients must clear app data or reinstall to take it"),
 				operator.NewField("lazy_refresh", operator.FieldBool, false, "rewrite lazyFile.json from the active assets release"),
+				operator.NewField("run_id", operator.FieldInt, false, "stage a configurable skin-event run over the release"),
 			}},
 			{Name: "ota.publish", Class: operator.ClassMaintenance, Route: operator.RouteAgent, Help: "Publish inside a maintenance window.", Fields: []operator.Field{
 				operator.NewField("version", operator.FieldString, true, "release number"),

@@ -36,7 +36,8 @@
    "l4f_test.go",
    "lazy_refresh_test.go",
    "patches_test.go",
-   "repo_patches_test.go"
+   "repo_patches_test.go",
+   "run_overlay_test.go"
   ]
  }
 }

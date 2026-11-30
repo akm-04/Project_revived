@@ -380,6 +380,10 @@ type Commands struct {
 	// Modules are the built events: a MINIGAME definition deploys only for an
 	// id whose module carries a child (EA-17).
 	Modules Modules
+	// Runs stages configurable skin-event runs (I11A_SKIN_EVENT_BUILDER_V1).
+	Runs RunService
+	// RunCoverage is the rule 6a gate both active OTA lanes answer.
+	RunCoverage RunCoverage
 }
 
 // Service serves the bounded reads and the ActiveModifiers seam.

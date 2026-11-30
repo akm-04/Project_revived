@@ -42,6 +42,8 @@ type occurrenceRow struct {
 	CancelledAt         *time.Time `json:"cancelled_at"`
 	SettledAt           *time.Time `json:"settled_at"`
 	CreatedAt           time.Time  `json:"created_at"`
+	RunID               *int64     `json:"run_id"`
+	RunSHA256           *string    `json:"run_sha256"`
 }
 
 func (row occurrenceRow) domain() events.Occurrence {
@@ -50,6 +52,7 @@ func (row occurrenceRow) domain() events.Occurrence {
 		StartsAt: row.StartsAt.UTC(), EndsAt: utcPtr(row.EndsAt), ClaimUntil: utcPtr(row.ClaimUntil), Source: row.Source,
 		Revision: row.Revision, GlobalGroupID: row.GlobalGroupID, CreatedByCommand: row.CreatedByCommand, EndedEarlyByCommand: row.EndedEarlyByCommand,
 		CancelledByCommand: row.CancelledByCommand, CancelledAt: utcPtr(row.CancelledAt), SettledAt: utcPtr(row.SettledAt), CreatedAt: row.CreatedAt.UTC(),
+		RunID: row.RunID, RunSHA256: row.RunSHA256,
 	}
 }
 
@@ -68,7 +71,7 @@ const occurrenceColumns = `jsonb_build_object(
 	'global_group_id',global_group_id,
 	'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command,
 	'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at,
-	'settled_at',settled_at,'created_at',created_at)`
+	'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256)`
 
 func decodeOccurrences(raw string) ([]events.Occurrence, error) {
 	var rows []occurrenceRow
@@ -285,8 +288,8 @@ func (Store) OverlapsTx(ctx context.Context, query tx.Queryer, server, activityI
 
 const insertOccurrence = `INSERT INTO event_occurrences(
 	logical_server_id,activity_id,definition_revision,starts_at,ends_at,claim_until,source,revision,
-	global_group_id,created_by_command,cancelled_by_command,cancelled_at,settled_at,created_at)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,NULL,NULL,$11) RETURNING id`
+	global_group_id,created_by_command,cancelled_by_command,cancelled_at,settled_at,created_at,run_id,run_sha256)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,NULL,NULL,$11,$12,$13) RETURNING id`
 
 // InsertOccurrenceTx stores one occurrence; the overlap exclusion maps to
 // appevents.ErrOccurrenceOverlap.
@@ -302,7 +305,7 @@ func (Store) InsertOccurrenceTx(ctx context.Context, transaction tx.Tx, occurren
 	err := transaction.QueryRow(ctx, insertOccurrence,
 		occurrence.LogicalServerID, occurrence.ActivityID, occurrence.DefinitionRevision, occurrence.StartsAt.UTC(),
 		utcPtr(occurrence.EndsAt), utcPtr(occurrence.ClaimUntil), occurrence.Source, occurrence.Revision,
-		occurrence.GlobalGroupID, command, occurrence.CreatedAt.UTC(),
+		occurrence.GlobalGroupID, command, occurrence.CreatedAt.UTC(), occurrence.RunID, occurrence.RunSHA256,
 	).Scan(&id)
 	if err != nil {
 		return 0, mapWriteError(err)
@@ -312,8 +315,8 @@ func (Store) InsertOccurrenceTx(ctx context.Context, transaction tx.Tx, occurren
 
 const insertGroupOccurrence = `INSERT INTO event_occurrences(
 	logical_server_id,activity_id,definition_revision,starts_at,ends_at,claim_until,source,revision,
-	global_group_id,created_by_command,cancelled_by_command,cancelled_at,settled_at,created_at)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,NULL,NULL,$11)
+	global_group_id,created_by_command,cancelled_by_command,cancelled_at,settled_at,created_at,run_id,run_sha256)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,NULL,NULL,$11,$12,$13)
 ON CONFLICT (global_group_id, logical_server_id) DO NOTHING RETURNING id`
 
 // InsertGroupOccurrenceTx stores one group occurrence unless the server already
@@ -331,7 +334,7 @@ func (Store) InsertGroupOccurrenceTx(ctx context.Context, transaction tx.Tx, occ
 	err := transaction.QueryRow(ctx, insertGroupOccurrence,
 		occurrence.LogicalServerID, occurrence.ActivityID, occurrence.DefinitionRevision, occurrence.StartsAt.UTC(),
 		utcPtr(occurrence.EndsAt), utcPtr(occurrence.ClaimUntil), occurrence.Source, occurrence.Revision,
-		occurrence.GlobalGroupID, command, occurrence.CreatedAt.UTC(),
+		occurrence.GlobalGroupID, command, occurrence.CreatedAt.UTC(), occurrence.RunID, occurrence.RunSHA256,
 	).Scan(&id)
 	if errors.Is(err, kernelstore.ErrNoRows) {
 		return 0, false, nil

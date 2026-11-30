@@ -175,6 +175,7 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_skin_runs",
    "player_event_claims",
    "player_event_lvbu_record",
    "player_event_lvbu_state",
@@ -190,6 +191,7 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_skin_runs",
    "gameplay_contexts",
    "gxb_content_activation",
    "gxb_content_hero_normal_star",
@@ -210,6 +212,7 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_skin_runs",
    "gxb_operation_receipts",
    "operator_commands",
    "player_event_claims",
@@ -230,6 +233,7 @@
    "jobs_native_test.go",
    "module_test.go",
    "modules_test.go",
+   "runs_test.go",
    "sync_test.go"
   ]
  }

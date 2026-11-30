@@ -39,7 +39,9 @@ func Load(generatedAt time.Time) (appcatalog.Document, error) {
 		presentations[item.ID] = presentation
 	}
 	skinHeroNames := make(map[int64]string, len(catalog.Appearance.QualifiedSkinAcquisitionItems))
+	skinCards := make(map[int64]int64, len(catalog.Appearance.QualifiedSkinAcquisitionItems))
 	for _, skin := range catalog.Appearance.QualifiedSkinAcquisitionItems {
+		skinCards[skin.ItemID] = skin.ModelID
 		girl, found := presentations[skin.HeroOriginTableID]
 		if !found {
 			continue
@@ -48,6 +50,7 @@ func Load(generatedAt time.Time) (appcatalog.Document, error) {
 	}
 	for index := range items {
 		items[index].SkinHeroName = skinHeroNames[items[index].ID]
+		items[index].SkinCardID = skinCards[items[index].ID]
 	}
 	if len(items) == 0 {
 		return appcatalog.Document{}, errors.New("operator catalogue: compiled client item rows are missing")

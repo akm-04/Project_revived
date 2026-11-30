@@ -68,6 +68,43 @@ type ManifestEntry struct {
 	MD5  string `json:"md5"`
 }
 
+// RunStamp is the configurable skin-event run one release carries
+// (I11A_SKIN_EVENT_BUILDER_V1 rule 5). The manifest's top-level "run" block
+// records it, so the schedule gate can prove both active lanes carry the run.
+type RunStamp struct {
+	RunID  int64  `json:"run_id"`
+	SHA256 string `json:"sha256"`
+}
+
+// Validate refuses a stamp no staged run could have.
+func (stamp RunStamp) Validate() error {
+	if stamp.RunID <= 0 || !sha256Pattern.MatchString(stamp.SHA256) {
+		return fmt.Errorf("%w: run stamp %d/%q", ErrInvalidRelease, stamp.RunID, stamp.SHA256)
+	}
+	return nil
+}
+
+// ParseRunStamp reads the manifest's optional run block. An absent block is
+// (nil, nil); a malformed one is a defect.
+func ParseRunStamp(raw json.RawMessage) (*RunStamp, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	var document struct {
+		Run *RunStamp `json:"run"`
+	}
+	if err := json.Unmarshal(raw, &document); err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrInvalidRelease, err)
+	}
+	if document.Run == nil {
+		return nil, nil
+	}
+	if err := document.Run.Validate(); err != nil {
+		return nil, err
+	}
+	return document.Run, nil
+}
+
 // Release is a validated ota_releases row.
 type Release struct {
 	Version     Version
@@ -79,6 +116,9 @@ type Release struct {
 	MD5         string
 	SHA256      string
 	Manifest    []ManifestEntry
+	// Run is the skin-event run this release carries, nil for an ordinary
+	// release.
+	Run *RunStamp
 }
 
 // RawRelease is the store's read shape, JSON-tagged for the jsonb aggregate.
@@ -135,7 +175,12 @@ func ParseRelease(row RawRelease) (Release, error) {
 	if err != nil {
 		return Release{}, err
 	}
+	run, err := ParseRunStamp(row.Manifest)
+	if err != nil {
+		return Release{}, err
+	}
 	release.Manifest = manifest
+	release.Run = run
 	return release, nil
 }
 

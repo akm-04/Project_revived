@@ -820,6 +820,82 @@
    "batch": 2
   },
   {
+   "table": "content_event_lvbu_catalogs",
+   "column": "payload",
+   "scope": "content",
+   "decode": "struct",
+   "decode_type": "lvbu.Catalog",
+   "decode_sites": [
+    "internal/adapters/postgres/contentstore/lvbu.go:28 readModeCatalog strict struct; generic map for artifact hash"
+   ],
+   "writers": [
+    "internal/adapters/postgres/contentstore/lvbu.go:43 b.EventLvbuJSON()"
+   ],
+   "sql_paths": [],
+   "digest": true,
+   "digest_sites": [
+    "internal/adapters/postgres/contentstore/mode_catalog.go:44-48 sha256 of canonicalized decoded payload compared with the manifest artifact hash"
+   ],
+   "batch": 20
+  },
+  {
+   "table": "content_event_recharge_catalogs",
+   "column": "payload",
+   "scope": "content",
+   "decode": "struct",
+   "decode_type": "eventrecharge.Catalog",
+   "decode_sites": [
+    "internal/adapters/postgres/contentstore/recharge.go:29 readModeCatalog strict struct; generic map for artifact hash"
+   ],
+   "writers": [
+    "internal/adapters/postgres/contentstore/recharge.go:44 b.EventRechargeJSON()"
+   ],
+   "sql_paths": [],
+   "digest": true,
+   "digest_sites": [
+    "internal/adapters/postgres/contentstore/mode_catalog.go:44-48 sha256 of canonicalized decoded payload compared with the manifest artifact hash"
+   ],
+   "batch": 20
+  },
+  {
+   "table": "content_event_skinconsume_catalogs",
+   "column": "payload",
+   "scope": "content",
+   "decode": "struct",
+   "decode_type": "eventskinconsume.Catalog",
+   "decode_sites": [
+    "internal/adapters/postgres/contentstore/skinconsume.go:29 readModeCatalog strict struct; generic map for artifact hash"
+   ],
+   "writers": [
+    "internal/adapters/postgres/contentstore/skinconsume.go:44 b.EventSkinconsumeJSON()"
+   ],
+   "sql_paths": [],
+   "digest": true,
+   "digest_sites": [
+    "internal/adapters/postgres/contentstore/mode_catalog.go:44-48 sha256 of canonicalized decoded payload compared with the manifest artifact hash"
+   ],
+   "batch": 20
+  },
+  {
+   "table": "content_event_zhuge_catalogs",
+   "column": "payload",
+   "scope": "content",
+   "decode": "struct",
+   "decode_type": "zhuge.Catalog",
+   "decode_sites": [
+    "internal/adapters/postgres/contentstore/zhuge.go:28 readModeCatalog strict struct; generic map for artifact hash"
+   ],
+   "writers": [
+    "internal/adapters/postgres/contentstore/zhuge.go:43 b.EventZhugeJSON()"
+   ],
+   "sql_paths": [],
+   "digest": true,
+   "digest_sites": [
+    "internal/adapters/postgres/contentstore/mode_catalog.go:44-48 sha256 of canonicalized decoded payload compared with the manifest artifact hash"
+   ],
+   "batch": 20
+  },
+  {
    "table": "content_evolution_input_catalogs",
    "column": "payload",
    "scope": "content",
@@ -1440,6 +1516,23 @@
    ],
    "writers": [
     "internal/adapters/postgres/eventstore/store.go:197 InsertDefinitionTx body jsonb"
+   ],
+   "sql_paths": [],
+   "digest": false,
+   "digest_sites": [],
+   "batch": 20
+  },
+  {
+   "table": "event_skin_runs",
+   "column": "definition",
+   "scope": "server",
+   "decode": "struct",
+   "decode_type": "skinrun.Definition",
+   "decode_sites": [
+    "internal/adapters/postgres/eventstore/runs.go:118 skinrun.ParseDefinition"
+   ],
+   "writers": [
+    "internal/adapters/postgres/eventstore/runs.go:47 InsertSkinRunTx definition jsonb"
    ],
    "sql_paths": [],
    "digest": false,
@@ -2254,6 +2347,40 @@
    "batch": 8
   },
   {
+   "table": "operator_bulk_targets",
+   "column": "payload",
+   "scope": "infrastructure",
+   "decode": "raw",
+   "decode_type": "json.RawMessage",
+   "decode_sites": [
+    "internal/adapters/postgres/operatorstore/bulk.go:31 raw payload text kept as json.RawMessage"
+   ],
+   "writers": [
+    "internal/adapters/postgres/operatorstore/bulk.go:41 string(target.Payload)"
+   ],
+   "sql_paths": [],
+   "digest": false,
+   "digest_sites": [],
+   "batch": 20
+  },
+  {
+   "table": "operator_bulk_targets",
+   "column": "player_ids",
+   "scope": "infrastructure",
+   "decode": "struct",
+   "decode_type": "[]int64",
+   "decode_sites": [
+    "internal/adapters/postgres/operatorstore/bulk.go:24 json.Unmarshal into target.PlayerIDs"
+   ],
+   "writers": [
+    "internal/adapters/postgres/operatorstore/bulk.go:41 json.Marshal(target.PlayerIDs)"
+   ],
+   "sql_paths": [],
+   "digest": false,
+   "digest_sites": [],
+   "batch": 20
+  },
+  {
    "table": "operator_commands",
    "column": "result_json",
    "scope": "infrastructure",
@@ -2690,6 +2817,77 @@
    "writers": [
     "internal/application/events/claim.go:209 payload.Encode",
     "internal/adapters/postgres/eventstore/store.go:671 UpdateClaimReplyTx award_body jsonb"
+   ],
+   "sql_paths": [],
+   "digest": false,
+   "digest_sites": [],
+   "batch": 20
+  },
+  {
+   "table": "player_event_lvbu_record",
+   "column": "rounds",
+   "scope": "player",
+   "decode": "struct",
+   "decode_type": "[]lvbu.Round",
+   "decode_sites": [
+    "internal/adapters/postgres/eventstore/lvbu_record.go:179 json.Unmarshal Rounds []d.Round"
+   ],
+   "writers": [
+    "internal/adapters/postgres/eventstore/lvbu_record.go:32 json.Marshal(record.Rounds)"
+   ],
+   "sql_paths": [],
+   "digest": false,
+   "digest_sites": [],
+   "batch": 20
+  },
+  {
+   "table": "player_event_lvbu_state",
+   "column": "payload",
+   "scope": "player",
+   "decode": "struct",
+   "decode_type": "lvbu.State",
+   "decode_sites": [
+    "internal/adapters/postgres/eventstore/lvbu_state.go:111 payload.Decode"
+   ],
+   "writers": [
+    "internal/adapters/postgres/eventstore/lvbu_state.go:39 payload.Encode(initial)",
+    "internal/adapters/postgres/eventstore/lvbu_state.go:64 payload.Encode(state)"
+   ],
+   "sql_paths": [],
+   "digest": false,
+   "digest_sites": [],
+   "batch": 20
+  },
+  {
+   "table": "player_event_skinconsume_state",
+   "column": "payload",
+   "scope": "player",
+   "decode": "struct",
+   "decode_type": "skinconsume.State",
+   "decode_sites": [
+    "internal/adapters/postgres/eventstore/skinconsume_state.go:111 payload.Decode"
+   ],
+   "writers": [
+    "internal/adapters/postgres/eventstore/skinconsume_state.go:39 payload.Encode(initial)",
+    "internal/adapters/postgres/eventstore/skinconsume_state.go:64 payload.Encode(state)"
+   ],
+   "sql_paths": [],
+   "digest": false,
+   "digest_sites": [],
+   "batch": 20
+  },
+  {
+   "table": "player_event_zhuge_state",
+   "column": "payload",
+   "scope": "player",
+   "decode": "struct",
+   "decode_type": "zhuge.State",
+   "decode_sites": [
+    "internal/adapters/postgres/eventstore/zhuge_state.go:111 payload.Decode"
+   ],
+   "writers": [
+    "internal/adapters/postgres/eventstore/zhuge_state.go:37 payload.Encode(initial)",
+    "internal/adapters/postgres/eventstore/zhuge_state.go:62 payload.Encode(state)"
    ],
    "sql_paths": [],
    "digest": false,

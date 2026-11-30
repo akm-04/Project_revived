@@ -40,6 +40,7 @@ export function openResourcePicker(options) {
       },
     });
     const selected = new Map();
+    const catalogueEntries = new Map();
 
     const fields = document.createElement("div");
     fields.className = "row g-2 mb-2";
@@ -136,7 +137,13 @@ export function openResourcePicker(options) {
           failure.textContent = "The amount of " + identifier + " must be a whole number from 1 to " + maxLineAmount + ".";
           return;
         }
-        lines.push({ id: identifier, amount: pick.amount });
+        // The grant commands take {id, amount}; the configurable-event
+        // composer also needs the item catalogue row behind the choice.
+        const line = { id: identifier, amount: pick.amount };
+        if (settings.withEntries === true) {
+          line.entry = pick.entry;
+        }
+        lines.push(line);
       }
       if (lines.length === 0) {
         failure.textContent = "Select at least one resource.";
@@ -170,6 +177,9 @@ export function openResourcePicker(options) {
           query.set("sub_type", chosen.dataset.subType);
         }
       }
+      if (Number.isInteger(settings.subType)) {
+        query.set("sub_type", String(settings.subType));
+      }
       const kind = kindSelect.value;
       if (kind !== "") {
         query.set("kind", kind);
@@ -202,6 +212,7 @@ export function openResourcePicker(options) {
       nextAfter = typeof body.next_after === "string" ? body.next_after : "";
       loadMore.hidden = nextAfter === "";
       for (const entry of entries) {
+        catalogueEntries.set(entry.id, entry);
         grid.append(resourceCard(entry));
       }
       contentRevision = typeof body.content_revision === "string" && body.content_revision !== "" ? " · content " + body.content_revision.slice(0, 12) : "";
@@ -259,6 +270,7 @@ export function openResourcePicker(options) {
       card.className = "resource-card";
       card.dataset.id = entry.id;
       card.dataset.itemType = typeof entry.item_type === "number" ? String(entry.item_type) : "";
+      card.dataset.itemId = typeof entry.item_id === "number" ? String(entry.item_id) : "";
       const enabled = entry.grantable === "ENABLED";
       card.dataset.grantable = enabled ? "yes" : "no";
       if (!enabled) {
@@ -315,13 +327,17 @@ export function openResourcePicker(options) {
       return card;
     }
 
+    function entryOf(card) {
+      return catalogueEntries.get(card.dataset.id) || { id: card.dataset.id };
+    }
+
     function applySelection(card, checked) {
       const box = card.querySelector(".resource-select");
       const amount = card.querySelector(".resource-amount");
       const identifier = card.dataset.id;
       if (checked) {
         const existing = Number(amount.value);
-        selected.set(identifier, { amount: Number.isInteger(existing) && existing > 0 ? existing : 1 });
+        selected.set(identifier, { amount: Number.isInteger(existing) && existing > 0 ? existing : 1, entry: entryOf(card) });
         amount.disabled = false;
         card.classList.add("selected");
       } else {

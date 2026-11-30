@@ -45,7 +45,10 @@ type catalogRow struct {
 // path (the bytes that are shipped) and relative is the candidate path relative
 // to res_path (the res index row and the V1 alias source).
 type assetFile struct {
+	// source names the file the assets lane streams; content is set instead by
+	// a staged run overlay, whose bytes do not come from the res tree.
 	source      string
+	content     []byte
 	relative    string
 	catalogPath string
 	archiveName string
@@ -86,6 +89,11 @@ type Report struct {
 	RevertedSample     []string `json:"reverted_sample"`
 	Unrevertable       int      `json:"unrevertable"`
 	UnrevertableSample []string `json:"unrevertable_sample"`
+	// RunID and RunSHA256 name the staged skin-event run the release carries
+	// (I11A_SKIN_EVENT_BUILDER_V1 rule 5).
+	RunID      int64  `json:"run_id,omitempty"`
+	RunSHA256  string `json:"run_sha256,omitempty"`
+	RunOverlay int    `json:"run_overlay,omitempty"`
 }
 
 const reportSampleLimit = 100
@@ -100,7 +108,7 @@ type lazyStateSummary struct {
 // declarations, collects the exact-current files and produces the package
 // entries (found files, declared extras plus lazyFile.json) and the res sidecar
 // entries.
-func assetsPackage(resPath, version string, baseline stockBaseline) ([]packageEntry, []resSidecarEntry, Report, error) {
+func assetsPackage(resPath, version string, baseline stockBaseline, overlay map[string][]byte) ([]packageEntry, []resSidecarEntry, Report, error) {
 	report := Report{Lane: string(otarelease.LaneAssets), Version: version, MissingSample: []string{}, MismatchSample: []string{}, ExtraSample: []string{}}
 	rows, err := readCatalog(baseline)
 	if err != nil {
@@ -113,6 +121,13 @@ func assetsPackage(resPath, version string, baseline stockBaseline) ([]packageEn
 	files, summary, err := collectExactAssets(rows, root)
 	if err != nil {
 		return nil, nil, report, err
+	}
+	if len(overlay) > 0 {
+		files, err = applyAssetsRunOverlay(files, overlay)
+		if err != nil {
+			return nil, nil, report, err
+		}
+		report.RunOverlay = len(overlay)
 	}
 	extras, err := readExtraCatalogue(root)
 	if err != nil {
@@ -173,7 +188,11 @@ func assetsPackage(resPath, version string, baseline stockBaseline) ([]packageEn
 	entries := make([]packageEntry, 0, len(files)+1)
 	sidecar := make([]resSidecarEntry, 0, len(files))
 	for _, file := range files {
-		entries = append(entries, packageEntry{path: file.archiveName, source: file.source, size: file.size, md5: file.md5})
+		if file.content != nil {
+			entries = append(entries, packageEntry{path: file.archiveName, content: file.content, size: file.size, md5: file.md5})
+		} else {
+			entries = append(entries, packageEntry{path: file.archiveName, source: file.source, size: file.size, md5: file.md5})
+		}
 		sidecar = append(sidecar, resSidecarEntry{Path: file.relative, MD5: file.md5, Size: file.size})
 	}
 	entries = append(entries, packageEntry{path: lazyFileMember, content: lazyBytes, size: int64(len(lazyBytes)), md5: md5Hex(lazyBytes)})

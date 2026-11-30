@@ -66,7 +66,11 @@ type ActiveRelease struct {
 	CodeVersion    *Version
 	AssetVersion   *Version
 	CatalogVersion *Version
-	ClientPaths    []string
+	// CodeRun and AssetRun are the run stamps the newest ACTIVE release of
+	// each lane carries (I11A_SKIN_EVENT_BUILDER_V1 rule 5/6a).
+	CodeRun     *RunStamp
+	AssetRun    *RunStamp
+	ClientPaths []string
 }
 
 // ActiveSet validates the rows and summarizes every ACTIVE release.
@@ -83,9 +87,13 @@ func ActiveSet(rows []RawRelease) (ActiveRelease, error) {
 		}
 		switch release.Lane {
 		case LaneCode:
-			keepNewest(&active.CodeVersion, release.Version)
+			if keepNewest(&active.CodeVersion, release.Version) {
+				active.CodeRun = release.Run
+			}
 		case LaneAssets:
-			keepNewest(&active.AssetVersion, release.Version)
+			if keepNewest(&active.AssetVersion, release.Version) {
+				active.AssetRun = release.Run
+			}
 		case LaneCatalog:
 			keepNewest(&active.CatalogVersion, release.Version)
 		}
@@ -101,11 +109,13 @@ func ActiveSet(rows []RawRelease) (ActiveRelease, error) {
 	return active, nil
 }
 
-func keepNewest(current **Version, candidate Version) {
+func keepNewest(current **Version, candidate Version) bool {
 	if *current == nil || candidate.Compare(**current) > 0 {
 		version := candidate
 		*current = &version
+		return true
 	}
+	return false
 }
 
 // releaseCandidate is the selection view of one row. A row whose version, lane

@@ -223,7 +223,20 @@
     "name": "ota-settings-audit"
    }
   ],
-  "ranks": [],
+  "ranks": [
+   {
+    "name": "events.LvbuStateLockRank",
+    "rank": 358
+   },
+   {
+    "name": "events.SkinconsumeStateLockRank",
+    "rank": 356
+   },
+   {
+    "name": "events.ZhugeStateLockRank",
+    "rank": 357
+   }
+  ],
   "row_lock_methods": {
    "ota_settings": [
     "otastore.LockSettingsTx"
@@ -264,6 +277,7 @@
  "name": "otarelease",
  "pushes": [],
  "stores": [
+  "internal/adapters/postgres/eventstore",
   "internal/adapters/postgres/otastore"
  ],
  "tables": {
@@ -275,6 +289,7 @@
    "ota_settings"
   ],
   "read": [
+   "event_occurrences",
    "ota_asset_misses",
    "ota_asset_served_daily",
    "ota_settings"

@@ -6,6 +6,7 @@ import { openDurationPicker } from "../components/duration_picker.js";
 import { actionRow, formatTime, formatTimeText, pageHeader, setStatus } from "../components/format.js";
 import { loadServers, mountServerPicker } from "../components/server_picker.js";
 import { pictureElement } from "../pictures.js";
+import { mountConfigurableEvents } from "./events_configurable.js";
 
 const readEventsList = "events.list";
 const commandDefinitionList = "events.definition.list";
@@ -72,7 +73,10 @@ export function renderPage(container, context) {
   occurrenceActions.append(extendButton, endNowButton, permanentButton);
   actionCard.body.append(occurrenceActions, actionResult);
 
-  container.append(overview.card, scheduleCard.card, actionCard.card);
+  const configurableHost = document.createElement("div");
+  configurableHost.id = "events-configurable-host";
+  container.append(overview.card, scheduleCard.card, actionCard.card, configurableHost);
+  mountConfigurableEvents(configurableHost, context);
 
   refreshButton.addEventListener("click", refreshEvents);
   pickScheduleDuration.addEventListener("click", chooseScheduleDuration);

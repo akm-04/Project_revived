@@ -482,6 +482,16 @@ func (s *Serving) Covers(ctx context.Context, request domain.CoversRequest) (dom
 	return domain.EvaluateCovers(request, snapshot.active.ClientPaths, snapshot.active.CodeVersion, present), nil
 }
 
+// CoversRun is the I11A_SKIN_EVENT_BUILDER_V1 rule 6a gate: the schedule
+// refuses unless both active lanes carry the exact run stamp.
+func (s *Serving) CoversRun(ctx context.Context, request domain.RunStamp) (domain.RunCoversResult, error) {
+	snapshot, err := s.current(ctx)
+	if err != nil {
+		return domain.RunCoversResult{}, err
+	}
+	return domain.EvaluateRunCovers(request, snapshot.active), nil
+}
+
 // VerifyActiveVolumes is the startup check: every ACTIVE volume must exist under
 // the root with its registered size, or an advertised descriptor would 404.
 func VerifyActiveVolumes(releases []domain.Release, root string) error {

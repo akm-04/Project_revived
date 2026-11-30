@@ -656,6 +656,7 @@
    "event_definitions": "events",
    "event_global_groups": "events",
    "event_occurrences": "events",
+   "event_skin_runs": "events",
    "friend_dm_delivery": "frienddm",
    "friend_dm_occurrences": "frienddm",
    "friend_dm_projection_receipts": "frienddm",
@@ -1148,7 +1149,7 @@
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 10
+   "tables": 11
   },
   {
    "callees": 7,
@@ -1430,7 +1431,7 @@
    "tables": 2
   },
   {
-   "callees": 3,
+   "callees": 4,
    "callers": 0,
    "mids": 0,
    "name": "operatoragent",
@@ -1458,7 +1459,7 @@
   },
   {
    "callees": 0,
-   "callers": 0,
+   "callers": 1,
    "mids": 0,
    "name": "operatormedia",
    "path": "internal/application/operatormedia",
@@ -1475,7 +1476,7 @@
    "tables": 0
   },
   {
-   "callees": 2,
+   "callees": 3,
    "callers": 2,
    "mids": 3,
    "name": "otarelease",
