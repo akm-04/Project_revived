@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"gxb.local/backend/v2/internal/foundation/clientbattle"
 	"gxb.local/backend/v2/internal/foundation/observability"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
@@ -283,7 +284,18 @@ func (h Handler) serve(w http.ResponseWriter, r *http.Request, record *observabi
 		CatalogRevision: mids.CatalogRevision(),
 		RemoteLabel:     remoteLabel(r.RemoteAddr),
 	}
-	resp := dispatcher.Dispatch(tx.WithAdmissionDeadline(r.Context(), op.StartedAt.Add(budget)), DispatchRequest{Envelope: env, Upload: decoded.Upload})
+	// The stock edge carries the raw capability declaration unjudged. All
+	// X-GXB-Battle values travel together so a duplicate stays visible to the
+	// parser; the application accessor decides nothing by itself
+	// (CLIENT_BATTLE_ROUTE_V3 ruling 3).
+	//
+	// The stock MID edge receives no per-device identifier: the SDK device
+	// binding lives on its own listener and no stock request field carries it,
+	// so DeviceID stays empty until a source defines that attribution. The
+	// field is part of the carriage so the accessor shape does not change then.
+	battle := clientbattle.Request{HeaderValues: r.Header.Values(clientbattle.HeaderName)}
+	dispatchContext := clientbattle.WithRequest(r.Context(), battle)
+	resp := dispatcher.Dispatch(tx.WithAdmissionDeadline(dispatchContext, op.StartedAt.Add(budget)), DispatchRequest{Envelope: env, Upload: decoded.Upload})
 	record.ErrorCode = stockErrorCode(resp.Body)
 	status := resp.HTTPStatus
 	if status == 0 {
