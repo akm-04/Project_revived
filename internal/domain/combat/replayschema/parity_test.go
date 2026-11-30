@@ -84,6 +84,47 @@ func pythonVerdict(t *testing.T, raw []byte) (bool, string) {
 	return false, ""
 }
 
+func TestParityOnVocabularyEdges(t *testing.T) {
+	skipWithoutPython(t)
+	t.Run("fighter_index_zero", func(t *testing.T) {
+		raw := bytes.ReplaceAll(readFixture(t, "testdata/valid/memoir.json"), []byte(`"A|1"`), []byte(`"A|0"`))
+		assertParity(t, raw)
+	})
+	t.Run("fighter_index_five_digits", func(t *testing.T) {
+		raw := bytes.ReplaceAll(readFixture(t, "testdata/valid/memoir.json"), []byte(`"A|1"`), []byte(`"A|10000"`))
+		assertParity(t, raw)
+	})
+	t.Run("frame_key_seven_digits", func(t *testing.T) {
+		document := decodeFixture(t, largestFixture)
+		walkState := fighterMap(t, document, "A|1")["walk_state"].(map[string]any)
+		for key, value := range walkState {
+			delete(walkState, key)
+			walkState["1234567"] = value
+			break
+		}
+		assertParity(t, encodeFixture(t, document))
+	})
+	t.Run("records_key_with_space", func(t *testing.T) {
+		document := decodeFixture(t, largestFixture)
+		fighterMap(t, document, "A|1")["hero"].(map[string]any)["inscript_items"] = map[string]any{"bad key": float64(1)}
+		assertParity(t, encodeFixture(t, document))
+	})
+	t.Run("records_depth_nine", func(t *testing.T) {
+		document := decodeFixture(t, largestFixture)
+		var nested any = float64(1)
+		for range 9 {
+			nested = []any{nested}
+		}
+		fighterMap(t, document, "A|1")["hero"].(map[string]any)["inscript_items"] = nested
+		assertParity(t, encodeFixture(t, document))
+	})
+	t.Run("records_string_1025", func(t *testing.T) {
+		document := decodeFixture(t, largestFixture)
+		fighterMap(t, document, "A|1")["hero"].(map[string]any)["inscript_items"] = strings.Repeat("a", 1025)
+		assertParity(t, encodeFixture(t, document))
+	})
+}
+
 func wrapInArrays(raw []byte, levels int) []byte {
 	body := make([]byte, 0, len(raw)+2*levels)
 	for range levels {
