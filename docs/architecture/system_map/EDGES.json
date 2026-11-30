@@ -502,7 +502,8 @@
     "*ResultTx",
     "*StartEvidenceTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "Producer"
    ],
    "workplace": [
     "*CloseTx",
@@ -6706,7 +6707,8 @@
     "*ResultTx",
     "*StartEvidenceTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "Producer"
    ],
    "commerceprivilege": [
     "*SnapshotTx"

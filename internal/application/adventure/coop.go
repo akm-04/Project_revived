@@ -733,7 +733,7 @@ func coopMemberReceipt(attemptID ids.UUID, member identity.PlayerID) string {
 // only they changed (I8_PARENT_CONTRACT_V1 generation_supersede).
 func coopStart(a identity.ActorContext, room sharedroom.Room, battle cb.BattleRequest, at time.Time) cb.StartRequest {
 	return cb.StartRequest{Mode: cd.ModeAdventureCoop, Actor: a, Locator: coopLocator(room), GenerationRef: coopGeneration(room),
-		StartFingerprint: coopFingerprint(room), ResultDeadline: at.Add(attemptLimit), Battle: battle, TrustProfile: cd.ServerReport, Members: room.Members()}
+		StartFingerprint: coopFingerprint(room), ResultDeadline: at.Add(attemptLimit), Battle: battle, TrustProfile: cd.MustMode(cd.ModeAdventureCoop).NewAttemptTrust(), Members: room.Members()}
 }
 
 func coopFingerprint(room sharedroom.Room) string {

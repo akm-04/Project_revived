@@ -41,7 +41,8 @@ func TestStartModeRegistrationRefusals(t *testing.T) {
 		{"battle producer", battleProducer},
 	}
 	for _, testCase := range cases {
-		if err := validateStartMode(testCase.request); !errors.Is(err, d.ErrInvalid) {
+		registration, _ := d.LookupMode(testCase.request.Mode)
+		if err := validateStartMode(registration, testCase.request); !errors.Is(err, d.ErrInvalid) {
 			t.Fatalf("%s: got %v", testCase.name, err)
 		}
 	}
@@ -50,14 +51,14 @@ func TestStartModeRegistrationRefusals(t *testing.T) {
 func TestStartModeRegistrationAllowsTodayTuple(t *testing.T) {
 	request := modeRequest(d.ModeChampionsLeague, "ACADEMY_LEAGUE")
 	request.Battle = BattleRequest{CampaignType: 1}
-	if err := validateStartMode(request); err != nil {
+	if err := validateStartMode(d.MustMode(d.ModeChampionsLeague), request); err != nil {
 		t.Fatal(err)
 	}
 	carry := modeRequest(d.ModeMemoirBattle, "MEMOIR")
 	carry.TrustProfile = d.ClientFullReportAttested
 	carry.Replay = d.ReplaySpec{Response: d.ReplayFightExist, ErrorCode: d.FightExistCode}
 	carry.Battle = BattleRequest{Context: &d.BattleContext{Transform: "MEMOIR_CARRY_V1"}}
-	if err := validateStartMode(carry); err != nil {
+	if err := validateStartMode(d.MustMode(d.ModeMemoirBattle), carry); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -181,4 +181,9 @@ type Service struct {
 	// Samples is the process-local AUTO evidence fed by the resolve path; nil
 	// records nothing (CLIENT_BATTLE_ROUTE_V3 ruling 4).
 	Samples *RouteSamples
+	// Modes is the registration lookup START resolves; nil reads the domain
+	// registry. A native test flags one mode by returning a copy with
+	// ClientCapable set (CLIENT_BATTLE_ROUTE_V3 ruling 9), so the production
+	// registry stays unflagged.
+	Modes func(d.ModeKey) (d.ModeRegistration, bool)
 }

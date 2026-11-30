@@ -337,7 +337,7 @@ func (s Mode) startTeamAttempt(c context.Context, sc gen.TimedScope, actor ident
 	members := room.Members()
 	return s.Combat.StartTx(c, sc.Tx, scope, cb.StartRequest{Mode: cd.ModeIllusionTeam, Actor: actor, Locator: teamLocator(room), GenerationRef: teamGeneration(room, occurrence),
 		StartFingerprint: teamFingerprint(room, team, occurrence), ResultDeadline: at.Add(attemptLimit), Battle: battle,
-		TrustProfile: cd.ServerReport, Members: members})
+		TrustProfile: cd.MustMode(cd.ModeIllusionTeam).NewAttemptTrust(), Members: members})
 }
 
 func (s Mode) creditMember(c context.Context, sc gen.TimedScope, room sharedroom.Room, occurrence d.Occurrence, member identity.PlayerID, attemptID string, damage, costTime int64, killed bool, at time.Time) error {

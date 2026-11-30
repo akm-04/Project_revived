@@ -63,6 +63,21 @@ func (r StartRequest) kind() (d.TrustProfile, d.ReplaySpec, d.ResolverStatus) {
 	return profile, replay, d.ResolverNotRequired
 }
 
+// newAttemptKind is the tuple a NEW attempt of this registration freezes: the
+// mode's new-attempt trust, its registered replay answer and the matching
+// resolver status. A flagged mode never builds a ServerReport attempt; the
+// request profile only proves the caller is one of the mode's accepted trusts.
+func (r StartRequest) newAttemptKind(registration d.ModeRegistration) (d.TrustProfile, d.ReplaySpec, d.ResolverStatus) {
+	profile, replay := registration.NewAttemptTrust(), registration.Replay
+	if replay == (d.ReplaySpec{}) && profile.ServerResolution() {
+		replay = d.ReplaySpec{Response: d.ReplayStoredReport}
+	}
+	if profile.ServerResolution() {
+		return profile, replay, d.ResolverPending
+	}
+	return profile, replay, d.ResolverNotRequired
+}
+
 // StartTx runs inside the mode's START transaction, which holds the mode roots
 // (601..608) before combat's locator lock (609). The scope must witness that
 // same transaction; START commits before any resolver work.
@@ -93,13 +108,15 @@ func (s Service) StartManyTx(ctx context.Context, t tx.Tx, scope ca.CoherentRead
 
 // validateStartMode refuses a START that is not the tuple its registered mode
 // declares, before anything is read or staged (PASS763 I8-REGISTRATION-TUPLE).
-func validateStartMode(request StartRequest) error {
-	registration, ok := d.LookupMode(request.Mode)
-	if !ok || request.Locator.DomainKind != registration.Family {
+// A CLIENT_CAPABLE mode accepts both the server-issued profile a new attempt
+// freezes and the ServerReport profile an attempt opened before the flag froze
+// (CLIENT_BATTLE_ROUTE_V3 ruling 1).
+func validateStartMode(registration d.ModeRegistration, request StartRequest) error {
+	if request.Locator.DomainKind != registration.Family {
 		return d.ErrInvalid
 	}
 	profile, replay, _ := request.kind()
-	if profile != registration.Trust || replay != registration.Replay {
+	if !registration.AcceptsTrust(profile) || replay != registration.Replay {
 		return d.ErrInvalid
 	}
 	if request.Battle.Context != nil && request.Battle.Context.Transform != registration.Transform {
@@ -115,15 +132,24 @@ func validateStartMode(request StartRequest) error {
 	return nil
 }
 
-func (s Service) start(ctx context.Context, t tx.Tx, scope ca.CoherentReadScope, request StartRequest, f *freezer) (Started, error) {
-	if err := validateStartMode(request); err != nil {
-		return Started{}, err
+// registration is the START tuple lookup; a native test may flag one mode
+// without touching the production registry.
+func (s Service) registration(key d.ModeKey) (d.ModeRegistration, bool) {
+	if s.Modes != nil {
+		return s.Modes(key)
 	}
-	registration, registered := d.LookupMode(request.Mode)
+	return d.LookupMode(key)
+}
+
+func (s Service) start(ctx context.Context, t tx.Tx, scope ca.CoherentReadScope, request StartRequest, f *freezer) (Started, error) {
+	registration, registered := s.registration(request.Mode)
 	if !registered {
 		return Started{}, d.ErrInvalid
 	}
-	profile, replay, status := request.kind()
+	if err := validateStartMode(registration, request); err != nil {
+		return Started{}, err
+	}
+	profile, replay, status := request.newAttemptKind(registration)
 	if t == nil || scope.Validate() != nil || scope.Queryer() != tx.Queryer(t) || !request.Actor.PlayerID.Valid() || request.Actor.ContextID.UUID().IsZero() || !request.Locator.Valid() || request.GenerationRef == "" || len(request.StartFingerprint) != 64 || !request.ResultDeadline.After(scope.ObservedAt) {
 		return Started{}, d.ErrInvalid
 	}
@@ -143,7 +169,7 @@ func (s Service) start(ctx context.Context, t tx.Tx, scope ca.CoherentReadScope,
 	if err != nil {
 		return Started{}, err
 	}
-	sameKind := found && existing.TrustProfile == profile && existing.Replay == replay && existing.ActorPlayer == int64(request.Actor.PlayerID)
+	sameKind := found && registration.AcceptsTrust(existing.TrustProfile) && existing.Replay == replay && existing.ActorPlayer == int64(request.Actor.PlayerID)
 	sameStage := sameKind && existing.StartFingerprint == request.StartFingerprint && existing.GenerationRef == request.GenerationRef
 	if sameStage {
 		return s.replayStartTx(ctx, t, existing, members)
