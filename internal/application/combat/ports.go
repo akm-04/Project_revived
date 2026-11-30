@@ -77,6 +77,12 @@ type Store interface {
 	ReadMembersTx(context.Context, tx.Queryer, ids.UUID) ([]int64, error)
 	InsertMemberSettlementTx(context.Context, tx.Tx, d.MemberSettlement) error
 	FindMemberSettlementTx(context.Context, tx.Queryer, ids.UUID, int64) (d.MemberSettlement, bool, error)
+	ReadClientJobTx(context.Context, tx.Queryer, ids.UUID) (d.ClientJob, bool, error)
+	LockClientJobTx(context.Context, tx.Tx, ids.UUID) (d.ClientJob, bool, error)
+	TransitionClientJobTx(context.Context, tx.Tx, ids.UUID, d.ClientJobTransition) error
+	// NowTx reads the authoritative database clock; client battle deadlines are
+	// decided against it, never against a possibly skewed process clock.
+	NowTx(context.Context, tx.Queryer) (time.Time, error)
 }
 
 // Content reports the active revision and its manifest source archive.

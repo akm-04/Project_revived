@@ -25,6 +25,9 @@
    "combat_attempts": [
     "combatstore.LockAttemptTx"
    ],
+   "combat_client_jobs": [
+    "combatstore.LockClientJobTx"
+   ],
    "combat_locator_roots": [
     "combatstore.LockLocatorTx"
    ],
@@ -34,6 +37,7 @@
   },
   "row_locks": [
    "combat_attempts",
+   "combat_client_jobs",
    "combat_locator_roots",
    "combat_route_tuning"
   ],
@@ -66,6 +70,7 @@
    "combat_attempt_members",
    "combat_attempts",
    "combat_attestations",
+   "combat_client_jobs",
    "combat_locator_roots",
    "combat_member_settlements",
    "combat_report_blobs",
@@ -81,6 +86,7 @@
    "combat_attempt_members",
    "combat_attempts",
    "combat_attestations",
+   "combat_client_jobs",
    "combat_locator_roots",
    "combat_member_settlements",
    "combat_report_blobs",
@@ -97,6 +103,7 @@
   "scenarios_naming": [],
   "unit": [
    "clientbattle_test.go",
+   "clientupload_test.go",
    "device_failures_test.go",
    "flights_test.go",
    "freeze_stream_test.go",

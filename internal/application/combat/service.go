@@ -348,6 +348,17 @@ func (s Service) Resolve(ctx context.Context, op operation.Context, attemptID id
 	if !attempt.Runnable() {
 		return Resolved{Attempt: attempt}, fmt.Errorf("%w: %s", d.ErrResolverPermanent, attempt.ResolverFailure)
 	}
+	// CLIENT_BATTLE_ROUTE_V3 ruling 5 step 5: before dispatching a worker, read
+	// the same persisted decision every caller reads. An unexpired ISSUED job or
+	// an UPLOADED one belongs to the client, so the server caller waits as it
+	// does for a busy attempt. The insert re-checks under the lock.
+	busy, err := s.clientJobBusy(ctx, attempt.ID)
+	if err != nil {
+		return Resolved{}, err
+	}
+	if busy {
+		return Resolved{Attempt: attempt}, d.ErrNotReady
+	}
 	// The worker only runs the deployed corpus; an attempt frozen under another
 	// one can never reproduce its battle (D25c).
 	if attempt.RulesCorpusID != s.Rules.ID() {
@@ -400,6 +411,9 @@ func (s Service) Resolve(ctx context.Context, op operation.Context, attemptID id
 			}
 			out = Resolved{Attempt: current, Resolution: resolution, Report: output.Report}
 			return nil
+		}
+		if err = s.serverFallbackTx(ctx, scope.Tx, current.ID); err != nil {
+			return err
 		}
 		next, err := current.Resolve(hash)
 		if err != nil {
