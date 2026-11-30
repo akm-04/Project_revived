@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/activities/ActivityNormal.lua",
+  "stock_sha256": "3b94c5ac0409b9b58d8d829f508d757b6ae791286185fd8ccd3106e370589a5a",
+  "kind": "replace_exact",
+  "anchor": "\tvar_3_6:addTo(var_3_0:getChildByName(\"container\"))\n\tvar_3_6:setAnchorPoint(cc.p(0.5, 0.5))\n\tvar_3_6:setPosition(var_3_1, var_3_2)\n",
+  "insert": "overlay.lua",
+  "origin": "bug #155 (T0048): ActivityNormal.lua:27-28 loads the page title with AssetLoader.loadSprite(xyd.tables.activities:title(id)) and :30 adds it; loadSprite returns nil when the picture is not on the phone (the 1.631 APK ships no res/windows/activities/title/ and the asset lane deleted title/1002_title.png and 1021_title.png), so the page died with 'attempt to index a nil value'. T0039 now ships the title folder in the silent package; this guard keeps a missing title from killing the page."
+}

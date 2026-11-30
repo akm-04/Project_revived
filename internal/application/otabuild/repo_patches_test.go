@@ -55,6 +55,26 @@ func TestOptInRepositoryPatchesApplyToStock(t *testing.T) {
 	if strings.Count(patchedAwake, "var_39_2.illusionSkinId_ = 1") != 1 {
 		t.Fatalf("awake_claim_skin_refresh must select the awakening card exactly once")
 	}
+
+	_, tujian, err := applyPatchDirectory(filepath.Join(patchesRoot, "tujian_skin_index_bounds"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("tujian_skin_index_bounds: %v", err)
+	}
+	patchedTujian := string(tujian)
+	if strings.Contains(patchedTujian, "return arg_68_0.hero.illusionSkinId_ + 1") {
+		t.Fatalf("tujian_skin_index_bounds kept the unbounded illusion index")
+	}
+	if !strings.Contains(patchedTujian, "if var_68_1 < 1 or var_68_1 > #arg_68_1 then") {
+		t.Fatalf("tujian_skin_index_bounds must bound the skin index to the cards the hero has")
+	}
+
+	_, activityNormal, err := applyPatchDirectory(filepath.Join(patchesRoot, "activity_normal_missing_title"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("activity_normal_missing_title: %v", err)
+	}
+	if !strings.Contains(string(activityNormal), "if var_3_6 then") {
+		t.Fatalf("activity_normal_missing_title must guard the title sprite")
+	}
 }
 
 func awakenMissionRow(t *testing.T, table, id string) string {
