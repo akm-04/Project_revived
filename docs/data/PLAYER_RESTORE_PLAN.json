@@ -1028,6 +1028,16 @@
      ]
     },
     {
+     "constraint": "combat_client_jobs_attempt_id_fkey",
+     "table": "combat_client_jobs",
+     "columns": [
+      "attempt_id"
+     ],
+     "references": [
+      "attempt_id"
+     ]
+    },
+    {
      "constraint": "combat_start_packages_attempt_id_fkey",
      "table": "combat_start_packages",
      "columns": [
@@ -1310,6 +1320,16 @@
    "table": "combat_attestations",
    "action": "keep",
    "select": "SELECT * FROM \"combat_attestations\" c WHERE EXISTS (SELECT 1 FROM \"combat_attempts\" p WHERE p.\"actor_player_id\" = $1::bigint AND c.\"attempt_id\" = p.\"attempt_id\")",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
+   "table": "combat_client_jobs",
+   "action": "keep",
+   "select": "SELECT * FROM \"combat_client_jobs\" c WHERE EXISTS (SELECT 1 FROM \"combat_attempts\" p WHERE p.\"actor_player_id\" = $1::bigint AND c.\"attempt_id\" = p.\"attempt_id\")",
    "versioned": {
     "state_version": false,
     "updated_at": false

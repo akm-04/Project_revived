@@ -9846,9 +9846,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -9898,12 +9898,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -10260,7 +10260,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/awakening.go:18",
     "internal/adapters/postgres/i5store/awakening.go:61",
@@ -10325,7 +10325,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
@@ -28307,12 +28307,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -28345,12 +28345,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -28389,12 +28389,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -28427,7 +28427,7 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
-    "internal/adapters/postgres/combatstore/store.go:225",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
@@ -28458,7 +28458,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -28466,7 +28466,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -28544,8 +28544,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
@@ -31322,12 +31322,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -31355,12 +31355,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -31391,12 +31391,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -31427,10 +31427,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -31465,7 +31465,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -31473,7 +31473,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -31543,17 +31543,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -32924,12 +32924,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -32962,12 +32962,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -33003,12 +33003,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -33042,10 +33042,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -33082,7 +33082,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -33090,7 +33090,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -33168,17 +33168,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -33977,8 +33977,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
@@ -34305,8 +34305,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -35429,8 +35429,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -37575,7 +37575,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
     "internal/adapters/postgres/i5store/missions.go:57",
@@ -37622,7 +37622,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
@@ -38442,9 +38442,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -38491,12 +38491,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -40815,12 +40815,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -40853,12 +40853,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -40897,12 +40897,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -40935,7 +40935,7 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
-    "internal/adapters/postgres/combatstore/store.go:225",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
@@ -40966,7 +40966,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -40974,7 +40974,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -41052,8 +41052,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
@@ -41971,9 +41971,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -42028,12 +42028,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -42391,12 +42391,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -42414,12 +42414,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -42440,12 +42440,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -42463,7 +42463,7 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
-    "internal/adapters/postgres/combatstore/store.go:225",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
@@ -42490,7 +42490,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -42498,7 +42498,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -42552,8 +42552,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
@@ -45526,9 +45526,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildcampaignstore/mode.go:122",
     "internal/adapters/postgres/guildcampaignstore/mode.go:54",
     "internal/adapters/postgres/guildstore/rental.go:113",
@@ -45575,12 +45575,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -46330,7 +46330,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/guildcampaignstore/mode.go:122",
     "internal/adapters/postgres/guildcampaignstore/mode.go:134",
     "internal/adapters/postgres/guildcampaignstore/mode.go:140",
@@ -46396,7 +46396,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
@@ -47495,9 +47495,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -47545,12 +47545,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -47903,7 +47903,7 @@
    "state_writes": [
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
@@ -47951,7 +47951,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
@@ -49572,12 +49572,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     }
    ],
@@ -49605,12 +49605,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     }
    ],
@@ -49642,12 +49642,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     }
    ],
@@ -49665,7 +49665,7 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
-    "internal/adapters/postgres/combatstore/store.go:225",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
@@ -49729,7 +49729,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -49737,7 +49737,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     }
@@ -49790,8 +49790,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
@@ -50050,12 +50050,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     }
    ],
@@ -50088,12 +50088,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     }
    ],
@@ -50130,12 +50130,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     }
    ],
@@ -50155,10 +50155,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -50233,7 +50233,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -50241,7 +50241,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     }
@@ -50294,17 +50294,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -50882,8 +50882,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -51071,8 +51071,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
@@ -53702,9 +53702,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -53751,12 +53751,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -54110,7 +54110,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -54169,7 +54169,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
@@ -55431,9 +55431,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -55480,12 +55480,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -64546,9 +64546,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -64598,12 +64598,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -64940,7 +64940,7 @@
    "state_writes": [
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/i5store/awakening.go:18",
     "internal/adapters/postgres/i5store/awakening.go:61",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
@@ -64980,7 +64980,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
@@ -67566,12 +67566,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -67609,12 +67609,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -67655,12 +67655,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -67700,10 +67700,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -67737,7 +67737,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -67745,7 +67745,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -67831,17 +67831,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -68204,12 +68204,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -68247,12 +68247,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -68293,12 +68293,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -68338,10 +68338,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -68375,7 +68375,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -68383,7 +68383,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -68469,17 +68469,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -68842,12 +68842,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -68885,12 +68885,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -68931,12 +68931,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -68976,10 +68976,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -69013,7 +69013,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -69021,7 +69021,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -69107,17 +69107,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -69480,12 +69480,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -69523,12 +69523,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -69569,12 +69569,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -69614,10 +69614,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -69651,7 +69651,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -69659,7 +69659,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -69745,17 +69745,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -70118,12 +70118,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -70161,12 +70161,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -70207,12 +70207,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -70252,10 +70252,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -70289,7 +70289,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -70297,7 +70297,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -70383,17 +70383,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -72180,12 +72180,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -72223,12 +72223,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -72269,12 +72269,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -72314,10 +72314,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -72351,7 +72351,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -72359,7 +72359,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -72445,17 +72445,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -72818,12 +72818,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -72861,12 +72861,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -72907,12 +72907,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -72952,10 +72952,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -72989,7 +72989,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -72997,7 +72997,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -73083,17 +73083,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -73456,12 +73456,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -73499,12 +73499,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -73545,12 +73545,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -73590,10 +73590,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -73627,7 +73627,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -73635,7 +73635,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -73721,17 +73721,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -74094,12 +74094,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -74137,12 +74137,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -74183,12 +74183,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -74228,10 +74228,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -74265,7 +74265,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -74273,7 +74273,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -74359,17 +74359,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -74732,12 +74732,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -74775,12 +74775,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -74821,12 +74821,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -74866,10 +74866,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -74903,7 +74903,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -74911,7 +74911,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -74997,17 +74997,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -75370,12 +75370,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -75413,12 +75413,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -75459,12 +75459,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -75504,10 +75504,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -75541,7 +75541,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -75549,7 +75549,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -75635,17 +75635,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -76008,12 +76008,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -76051,12 +76051,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -76097,12 +76097,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -76142,10 +76142,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -76179,7 +76179,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -76187,7 +76187,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -76273,17 +76273,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -76646,12 +76646,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -76689,12 +76689,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -76735,12 +76735,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -76780,10 +76780,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -76817,7 +76817,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -76825,7 +76825,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -76911,17 +76911,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -77284,12 +77284,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -77327,12 +77327,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -77373,12 +77373,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -77418,10 +77418,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -77455,7 +77455,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -77463,7 +77463,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -77549,17 +77549,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -77922,12 +77922,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -77965,12 +77965,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -78011,12 +78011,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -78056,10 +78056,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -78093,7 +78093,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -78101,7 +78101,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -78187,17 +78187,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -78560,12 +78560,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -78603,12 +78603,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -78649,12 +78649,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -78694,10 +78694,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventcentrestore/store.go:55",
     "internal/adapters/postgres/eventcentrestore/store.go:67",
     "internal/adapters/postgres/eventcentrestore/store.go:90",
@@ -78731,7 +78731,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -78739,7 +78739,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -78825,17 +78825,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -80698,8 +80698,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -81889,8 +81889,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -82367,9 +82367,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -82417,12 +82417,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -82778,7 +82778,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
     "internal/adapters/postgres/i5store/missions.go:57",
@@ -82827,7 +82827,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
@@ -84148,12 +84148,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -84166,12 +84166,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -84187,12 +84187,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -84206,11 +84206,11 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
-    "internal/adapters/postgres/combatstore/store.go:341",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
+    "internal/adapters/postgres/combatstore/store.go:346",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -84242,7 +84242,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -84250,7 +84250,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -84296,22 +84296,22 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 357,
+     "line": 362,
      "statement": "SELECT semantic_receipt_id,settled_at FROM combat_member_settlements WHERE attempt_id=$1 AND member_player_id=$2"
     },
     {
@@ -89791,12 +89791,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -89814,12 +89814,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -89840,12 +89840,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -89865,10 +89865,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventstore/lvbu_record.go:21",
     "internal/adapters/postgres/eventstore/lvbu_state.go:30",
     "internal/adapters/postgres/eventstore/lvbu_state.go:55",
@@ -89900,7 +89900,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -89908,7 +89908,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -89962,17 +89962,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -90441,8 +90441,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -91927,9 +91927,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/conquerstore/mode.go:35",
     "internal/adapters/postgres/conquerstore/mode.go:45",
     "internal/adapters/postgres/conquerstore/store.go:46",
@@ -91977,12 +91977,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -92324,7 +92324,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/conquerstore/mode.go:35",
     "internal/adapters/postgres/conquerstore/mode.go:45",
     "internal/adapters/postgres/conquerstore/mode.go:62",
@@ -92381,7 +92381,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
@@ -99193,8 +99193,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -99495,8 +99495,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -110277,12 +110277,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -110305,12 +110305,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -110336,12 +110336,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -110366,10 +110366,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/eventstore/zhuge_state.go:31",
     "internal/adapters/postgres/eventstore/zhuge_state.go:56",
     "internal/adapters/postgres/guildstore/rental.go:113",
@@ -110401,7 +110401,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -110409,7 +110409,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -110471,17 +110471,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -111978,12 +111978,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -111996,12 +111996,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -112017,12 +112017,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -112035,7 +112035,7 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
-    "internal/adapters/postgres/combatstore/store.go:225",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
@@ -112062,7 +112062,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -112070,7 +112070,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -112116,8 +112116,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
@@ -113415,7 +113415,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -113469,7 +113469,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
@@ -113636,12 +113636,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -113654,12 +113654,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -113675,12 +113675,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -113695,10 +113695,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -113731,7 +113731,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -113739,7 +113739,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -113785,17 +113785,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -114163,12 +114163,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -114181,12 +114181,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -114202,12 +114202,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -114220,7 +114220,7 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
-    "internal/adapters/postgres/combatstore/store.go:225",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
@@ -114247,7 +114247,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -114255,7 +114255,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -114301,8 +114301,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
@@ -114712,9 +114712,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -114768,12 +114768,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -117242,12 +117242,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -117260,12 +117260,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -117282,12 +117282,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -117303,11 +117303,11 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
-    "internal/adapters/postgres/combatstore/store.go:341",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
+    "internal/adapters/postgres/combatstore/store.go:346",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -117349,7 +117349,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -117357,7 +117357,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -117403,22 +117403,22 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 357,
+     "line": 362,
      "statement": "SELECT semantic_receipt_id,settled_at FROM combat_member_settlements WHERE attempt_id=$1 AND member_player_id=$2"
     },
     {
@@ -117848,10 +117848,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:290",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -117925,12 +117925,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -118324,12 +118324,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -118342,12 +118342,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -118364,12 +118364,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -118385,11 +118385,11 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
-    "internal/adapters/postgres/combatstore/store.go:341",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
+    "internal/adapters/postgres/combatstore/store.go:346",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -118431,7 +118431,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -118439,7 +118439,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -118485,22 +118485,22 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 357,
+     "line": 362,
      "statement": "SELECT semantic_receipt_id,settled_at FROM combat_member_settlements WHERE attempt_id=$1 AND member_player_id=$2"
     },
     {
@@ -118899,12 +118899,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -118917,12 +118917,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -118939,12 +118939,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -118960,11 +118960,11 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
-    "internal/adapters/postgres/combatstore/store.go:341",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
+    "internal/adapters/postgres/combatstore/store.go:346",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -119006,7 +119006,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -119014,7 +119014,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -119060,22 +119060,22 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 357,
+     "line": 362,
      "statement": "SELECT semantic_receipt_id,settled_at FROM combat_member_settlements WHERE attempt_id=$1 AND member_player_id=$2"
     },
     {
@@ -119577,12 +119577,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -119595,12 +119595,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -119617,12 +119617,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -119638,11 +119638,11 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
-    "internal/adapters/postgres/combatstore/store.go:341",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
+    "internal/adapters/postgres/combatstore/store.go:346",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -119684,7 +119684,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -119692,7 +119692,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -119738,22 +119738,22 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 357,
+     "line": 362,
      "statement": "SELECT semantic_receipt_id,settled_at FROM combat_member_settlements WHERE attempt_id=$1 AND member_player_id=$2"
     },
     {
@@ -120152,12 +120152,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -120170,12 +120170,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -120192,12 +120192,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -120213,11 +120213,11 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
-    "internal/adapters/postgres/combatstore/store.go:341",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
+    "internal/adapters/postgres/combatstore/store.go:346",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -120259,7 +120259,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -120267,7 +120267,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -120313,22 +120313,22 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 357,
+     "line": 362,
      "statement": "SELECT semantic_receipt_id,settled_at FROM combat_member_settlements WHERE attempt_id=$1 AND member_player_id=$2"
     },
     {
@@ -120727,12 +120727,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -120745,12 +120745,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -120767,12 +120767,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -120788,11 +120788,11 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
-    "internal/adapters/postgres/combatstore/store.go:341",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
+    "internal/adapters/postgres/combatstore/store.go:346",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -120834,7 +120834,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -120842,7 +120842,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -120888,22 +120888,22 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 357,
+     "line": 362,
      "statement": "SELECT semantic_receipt_id,settled_at FROM combat_member_settlements WHERE attempt_id=$1 AND member_player_id=$2"
     },
     {
@@ -121302,12 +121302,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -121320,12 +121320,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -121342,12 +121342,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -121363,11 +121363,11 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
-    "internal/adapters/postgres/combatstore/store.go:341",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
+    "internal/adapters/postgres/combatstore/store.go:346",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -121409,7 +121409,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -121417,7 +121417,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -121463,22 +121463,22 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 357,
+     "line": 362,
      "statement": "SELECT semantic_receipt_id,settled_at FROM combat_member_settlements WHERE attempt_id=$1 AND member_player_id=$2"
     },
     {
@@ -122732,7 +122732,7 @@
    "state_writes": [
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:533",
     "internal/adapters/postgres/i5store/store.go:567",
@@ -122775,7 +122775,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
@@ -122861,12 +122861,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -122879,12 +122879,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -122897,12 +122897,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -122917,11 +122917,11 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
-    "internal/adapters/postgres/combatstore/store.go:341",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
+    "internal/adapters/postgres/combatstore/store.go:346",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -122945,7 +122945,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -122953,7 +122953,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -122999,22 +122999,22 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 357,
+     "line": 362,
      "statement": "SELECT semantic_receipt_id,settled_at FROM combat_member_settlements WHERE attempt_id=$1 AND member_player_id=$2"
     },
     {
@@ -124539,12 +124539,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     }
    ],
@@ -124562,12 +124562,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     }
    ],
@@ -124587,12 +124587,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     }
    ],
@@ -124603,10 +124603,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -124652,7 +124652,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -124660,7 +124660,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     }
@@ -124698,17 +124698,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -125534,9 +125534,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -125586,12 +125586,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -125933,7 +125933,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -125990,7 +125990,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
@@ -128260,9 +128260,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -128314,12 +128314,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -129524,12 +129524,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     },
     {
@@ -129557,12 +129557,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     },
     {
@@ -129593,12 +129593,12 @@
    "retry": [
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     },
     {
@@ -129629,10 +129629,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -129666,7 +129666,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -129674,7 +129674,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     },
@@ -129744,17 +129744,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -130202,8 +130202,8 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -146321,12 +146321,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     }
    ],
@@ -146349,12 +146349,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     }
    ],
@@ -146382,12 +146382,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     }
    ],
@@ -146400,10 +146400,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -146468,7 +146468,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -146476,7 +146476,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     }
@@ -146514,17 +146514,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -146990,12 +146990,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     }
    ],
@@ -147018,12 +147018,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     }
    ],
@@ -147051,12 +147051,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     }
    ],
@@ -147069,10 +147069,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -147137,7 +147137,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -147145,7 +147145,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     }
@@ -147183,17 +147183,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -147659,12 +147659,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     }
    ],
@@ -147687,12 +147687,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     }
    ],
@@ -147720,12 +147720,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     }
    ],
@@ -147738,10 +147738,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -147806,7 +147806,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -147814,7 +147814,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     }
@@ -147852,17 +147852,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -148328,12 +148328,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     }
    ],
@@ -148356,12 +148356,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     }
    ],
@@ -148389,12 +148389,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     }
    ],
@@ -148407,10 +148407,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -148475,7 +148475,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -148483,7 +148483,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     }
@@ -148521,17 +148521,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -148997,12 +148997,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     }
    ],
@@ -149025,12 +149025,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     }
    ],
@@ -149058,12 +149058,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     }
    ],
@@ -149076,10 +149076,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -149144,7 +149144,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -149152,7 +149152,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     }
@@ -149190,17 +149190,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -149666,12 +149666,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     }
    ],
@@ -149694,12 +149694,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     }
    ],
@@ -149727,12 +149727,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     }
    ],
@@ -149745,10 +149745,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -149813,7 +149813,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -149821,7 +149821,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     }
@@ -149859,17 +149859,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -150335,12 +150335,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     }
    ],
@@ -150363,12 +150363,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     }
    ],
@@ -150396,12 +150396,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     }
    ],
@@ -150414,10 +150414,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -150482,7 +150482,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -150490,7 +150490,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     }
@@ -150528,17 +150528,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -151004,12 +151004,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "repeatable_read"
     }
    ],
@@ -151032,12 +151032,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "false"
     }
    ],
@@ -151065,12 +151065,12 @@
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 357,
+     "line": 358,
      "value": "3"
     },
     {
      "file": "internal/application/combat/service.go",
-     "line": 392,
+     "line": 393,
      "value": "3"
     }
    ],
@@ -151083,10 +151083,10 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:225",
-    "internal/adapters/postgres/combatstore/store.go:256",
+    "internal/adapters/postgres/combatstore/store.go:229",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -151151,7 +151151,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.Resolve",
      "isolation": "repeatable_read",
-     "line": 357,
+     "line": 358,
      "read_only": "false",
      "retry": "3"
     },
@@ -151159,7 +151159,7 @@
      "file": "internal/application/combat/service.go",
      "function": "Service.recordFailure",
      "isolation": "repeatable_read",
-     "line": 392,
+     "line": 393,
      "read_only": "false",
      "retry": "3"
     }
@@ -151197,17 +151197,17 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 237,
-     "statement": "SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+     "line": 244,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -155054,9 +155054,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/dodgeballstore/store.go:33",
     "internal/adapters/postgres/dodgeballstore/store.go:40",
     "internal/adapters/postgres/guildstore/rental.go:113",
@@ -155103,12 +155103,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -155464,7 +155464,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/dodgeballstore/store.go:33",
     "internal/adapters/postgres/dodgeballstore/store.go:40",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -155517,7 +155517,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
@@ -157948,9 +157948,9 @@
     "internal/adapters/postgres/combatstore/store.go:154",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:196",
-    "internal/adapters/postgres/combatstore/store.go:256",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:310",
+    "internal/adapters/postgres/combatstore/store.go:261",
+    "internal/adapters/postgres/combatstore/store.go:315",
     "internal/adapters/postgres/godstrialstore/store.go:32",
     "internal/adapters/postgres/godstrialstore/store.go:39",
     "internal/adapters/postgres/guildstore/rental.go:113",
@@ -157997,12 +157997,12 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 323,
+     "line": 328,
      "statement": "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1"
     },
     {
@@ -158361,7 +158361,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:176",
     "internal/adapters/postgres/combatstore/store.go:26",
-    "internal/adapters/postgres/combatstore/store.go:285",
+    "internal/adapters/postgres/combatstore/store.go:290",
     "internal/adapters/postgres/godstrialstore/store.go:32",
     "internal/adapters/postgres/godstrialstore/store.go:39",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -158421,7 +158421,7 @@
     },
     {
      "file": "internal/adapters/postgres/combatstore/store.go",
-     "line": 264,
+     "line": 269,
      "statement": "SELECT package_policy,package_sha256,draws,canonical FROM combat_start_packages WHERE attempt_id=$1"
     },
     {

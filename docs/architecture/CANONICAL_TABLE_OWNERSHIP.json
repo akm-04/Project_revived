@@ -6560,6 +6560,37 @@
         "review": "shared battle blob without a player key, treated as server data"
       }
     },
+    "combat_client_jobs": {
+      "allowed_query_owners": [
+        "Combat"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/combatstore/",
+        "internal/adapters/postgres/retentionstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/combatstore/"
+      ],
+      "migration": "migrations/00207_i8_client_battle_jobs.sql",
+      "owner": "Combat",
+      "write_exceptions": [
+        {
+          "finding_id": null,
+          "path": "internal/adapters/postgres/retentionstore/",
+          "reason": "CLIENT_BATTLE_ROUTE_V3 ruling 11: the job row is attempt-scoped with ON DELETE CASCADE, so the retention sweep's terminal-attempt delete removes it with its attempt."
+        }
+      ],
+      "data": {
+        "scope": "player",
+        "owner": [],
+        "via": "combat_attempts",
+        "kind": "ledger",
+        "backup": true,
+        "references": [],
+        "retention": null,
+        "review": "durable client battle job state and fallback decision; jobs follow attempt retention through the ON DELETE CASCADE foreign key (CLIENT_BATTLE_ROUTE_V3 ruling 11)"
+      }
+    },
     "combat_resolutions": {
       "allowed_query_owners": [
         "Combat"
