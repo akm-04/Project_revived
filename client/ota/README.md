@@ -56,6 +56,25 @@ go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
   client/ota/patches/league_room_stop_close/tests/test_league_room_stop.lua
 ```
 
+The client-battle hook (`backend_client_battle`) replaces the stock `webRequest_` with the
+CLIENT_BATTLE_ROUTE_V3 ruling 8 hook and composes with every other Backend.lua patch in directory-name order:
+`backend_client_battle` sorts before `backend_http_poll`, so the poll overlay is inserted after the hook, and the
+two `league_room_stop_*` patches replace functions the hook does not touch. The hook reads the engine capability
+from `app/gxb/battle/selftest.lua` (`capability == true`), the header value from `app/gxb/battle/manifest.lua`
+(`engine_abi` and `corpus_id`), and runs each job through `app/gxb/battle/runner.lua` `run(job)`; an absent or
+false capability leaves the header off, and an absent runner declines `LOAD_ERROR`. The test composes stock
+Backend.lua with all four patches, drives both 39901 response paths, checks the ruling 14 MID 9901 bodies for one
+and two jobs, the two-retry upload budget, the duplicate hold, the 20003, background and token-retrieval
+abandonment and the single terminal callback, and keeps the escaped upload body under the 1 MiB edge limit.
+
+```sh
+GXB_STOCK_BACKEND=<stock source>/app/common/network/Backend.lua \
+GXB_BACKEND_PATCH_ROOT=client/ota/patches \
+GXB_BACKEND_CLIENT_BATTLE_PATCH=client/ota/patches/backend_client_battle \
+go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
+  client/ota/patches/backend_client_battle/tests/test_backend_client_battle.lua
+```
+
 The awakening-claim test reuses that runner with the `awake_claim_skin_refresh` patch. It loads the stock
 `TaskAwakeCell.lua` and the overlay, then drives the MID 161 success callback: a claim that moves the hero to her
 awakened table must select the awakening card (illusion selector 1), while an explicit illusion card, a refused claim
