@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 	"testing"
 	"time"
 
@@ -88,7 +89,7 @@ func TestRandomTeamFreeThenPaid(t *testing.T) {
 	if first.Cost.Crystal != 0 || first.State.FreeChangeTimes != 0 || len(first.State.RandomIDs) != 15 {
 		t.Fatalf("free roll %+v", first)
 	}
-	if first.Reply["partner_ids"] != d.FormatPipeIDs(first.State.RandomIDs) {
+	if ids, ok := first.Reply["partner_ids"].([]int64); !ok || !slices.Equal(ids, first.State.RandomIDs) {
 		t.Fatalf("free reply %+v", first.Reply)
 	}
 	second, err := d.RandomTeam(first.State, catalog(t), stream())

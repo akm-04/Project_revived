@@ -68,7 +68,9 @@ func RandomTeam(state State, catalog Catalog, stream *cd.Stream) (Result, error)
 	out := Clone(state)
 	out.RandomIDs = ids
 	out.CurSelect = nil
-	result := Result{State: out, Reply: map[string]any{"partner_ids": FormatPipeIDs(ids)}}
+	// A list, not a pipe string: LvbuFestival.buyAndSelectTeam hands it to
+	// lvbu_select_hero, which indexes it (LvbuSelectHeroWindow.lua:305).
+	result := Result{State: out, Reply: map[string]any{"partner_ids": ids}}
 	if out.FreeChangeTimes > 0 {
 		out.FreeChangeTimes--
 		result.State = out

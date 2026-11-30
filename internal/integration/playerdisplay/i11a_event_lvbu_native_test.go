@@ -332,7 +332,7 @@ func TestEventLvbuL1DetailsAndRules(t *testing.T) {
 		a := actor(t, p)
 		lvbu, activity := services.forActor(a)
 		rolled := requireLvbuReply(t, 1424, lvbu.Dispatch(ctx, playtestRequest(a, 1424, map[string]any{})))
-		candidates := parsePipe(rolled["partner_ids"].(string))
+		candidates := rolled["partner_ids"].([]int64)
 		picked := []string{}
 		seen := map[int64]bool{}
 		for _, id := range candidates {
@@ -364,11 +364,10 @@ func TestEventLvbuL1DetailsAndRules(t *testing.T) {
 		if first["free_change_times"] != int64(0) {
 			t.Fatalf("free change %#v", first)
 		}
-		ids, _ := first["partner_ids"].(string)
-		if len(parsePipe(ids)) != 15 {
-			t.Fatalf("random ids %q", ids)
+		candidates, _ := first["partner_ids"].([]int64)
+		if len(candidates) != 15 {
+			t.Fatalf("random ids %#v", first["partner_ids"])
 		}
-		candidates := parsePipe(ids)
 		outside := outsideCandidate(candidates)
 		bad := []string{strconv.FormatInt(candidates[0], 10), strconv.FormatInt(candidates[1], 10), strconv.FormatInt(candidates[2], 10), strconv.FormatInt(candidates[3], 10), strconv.FormatInt(outside, 10)}
 		requireLvbuRefused(t, lvbu.Dispatch(ctx, playtestRequest(a, 1425, map[string]any{"team_str": strings.Join(bad, "|")})))
@@ -399,7 +398,7 @@ func TestEventLvbuL1DetailsAndRules(t *testing.T) {
 		a := actor(t, p)
 		lvbu, _ := services.forActor(a)
 		rolled := requireLvbuReply(t, 1424, lvbu.Dispatch(ctx, playtestRequest(a, 1424, map[string]any{})))
-		candidates := parsePipe(rolled["partner_ids"].(string))
+		candidates := rolled["partner_ids"].([]int64)
 		selection := strings.Join([]string{
 			strconv.FormatInt(candidates[0], 10), strconv.FormatInt(candidates[1], 10), strconv.FormatInt(candidates[2], 10),
 		}, "|")
