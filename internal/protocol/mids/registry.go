@@ -57,12 +57,16 @@ const (
 	// MIDRechargeTap is private: the stock client sends nothing on a recharge tap
 	// (I9_COMMERCE_CHARGE_V1 C3), so the future OTA bridge calls this number.
 	MIDRechargeTap uint16 = 32000
+	// MIDClientBattleUpload is the OTA hook's client-run battle result upload
+	// (CLIENT_BATTLE_ROUTE_V3 ruling 14). The stock client never sends it.
+	MIDClientBattleUpload uint16 = 9901
 )
 
 var sourcePlaneAliases = map[uint16][]string{
-	MIDVersionCheck:    {"UPDATE_VERSION_CHECK"},
-	MIDCenterDiscovery: {"CENTER_DISCOVERY"},
-	MIDRechargeTap:     {"PRESERVATION_RECHARGE_TAP"},
+	MIDVersionCheck:       {"UPDATE_VERSION_CHECK"},
+	MIDCenterDiscovery:    {"CENTER_DISCOVERY"},
+	MIDRechargeTap:        {"PRESERVATION_RECHARGE_TAP"},
+	MIDClientBattleUpload: {"CLIENT_BATTLE_RESULT"},
 }
 
 var zlibMIDs = map[uint16]struct{}{279: {}, 2484: {}, 535: {}, 774: {}, 1412: {}, 1570: {}, 2515: {}}

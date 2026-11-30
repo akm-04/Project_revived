@@ -162237,6 +162237,86 @@
    "writes": "state"
   },
   {
+   "handler": "internal/adapters/stockruntime/clientbattle_upload.go",
+   "isolation": [
+    {
+     "file": "internal/application/combat/clientupload.go",
+     "line": 112,
+     "value": "repeatable_read"
+    }
+   ],
+   "mid": 9901,
+   "read_only": [
+    {
+     "file": "internal/application/combat/clientupload.go",
+     "line": 112,
+     "value": "false"
+    }
+   ],
+   "receipt_writes": [],
+   "retry": [
+    {
+     "file": "internal/application/combat/clientupload.go",
+     "line": 112,
+     "value": "3"
+    }
+   ],
+   "state_writes": [
+    "internal/adapters/postgres/combatstore/store.go:193",
+    "internal/adapters/postgres/combatstore/store.go:246",
+    "internal/adapters/postgres/combatstore/store.go:485"
+   ],
+   "system": "combat",
+   "transactions": [
+    {
+     "file": "internal/application/combat/clientupload.go",
+     "function": "Service.UploadClientResult",
+     "isolation": "repeatable_read",
+     "line": 112,
+     "read_only": "false",
+     "retry": "3"
+    }
+   ],
+   "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 144,
+     "statement": "SELECT attempt_id::text,domain_kind,authority_scope,domain_locator,actor_player_id,gameplay_context_id::text,generation_ref,start_fingerprint,snapshot_hash,rules_corpus_version,entropy_key_version,resolver_status,COALESCE(resolver_failure,''),state,started_at,result_deadline,state_version,COALESCE(resolution_hash,''),COALESCE(terminal_kind,''),terminal_at,COALESCE(semantic_receipt_id,''),trust_profile_id,trust_profile_version,replay_response,replay_error_code,COALESCE(supersedes_attempt_id::text,'') FROM combat_attempts WHERE attempt_id=$1 FOR UPDATE"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 265,
+     "statement": "SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 463,
+     "statement": "SELECT clock_timestamp()"
+    },
+    {
+     "file": "internal/adapters/postgres/combatstore/store.go",
+     "line": 474,
+     "statement": "SELECT attempt_id::text,mode,engine_abi,corpus_id,transform_id,snapshot_hash,prepared_input_hash,stream_policy,seed,issued_at,deadline,state,COALESCE(fallback,''),COALESCE(decline_reason,''),COALESCE(device_id,''),COALESCE(engine_ms,0) FROM combat_client_jobs WHERE attempt_id=$1 FOR UPDATE"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 120,
+     "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 226,
+     "statement": "SELECT 1 FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id WHERE gc.digest=$1 AND c.ended_at IS NOT NULL AND c.end_reason='superseded' AND s.revoked_at IS NULL AND (s.absolute_expires_at IS NULL OR $2 < s.absolute_expires_at) AND (s.idle_timeout_seconds IS NULL OR $2 < s.last_activity_at + make_interval(secs => s.idle_timeout_seconds::double precision)))"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 226,
+     "statement": "SELECT EXISTS("
+    }
+   ],
+   "writes": "state"
+  },
+  {
    "handler": "internal/adapters/stockruntime/prelogin.go",
    "isolation": [],
    "mid": 20480,

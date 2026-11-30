@@ -113,3 +113,13 @@ func DecodeResolution(version int, raw []byte) (Resolution, string, error) {
 
 // validHash reports whether value is one lowercase hex SHA-256 digest.
 func validHash(value string) bool { return hashPattern.MatchString(value) }
+
+// ValidEngineABI reports the ruling-3 engine ABI grammar (GXB_CLIENT_ENGINE_V<n>).
+func ValidEngineABI(value string) bool { return engineABIPattern.MatchString(value) }
+
+// ValidHash reports the canonical lowercase hex64 shape used by corpus ids,
+// snapshot hashes and prepared-input hashes.
+func ValidHash(value string) bool { return validHash(value) }
+
+// ValidCorpusID reports the frozen corpus shape: one lowercase hex64.
+func ValidCorpusID(value string) bool { return validHash(value) }

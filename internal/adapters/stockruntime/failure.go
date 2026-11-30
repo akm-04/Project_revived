@@ -314,5 +314,14 @@ func failureReply(failure *classifiedFailure) httpedge.Response {
 	return httpedge.Response{HTTPStatus: http.StatusServiceUnavailable, Cause: failure.cause, Body: map[string]any{"error_code": serverBusyCode, "error_msg": ""}}
 }
 
+// clientBattleRefusal keeps the D5 refusal body and lets a contract fix a
+// non-409 status for an OTA-only MID (CLIENT_BATTLE_ROUTE_V3 ruling 14 names
+// 403 for a foreign upload). The service sentinels are the only callers.
+func clientBattleRefusal(status int, symbol string) httpedge.Response {
+	response := failureReply(refusalWithBody(unprovenRefusalCode, map[string]any{"error": symbol}))
+	response.HTTPStatus = status
+	return response
+}
+
 // Unsupported and region-mismatch replies are permanent refusals through
 // refusal(unprovenRefusalCode); authentication failures are sessionFailure.

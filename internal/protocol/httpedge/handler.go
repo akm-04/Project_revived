@@ -46,6 +46,10 @@ type Response struct {
 type DispatchRequest struct {
 	Envelope wire.RequestEnvelope
 	Upload   *Upload
+	// RawPayload is the exact decoded `payload` JSON of an ordinary form
+	// request; nil for the multipart routes. MID 9901 reads it so the report's
+	// member bytes are handed to the service without a map round-trip.
+	RawPayload []byte
 }
 
 type Dispatcher interface {
@@ -295,7 +299,16 @@ func (h Handler) serve(w http.ResponseWriter, r *http.Request, record *observabi
 	// field is part of the carriage so the accessor shape does not change then.
 	battle := clientbattle.Request{HeaderValues: r.Header.Values(clientbattle.HeaderName)}
 	dispatchContext := clientbattle.WithRequest(r.Context(), battle)
-	resp := dispatcher.Dispatch(tx.WithAdmissionDeadline(dispatchContext, op.StartedAt.Add(budget)), DispatchRequest{Envelope: env, Upload: decoded.Upload})
+	resp := dispatcher.Dispatch(tx.WithAdmissionDeadline(dispatchContext, op.StartedAt.Add(budget)), DispatchRequest{Envelope: env, Upload: decoded.Upload, RawPayload: decoded.Payload})
+	required, matched, overflow := clientBattleRequiredReply(resp.Cause)
+	if overflow {
+		record.Cause = resp.Cause
+		edgeFailure(w, wire.ErrInternal, "client_battle_jobs_overflow")
+		return
+	}
+	if matched {
+		resp = required
+	}
 	record.ErrorCode = stockErrorCode(resp.Body)
 	status := resp.HTTPStatus
 	if status == 0 {

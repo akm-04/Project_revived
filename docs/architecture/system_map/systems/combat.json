@@ -1,9 +1,16 @@
 {
  "background": [],
  "content": [],
- "contracts": [],
+ "contracts": [
+  {
+   "count": 1,
+   "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
+  }
+ ],
  "decorated_by": [],
- "dispatcher_files": [],
+ "dispatcher_files": [
+  "internal/adapters/stockruntime/clientbattle_upload.go"
+ ],
  "facts": {
   "consumers": {},
   "emits": [],
@@ -44,7 +51,16 @@
   "unresolved_methods": []
  },
  "login": [],
- "mids": [],
+ "mids": [
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/clientbattle_upload.go",
+    "line": 46
+   },
+   "mid": 9901,
+   "name": ""
+  }
+ ],
  "name": "combat",
  "pushes": [],
  "stores": [
