@@ -2,6 +2,7 @@ package operatoragent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	osexec "os/exec"
@@ -108,6 +109,115 @@ func TestBackupSnapshotRestoreRenameNative(t *testing.T) {
 
 	if err := os.Remove(retentionPath); err != nil && !errors.Is(err, os.ErrNotExist) {
 		t.Fatal(err)
+	}
+}
+
+// TestBackupRestoreLongDatabaseNameNative proves on a real cluster that a
+// restore of a database whose derived name would exceed 63 bytes renames to the
+// exact shortened name it records, instead of accepting PostgreSQL's silent
+// truncation. GXB_I11A_BK_DSN names the fresh DB the test uses for the cluster.
+func TestBackupRestoreLongDatabaseNameNative(t *testing.T) {
+	dsn := os.Getenv("GXB_I11A_BK_DSN")
+	if dsn == "" {
+		t.Skip("GXB_I11A_BK_DSN is not set")
+	}
+	tools, err := pgtoolchain.Resolve(os.Getenv("GXB_PG_TOOLCHAIN"))
+	if err != nil {
+		t.Skip("pg toolchain unavailable: " + err.Error())
+	}
+	database, err := DatabaseNameFromDSN(dsn)
+	if err != nil {
+		t.Fatalf("DSN: %v", err)
+	}
+	longDatabase := database + "_long_database_name_for_the_restore_native"
+	if len(longDatabase) > 60 {
+		longDatabase = longDatabase[:60]
+	}
+	if len(longDatabase) < 40 {
+		t.Fatalf("the long database name is only %d bytes", len(longDatabase))
+	}
+	longDSN, err := DSNWithDatabase(dsn, longDatabase)
+	if err != nil {
+		t.Fatal(err)
+	}
+	adminDSN, err := AdminDSN(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	dropLongDatabase := func() {
+		_ = tools.Execute(ctx, adminDSN, terminateConnections(longDatabase))
+		_ = tools.Execute(ctx, adminDSN, `DROP DATABASE IF EXISTS "`+longDatabase+`"`)
+	}
+	t.Cleanup(func() {
+		cleanupNativeDatabases(ctx, tools, adminDSN, longDatabase)
+		dropLongDatabase()
+	})
+	cleanupNativeDatabases(ctx, tools, adminDSN, longDatabase)
+	dropLongDatabase()
+	if err := tools.Execute(ctx, adminDSN, `CREATE DATABASE "`+longDatabase+`"`); err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Now
+	service := &BackupService{
+		Directory:  t.TempDir(),
+		Keep:       5,
+		Tools:      tools,
+		Operator:   fakeVersionReader{version: operator.VersionInfo{Migration: 100000}},
+		Backend:    &fakeProcess{running: true},
+		Tokens:     &TokenHolder{},
+		Operations: NewOperations(filepath.Join(t.TempDir(), OperationsDirectory), nil, now),
+		Guard:      &BackendGuard{},
+		Now:        now,
+	}
+	t.Setenv(PostgresDSNVariable, longDSN)
+
+	snapshot, err := service.Snapshot(ctx, SnapshotOptions{Kind: BackupKindManual, Reason: "long database name"})
+	if err != nil || snapshot.State != OperationDone {
+		t.Fatalf("snapshot: %+v %v", snapshot, err)
+	}
+	list, err := service.List(ctx)
+	if err != nil || len(list.Backups) != 1 {
+		t.Fatalf("list = %+v (%v)", list, err)
+	}
+	restored, err := service.Restore(ctx, list.Backups[0].ID, "long database name")
+	if err != nil || restored.State != OperationDone {
+		t.Fatalf("restore: %+v %v", restored, err)
+	}
+
+	contents, err := os.ReadFile(filepath.Join(service.Directory, backupPreRestoreFileName))
+	if err != nil {
+		t.Fatalf("the prerestore marker is missing: %v", err)
+	}
+	var retention preRestoreRetention
+	if err := json.Unmarshal(contents, &retention); err != nil {
+		t.Fatalf("marker = %s (%v)", contents, err)
+	}
+	if len(retention.Database) > postgresIdentifierLimit {
+		t.Fatalf("the recorded prerestore name is %d bytes", len(retention.Database))
+	}
+	if !strings.Contains(retention.Database, "_prerestore_") {
+		t.Fatalf("the prerestore marker is missing: %q", retention.Database)
+	}
+	stamp := retention.Database[len(retention.Database)-len(restoreStampLayout):]
+	if _, err := time.Parse(restoreStampLayout, stamp); err != nil {
+		t.Fatalf("the recorded name has no stamp: %q", retention.Database)
+	}
+	plain := longDatabase + "_prerestore_" + stamp
+	if len(plain) <= postgresIdentifierLimit {
+		t.Fatalf("the derived plain name does not overflow: %d bytes", len(plain))
+	}
+	if retention.Database == plain || retention.Database == plain[:postgresIdentifierLimit] {
+		t.Fatalf("the recorded name is the untruncated or silently truncated plain name: %q", retention.Database)
+	}
+	answer, err := tools.Query(ctx, adminDSN, `SELECT 1 FROM pg_database WHERE datname = '`+retention.Database+`'`)
+	if err != nil || strings.TrimSpace(answer) != "1" {
+		t.Fatalf("the recorded prerestore database does not exist: %q (%v)", retention.Database, err)
+	}
+	answer, err = tools.Query(ctx, adminDSN, `SELECT 1 FROM pg_database WHERE datname = '`+longDatabase+`'`)
+	if err != nil || strings.TrimSpace(answer) != "1" {
+		t.Fatalf("the live database is not mounted: %q (%v)", longDatabase, err)
 	}
 }
 
@@ -252,14 +362,25 @@ func assertProbeValue(t *testing.T, tools DatabaseTools, dsn, wanted string) {
 	}
 }
 
-// cleanupNativeDatabases drops the restore and prerestore databases this test
-// created, so a rerun on the same fresh database starts clean.
+// cleanupNativeDatabases drops the restore, prerestore and failed databases
+// this test created, so a rerun on the same fresh database starts clean. The
+// legacy pattern finds names the old derivation passed to PostgreSQL (which
+// truncated them); the derived prefixes find the shortened names.
 func cleanupNativeDatabases(ctx context.Context, tools DatabaseTools, adminDSN, database string) {
-	entries, err := tools.Query(ctx, adminDSN, `SELECT datname FROM pg_database WHERE datname LIKE '`+database+`\_%'`)
+	patterns := []string{database + `\_%`}
+	for _, marker := range []string{databaseRestoreMarker, databasePreRestoreMarker, databaseFailedMarker} {
+		patterns = append(patterns, derivedDatabaseNamePrefix(database, marker)+"%")
+	}
+	conditions := make([]string, 0, len(patterns))
+	for _, pattern := range patterns {
+		conditions = append(conditions, "datname LIKE '"+pattern+"'")
+	}
+	entries, err := tools.Query(ctx, adminDSN, "SELECT DISTINCT datname FROM pg_database WHERE "+strings.Join(conditions, " OR "))
 	if err != nil {
 		return
 	}
 	for _, name := range strings.Fields(entries) {
+		_ = tools.Execute(ctx, adminDSN, terminateConnections(name))
 		_ = tools.Execute(ctx, adminDSN, `DROP DATABASE IF EXISTS "`+name+`"`)
 	}
 }

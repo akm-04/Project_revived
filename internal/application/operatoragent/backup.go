@@ -42,6 +42,21 @@ const (
 	backupOperator = "root"
 	// backupNameLimit is the G54 snapshot name length in characters.
 	backupNameLimit = 80
+
+	// restoreStampLayout is the second-resolution stamp of a restore's derived
+	// database names.
+	restoreStampLayout = "20060102T150405"
+	// postgresIdentifierLimit is the longest identifier PostgreSQL stores
+	// (NAMEDATALEN - 1); it silently truncates anything longer.
+	postgresIdentifierLimit = 63
+	// derivedDatabaseHashBytes is the hash of the full database name that keeps
+	// two shortened derived names apart; its hex form is twice as long.
+	derivedDatabaseHashBytes  = 4
+	derivedDatabaseHashLength = derivedDatabaseHashBytes * 2
+
+	databaseRestoreMarker    = "restore"
+	databasePreRestoreMarker = "prerestore"
+	databaseFailedMarker     = "failed"
 )
 
 var backupKinds = map[string]bool{
@@ -1050,6 +1065,43 @@ func (service *BackupService) StartRestore(ctx context.Context, id, reason strin
 	return service.Operations.StartWithRelease(ctx, "backup.restore", "", restoreRequest(id, reason), steps, service.Guard.Unlock)
 }
 
+// derivedDatabaseName builds the database name for a live database, a role
+// marker and a stamp. PostgreSQL silently truncates an identifier longer than
+// 63 bytes, so an overflowing name shortens the database part and appends a
+// hash of the full database name: the marker and stamp stay intact, and two
+// long names that differ late still get different names.
+func derivedDatabaseName(database, marker, stamp string) string {
+	plain := database + "_" + marker + "_" + stamp
+	if len(plain) <= postgresIdentifierLimit {
+		return plain
+	}
+	digest := sha256.Sum256([]byte(database))
+	suffix := "_" + marker + "_" + hex.EncodeToString(digest[:derivedDatabaseHashBytes]) + "_" + stamp
+	return truncateDatabaseName(database, postgresIdentifierLimit-len(suffix)) + suffix
+}
+
+// derivedDatabaseNamePrefix is the start every derived name for the marker
+// keeps. A shortened name starts with the shortened database part and the
+// marker, so a discovery query by this prefix still finds it and the legacy
+// full-name form.
+func derivedDatabaseNamePrefix(database, marker string) string {
+	suffixLength := 1 + len(marker) + 1 + derivedDatabaseHashLength + 1 + len(restoreStampLayout)
+	return truncateDatabaseName(database, postgresIdentifierLimit-suffixLength) + "_" + marker + "_"
+}
+
+// truncateDatabaseName cuts the database part to at most limit bytes without
+// splitting a UTF-8 character.
+func truncateDatabaseName(database string, limit int) string {
+	if len(database) <= limit {
+		return database
+	}
+	truncated := database[:limit]
+	for len(truncated) > 0 && !utf8.ValidString(truncated) {
+		truncated = truncated[:len(truncated)-1]
+	}
+	return truncated
+}
+
 // restoreSteps validates the snapshot and builds B5's steps; the caller holds
 // the backend guard across them.
 func (service *BackupService) restoreSteps(id string) ([]Step, error) {
@@ -1069,9 +1121,9 @@ func (service *BackupService) restoreSteps(id string) ([]Step, error) {
 		return nil, Refuse(CodeBackupDSNInvalid, "the backend DSN names no database")
 	}
 	database, _ := DatabaseNameFromDSN(dsn)
-	stamp := service.now().UTC().Format("20060102T150405")
-	restoredDatabase := database + "_restore_" + stamp
-	preRestoreDatabase := database + "_prerestore_" + stamp
+	stamp := service.now().UTC().Format(restoreStampLayout)
+	restoredDatabase := derivedDatabaseName(database, databaseRestoreMarker, stamp)
+	preRestoreDatabase := derivedDatabaseName(database, databasePreRestoreMarker, stamp)
 	statePath := filepath.Join(service.directory(), backupStateFileName)
 	safety := Operation{}
 	var deployedMigration int64
@@ -1284,7 +1336,7 @@ func restorePreviewQuery(boundary time.Time) string {
 
 func (service *BackupService) rollbackSwap(ctx context.Context, adminDSN, database, preRestoreDatabase, stamp string) error {
 	_ = service.Backend.Stop()
-	failedDatabase := database + "_failed_" + stamp
+	failedDatabase := derivedDatabaseName(database, databaseFailedMarker, stamp)
 	if err := service.renameDatabase(ctx, adminDSN, database, failedDatabase); err != nil {
 		return err
 	}
@@ -1627,7 +1679,10 @@ func (service *BackupService) recoverRestore(ctx context.Context) error {
 	default:
 		return fmt.Errorf("unknown restore phase %q", state.Phase)
 	}
-	_ = service.dropDatabase(ctx, adminDSN, state.Database+"_failed_"+state.Stamp)
+	_ = service.dropDatabase(ctx, adminDSN, derivedDatabaseName(state.Database, databaseFailedMarker, state.Stamp))
+	// A journal written before the name was shortened names the failed database
+	// the old way; PostgreSQL truncated that identifier, so drop it too.
+	_ = service.dropDatabase(ctx, adminDSN, state.Database+"_"+databaseFailedMarker+"_"+state.Stamp)
 	if err := os.Remove(path); err != nil {
 		return err
 	}
