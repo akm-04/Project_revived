@@ -89800,12 +89800,12 @@
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 87,
+     "line": 93,
      "value": "serializable"
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 194,
+     "line": 200,
      "value": "serializable"
     }
    ],
@@ -89823,17 +89823,17 @@
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 87,
+     "line": 93,
      "value": "false"
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 194,
+     "line": 200,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/tournament.go:291",
+    "internal/application/events/lvbu/tournament.go:297",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -89849,12 +89849,12 @@
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 87,
+     "line": 93,
      "value": "6"
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 194,
+     "line": 200,
      "value": "6"
     }
    ],
@@ -89915,7 +89915,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.Battle",
      "isolation": "serializable",
-     "line": 87,
+     "line": 93,
      "read_only": "false",
      "retry": "6"
     },
@@ -89923,7 +89923,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.Battle",
      "isolation": "serializable",
-     "line": 194,
+     "line": 200,
      "read_only": "false",
      "retry": "6"
     }
@@ -90339,7 +90339,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 452,
+     "line": 488,
      "value": "repeatable_read"
     }
    ],
@@ -90347,7 +90347,7 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 452,
+     "line": 488,
      "value": "true"
     }
    ],
@@ -90355,7 +90355,7 @@
    "retry": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 452,
+     "line": 488,
      "value": "6"
     }
    ],
@@ -90366,7 +90366,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.RecordList",
      "isolation": "repeatable_read",
-     "line": 452,
+     "line": 488,
      "read_only": "true",
      "retry": "6"
     }
@@ -90395,7 +90395,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 493,
+     "line": 529,
      "value": "repeatable_read"
     }
    ],
@@ -90403,7 +90403,7 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 493,
+     "line": 529,
      "value": "true"
     }
    ],
@@ -90411,7 +90411,7 @@
    "retry": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 493,
+     "line": 529,
      "value": "6"
     }
    ],
@@ -90422,7 +90422,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.BattleReport",
      "isolation": "repeatable_read",
-     "line": 493,
+     "line": 529,
      "read_only": "true",
      "retry": "6"
     }
@@ -90928,7 +90928,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 533,
+     "line": 569,
      "value": "repeatable_read"
     }
    ],
@@ -90936,7 +90936,7 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 533,
+     "line": 569,
      "value": "true"
     }
    ],
@@ -90944,7 +90944,7 @@
    "retry": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 533,
+     "line": 569,
      "value": "6"
     }
    ],
@@ -90955,7 +90955,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.RankInfo",
      "isolation": "repeatable_read",
-     "line": 533,
+     "line": 569,
      "read_only": "true",
      "retry": "6"
     }

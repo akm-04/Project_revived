@@ -5,8 +5,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
+	"sync"
 	"time"
 
 	ca "gxb.local/backend/v2/internal/application/characterasset"
@@ -29,6 +31,10 @@ const (
 	tournamentResultWindow = 10 * time.Minute
 	tournamentTerminalKind = "LVBU_TOURNAMENT_SETTLED"
 	tournamentNearbyRows   = 2 * (d.TournamentOpponents + d.TournamentRounds)
+	// Rounds resolved at once; matches the default combat worker count on the
+	// 12-CPU host. Each staged outcome is fixed at START, so resolving a round
+	// past the stop rule changes nothing the player sees.
+	tournamentResolveWave = 4
 )
 
 // tournamentRound is one staged round of the current run.
@@ -306,22 +312,52 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 func (s Service) resolveTournament(c context.Context, op operation.Context, staged []tournamentRound) ([]tournamentRound, error) {
 	wins, losses := int64(0), int64(0)
 	played := make([]tournamentRound, 0, len(staged))
-	for _, round := range staged {
-		resolved, err := s.Combat.Resolve(c, op, round.attempt)
-		if err != nil {
-			return nil, err
-		}
-		if resolved.Resolution.Outcome.Star > 0 {
-			wins++
-		} else {
-			losses++
-		}
-		played = append(played, round)
-		if d.TournamentOver(wins, losses) {
-			break
+	for start := 0; start < len(staged); start += tournamentResolveWave {
+		wave := staged[start:min(start+tournamentResolveWave, len(staged))]
+		stars, errs := s.resolveWave(c, op, wave)
+		for index, round := range wave {
+			if errs[index] != nil {
+				return nil, errs[index]
+			}
+			if stars[index] > 0 {
+				wins++
+			} else {
+				losses++
+			}
+			played = append(played, round)
+			if d.TournamentOver(wins, losses) {
+				return played, nil
+			}
 		}
 	}
 	return played, nil
+}
+
+// resolveWave resolves one wave of staged rounds in parallel; an error past
+// the stop rule is never read.
+func (s Service) resolveWave(c context.Context, op operation.Context, wave []tournamentRound) ([]int64, []error) {
+	stars := make([]int64, len(wave))
+	errs := make([]error, len(wave))
+	var group sync.WaitGroup
+	for index, round := range wave {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			resolved, err := s.Combat.Resolve(c, op, round.attempt)
+			stars[index], errs[index] = int64(resolved.Resolution.Outcome.Star), err
+		}()
+	}
+	group.Wait()
+	// A wave wider than the free workers is refused at admission, not failed;
+	// those rounds run again one at a time.
+	for index, round := range wave {
+		if !errors.Is(errs[index], combat.ErrWorkerSaturated) {
+			continue
+		}
+		resolved, err := s.Combat.Resolve(c, op, round.attempt)
+		stars[index], errs[index] = int64(resolved.Resolution.Outcome.Star), err
+	}
+	return stars, errs
 }
 
 // tournamentScope is the shared read side of both 1431 transactions: the actor
