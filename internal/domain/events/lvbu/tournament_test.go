@@ -217,3 +217,108 @@ func TestTournamentTemplateParams(t *testing.T) {
 		t.Fatalf("equips %+v", params["equips"])
 	}
 }
+
+// TestClientRewardTablesAreTheServerRows pins every activity_lvbu_match and
+// activity_lvbu_award row, plus both up-rate vectors, to the values the stock
+// client data tables carry. A win run is 8-0 and a loss run ends at two
+// losses; both select the match row of their total win count.
+func TestClientRewardTablesAreTheServerRows(t *testing.T) {
+	catalog := catalog(t)
+	// data/tables/activity_lvbu_match.lua:9-62: id, dollars, point.
+	matchRows := []struct {
+		wins    int64
+		dollars int64
+		point   int64
+	}{
+		{0, 1000, 1}, {1, 50000, 2}, {2, 100000, 3}, {3, 150000, 4}, {4, 200000, 5},
+		{5, 300000, 6}, {6, 400000, 8}, {7, 500000, 10}, {8, 800000, 15},
+	}
+	for _, row := range matchRows {
+		got, err := d.MatchRewardFor(catalog, row.wins)
+		if err != nil {
+			t.Fatalf("match row %d: %v", row.wins, err)
+		}
+		if got.Dollars != row.dollars || got.Point != row.point {
+			t.Fatalf("match row %d = %+v want dollars %d point %d", row.wins, got, row.dollars, row.point)
+		}
+	}
+
+	// misc.lua:7552-7562: activity_lvbu_fengxian_add_rate and
+	// activity_lvbu_up_add_rate are both 0.0|0.0|0.05|0.1|0.2 by star 1..5.
+	rates := []int64{0, 0, 5, 10, 20}
+	for star := int64(1); star <= int64(len(rates)); star++ {
+		got, err := d.UpRateForStar(catalog, star)
+		if err != nil || got != rates[star-1] {
+			t.Fatalf("star %d rate %d want %d err %v", star, got, rates[star-1], err)
+		}
+	}
+	// LvbuWorldCampusResultWindow.lua:90-107 prints base = dollars/(1+rate)
+	// and bonus = dollars-base; the server sends the total that divides back
+	// to the table dollars for every row and every star.
+	for _, row := range matchRows {
+		for _, rate := range rates {
+			want := row.dollars + row.dollars*rate/100
+			if got := d.RewardDollars(row.dollars, rate); got != want {
+				t.Fatalf("row %d rate %d dollars %d want %d", row.wins, rate, got, want)
+			}
+			if base := want * 100 / (100 + rate); base != row.dollars {
+				t.Fatalf("row %d rate %d client base %d want %d", row.wins, rate, base, row.dollars)
+			}
+		}
+	}
+
+	// data/tables/activity_lvbu_award.lua:10-121: id, range, diamond, item.
+	type itemAmount struct{ itemID, amount int64 }
+	awardRows := []struct {
+		id, low, high, diamond int64
+		items                  []itemAmount
+	}{
+		{1, 1, 1, 200, []itemAmount{{50009390, 1}, {120001205, 1}, {50009456, 1}}},
+		{2, 2, 2, 150, []itemAmount{{50009390, 1}, {120001205, 1}, {50009456, 1}}},
+		{3, 3, 3, 140, []itemAmount{{50009390, 1}, {120001205, 1}, {50009456, 1}}},
+		{4, 4, 4, 130, []itemAmount{{50009390, 1}, {120001205, 1}, {50009456, 1}}},
+		{5, 5, 5, 120, []itemAmount{{50009390, 1}, {120001205, 1}, {50009456, 1}}},
+		{6, 6, 6, 100, []itemAmount{{50009390, 1}, {120001205, 1}, {50009456, 1}}},
+		{7, 7, 7, 90, []itemAmount{{50009390, 1}, {120001205, 1}, {50009456, 1}}},
+		{8, 8, 8, 80, []itemAmount{{50009390, 1}, {120001205, 1}, {50009456, 1}}},
+		{9, 9, 9, 70, []itemAmount{{50009390, 1}, {120001205, 1}, {50009456, 1}}},
+		{10, 10, 10, 60, []itemAmount{{50009390, 1}, {120001205, 1}, {50009456, 1}}},
+		{11, 11, 20, 50, []itemAmount{{120001205, 1}, {50005148, 30}}},
+		{12, 21, 30, 40, []itemAmount{{120001205, 1}, {50005148, 25}}},
+		{13, 31, 40, 30, []itemAmount{{120001205, 1}, {50005148, 20}}},
+		{14, 41, 50, 20, []itemAmount{{120001205, 1}, {50005148, 15}}},
+		{15, 51, 70, 10, []itemAmount{{120001205, 1}, {50005148, 10}}},
+		{16, 71, 100, 10, []itemAmount{{120001205, 1}, {50005148, 5}}},
+	}
+	for _, want := range awardRows {
+		for _, rank := range []int64{want.low, want.high} {
+			got, err := d.RankAwardFor(catalog, rank)
+			if err != nil {
+				t.Fatalf("rank %d: %v", rank, err)
+			}
+			if got.ID != want.id || got.Diamond != want.diamond || got.Range != [2]int64{want.low, want.high} {
+				t.Fatalf("rank %d award %+v want id %d range %d|%d diamond %d", rank, got, want.id, want.low, want.high, want.diamond)
+			}
+			if len(got.Items) != len(want.items) {
+				t.Fatalf("rank %d items %+v", rank, got.Items)
+			}
+			for index, item := range want.items {
+				if got.Items[index].ItemID != item.itemID || got.Items[index].ItemNum != item.amount {
+					t.Fatalf("rank %d item %d = %+v want %d x%d", rank, index, got.Items[index], item.itemID, item.amount)
+				}
+			}
+		}
+	}
+	for rank := int64(1); rank <= 100; rank++ {
+		want := int64(0)
+		for _, row := range awardRows {
+			if rank >= row.low && rank <= row.high {
+				want = row.id
+			}
+		}
+		got, err := d.RankAwardFor(catalog, rank)
+		if err != nil || got.ID != want {
+			t.Fatalf("rank %d award id %d want %d err %v", rank, got.ID, want, err)
+		}
+	}
+}

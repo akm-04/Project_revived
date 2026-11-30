@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -416,10 +418,13 @@ func TestEventLvbuL3Tournament(t *testing.T) {
 	t.Run("settlement mails rank rewards once", func(t *testing.T) {
 		const server = identity.LogicalServerID(2)
 		view := scheduleLvbuOn(t, p, int64(server), time.Now().UTC().Add(-25*time.Hour), "1d")
-		first, second := bornActorOn(t, p, server), bornActorOn(t, p, server)
-		for player, score := range map[identity.ActorContext]int64{first: 30, second: 10} {
+		players := make([]identity.ActorContext, 0, 11)
+		scores := []int64{110, 100, 90, 80, 70, 60, 50, 40, 30, 20, 10}
+		for _, score := range scores {
+			player := bornActorOn(t, p, server)
 			setLvbuState(t, p, player, view.ID, func(*d.State) {})
 			setLvbuScore(t, p, player, view.ID, score)
+			players = append(players, player)
 		}
 		stored, err := (eventstore.Store{}).OccurrenceTx(ctx, p, view.ID)
 		if err != nil || stored == nil || stored.ClaimUntil == nil {
@@ -442,26 +447,60 @@ func TestEventLvbuL3Tournament(t *testing.T) {
 			}
 		}
 		settle(at)
-		firstKey := fmt.Sprintf("event:%d:%d:lvbu:rank", view.ID, int64(first.PlayerID))
-		secondKey := fmt.Sprintf("event:%d:%d:lvbu:rank", view.ID, int64(second.PlayerID))
-		for key, want := range map[string]int64{firstKey: 200, secondKey: 150} {
-			var mails, diamond, attachments int64
+		firstKey := fmt.Sprintf("event:%d:%d:lvbu:rank", view.ID, int64(players[0].PlayerID))
+		secondKey := fmt.Sprintf("event:%d:%d:lvbu:rank", view.ID, int64(players[1].PlayerID))
+		eleventhKey := fmt.Sprintf("event:%d:%d:lvbu:rank", view.ID, int64(players[10].PlayerID))
+		type rankItem struct{ itemID, amount int64 }
+		wantMail := map[string]struct {
+			diamond int64
+			items   []rankItem
+		}{
+			firstKey:    {200, []rankItem{{50009390, 1}, {120001205, 1}, {50009456, 1}}},
+			secondKey:   {150, []rankItem{{50009390, 1}, {120001205, 1}, {50009456, 1}}},
+			eleventhKey: {50, []rankItem{{120001205, 1}, {50005148, 30}}},
+		}
+		for key, want := range wantMail {
+			var mails int64
 			if err := p.Raw().QueryRow(ctx, "SELECT count(*) FROM mail_records WHERE source_kind=$1 AND source_key=$2", appeventslvbu.TournamentRankSourceKind, key).Scan(&mails); err != nil {
 				t.Fatal(err)
 			}
 			if mails != 1 {
 				t.Fatalf("rank mail %q count %d", key, mails)
 			}
-			if err := p.Raw().QueryRow(ctx, "SELECT COALESCE(sum(amount) FILTER (WHERE grant_line_kind='SCALAR_CURRENCY' AND resource_key='crystal'),0), count(*) FROM mail_attachments attachment JOIN mail_records record ON record.mail_uuid=attachment.mail_uuid WHERE record.source_key=$1", key).Scan(&diamond, &attachments); err != nil {
+			rows, err := p.Raw().Query(ctx, "SELECT grant_line_kind, COALESCE(resource_key,''), COALESCE(item_id,0), amount FROM mail_attachments attachment JOIN mail_records record ON record.mail_uuid=attachment.mail_uuid WHERE record.source_key=$1 ORDER BY ordinal", key)
+			if err != nil {
 				t.Fatal(err)
 			}
-			if diamond != want || attachments != 4 {
-				t.Fatalf("rank mail %q diamond %d attachments %d", key, diamond, attachments)
+			diamond := int64(0)
+			items := []rankItem{}
+			for rows.Next() {
+				var kind, resource string
+				var itemID, amount int64
+				if err := rows.Scan(&kind, &resource, &itemID, &amount); err != nil {
+					t.Fatal(err)
+				}
+				switch kind {
+				case "SCALAR_CURRENCY":
+					if resource != "crystal" {
+						t.Fatalf("rank mail %q scalar %q", key, resource)
+					}
+					diamond += amount
+				case "STACK_ITEM":
+					items = append(items, rankItem{itemID, amount})
+				default:
+					t.Fatalf("rank mail %q line %q", key, kind)
+				}
+			}
+			if err := rows.Err(); err != nil {
+				t.Fatal(err)
+			}
+			if diamond != want.diamond || !reflect.DeepEqual(items, want.items) {
+				t.Fatalf("rank mail %q diamond %d items %+v want %d %+v", key, diamond, items, want.diamond, want.items)
 			}
 		}
 		exec(t, p, "UPDATE event_occurrences SET settled_at=NULL WHERE id=$1", view.ID)
 		settle(at.Add(time.Minute))
-		for _, key := range []string{firstKey, secondKey} {
+		for _, key := range []string{firstKey, secondKey, eleventhKey} {
 			var mails int64
 			if err := p.Raw().QueryRow(ctx, "SELECT count(*) FROM mail_records WHERE source_kind=$1 AND source_key=$2", appeventslvbu.TournamentRankSourceKind, key).Scan(&mails); err != nil {
 				t.Fatal(err)
@@ -564,4 +603,186 @@ func sameLvbuJSON(t *testing.T, left, right any) bool {
 		t.Fatal("reply is not JSON")
 	}
 	return reflect.DeepEqual(first, second)
+}
+
+// lvbuFixedRounds fixes the combat result of each staged tournament round so a
+// native test can pin the win and the loss reward branch. START, the terminal
+// settlement, the ticket debit, the grant, the score and the record still run
+// the production path; only the battle entropy is replaced.
+type lvbuFixedRounds struct {
+	appeventslvbu.CombatPort
+	pool  *pg.Pool
+	stars []int64
+}
+
+func (f lvbuFixedRounds) Resolve(c context.Context, op operation.Context, attemptID ids.UUID) (combat.Resolved, error) {
+	attempt, found, err := (combatstore.Store{}).ReadAttemptTx(c, f.pool, attemptID)
+	if err != nil {
+		return combat.Resolved{}, err
+	}
+	if !found {
+		return combat.Resolved{}, combat.ErrAttemptNotFound
+	}
+	locator := attempt.Locator.DomainLocator
+	round, err := strconv.ParseInt(locator[strings.LastIndexByte(locator, ':')+1:], 10, 64)
+	if err != nil || round < 1 || round > int64(len(f.stars)) {
+		return combat.Resolved{}, fmt.Errorf("fixed round %q", locator)
+	}
+	report := []byte(fmt.Sprintf(`{"fighter":{},"round":%q}`, locator))
+	resolution := cd.Resolution{AttemptID: attempt.ID.String(), SnapshotHash: attempt.SnapshotHash, RulesCorpusID: attempt.RulesCorpusID,
+		Outcome: cd.Outcome{Star: f.stars[round-1]}, ReportSHA256: cd.ReportHash(report), ReportBytes: int64(len(report)), ReportEncoding: cd.ReportEncoding}
+	hash, _, err := resolution.Hash()
+	if err != nil {
+		return combat.Resolved{}, err
+	}
+	transaction, err := f.pool.Begin(c, tx.Options{Isolation: tx.ReadCommitted})
+	if err != nil {
+		return combat.Resolved{}, err
+	}
+	defer transaction.Rollback(c)
+	store := combatstore.Store{}
+	if err := store.InsertResolutionTx(c, transaction, hash, resolution, report); err != nil {
+		return combat.Resolved{}, err
+	}
+	next, err := attempt.Resolve(hash)
+	if err != nil {
+		return combat.Resolved{}, err
+	}
+	if err := store.SaveAttemptTx(c, transaction, next, attempt.StateVersion); err != nil {
+		return combat.Resolved{}, err
+	}
+	if err := transaction.Commit(c); err != nil {
+		return combat.Resolved{}, err
+	}
+	return combat.Resolved{Attempt: next, Resolution: resolution, Report: report}, nil
+}
+
+// TestEventLvbuL3TournamentRewardRows pins the currency and score of every
+// activity_lvbu_match row on a fixed win/loss stream, through 1431's
+// production ticket, grant, score and record writes. The client result window
+// prints base = dollars/(1+rate) (LvbuWorldCampusResultWindow.lua:90-107), so
+// each case also checks that the reply divides back to the table dollars.
+func TestEventLvbuL3TournamentRewardRows(t *testing.T) {
+	p := pool(t)
+	revision := installed(t, p)
+	deployEventsDefinition(t, p, 1083)
+	scheduleLvbu(t, p, time.Now().UTC().Add(-time.Hour))
+	fixture := lvbuL3Services(t, p)
+	occurrence := lvbuOccurrence(t, p, 1)
+	ticket := int64(50001317)
+
+	play := func(t *testing.T, a identity.ActorContext, stars []int64) map[string]any {
+		t.Helper()
+		fixed := fixture.service
+		fixed.Combat = lvbuFixedRounds{CombatPort: fixture.service.Combat, pool: p, stars: stars}
+		lvbu := stockruntime.LvbuDispatcher{Service: fixed}
+		lvbu.Authority = playtestAuthority{a}
+		return requireLvbuReply(t, 1431, lvbu.Dispatch(ctx, playtestRequest(a, 1431, map[string]any{})))
+	}
+
+	// activity_lvbu_match.lua:9-62. A run stops at 8 wins or 2 losses; the
+	// draws after the stop only fill the wave that crossed it.
+	runs := []struct {
+		wins, losses   int64
+		stars          []int64
+		dollars, point int64
+	}{
+		{0, 2, []int64{0, 0, 0, 0, 0, 0, 0, 0, 0}, 1000, 1},
+		{1, 2, []int64{1, 0, 0, 0, 0, 0, 0, 0, 0}, 50000, 2},
+		{2, 2, []int64{1, 1, 0, 0, 0, 0, 0, 0, 0}, 100000, 3},
+		{3, 2, []int64{1, 1, 1, 0, 0, 0, 0, 0, 0}, 150000, 4},
+		{4, 2, []int64{1, 1, 1, 1, 0, 0, 0, 0, 0}, 200000, 5},
+		{5, 2, []int64{1, 1, 1, 1, 1, 0, 0, 0, 0}, 300000, 6},
+		{6, 2, []int64{1, 1, 1, 1, 1, 1, 0, 0, 0}, 400000, 8},
+		{7, 2, []int64{1, 1, 1, 1, 1, 1, 1, 0, 0}, 500000, 10},
+		{8, 0, []int64{1, 1, 1, 1, 1, 1, 1, 1, 0}, 800000, 15},
+	}
+	for _, run := range runs {
+		t.Run(fmt.Sprintf("%d_wins_%d_losses", run.wins, run.losses), func(t *testing.T) {
+			a := bornActor(t, p)
+			grantLvbuItem(t, p, a, ticket, 1)
+			beforeCoin, beforeCrystal := currencyAmount(t, p, a, "lvbu_coin"), currencyAmount(t, p, a, "crystal")
+			beforeStacks := lvbuStackQuantities(t, p, a)
+			body := play(t, a, run.stars)
+			if body["wins"] != run.wins || body["dollars"] != run.dollars {
+				t.Fatalf("reply wins/dollars %#v want %d/%d", body, run.wins, run.dollars)
+			}
+			rounds, _ := body["battle_result"].([]any)
+			if int64(len(rounds)) != run.wins+run.losses {
+				t.Fatalf("rounds %d want %d", len(rounds), run.wins+run.losses)
+			}
+			for index, raw := range rounds {
+				round, _ := raw.(map[string]any)
+				if round["star"] != run.stars[index] {
+					t.Fatalf("round %d star %#v want %d", index+1, round["star"], run.stars[index])
+				}
+			}
+			if got := currencyAmount(t, p, a, "lvbu_coin") - beforeCoin; got != run.dollars {
+				t.Fatalf("lvbu_coin grant %d want %d", got, run.dollars)
+			}
+			if got := currencyAmount(t, p, a, "crystal"); got != beforeCrystal {
+				t.Fatalf("crystal %d want %d", got, beforeCrystal)
+			}
+			afterStacks := lvbuStackQuantities(t, p, a)
+			for itemID, quantity := range beforeStacks {
+				want := quantity
+				if itemID == ticket {
+					want--
+				}
+				if afterStacks[itemID] != want {
+					t.Fatalf("item %d after the run %d want %d", itemID, afterStacks[itemID], want)
+				}
+			}
+			for itemID, quantity := range afterStacks {
+				if _, present := beforeStacks[itemID]; !present && quantity != 0 {
+					t.Fatalf("unexpected item %d x%d", itemID, quantity)
+				}
+			}
+			var wins, losses, dollars int64
+			if err := p.Raw().QueryRow(ctx, "SELECT wins,losses,dollars FROM player_event_lvbu_record WHERE player_id=$1 AND occurrence_id=$2", int64(a.PlayerID), occurrence).Scan(&wins, &losses, &dollars); err != nil {
+				t.Fatal(err)
+			}
+			if wins != run.wins || losses != run.losses || dollars != run.dollars {
+				t.Fatalf("record %d/%d/%d want %d/%d/%d", wins, losses, dollars, run.wins, run.losses, run.dollars)
+			}
+			_, score, found, err := (eventstore.Store{}).ReadLvbuStateTx(ctx, p, a.PlayerID, occurrence)
+			if err != nil || !found || score != run.point {
+				t.Fatalf("score %d want %d found=%v err=%v", score, run.point, found, err)
+			}
+		})
+	}
+
+	// misc.lua:7552-7562 rates by the up hero's star (5 stars = 20%, 3 = 5%).
+	t.Run("up_hero_rate_scales_a_win", func(t *testing.T) {
+		a := bornActor(t, p)
+		seedLvbuHero(t, p, a, revision, 10001242, 10001242, 1, 5)
+		grantLvbuItem(t, p, a, ticket, 1)
+		before := currencyAmount(t, p, a, "lvbu_coin")
+		body := play(t, a, []int64{1, 1, 1, 1, 1, 1, 1, 1, 0})
+		if body["wins"] != int64(8) || body["dollars"] != int64(960000) {
+			t.Fatalf("up-hero win %#v", body)
+		}
+		if got := currencyAmount(t, p, a, "lvbu_coin") - before; got != 960000 {
+			t.Fatalf("up-hero win grant %d", got)
+		}
+		if base := body["dollars"].(int64) * 100 / 120; base != 800000 {
+			t.Fatalf("client base %d want the 800000 table row", base)
+		}
+	})
+	t.Run("up_hero_rate_scales_a_loss", func(t *testing.T) {
+		a := bornActor(t, p)
+		seedLvbuHero(t, p, a, revision, 10001242, 10001242, 1, 3)
+		grantLvbuItem(t, p, a, ticket, 1)
+		before := currencyAmount(t, p, a, "lvbu_coin")
+		body := play(t, a, []int64{0, 0, 0, 0, 0, 0, 0, 0, 0})
+		if body["wins"] != int64(0) || body["dollars"] != int64(1050) {
+			t.Fatalf("up-hero loss %#v", body)
+		}
+		if got := currencyAmount(t, p, a, "lvbu_coin") - before; got != 1050 {
+			t.Fatalf("up-hero loss grant %d", got)
+		}
+		if base := body["dollars"].(int64) * 100 / 105; base != 1000 {
+			t.Fatalf("client base %d want the 1000 table row", base)
+		}
+	})
 }
