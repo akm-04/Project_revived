@@ -1,6 +1,7 @@
 package combat
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 )
@@ -17,6 +18,9 @@ var ErrClientBattleRequired = errors.New("combat: client battle required")
 // and is found through errors.Join and %w wrapping.
 type ClientBattleRequiredError struct {
 	Jobs []ClientJob
+	// PreparedInputs[i] is the canonical transformed resolver input of Jobs[i]
+	// (ruling 7); it is rebuilt at issue and never persisted.
+	PreparedInputs []json.RawMessage
 }
 
 func (err *ClientBattleRequiredError) Error() string {
