@@ -23,7 +23,7 @@ func zhugeNeighbourIndex(x, y int64) int64 {
 // neighbour (so one move proves reveal-on-adjacency) and a page-two event that
 // must stay hidden. The wire hides event ids, so the native reads the stored
 // state to choose areas a player could not see yet.
-func zhugeMoveScout(t *testing.T, state d.State) (start, eventNeighbour, hidden int64) {
+func zhugeMoveScout(t *testing.T, state d.State, catalog d.Catalog) (start, eventNeighbour, hidden int64) {
 	t.Helper()
 	for index := int64(1); index <= d.PageCells && start == 0; index++ {
 		point := state.Map.Points[index]
@@ -40,7 +40,7 @@ func zhugeMoveScout(t *testing.T, state d.State) (start, eventNeighbour, hidden 
 				continue
 			}
 			candidate := state.Map.Points[neighbour]
-			if candidate.EventID == 0 || candidate.IsPassed != 0 {
+			if candidate.EventID == 0 || candidate.IsPassed != 0 || !zhugeSafeEvent(catalog, candidate.EventID) {
 				continue
 			}
 			start, eventNeighbour = index, neighbour
@@ -52,9 +52,6 @@ func zhugeMoveScout(t *testing.T, state d.State) (start, eventNeighbour, hidden 
 			hidden = index
 			break
 		}
-	}
-	if start == 0 || eventNeighbour == 0 || hidden == 0 {
-		t.Fatalf("map scout start=%d event=%d hidden=%d", start, eventNeighbour, hidden)
 	}
 	return start, eventNeighbour, hidden
 }
@@ -102,15 +99,24 @@ func TestEventZhugeMoveRevealNative(t *testing.T) {
 	bornHero(t, p, a, revision, 10001008, 1)
 	fixture := zhugeNativeFixtureFor(t, p, a, service, claims, modules)
 
-	reset := requireZhugeReply(t, 2182, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2182, map[string]any{})))
+	catalog := zhugeCatalog(t)
+	var reset map[string]any
+	var state d.State
+	var start, eventNeighbour, hidden int64
+	for attempt := 0; attempt < 8 && start == 0; attempt++ {
+		reset = requireZhugeReply(t, 2182, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2182, map[string]any{})))
+		state = zhugeStoredState(t, p, a, occurrence)
+		start, eventNeighbour, hidden = zhugeMoveScout(t, state, catalog)
+	}
+	if start == 0 {
+		t.Fatal("eight generated maps carried no safe event next to a road area")
+	}
 	for index, raw := range zhugePoints(reset) {
 		point := raw.(map[string]any)
 		if point["event_id"] != int64(0) || point["dialog_id"] != int64(0) {
 			t.Fatalf("a fresh map leaked object fields at point %d: %#v", index+1, point)
 		}
 	}
-	state := zhugeStoredState(t, p, a, occurrence)
-	start, eventNeighbour, hidden := zhugeMoveScout(t, state)
 	startCost := state.Map.Points[start].Point
 	neighbourCost := state.Map.Points[eventNeighbour].Point
 	if startCost < 1 || startCost > 7 {
@@ -153,6 +159,51 @@ func TestEventZhugeMoveRevealNative(t *testing.T) {
 	}
 	if got := zhugePoint(second, eventNeighbour)["is_passed"]; got != int64(0) {
 		t.Fatalf("an event area passed before its dialog: %#v", zhugePoint(second, eventNeighbour))
+	}
+
+	eventID := stored.Map.Points[eventNeighbour].EventID
+	event, present := catalog.MazeEvent(eventID)
+	if !present || len(event.Dialogs) == 0 {
+		t.Fatalf("event %d has no dialogs", eventID)
+	}
+	current := requireZhugeReply(t, 2197, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2197, map[string]any{"index": eventNeighbour, "event_id": eventID, "dialog_id": event.Dialogs[0]})))
+	for step := 0; step < 12; step++ {
+		point := zhugePoint(current, eventNeighbour)
+		if point["is_passed"] == int64(1) {
+			break
+		}
+		dialogID := point["dialog_id"].(int64)
+		dialog, present := catalog.Dialog(dialogID)
+		if !present {
+			t.Fatalf("dialog %d missing", dialogID)
+		}
+		params := map[string]any{}
+		if dialog.ResultType == 8 {
+			params["open_index"] = zhugeOpenCell(t, current, eventNeighbour)
+		}
+		current = requireZhugeReply(t, 2198, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2198, map[string]any{"index": eventNeighbour, "event_id": eventID, "dialog_id": dialogID, "params": params})))
+	}
+	if got := zhugePoint(current, eventNeighbour)["is_passed"]; got != int64(1) {
+		t.Fatalf("the event did not clear: %#v", zhugePoint(current, eventNeighbour))
+	}
+
+	// The owner's refusal cases: walking back onto the searched road area and
+	// onto the cleared event must answer, not 409 "Not Available".
+	back := requireZhugeReply(t, 2181, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2181, map[string]any{"index": start})))
+	if got := zhugeBase(back)["cur_point"]; got != start {
+		t.Fatalf("re-entry cur_point = %#v, want %d", got, start)
+	}
+	energyBeforeFree := zhugeBase(back)["cur_energy"].(int64)
+	free := requireZhugeReply(t, 2181, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2181, map[string]any{"index": eventNeighbour})))
+	if got := zhugeBase(free)["cur_point"]; got != eventNeighbour {
+		t.Fatalf("cleared event cur_point = %#v, want %d", got, eventNeighbour)
+	}
+	if got := zhugeBase(free)["cur_energy"].(int64); got != energyBeforeFree {
+		t.Fatalf("the cleared event charged %d stamina", energyBeforeFree-got)
+	}
+	same := requireZhugeReply(t, 2181, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2181, map[string]any{"index": eventNeighbour})))
+	if got := zhugeBase(same)["cur_point"]; got != eventNeighbour {
+		t.Fatalf("current-area resend cur_point = %#v, want %d", got, eventNeighbour)
 	}
 }
 
