@@ -1,6 +1,7 @@
 package activitydirectory
 
 import (
+	"bytes"
 	"encoding/json"
 	"math"
 )
@@ -59,6 +60,18 @@ func cloneJSON(v any, depth int, nodes *int) (any, error) {
 		}
 		return out, nil
 	default:
-		return nil, ErrUnsupportedDetails
+		// Typed values such as []int64 map rows reach here; normalise them through JSON.
+		raw, err := json.Marshal(x)
+		if err != nil {
+			return nil, ErrUnsupportedDetails
+		}
+		decoder := json.NewDecoder(bytes.NewReader(raw))
+		decoder.UseNumber()
+		var generic any
+		if err := decoder.Decode(&generic); err != nil {
+			return nil, ErrUnsupportedDetails
+		}
+		*nodes--
+		return cloneJSON(generic, depth, nodes)
 	}
 }
