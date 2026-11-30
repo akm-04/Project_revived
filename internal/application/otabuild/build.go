@@ -62,6 +62,16 @@ type Input struct {
 	PriorPaths []string
 	// VolumeByteLimit is the per-volume cap; zero means the default 99 MB.
 	VolumeByteLimit int64
+	// CodeRunOverlay is the staged skin-event run's client tree (src/ and
+	// patches/) the code lane layers over the client tree
+	// (I11A_SKIN_EVENT_BUILDER_V1 rule 5).
+	CodeRunOverlay string
+	// AssetsRunOverlay is the staged run's res tree (res/web/...) the assets
+	// lane layers over the stock res tree.
+	AssetsRunOverlay string
+	// Run is the run stamp the release manifest records; both active lanes
+	// must carry the same one for events.schedule (rule 6a).
+	Run *otarelease.RunStamp
 }
 
 // Result is one finished build: the ota.register_build payload plus the report
@@ -141,10 +151,18 @@ func Build(ctx context.Context, input Input) (Result, error) {
 	}
 
 	report := Report{Lane: string(lane), Version: version.String(), MissingSample: []string{}, MismatchSample: []string{}, RevertedSample: []string{}, UnrevertableSample: []string{}}
+	if input.Run != nil {
+		report.RunID = input.Run.RunID
+		report.RunSHA256 = input.Run.SHA256
+	}
 	var entries []packageEntry
 	var sidecar []resSidecarEntry
 	if lane == otarelease.LaneAssets {
-		entries, sidecar, report, err = assetsPackage(input.ResPath, version.String(), catalogBaseline)
+		var overlay map[string][]byte
+		overlay, err = readAssetsRunOverlay(input.AssetsRunOverlay)
+		if err == nil {
+			entries, sidecar, report, err = assetsPackage(input.ResPath, version.String(), catalogBaseline, overlay)
+		}
 	} else {
 		var reverted revertSummary
 		entries, reverted, err = codeEntries(input)
@@ -208,7 +226,7 @@ func Build(ctx context.Context, input Input) (Result, error) {
 		return Result{}, err
 	}
 
-	request, err := buildRequest(lane, version, input.Rollback, volumes, digest, totalSize, entries)
+	request, err := buildRequest(lane, version, input.Rollback, volumes, digest, totalSize, entries, input.Run)
 	if err != nil {
 		return Result{}, err
 	}
@@ -252,6 +270,9 @@ func codeEntries(input Input) ([]packageEntry, revertSummary, error) {
 		return nil, revertSummary{}, err
 	}
 	if err := checkOriginGuard(files, input.Origins); err != nil {
+		return nil, revertSummary{}, err
+	}
+	if err := applyCodeRunOverlay(input.CodeRunOverlay, stockSource{root: input.StockSource}, files); err != nil {
 		return nil, revertSummary{}, err
 	}
 	return packageEntries(files), reverted, nil
@@ -386,6 +407,39 @@ func validateInput(input Input) (otarelease.Lane, otarelease.Version, error) {
 			return "", otarelease.Version{}, err
 		}
 	}
+	if err := runStampOf(input); err != nil {
+		return "", otarelease.Version{}, err
+	}
+	if input.Run != nil {
+		switch lane {
+		case otarelease.LaneCode:
+			if input.CodeRunOverlay == "" {
+				return "", otarelease.Version{}, fmt.Errorf("%w: a code run release needs its code run overlay", ErrInvalidInput)
+			}
+			if input.AssetsRunOverlay != "" {
+				return "", otarelease.Version{}, fmt.Errorf("%w: the code lane takes no assets run overlay", ErrInvalidInput)
+			}
+		case otarelease.LaneAssets:
+			if input.AssetsRunOverlay == "" {
+				return "", otarelease.Version{}, fmt.Errorf("%w: an assets run release needs its assets run overlay", ErrInvalidInput)
+			}
+			if input.CodeRunOverlay != "" {
+				return "", otarelease.Version{}, fmt.Errorf("%w: the assets lane takes no code run overlay", ErrInvalidInput)
+			}
+		default:
+			return "", otarelease.Version{}, fmt.Errorf("%w: the %s lane takes no run overlay", ErrInvalidInput, lane)
+		}
+	}
+	if input.CodeRunOverlay != "" {
+		if _, err := os.Stat(input.CodeRunOverlay); err != nil {
+			return "", otarelease.Version{}, fmt.Errorf("%w: the code run overlay is not a readable directory", ErrInvalidInput)
+		}
+	}
+	if input.AssetsRunOverlay != "" {
+		if _, err := os.Stat(input.AssetsRunOverlay); err != nil {
+			return "", otarelease.Version{}, fmt.Errorf("%w: the assets run overlay is not a readable directory", ErrInvalidInput)
+		}
+	}
 	if input.StockSource != "" {
 		info, err := os.Stat(input.StockSource)
 		if err != nil || !info.IsDir() {
@@ -398,6 +452,9 @@ func validateInput(input Input) (otarelease.Lane, otarelease.Version, error) {
 	}
 	if patched && input.StockSource == "" {
 		return "", otarelease.Version{}, fmt.Errorf("%w: the client tree has a patch but no stock_source", ErrInvalidInput)
+	}
+	if input.CodeRunOverlay != "" && input.StockSource == "" {
+		return "", otarelease.Version{}, fmt.Errorf("%w: a code run overlay needs stock_source", ErrInvalidInput)
 	}
 	if err := requireSameFilesystem(input.StagingDir, input.UpdatesDir); err != nil {
 		return "", otarelease.Version{}, err
@@ -591,7 +648,7 @@ func sha256Hex(content []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func buildRequest(lane otarelease.Lane, version otarelease.Version, rollback bool, volumes []otarelease.PackageVolume, digest digestSet, totalSize int64, entries []packageEntry) (otarelease.BuildRequest, error) {
+func buildRequest(lane otarelease.Lane, version otarelease.Version, rollback bool, volumes []otarelease.PackageVolume, digest digestSet, totalSize int64, entries []packageEntry, run *otarelease.RunStamp) (otarelease.BuildRequest, error) {
 	packageFiles, err := json.Marshal(volumes)
 	if err != nil {
 		return otarelease.BuildRequest{}, fmt.Errorf("otabuild: package files: %w", err)
@@ -604,9 +661,11 @@ func buildRequest(lane otarelease.Lane, version otarelease.Version, rollback boo
 			MD5:  entry.md5,
 		})
 	}
-	manifestDocument, err := json.Marshal(struct {
-		Files []otarelease.ManifestEntry `json:"files"`
-	}{Files: manifest})
+	document := map[string]any{"files": manifest}
+	if run != nil {
+		document["run"] = run
+	}
+	manifestDocument, err := json.Marshal(document)
 	if err != nil {
 		return otarelease.BuildRequest{}, fmt.Errorf("otabuild: manifest: %w", err)
 	}

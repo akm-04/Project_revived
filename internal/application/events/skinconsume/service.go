@@ -19,6 +19,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/skinconsume"
+	"gxb.local/backend/v2/internal/domain/events/skinrun"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/eventskinconsume"
@@ -46,6 +47,11 @@ type Occurrences interface {
 type Content interface {
 	ActiveRevision(context.Context, tx.Queryer) (string, error)
 	EventSkinconsumeCatalogTx(context.Context, tx.Queryer, string) (eventskinconsume.Catalog, error)
+}
+
+// Runs reads the catalogue of an occurrence's pinned run (rule 6c).
+type Runs interface {
+	SkinRunTx(context.Context, tx.Queryer, int64) (*skinrun.Stored, error)
 }
 
 // Fence is the I5 actor fence.
@@ -83,6 +89,7 @@ type Child struct {
 	Balances    Balances
 	Receipts    receipt.Store
 	ReceiptRead receipt.Reader
+	Runs        Runs
 }
 
 // awardRequest is the receipt identity and fingerprint of one purchase.
@@ -117,13 +124,37 @@ func (c Child) catalog(ctx context.Context, q tx.Queryer) (eventskinconsume.Cata
 	return catalog, nil
 }
 
+// catalogueFor uses the occurrence's pinned run when it carries one and the
+// active content revision otherwise (rule 5: no pin keeps today's behaviour).
+func (c Child) catalogueFor(ctx context.Context, q tx.Queryer, occurrence events.Occurrence) (eventskinconsume.Catalog, error) {
+	runID, sha256, pinned := occurrence.RunPin()
+	if !pinned {
+		return c.catalog(ctx, q)
+	}
+	if c.Runs == nil {
+		return eventskinconsume.Catalog{}, appevents.ErrUnavailable
+	}
+	stored, err := c.Runs.SkinRunTx(ctx, q, runID)
+	if err != nil {
+		return eventskinconsume.Catalog{}, err
+	}
+	if stored == nil || stored.SHA256 != sha256 || stored.Definition.ActivityID != occurrence.ActivityID {
+		return eventskinconsume.Catalog{}, appevents.ErrUnavailable
+	}
+	catalogue, err := skinrun.CatalogueOf(stored.Definition)
+	if err != nil {
+		return eventskinconsume.Catalog{}, err
+	}
+	return catalogue, nil
+}
+
 // DetailsTx builds {"award_str":[flags]} without writing a row, so a player
 // who never bought anything reads [0,0,0] (EVENTS_DISPLAY_SAFETY_V1).
 func (c Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time) (map[string]any, error) {
 	if !c.ready() || q == nil || !playerID.Valid() || occurrence.ID <= 0 || at.IsZero() || occurrence.ActivityID != eventskinconsume.ActivityID {
 		return nil, d.ErrInvalid
 	}
-	if _, err := c.catalog(ctx, q); err != nil {
+	if _, err := c.catalogueFor(ctx, q, occurrence); err != nil {
 		return nil, err
 	}
 	state, found, err := c.Store.ReadSkinconsumeStateTx(ctx, q, playerID, occurrence.ID)
@@ -209,12 +240,20 @@ func (c Child) ClaimMilestone(ctx context.Context, a identity.ActorContext, acti
 		if definition.Body.Archetype != events.ArchetypeMinigame {
 			return fmt.Errorf("%w: this event archetype has no award", appevents.ErrClaimRejected)
 		}
-		op, _, err := appevents.PinContentRevision(txCtx, scope.Operation, c.Content, scope.Tx)
-		if err != nil {
-			return err
+		op := scope.Operation
+		var catalog eventskinconsume.Catalog
+		if _, _, pinned := locked.RunPin(); pinned {
+			// The occurrence's own run is the content pin (rule 6c); the
+			// stored definition is immutable and its catalogue is recomputed
+			// from it, so no revision lookup can drift mid-run.
+			catalog, err = c.catalogueFor(txCtx, scope.Tx, *locked)
+		} else {
+			op, _, err = appevents.PinContentRevision(txCtx, scope.Operation, c.Content, scope.Tx)
+			if err == nil {
+				revision, _ := op.Policies.Get("content")
+				catalog, err = c.Content.EventSkinconsumeCatalogTx(txCtx, scope.Tx, revision)
+			}
 		}
-		revision, _ := op.Policies.Get("content")
-		catalog, err := c.Content.EventSkinconsumeCatalogTx(txCtx, scope.Tx, revision)
 		if err != nil {
 			return err
 		}

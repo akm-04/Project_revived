@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"gxb.local/backend/v2/internal/application/operator"
+	"gxb.local/backend/v2/internal/domain/events"
 	domain "gxb.local/backend/v2/internal/domain/otarelease"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -34,7 +35,19 @@ const (
 	// assets release: a cleared client would install the code release before the
 	// asset bootstrap the plan needs (OA-10 clause 3).
 	CodeRollbackBelowAssets = "OTA_ROLLBACK_BELOW_ASSETS"
+	// CodeRunPinned refuses publishing a skin-event run while a 1149
+	// occurrence pinned to another run is RUNNING or in its claim window
+	// (I11A_SKIN_EVENT_BUILDER_V1 rule 6b).
+	CodeRunPinned = "OTA_RUN_PINNED"
 )
+
+// skinEventActivityID is the configurable skin-event page the run guard names.
+const skinEventActivityID int64 = 1149
+
+// RunPinReader reads the active 1149 run pins; eventstore implements it.
+type RunPinReader interface {
+	ActiveRunPinsTx(context.Context, tx.Queryer, int64, time.Time) ([]events.Occurrence, error)
+}
 
 // The OTA module command names. A receipt names the command that wrote it, so a
 // semantic key reused by another command is refused (A-213).
@@ -87,6 +100,9 @@ type commandTransactor interface {
 type Commands struct {
 	Store CommandStore
 	Root  string
+	// Pins is the events owner's active 1149 run pins; nil refuses a run
+	// release on the rule 6b guard rather than publishing blind.
+	Pins RunPinReader
 }
 
 // BuildResult is the ota.register_build reply.
@@ -380,6 +396,9 @@ func (commands Commands) Publish(ctx context.Context, transaction tx.Tx, command
 	if err := commands.verifyVolumes(release); err != nil {
 		return Activation{}, err
 	}
+	if err := commands.checkRunPins(ctx, transaction, locked, at); err != nil {
+		return Activation{}, err
+	}
 	if lane == domain.LaneCatalog && countActive(laneRows) >= maxActiveCatalogReleases {
 		return Activation{}, operator.Refuse(CodeActiveLimit, "the catalog lane already has the maximum number of ACTIVE releases; withdraw one first", map[string]int{"limit": maxActiveCatalogReleases})
 	}
@@ -401,6 +420,36 @@ func (commands Commands) Publish(ctx context.Context, transaction tx.Tx, command
 		return Activation{}, err
 	}
 	return Activation{ActivationID: activationID, Version: release.Version.String(), Action: "PUBLISH", State: string(domain.StateActive), Superseded: superseded, At: at}, nil
+}
+
+// checkRunPins is rule 6b: a release that carries a skin-event run refuses to
+// publish while a 1149 occurrence is RUNNING or in its claim window under
+// another run. The operator ends that occurrence first.
+func (commands Commands) checkRunPins(ctx context.Context, transaction tx.Tx, release domain.RawRelease, at time.Time) error {
+	stamp, err := domain.ParseRunStamp(release.Manifest)
+	if err != nil {
+		return err
+	}
+	if stamp == nil {
+		return nil
+	}
+	if commands.Pins == nil {
+		return operator.ErrUnavailable
+	}
+	pins, err := commands.Pins.ActiveRunPinsTx(ctx, transaction, skinEventActivityID, at)
+	if err != nil {
+		return err
+	}
+	for _, occurrence := range pins {
+		runID, sha256, pinned := occurrence.RunPin()
+		if !pinned || (runID == stamp.RunID && sha256 == stamp.SHA256) {
+			continue
+		}
+		return operator.Refuse(CodeRunPinned,
+			fmt.Sprintf("occurrence %d on server %d is running run %d (%s); end it before publishing run %d (%s)", occurrence.ID, occurrence.LogicalServerID, runID, sha256, stamp.RunID, stamp.SHA256),
+			map[string]any{"occurrence_id": occurrence.ID, "logical_server_id": occurrence.LogicalServerID, "run_id": runID, "sha256": sha256})
+	}
+	return nil
 }
 
 // checkBootstrapOrder refuses a publication whose resulting active set would

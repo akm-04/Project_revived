@@ -337,6 +337,29 @@
         "retention": null
       }
     },
+    "event_skin_runs": {
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "migration": "migrations/00206_i11a_event_skin_runs.sql",
+      "owner": "events",
+      "write_exceptions": [],
+      "data": {
+        "scope": "server",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
     "friend_dm_delivery": {
       "allowed_query_owners": [
         "friend-dm"

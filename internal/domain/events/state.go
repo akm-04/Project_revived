@@ -34,6 +34,24 @@ type Occurrence struct {
 	CancelledAt         *time.Time
 	SettledAt           *time.Time
 	CreatedAt           time.Time
+	// RunID and RunSHA256 pin a configurable skin-event run (I11A_SKIN_EVENT_
+	// BUILDER_V1 rule 6c); both are set at schedule or both are nil.
+	RunID     *int64
+	RunSHA256 *string
+}
+
+// RunPin is the run identity an occurrence is scheduled with (rule 6c).
+type RunPin struct {
+	RunID  int64
+	SHA256 string
+}
+
+// RunPin returns the occurrence's run pin, false when it carries none.
+func (occurrence Occurrence) RunPin() (int64, string, bool) {
+	if occurrence.RunID == nil || occurrence.RunSHA256 == nil {
+		return 0, "", false
+	}
+	return *occurrence.RunID, *occurrence.RunSHA256, true
 }
 
 // State computes the phase from the stored instants. CANCELLED wins because a

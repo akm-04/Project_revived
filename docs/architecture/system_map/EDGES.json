@@ -1917,7 +1917,11 @@
    ]
   },
   "operatorgrant": {},
-  "operatormedia": {},
+  "operatormedia": {
+   "operatoragent": [
+    "MediaPath"
+   ]
+  },
   "otabuild": {
    "operatoragent": [
     "Build",
@@ -1926,7 +1930,8 @@
   },
   "otarelease": {
    "events": [
-    "*Covers"
+    "*Covers",
+    "*CoversRun"
    ],
    "operatoragent": [
     "Load",
@@ -4031,7 +4036,8 @@
     "Lookup"
    ],
    "otarelease": [
-    "*Covers"
+    "*Covers",
+    "*CoversRun"
    ],
    "store:contentstore": [
     "*ActiveRevision",
@@ -5581,6 +5587,9 @@
     "WithDefault",
     "WithEnum"
    ],
+   "operatormedia": [
+    "MediaPath"
+   ],
    "otabuild": [
     "Build",
     "PatchesPresent"
@@ -5664,6 +5673,9 @@
     "StaleRevision",
     "WithDefault",
     "WithEnum"
+   ],
+   "store:eventstore": [
+    "*ActiveRunPinsTx"
    ],
    "store:otastore": [
     "*FlushTx",

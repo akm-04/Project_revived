@@ -43,7 +43,11 @@ func TestEventsModuleRefusesEachDeclaredRequiredFieldWhenMissing(t *testing.T) {
 			"revision": 1, "anchor": "2026-11-23T00:00:00Z",
 			"entries": []any{map[string]any{"activity_id": 1008, "duration": "3d"}},
 		}},
-		"events.cycle.reset": {"logical_server_ids": []any{1}},
+		"events.cycle.reset":  {"logical_server_ids": []any{1}},
+		"events.run.validate": {"definition": map[string]any{"template": "skin_consume_pair"}, "art_probe": map[string]any{}},
+		"events.run.stage":    {"definition": map[string]any{"template": "skin_consume_pair"}, "art_probe": map[string]any{}},
+		"events.run.list":     {},
+		"events.run.show":     {"run_id": 1},
 	}
 	for name, fixture := range fixtures {
 		spec := moduleCommand(t, module, name)

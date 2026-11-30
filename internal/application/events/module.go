@@ -44,6 +44,15 @@ func (commands Commands) Module() operator.Module {
 				occurrenceField(),
 				operator.NewField("limit", operator.FieldInt, false, "claim page size").Bounded(1, MaxClaimsLimit),
 			}, Handler: commands.occurrenceShowHandler},
+			{Name: "events.run.validate", Class: operator.ClassLive, Help: "Validate and compile one configurable skin-event run without staging it.", Fields: runDefinitionFields(), Handler: commands.runValidateHandler},
+			{Name: "events.run.stage", Class: operator.ClassLive, Help: "Validate and store one immutable configurable skin-event run.", Fields: runDefinitionFields(), Handler: commands.runStageHandler},
+			{Name: "events.run.list", Class: operator.ClassLive, Help: "List staged skin-event runs, newest first.", Fields: []operator.Field{
+				operator.NewField("limit", operator.FieldInt, false, "page size").Bounded(1, 100),
+				operator.NewField("after", operator.FieldInt, false, "run_id of the previous page's last row"),
+			}, Handler: commands.runListHandler},
+			{Name: "events.run.show", Class: operator.ClassLive, Help: "Show one staged skin-event run, its definition and its catalogue.", Fields: []operator.Field{
+				operator.NewField("run_id", operator.FieldInt, true, "staged run id from events.run.list"),
+			}, Handler: commands.runShowHandler},
 		},
 		Reads: []operator.Read{
 			{Name: "events.list", Help: "One page of occurrences, newest start first; without server, the global groups plus server-only occurrences.", Fields: []operator.Field{
@@ -55,6 +64,13 @@ func (commands Commands) Module() operator.Module {
 				operator.NewField("cursor", operator.FieldString, false, "next_cursor of the previous page"),
 			}},
 		},
+	}
+}
+
+func runDefinitionFields() []operator.Field {
+	return []operator.Field{
+		operator.NewField("definition", operator.FieldObject, true, "the skin_consume_pair run definition (rule 3)"),
+		operator.NewField("art_probe", operator.FieldObject, true, "agent-probed art bytes: role -> {sha256,width,height,decoded}"),
 	}
 }
 

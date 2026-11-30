@@ -26,6 +26,9 @@ type BuildRequest struct {
 	LazyRefresh bool   `json:"lazy_refresh,omitempty"`
 	Reason      string `json:"reason,omitempty"`
 	SemanticKey string `json:"semantic_key,omitempty"`
+	// RunID layers one staged configurable skin-event run over the release
+	// (I11A_SKIN_EVENT_BUILDER_V1 rule 5). Zero builds an ordinary release.
+	RunID int64 `json:"run_id,omitempty"`
 }
 
 // OTAOperationStarter starts the build long operation and returns it at once.
@@ -60,6 +63,7 @@ type buildFingerprint struct {
 	Version     string `json:"version"`
 	Rollback    bool   `json:"rollback"`
 	LazyRefresh bool   `json:"lazy_refresh"`
+	RunID       int64  `json:"run_id,omitempty"`
 }
 
 type otaStatusReply struct {
@@ -295,7 +299,7 @@ func (build Build) Start(ctx context.Context, request BuildRequest) (Operation, 
 	if err != nil {
 		return Operation{}, err
 	}
-	fingerprint, err := json.Marshal(buildFingerprint{Lane: string(lane), Version: version.String(), Rollback: request.Rollback, LazyRefresh: request.LazyRefresh})
+	fingerprint, err := json.Marshal(buildFingerprint{Lane: string(lane), Version: version.String(), Rollback: request.Rollback, LazyRefresh: request.LazyRefresh, RunID: request.RunID})
 	if err != nil {
 		return Operation{}, err
 	}
@@ -367,6 +371,20 @@ func (build Build) Start(ctx context.Context, request BuildRequest) (Operation, 
 				input.ResPath = settings.ResPath
 			}
 			input.RecoveredResPath = settings.RecoveredResPath
+			if request.RunID > 0 {
+				overlay, err := build.materializeRunOverlay(ctx, config, request.RunID)
+				if err != nil {
+					return nil, err
+				}
+				defer overlay.Cleanup()
+				if lane == domain.LaneAssets {
+					input.AssetsRunOverlay = overlay.AssetsDir
+				} else {
+					input.CodeRunOverlay = overlay.CodeDir
+				}
+				stamp := overlay.Stamp
+				input.Run = &stamp
+			}
 			if lane == domain.LaneCode {
 				input.PriorPaths, err = priorReleasePaths(config.OTARoot)
 				if err != nil {

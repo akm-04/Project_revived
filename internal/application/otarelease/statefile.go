@@ -705,7 +705,11 @@ func storedRelease(release domain.Release, id int64, at time.Time) (StoredReleas
 	if err != nil {
 		return StoredRelease{}, err
 	}
-	manifest, err := json.Marshal(map[string]any{"files": release.Manifest})
+	manifestDocument := map[string]any{"files": release.Manifest}
+	if release.Run != nil {
+		manifestDocument["run"] = release.Run
+	}
+	manifest, err := json.Marshal(manifestDocument)
 	if err != nil {
 		return StoredRelease{}, err
 	}

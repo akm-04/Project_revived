@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"time"
 
+	"gxb.local/backend/v2/internal/application/events/runbuilder"
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
@@ -33,6 +34,10 @@ func (commands Commands) Handlers() map[string]operator.Handler {
 		"events.cycle.mode":        commands.cycleModeHandler,
 		"events.cycle.set":         commands.cycleSetHandler,
 		"events.cycle.reset":       commands.cycleResetHandler,
+		"events.run.validate":      commands.runValidateHandler,
+		"events.run.stage":         commands.runStageHandler,
+		"events.run.list":          commands.runListHandler,
+		"events.run.show":          commands.runShowHandler,
 	}
 }
 
@@ -279,6 +284,9 @@ type schedulePayload struct {
 	LogicalServerIDs []int64 `json:"logical_server_ids,omitempty"`
 	Start            string  `json:"start,omitempty"`
 	Duration         string  `json:"duration"`
+	// RunID pins a staged configurable skin-event run (rule 6c). Omitted keeps
+	// today's builtin catalogue behaviour.
+	RunID *int64 `json:"run_id,omitempty"`
 }
 
 // scheduleResult is the events.schedule reply. Group is set for a global
@@ -317,17 +325,59 @@ func (commands Commands) scheduleHandler(ctx context.Context, scope tx.Scope, co
 	if err != nil {
 		return nil, operator.Refuse(CodePayloadInvalid, err.Error(), nil)
 	}
+	pin, refusal, err := commands.runPin(ctx, scope.Tx, payload.ActivityID, payload.RunID, at)
+	if err != nil {
+		return nil, err
+	}
+	if refusal != nil {
+		return nil, refusal
+	}
 	if payloadScope == scheduleScopeGlobal {
 		if len(payload.LogicalServerIDs) != 0 {
 			return nil, operator.Refuse(CodePayloadInvalid, "a global schedule takes no logical_server_ids; every current server joins", nil)
 		}
-		return commands.ScheduleGlobal(ctx, scope.Tx, command.Envelope.SemanticKey, payload.ActivityID, start, duration, at)
+		return commands.ScheduleGlobal(ctx, scope.Tx, command.Envelope.SemanticKey, payload.ActivityID, start, duration, at, pin)
 	}
 	owned, err := scopedServers(payload.LogicalServerIDs, command.Envelope.Scope)
 	if err != nil {
 		return nil, operator.Refuse(CodePayloadInvalid, err.Error(), nil)
 	}
-	return commands.Schedule(ctx, scope.Tx, command.Envelope.SemanticKey, payload.ActivityID, owned, start, duration, at)
+	return commands.Schedule(ctx, scope.Tx, command.Envelope.SemanticKey, payload.ActivityID, owned, start, duration, at, pin)
+}
+
+// runPin loads the staged run and applies rule 6a before any occurrence is
+// built: the active code and assets releases must both carry its sha.
+func (commands Commands) runPin(ctx context.Context, transaction tx.Tx, activityID int64, runID *int64, at time.Time) (*events.RunPin, *operator.Refusal, error) {
+	if runID == nil {
+		return nil, nil, nil
+	}
+	if commands.Runs == nil || commands.RunCoverage == nil {
+		return nil, nil, operator.ErrUnavailable
+	}
+	if *runID <= 0 {
+		return nil, operator.Refuse(CodePayloadInvalid, "run_id must be a positive staged run id", nil), nil
+	}
+	view, err := commands.Runs.Show(ctx, transaction, *runID)
+	if err != nil {
+		if errors.Is(err, runbuilder.ErrRunNotFound) {
+			return nil, operator.Refuse(CodeRunNotFound, "no staged run has this id", map[string]any{"run_id": *runID}), nil
+		}
+		return nil, nil, err
+	}
+	if view.ActivityID != activityID {
+		return nil, operator.Refuse(CodePayloadInvalid, fmt.Sprintf("run %d belongs to activity %d, not %d", view.RunID, view.ActivityID, activityID), nil), nil
+	}
+	stamp := otadomain.RunStamp{RunID: view.RunID, SHA256: view.SHA256}
+	covered, err := commands.RunCoverage.CoversRun(ctx, stamp)
+	if err != nil {
+		return nil, nil, err
+	}
+	if covered.Status != otadomain.CoversCovered {
+		return nil, operator.Refuse(CodeClientContentMissed, fmt.Sprintf("the active code and assets releases do not both carry run %d (%s)", stamp.RunID, stamp.SHA256), map[string]any{
+			"run_id": stamp.RunID, "sha256": stamp.SHA256, "missing_code": covered.MissingCode, "missing_assets": covered.MissingAssets,
+		}), nil
+	}
+	return &events.RunPin{RunID: stamp.RunID, SHA256: stamp.SHA256}, nil, nil
 }
 
 func scopedServers(servers []int64, scope string) ([]int64, error) {
@@ -372,7 +422,7 @@ func scheduleStart(text string, now time.Time) (time.Time, error) {
 
 // Schedule creates one occurrence per server after the scheduling gate
 // (ruling 4) and the overlap check (ruling 2).
-func (commands Commands) Schedule(ctx context.Context, transaction tx.Tx, commandKey string, activityID int64, servers []int64, start time.Time, duration Duration, at time.Time) (scheduleResult, error) {
+func (commands Commands) Schedule(ctx context.Context, transaction tx.Tx, commandKey string, activityID int64, servers []int64, start time.Time, duration Duration, at time.Time, run *events.RunPin) (scheduleResult, error) {
 	if transaction == nil || commandKey == "" || start.IsZero() || at.IsZero() || commands.Store == nil {
 		return scheduleResult{}, operator.ErrUnavailable
 	}
@@ -385,7 +435,7 @@ func (commands Commands) Schedule(ctx context.Context, transaction tx.Tx, comman
 	}
 	result := scheduleResult{Occurrences: make([]OccurrenceView, 0, len(servers))}
 	for _, server := range servers {
-		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body, activityID, server, start, duration, at)
+		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body, activityID, server, start, duration, at, run)
 		if err != nil {
 			return scheduleResult{}, err
 		}
@@ -402,7 +452,7 @@ func (commands Commands) Schedule(ctx context.Context, transaction tx.Tx, comman
 // ScheduleGlobal creates one group and an occurrence on every current logical
 // server in one transaction, all or nothing (EA-15 item 3). A server already
 // holding an overlapping occurrence refuses the whole schedule and is named.
-func (commands Commands) ScheduleGlobal(ctx context.Context, transaction tx.Tx, commandKey string, activityID int64, start time.Time, duration Duration, at time.Time) (scheduleResult, error) {
+func (commands Commands) ScheduleGlobal(ctx context.Context, transaction tx.Tx, commandKey string, activityID int64, start time.Time, duration Duration, at time.Time, run *events.RunPin) (scheduleResult, error) {
 	if transaction == nil || commandKey == "" || start.IsZero() || at.IsZero() || commands.Store == nil || commands.Servers == nil {
 		return scheduleResult{}, operator.ErrUnavailable
 	}
@@ -419,7 +469,7 @@ func (commands Commands) ScheduleGlobal(ctx context.Context, transaction tx.Tx, 
 	}
 	occurrences := make([]events.Occurrence, 0, len(directory))
 	for _, server := range directory {
-		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body, activityID, server.ServerID, start, duration, at)
+		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body, activityID, server.ServerID, start, duration, at, run)
 		if err != nil {
 			return scheduleResult{}, err
 		}
@@ -474,7 +524,7 @@ func (commands Commands) schedulableDefinition(ctx context.Context, transaction 
 
 // preparedOccurrence validates the server and the overlap law and builds the
 // occurrence a schedule inserts (ruling 2).
-func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.Tx, definitionRevision int64, definition events.Definition, activityID, server int64, start time.Time, duration Duration, at time.Time) (events.Occurrence, error) {
+func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.Tx, definitionRevision int64, definition events.Definition, activityID, server int64, start time.Time, duration Duration, at time.Time, run *events.RunPin) (events.Occurrence, error) {
 	settings, err := commands.Store.EnsureSettingsTx(ctx, transaction, server, at)
 	if err != nil {
 		if errors.Is(err, ErrServerUnknown) {
@@ -486,6 +536,7 @@ func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.
 		LogicalServerID: server, ActivityID: activityID, DefinitionRevision: definitionRevision,
 		StartsAt: start, Source: "OPERATOR", Revision: 1, CreatedByCommand: "", CreatedAt: at,
 	}
+	applyRunPin(&occurrence, run)
 	if !duration.Permanent {
 		end := start.Add(duration.Span)
 		claimUntil := end.Add(claimWindowFor(definition, settings))
@@ -503,6 +554,16 @@ func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.
 		return events.Occurrence{}, overlapRefusal(server, activityID)
 	}
 	return occurrence, nil
+}
+
+// applyRunPin stores one staged run on the occurrence (rule 6c).
+func applyRunPin(occurrence *events.Occurrence, run *events.RunPin) {
+	if occurrence == nil || run == nil {
+		return
+	}
+	runID, sha256 := run.RunID, run.SHA256
+	occurrence.RunID = &runID
+	occurrence.RunSHA256 = &sha256
 }
 
 func occurrenceWriteRefusal(err error, server, activityID int64) error {

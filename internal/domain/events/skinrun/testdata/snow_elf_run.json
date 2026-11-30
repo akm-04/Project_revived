@@ -1,0 +1,50 @@
+{
+  "template": "skin_consume_pair",
+  "activity_id": 1149,
+  "name": "Snow Elf",
+  "rows": [
+    {
+      "id": 1,
+      "name": "Snow Elf",
+      "skin_item_id": 50001950,
+      "consume": 9388,
+      "vip_limit": 0,
+      "gift_items": [
+        {"item_id": 50001950, "num": 1},
+        {"item_id": 50009443, "num": 1}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Bundle",
+      "consume": 15820,
+      "vip_limit": 0,
+      "gift_items": [
+        {"item_id": 50001950, "num": 1},
+        {"item_id": 50009443, "num": 1},
+        {"item_id": 50001529, "num": 1},
+        {"item_id": 50009445, "num": 1}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Manjusaka",
+      "skin_item_id": 50001529,
+      "consume": 10388,
+      "vip_limit": 0,
+      "gift_items": [
+        {"item_id": 50001529, "num": 1},
+        {"item_id": 50009445, "num": 1}
+      ]
+    }
+  ],
+  "labels": {"left": "Snow Elf", "mid": "Bundle", "right": "Manjusaka"},
+  "bundle_equals_both": true,
+  "art": {
+    "background": {"path": "windows/activities/1149/1149_bg.png"},
+    "left": {"media": "skinrun-snow-elf-left.png"},
+    "right": {"media": "skinrun-snow-elf-right.png"},
+    "tab": {"media": "skinrun-snow-elf-tab.png"},
+    "selected_tab": {"media": "skinrun-snow-elf-tab-selected.png"}
+  }
+}

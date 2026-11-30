@@ -135,6 +135,7 @@ type buildRequest struct {
 	LazyRefresh bool   `json:"lazy_refresh"`
 	Reason      string `json:"reason"`
 	SemanticKey string `json:"semantic_key"`
+	RunID       int64  `json:"run_id,omitempty"`
 }
 
 type backupSnapshotRequest struct {
@@ -263,6 +264,8 @@ func (handler Handler) serve(writer http.ResponseWriter, request *http.Request) 
 		handler.serveLogTail(writer, request)
 	case request.URL.Path == modulesPath && request.Method == http.MethodGet:
 		handler.serveModules(writer, request)
+	case strings.HasPrefix(request.URL.Path, runResPrefix) && request.Method == http.MethodGet:
+		handler.serveRunRes(writer, request)
 	case strings.HasPrefix(request.URL.Path, resPrefix) && request.Method == http.MethodGet:
 		handler.serveRes(writer, request)
 	case strings.HasPrefix(request.URL.Path, mediaPrefix):
@@ -467,6 +470,11 @@ func (handler Handler) serveCommand(writer http.ResponseWriter, request *http.Re
 		handler.servePublicURLsSet(writer, body)
 		return
 	}
+	probedPayload, err := handler.probeRunPayload(name, body.Payload)
+	if err != nil {
+		writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, "the run art could not be probed")
+		return
+	}
 	response, err := handler.Operator.Command(request.Context(), operatoragent.OperatorRequest{
 		Name: name,
 		Envelope: operator.Envelope{
@@ -477,7 +485,7 @@ func (handler Handler) serveCommand(writer http.ResponseWriter, request *http.Re
 			SemanticKey:      body.SemanticKey,
 			ExpectedRevision: body.ExpectedRevision,
 		},
-		Payload: body.Payload,
+		Payload: probedPayload,
 	})
 	if err != nil {
 		handler.writeAgentError(writer, name, err)
@@ -778,6 +786,7 @@ func (handler Handler) serveBuild(writer http.ResponseWriter, request *http.Requ
 		LazyRefresh: body.LazyRefresh,
 		Reason:      body.Reason,
 		SemanticKey: body.SemanticKey,
+		RunID:       body.RunID,
 	})
 	if err != nil {
 		handler.writeAgentError(writer, "ota.build", err)
