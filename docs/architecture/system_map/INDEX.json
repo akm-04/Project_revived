@@ -642,6 +642,7 @@
    "combat_member_settlements": "combat",
    "combat_report_blobs": "combat",
    "combat_resolutions": "combat",
+   "combat_route_tuning": "combat",
    "combat_snapshots": "combat",
    "combat_start_packages": "combat",
    "commerce_charge_cards": "commerceprivilege",
@@ -1035,13 +1036,13 @@
    "tables": 4
   },
   {
-   "callees": 10,
+   "callees": 11,
    "callers": 19,
    "mids": 0,
    "name": "combat",
    "path": "internal/application/combat",
    "purpose": "composes the Combat owner: START freezes an immutable snapshot and durable attempt inside the mode's caller transaction, Resolve runs the isolated worker outside locks and persists the resolution once, and TerminalTx settles the attempt once inside the mode's terminal transaction",
-   "tables": 9
+   "tables": 10
   },
   {
    "callees": 8,
@@ -1423,7 +1424,7 @@
   },
   {
    "callees": 3,
-   "callers": 8,
+   "callers": 9,
    "mids": 0,
    "name": "operator",
    "path": "internal/application/operator",

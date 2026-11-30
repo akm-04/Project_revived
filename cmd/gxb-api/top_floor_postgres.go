@@ -89,7 +89,7 @@ func (o topFloorOwners) roster(content contentstore.Store) characterstore.HeroBo
 
 // canonicalCombat is the first production Combat composition. It stays
 // unavailable (false) until an entropy key ring is configured.
-func canonicalCombat(p *postgres.Pool, r tx.Runner, content contentstore.Store, o topFloorOwners, lending combat.Lending) (combat.Service, bool, error) {
+func canonicalCombat(p *postgres.Pool, r tx.Runner, content contentstore.Store, o topFloorOwners, lending combat.Lending, samples *combat.RouteSamples) (combat.Service, bool, error) {
 	spec := os.Getenv("GXB_COMBAT_ENTROPY_KEYS")
 	if spec == "" {
 		return combat.Service{}, false, nil
@@ -122,7 +122,7 @@ func canonicalCombat(p *postgres.Pool, r tx.Runner, content contentstore.Store, 
 	log.Printf("combat workers=%d (CPUs=%d, available memory=%d MiB) admission cap=%s", workers, runtime.NumCPU(), memory>>20, admissionCap)
 	worker := combatworker.New(limits, workers, 5*time.Second, admissionCap)
 	worker.Warm()
-	return combat.Service{Rules: corpus, Keys: keys, Worker: worker, Store: combatstore.Store{}, Content: content, Runner: r, Fresh: p,
+	return combat.Service{Rules: corpus, Keys: keys, Worker: worker, Store: combatstore.Store{}, Content: content, Runner: r, Fresh: p, Samples: samples,
 		Inputs: combat.Inputs{Heroes: o.roster(content), Pets: characterstore.PetBootstrapProjection{Content: content}, Stats: stats, Awakening: stats.Awakening, Collection: o.library, Conquer: conquer, Stacks: i5store.Store{Queryer: p}, Lending: lending}}, true, nil
 }
 

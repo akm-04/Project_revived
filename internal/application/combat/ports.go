@@ -178,4 +178,7 @@ type Service struct {
 	Inputs  Inputs
 	Runner  tx.Runner
 	Fresh   tx.Queryer
+	// Samples is the process-local AUTO evidence fed by the resolve path; nil
+	// records nothing (CLIENT_BATTLE_ROUTE_V3 ruling 4).
+	Samples *RouteSamples
 }

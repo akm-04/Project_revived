@@ -125,12 +125,6 @@ func PlannedModules() []Module {
 			{Name: "gm.answer", Class: ClassLive, Help: "Answer one stored question."},
 			{Name: "gm.catcher_mode", Class: ClassLive, Help: "Off, allow-list or everyone."},
 		}},
-		{ID: "tuning", Title: "Tuning overlays", LogChannel: "tuning", Planned: later, Commands: []CommandSpec{
-			{Name: "tuning.get", Class: ClassLive, Help: "Read one overlay (one command per overlay)."},
-			{Name: "tuning.set", Class: ClassLive, Help: "Write one overlay with an expected revision."},
-			{Name: "tuning.restore", Class: ClassLive, Help: "Restore one overlay revision."},
-			{Name: "tuning.reset", Class: ClassLive, Help: "Reset one overlay to its factory default."},
-		}},
 		{ID: "apk", Title: "APK build", LogChannel: "apk", Planned: later, Commands: []CommandSpec{
 			{Name: "apk.build", Class: ClassMaintenance, Help: "Build the Android client APK."},
 		}},

@@ -42,6 +42,8 @@ func runClientCommand(root, command string, remaining []string) error {
 		return runOperation(root, remaining)
 	case "modules":
 		return runModules(root, remaining)
+	case "combat":
+		return runCombat(root, remaining)
 	case "paths":
 		return runPaths(root, remaining)
 	case "silent-patch":
@@ -502,6 +504,23 @@ func backupReasonFlag(args []string) (string, error) {
 		return "", errors.New("--reason is required")
 	}
 	return *reason, nil
+}
+
+// combatReadName maps the contract's `gxb-operator combat route status` to the
+// one shared status read the GUI card runs (CLIENT_BATTLE_ROUTE_V3 ruling 12).
+func combatReadName(args []string) (string, bool) {
+	if len(args) == 2 && args[0] == "route" && args[1] == "status" {
+		return "tuning.combat_route.status", true
+	}
+	return "", false
+}
+
+func runCombat(root string, args []string) error {
+	name, found := combatReadName(args)
+	if !found {
+		return errors.New("usage: combat route status")
+	}
+	return runRead(root, []string{name})
 }
 
 func runRead(root string, args []string) error {

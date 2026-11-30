@@ -1854,6 +1854,15 @@
    "clientlog": [
     "Refuse"
    ],
+   "combat": [
+    "Bounded",
+    "DefaultValues",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault",
+    "WithEnum"
+   ],
    "events": [
     "*ClaimTx",
     "*FinishTx",
@@ -3516,6 +3525,15 @@
    ],
    "librarylocal": [
     "*PlayerCollectionInputsTx"
+   ],
+   "operator": [
+    "Bounded",
+    "DefaultValues",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault",
+    "WithEnum"
    ],
    "publicstats": [
     "*HeroTx",

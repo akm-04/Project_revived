@@ -14,6 +14,10 @@
    {
     "lock_timeout_ms": 2000,
     "name": "combat-resolution"
+   },
+   {
+    "lock_timeout_ms": 500,
+    "name": "combat-route-status"
    }
   ],
   "ranks": [],
@@ -23,11 +27,15 @@
    ],
    "combat_locator_roots": [
     "combatstore.LockLocatorTx"
+   ],
+   "combat_route_tuning": [
+    "combatstore.RouteTuningCurrentTx"
    ]
   },
   "row_locks": [
    "combat_attempts",
-   "combat_locator_roots"
+   "combat_locator_roots",
+   "combat_route_tuning"
   ],
   "unresolved_methods": []
  },
@@ -49,6 +57,7 @@
    "combat_member_settlements",
    "combat_report_blobs",
    "combat_resolutions",
+   "combat_route_tuning",
    "combat_snapshots",
    "combat_start_packages"
   ],
@@ -60,6 +69,7 @@
    "combat_member_settlements",
    "combat_report_blobs",
    "combat_resolutions",
+   "combat_route_tuning",
    "combat_snapshots",
    "combat_start_packages",
    "gxb_content_activation",
@@ -74,6 +84,7 @@
    "combat_member_settlements",
    "combat_report_blobs",
    "combat_resolutions",
+   "combat_route_tuning",
    "combat_snapshots",
    "combat_start_packages"
   ]
@@ -84,6 +95,8 @@
   ],
   "scenarios_naming": [],
   "unit": [
+   "route_samples_test.go",
+   "route_status_test.go",
    "service_modes_test.go"
   ]
  }

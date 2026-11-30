@@ -298,6 +298,10 @@ func resolveProfile() tx.Profile {
 // Resolve runs after START commits and holds no database lock while the
 // worker runs. A replay loads the persisted resolution and never reruns entropy.
 func (s Service) Resolve(ctx context.Context, op operation.Context, attemptID ids.UUID) (Resolved, error) {
+	if s.Samples != nil {
+		started := time.Now()
+		defer func() { s.Samples.ObserveResolve(time.Since(started)) }()
+	}
 	attempt, found, err := s.Store.ReadAttemptTx(ctx, s.Fresh, attemptID)
 	if err != nil {
 		return Resolved{}, err
