@@ -136,6 +136,11 @@ func (commands Commands) Deploy(ctx context.Context, transaction tx.Tx, commandK
 	if refusal := minigameOwnerGate(definition, commands.Modules); refusal != nil {
 		return DeployResult{}, refusal
 	}
+	// A deployed revision is immutable, so a body the module list never serves
+	// would also own its revision number forever (event 1109, 2026-11-30).
+	if refusal := definitionArchetypeGate(definition, commands.Modules); refusal != nil {
+		return DeployResult{}, refusal
+	}
 	if err := commands.checkDisplayLobbyReads(definition); err != nil {
 		return DeployResult{}, err
 	}

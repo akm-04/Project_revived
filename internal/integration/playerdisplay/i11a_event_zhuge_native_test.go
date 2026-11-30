@@ -136,8 +136,15 @@ func deployZhugeDefinition(t *testing.T, p *pg.Pool, modules appevents.Modules) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if outcome.State != operator.StateApplied && !strings.Contains(string(outcome.Result), appevents.CodeRevisionExists) {
+	if outcome.State != operator.StateApplied {
 		t.Fatalf("deploy 1109: %s %s", outcome.State, outcome.Result)
+	}
+	latest, err := (eventstore.Store{}).LatestDefinitionTx(ctx, p, appeventszhuge.ActivityID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if latest == nil || latest.Body.Archetype != "MINIGAME" {
+		t.Fatalf("latest 1109 definition = %+v, want the shipped MINIGAME revision", latest)
 	}
 }
 
@@ -340,6 +347,104 @@ func zhugeEventCell(t *testing.T, body map[string]any, catalog d.Catalog) (int64
 		return int64(index + 1), eventID
 	}
 	return 0, 0
+}
+
+// zhugeVisibilityRow returns the 1109 row of a MID 229 list or the MID 234
+// single row.
+func zhugeVisibilityRow(t *testing.T, mid uint16, body map[string]any) map[string]any {
+	t.Helper()
+	if mid == 234 {
+		if body["table_id"] != int64(appeventszhuge.ActivityID) {
+			t.Fatalf("MID 234 row = %#v", body)
+		}
+		return body
+	}
+	rows, ok := body["list"].([]any)
+	if !ok {
+		t.Fatalf("MID 229 list = %#v", body["list"])
+	}
+	for _, raw := range rows {
+		row, ok := raw.(map[string]any)
+		if !ok || row["table_id"] != int64(appeventszhuge.ActivityID) {
+			continue
+		}
+		return row
+	}
+	t.Fatalf("MID 229 does not carry activity 1109: %#v", body)
+	return nil
+}
+
+// TestEventZhugeLobbyVisibilityNative pins every MID 229/234 value the stock
+// lobby reads before the player taps the icon: MainSceneTopWindow.lua:310-320
+// (activity.lua row 1109 is_show 0) calls Activities.lua:1338
+// isZhugeActivityShow, which needs isActivityOpen (Activities.lua:1379: a row
+// with table_id 1109 and is_open 1) and details.base_info.is_passed
+// (Activities.lua:1340), and getActEndTime reads end_time (MainSceneTopWindow
+// :3167). The client's own level_req 10 gate hides a fresh player's icon; the
+// server lists the row for every level.
+func TestEventZhugeLobbyVisibilityNative(t *testing.T) {
+	p := pool(t)
+	zhugeActiveBundle(t, p)
+	service, claims, modules := zhugeNativeDependencies(t, p)
+	zhugeNativeOccurrence(t, p, zhugeNativeServer, modules)
+
+	cases := []struct {
+		name  string
+		level func(*testing.T, *pg.Pool, identity.ActorContext)
+	}{
+		{"fresh player", func(*testing.T, *pg.Pool, identity.ActorContext) {}},
+		{"level 60 player", zhugeNativeLevel},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			a := bornActorOn(t, p, zhugeNativeServer)
+			testCase.level(t, p, a)
+			fixture := zhugeNativeFixtureFor(t, p, a, service, claims, modules)
+			for _, mid := range []uint16{229, 234} {
+				params := map[string]any{}
+				if mid == 234 {
+					params["activity_id"] = int64(appeventszhuge.ActivityID)
+				}
+				response := fixture.activity.Dispatch(ctx, playtestRequest(a, mid, params))
+				if response.HTTPStatus != http.StatusOK {
+					t.Fatalf("MID %d: %d %#v cause=%v", mid, response.HTTPStatus, response.Body, response.Cause)
+				}
+				replyconformance.Check(t, mid, response.Body)
+				row := zhugeVisibilityRow(t, mid, response.Body)
+				wire, err := json.Marshal(row)
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Logf("MID %d 1109 row: %s", mid, wire)
+				if row["table_id"] != int64(appeventszhuge.ActivityID) || row["is_open"] != int64(1) {
+					t.Fatalf("MID %d row = %s, want table_id 1109 and is_open 1", mid, wire)
+				}
+				if row["days"] != int64(9) {
+					t.Fatalf("MID %d days = %#v, want the activity.lua row's 9", mid, row["days"])
+				}
+				start, startOK := row["start_time"].(int64)
+				end, endOK := row["end_time"].(int64)
+				now := time.Now().UTC().Unix()
+				if !startOK || !endOK || start > now || end <= now {
+					t.Fatalf("MID %d start/end = %#v/%#v, want a window around %d", mid, row["start_time"], row["end_time"], now)
+				}
+				details, ok := row["details"].(map[string]any)
+				if !ok {
+					t.Fatalf("MID %d details = %#v", mid, row["details"])
+				}
+				base, ok := details["base_info"].(map[string]any)
+				if !ok {
+					t.Fatalf("MID %d details.base_info missing; Activities.lua:1340 indexes it", mid)
+				}
+				if _, present := base["is_passed"]; !present {
+					t.Fatalf("MID %d details.base_info.is_passed missing; Activities.lua:1340 reads it", mid)
+				}
+				if _, present := details["awards"]; !present {
+					t.Fatalf("MID %d details.awards missing", mid)
+				}
+			}
+		})
+	}
 }
 
 func TestEventZhugeL2Natives(t *testing.T) {

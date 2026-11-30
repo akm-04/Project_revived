@@ -121,8 +121,16 @@ func (content syncContent) ActiveRevision(context.Context, tx.Queryer) (string, 
 	return content.revision, nil
 }
 
+func testCoreModules() Modules {
+	modules, err := NewModules(CoreModules()...)
+	if err != nil {
+		panic("events test: core modules: " + err.Error())
+	}
+	return modules
+}
+
 func syncCommands(store Store, audit operator.Store, hooks HookRegistry, coverage Coverage) Commands {
-	return Commands{Store: store, Audit: audit, Hooks: hooks, Gifts: syncGifts{}, Catalogue: syncCatalogue{}, Coverage: coverage, DisplayUnsafe: DisplayUnsafeActivities{}, Content: syncContent{revision: "content-1"}}
+	return Commands{Store: store, Audit: audit, Hooks: hooks, Modules: testCoreModules(), Gifts: syncGifts{}, Catalogue: syncCatalogue{}, Coverage: coverage, DisplayUnsafe: DisplayUnsafeActivities{}, Content: syncContent{revision: "content-1"}}
 }
 
 func syncDefinition(activityID, revision, defaultDays int64) []byte {
@@ -256,16 +264,16 @@ func (store readinessStore) ListDefinitionsTx(context.Context, tx.Queryer, int64
 func TestScheduleAndListAgreeOnAnUnbuiltHook(t *testing.T) {
 	at := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
 	definition := domainevents.Definition{
-		ActivityID: 1099, Revision: 1, Archetype: domainevents.ArchetypeRuleModifier, DefaultDays: 1,
+		ActivityID: 1008, Revision: 1, Archetype: domainevents.ArchetypeRuleModifier, DefaultDays: 1,
 		Hooks: []domainevents.Hook{{Kind: domainevents.HookCampaignDropMultiplier, Scope: "normal", ItemKinds: []int64{1}, Multiplier: 2}},
 	}
 	hooks, err := NewHookRegistry()
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := syncCommands(readinessStore{record: DefinitionRecord{ActivityID: 1099, Revision: 1, Body: definition}}, newSyncMemoryAudit(), hooks, syncCoverage{covered: true})
+	commands := syncCommands(readinessStore{record: DefinitionRecord{ActivityID: 1008, Revision: 1, Body: definition}}, newSyncMemoryAudit(), hooks, syncCoverage{covered: true})
 
-	scheduled, err := commands.scheduleHandler(context.Background(), handlerScope(at), handlerCommand(t, "events.schedule", `{"activity_id":1099,"logical_server_ids":[1],"duration":"1d"}`))
+	scheduled, err := commands.scheduleHandler(context.Background(), handlerScope(at), handlerCommand(t, "events.schedule", `{"activity_id":1008,"logical_server_ids":[1],"duration":"1d"}`))
 	if refusal := refusalOf(t, err); refusal.Code != CodeHookUnbuilt {
 		t.Fatalf("schedule refusal = %s", refusal.Code)
 	}
