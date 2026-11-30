@@ -76,6 +76,12 @@ type Report struct {
 	Shipped        int      `json:"shipped"`
 	ShippedBytes   int64    `json:"shipped_bytes"`
 	ShippedSample  []string `json:"shipped_sample"`
+	// SidecarDropped is the lazy res rows the build refused to emit because
+	// the file is not under the root that would serve it: an unrecovered
+	// catalogue row the code release cannot serve, or an assets row that fails
+	// verification under res_path.
+	SidecarDropped       int      `json:"sidecar_dropped"`
+	SidecarDroppedSample []string `json:"sidecar_dropped_sample"`
 	// Replaced is the delivered paths a silent release overwrites with recovered
 	// bytes (OTA_SILENT_STOCK_REPLACE_V1); their bytes are in ShippedBytes.
 	Replaced       int      `json:"replaced"`
@@ -109,7 +115,7 @@ type lazyStateSummary struct {
 // entries (found files, declared extras plus lazyFile.json) and the res sidecar
 // entries.
 func assetsPackage(resPath, version string, baseline stockBaseline, overlay map[string][]byte) ([]packageEntry, []resSidecarEntry, Report, error) {
-	report := Report{Lane: string(otarelease.LaneAssets), Version: version, MissingSample: []string{}, MismatchSample: []string{}, ExtraSample: []string{}}
+	report := Report{Lane: string(otarelease.LaneAssets), Version: version, MissingSample: []string{}, MismatchSample: []string{}, ExtraSample: []string{}, SidecarDroppedSample: []string{}}
 	rows, err := readCatalog(baseline)
 	if err != nil {
 		return nil, nil, report, err

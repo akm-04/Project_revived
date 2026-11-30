@@ -104,7 +104,8 @@ func TestSplitBaselineBuilds(t *testing.T) {
 
 // TestLazyRefreshRewritesCodeLazyMap proves a recovered undelivered file's
 // current md5 and size reach the code lazyFile.json and its res sidecar while an
-// unrecovered undelivered row keeps its catalogue row (L4f, OA-8).
+// unrecovered undelivered row keeps its catalogue marker but gets no sidecar row
+// (L4f, OA-8).
 func TestLazyRefreshRewritesCodeLazyMap(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.addSource(t, "app/example/Feature.lua", []byte("return {}\n"))
@@ -151,11 +152,14 @@ func TestLazyRefreshRewritesCodeLazyMap(t *testing.T) {
 	if rows["web/images/a.png"].MD5 != md5Hex(recovered) {
 		t.Fatalf("sidecar recovered row = %+v", rows["web/images/a.png"])
 	}
-	if rows["web/images/b.png"].MD5 != oldMD5 {
-		t.Fatalf("sidecar retained row = %+v", rows["web/images/b.png"])
+	if _, retained := rows["web/images/b.png"]; retained {
+		t.Fatal("an unrecovered row reached the code sidecar")
 	}
 	if _, delivered := rows["web/images/c.png"]; delivered {
 		t.Fatal("a delivered row reached the code sidecar")
+	}
+	if result.Report.SidecarDropped != 1 || len(result.Report.SidecarDroppedSample) != 1 || result.Report.SidecarDroppedSample[0] != "res/web/images/b.png" {
+		t.Fatalf("dropped sidecar report = %+v", result.Report)
 	}
 }
 
