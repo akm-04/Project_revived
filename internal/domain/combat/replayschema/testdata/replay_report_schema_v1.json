@@ -1,0 +1,1668 @@
+{
+  "schema": "REPLAY_REPORT_SCHEMA_V1",
+  "version": 1,
+  "status": "L1 research schema for lead review; not registered by this task",
+  "authority": "CLIENT_BATTLE_ROUTE_V3 ruling 14 and section 3",
+  "budgets": {
+    "max_bytes": 524288,
+    "max_depth": 64,
+    "max_nodes": 200000
+  },
+  "rules": {
+    "duplicate_keys": "reject",
+    "unknown_keys": "reject (fighter extension allowlist below excepted)",
+    "null_values": "reject",
+    "non_finite_numbers": "reject",
+    "integer_fields": "must be JSON integers; exact in the writer's IEEE-754 double range",
+    "empty_lua_array": "the writer encodes an empty Lua table as {}; an array shape accepts {} or a non-empty JSON array",
+    "object_key_order": "the writer's Go json.Marshal sorts keys; the validator ignores order",
+    "canonical_bytes": "validated bytes are stored and hashed verbatim; validation never re-encodes"
+  },
+  "semantics": {
+    "fighter_owner": "every attack_unit.fighter equals the key of the fighter or special_units owner that contains it",
+    "target_reference": "every attack_unit.initTarget and fighter_index value names a key of the top-level fighter map",
+    "player_context": "every positive hero.player_id is a key of hero_collect_attr and zhuge_book_skill_num"
+  },
+  "root": {
+    "type": "object",
+    "closed": true,
+    "fields": {
+      "fighter": {
+        "type": "map",
+        "key": {
+          "type": "fighter_index"
+        },
+        "value": {
+          "ref": "fighter"
+        },
+        "min": 1,
+        "max": 32
+      },
+      "star": {
+        "type": "int",
+        "min": 0,
+        "max": 3
+      },
+      "hero_collect_attr": {
+        "type": "map",
+        "key": {
+          "type": "string",
+          "max_len": 16,
+          "pattern": "^[0-9]{1,16}$"
+        },
+        "value": {
+          "type": "map",
+          "key": {
+            "type": "string",
+            "max_len": 2,
+            "pattern": "^[1-9][0-9]?$"
+          },
+          "value": {
+            "type": "int",
+            "min": 0,
+            "max": 1000000000
+          },
+          "min": 0,
+          "max": 64
+        },
+        "min": 0,
+        "max": 64
+      },
+      "zhuge_book_skill_num": {
+        "type": "map",
+        "key": {
+          "type": "string",
+          "max_len": 16,
+          "pattern": "^[0-9]{1,16}$"
+        },
+        "value": {
+          "type": "int",
+          "min": 0,
+          "max": 1000000
+        },
+        "min": 0,
+        "max": 64
+      }
+    },
+    "required": [
+      "fighter",
+      "star",
+      "hero_collect_attr",
+      "zhuge_book_skill_num"
+    ]
+  },
+  "definitions": {
+    "fighter": {
+      "type": "object",
+      "closed": true,
+      "fields": {
+        "attribute_value": {
+          "type": "array",
+          "min_items": 34,
+          "max_items": 34,
+          "items": {
+            "type": "number",
+            "min": -1000000000,
+            "max": 1000000000
+          }
+        },
+        "bear_harms": {
+          "type": "number",
+          "min": 0,
+          "max": 9000000000000000
+        },
+        "break_stun": {
+          "type": "frame_map",
+          "value": {
+            "type": "bool"
+          }
+        },
+        "buff_harms": {
+          "type": "frame_map",
+          "value": {
+            "type": "array",
+            "min_items": 3,
+            "max_items": 3,
+            "items": {
+              "type": "number",
+              "min": 0,
+              "max": 9000000000000000
+            }
+          }
+        },
+        "buff_move": {
+          "type": "object",
+          "closed": true,
+          "fields": {
+            "x": {
+              "type": "frame_map",
+              "value": {
+                "type": "number",
+                "min": -1000000,
+                "max": 1000000
+              }
+            },
+            "y": {
+              "type": "frame_map",
+              "value": {
+                "type": "number",
+                "min": -1000000,
+                "max": 1000000
+              }
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ]
+        },
+        "die_count": {
+          "type": "int",
+          "min": -1,
+          "max": 1000000
+        },
+        "energy": {
+          "type": "array_or_empty_object",
+          "items": {
+            "type": "int",
+            "min": 0,
+            "max": 9007199254740991
+          },
+          "min_items": 0,
+          "max_items": 1000000
+        },
+        "harms": {
+          "type": "number",
+          "min": 0,
+          "max": 9000000000000000
+        },
+        "hero": {
+          "ref": "hero"
+        },
+        "is_main_role": {
+          "type": "int",
+          "min": 0,
+          "max": 1,
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "kill_count": {
+          "type": "int",
+          "min": 0,
+          "max": 10000
+        },
+        "move": {
+          "type": "object",
+          "closed": true,
+          "fields": {
+            "x": {
+              "type": "frame_map",
+              "value": {
+                "type": "number",
+                "min": -1000000,
+                "max": 1000000
+              }
+            },
+            "y": {
+              "type": "frame_map",
+              "value": {
+                "type": "number",
+                "min": -1000000,
+                "max": 1000000
+              }
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ]
+        },
+        "skill_course_buff": {
+          "type": "map",
+          "key": {
+            "type": "string",
+            "max_len": 12,
+            "pattern": "^[0-9]{1,12}$"
+          },
+          "value": {
+            "type": "frame_map",
+            "value": {
+              "type": "bool"
+            }
+          },
+          "min": 0,
+          "max": 64
+        },
+        "skill_table_value": {
+          "type": "map",
+          "key": {
+            "type": "string",
+            "max_len": 12,
+            "pattern": "^[0-9]{1,12}$"
+          },
+          "value": {
+            "type": "object",
+            "closed": true,
+            "fields": {
+              "init": {
+                "type": "number",
+                "min": -1000000000,
+                "max": 1000000000
+              },
+              "step": {
+                "type": "number",
+                "min": -1000000000,
+                "max": 1000000000
+              },
+              "ap": {
+                "type": "number",
+                "min": -1000000000,
+                "max": 1000000000
+              },
+              "ad": {
+                "type": "number",
+                "min": -1000000000,
+                "max": 1000000000
+              }
+            },
+            "required": [
+              "init",
+              "step",
+              "ap",
+              "ad"
+            ]
+          },
+          "min": 0,
+          "max": 16
+        },
+        "skills": {
+          "type": "array_or_empty_object",
+          "items": {
+            "ref": "skill"
+          },
+          "min_items": 0,
+          "max_items": 16
+        },
+        "special_skills": {
+          "type": "array_or_empty_object",
+          "items": {
+            "ref": "skill"
+          },
+          "min_items": 0,
+          "max_items": 16
+        },
+        "special_units": {
+          "type": "array_or_empty_object",
+          "items": {
+            "ref": "attack_unit"
+          },
+          "min_items": 0,
+          "max_items": 64
+        },
+        "summon_type": {
+          "type": "int",
+          "min": 0,
+          "max": 4
+        },
+        "walk_state": {
+          "type": "frame_map",
+          "value": {
+            "type": "int",
+            "min": 1,
+            "max": 3
+          }
+        },
+        "born_count": {
+          "type": "int",
+          "min": 0,
+          "max": 1000000
+        },
+        "init_buff": {
+          "type": "array_or_empty_object",
+          "items": {
+            "type": "int",
+            "min": 1,
+            "max": 9007199254740991
+          },
+          "min_items": 0,
+          "max_items": 64
+        },
+        "health_status": {
+          "ref": "health_status"
+        },
+        "memoir_final_status": {
+          "ref": "memoir_final_status"
+        },
+        "summoner_fighter_index": {
+          "type": "fighter_index"
+        },
+        "add_bullet": {
+          "type": "records"
+        },
+        "awake_buff": {
+          "type": "records"
+        },
+        "awake_eat_hp": {
+          "type": "records"
+        },
+        "awake_magic_count": {
+          "type": "records"
+        },
+        "awaken_add_buff": {
+          "type": "records"
+        },
+        "blue_buff_add": {
+          "type": "records"
+        },
+        "blue_buff_remove": {
+          "type": "records"
+        },
+        "blue_enemy_sign": {
+          "type": "records"
+        },
+        "blue_lv3_buff": {
+          "type": "records"
+        },
+        "blue_shiled_num": {
+          "type": "records"
+        },
+        "buff_count": {
+          "type": "records"
+        },
+        "buff_hit": {
+          "type": "records"
+        },
+        "buff_one": {
+          "type": "records"
+        },
+        "buff_two": {
+          "type": "records"
+        },
+        "debuff_immute": {
+          "type": "records"
+        },
+        "die_counts": {
+          "type": "records"
+        },
+        "energy_pos": {
+          "type": "records"
+        },
+        "fire_hit": {
+          "type": "records"
+        },
+        "get_random_target": {
+          "type": "records"
+        },
+        "green_bird": {
+          "type": "records"
+        },
+        "green_buff": {
+          "type": "records"
+        },
+        "green_sign": {
+          "type": "records"
+        },
+        "green_target": {
+          "type": "records"
+        },
+        "hit_buff": {
+          "type": "records"
+        },
+        "hit_target": {
+          "type": "records"
+        },
+        "ice_num": {
+          "type": "records"
+        },
+        "is_hit": {
+          "type": "records"
+        },
+        "kill_a_hero_id": {
+          "type": "records"
+        },
+        "kill_b_hero_id": {
+          "type": "records"
+        },
+        "lottery": {
+          "type": "records"
+        },
+        "out_posx": {
+          "type": "records"
+        },
+        "pos_attr_a": {
+          "type": "records"
+        },
+        "pos_attr_b": {
+          "type": "records"
+        },
+        "pugong_add_ice": {
+          "type": "records"
+        },
+        "pugong_sign": {
+          "type": "records"
+        },
+        "pugong_stun": {
+          "type": "records"
+        },
+        "pugong_summon": {
+          "type": "records"
+        },
+        "purple_buff_add": {
+          "type": "records"
+        },
+        "purple_buff_harm": {
+          "type": "records"
+        },
+        "purple_buff_rebound": {
+          "type": "records"
+        },
+        "purple_buff_remove": {
+          "type": "records"
+        },
+        "purple_buff_time": {
+          "type": "records"
+        },
+        "purple_target": {
+          "type": "records"
+        },
+        "purple_unit": {
+          "type": "records"
+        },
+        "random_buff_count": {
+          "type": "records"
+        },
+        "random_buff_count1": {
+          "type": "records"
+        },
+        "random_buff_count2": {
+          "type": "records"
+        },
+        "rect_id": {
+          "type": "records"
+        },
+        "reflect": {
+          "type": "records"
+        },
+        "self_energy_sign": {
+          "type": "records"
+        },
+        "self_green_num": {
+          "type": "records"
+        },
+        "self_random": {
+          "type": "records"
+        },
+        "show_buff_count": {
+          "type": "records"
+        },
+        "side_green_num": {
+          "type": "records"
+        },
+        "side_random": {
+          "type": "records"
+        },
+        "skill_immortal": {
+          "type": "records"
+        },
+        "skin_add_gas": {
+          "type": "records"
+        },
+        "skin_buff_target": {
+          "type": "records"
+        },
+        "skin_child_count": {
+          "type": "records"
+        },
+        "skin_collision_num": {
+          "type": "records"
+        },
+        "skin_passion": {
+          "type": "records"
+        },
+        "stun_hit": {
+          "type": "records"
+        },
+        "summon_monster_count": {
+          "type": "records"
+        },
+        "take_effect": {
+          "type": "records"
+        },
+        "target_count": {
+          "type": "records"
+        },
+        "tmp_buff_count": {
+          "type": "records"
+        },
+        "twice_awake_skill": {
+          "type": "records"
+        },
+        "unit_harm_change": {
+          "type": "records"
+        },
+        "xixue_info": {
+          "type": "records"
+        },
+        "xuli_count": {
+          "type": "records"
+        }
+      },
+      "required": [
+        "attribute_value",
+        "bear_harms",
+        "break_stun",
+        "buff_harms",
+        "buff_move",
+        "die_count",
+        "energy",
+        "harms",
+        "hero",
+        "is_main_role",
+        "kill_count",
+        "move",
+        "skill_course_buff",
+        "skill_table_value",
+        "skills",
+        "special_skills",
+        "special_units",
+        "summon_type",
+        "walk_state"
+      ],
+      "optional": [
+        "born_count",
+        "init_buff",
+        "health_status",
+        "memoir_final_status",
+        "summoner_fighter_index",
+        "add_bullet",
+        "awake_buff",
+        "awake_eat_hp",
+        "awake_magic_count",
+        "awaken_add_buff",
+        "blue_buff_add",
+        "blue_buff_remove",
+        "blue_enemy_sign",
+        "blue_lv3_buff",
+        "blue_shiled_num",
+        "buff_count",
+        "buff_hit",
+        "buff_one",
+        "buff_two",
+        "debuff_immute",
+        "die_counts",
+        "energy_pos",
+        "fire_hit",
+        "get_random_target",
+        "green_bird",
+        "green_buff",
+        "green_sign",
+        "green_target",
+        "hit_buff",
+        "hit_target",
+        "ice_num",
+        "is_hit",
+        "kill_a_hero_id",
+        "kill_b_hero_id",
+        "lottery",
+        "out_posx",
+        "pos_attr_a",
+        "pos_attr_b",
+        "pugong_add_ice",
+        "pugong_sign",
+        "pugong_stun",
+        "pugong_summon",
+        "purple_buff_add",
+        "purple_buff_harm",
+        "purple_buff_rebound",
+        "purple_buff_remove",
+        "purple_buff_time",
+        "purple_target",
+        "purple_unit",
+        "random_buff_count",
+        "random_buff_count1",
+        "random_buff_count2",
+        "rect_id",
+        "reflect",
+        "self_energy_sign",
+        "self_green_num",
+        "self_random",
+        "show_buff_count",
+        "side_green_num",
+        "side_random",
+        "skill_immortal",
+        "skin_add_gas",
+        "skin_buff_target",
+        "skin_child_count",
+        "skin_collision_num",
+        "skin_passion",
+        "stun_hit",
+        "summon_monster_count",
+        "take_effect",
+        "target_count",
+        "tmp_buff_count",
+        "twice_awake_skill",
+        "unit_harm_change",
+        "xixue_info",
+        "xuli_count"
+      ]
+    },
+    "skill": {
+      "type": "object",
+      "closed": true,
+      "fields": {
+        "queue": {
+          "type": "array_or_empty_object",
+          "items": {
+            "type": "one_of",
+            "variants": [
+              {
+                "ref": "attack_queue"
+              },
+              {
+                "ref": "move_queue"
+              }
+            ]
+          },
+          "min_items": 0,
+          "max_items": 16
+        },
+        "rootID_": {
+          "type": "int",
+          "min": 1,
+          "max": 999999999
+        },
+        "start": {
+          "type": "int",
+          "min": 0,
+          "max": 1000000
+        }
+      },
+      "required": [
+        "queue",
+        "rootID_",
+        "start"
+      ]
+    },
+    "attack_unit": {
+      "type": "object",
+      "closed": true,
+      "fields": {
+        "buffs": {
+          "type": "frame_map",
+          "value": {
+            "type": "array",
+            "min_items": 5,
+            "max_items": 5,
+            "items": [
+              {
+                "type": "array_or_empty_object",
+                "items": {
+                  "type": "int",
+                  "min": 0,
+                  "max": 9007199254740991
+                },
+                "min_items": 0,
+                "max_items": 8
+              },
+              {
+                "type": "array_or_empty_object",
+                "items": {
+                  "type": "int",
+                  "min": 0,
+                  "max": 9007199254740991
+                },
+                "min_items": 0,
+                "max_items": 8
+              },
+              {
+                "type": "bool"
+              },
+              {
+                "type": "bool"
+              },
+              {
+                "type": "bool"
+              }
+            ]
+          }
+        },
+        "calculate": {
+          "type": "frame_map",
+          "value": {
+            "type": "array",
+            "min_items": 8,
+            "max_items": 8,
+            "items": [
+              {
+                "type": "bool"
+              },
+              {
+                "type": "bool"
+              },
+              {
+                "type": "number",
+                "min": -9000000000000000,
+                "max": 9000000000000000
+              },
+              {
+                "type": "number",
+                "min": -9000000000000000,
+                "max": 9000000000000000
+              },
+              {
+                "type": "number",
+                "min": -9000000000000000,
+                "max": 9000000000000000
+              },
+              {
+                "type": "number",
+                "min": -9000000000000000,
+                "max": 9000000000000000
+              },
+              {
+                "type": "number",
+                "min": -9000000000000000,
+                "max": 9000000000000000
+              },
+              {
+                "type": "number",
+                "min": -9000000000000000,
+                "max": 9000000000000000
+              }
+            ]
+          }
+        },
+        "collisionNum": {
+          "type": "frame_map",
+          "value": {
+            "type": "int",
+            "min": 0,
+            "max": 1000000
+          }
+        },
+        "des": {
+          "type": "array",
+          "min_items": 2,
+          "max_items": 2,
+          "items": {
+            "type": "number",
+            "min": -1000000,
+            "max": 1000000
+          }
+        },
+        "doge": {
+          "type": "bool"
+        },
+        "fighter": {
+          "type": "fighter_index"
+        },
+        "init": {
+          "type": "array",
+          "min_items": 2,
+          "max_items": 2,
+          "items": {
+            "type": "number",
+            "min": -1000000,
+            "max": 1000000
+          }
+        },
+        "initTarget": {
+          "type": "fighter_index"
+        },
+        "recordIndex": {
+          "type": "int",
+          "min": 1,
+          "max": 1000000
+        },
+        "resetTarget": {
+          "type": "frame_map",
+          "value": {
+            "type": "fighter_index"
+          }
+        },
+        "skillID": {
+          "type": "int",
+          "min": 1,
+          "max": 999999999
+        },
+        "start": {
+          "type": "int",
+          "min": 0,
+          "max": 1000000
+        },
+        "target_after": {
+          "type": "frame_map",
+          "value": {
+            "type": "array",
+            "min_items": 2,
+            "max_items": 2,
+            "items": {
+              "type": "number",
+              "min": 0,
+              "max": 9000000000000000
+            }
+          }
+        },
+        "target_before": {
+          "type": "frame_map",
+          "value": {
+            "type": "array",
+            "min_items": 2,
+            "max_items": 2,
+            "items": {
+              "type": "number",
+              "min": 0,
+              "max": 9000000000000000
+            }
+          }
+        }
+      },
+      "required": [
+        "buffs",
+        "calculate",
+        "collisionNum",
+        "des",
+        "doge",
+        "fighter",
+        "init",
+        "initTarget",
+        "recordIndex",
+        "resetTarget",
+        "skillID",
+        "start",
+        "target_after",
+        "target_before"
+      ]
+    },
+    "move_unit": {
+      "type": "object",
+      "closed": true,
+      "fields": {
+        "skillID": {
+          "type": "int",
+          "min": 1,
+          "max": 999999999
+        },
+        "start": {
+          "type": "int",
+          "min": 0,
+          "max": 1000000
+        },
+        "arriveCount": {
+          "type": "int",
+          "min": 0,
+          "max": 1000000
+        },
+        "units": {
+          "type": "array_or_empty_object",
+          "items": {
+            "ref": "attack_unit"
+          },
+          "min_items": 0,
+          "max_items": 64
+        },
+        "recordIndex": {
+          "type": "int",
+          "min": 1,
+          "max": 1000000
+        }
+      },
+      "required": [
+        "skillID",
+        "start",
+        "units",
+        "recordIndex"
+      ]
+    },
+    "attack_queue": {
+      "type": "object",
+      "closed": true,
+      "fields": {
+        "start": {
+          "type": "int",
+          "min": 0,
+          "max": 1000000
+        },
+        "skillID": {
+          "type": "int",
+          "min": 1,
+          "max": 999999999
+        },
+        "type": {
+          "type": "const",
+          "value": "attackunit"
+        },
+        "targets": {
+          "type": "array_or_empty_object",
+          "items": {
+            "type": "fighter_index"
+          },
+          "min_items": 0,
+          "max_items": 32
+        },
+        "units": {
+          "type": "array_or_empty_object",
+          "items": {
+            "ref": "attack_unit"
+          },
+          "min_items": 0,
+          "max_items": 64
+        }
+      },
+      "required": [
+        "start",
+        "skillID",
+        "type",
+        "targets",
+        "units"
+      ]
+    },
+    "move_queue": {
+      "type": "object",
+      "closed": true,
+      "fields": {
+        "start": {
+          "type": "int",
+          "min": 0,
+          "max": 1000000
+        },
+        "skillID": {
+          "type": "int",
+          "min": 1,
+          "max": 999999999
+        },
+        "type": {
+          "type": "const",
+          "value": "moveunit"
+        },
+        "targets": {
+          "type": "array_or_empty_object",
+          "items": {
+            "type": "fighter_index"
+          },
+          "min_items": 0,
+          "max_items": 32
+        },
+        "pos": {
+          "type": "object",
+          "closed": true,
+          "fields": {
+            "x": {
+              "type": "number",
+              "min": -1000000,
+              "max": 1000000
+            },
+            "y": {
+              "type": "number",
+              "min": -1000000,
+              "max": 1000000
+            }
+          },
+          "required": [
+            "x",
+            "y"
+          ]
+        },
+        "unit": {
+          "ref": "move_unit"
+        }
+      },
+      "required": [
+        "start",
+        "skillID",
+        "type",
+        "targets",
+        "pos",
+        "unit"
+      ]
+    },
+    "hero": {
+      "type": "one_of",
+      "variants": [
+        {
+          "type": "object",
+          "closed": true,
+          "fields": {
+            "player_id": {
+              "type": "int",
+              "min": 0,
+              "max": 9007199254740991
+            },
+            "table_id": {
+              "type": "int",
+              "min": 1,
+              "max": 9007199254740991
+            },
+            "star": {
+              "type": "int",
+              "min": 0,
+              "max": 10000
+            },
+            "lev": {
+              "type": "int",
+              "min": 0,
+              "max": 100000
+            },
+            "exp": {
+              "type": "int",
+              "min": 0,
+              "max": 9007199254740991
+            },
+            "color": {
+              "type": "int",
+              "min": 0,
+              "max": 1000
+            },
+            "equips": {
+              "type": "array",
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min_items": 1,
+              "max_items": 6
+            },
+            "fumos": {
+              "type": "array",
+              "min_items": 1,
+              "max_items": 6,
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              }
+            },
+            "practice_attr": {
+              "type": "array",
+              "min_items": 3,
+              "max_items": 3,
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              }
+            },
+            "skills": {
+              "type": "array",
+              "min_items": 1,
+              "max_items": 7,
+              "items": {
+                "type": "int",
+                "min": -100,
+                "max": 1000000
+              }
+            },
+            "partner_id": {
+              "type": "int",
+              "min": -1,
+              "max": 9007199254740991
+            },
+            "current_skin_id": {
+              "type": "int",
+              "min": 0,
+              "max": 9007199254740991
+            },
+            "illusion_skin_id": {
+              "type": "int",
+              "min": -1,
+              "max": 9007199254740991
+            },
+            "skin_ids": {
+              "type": "map",
+              "key": {
+                "type": "string",
+                "max_len": 12,
+                "pattern": "^[0-9]{1,12}$"
+              },
+              "value": {
+                "type": "int",
+                "min": -1,
+                "max": 9007199254740991
+              },
+              "min": 0,
+              "max": 64
+            },
+            "element_equips": {
+              "type": "array_or_empty_object",
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min_items": 0,
+              "max_items": 8
+            },
+            "element_levels": {
+              "type": "array_or_empty_object",
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min_items": 0,
+              "max_items": 8
+            },
+            "element_bak_equips": {
+              "type": "array_or_empty_object",
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min_items": 0,
+              "max_items": 8
+            },
+            "element_bak_levels": {
+              "type": "array_or_empty_object",
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min_items": 0,
+              "max_items": 8
+            },
+            "spirit_equip": {
+              "type": "array_or_empty_object",
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min_items": 0,
+              "max_items": 8
+            },
+            "spirit_item": {
+              "type": "array_or_empty_object",
+              "items": {
+                "type": "records"
+              },
+              "min_items": 0,
+              "max_items": 8
+            },
+            "skill_book_info": {
+              "type": "map",
+              "key": {
+                "type": "string",
+                "max_len": 12,
+                "pattern": "^[0-9]{1,12}$"
+              },
+              "value": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min": 0,
+              "max": 64
+            },
+            "book_shelf_lev": {
+              "type": "int",
+              "min": 0,
+              "max": 10000
+            },
+            "twice_awake_stage": {
+              "type": "int",
+              "min": 0,
+              "max": 100
+            },
+            "inscript_items": {
+              "type": "records"
+            },
+            "courses": {
+              "type": "array_or_empty_object",
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min_items": 0,
+              "max_items": 16
+            },
+            "courses_progress": {
+              "type": "array_or_empty_object",
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min_items": 0,
+              "max_items": 16
+            },
+            "courses_skill": {
+              "type": "array_or_empty_object",
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min_items": 0,
+              "max_items": 16
+            },
+            "courses_quality": {
+              "type": "array_or_empty_object",
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min_items": 0,
+              "max_items": 16
+            },
+            "skill_ids": {
+              "type": "array",
+              "min_items": 6,
+              "max_items": 6,
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              }
+            },
+            "favor_degree": {
+              "type": "int",
+              "min": 0,
+              "max": 9007199254740991
+            },
+            "feed_attrs": {
+              "type": "array_or_empty_object",
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min_items": 0,
+              "max_items": 8
+            },
+            "is_married": {
+              "type": "int",
+              "min": 0,
+              "max": 1
+            },
+            "is_like": {
+              "type": "int",
+              "min": 0,
+              "max": 1
+            },
+            "house_id": {
+              "type": "int",
+              "min": 0,
+              "max": 9007199254740991
+            },
+            "house_table_id": {
+              "type": "int",
+              "min": 0,
+              "max": 9007199254740991
+            },
+            "house_comfort": {
+              "type": "int",
+              "min": 0,
+              "max": 9007199254740991
+            },
+            "house_equips": {
+              "type": "array_or_empty_object",
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              },
+              "min_items": 0,
+              "max_items": 8
+            },
+            "house_expand_lev": {
+              "type": "int",
+              "min": 0,
+              "max": 1000
+            },
+            "region_arena_times": {
+              "type": "int",
+              "min": 0,
+              "max": 9007199254740991
+            },
+            "unlocked_dynamic_card": {
+              "type": "string",
+              "max_len": 1024,
+              "pattern": "^[0-9|]*$"
+            },
+            "dynamic_card_state": {
+              "type": "string",
+              "max_len": 1024,
+              "pattern": "^[0-9|]*$"
+            },
+            "collect_quality_stage": {
+              "type": "int",
+              "min": 0,
+              "max": 1000
+            },
+            "collect_star_stage": {
+              "type": "int",
+              "min": 0,
+              "max": 1000
+            },
+            "fumo_levels": {
+              "type": "array",
+              "min_items": 6,
+              "max_items": 6,
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 1000
+              }
+            },
+            "conquer_lev": {
+              "type": "int",
+              "min": 0,
+              "max": 1000
+            },
+            "conquer_loop_id": {
+              "type": "int",
+              "min": 0,
+              "max": 1000
+            },
+            "partner_type": {
+              "type": "int",
+              "min": 1,
+              "max": 2
+            }
+          },
+          "required": [
+            "book_shelf_lev",
+            "color",
+            "dynamic_card_state",
+            "equips",
+            "exp",
+            "fumos",
+            "inscript_items",
+            "lev",
+            "partner_id",
+            "player_id",
+            "practice_attr",
+            "skill_book_info",
+            "skills",
+            "skin_ids",
+            "spirit_item",
+            "star",
+            "table_id",
+            "unlocked_dynamic_card"
+          ],
+          "optional": [
+            "current_skin_id",
+            "illusion_skin_id",
+            "element_equips",
+            "element_levels",
+            "element_bak_equips",
+            "element_bak_levels",
+            "spirit_equip",
+            "twice_awake_stage",
+            "courses",
+            "courses_progress",
+            "courses_skill",
+            "courses_quality",
+            "skill_ids",
+            "favor_degree",
+            "feed_attrs",
+            "is_married",
+            "is_like",
+            "house_id",
+            "house_table_id",
+            "house_comfort",
+            "house_equips",
+            "house_expand_lev",
+            "region_arena_times",
+            "collect_quality_stage",
+            "collect_star_stage",
+            "fumo_levels",
+            "conquer_lev",
+            "conquer_loop_id",
+            "partner_type"
+          ]
+        },
+        {
+          "type": "object",
+          "closed": true,
+          "fields": {
+            "player_id": {
+              "type": "int",
+              "min": 0,
+              "max": 9007199254740991
+            },
+            "pet_id": {
+              "type": "int",
+              "min": 1,
+              "max": 9007199254740991
+            },
+            "table_id": {
+              "type": "int",
+              "min": 1,
+              "max": 9007199254740991
+            },
+            "star": {
+              "type": "int",
+              "min": 0,
+              "max": 10000
+            },
+            "lev": {
+              "type": "int",
+              "min": 0,
+              "max": 100000
+            },
+            "exp": {
+              "type": "int",
+              "min": 0,
+              "max": 9007199254740991
+            },
+            "color": {
+              "type": "int",
+              "min": 0,
+              "max": 1000
+            },
+            "equips": {
+              "type": "array",
+              "min_items": 3,
+              "max_items": 3,
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              }
+            },
+            "fumos": {
+              "type": "array",
+              "min_items": 3,
+              "max_items": 3,
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              }
+            },
+            "birthday": {
+              "type": "int",
+              "min": 0,
+              "max": 9007199254740991
+            },
+            "is_born": {
+              "type": "int",
+              "min": 0,
+              "max": 1
+            },
+            "is_show": {
+              "type": "int",
+              "min": 0,
+              "max": 1
+            },
+            "practice_attr": {
+              "type": "array",
+              "min_items": 3,
+              "max_items": 3,
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 9007199254740991
+              }
+            },
+            "skills": {
+              "type": "array",
+              "min_items": 4,
+              "max_items": 7,
+              "items": {
+                "type": "int",
+                "min": 0,
+                "max": 1000000
+              }
+            }
+          },
+          "required": [
+            "player_id",
+            "pet_id",
+            "table_id",
+            "star",
+            "lev",
+            "exp",
+            "color",
+            "equips",
+            "fumos",
+            "birthday",
+            "is_born",
+            "is_show",
+            "practice_attr",
+            "skills"
+          ],
+          "optional": []
+        }
+      ]
+    },
+    "health_status": {
+      "type": "object",
+      "closed": true,
+      "fields": {
+        "health": {
+          "type": "int",
+          "min": 0,
+          "max": 1
+        },
+        "hp": {
+          "type": "number",
+          "min": 0,
+          "max": 9000000000000000
+        },
+        "mp": {
+          "type": "number",
+          "min": 0,
+          "max": 9000000000000000
+        },
+        "is_reborn": {
+          "type": "int",
+          "min": 0,
+          "max": 1
+        }
+      },
+      "required": [
+        "health",
+        "hp",
+        "mp",
+        "is_reborn"
+      ]
+    },
+    "memoir_final_status": {
+      "type": "object",
+      "closed": true,
+      "fields": {
+        "hp": {
+          "type": "number",
+          "min": 0,
+          "max": 9000000000000000
+        },
+        "mp": {
+          "type": "number",
+          "min": 0,
+          "max": 9000000000000000
+        },
+        "is_reborn": {
+          "type": "int",
+          "min": 0,
+          "max": 1
+        }
+      },
+      "required": [
+        "hp",
+        "mp",
+        "is_reborn"
+      ]
+    }
+  },
+  "extension_keys": [
+    "add_bullet",
+    "awake_buff",
+    "awake_eat_hp",
+    "awake_magic_count",
+    "awaken_add_buff",
+    "blue_buff_add",
+    "blue_buff_remove",
+    "blue_enemy_sign",
+    "blue_lv3_buff",
+    "blue_shiled_num",
+    "buff_count",
+    "buff_hit",
+    "buff_one",
+    "buff_two",
+    "debuff_immute",
+    "die_counts",
+    "energy_pos",
+    "fire_hit",
+    "get_random_target",
+    "green_bird",
+    "green_buff",
+    "green_sign",
+    "green_target",
+    "hit_buff",
+    "hit_target",
+    "ice_num",
+    "is_hit",
+    "kill_a_hero_id",
+    "kill_b_hero_id",
+    "lottery",
+    "out_posx",
+    "pos_attr_a",
+    "pos_attr_b",
+    "pugong_add_ice",
+    "pugong_sign",
+    "pugong_stun",
+    "pugong_summon",
+    "purple_buff_add",
+    "purple_buff_harm",
+    "purple_buff_rebound",
+    "purple_buff_remove",
+    "purple_buff_time",
+    "purple_target",
+    "purple_unit",
+    "random_buff_count",
+    "random_buff_count1",
+    "random_buff_count2",
+    "rect_id",
+    "reflect",
+    "self_energy_sign",
+    "self_green_num",
+    "self_random",
+    "show_buff_count",
+    "side_green_num",
+    "side_random",
+    "skill_immortal",
+    "skin_add_gas",
+    "skin_buff_target",
+    "skin_child_count",
+    "skin_collision_num",
+    "skin_passion",
+    "stun_hit",
+    "summon_monster_count",
+    "take_effect",
+    "target_count",
+    "tmp_buff_count",
+    "twice_awake_skill",
+    "unit_harm_change",
+    "xixue_info",
+    "xuli_count"
+  ]
+}
