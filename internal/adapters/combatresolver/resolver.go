@@ -82,10 +82,11 @@ type Result struct {
 }
 
 type machine struct {
-	state  *lua.LState
-	corpus *combatcorpus.Corpus
-	stream *combat.Stream
-	osTime int64
+	state        *lua.LState
+	corpus       *combatcorpus.Corpus
+	stream       *combat.Stream
+	clientStream *combat.ClientStream
+	osTime       int64
 }
 
 func deterministic(format string, args ...any) error {
@@ -120,8 +121,8 @@ func (m *machine) resolve() (Result, error) {
 	return Result{
 		Outcome:        combat.Outcome{Star: int64(star), Frames: int64(frames), TimedOut: lua.LVAsBool(output.RawGetString("timed_out")), ReportError: lua.LVAsBool(output.RawGetString("report_error"))},
 		Report:         []byte(report),
-		EntropyDraws:   m.stream.Draws,
-		EntropyReseeds: m.stream.Reseeds,
+		EntropyDraws:   m.entropyDraws(),
+		EntropyReseeds: m.entropyReseeds(),
 	}, nil
 }
 
@@ -268,7 +269,15 @@ func (m *machine) bind(snapshot combat.Snapshot, root [32]byte) error {
 	target := m.state.GetGlobal("combat_input").(*lua.LTable)
 	m.state.SetMetatable(target, lua.LNil)
 	input.ForEach(func(key, value lua.LValue) { target.RawSet(key, value) })
-	m.stream, m.osTime = combat.NewStream(root), snapshot.OSTime()
+	switch snapshot.EntropyPolicy {
+	case combat.EntropyPolicyVersion:
+		m.stream = combat.NewStream(root)
+	case combat.ClientEntropyPolicyVersion:
+		m.clientStream = combat.NewClientStream(root)
+	default:
+		return deterministic("unknown entropy policy %q", snapshot.EntropyPolicy)
+	}
+	m.osTime = snapshot.OSTime()
 	return nil
 }
 
@@ -284,44 +293,11 @@ func unbound(l *lua.LState, reason string) *lua.LTable {
 func (m *machine) installEntropy() {
 	state := m.state
 	math := state.GetGlobal("math").(*lua.LTable)
-	state.SetField(math, "random", state.NewFunction(func(l *lua.LState) int {
-		if m.stream == nil {
-			l.RaiseError("COMBAT_PREPARE_ENTROPY_UNBOUND")
-			return 0
-		}
-		var value int64
-		var err error
-		switch l.GetTop() {
-		case 0:
-			l.Push(lua.LNumber(m.stream.Float()))
-			return 1
-		case 1:
-			value, err = m.stream.Between(1, float64(l.CheckNumber(1)))
-		case 2:
-			value, err = m.stream.Between(float64(l.CheckNumber(1)), float64(l.CheckNumber(2)))
-		default:
-			err = combat.ErrRandomRange
-		}
-		if err != nil {
-			l.RaiseError("%s", err)
-			return 0
-		}
-		l.Push(lua.LNumber(value))
-		return 1
-	}))
-	state.SetField(math, "randomseed", state.NewFunction(func(l *lua.LState) int {
-		if m.stream == nil {
-			l.RaiseError("COMBAT_PREPARE_ENTROPY_UNBOUND")
-			return 0
-		}
-		if err := m.stream.Reseed(float64(l.CheckNumber(1))); err != nil {
-			l.RaiseError("%s", err)
-		}
-		return 0
-	}))
+	state.SetField(math, "random", state.NewFunction(m.random))
+	state.SetField(math, "randomseed", state.NewFunction(m.randomseed))
 	clock := state.NewTable()
 	state.SetField(clock, "time", state.NewFunction(func(l *lua.LState) int {
-		if m.stream == nil {
+		if !m.bound() {
 			l.RaiseError("COMBAT_PREPARE_CLOCK_UNBOUND")
 			return 0
 		}
@@ -334,7 +310,7 @@ func (m *machine) installEntropy() {
 	}))
 	// Virtual CPU clock: the only source use reseeds a fighter-local stream.
 	state.SetField(clock, "clock", state.NewFunction(func(l *lua.LState) int {
-		if m.stream == nil {
+		if !m.bound() {
 			l.RaiseError("COMBAT_PREPARE_CLOCK_UNBOUND")
 			return 0
 		}
@@ -342,6 +318,98 @@ func (m *machine) installEntropy() {
 		return 1
 	}))
 	state.SetGlobal("combat_os", clock)
+}
+
+func (m *machine) bound() bool { return m.stream != nil || m.clientStream != nil }
+
+func (m *machine) entropyDraws() uint64 {
+	if m.clientStream != nil {
+		return m.clientStream.Draws
+	}
+	if m.stream != nil {
+		return m.stream.Draws
+	}
+	return 0
+}
+
+func (m *machine) entropyReseeds() uint64 {
+	if m.clientStream != nil {
+		return m.clientStream.Reseeds
+	}
+	if m.stream != nil {
+		return m.stream.Reseeds
+	}
+	return 0
+}
+
+// random is the stock math.random adapter. The legacy policy keeps its exact
+// validation; the client policy differs only in its generator and its bounds.
+func (m *machine) random(l *lua.LState) int {
+	if !m.bound() {
+		l.RaiseError("COMBAT_PREPARE_ENTROPY_UNBOUND")
+		return 0
+	}
+	if m.clientStream != nil {
+		return m.clientRandom(l)
+	}
+	var value int64
+	var err error
+	switch l.GetTop() {
+	case 0:
+		l.Push(lua.LNumber(m.stream.Float()))
+		return 1
+	case 1:
+		value, err = m.stream.Between(1, float64(l.CheckNumber(1)))
+	case 2:
+		value, err = m.stream.Between(float64(l.CheckNumber(1)), float64(l.CheckNumber(2)))
+	default:
+		err = combat.ErrRandomRange
+	}
+	if err != nil {
+		l.RaiseError("%s", err)
+		return 0
+	}
+	l.Push(lua.LNumber(value))
+	return 1
+}
+
+func (m *machine) clientRandom(l *lua.LState) int {
+	var value int64
+	var err error
+	switch l.GetTop() {
+	case 0:
+		l.Push(lua.LNumber(m.clientStream.Float()))
+		return 1
+	case 1:
+		value, err = m.clientStream.Random(float64(l.CheckNumber(1)))
+	case 2:
+		value, err = m.clientStream.Range(float64(l.CheckNumber(1)), float64(l.CheckNumber(2)))
+	default:
+		err = combat.ErrStreamArgument
+	}
+	if err != nil {
+		l.RaiseError("%s", err)
+		return 0
+	}
+	l.Push(lua.LNumber(value))
+	return 1
+}
+
+func (m *machine) randomseed(l *lua.LState) int {
+	if !m.bound() {
+		l.RaiseError("COMBAT_PREPARE_ENTROPY_UNBOUND")
+		return 0
+	}
+	if m.clientStream != nil {
+		if err := m.clientStream.Reseed(float64(l.CheckNumber(1))); err != nil {
+			l.RaiseError("%s", err)
+		}
+		return 0
+	}
+	if err := m.stream.Reseed(float64(l.CheckNumber(1))); err != nil {
+		l.RaiseError("%s", err)
+	}
+	return 0
 }
 
 // sortTable is the Lua 5.1 / LuaJIT auxsort, so equal elements end in the

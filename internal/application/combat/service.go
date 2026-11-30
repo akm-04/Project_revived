@@ -119,6 +119,10 @@ func (s Service) start(ctx context.Context, t tx.Tx, scope ca.CoherentReadScope,
 	if err := validateStartMode(request); err != nil {
 		return Started{}, err
 	}
+	registration, registered := d.LookupMode(request.Mode)
+	if !registered {
+		return Started{}, d.ErrInvalid
+	}
 	profile, replay, status := request.kind()
 	if t == nil || scope.Validate() != nil || scope.Queryer() != tx.Queryer(t) || !request.Actor.PlayerID.Valid() || request.Actor.ContextID.UUID().IsZero() || !request.Locator.Valid() || request.GenerationRef == "" || len(request.StartFingerprint) != 64 || !request.ResultDeadline.After(scope.ObservedAt) {
 		return Started{}, d.ErrInvalid
@@ -153,7 +157,7 @@ func (s Service) start(ctx context.Context, t tx.Tx, scope ca.CoherentReadScope,
 	if err = f.admit(ctx, request.Locator, members, request.Battle); err != nil {
 		return Started{}, err
 	}
-	snapshot, err := f.freeze(ctx, request.Locator, request.Battle, request.Challenge, profile)
+	snapshot, err := f.freeze(ctx, request.Locator, request.Battle, request.Challenge, profile, registration.EntropyPolicy())
 	if err != nil {
 		return Started{}, err
 	}

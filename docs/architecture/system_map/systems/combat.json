@@ -95,6 +95,7 @@
   ],
   "scenarios_naming": [],
   "unit": [
+   "freeze_stream_test.go",
    "route_samples_test.go",
    "route_status_test.go",
    "service_modes_test.go"
