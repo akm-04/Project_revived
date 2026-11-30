@@ -68,6 +68,9 @@ func collectOverlaySource(sourceTree string, files map[string][]byte) error {
 		if !safeClientPath(clientPath) || forbiddenFromPackage(clientPath) {
 			return fmt.Errorf("%w: unsafe run client path %q", ErrInvalidInput, clientPath)
 		}
+		if isEnginePath(clientPath) {
+			return fmt.Errorf("%w: the run overlay cannot replace the battle engine path %q", ErrInvalidInput, clientPath)
+		}
 		content, err := os.ReadFile(filePath)
 		if err != nil {
 			return err
@@ -99,6 +102,9 @@ func applyRunPatches(patchesRoot string, source stockSource, files map[string][]
 		target, content, err := applyPatchDirectory(filepath.Join(patchesRoot, entry.Name()), source, base)
 		if err != nil {
 			return fmt.Errorf("otabuild: run patch %s: %w", entry.Name(), err)
+		}
+		if isEnginePath(target) {
+			return fmt.Errorf("%w: the run overlay cannot patch the battle engine path %q", ErrInvalidInput, target)
 		}
 		files[target] = content
 		base[target] = content
