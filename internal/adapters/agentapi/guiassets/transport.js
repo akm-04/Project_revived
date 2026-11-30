@@ -85,7 +85,8 @@ export async function loadPicture(targetPath) {
 }
 
 export function describeReply(reply) {
-  const body = reply.body;
+  // A refused module command nests its refusal under result.
+  const body = reply.body && typeof reply.body === "object" && reply.body.result && typeof reply.body.result === "object" && reply.body.result.error_code ? reply.body.result : reply.body;
   if (body && typeof body === "object") {
     const code = body.error_code || body.code || "";
     const message = body.message || body.error || "";

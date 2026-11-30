@@ -171,8 +171,9 @@ func (handler Handler) resRoots() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	roots := make([]string, 0, 2)
-	for _, configured := range []string{settings.ResPath, settings.ApkResPath} {
+	roots := make([]string, 0, 3)
+	// The recovered tree is the single asset base, so it is read first.
+	for _, configured := range []string{settings.RecoveredResPath, settings.ResPath, settings.ApkResPath} {
 		if configured == "" {
 			continue
 		}

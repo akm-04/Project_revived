@@ -3,6 +3,7 @@ package operatoragent
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -74,7 +75,14 @@ func (build Build) materializeRunOverlay(ctx context.Context, config Config, run
 	if err != nil {
 		return nil, Refuse(CodeBuildConfig, "settings.json is unreadable: "+err.Error())
 	}
-	if settings.ResPath == "" {
+	// The recovered tree is the single asset base, so it is read first.
+	resPaths := []string{}
+	for _, configured := range []string{settings.RecoveredResPath, settings.ResPath} {
+		if configured != "" {
+			resPaths = append(resPaths, configured)
+		}
+	}
+	if len(resPaths) == 0 {
 		return nil, Refuse(CodeBuildConfig, "settings.json has no res_path for the run art")
 	}
 	art := make(map[string][]byte, len(skinrun.Roles))
@@ -86,7 +94,7 @@ func (build Build) materializeRunOverlay(ctx context.Context, config Config, run
 		case ref.Media != "":
 			content, err = os.ReadFile(filepath.Join(mediaDirectory, ref.Media))
 		case ref.Path != "":
-			content, err = readRunResFile(settings.ResPath, ref.Path)
+			content, err = readRunResFile(resPaths, ref.Path)
 		default:
 			return nil, Refuse(CodeBuildInputInvalid, fmt.Sprintf("art %s has no reference", role))
 		}
@@ -95,11 +103,11 @@ func (build Build) materializeRunOverlay(ctx context.Context, config Config, run
 		}
 		art[role] = content
 	}
-	currentPNG, err := readRunResFile(settings.ResPath, "windows/activities/1149/1149.png")
+	currentPNG, err := readRunResFile(resPaths, "windows/activities/1149/1149.png")
 	if err != nil {
 		return nil, Refuse(CodeBuildInputInvalid, "the current 1149 atlas: "+err.Error())
 	}
-	currentPlist, err := readRunResFile(settings.ResPath, "windows/activities/1149/1149.plist")
+	currentPlist, err := readRunResFile(resPaths, "windows/activities/1149/1149.plist")
 	if err != nil {
 		return nil, Refuse(CodeBuildInputInvalid, "the current 1149 plist: "+err.Error())
 	}
@@ -162,14 +170,24 @@ func writeOverlayFiles(directory string, files map[string][]byte) error {
 
 // readRunResFile reads one allow-listed file from the res tree, plain or under
 // its res/web alias, refusing a symlink that leaves the root.
-func readRunResFile(resPath, relative string) ([]byte, error) {
+func readRunResFile(resPaths []string, relative string) ([]byte, error) {
 	if !skinrun.ResPathAllowed(relative, skinrun.ActivitySkinConsume) {
 		return nil, fmt.Errorf("the res path is not on the run art allow-list")
 	}
-	root, err := filepath.EvalSymlinks(resPath)
-	if err != nil {
-		return nil, err
+	for _, resPath := range resPaths {
+		root, err := filepath.EvalSymlinks(resPath)
+		if err != nil {
+			continue
+		}
+		content, err := readUnderRunResRoot(root, relative)
+		if !errors.Is(err, os.ErrNotExist) {
+			return content, err
+		}
 	}
+	return nil, os.ErrNotExist
+}
+
+func readUnderRunResRoot(root, relative string) ([]byte, error) {
 	for _, base := range []string{root, filepath.Join(root, "web")} {
 		candidate, resolveErr := filepath.EvalSymlinks(filepath.Join(base, filepath.FromSlash(relative)))
 		if resolveErr != nil || !withinRunResRoot(candidate, root) {
