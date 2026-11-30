@@ -48,8 +48,11 @@ func TestL3CEveryCombatStartBuilderNamesItsMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if builders != 28 {
-		t.Fatalf("%d combat START builders, want the 28 registered by COMBAT_MODE_REGISTRY_V1", builders)
+	// internal/domain/combat/modes.go registers 31 keys; ARENA_PLAYOFFS and
+	// ARENA_FRIEND_FIGHT share one builder, as do PET_CAMPAIGN and
+	// PET_CAMPAIGN_PRACTICE, so 29 builders exist.
+	if builders != 29 {
+		t.Fatalf("%d combat START builders, want 29 builder sites for the 31 keys registered by COMBAT_MODE_REGISTRY_V1", builders)
 	}
 }
 

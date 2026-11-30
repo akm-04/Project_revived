@@ -254,16 +254,16 @@ func (s Service) battleStars(c context.Context, sc gen.TimedScope, player identi
 // replays its frozen fight whatever team arrives. Owned members are frozen by
 // Combat from the owner state; rented members carry the client's uncollected
 // template params and the zhuge transform equalizes the A side.
-func (s Service) battleStartRequest(sc gen.TimedScope, a identity.ActorContext, stage d.BattleStage, selection d.BattleSelection, stars map[int64]int64) (combat.StartRequest, error) {
+func (s Service) battleStartRequest(sc gen.TimedScope, a identity.ActorContext, stage d.BattleStage, selection d.BattleSelection, stars map[int64]int64) (request combat.StartRequest, err error) {
 	waves, err := s.Combat.MonsterWaves(selection.FightID)
 	if err != nil || len(waves) == 0 {
-		return combat.StartRequest{}, fmt.Errorf("%w: battle %d lineup", d.ErrUnavailable, selection.FightID)
+		return request, fmt.Errorf("%w: battle %d lineup", d.ErrUnavailable, selection.FightID)
 	}
 	team := make([]combat.Participant, 0, len(selection.Heroes))
 	for _, hero := range selection.Heroes {
 		star, present := stars[hero.InitID]
 		if !present || star <= 0 {
-			return combat.StartRequest{}, fmt.Errorf("%w: member %d star", d.ErrUnavailable, hero.InitID)
+			return request, fmt.Errorf("%w: member %d star", d.ErrUnavailable, hero.InitID)
 		}
 		if hero.PartnerType == 0 {
 			team = append(team, combat.Participant{Origin: cd.OwnedSelf, Kind: cd.HeroActor, Player: a.PlayerID, Identity: hero.InitID})
@@ -275,7 +275,7 @@ func (s Service) battleStartRequest(sc gen.TimedScope, a identity.ActorContext, 
 	if selection.Pet != nil {
 		star, present := stars[selection.Pet.InitID]
 		if !present || star <= 0 {
-			return combat.StartRequest{}, fmt.Errorf("%w: pet %d star", d.ErrUnavailable, selection.Pet.InitID)
+			return request, fmt.Errorf("%w: pet %d star", d.ErrUnavailable, selection.Pet.InitID)
 		}
 		if selection.Pet.PartnerType == 2 {
 			pets = append(pets, combat.Participant{Origin: cd.OwnedSelf, Kind: cd.PetActor, Player: a.PlayerID, Identity: selection.Pet.InitID})
@@ -285,7 +285,7 @@ func (s Service) battleStartRequest(sc gen.TimedScope, a identity.ActorContext, 
 	}
 	fingerprint, err := stage.Fingerprint()
 	if err != nil {
-		return combat.StartRequest{}, err
+		return request, err
 	}
 	return combat.StartRequest{Mode: cd.ModeZhugeEnemy, Actor: a, Locator: stage.Locator(), GenerationRef: stage.GenerationRef(),
 		StartFingerprint: fingerprint, ResultDeadline: sc.Operation.DecisionAt().Add(battleResultWindow),
