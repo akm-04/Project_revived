@@ -5,9 +5,12 @@
 -- fresh tables, and os carries only the frozen time and clock adapters.
 local environmentModule = {}
 
+-- getfenv/setfenv are deliberately absent: getfenv(0) answers the running
+-- thread's global table, which on the host is the live _G, so a job could
+-- read the game VM's io/debug. No stock battle module calls either.
 local baseFunctions = {
-	"assert", "collectgarbage", "error", "getfenv", "getmetatable", "gcinfo", "ipairs", "next",
-	"pairs", "pcall", "print", "rawequal", "rawget", "rawset", "select", "setfenv",
+	"assert", "collectgarbage", "error", "getmetatable", "gcinfo", "ipairs", "next",
+	"pairs", "pcall", "print", "rawequal", "rawget", "rawset", "select",
 	"setmetatable", "tonumber", "tostring", "type", "unpack", "xpcall",
 }
 

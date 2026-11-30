@@ -172,6 +172,8 @@ function handleMethods:result_value()
 	return self.result
 end
 
+-- Declared before engineMethods so start can use it; keeping it local keeps
+-- the declined-job helper off the live game VM.
 local handleMethods_for_declined
 
 local engineMethods = {}

@@ -1,13 +1,13 @@
 {
   "engine_abi": "GXB_CLIENT_ENGINE_V1",
-  "engine_digest": "20ed40e2583080b27b8ccb969a9f9be5ad800d37c0718a0ea9198d399e83a492",
+  "engine_digest": "9017416a89e3b3f41cc18a714b1ad6b521bb7d48b0e51f794919c1237ca12659",
   "files": {
     "app/gxb/battle/bootstrap.lua": "a7036f9b44604ad2badbf8530d51bdfec124b881c927d868fc31aefac1f3c598",
     "app/gxb/battle/driver.lua": "6d89a8043d6c7b05a0517619dd4c0ea9a2e893c6a7877ec3348163f620b8c348",
-    "app/gxb/battle/env.lua": "7a7813cbe9d3f0979ffea6c2dba6832f419284161ee27d5f68cd8e0570453641",
+    "app/gxb/battle/env.lua": "ecb7bd503835b782d76302c0a28f6ce07d7c652e6e433b2a9aa87c0310387f7e",
     "app/gxb/battle/loader.lua": "8ab8b31ad326c804ced11fc2ad7b2450306a2b5671e0687f82ff221db35db73d",
     "app/gxb/battle/prepare.lua": "d092402bfeeeb7503b1ae4c8d7d7decea82db6de2e4f449c32ee8db5886906dd",
-    "app/gxb/battle/runner.lua": "9a2154bcf2d81a812be849815c1dd39e488707a835ba1d7de6c875a53cea389e",
+    "app/gxb/battle/runner.lua": "a1675a1eaab21a2482c46a2bed1b928b566ed32c370bb7510eb6ac66e00bde99",
     "app/gxb/battle/selftest.lua": "26a965a780667e8c8c7b16b2ae6c14d13db2a262b09c384f287d6f89f0e58dcd",
     "app/gxb/battle/selftest_check.lua": "3e031bf97fd2e24af08118dd26770f415ffd4c4dc93413459e9addc50cbf7614",
     "app/gxb/battle/selftest_vectors.json": "58b3c8963028388c141e4e05ffe27f43cf00c8ae40f0fa4a69128bb7ce604e8e",

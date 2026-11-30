@@ -242,6 +242,9 @@ for index, job in ipairs(plan.jobs) do
 	if job.budget_ms then
 		engine.budget_ms = job.budget_ms
 	end
+	if job.memory_limit_kb then
+		engine.memory_limit_kb = job.memory_limit_kb
+	end
 	if job.cancel_after then
 		engine.frame_yield = 1
 		engine.slice_ms = 0
@@ -269,6 +272,9 @@ for index, job in ipairs(plan.jobs) do
 	end
 	if job.budget_ms then
 		engine.budget_ms = 60000
+	end
+	if job.memory_limit_kb then
+		engine.memory_limit_kb = 524288
 	end
 	result.name = job.name
 	result.index = index

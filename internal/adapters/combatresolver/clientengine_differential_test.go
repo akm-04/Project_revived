@@ -44,15 +44,16 @@ func materializeEngine(t *testing.T) string {
 }
 
 type enginePlanJob struct {
-	name        string
-	input       *lua.LTable
-	seed        [6]uint32
-	failModule  string
-	spinner     string
-	budgetMS    int
-	cancelAfter int
-	jsonInput   bool
-	jitOn       bool
+	name          string
+	input         *lua.LTable
+	seed          [6]uint32
+	failModule    string
+	spinner       string
+	budgetMS      int
+	memoryLimitKB int
+	cancelAfter   int
+	jsonInput     bool
+	jitOn         bool
 }
 
 func writePlan(t *testing.T, path, corpusID string, jobs []enginePlanJob) {
@@ -75,6 +76,9 @@ func writePlan(t *testing.T, path, corpusID string, jobs []enginePlanJob) {
 		}
 		if job.budgetMS > 0 {
 			fmt.Fprintf(b, ", budget_ms = %d", job.budgetMS)
+		}
+		if job.memoryLimitKB > 0 {
+			fmt.Fprintf(b, ", memory_limit_kb = %d", job.memoryLimitKB)
 		}
 		if job.cancelAfter > 0 {
 			fmt.Fprintf(b, ", cancel_after = %d", job.cancelAfter)
@@ -320,6 +324,8 @@ func TestClientEngineDifferentialLuaJIT(t *testing.T) {
 		enginePlanJob{name: "bounded long loop", input: basic, seed: basicSeed, spinner: "app.scenes.BattleCreateReport", budgetMS: 60},
 		enginePlanJob{name: "cancelled job", input: basic, seed: basicSeed, cancelAfter: 2},
 		enginePlanJob{name: "after cancellation", input: basic, seed: basicSeed},
+		enginePlanJob{name: "over memory bound", input: basic, seed: basicSeed, memoryLimitKB: 1},
+		enginePlanJob{name: "after memory decline", input: basic, seed: basicSeed},
 	)
 	planPath := filepath.Join(t.TempDir(), "plan.lua")
 	writePlan(t, planPath, corpus.ID(), jobs)
@@ -377,6 +383,10 @@ func TestClientEngineDifferentialLuaJIT(t *testing.T) {
 			if harness.Results[base+8].Result != "UPLOADED" {
 				t.Fatalf("job after cancellation = %+v", harness.Results[base+8])
 			}
+			if harness.Results[base+9].Result != "DECLINED" || harness.Results[base+9].DeclineReason != "MEMORY" {
+				t.Fatalf("over memory bound = %+v", harness.Results[base+9])
+			}
+			compareClientResult(t, "job after memory decline", serverBasic, harness.Results[base+10])
 			sentinel := harness.Sentinel
 			if !sentinel.GlobalsSame || sentinel.SentinelValue != "live" || !sentinel.LoadedSame || sentinel.SentinelModule != "true" {
 				t.Fatalf("live VM sentinels: %+v", sentinel)
