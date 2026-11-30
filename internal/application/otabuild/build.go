@@ -39,7 +39,9 @@ type Input struct {
 	UpdatesDir    string
 	StagingDir    string
 	// ResPath is the P1 asset folder settings.json names; the assets lane reads
-	// its exact-current files there (I11A_1_PLAN "L4c decisions").
+	// its exact-current files there and a code lazy refresh verifies the ACTIVE
+	// assets release's delivered rows there before merging them
+	// (I11A_1_PLAN "L4c decisions").
 	ResPath string
 	// RecoveredResPath is the asset-recovery lane folder settings.json names; a
 	// code lazy refresh resolves recovered files only there (OA-9).
@@ -48,9 +50,10 @@ type Input struct {
 	// version.json (for example a Lua-only zip); empty means StockBaseline. The
 	// assets lane and a code lazy refresh both read it.
 	StockCatalog string
-	// LazyRefresh makes the code lane rewrite lazyFile.json from the stock
-	// catalogue minus the ACTIVE assets release's delivered paths, keeping a
-	// marker for every undelivered row (L4f, OA-8).
+	// LazyRefresh makes the code lane rewrite lazyFile.json and version.json
+	// from the merged serving view of the stock catalogue, the ACTIVE assets
+	// release's delivered rows and the code release's recovered rows, newest
+	// release winning per path; undelivered rows keep a marker (L4f, OA-8).
 	LazyRefresh bool
 	// AssetsSidecar is the ACTIVE assets release's res sidecar that a code
 	// lazy refresh reads; required when LazyRefresh is set.
@@ -169,7 +172,7 @@ func Build(ctx context.Context, input Input) (Result, error) {
 		if err == nil && input.LazyRefresh {
 			var lazyBytes, catalogBytes []byte
 			var shipped []packageEntry
-			lazyBytes, catalogBytes, sidecar, shipped, report, err = lazyRefreshPackage(input.RecoveredResPath, input.AssetsSidecar, catalogBaseline, version.String())
+			lazyBytes, catalogBytes, sidecar, shipped, report, err = lazyRefreshPackage(input.RecoveredResPath, input.ResPath, input.AssetsSidecar, catalogBaseline, version.String())
 			if err == nil {
 				entries = append(entries, shipped...)
 				entries = append(entries, packageEntry{path: lazyFileMember, content: lazyBytes, size: int64(len(lazyBytes)), md5: md5Hex(lazyBytes)})

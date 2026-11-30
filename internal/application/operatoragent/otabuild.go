@@ -367,9 +367,7 @@ func (build Build) Start(ctx context.Context, request BuildRequest) (Operation, 
 				return nil, Refuse(CodeBuildConfig, "settings.json is unreadable: "+err.Error())
 			}
 			input.VolumeByteLimit = settings.VolumeLimitBytes()
-			if lane == domain.LaneAssets {
-				input.ResPath = settings.ResPath
-			}
+			input.ResPath = settings.ResPath
 			input.RecoveredResPath = settings.RecoveredResPath
 			if request.RunID > 0 {
 				overlay, err := build.materializeRunOverlay(ctx, config, request.RunID)
