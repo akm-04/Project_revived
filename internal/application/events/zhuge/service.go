@@ -1014,7 +1014,7 @@ func (s Service) mutate(c context.Context, a identity.ActorContext, op operation
 			}
 			return json.Unmarshal(stored.ResultPayload, &out)
 		}
-		stream := cd.NewStream(sc.Operation.Operation().Derive("events.zhuge/"+mid+"/v1", 0))
+		stream := cd.NewStream(sc.Operation.Operation().Derive("events.zhuge/"+mid+"/v1/"+strconv.FormatInt(int64(a.PlayerID), 10), 0))
 		transition, err := apply(c, sc, state, catalog, stream)
 		if err != nil {
 			return err

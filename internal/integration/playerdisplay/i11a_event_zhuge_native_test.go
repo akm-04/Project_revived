@@ -325,26 +325,19 @@ func zhugeSafeEvent(catalog d.Catalog, eventID int64) bool {
 	return true
 }
 
-func zhugeEventCell(t *testing.T, body map[string]any, catalog d.Catalog) (int64, int64) {
+func zhugeEventCell(t *testing.T, state d.State, catalog d.Catalog) (int64, int64) {
 	t.Helper()
-	for index, raw := range zhugePoints(body) {
+	for index := int64(1); index <= d.PageCells; index++ {
 		// The first page is the only reachable page before any area passes:
 		// Move refuses an index outside the current page (transitions.go:417).
-		if int64(index+1) > d.PageCells {
+		point := state.Map.Points[index]
+		if point.EventID == 0 || point.IsPassed != 0 {
 			continue
 		}
-		point := raw.(map[string]any)
-		if point["point"] != int64(0) || point["event_id"] == int64(0) {
+		if !zhugeSafeEvent(catalog, point.EventID) {
 			continue
 		}
-		if point["is_passed"] != int64(0) {
-			continue
-		}
-		eventID := point["event_id"].(int64)
-		if !zhugeSafeEvent(catalog, eventID) {
-			continue
-		}
-		return int64(index + 1), eventID
+		return index, point.EventID
 	}
 	return 0, 0
 }
@@ -372,6 +365,19 @@ func zhugeVisibilityRow(t *testing.T, mid uint16, body map[string]any) map[strin
 	}
 	t.Fatalf("MID 229 does not carry activity 1109: %#v", body)
 	return nil
+}
+
+// zhugeStoredState reads the progress row directly. The wire now hides an
+// unrevealed object (event_id 0), so a native that must pick an event area
+// reads the server state instead of the client-visible reply; the reply is
+// still the thing under test for visibility and moves.
+func zhugeStoredState(t *testing.T, p *pg.Pool, a identity.ActorContext, occurrence int64) d.State {
+	t.Helper()
+	state, _, found, err := (eventstore.Store{}).ReadZhugeStateTx(ctx, p, a.PlayerID, occurrence)
+	if err != nil || !found {
+		t.Fatalf("stored zhuge state: found=%v err=%v", found, err)
+	}
+	return state
 }
 
 // TestEventZhugeLobbyVisibilityNative pins every MID 229/234 value the stock
@@ -827,18 +833,18 @@ func TestEventZhugeL1Natives(t *testing.T) {
 		zhugeNativeLevel(t, p, a)
 		bornHero(t, p, a, revision, 10001008, 1)
 		fixture := zhugeNativeFixtureFor(t, p, a, service, claims, modules)
-		reset := requireZhugeReply(t, 2182, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2182, map[string]any{})))
+		requireZhugeReply(t, 2182, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2182, map[string]any{})))
 		requireZhugeReply(t, 2176, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2176, map[string]any{"partner_ids": "10001008"})))
+		state := zhugeStoredState(t, p, a, occurrence)
 		var index, pointCost int64
-		for candidate, raw := range zhugePoints(reset) {
-			point := raw.(map[string]any)
-			if point["point"].(int64) > 0 {
-				index, pointCost = int64(candidate+1), point["point"].(int64)
+		for candidate := int64(1); candidate <= d.PageCells; candidate++ {
+			if state.Map.Points[candidate].EventID == 0 {
+				index, pointCost = candidate, state.Map.Points[candidate].Point
 				break
 			}
 		}
 		if index == 0 {
-			t.Fatal("the generated page has no cost point")
+			t.Fatal("the generated page has no road area")
 		}
 		body := requireZhugeReply(t, 2181, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2181, map[string]any{"index": index})))
 		base := zhugeBase(body)
@@ -865,9 +871,10 @@ func TestEventZhugeL1Natives(t *testing.T) {
 		catalog := zhugeCatalog(t)
 		var cell, eventID int64
 		for attempt := 0; attempt < 8 && cell == 0; attempt++ {
-			reset := requireZhugeReply(t, 2182, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2182, map[string]any{})))
+			requireZhugeReply(t, 2182, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2182, map[string]any{})))
 			requireZhugeReply(t, 2176, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2176, map[string]any{"partner_ids": "10001008"})))
-			cell, eventID = zhugeEventCell(t, reset, catalog)
+			state := zhugeStoredState(t, p, a, occurrence)
+			cell, eventID = zhugeEventCell(t, state, catalog)
 			if cell == 0 {
 				continue
 			}
@@ -1046,25 +1053,21 @@ func TestEventZhugeL1Natives(t *testing.T) {
 
 // zhugeBattleCell finds a first-page zero-cost event whose dialogs include a
 // type 7 battle row; the existing safe-event helper deliberately skips those.
-func zhugeBattleCell(t *testing.T, body map[string]any, catalog d.Catalog) (int64, int64, int64) {
+func zhugeBattleCell(t *testing.T, state d.State, catalog d.Catalog) (int64, int64, int64) {
 	t.Helper()
-	for index, raw := range zhugePoints(body) {
-		if int64(index+1) > d.PageCells {
+	for index := int64(1); index <= d.PageCells; index++ {
+		point := state.Map.Points[index]
+		if point.EventID == 0 || point.IsPassed != 0 {
 			continue
 		}
-		point := raw.(map[string]any)
-		if point["point"] != int64(0) || point["event_id"] == int64(0) || point["is_passed"] != int64(0) {
-			continue
-		}
-		eventID := point["event_id"].(int64)
-		event, present := catalog.MazeEvent(eventID)
+		event, present := catalog.MazeEvent(point.EventID)
 		if !present {
 			continue
 		}
 		for _, dialogID := range event.Dialogs {
 			dialog, present := catalog.Dialog(dialogID)
 			if present && dialog.ResultType == 7 {
-				return int64(index + 1), eventID, dialogID
+				return index, point.EventID, dialogID
 			}
 		}
 	}
@@ -1080,7 +1083,7 @@ func TestEventZhugeL3BattleNative(t *testing.T) {
 	service, claims, modules := zhugeNativeDependencies(t, p)
 	service.Combat = combatService(t, p)
 	service.BattleCounts = libraryService(p, p)
-	zhugeNativeOccurrence(t, p, zhugeNativeServer, modules)
+	occurrence := zhugeNativeOccurrence(t, p, zhugeNativeServer, modules)
 	a := bornActorOn(t, p, zhugeNativeServer)
 	zhugeNativeLevel(t, p, a)
 	bornHero(t, p, a, revision, 10001008, 10001008)
@@ -1088,9 +1091,10 @@ func TestEventZhugeL3BattleNative(t *testing.T) {
 	catalog := zhugeCatalog(t)
 	var cell, eventID, dialogID int64
 	for attempt := 0; attempt < 12 && cell == 0; attempt++ {
-		reset := requireZhugeReply(t, 2182, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2182, map[string]any{})))
+		requireZhugeReply(t, 2182, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2182, map[string]any{})))
 		requireZhugeReply(t, 2176, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2176, map[string]any{"partner_ids": "10001008"})))
-		cell, eventID, dialogID = zhugeBattleCell(t, reset, catalog)
+		state := zhugeStoredState(t, p, a, occurrence)
+		cell, eventID, dialogID = zhugeBattleCell(t, state, catalog)
 		if cell == 0 {
 			continue
 		}

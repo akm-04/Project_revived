@@ -175,11 +175,15 @@ func TestResetAdventureGeneratesFortyBlockMap(t *testing.T) {
 	events := 0
 	for index := 1; index <= d.BlockCount; index++ {
 		point := state.Map.Points[index]
-		if point.Point == 0 {
+		if point.EventID != 0 {
 			events++
-			if point.EventID == 0 {
-				t.Fatalf("point %d has no event", index)
+			if point.Point != 0 {
+				t.Fatalf("event area %d cost %d, want the client's point==0 object state", index, point.Point)
 			}
+			continue
+		}
+		if point.Point < 1 || point.Point > 7 {
+			t.Fatalf("road area %d cost %d, want a zhuge_block_point 1..7", index, point.Point)
 		}
 	}
 	if events != 8 {
@@ -212,7 +216,7 @@ func TestMoveChargesPointPlusOne(t *testing.T) {
 	state := teamState(t, catalog)
 	state.Base.CurPoint = 0
 	index := int64(1)
-	for state.Map.Points[index].Point == 0 {
+	for state.Map.Points[index].EventID != 0 {
 		index++
 	}
 	point := state.Map.Points[index].Point
@@ -237,7 +241,7 @@ func TestDialogPairsResolveAndPassTheArea(t *testing.T) {
 	for attempt := byte(0); attempt < 40 && !found; attempt++ {
 		candidate = resetState(t, catalog, attempt+1)
 		for index := int64(1); index <= d.BlockCount; index++ {
-			if candidate.Map.Points[index].Point == 0 && safeEvent(catalog, candidate.Map.Points[index].EventID) {
+			if candidate.Map.Points[index].EventID != 0 && safeEvent(catalog, candidate.Map.Points[index].EventID) {
 				eventIndex, found = index, true
 				break
 			}
@@ -779,5 +783,196 @@ func TestNotebookClaimOncePerDay(t *testing.T) {
 	missing := initialState(t, catalog)
 	if _, err := d.ClaimNotebook(missing, catalog); !errors.Is(err, d.ErrRefused) {
 		t.Fatalf("missing mission err %v", err)
+	}
+}
+
+// TestResetDrawsEventPositionsPerMap proves the placement is per-map entropy,
+// not the fixed every-fifth layout the first build shipped: two streams choose
+// different event cells, one stream replays exactly, and the density stays the
+// shipped one cell in five (the tables carry no position or count column).
+func TestResetDrawsEventPositionsPerMap(t *testing.T) {
+	catalog := testCatalog(t)
+	positions := func(seed byte) map[int64]bool {
+		state := resetState(t, catalog, seed)
+		out := map[int64]bool{}
+		for index := int64(1); index <= d.BlockCount; index++ {
+			point := state.Map.Points[index]
+			if point.EventID != 0 {
+				if point.Point != 0 {
+					t.Fatalf("event area %d cost %d, want 0", index, point.Point)
+				}
+				out[index] = true
+				continue
+			}
+			if point.Point < 1 || point.Point > 7 {
+				t.Fatalf("road area %d cost %d outside zhuge_block_point 1..7", index, point.Point)
+			}
+		}
+		return out
+	}
+	first := positions(21)
+	second := positions(22)
+	if len(first) != 8 || len(second) != 8 {
+		t.Fatalf("event cells %d/%d, want 8 each", len(first), len(second))
+	}
+	different := false
+	for index := range first {
+		if !second[index] {
+			different = true
+		}
+	}
+	if !different {
+		t.Fatalf("two streams produced the same event positions: %v", first)
+	}
+	fixed := true
+	for index := range first {
+		if (index-1)%5 != 4 {
+			fixed = false
+		}
+	}
+	if fixed {
+		t.Fatalf("event positions are still the fixed every-fifth layout: %v", first)
+	}
+	again := positions(21)
+	if len(again) != len(first) {
+		t.Fatalf("the same stream changed size: %v vs %v", again, first)
+	}
+	for index := range first {
+		if !again[index] {
+			t.Fatalf("the same stream is not deterministic: %v vs %v", again, first)
+		}
+	}
+}
+
+// TestDetailsHidesObjectsUntilRevealed pins the fog wire: a fresh map leaks no
+// event id, a searched area reveals only itself and its orthogonal neighbours,
+// the next page's same (x,y) stays hidden, and the current area is projected at
+// zero cost so the stock window can re-anchor the avatar (ZhugeNewAdventureWindow
+// .lua:64-82, :198-300, :479-489, :529-575, :307-311).
+func TestDetailsHidesObjectsUntilRevealed(t *testing.T) {
+	catalog := testCatalog(t)
+	state := resetState(t, catalog, 31)
+	state.Map.Points = make([]d.MapPoint, d.BlockCount+1)
+	for index := 1; index <= d.BlockCount; index++ {
+		state.Map.Points[index] = d.MapPoint{X: int64((index-1)/d.MapColumns + 1), Y: int64((index-1)%d.MapColumns + 1), Point: 3}
+	}
+	state.Map.Points[1] = d.MapPoint{X: 1, Y: 1, Point: 2, IsPassed: 1, IsSearched: 1}
+	state.Map.Points[2] = d.MapPoint{X: 1, Y: 2, Point: 0, EventID: 8, DialogID: 8020}
+	state.Map.Points[5] = d.MapPoint{X: 2, Y: 1, Point: 0, EventID: 9}
+	state.Map.Points[3] = d.MapPoint{X: 1, Y: 3, Point: 0, EventID: 10}
+	state.Map.Points[21] = d.MapPoint{X: 1, Y: 1, Point: 0, EventID: 11}
+	state.Base.CurPoint = 1
+
+	points := d.Details(state)["map_info"].(map[string]any)["points"].([]any)
+	wire := func(index int64) map[string]any { return points[index-1].(map[string]any) }
+	if wire(2)["event_id"] != int64(8) || wire(2)["dialog_id"] != int64(8020) || wire(5)["event_id"] != int64(9) {
+		t.Fatalf("the searched area's neighbours stayed hidden: %#v %#v", wire(2), wire(5))
+	}
+	if wire(2)["point"] != int64(0) {
+		t.Fatalf("the revealed object lost its point==0 icon state: %#v", wire(2))
+	}
+	if wire(3)["event_id"] != int64(0) || wire(3)["dialog_id"] != int64(0) || wire(21)["event_id"] != int64(0) {
+		t.Fatalf("an unsearched or next-page object leaked: %#v %#v", wire(3), wire(21))
+	}
+	if wire(1)["point"] != int64(0) {
+		t.Fatalf("the current area point = %#v, want the zero-cost anchor", wire(1)["point"])
+	}
+	if state.Map.Points[1].Point != 2 {
+		t.Fatalf("projection mutated the stored cost: %d", state.Map.Points[1].Point)
+	}
+	fresh := resetState(t, catalog, 32)
+	for index, raw := range d.Details(fresh)["map_info"].(map[string]any)["points"].([]any) {
+		if raw.(map[string]any)["event_id"] != int64(0) {
+			t.Fatalf("a fresh map leaked event index %d", index+1)
+		}
+	}
+}
+
+// TestMoveReentersAndWalksClearedAreas pins the stock window's move set: a
+// first entry costs point+1, a searched area costs point, a cleared maze event
+// is a free walk, and a resend of the current area is a no-op answer instead of
+// a 409 "Not Available".
+func TestMoveReentersAndWalksClearedAreas(t *testing.T) {
+	catalog := testCatalog(t)
+	state := teamState(t, catalog)
+	state.Map.Map = make([][]int64, d.MapRows)
+	for x := 0; x < d.MapRows; x++ {
+		state.Map.Map[x] = make([]int64, d.MapColumns)
+		for y := 0; y < d.MapColumns; y++ {
+			state.Map.Map[x][y] = int64(x*d.MapColumns + y + 1)
+		}
+	}
+	state.Map.Points = make([]d.MapPoint, d.BlockCount+1)
+	for index := 1; index <= d.BlockCount; index++ {
+		state.Map.Points[index] = d.MapPoint{X: int64((index-1)/d.MapColumns + 1), Y: int64((index-1)%d.MapColumns + 1), Point: 1}
+	}
+	state.Map.Points[1] = d.MapPoint{X: 1, Y: 1, Point: 2, IsPassed: 1, IsSearched: 1}
+	state.Map.Points[2] = d.MapPoint{X: 1, Y: 2, Point: 3}
+	state.Map.Points[5] = d.MapPoint{X: 2, Y: 1, Point: 0, EventID: 8, IsPassed: 1, IsSearched: 1}
+	state.Base.CurPoint = 1
+	state.Base.CurEnergy = d.MaxEnergy
+	state.Base.PassCount = 0
+
+	moved, err := d.Move(state, catalog, 2, testStream(5))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if moved.State.Base.CurEnergy != d.MaxEnergy-4 || moved.State.Base.CurCost != 4 || moved.State.Base.CurPoint != 2 || moved.State.Map.Points[2].IsPassed != 1 || moved.State.Base.PassCount != 1 {
+		t.Fatalf("first entry: %+v point %+v", moved.State.Base, moved.State.Map.Points[2])
+	}
+	wireMoved := moved.Reply["map_info"].(map[string]any)["points"].([]any)[1].(map[string]any)
+	if wireMoved["point"] != int64(0) {
+		t.Fatalf("the moved-to area is not the zero-cost anchor: %#v", wireMoved)
+	}
+	if moved.State.Map.Points[2].Point != 3 {
+		t.Fatalf("the move reply mutated the stored cost: %d", moved.State.Map.Points[2].Point)
+	}
+
+	back, err := d.Move(moved.State, catalog, 1, testStream(6))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if back.State.Base.CurEnergy != d.MaxEnergy-6 || back.State.Base.CurPoint != 1 || back.State.Base.PassCount != 1 {
+		t.Fatalf("re-entry: %+v", back.State.Base)
+	}
+
+	cleared, err := d.Move(back.State, catalog, 5, testStream(7))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cleared.State.Base.CurEnergy != d.MaxEnergy-6 || cleared.State.Base.CurPoint != 5 || cleared.State.Base.PassCount != 1 {
+		t.Fatalf("cleared event walk: %+v", cleared.State.Base)
+	}
+
+	cleared.State.Map.Points[6] = d.MapPoint{X: 2, Y: 2, Point: 0, EventID: 8}
+	unresolved, err := d.Move(cleared.State, catalog, 6, testStream(8))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unresolved.State.Base.CurEnergy != d.MaxEnergy-7 || unresolved.State.Base.CurPoint != 6 || unresolved.State.Base.PassCount != 1 {
+		t.Fatalf("unresolved event entry: %+v", unresolved.State.Base)
+	}
+	if unresolved.State.Map.Points[6].IsPassed != 0 || unresolved.State.Map.Points[6].IsSearched != 1 || unresolved.State.Map.Points[6].Point != 0 {
+		t.Fatalf("the event area passed or lost its icon state on entry: %+v", unresolved.State.Map.Points[6])
+	}
+	wireEvent := unresolved.Reply["map_info"].(map[string]any)["points"].([]any)[5].(map[string]any)
+	if wireEvent["event_id"] != int64(8) || wireEvent["point"] != int64(0) {
+		t.Fatalf("the entered event is not the client's point==0 object: %#v", wireEvent)
+	}
+
+	again, err := d.Move(unresolved.State, catalog, 5, testStream(9))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.State.Base.CurEnergy != d.MaxEnergy-7 || again.State.Base.CurPoint != 5 {
+		t.Fatalf("cleared event walk back: %+v", again.State.Base)
+	}
+
+	same, err := d.Move(again.State, catalog, 5, testStream(10))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if same.State.Base.CurEnergy != d.MaxEnergy-7 || same.State.Base.CurPoint != 5 {
+		t.Fatalf("current-area resend: %+v", same.State.Base)
 	}
 }

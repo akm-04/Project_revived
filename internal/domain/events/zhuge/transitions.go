@@ -309,8 +309,16 @@ func ResetAdventure(state State, catalog Catalog, stream *cd.Stream) (Result, er
 	return Result{State: out, Reply: Details(out)}, nil
 }
 
-// GenerateMap builds two 5x4 pages of 20 cells; every fifth cell carries a
-// zero-cost maze event, the rest carry a weighted 1..7 cost.
+// GenerateMap builds two 5x4 pages of 20 cells. A road area carries a
+// zhuge_block_point.point cost (1..7, .rate weights); an event area carries a
+// zhuge_maze_event id (drawn by .rate) and point 0, which is the client's own
+// object state (ZhugeNewAdventureWindow.lua:238-267 draws the icon only for
+// point==0; :529-575 opens the event for is_passed==0 point==0 event_id>0). The
+// event positions are drawn per map from the operation stream, so two players
+// or two runs are not the same layout (the map is deterministic for a replay
+// because the receipt returns the first answer). The event id is the fog the
+// wire hides until explored (Details). No table names a fixed position or a
+// per-map event count, so the count keeps the shipped one-in-five density.
 func GenerateMap(catalog Catalog, stream *cd.Stream) (MapInfo, error) {
 	if stream == nil || len(catalog.Block.Points) != 7 {
 		return MapInfo{}, ErrUnavailable
@@ -331,10 +339,11 @@ func GenerateMap(catalog Catalog, stream *cd.Stream) (MapInfo, error) {
 	}
 	points := make([]MapPoint, BlockCount+1)
 	for page := 0; page < BlockCount/PageCells; page++ {
+		eventCells := eventCellsForPage(stream)
 		for cell := 0; cell < PageCells; cell++ {
 			index := page*PageCells + cell + 1
 			point := MapPoint{X: int64(cell/MapColumns + 1), Y: int64(cell%MapColumns + 1)}
-			if cell%5 == 4 {
+			if eventCells[cell] {
 				roll := int64(stream.Uniform(uint64(eventRate)))
 				chosen := catalog.MazeEvents[len(catalog.MazeEvents)-1]
 				for _, event := range catalog.MazeEvents {
@@ -358,6 +367,26 @@ func GenerateMap(catalog Catalog, stream *cd.Stream) (MapInfo, error) {
 	info := MapInfo{Points: points}
 	setPage(&info, 0)
 	return info, nil
+}
+
+// eventCellsForPage draws which cells of one 5x4 page carry a maze event. A
+// Fisher-Yates shuffle over the page keeps the shipped one-in-five density but
+// makes the positions unpredictable; it consumes PageCells-1 stream draws.
+func eventCellsForPage(stream *cd.Stream) [PageCells]bool {
+	const eventsPerPage = PageCells / 5
+	order := make([]int, PageCells)
+	for cell := range order {
+		order[cell] = cell
+	}
+	for cell := len(order) - 1; cell > 0; cell-- {
+		swap := int(stream.Uniform(uint64(cell + 1)))
+		order[cell], order[swap] = order[swap], order[cell]
+	}
+	var eventCells [PageCells]bool
+	for _, cell := range order[:eventsPerPage] {
+		eventCells[cell] = true
+	}
+	return eventCells
 }
 
 func blockPoint(block Block, roll int64) (int64, error) {
@@ -414,14 +443,14 @@ func Move(state State, catalog Catalog, index int64, stream *cd.Stream) (Result,
 		return Result{}, fmt.Errorf("%w: no living team", ErrRefused)
 	}
 	point, present := pointAt(state, index)
-	if !present || !onPage(state, index) || point.IsPassed == 1 {
+	if !present || !onPage(state, index) {
 		return Result{}, fmt.Errorf("%w: area %d", ErrRefused, index)
 	}
-	if state.Base.CurEnergy <= 0 {
-		return Result{}, fmt.Errorf("%w: no stamina", ErrRefused)
-	}
-	if point.IsSearched == 1 && state.Base.CurEnergy < point.Point {
-		return Result{}, fmt.Errorf("%w: not enough stamina", ErrRefused)
+	if state.Base.CurPoint == index {
+		// The current area is projected at zero cost (Details), so the stock
+		// window disables it (ZhugeNewAdventureWindow.lua:307-311). A resend is
+		// a no-op answer, not a refusal the player sees as "Not Available".
+		return Result{State: state, Reply: adventureReply(state, false, false)}, nil
 	}
 	if state.Base.CurPoint != 0 {
 		current, ok := pointAt(state, state.Base.CurPoint)
@@ -432,13 +461,24 @@ func Move(state State, catalog Catalog, index int64, stream *cd.Stream) (Result,
 			return Result{}, fmt.Errorf("%w: area %d is not adjacent", ErrRefused, index)
 		}
 	}
+	if point.IsPassed == 1 && point.Point == 0 {
+		// Walking back over a cleared maze event is free: the window lets the
+		// team step on it again (ZhugeNewAdventureWindow.lua:556-575) and
+		// checkCanTouch charges point 0 (:451-477).
+		out := Clone(state)
+		out.Base.CurPoint = index
+		return Result{State: out, Reply: adventureReply(out, false, false)}, nil
+	}
+	if state.Base.CurEnergy <= 0 {
+		return Result{}, fmt.Errorf("%w: no stamina", ErrRefused)
+	}
+	if point.IsSearched == 1 && state.Base.CurEnergy < point.Point {
+		return Result{}, fmt.Errorf("%w: not enough stamina", ErrRefused)
+	}
 	out := Clone(state)
 	stamina := point.Point
 	if point.IsSearched == 0 {
 		stamina++
-	}
-	if point.Point == 0 && point.IsSearched == 1 {
-		stamina = 0
 	}
 	out.Base.CurEnergy -= stamina
 	if out.Base.CurEnergy < 0 {
@@ -462,7 +502,10 @@ func Move(state State, catalog Catalog, index int64, stream *cd.Stream) (Result,
 	out.Map.Points[index].IsSearched = 1
 	complete := false
 	first := false
-	if point.Point > 0 {
+	if point.EventID == 0 {
+		// A road area passes on entry; an event area stays open until 2198
+		// resolves its dialog (ZhugeNewAdventureWindow.lua:529-575 only opens
+		// the event window while is_passed is 0).
 		complete, first = passArea(&out)
 	}
 	return Result{State: out, Cost: cost, Reply: adventureReply(out, complete, first), IsComplete: complete, IsFirstComplete: first}, nil
@@ -695,7 +738,11 @@ func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, par
 	default:
 		return Result{}, fmt.Errorf("%w: result type %d", ErrInvalid, dialog.ResultType)
 	}
+	// The area is cleared: point 0 is the client's "no cost to walk back in"
+	// state (ZhugeNewAdventureWindow.lua:556-575 takes the free branch) and the
+	// cleared event keeps its icon and mask (:238-267).
 	out.Map.Points[index].IsPassed = 1
+	out.Map.Points[index].Point = 0
 	out.Base.PassCount++
 	complete, first := completionAfterPass(&out)
 	for _, award := range reply.Awards {
