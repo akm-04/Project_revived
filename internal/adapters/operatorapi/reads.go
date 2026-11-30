@@ -8,6 +8,7 @@ import (
 	"time"
 
 	appclientlog "gxb.local/backend/v2/internal/application/clientlog"
+	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/operator"
@@ -18,6 +19,19 @@ import (
 	apppublication "gxb.local/backend/v2/internal/application/publication"
 	"gxb.local/backend/v2/internal/domain/events"
 )
+
+// CombatRouteStatusService is the tuning.combat_route.status read.
+type CombatRouteStatusService interface {
+	Status(context.Context) (appcombat.RouteStatus, error)
+}
+
+// CombatRouteStatus adapts the shared combat route status read for the CLI and
+// the GUI card (CLIENT_BATTLE_ROUTE_V3 ruling 4, CPO-41).
+func CombatRouteStatus(service CombatRouteStatusService) Read {
+	return func(ctx context.Context, _ url.Values) (any, error) {
+		return service.Status(ctx)
+	}
+}
 
 // OTAStatusService is the ota.status read.
 type OTAStatusService interface {

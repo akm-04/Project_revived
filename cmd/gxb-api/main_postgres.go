@@ -48,6 +48,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/characterbirth"
 	"gxb.local/backend/v2/internal/adapters/postgres/characterstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/clientlogstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/compatstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/conquerstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
@@ -109,6 +110,7 @@ import (
 	apppet "gxb.local/backend/v2/internal/application/characterpet"
 	apppractice "gxb.local/backend/v2/internal/application/characterpractice"
 	appsavedpreset "gxb.local/backend/v2/internal/application/charactersavedpreset"
+	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appcompat "gxb.local/backend/v2/internal/application/compat"
 	appconquer "gxb.local/backend/v2/internal/application/conquerschool"
 	appcourse "gxb.local/backend/v2/internal/application/course"
@@ -601,6 +603,9 @@ func main() {
 	}
 	energyDispatcher := stockruntime.ItemsEnergyDispatcher{Authority: authority, Service: itemsEnergy.Service}
 	mux := http.NewServeMux()
+	// The combat route AUTO rings are process-local; the stored overlay and its
+	// history stay in PostgreSQL (CLIENT_BATTLE_ROUTE_V3 ruling 4).
+	routeSamples := appcombat.NewRouteSamples(time.Now().UTC())
 	otaCommands := appotarelease.Commands{Store: otaReleaseState, Root: cfg.OTARoot, Pins: eventstore.Store{}}
 	otaStatus := appotarelease.StatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: otaReleaseState, Ledger: otastore.Store{}, Live: otaSettingsValue}
 	otaReleaseLookup := appotarelease.ReleaseLookup{Store: otaReleaseState}
@@ -655,6 +660,9 @@ func main() {
 		log.Printf("events definition sync: file=%s activity=%d revision=%d outcome=%s", result.File, result.ActivityID, result.Revision, result.Outcome)
 	}
 	eventService := appevents.Service{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Clock: clock.System{}, Servers: i4store.ServerDirectoryReader{}}
+	tuningCommands := appcombat.RouteCommands{Store: combatstore.Store{}}
+	tuningModule := bindModule(tuningCommands.Module(), tuningCommands.Handlers(),
+		map[string]operator.ReadHandler{appcombat.ReadRouteStatus: operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples})})
 	otaModule := bindModule(otaCommands.Module(),
 		map[string]operator.Handler{"ota.settings.set": appotarelease.SettingsSetHandler(otaSettingsFile, otaSettingsValue)},
 		map[string]operator.ReadHandler{"ota.status": operatorapi.OTAStatus(otaStatus), "ota.release": operatorapi.OTARelease(otaReleaseLookup)})
@@ -686,7 +694,7 @@ func main() {
 			"logs.timeline": operatorapi.LogsTimeline(logsReads),
 			"logs.tail":     operatorapi.LogsTail(logsReads),
 		})
-	modules := []operator.Module{otaModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule}
+	modules := []operator.Module{otaModule, tuningModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule}
 	modules = append(modules, operator.PlannedModules()...)
 	registry, err := operator.NewRegistry(modules...)
 	if err != nil {
@@ -765,7 +773,7 @@ func main() {
 	rentalBinding := rentalPolicyBinding(rentalPolicy.Policy)
 	rentalSvc, rentalReads := canonicalGuildRental(pool, runner, contentDB, guildDB, i5db, i5svc, privileges, publicStats, heroMaterialCosts, rentalBinding, librarySvc)
 	guildSvc.Rental = rentalSvc
-	fight, fightReady, err := canonicalCombat(pool, runner, contentDB, owners, rentalSvc)
+	fight, fightReady, err := canonicalCombat(pool, runner, contentDB, owners, rentalSvc, routeSamples)
 	if err != nil {
 		log.Fatalf("I7C-5B Combat composition: %v", err)
 	}
@@ -1279,6 +1287,7 @@ func main() {
 		Conformance: replyconformance.Checker{},
 		QueueBudget: time.Duration(envPositiveInt("GXB_HTTP_QUEUE_BUDGET_SECONDS", int(httpedge.DefaultQueueBudget/time.Second))) * time.Second,
 		QueueWait:   transactionAdmission,
+		Refusals:    routeSamples,
 	}
 	mux.Handle("/", h)
 	if mediaHandler != nil {

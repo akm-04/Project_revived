@@ -2,6 +2,7 @@ package combat
 
 import (
 	"fmt"
+	"sort"
 	"time"
 )
 
@@ -65,6 +66,7 @@ type ModeRegistration struct {
 	Transform      string
 	Producer       string
 	Retention      *Retention
+	ClientCapable  bool
 }
 
 // A server-resolved mode replays the frozen START whatever the chosen team; a
@@ -161,6 +163,23 @@ func validateModeRegistrations(rows []ModeRegistration) error {
 func LookupMode(key ModeKey) (ModeRegistration, bool) {
 	registration, ok := modes[key]
 	return registration, ok
+}
+
+// ModeClientCapable reports the CLIENT_BATTLE_ROUTE_V3 ruling 9 flag. Every
+// mode starts false; a mode joins the client route only after its conformance.
+func ModeClientCapable(key ModeKey) bool {
+	registration, ok := modes[key]
+	return ok && registration.ClientCapable
+}
+
+// RegisteredModeKeys lists every registered mode key in ascending order.
+func RegisteredModeKeys() []ModeKey {
+	keys := make([]ModeKey, 0, len(modeRegistrations))
+	for _, registration := range modeRegistrations {
+		keys = append(keys, registration.Key)
+	}
+	sort.Slice(keys, func(left, right int) bool { return keys[left] < keys[right] })
+	return keys
 }
 
 // MustMode is LookupMode for callers that own a statically registered mode.

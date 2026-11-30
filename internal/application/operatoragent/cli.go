@@ -57,6 +57,7 @@ var cliCommands = []CLICommand{
 	{Usage: "gxb-operator backup restore <id> --reason <text> [--yes]", Prefix: "gxb-operator backup ", Summary: "Print what the restore loses, then restore a snapshot with --yes."},
 	{Usage: "gxb-operator op status <id>", Prefix: "gxb-operator op status ", Summary: "Show one long operation."},
 	{Usage: "gxb-operator modules [--json]", Prefix: "gxb-operator modules", Summary: "List the command and read registry."},
+	{Usage: "gxb-operator combat route status", Prefix: "gxb-operator combat route status", Summary: "Show the configured and effective battle route per mode, the process-local AUTO state and the last admission refusals; job counts appear when the job table exists."},
 	{Usage: "gxb-operator log tail [-n N]", Prefix: "gxb-operator log tail ", Summary: "Tail the agent tool log."},
 	{Usage: "gxb-operator sdk-import <accounts.json>", Prefix: "gxb-operator sdk-import ", Summary: "Import stand-in accounts from a JSON file."},
 }

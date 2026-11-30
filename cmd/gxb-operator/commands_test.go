@@ -14,6 +14,19 @@ import (
 	"gxb.local/backend/v2/internal/application/operatoragent"
 )
 
+func TestCombatRouteStatusMapsToTheSharedRead(t *testing.T) {
+	name, found := combatReadName([]string{"route", "status"})
+	if !found || name != "tuning.combat_route.status" {
+		t.Fatalf("read=%q found=%v", name, found)
+	}
+	if _, found := combatReadName([]string{"route"}); found {
+		t.Fatal("an incomplete combat command was accepted")
+	}
+	if !strings.Contains(operatoragent.CLIUsageText(), "gxb-operator combat route status") {
+		t.Fatal("the CLI usage omits combat route status")
+	}
+}
+
 func TestPrintModuleTableShowsCommandsRoutesAndPlannedRows(t *testing.T) {
 	var output bytes.Buffer
 	printModuleTable(&output, operatoragent.AgentModules{Modules: []operator.Module{

@@ -89,6 +89,11 @@ func (r *Router) Lookup(mid uint16) (Dispatcher, bool) {
 // (C1-5). *tx.Semaphore implements it.
 type QueueWaitEstimate interface{ ExpectedWait() time.Duration }
 
+// RefusalObserver records one admission refusal the edge answered, for the
+// process-local combat AUTO window (CLIENT_BATTLE_ROUTE_V3 ruling 4). It only
+// observes; it never changes the refusal or admission behaviour.
+type RefusalObserver interface{ ObserveAdmissionRefusal(time.Time) }
+
 type Handler struct {
 	Limits    limits.Config
 	Admission *Admission
@@ -107,6 +112,8 @@ type Handler struct {
 	// QueueWait, when set, refuses before dispatch when a transaction joining the queue now would take longer
 	// than the request's remaining budget (C1-5). Nil leaves only the in-flight cap in force.
 	QueueWait QueueWaitEstimate
+	// Refusals, when set, observes each admission refusal for the combat AUTO window; nil records nothing.
+	Refusals RefusalObserver
 	// Undelivered, when set, keeps the reply of a state-changing success whose write or flush failed (R6).
 	Undelivered undelivered.Marker
 	// Metrics receives the R6 mark counters; nil disables them.
@@ -193,7 +200,10 @@ func (h Handler) decode(r *http.Request) (*Decoded, *wire.EdgeError, bool) {
 }
 
 // writeSaturated answers an admission refusal and keeps its cause in the journal row (I85_REQUEST_JOURNAL_V1 R2).
-func writeSaturated(w http.ResponseWriter, record *observability.RequestRecord, detail string) {
+func (h Handler) writeSaturated(w http.ResponseWriter, record *observability.RequestRecord, detail string) {
+	if h.Refusals != nil {
+		h.Refusals.ObserveAdmissionRefusal(time.Now().UTC())
+	}
 	record.Cause = wire.NewError(wire.ErrSaturated, http.StatusServiceUnavailable, "edge_saturated", detail)
 	w.Header().Set("Retry-After", "1")
 	edgeFailure(w, wire.ErrSaturated, "edge_saturated")
@@ -209,7 +219,7 @@ func (h Handler) serve(w http.ResponseWriter, r *http.Request, record *observabi
 	budget := h.queueBudget()
 	decoded, edgeErr, saturated := h.decode(r)
 	if saturated {
-		writeSaturated(w, record, "decoding limit saturated")
+		h.writeSaturated(w, record, "decoding limit saturated")
 		return
 	}
 	if edgeErr != nil {
@@ -220,11 +230,11 @@ func (h Handler) serve(w http.ResponseWriter, r *http.Request, record *observabi
 	}
 	defer decoded.Cleanup()
 	if h.QueueWait != nil && h.QueueWait.ExpectedWait() > budget-time.Since(arrived) {
-		writeSaturated(w, record, "queue budget exhausted")
+		h.writeSaturated(w, record, "queue budget exhausted")
 		return
 	}
 	if h.Admission == nil || !h.Admission.TryAcquire() {
-		writeSaturated(w, record, "in-flight limit saturated")
+		h.writeSaturated(w, record, "in-flight limit saturated")
 		return
 	}
 	defer h.Admission.Release()
