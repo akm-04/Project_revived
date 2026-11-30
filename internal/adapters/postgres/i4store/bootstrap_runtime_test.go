@@ -2,6 +2,7 @@ package i4store
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -151,6 +152,37 @@ func TestLegacyMID1V1ReceiptIsSelectionEvidenceNotHydrationTruth(t *testing.T) {
 	current.Player.FirstEntryPending = false
 	if err := validateStoredMID1Selection(stored, current, "bearer-key-v1"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestMID1WriteDeadlineTakesTheEarlierClientBudget(t *testing.T) {
+	profile := DefaultI4Profile()
+	now := time.Now()
+	admission := now.Add(3 * time.Second)
+	got := mid1WriteDeadline(tx.WithAdmissionDeadline(context.Background(), admission), profile)
+	if got.After(admission) || got.Before(admission.Add(-time.Millisecond)) {
+		t.Fatalf("deadline %v, want the earlier admission deadline %v", got, admission)
+	}
+	got = mid1WriteDeadline(context.Background(), profile)
+	floor := time.Now().Add(profile.OperationTimeout - time.Second)
+	ceiling := time.Now().Add(profile.OperationTimeout + time.Second)
+	if got.Before(floor) || got.After(ceiling) {
+		t.Fatalf("deadline %v, want the profile operation timeout inside [%v,%v]", got, floor, ceiling)
+	}
+}
+
+func TestMID1WriteRetryDelayIsJitteredAndCapped(t *testing.T) {
+	for round := 1; round <= 8; round++ {
+		ceiling := time.Duration(round) * 100 * time.Millisecond
+		if ceiling > 500*time.Millisecond {
+			ceiling = 500 * time.Millisecond
+		}
+		for sample := 0; sample < 50; sample++ {
+			delay := mid1WriteRetryDelay(round)
+			if delay < ceiling/2 || delay > ceiling {
+				t.Fatalf("round %d delay %v outside [%v,%v]", round, delay, ceiling/2, ceiling)
+			}
+		}
 	}
 }
 
