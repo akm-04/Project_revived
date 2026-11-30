@@ -180,6 +180,7 @@ type OccurrenceView struct {
 	Source             string     `json:"source"`
 	Revision           int64      `json:"revision"`
 	GlobalGroupID      *int64     `json:"global_group_id"`
+	RunID              *int64     `json:"run_id,omitempty"`
 }
 
 func viewOf(occurrence events.Occurrence, at time.Time) OccurrenceView {
@@ -188,6 +189,7 @@ func viewOf(occurrence events.Occurrence, at time.Time) OccurrenceView {
 		DefinitionRevision: occurrence.DefinitionRevision, State: string(occurrence.State(at)),
 		StartsAt: occurrence.StartsAt.UTC(), EndsAt: utcPtr(occurrence.EndsAt), ClaimUntil: utcPtr(occurrence.ClaimUntil),
 		Source: occurrence.Source, Revision: occurrence.Revision, GlobalGroupID: occurrence.GlobalGroupID,
+		RunID: occurrence.RunID,
 	}
 }
 
@@ -223,6 +225,7 @@ type GroupView struct {
 	JoinedCount        int                 `json:"joined_count"`
 	MissingServers     []MissingServerView `json:"missing_servers"`
 	Occurrences        []OccurrenceView    `json:"occurrences"`
+	RunID              *int64              `json:"run_id,omitempty"`
 }
 
 // MissingServerView is a current server without an occurrence of the group.
@@ -520,6 +523,10 @@ func (s Service) groupView(ctx context.Context, q tx.Queryer, group GlobalGroup,
 	for _, occurrence := range group.Occurrences {
 		view.Occurrences = append(view.Occurrences, viewOf(occurrence, at))
 		joined[occurrence.LogicalServerID] = struct{}{}
+		if view.RunID == nil && occurrence.RunID != nil {
+			runID := *occurrence.RunID
+			view.RunID = &runID
+		}
 	}
 	view.JoinedCount = len(joined)
 	for _, server := range servers {

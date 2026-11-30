@@ -103,6 +103,17 @@ func TestEventsModuleDeclaresEveryCommand(t *testing.T) {
 	}
 }
 
+// TestEventsScheduleDeclaresTheStagedRun proves the GUI form is offered the
+// run picker field (I11A_SKIN_EVENT_BUILDER_V1 rule 7); the handler reuses
+// runPin for the existence, activity and release checks.
+func TestEventsScheduleDeclaresTheStagedRun(t *testing.T) {
+	module := Commands{}.Module()
+	runID := fieldNamed(t, moduleCommand(t, module, "events.schedule"), "run_id")
+	if runID.Required || runID.Type != operator.FieldInt {
+		t.Fatalf("run_id = %+v; want an optional int", runID)
+	}
+}
+
 func TestEventsCycleDeclarationsMatchTheirHandlers(t *testing.T) {
 	module := Commands{}.Module()
 	mode := moduleCommand(t, module, "events.cycle.mode")

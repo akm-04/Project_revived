@@ -10,6 +10,7 @@ import { mountConfigurableEvents } from "./events_configurable.js";
 
 const readEventsList = "events.list";
 const commandDefinitionList = "events.definition.list";
+const commandRunList = "events.run.list";
 const commandSchedule = "events.schedule";
 const commandExtend = "events.extend";
 const commandEndNow = "events.end_now";
@@ -31,8 +32,10 @@ export function renderPage(container, context) {
     groups: [],
     definitions: [],
     names: new Map(),
+    runs: [],
     scheduleDuration: null,
   };
+  const runPickers = new Map();
 
   const overview = createCard("Events overview", "events-overview");
   const serverPickerHost = document.createElement("div");
@@ -53,13 +56,15 @@ export function renderPage(container, context) {
   definitionsStatus.id = "events-definitions-status";
   const definitionsHost = document.createElement("div");
   definitionsHost.id = "events-definitions";
+  const runsStatus = paragraph("hint", "");
+  runsStatus.id = "events-runs-status";
   const pickScheduleDuration = actionButton("Choose duration", false, "events-schedule-duration");
   const scheduleDurationSummary = paragraph("hint", "No duration chosen.");
   scheduleDurationSummary.id = "events-schedule-duration-selected";
   const scheduleButton = actionButton("Schedule", true, "events-schedule");
   const scheduleResult = errorParagraph();
   scheduleResult.id = "events-schedule-result";
-  scheduleCard.body.append(definitionsStatus, definitionsHost, scheduleDurationSummary, actionRow(pickScheduleDuration, scheduleButton), scheduleResult);
+  scheduleCard.body.append(definitionsStatus, definitionsHost, runsStatus, scheduleDurationSummary, actionRow(pickScheduleDuration, scheduleButton), scheduleResult);
 
   const actionCard = createCard("Change a single-server event", "events-actions-card");
   const occurrenceSelect = createSelect(actionCard.body, "events-action-target", "Occurrence", []);
@@ -76,7 +81,7 @@ export function renderPage(container, context) {
   const configurableHost = document.createElement("div");
   configurableHost.id = "events-configurable-host";
   container.append(overview.card, scheduleCard.card, actionCard.card, configurableHost);
-  mountConfigurableEvents(configurableHost, context);
+  mountConfigurableEvents(configurableHost, context, { onRunStaged: () => { void loadRuns(); } });
 
   refreshButton.addEventListener("click", refreshEvents);
   pickScheduleDuration.addEventListener("click", chooseScheduleDuration);
@@ -107,7 +112,7 @@ export function renderPage(container, context) {
       },
     });
     await refreshEvents();
-    await loadDefinitions();
+    await Promise.all([loadDefinitions(), loadRuns()]);
   }
 
   async function refreshEvents() {
@@ -260,6 +265,12 @@ export function renderPage(container, context) {
     coverage.className = "text-secondary";
     coverage.textContent = coverageText(group);
     summary.append(title, stateBadge, coverage);
+    if (Number.isInteger(group.run_id)) {
+      const run = document.createElement("span");
+      run.className = "text-secondary";
+      run.textContent = "run #" + group.run_id;
+      summary.append(run);
+    }
     details.append(summary);
 
     const meta = document.createElement("p");
@@ -326,8 +337,8 @@ export function renderPage(container, context) {
     const head = document.createElement("thead");
     const headRow = document.createElement("tr");
     const labels = mode === "global"
-      ? ["server", "banner", "activity", "state", "starts", "ends", "claim until"]
-      : ["banner", "activity", "scope", "state", "starts", "ends", "claim until"];
+      ? ["server", "banner", "activity", "run", "state", "starts", "ends", "claim until"]
+      : ["banner", "activity", "run", "scope", "state", "starts", "ends", "claim until"];
     for (const label of labels) {
       const cell = document.createElement("th");
       cell.textContent = label;
@@ -347,9 +358,9 @@ export function renderPage(container, context) {
       if (mode !== "global") {
         const scopeCell = document.createElement("td");
         scopeCell.textContent = isServerOnly(occurrence) ? "single server" : "group #" + occurrence.global_group_id;
-        row.append(banner, activity, scopeCell);
+        row.append(banner, activity, runCell(occurrence.run_id), scopeCell);
       } else {
-        row.append(banner, activity);
+        row.append(banner, activity, runCell(occurrence.run_id));
       }
       const stateCell = document.createElement("td");
       stateCell.textContent = occurrence.state;
@@ -369,6 +380,12 @@ export function renderPage(container, context) {
   function numberCell(value) {
     const cell = document.createElement("td");
     cell.textContent = Number.isInteger(value) ? "#" + value : "unknown";
+    return cell;
+  }
+
+  function runCell(runID) {
+    const cell = document.createElement("td");
+    cell.textContent = Number.isInteger(runID) ? "#" + runID : "—";
     return cell;
   }
 
@@ -425,22 +442,101 @@ export function renderPage(container, context) {
       return;
     }
     for (const definition of state.definitions) {
-      const row = document.createElement("label");
-      row.className = "form-check";
+      const row = document.createElement("div");
+      row.className = "form-check d-flex flex-wrap align-items-center gap-2";
+      const label = document.createElement("label");
+      label.className = "form-check-label";
       const box = document.createElement("input");
       box.type = "checkbox";
       box.className = "form-check-input";
       box.id = "event-definition-" + definition.activity_id;
       const text = document.createElement("span");
-      text.className = "form-check-label";
       const name = typeof definition.name === "string" && definition.name !== "" ? definition.name + " · " : "";
       text.textContent = name + "activity " + definition.activity_id + " · " + (definition.archetype || "unknown") +
         " · readiness " + (definition.readiness || "unknown") +
         (Number.isInteger(definition.default_days) && definition.default_days > 0 ? " · default " + definition.default_days + "d" : "");
-      row.append(box, text);
+      label.append(box, text);
+      const runSelect = createRunSelect(definition.activity_id);
+      runPickers.set(box, { activityID: definition.activity_id, select: runSelect });
+      row.append(label, runSelect);
       definitionsHost.append(row);
     }
+    refreshRunSelects();
     renderEvents();
+  }
+
+  // events.run.list carries each staged run's activity_id, so the schedule
+  // form offers only the runs of that event (I11A_SKIN_EVENT_BUILDER_V1
+  // rule 7). A blank select keeps today's builtin-content schedule.
+  async function loadRuns() {
+    const reply = await request("/agent/v1/commands/" + encodeURIComponent(commandRunList), {
+      method: "POST",
+      body: {
+        reason: "list staged skin-event runs for the schedule form",
+        semantic_key: newSemanticKey(),
+        payload: { limit: 100 },
+      },
+    });
+    if (reply.unauthorized) {
+      return;
+    }
+    if (!reply.ok) {
+      setStatus(runsStatus, describeReply(reply), "error");
+      return;
+    }
+    runsStatus.textContent = "";
+    const result = commandResult(reply);
+    state.runs = Array.isArray(result.runs) ? result.runs : [];
+    refreshRunSelects();
+  }
+
+  function createRunSelect(activityID) {
+    const select = document.createElement("select");
+    select.className = "form-select form-select-sm";
+    select.id = "event-definition-run-" + activityID;
+    select.setAttribute("aria-label", "staged run for activity " + activityID);
+    return select;
+  }
+
+  function refreshRunSelects() {
+    for (const { activityID, select } of runPickers.values()) {
+      const previous = select.value;
+      const runs = runsForActivity(activityID);
+      select.replaceChildren();
+      const blank = document.createElement("option");
+      blank.value = "";
+      blank.textContent = "No staged run (built-in content)";
+      select.append(blank);
+      for (const run of runs) {
+        const option = document.createElement("option");
+        option.value = String(run.run_id);
+        option.textContent = "run #" + run.run_id + " · " + runLabel(run);
+        select.append(option);
+      }
+      select.value = previous;
+      select.disabled = runs.length === 0;
+    }
+  }
+
+  function runsForActivity(activityID) {
+    const identifier = String(activityID);
+    return state.runs.filter((run) =>
+      Number.isInteger(run.run_id) && String(run.activity_id) === identifier);
+  }
+
+  function runLabel(run) {
+    const name = typeof run.name === "string" && run.name !== "" ? run.name : "unnamed";
+    const sha = typeof run.sha256 === "string" && run.sha256 !== "" ? " · " + run.sha256.slice(0, 12) : "";
+    return name + sha;
+  }
+
+  function selectedRunID(box) {
+    const entry = runPickers.get(box);
+    if (entry === undefined || entry.select.value === "") {
+      return null;
+    }
+    const runID = Number(entry.select.value);
+    return Number.isInteger(runID) && runID > 0 ? runID : null;
   }
 
   async function chooseScheduleDuration() {
@@ -472,11 +568,16 @@ export function renderPage(container, context) {
       setStatus(scheduleResult, "Tick at least one event.", "error");
       return;
     }
-    const activityIDs = ticked.map((box) => Number(box.id.slice("event-definition-".length)));
+    const targets = ticked.map((box) => {
+      const activityID = Number(box.id.slice("event-definition-".length));
+      return { activityID, runID: selectedRunID(box) };
+    });
     const target = state.scope === "global" ? "every current and future server" : "server #" + state.serverID;
     const confirmation = await confirmAction({
       title: "Schedule events",
-      summary: "Schedule activity " + activityIDs.join(", ") + " on " + target +
+      summary: "Schedule " + targets.map((entry) =>
+        "activity " + entry.activityID + (entry.runID === null ? "" : " with run #" + entry.runID)).join(", ") +
+        " on " + target +
         " from " + formatTimeText(state.scheduleDuration.start) + " for " + duration.text + ".",
       confirmLabel: "Schedule",
     });
@@ -486,15 +587,18 @@ export function renderPage(container, context) {
     scheduleButton.disabled = true;
     const outcomes = [];
     let allApplied = true;
-    for (let index = 0; index < activityIDs.length; index += 1) {
-      const semanticKey = activityIDs.length === 1
+    for (let index = 0; index < targets.length; index += 1) {
+      const semanticKey = targets.length === 1
         ? confirmation.semantic_key
         : confirmation.semantic_key + "-" + index;
       const payload = {
-        activity_id: activityIDs[index],
+        activity_id: targets[index].activityID,
         start: state.scheduleDuration.start,
         duration: duration.text,
       };
+      if (targets[index].runID !== null) {
+        payload.run_id = targets[index].runID;
+      }
       if (state.scope === "global") {
         payload.scope = "global";
       } else {
@@ -516,7 +620,8 @@ export function renderPage(container, context) {
       if (!reply.ok) {
         allApplied = false;
       }
-      outcomes.push("activity " + activityIDs[index] + ": " + describeOccurrenceReply(reply));
+      outcomes.push("activity " + targets[index].activityID +
+        (targets[index].runID === null ? "" : " run #" + targets[index].runID) + ": " + describeOccurrenceReply(reply));
     }
     scheduleButton.disabled = false;
     setStatus(scheduleResult, outcomes.join("\n") + "\nreason: " + confirmation.reason, allApplied ? "success" : "error");

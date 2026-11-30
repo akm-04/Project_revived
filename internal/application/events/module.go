@@ -20,6 +20,7 @@ func (commands Commands) Module() operator.Module {
 			}, Handler: commands.definitionListHandler},
 			{Name: "events.schedule", Class: operator.ClassLive, Help: "Create one occurrence per logical server after the OTA coverage gate; a global scope covers every current and future server.", Fields: []operator.Field{
 				operator.NewField("activity_id", operator.FieldInt, true, "client activity id"),
+				operator.NewField("run_id", operator.FieldInt, false, "staged skin-event run id from events.run.list; it must belong to activity_id and be carried by both active OTA releases"),
 				operator.NewField("scope", operator.FieldString, false, "server (default) or global (all current and future servers)").WithEnum(scheduleScopeServer, scheduleScopeGlobal),
 				operator.NewField("logical_server_ids", operator.FieldArray, false, "one to one hundred servers for a server-scope schedule"),
 				operator.NewField("start", operator.FieldString, false, "RFC3339 start; omitted starts at the next 05:00 GMT+8 boundary"),
