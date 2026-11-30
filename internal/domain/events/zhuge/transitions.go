@@ -27,15 +27,39 @@ type Result struct {
 	Grants          []Grant
 	Reply           map[string]any
 	Awards          []map[string]any
+	HeroAwards      []HeroAward
 	IsComplete      bool
 	IsFirstComplete bool
 }
 
+// HeroLine maps one gift or dropbox item id to the hero it awards. Card is an
+// acquisition card whose item count is the number of cards drawn; a non-card
+// line names the hero table id itself (2199 gift 90009101).
+type HeroLine struct {
+	TableID int64
+	Card    bool
+}
+
+// HeroAward is one hero the service materializes through the Character owner.
+// AwardIndex is the reply award slot holding its placeholder row.
+type HeroAward struct {
+	TableID    int64
+	Count      int64
+	AwardIndex int
+}
+
+// ShopFacts is the roster and backpack snapshot the 2199 condition gates read.
+type ShopFacts struct {
+	Heroes map[int64]HeroFact
+	Items  map[int64]int64
+}
+
 // HeroFact is one owned hero at its base zhuge partner id.
 type HeroFact struct {
-	BaseID  int64
-	TableID int64
-	Star    int64
+	BaseID   int64
+	TableID  int64
+	Star     int64
+	Awakened bool
 }
 
 // PetFact is one owned pet at its base zhuge pet id.
@@ -1016,6 +1040,11 @@ func LegacyBoss(state State) (Result, error) {
 // RefuseLegacy is 2180/2189/2190: no live caller and the old tables are gone.
 func RefuseLegacy(mid int64) (Result, error) {
 	return Result{}, fmt.Errorf("%w: legacy MID %d", ErrRefused, mid)
+}
+
+// LogGrant appends one item grant the service's hero owner produced.
+func (state *State) LogGrant(itemID, itemNum, at int64) {
+	appendLog(state, itemID, itemNum, at)
 }
 
 func appendLog(state *State, itemID, itemNum, at int64) {

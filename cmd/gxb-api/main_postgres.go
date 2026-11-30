@@ -382,6 +382,10 @@ func main() {
 	heroSvc.EquipmentState = &apphero.EquipmentStateReader{Store: heroDB, Content: contentDB, Awakening: heroSvc.AwakeningPositions}
 	eventLvbu := appeventslvbu.Service{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}, Fresh: pool, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentDB, Fence: i5db, Players: i4store.PlayerRootLocker{}, Costs: heroMaterialCosts, Grants: i5svc, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool},
 		Heroes: heroSvc, HeroWire: heroproj.StockAwardHero, Fragments: contentDB, Roster: heroDB, Awakenings: characterstore.RawAwakeningStore{}, Privileges: privileges, Stacks: i5db, Balances: i5db}
+	eventZhuge.Heroes = heroSvc
+	eventZhuge.HeroWire = heroproj.StockAwardHero
+	eventZhuge.Fragments = contentDB
+	eventZhuge.Directory = i4store.PlayerDirectoryReader{Queryer: pool}
 	petAcquisitionDebit := appi5.PetAcquisitionDebiter{Store: i5db, Content: contentDB}
 	petExpDebit := appi5.PetExpDebiter{Store: i5db, Content: contentDB}
 	petTimed := appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"gxb.local/backend/v2/internal/domain/identity"
 	eventzhuge "gxb.local/backend/v2/internal/foundation/eventzhuge"
 )
 
@@ -149,6 +150,12 @@ type NoteInfo struct {
 	BlackTask int64 `json:"black_task"`
 	WhiteTask int64 `json:"white_task"`
 	CurSelect int64 `json:"cur_select"`
+}
+
+// LadderRow is one player's least stamina cost in an occurrence.
+type LadderRow struct {
+	Player identity.PlayerID
+	Least  int64
 }
 
 // ItemLog is one of the last 20 grants.
@@ -329,6 +336,14 @@ func (state State) Validate() error {
 	}
 	if len(state.ItemLog) > ItemLogCap {
 		return errors.New("zhuge state item log")
+	}
+	if len(state.Purchases) > ShopItemRows {
+		return errors.New("zhuge state purchases")
+	}
+	for _, purchases := range state.Purchases {
+		if purchases < 0 {
+			return errors.New("zhuge state purchase counter")
+		}
 	}
 	return nil
 }

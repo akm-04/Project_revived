@@ -410,6 +410,341 @@ func TestSkipWithoutAGeneratedMapCompletes(t *testing.T) {
 	}
 }
 
+func sweepState(t *testing.T, catalog d.Catalog) d.State {
+	t.Helper()
+	state := initialState(t, catalog)
+	state.Base.IsPassed = 1
+	state.Base.LeastUseCost = 25
+	state.Base.SkinLeastUseCost = 25
+	state.Base.SweepEnergy = 30
+	return state
+}
+
+func TestSweepDrawsTenBundles(t *testing.T) {
+	catalog := testCatalog(t)
+	state := sweepState(t, catalog)
+	result, err := d.Sweep(state, catalog, 0, false, nil, 1700000000, testStream(3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.State.Base.SweepEnergy != 5 || result.State.Base.SkinLeastUseCost != 25 {
+		t.Fatalf("sweep base %+v", result.State.Base)
+	}
+	bundles, ok := result.Reply["result_awards"].([]any)
+	if !ok || len(bundles) != int(d.SweepDraws) {
+		t.Fatalf("result_awards = %#v", result.Reply["result_awards"])
+	}
+	if len(result.Grants) != int(d.SweepDraws) {
+		t.Fatalf("grants = %d", len(result.Grants))
+	}
+	for index, raw := range bundles {
+		bundle := raw.([]any)
+		if len(bundle) != 1 {
+			t.Fatalf("bundle %d = %#v", index, bundle)
+		}
+		entry := bundle[0].([]any)
+		if len(entry) != 1 {
+			t.Fatalf("bundle %d entry = %#v", index, entry)
+		}
+		row := entry[0].(map[string]any)
+		if row["table_id"].(int64) <= 0 || row["item_num"].(int64) <= 0 {
+			t.Fatalf("bundle %d row = %#v", index, row)
+		}
+	}
+	if len(result.State.ItemLog) != int(d.SweepDraws) {
+		t.Fatalf("item log = %d", len(result.State.ItemLog))
+	}
+	if _, present := result.Reply["base_info"]; !present {
+		t.Fatal("sweep reply has no base_info")
+	}
+}
+
+func TestSweepDiscountAndRefusals(t *testing.T) {
+	catalog := testCatalog(t)
+	state := sweepState(t, catalog)
+	result, err := d.Sweep(state, catalog, 0, true, nil, 1700000001, testStream(4))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.State.Base.SweepEnergy != 15 || result.State.Base.SkinLeastUseCost != 15 {
+		t.Fatalf("discounted sweep %+v", result.State.Base)
+	}
+	if _, err := d.Sweep(initialState(t, catalog), catalog, 0, false, nil, 0, testStream(1)); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("sweep before passing err %v", err)
+	}
+	poor := sweepState(t, catalog)
+	poor.Base.SweepEnergy = 5
+	if _, err := d.Sweep(poor, catalog, 0, false, nil, 0, testStream(1)); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("sweep without energy err %v", err)
+	}
+}
+
+func summonBoxState(t *testing.T, catalog d.Catalog) d.State {
+	t.Helper()
+	state := initialState(t, catalog)
+	state.Base.CurEnergy = 10
+	return state
+}
+
+func TestSummonBoxGrantsBambooDotFromTheOverlay(t *testing.T) {
+	catalog := testCatalog(t)
+	found := false
+	for seed := 0; seed < 200 && !found; seed++ {
+		result, err := d.SummonBox(summonBoxState(t, catalog), catalog, 26, 1, 0, nil, 1700000000, testStream(byte(seed)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.Cost.Items[0].ItemID != 50001445 || result.Cost.Items[0].ItemNum != 1 {
+			t.Fatalf("cost %+v", result.Cost)
+		}
+		awards := result.Reply["awards"].([]any)
+		if len(awards) != 1 {
+			t.Fatalf("awards = %#v", awards)
+		}
+		row := awards[0].(map[string]any)
+		if row["table_id"] == int64(60001129) {
+			if row["item_num"] != int64(3) {
+				t.Fatalf("bamboo dot row = %#v", row)
+			}
+			if len(result.Grants) != 1 || result.Grants[0].ItemID != 60001129 || result.Grants[0].Amount != 3 {
+				t.Fatalf("bamboo dot grants = %+v", result.Grants)
+			}
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("200 fixed streams never drew the §7 bamboo dot overlay")
+	}
+}
+
+func TestSummonBoxTenDrawsAndHeroCard(t *testing.T) {
+	catalog := testCatalog(t)
+	result, err := d.SummonBox(summonBoxState(t, catalog), catalog, 27, 2, 0, nil, 1700000000, testStream(8))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Reply["awards"].([]any)) != 10 || result.Cost.Items[0].ItemNum != 10 {
+		t.Fatalf("ten box awards=%d cost=%+v", len(result.Reply["awards"].([]any)), result.Cost)
+	}
+	heroes := map[int64]d.HeroLine{40001144: {TableID: 10001144, Card: true}}
+	found := false
+	for seed := 0; seed < 200 && !found; seed++ {
+		result, err := d.SummonBox(summonBoxState(t, catalog), catalog, 26, 1, 0, heroes, 1700000000, testStream(byte(seed)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		row := result.Reply["awards"].([]any)[0].(map[string]any)
+		if row["is_partner"] != true {
+			continue
+		}
+		if len(result.HeroAwards) != 1 || result.HeroAwards[0].TableID != 10001144 || result.HeroAwards[0].Count < 1 {
+			t.Fatalf("hero award = %+v", result.HeroAwards)
+		}
+		found = true
+	}
+	if !found {
+		t.Fatal("200 fixed streams never drew a super-pool KongMing card")
+	}
+	if _, err := d.SummonBox(summonBoxState(t, catalog), catalog, 32, 1, 0, nil, 0, testStream(1)); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("white-II without a three-star KongMing err %v", err)
+	}
+	if _, err := d.SummonBox(summonBoxState(t, catalog), catalog, 32, 1, 3, nil, 0, testStream(1)); err != nil {
+		t.Fatalf("white-II with a three-star KongMing err %v", err)
+	}
+	if _, err := d.SummonBox(summonBoxState(t, catalog), catalog, 26, 3, 0, nil, 0, testStream(1)); !errors.Is(err, d.ErrInvalid) {
+		t.Fatalf("summon index 3 err %v", err)
+	}
+	if _, err := d.SummonBox(summonBoxState(t, catalog), catalog, 30, 1, 0, nil, 0, testStream(1)); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("summon type 30 err %v", err)
+	}
+}
+
+func noteState(t *testing.T, catalog d.Catalog, black, white, selected int64) d.State {
+	t.Helper()
+	state := initialState(t, catalog)
+	state.Note = d.NoteInfo{BlackTask: black, WhiteTask: white, CurSelect: selected}
+	return state
+}
+
+func TestCompleteTaskPaysTheSelectedNote(t *testing.T) {
+	catalog := testCatalog(t)
+	black, err := d.CompleteTask(noteState(t, catalog, 1, 19, 1), catalog, true, nil, 1700000000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(black.Grants) != 1 || black.Grants[0].ItemID != 50001390 || black.Grants[0].Amount != 1 {
+		t.Fatalf("black note grants %+v", black.Grants)
+	}
+	if black.State.Note.CurSelect != 0 || black.Reply["note_info"] == nil {
+		t.Fatalf("black note state %+v reply %#v", black.State.Note, black.Reply)
+	}
+	white, err := d.CompleteTask(noteState(t, catalog, 1, 19, 19), catalog, true, nil, 1700000000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(white.Grants) != 1 || white.Grants[0].ItemID != 50001389 {
+		t.Fatalf("white note grants %+v", white.Grants)
+	}
+	loss, err := d.CompleteTask(noteState(t, catalog, 1, 19, 1), catalog, false, nil, 1700000000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(loss.Grants) != 0 || loss.State.Note.CurSelect != 0 {
+		t.Fatalf("lost note grants %+v state %+v", loss.Grants, loss.State.Note)
+	}
+	if _, err := d.CompleteTask(noteState(t, catalog, 1, 19, 0), catalog, true, nil, 0); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("no selection err %v", err)
+	}
+	if _, err := d.CompleteTask(noteState(t, catalog, 1, 19, 5), catalog, true, nil, 0); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("stale selection err %v", err)
+	}
+}
+
+func TestFightBossClampsAndPaysOnce(t *testing.T) {
+	catalog := testCatalog(t)
+	state := initialState(t, catalog)
+	first, err := d.FightBoss(state, catalog, 3000000, nil, 1700000000)
+	if err != nil {
+		t.Fatal(err)
+		return
+	}
+	if first.State.Boss.CurDamage != 2000000 || first.State.Boss.FreeTimes != 0 || len(first.Cost.Items) != 0 || first.State.Boss.IsPassed != 0 {
+		t.Fatalf("first hit %+v cost %+v", first.State.Boss, first.Cost)
+	}
+	current := first
+	for hit := 0; hit < 4; hit++ {
+		current, err = d.FightBoss(current.State, catalog, 9000000, nil, int64(1700000001+hit))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(current.Cost.Items) != 1 || current.Cost.Items[0].ItemID != 50001391 || current.Cost.Items[0].ItemNum != 1 {
+			t.Fatalf("hit %d cost %+v", hit, current.Cost)
+		}
+	}
+	if current.State.Boss.CurDamage != 10000000 || current.State.Boss.IsPassed != 1 {
+		t.Fatalf("last hit %+v", current.State.Boss)
+	}
+	if len(current.Grants) != 1 || current.Grants[0].ItemID != 50000000 || current.Grants[0].Amount != 1 {
+		t.Fatalf("first clear grants %+v", current.Grants)
+	}
+	if _, err := d.FightBoss(current.State, catalog, 1, nil, 0); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("already passed err %v", err)
+	}
+	if _, err := d.FightBoss(state, catalog, 0, nil, 0); !errors.Is(err, d.ErrInvalid) {
+		t.Fatalf("zero damage err %v", err)
+	}
+}
+
+func TestExchangeBookConditionAndLimit(t *testing.T) {
+	catalog := testCatalog(t)
+	result, err := d.ExchangeBook(initialState(t, catalog), catalog, 26, d.ShopFacts{}, nil, 1700000000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Grants) != 1 || result.Grants[0].ItemID != 50002008 || result.Grants[0].Amount != 1 {
+		t.Fatalf("exchange grants %+v", result.Grants)
+	}
+	if len(result.Cost.Items) != 1 || result.Cost.Items[0].ItemID != 50001391 || result.Cost.Items[0].ItemNum != 3 {
+		t.Fatalf("exchange cost %+v", result.Cost)
+	}
+	if _, err := d.ExchangeBook(result.State, catalog, 26, d.ShopFacts{}, nil, 0); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("buy limit err %v", err)
+	}
+	if _, err := d.ExchangeBook(initialState(t, catalog), catalog, 1, d.ShopFacts{}, nil, 0); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("locked condition err %v", err)
+	}
+	unlocked := d.ShopFacts{Heroes: map[int64]d.HeroFact{10001144: {BaseID: 10001144, Star: 3}}}
+	heroes := map[int64]d.HeroLine{10001242: {TableID: 10001242}}
+	hero, err := d.ExchangeBook(initialState(t, catalog), catalog, 1, unlocked, heroes, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hero.HeroAwards) != 1 || hero.HeroAwards[0].TableID != 10001242 || len(hero.Grants) != 0 {
+		t.Fatalf("hero exchange %+v grants %+v", hero.HeroAwards, hero.Grants)
+	}
+	if _, err := d.ExchangeBook(initialState(t, catalog), catalog, 99, d.ShopFacts{}, nil, 0); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("unknown exchange row err %v", err)
+	}
+}
+
+func TestBuyShopItemCapsTheBag(t *testing.T) {
+	catalog := testCatalog(t)
+	result, err := d.BuyShopItem(initialState(t, catalog), catalog, 50001384, 1700000000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Cost.Crystal != 50 || result.State.Base.CurShopNum != 1 || len(result.Grants) != 1 || result.Grants[0].ItemID != 50001384 {
+		t.Fatalf("shop buy cost=%d state=%+v grants=%+v", result.Cost.Crystal, result.State.Base, result.Grants)
+	}
+	full := initialState(t, catalog)
+	full.Base.CurShopNum = d.ShopBagMax
+	if _, err := d.BuyShopItem(full, catalog, 50001384, 0); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("full bag err %v", err)
+	}
+	if _, err := d.BuyShopItem(initialState(t, catalog), catalog, 50001389, 0); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("unknown shop item err %v", err)
+	}
+}
+
+func itemUseState(t *testing.T, catalog d.Catalog) d.State {
+	t.Helper()
+	state := initialState(t, catalog)
+	state.Members = []d.MemberInfo{
+		{TableID: 10001144, InitID: 10001144, HP: 500, MaxHP: 1000, Health: 0, MP: 0, PartnerType: 0},
+		{TableID: 10001008, InitID: 10001008, HP: 0, MaxHP: 1000, Health: 2, MP: 0, PartnerType: 0},
+	}
+	state.Base.CurShopNum = 2
+	return state
+}
+
+func TestUseItemEffects(t *testing.T) {
+	catalog := testCatalog(t)
+	state := itemUseState(t, catalog)
+	healed, err := d.UseItem(state, catalog, 50001384, 10001144, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if healed.State.Members[0].HP != 800 || healed.State.Base.CurShopNum != 1 {
+		t.Fatalf("heal %+v shop %d", healed.State.Members[0], healed.State.Base.CurShopNum)
+	}
+	tea, err := d.UseItem(state, catalog, 50001386, 10001144, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tea.State.Members[0].MP != 500 {
+		t.Fatalf("tea mp %d", tea.State.Members[0].MP)
+	}
+	revived, err := d.UseItem(state, catalog, 50001387, 10001008, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if revived.State.Members[1].Health != 1 || revived.State.Members[1].HP != 1000 {
+		t.Fatalf("revive %+v", revived.State.Members[1])
+	}
+	awakened, err := d.UseItem(state, catalog, 50001398, 10001144, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if awakened.State.Members[0].TableID != 11001144 {
+		t.Fatalf("awakened table %d", awakened.State.Members[0].TableID)
+	}
+	if _, err := d.UseItem(state, catalog, 50001398, 10001008, 1); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("awaken a dead member err %v", err)
+	}
+	if _, err := d.UseItem(state, catalog, 50001384, 10001008, 1); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("heal a dead member err %v", err)
+	}
+	if _, err := d.UseItem(state, catalog, 50001387, 10001144, 1); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("revive an alive member err %v", err)
+	}
+	if _, err := d.UseItem(state, catalog, 50001384, 10001144, 0); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("use an unowned item err %v", err)
+	}
+	if _, err := d.UseItem(state, catalog, 50001384, 99999999, 1); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("use on a missing member err %v", err)
+	}
+}
+
 func TestNotebookClaimOncePerDay(t *testing.T) {
 	catalog := testCatalog(t)
 	state := initialState(t, catalog)

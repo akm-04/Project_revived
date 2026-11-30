@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 514,
+  "count": 506,
   "window_sender_mid_count": 134,
-  "non_window_sender_mid_count": 380,
+  "non_window_sender_mid_count": 372,
   "registration_status_counts": {
-   "inactive_fallback": 511,
+   "inactive_fallback": 503,
    "no_registration": 1,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
@@ -2432,110 +2432,6 @@
     "window_sender_files": [],
     "non_window_sender_files": [
      "app/model/AcademyArena.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2178,
-    "name": "ZHUGE_SWEEP",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2186,
-    "name": "ZHUGE_COMPLETE_TASK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2188,
-    "name": "ZHUGE_SUMMOM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2191,
-    "name": "ZHUGE_BUY_SHOP_ITEMS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2192,
-    "name": "ZHUGE_USE_ITEM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2193,
-    "name": "ZHUGE_FIGHT_BOSS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2199,
-    "name": "ZHUGE_EXCHANGE_SKILL_BOOK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2200,
-    "name": "ZHUGE_ADVENTURE_LOG",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ZhugeFestival.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ZhugeFestival.lua"
     ],
     "runtime_reachability": "unknown"
    },
@@ -7094,7 +6990,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 586,
+  "count": 578,
   "mids": [
    6,
    17,
@@ -7318,14 +7214,6 @@
    2089,
    2090,
    2091,
-   2178,
-   2186,
-   2188,
-   2191,
-   2192,
-   2193,
-   2199,
-   2200,
    2208,
    2209,
    2210,

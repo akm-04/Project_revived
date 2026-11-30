@@ -2,6 +2,7 @@ package eventstore
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -93,6 +94,30 @@ LIMIT $2)`, settledBefore.UTC(), limit)
 		return 0, err
 	}
 	return tag.RowsAffected(), nil
+}
+
+// ZhugeLadderTx reads the bounded 2200 rank: least stamina first among the
+// players who finished a run in this occurrence.
+func (Store) ZhugeLadderTx(ctx context.Context, q tx.Queryer, occurrenceID int64, limit int) ([]d.LadderRow, error) {
+	if q == nil || occurrenceID <= 0 || limit < 1 || limit > 200 {
+		return nil, errInvalid
+	}
+	var raw string
+	if err := q.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(jsonb_build_object('player',player_id,'least',least_use_cost)),'[]'::jsonb)::text FROM (SELECT player_id,least_use_cost FROM player_event_zhuge_state WHERE occurrence_id=$1 AND least_use_cost>0 ORDER BY least_use_cost,player_id LIMIT $2) ranked`, occurrenceID, limit).Scan(&raw); err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		Player identity.PlayerID `json:"player"`
+		Least  int64             `json:"least"`
+	}
+	if err := json.Unmarshal([]byte(raw), &rows); err != nil {
+		return nil, err
+	}
+	out := make([]d.LadderRow, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, d.LadderRow{Player: row.Player, Least: row.Least})
+	}
+	return out, nil
 }
 
 func readZhugeState(row pgx.Row) (d.State, int64, bool, error) {
