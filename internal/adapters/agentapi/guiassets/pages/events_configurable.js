@@ -26,7 +26,7 @@ export function renderPage(container, context) {
   mountConfigurableEvents(container, context || {});
 }
 
-export function mountConfigurableEvents(container, context) {
+export function mountConfigurableEvents(container, context, options = {}) {
   const state = {
     context,
     skins: { left: null, right: null },
@@ -518,6 +518,9 @@ export function mountConfigurableEvents(container, context) {
       setStatus(status, "Staged run " + state.lastView.run_id + " (" + state.lastView.sha256 + ").", false);
       stageButton.disabled = true;
       await refreshRuns();
+      if (typeof options.onRunStaged === "function") {
+        options.onRunStaged();
+      }
     } catch (error) {
       setStatus(status, String(error), true);
     }

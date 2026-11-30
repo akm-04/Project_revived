@@ -160,6 +160,32 @@ func TestRunPinAppliesRuleSix(t *testing.T) {
 	}
 }
 
+// TestScheduleRefusesARunOfAnotherActivity proves the payload path and the
+// declared field share the single runPin check: a run staged for another
+// event is refused before anything is scheduled.
+func TestScheduleRefusesARunOfAnotherActivity(t *testing.T) {
+	commands := Commands{
+		Runs:        &fakeRunService{view: runbuilder.RunView{RunID: 12, ActivityID: 1149, SHA256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}},
+		RunCoverage: &fakeRunCoverage{result: otadomain.RunCoversResult{Status: otadomain.CoversCovered}},
+	}
+	command := handlerCommand(t, "events.schedule", `{"activity_id":1148,"logical_server_ids":[1],"duration":"1d","run_id":12}`)
+	_, err := commands.scheduleHandler(context.Background(), handlerScope(time.Now().UTC()), command)
+	if refusal := refusalOf(t, err); refusal.Code != CodePayloadInvalid {
+		t.Fatalf("code = %s, want %s", refusal.Code, CodePayloadInvalid)
+	}
+}
+
+func TestOccurrenceViewCarriesTheRunID(t *testing.T) {
+	runID := int64(12)
+	view := viewOf(events.Occurrence{ID: 1, RunID: &runID}, time.Now().UTC())
+	if view.RunID == nil || *view.RunID != runID {
+		t.Fatalf("run_id = %v, want %d", view.RunID, runID)
+	}
+	if unpinned := viewOf(events.Occurrence{ID: 2}, time.Now().UTC()); unpinned.RunID != nil {
+		t.Fatalf("an unpinned occurrence carries run_id %d", *unpinned.RunID)
+	}
+}
+
 func TestApplyRunPinStoresBothColumns(t *testing.T) {
 	occurrence := events.Occurrence{}
 	applyRunPin(&occurrence, &events.RunPin{RunID: 3, SHA256: "abc"})

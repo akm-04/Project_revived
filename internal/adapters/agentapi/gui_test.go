@@ -699,6 +699,37 @@ func TestGUIIndexReferencesOnlySameOriginAssets(t *testing.T) {
 	}
 }
 
+// TestGUIEventsScheduleOffersTheStagedRuns proves the events page lists the
+// staged runs of the ticked event and sends the chosen run_id, leaving it out
+// when the picker is blank (I11A_SKIN_EVENT_BUILDER_V1 rule 7).
+func TestGUIEventsScheduleOffersTheStagedRuns(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/pages/events.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	events := string(contents)
+	for _, fragment := range []string{
+		`const commandRunList = "events.run.list";`,
+		`String(run.activity_id) === identifier`,
+		`select.disabled = runs.length === 0;`,
+		`if (targets[index].runID !== null) {`,
+		`payload.run_id = targets[index].runID;`,
+		`runCell(occurrence.run_id)`,
+		`"run #" + group.run_id`,
+	} {
+		if !strings.Contains(events, fragment) {
+			t.Fatalf("events.js lost the staged-run schedule wiring %q", fragment)
+		}
+	}
+	staging, err := guiAssets.ReadFile("guiassets/pages/events_configurable.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(staging), "options.onRunStaged()") {
+		t.Fatal("events_configurable.js no longer refreshes the schedule run picker after staging")
+	}
+}
+
 // scriptDirective returns the script-src directive of a policy string.
 func scriptDirective(policy string) string {
 	start := strings.Index(policy, "script-src")
