@@ -1,0 +1,8 @@
+{
+  "target": "data/tables/gift.lua",
+  "stock_sha256": "8c87dfdc116242afcdebd011cf898d61b08e2cf54ea7d0a11a5f69fabade2ac7",
+  "kind": "replace_exact",
+  "anchor": "\t\t{\n\t\t\t\"777006\",\n\t\t\t\"英文烟火商店兑换\",\n\t\t\t\"40001023\",\n\t\t\t\"1\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"\",\n\t\t\t\"\",\n\t\t\t\"\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\",\n\t\t\t\"0\"\n\t\t}\n\t}\n}",
+  "insert": "overlay.lua",
+  "origin": "#T0050: gift 90009206 backs shop row 30 with 10 x 60001129 (I11A_EVENT_ZHUGE_V1 section 7; silent OTA table patch)"
+}

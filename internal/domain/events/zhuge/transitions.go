@@ -591,7 +591,7 @@ type EndDialogParams struct {
 
 // EndDialog answers 2198 for result types 1-6 and 8; type 7 (server battle)
 // refuses until the L3 leaf merges.
-func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, params EndDialogParams, stream *cd.Stream, now int64) (Result, error) {
+func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, params EndDialogParams, battle *BattleResult, stream *cd.Stream, now int64) (Result, error) {
 	if stream == nil {
 		return Result{}, ErrUnavailable
 	}
@@ -617,6 +617,7 @@ func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, par
 		return Result{State: out, Reply: adventureReply(out, false, false)}, nil
 	}
 	reply := Result{State: out}
+	battleReport := ""
 	switch dialog.ResultType {
 	case 0:
 		// A branch row that ended at -1 resolves with no effect.
@@ -660,7 +661,26 @@ func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, par
 		}
 		out.SkillEffect = skillEffect(out.Members, catalog, dialog.SkillType)
 	case 7:
-		return Result{}, fmt.Errorf("%w: server battle lands with L3", ErrRefused)
+		if battle == nil {
+			return Result{}, fmt.Errorf("%w: battle result", ErrUnavailable)
+		}
+		selection, err := SelectBattleTeam(state, catalog, eventID, dialogID, index, params)
+		if err != nil {
+			return Result{}, err
+		}
+		if selection.FightID != dialog.ResultNum {
+			return Result{}, ErrUnavailable
+		}
+		applyBattle(&out, selection, *battle)
+		if battle.Star <= 0 {
+			out.Base.FightFail = 1
+			reply.State = out
+			reply.Reply = adventureReply(out, false, false)
+			reply.Reply["battle_report"] = battle.Report
+			return reply, nil
+		}
+		out.Base.FightFail = 0
+		battleReport = battle.Report
 	case 8:
 		if params.OpenIndex <= 0 || params.OpenIndex == index || !onPage(out, params.OpenIndex) {
 			return Result{}, fmt.Errorf("%w: open index %d", ErrRefused, params.OpenIndex)
@@ -689,6 +709,9 @@ func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, par
 	reply.Reply = adventureReply(out, complete, first)
 	if reply.Awards != nil {
 		reply.Reply["awards"] = reply.Awards
+	}
+	if battleReport != "" {
+		reply.Reply["battle_report"] = battleReport
 	}
 	return reply, nil
 }

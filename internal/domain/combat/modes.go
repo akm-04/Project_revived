@@ -40,6 +40,7 @@ const (
 	ModeTopFloorTask        ModeKey = "TOP_FLOOR_TASK"
 	ModeWorkplace           ModeKey = "WORKPLACE"
 	ModeWorldBoss           ModeKey = "WORLD_BOSS"
+	ModeZhugeEnemy          ModeKey = "ZHUGE_ENEMY"
 )
 
 // ChoiceChangeRule is a mode's registered answer to a same-stage START whose
@@ -108,6 +109,7 @@ var modeRegistrations = []ModeRegistration{
 		Retention: &Retention{ID: "C5B_TOP_FLOOR_REPORT_RETENTION_V1", Version: 1, Window: RetentionCeiling}},
 	{Key: ModeWorkplace, Family: "WORKPLACE_JOB_RIVAL", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Producer: ProducerProfileID},
 	{Key: ModeWorldBoss, Family: "WORLD_BOSS", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
+	{Key: ModeZhugeEnemy, Family: "ZHUGE_ENEMY", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "ZHUGE_TEAM_TEMPLATE_V1", Producer: ProducerProfileID},
 }
 
 var modes = func() map[ModeKey]ModeRegistration {

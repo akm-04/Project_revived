@@ -1,0 +1,8 @@
+{
+  "target": "data/tables/zhuge_shop_item.lua",
+  "stock_sha256": "23d0ad3df95954ffa7b81833e9b2047666200316831b59ecf2006debe95e57e7",
+  "kind": "replace_exact",
+  "anchor": "\t\t{\n\t\t\t\"29\",\n\t\t\t\"孔明燈貼紙\",\n\t\t\t\"888007\",\n\t\t\t\"2\",\n\t\t\t\"1\",\n\t\t\t\"1\",\n\t\t\t\"\",\n\t\t\t\"\",\n\t\t\t\"\",\n\t\t\t\"\",\n\t\t\t\"\",\n\t\t\t\"\",\n\t\t\t\"\",\n\t\t\t\"\"\n\t\t}\n\t}\n}",
+  "insert": "overlay.lua",
+  "origin": "#T0050: row 30 Dot of Bamboo Stick x10 for 3 Azure Shards (I11A_EVENT_ZHUGE_V1 section 7; silent OTA table patch)"
+}
