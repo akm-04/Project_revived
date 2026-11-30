@@ -187,6 +187,7 @@ import (
 	"gxb.local/backend/v2/internal/projection/lobby"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
 	"gxb.local/backend/v2/internal/protocol/limits"
+	"gxb.local/backend/v2/internal/protocol/mids"
 	"gxb.local/backend/v2/internal/protocol/replyconformance"
 )
 
@@ -834,6 +835,9 @@ func main() {
 	ranking := stockruntime.RankingDispatcher{Authority: authority, Service: boardRanking, Trophy: achievements, Guilds: guildView}
 	var roomChat, occultRoomChat, adventureRoomChat stockruntime.RoomChatSender
 	if fightReady {
+		// MID 9901 is the OTA hook's upload of a client-run battle result
+		// (CLIENT_BATTLE_ROUTE_V3 ruling 14); the stock client never sends it.
+		mustRegister(mids.MIDClientBattleUpload, stockruntime.ClientBattleUploadDispatcher{Authority: authority, Service: fight})
 		sharedRooms := appsharedroom.Service{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner},
 			Fresh: pool, Store: sharedroomstore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{}}
 		fight.Inputs.Rooms = stockruntime.NewAdmissionRouter()

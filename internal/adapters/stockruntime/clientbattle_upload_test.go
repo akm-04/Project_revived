@@ -1,0 +1,410 @@
+package stockruntime
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	appcombat "gxb.local/backend/v2/internal/application/combat"
+	d "gxb.local/backend/v2/internal/domain/combat"
+	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/foundation/ids"
+	"gxb.local/backend/v2/internal/protocol/httpedge"
+	"gxb.local/backend/v2/internal/protocol/limits"
+	"gxb.local/backend/v2/internal/protocol/wire"
+)
+
+const (
+	clientBattleTestAttempt = "12345678-1234-4234-9234-123456789abc"
+	clientBattleTestCorpus  = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"
+	clientBattleTestABI     = "GXB_CLIENT_ENGINE_V1"
+	clientBattleTestReport  = `{"fighter":{"partner_id":1}}`
+)
+
+func clientBattleTestActor(t *testing.T) identity.ActorContext {
+	t.Helper()
+	player := identity.PlayerID(77)
+	contextID, err := identity.ContextIDFrom(clientBattleTestUUID(t, "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return identity.ActorContext{PlayerID: player, ContextID: contextID, LogicalServerID: 3}
+}
+
+func clientBattleTestUUID(t *testing.T, text string) ids.UUID {
+	t.Helper()
+	id, err := ids.ParseUUID(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func clientBattleUploadFields() map[string]any {
+	return map[string]any{
+		"mid": 9901, "token": "bearer", "region": 3, "v_": "1.0", "app_v": "1.0", "platform": 2,
+		"attempt_id": clientBattleTestAttempt, "engine_abi": clientBattleTestABI, "corpus_id": clientBattleTestCorpus,
+		"engine_ms": 250, "result": "UPLOADED",
+		"outcome": map[string]any{"star": 1, "timed_out": false, "frames": 900, "report_error": false},
+		"report":  json.RawMessage(clientBattleTestReport), "draws": 7, "reseeds": 1,
+	}
+}
+
+func clientBattleUploadedPayload(t *testing.T, mutate func(map[string]any)) []byte {
+	t.Helper()
+	fields := clientBattleUploadFields()
+	if mutate != nil {
+		mutate(fields)
+	}
+	raw, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func clientBattleDeclinedPayload(t *testing.T, mutate func(map[string]any)) []byte {
+	t.Helper()
+	fields := clientBattleUploadFields()
+	delete(fields, "outcome")
+	delete(fields, "report")
+	delete(fields, "draws")
+	delete(fields, "reseeds")
+	fields["result"] = "DECLINED"
+	fields["decline_reason"] = "TIMEOUT"
+	if mutate != nil {
+		mutate(fields)
+	}
+	raw, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func TestDecodeClientUploadTaggedUnion(t *testing.T) {
+	valid := clientBattleUploadedPayload(t, nil)
+	upload, err := decodeClientUpload(valid)
+	if err != nil {
+		t.Fatalf("valid upload refused: %v", err)
+	}
+	if upload.Result != appcombat.ClientUploadUploaded || upload.Outcome.Star != 1 || upload.Outcome.Frames != 900 ||
+		upload.Draws != 7 || upload.Reseeds != 1 || string(upload.Report) != clientBattleTestReport ||
+		upload.EngineMS != 250 || upload.EngineABI != clientBattleTestABI || upload.CorpusID != clientBattleTestCorpus {
+		t.Fatalf("decoded upload %+v", upload)
+	}
+	if upload.AttemptID.String() != clientBattleTestAttempt {
+		t.Fatalf("attempt %s", upload.AttemptID)
+	}
+
+	for _, reason := range []d.DeclineReason{d.DeclineTimeout, d.DeclineMemory, d.DeclineSelfTest, d.DeclineLoadError, d.DeclineRuntimeError, d.DeclineStreamArgument} {
+		payload := clientBattleDeclinedPayload(t, func(fields map[string]any) { fields["decline_reason"] = string(reason) })
+		decoded, err := decodeClientUpload(payload)
+		if err != nil || decoded.Result != appcombat.ClientUploadDeclined || decoded.DeclineReason != reason {
+			t.Fatalf("decline %s: upload=%+v err=%v", reason, decoded, err)
+		}
+	}
+}
+
+func TestDecodeClientUploadPreservesRawReportBytes(t *testing.T) {
+	raw := "{\n  \"fighter\": {}\n}"
+	payload := strings.Replace(string(clientBattleUploadedPayload(t, nil)), clientBattleTestReport, raw, 1)
+	upload, err := decodeClientUpload([]byte(payload))
+	if err != nil {
+		t.Fatalf("whitespace report refused: %v", err)
+	}
+	if string(upload.Report) != raw {
+		t.Fatalf("report bytes moved: %q want %q", upload.Report, raw)
+	}
+}
+
+func TestDecodeClientUploadBounds(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func(map[string]any)
+		accept bool
+	}{
+		{"engine ms minimum", func(fields map[string]any) { fields["engine_ms"] = 0 }, true},
+		{"engine ms maximum", func(fields map[string]any) { fields["engine_ms"] = 600000 }, true},
+		{"engine ms negative", func(fields map[string]any) { fields["engine_ms"] = -1 }, false},
+		{"engine ms over", func(fields map[string]any) { fields["engine_ms"] = 600001 }, false},
+		{"star minimum", func(fields map[string]any) { fields["outcome"].(map[string]any)["star"] = 0 }, true},
+		{"star maximum", func(fields map[string]any) { fields["outcome"].(map[string]any)["star"] = 3 }, true},
+		{"star negative", func(fields map[string]any) { fields["outcome"].(map[string]any)["star"] = -1 }, false},
+		{"star over", func(fields map[string]any) { fields["outcome"].(map[string]any)["star"] = 4 }, false},
+		{"frames minimum", func(fields map[string]any) { fields["outcome"].(map[string]any)["frames"] = 0 }, true},
+		{"frames maximum", func(fields map[string]any) { fields["outcome"].(map[string]any)["frames"] = 1<<31 - 1 }, true},
+		{"frames negative", func(fields map[string]any) { fields["outcome"].(map[string]any)["frames"] = -1 }, false},
+		{"frames over", func(fields map[string]any) { fields["outcome"].(map[string]any)["frames"] = 1 << 31 }, false},
+		{"draws minimum", func(fields map[string]any) { fields["draws"] = 0 }, true},
+		{"draws maximum", func(fields map[string]any) { fields["draws"] = 1<<31 - 1 }, true},
+		{"draws negative", func(fields map[string]any) { fields["draws"] = -1 }, false},
+		{"draws over", func(fields map[string]any) { fields["draws"] = 1 << 31 }, false},
+		{"reseeds maximum", func(fields map[string]any) { fields["reseeds"] = 1<<31 - 1 }, true},
+		{"reseeds negative", func(fields map[string]any) { fields["reseeds"] = -1 }, false},
+		{"reseeds over", func(fields map[string]any) { fields["reseeds"] = 1 << 31 }, false},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			payload := clientBattleUploadedPayload(t, testCase.mutate)
+			_, err := decodeClientUpload(payload)
+			if testCase.accept && err != nil {
+				t.Fatalf("refused: %v", err)
+			}
+			if !testCase.accept && err == nil {
+				t.Fatal("accepted out-of-range value")
+			}
+		})
+	}
+}
+
+func TestDecodeClientUploadRejectsStrictWire(t *testing.T) {
+	base := string(clientBattleUploadedPayload(t, nil))
+	outcomeJSON := string(mustJSON(t, clientBattleUploadFields()["outcome"]))
+	missingOutcome := strings.Replace(base, `"outcome":`+outcomeJSON+`,`, "", 1)
+	cases := []struct {
+		name    string
+		payload string
+	}{
+		{"missing attempt", strings.Replace(base, `"attempt_id":"`+clientBattleTestAttempt+`",`, "", 1)},
+		{"missing engine abi", strings.Replace(base, `"engine_abi":"`+clientBattleTestABI+`",`, "", 1)},
+		{"missing corpus", strings.Replace(base, `"corpus_id":"`+clientBattleTestCorpus+`",`, "", 1)},
+		{"missing engine ms", strings.Replace(base, `"engine_ms":250,`, "", 1)},
+		{"missing result", strings.Replace(base, `"result":"UPLOADED",`, "", 1)},
+		{"missing outcome", missingOutcome},
+		{"unknown field", strings.Replace(base, `"engine_ms":250,`, `"engine_ms":250,"snapshot_hash":"`+strings.Repeat("a", 64)+`",`, 1)},
+		{"duplicate field", strings.Replace(base, `"engine_ms":250,`, `"engine_ms":250,"engine_ms":250,`, 1)},
+		{"duplicate report member", strings.Replace(base, `"partner_id":1`, `"partner_id":1,"partner_id":1`, 1)},
+		{"float engine ms", strings.Replace(base, `"engine_ms":250`, `"engine_ms":250.0`, 1)},
+		{"exponent engine ms", strings.Replace(base, `"engine_ms":250`, `"engine_ms":25e1`, 1)},
+		{"quoted engine ms", strings.Replace(base, `"engine_ms":250`, `"engine_ms":"250"`, 1)},
+		{"float star", strings.Replace(base, `"star":1`, `"star":1.0`, 1)},
+		{"exponent frames", strings.Replace(base, `"frames":900`, `"frames":9e2`, 1)},
+		{"float draws", strings.Replace(base, `"draws":7`, `"draws":7.0`, 1)},
+		{"exponent reseeds", strings.Replace(base, `"reseeds":1`, `"reseeds":1e0`, 1)},
+		{"numeric attempt id", strings.Replace(base, `"attempt_id":"`+clientBattleTestAttempt+`"`, `"attempt_id":123`, 1)},
+		{"uppercase attempt id", strings.Replace(base, clientBattleTestAttempt, strings.ToUpper(clientBattleTestAttempt), 1)},
+		{"uppercase corpus", strings.Replace(base, clientBattleTestCorpus, strings.ToUpper(clientBattleTestCorpus), 1)},
+		{"short corpus", strings.Replace(base, clientBattleTestCorpus, "abc", 1)},
+		{"bad engine abi", strings.Replace(base, clientBattleTestABI, "GXB_CLIENT_ENGINE_LATEST", 1)},
+		{"report string", strings.Replace(base, `"report":`+clientBattleTestReport, `"report":"{}"`, 1)},
+		{"report array", strings.Replace(base, `"report":`+clientBattleTestReport, `"report":[]`, 1)},
+		{"report null", strings.Replace(base, `"report":`+clientBattleTestReport, `"report":null`, 1)},
+		{"outcome timed out string", strings.Replace(base, `"timed_out":false`, `"timed_out":"false"`, 1)},
+		{"outcome report error number", strings.Replace(base, `"report_error":false`, `"report_error":0`, 1)},
+		{"outcome unknown field", strings.Replace(base, `"report_error":false`, `"report_error":false,"extra":1`, 1)},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if _, err := decodeClientUpload([]byte(testCase.payload)); err == nil {
+				t.Fatal("accepted an invalid wire")
+			}
+		})
+	}
+}
+
+func TestDecodeClientUploadRejectsUnionConfusion(t *testing.T) {
+	uploaded := string(clientBattleUploadedPayload(t, nil))
+	cases := []struct {
+		name    string
+		payload []byte
+	}{
+		{"uploaded with decline reason", []byte(strings.Replace(uploaded, `"result":"UPLOADED",`, `"result":"UPLOADED","decline_reason":"TIMEOUT",`, 1))},
+		{"declined with outcome", clientBattleDeclinedPayload(t, func(fields map[string]any) {
+			fields["outcome"] = map[string]any{"star": 1, "timed_out": false, "frames": 1, "report_error": false}
+		})},
+		{"declined with report", clientBattleDeclinedPayload(t, func(fields map[string]any) { fields["report"] = json.RawMessage(`{"a":1}`) })},
+		{"declined with draws", clientBattleDeclinedPayload(t, func(fields map[string]any) { fields["draws"] = 1 })},
+		{"declined with reseeds", clientBattleDeclinedPayload(t, func(fields map[string]any) { fields["reseeds"] = 1 })},
+		{"declined without reason", clientBattleDeclinedPayload(t, func(fields map[string]any) { delete(fields, "decline_reason") })},
+		{"declined unknown reason", clientBattleDeclinedPayload(t, func(fields map[string]any) { fields["decline_reason"] = "GUESSED" })},
+		{"unknown result", []byte(strings.Replace(uploaded, `"result":"UPLOADED"`, `"result":"LOST"`, 1))},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if _, err := decodeClientUpload(testCase.payload); err == nil {
+				t.Fatal("accepted a conflicting union")
+			}
+		})
+	}
+}
+
+func mustJSON(t *testing.T, value any) []byte {
+	t.Helper()
+	raw, err := json.Marshal(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+type clientBattleFakeAuthority struct{ actor identity.ActorContext }
+
+func (a clientBattleFakeAuthority) ResolveGameplayBearer(context.Context, string, time.Time) (identity.ActorContext, error) {
+	return a.actor, nil
+}
+
+type clientBattleFakeService struct {
+	state appcombat.ClientUploadState
+	err   error
+	got   appcombat.ClientUpload
+}
+
+func (s *clientBattleFakeService) UploadClientResult(_ context.Context, _ identity.ActorContext, _ ids.UUID, upload appcombat.ClientUpload) (appcombat.ClientUploadState, error) {
+	s.got = upload
+	return s.state, s.err
+}
+
+func clientBattleDispatch(dispatcher ClientBattleUploadDispatcher, payload []byte, token string) httpedge.Response {
+	actor, _ := dispatcher.Authority.(clientBattleFakeAuthority)
+	return dispatcher.Dispatch(context.Background(), httpedge.DispatchRequest{
+		Envelope:   wire.RequestEnvelope{MID: 9901, ReceivedAt: time.Now().UTC(), Claims: wire.CredentialClaims{Token: token, Region: int64(actor.actor.LogicalServerID)}},
+		RawPayload: payload,
+	})
+}
+
+func clientBattlePercentEncodeAll(payload string) string {
+	var encoded strings.Builder
+	for index := 0; index < len(payload); index++ {
+		encoded.WriteString("%")
+		encoded.WriteString(strings.ToUpper(hexPair(payload[index])))
+	}
+	return encoded.String()
+}
+
+func hexPair(value byte) string {
+	const digits = "0123456789abcdef"
+	return string([]byte{digits[value>>4], digits[value&0x0f]})
+}
+
+func TestClientBattleUploadWorstCaseEscapedBodyAtEdgeLimit(t *testing.T) {
+	const edgeLimit = 1 << 20
+	fields := clientBattleUploadFields()
+	fields["report"] = json.RawMessage(`{"s":""}`)
+	base, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	baseBody := "payload=" + clientBattlePercentEncodeAll(string(base))
+	if len(baseBody) >= edgeLimit {
+		t.Fatalf("fixture body %d is already over the edge limit", len(baseBody))
+	}
+	padding := (edgeLimit - len(baseBody)) / 3
+	fields["report"] = json.RawMessage(`{"s":"` + strings.Repeat("A", padding) + `"}`)
+	payload, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := "payload=" + clientBattlePercentEncodeAll(string(payload))
+	if len(body) > edgeLimit || edgeLimit-len(body) > 2 {
+		t.Fatalf("escaped body %d is not at the %d byte edge limit", len(body), edgeLimit)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	decoded, edgeErr := httpedge.Decode(request, limits.Default())
+	if edgeErr != nil {
+		t.Fatalf("edge refused the at-limit escaped body: %+v", edgeErr)
+	}
+	if _, err = decodeClientUpload(decoded.Payload); err != nil {
+		t.Fatalf("decoder refused the escaped report: %v", err)
+	}
+
+	over := body + "%41"
+	request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(over))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	if _, edgeErr = httpedge.Decode(request, limits.Default()); edgeErr == nil || edgeErr.Class != wire.ErrTooLarge {
+		t.Fatalf("over-limit body class=%v want ErrTooLarge", edgeErr)
+	}
+}
+
+func TestClientBattleUploadDispatcherDecodesAndAcknowledges(t *testing.T) {
+	actor := clientBattleTestActor(t)
+	service := &clientBattleFakeService{state: appcombat.ClientUploadStored}
+	dispatcher := ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}
+	response := clientBattleDispatch(dispatcher, clientBattleUploadedPayload(t, nil), "bearer")
+	if response.HTTPStatus != http.StatusOK || response.Body["state"] != "STORED" {
+		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+	if service.got.AttemptID.String() != clientBattleTestAttempt || string(service.got.Report) != clientBattleTestReport {
+		t.Fatalf("service got %+v", service.got)
+	}
+}
+
+func TestClientBattleUploadDispatcherRefusals(t *testing.T) {
+	actor := clientBattleTestActor(t)
+	cases := []struct {
+		name   string
+		err    error
+		status int
+		symbol string
+	}{
+		{"forbidden", appcombat.ErrClientBattleForbidden, http.StatusForbidden, clientBattleForbidden},
+		{"conflict", appcombat.ErrClientBattleConflict, http.StatusConflict, clientBattleConflict},
+		{"expired", appcombat.ErrClientBattleExpired, http.StatusConflict, clientBattleExpired},
+		{"invalid", appcombat.ErrClientBattleInvalid, http.StatusBadRequest, clientBattleInvalid},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			service := &clientBattleFakeService{err: testCase.err}
+			dispatcher := ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}
+			response := clientBattleDispatch(dispatcher, clientBattleUploadedPayload(t, nil), "bearer")
+			if response.HTTPStatus != testCase.status {
+				t.Fatalf("status=%d want=%d body=%#v", response.HTTPStatus, testCase.status, response.Body)
+			}
+			if response.Body["error"] != testCase.symbol || response.Body["error_code"] != unprovenRefusalCode || response.Body["error_msg"] != "" {
+				t.Fatalf("body=%#v", response.Body)
+			}
+			if !errors.Is(response.Cause, testCase.err) {
+				t.Fatalf("refusal cause=%v want %v", response.Cause, testCase.err)
+			}
+		})
+	}
+}
+
+func TestClientBattleUploadDispatcherRejectsADecodeFailure(t *testing.T) {
+	actor := clientBattleTestActor(t)
+	service := &clientBattleFakeService{state: appcombat.ClientUploadStored}
+	dispatcher := ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}
+	response := clientBattleDispatch(dispatcher, []byte(`{"mid":9901,"attempt_id":123}`), "bearer")
+	if response.HTTPStatus != http.StatusBadRequest || response.Body["error"] != clientBattleInvalid {
+		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+	if service.got.AttemptID != (ids.UUID{}) {
+		t.Fatal("the service saw an invalid upload")
+	}
+}
+
+func TestClientBattleUploadDispatcherAuthAndCollaborators(t *testing.T) {
+	actor := clientBattleTestActor(t)
+	service := &clientBattleFakeService{state: appcombat.ClientUploadStored}
+	payload := clientBattleUploadedPayload(t, nil)
+
+	noToken := clientBattleDispatch(ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}, payload, "")
+	if noToken.HTTPStatus != http.StatusUnauthorized || noToken.Body["error_code"] != sessionFailureCode {
+		t.Fatalf("empty token response=%d %#v", noToken.HTTPStatus, noToken.Body)
+	}
+	noService := clientBattleDispatch(ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}}, payload, "bearer")
+	if noService.HTTPStatus != http.StatusInternalServerError {
+		t.Fatalf("nil service response=%d %#v", noService.HTTPStatus, noService.Body)
+	}
+	unknownState := &clientBattleFakeService{state: ""}
+	badState := clientBattleDispatch(ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: unknownState}, payload, "bearer")
+	if badState.HTTPStatus != http.StatusInternalServerError {
+		t.Fatalf("empty state response=%d %#v", badState.HTTPStatus, badState.Body)
+	}
+}
+
+func TestClientBattleUploadServiceErrorsAreNotRefusals(t *testing.T) {
+	actor := clientBattleTestActor(t)
+	service := &clientBattleFakeService{err: errors.New("database down")}
+	dispatcher := ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}
+	response := clientBattleDispatch(dispatcher, clientBattleUploadedPayload(t, nil), "bearer")
+	if response.HTTPStatus != http.StatusInternalServerError || response.Body["error_code"] != unprovenRefusalCode {
+		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+}
