@@ -35,6 +35,10 @@ const (
 	ExclusiveBookLast  int64 = 50000025
 )
 
+// ClientEntropyPolicyVersion is the client-run stream the OTA battle engine and
+// the server resolve together (CLIENT_BATTLE_ROUTE_V3 ruling 13).
+const ClientEntropyPolicyVersion = "MRG32K3A_CLIENT_V1"
+
 var (
 	ErrInvalid             = errors.New("combat: invalid input")
 	ErrClassUnavailable    = errors.New("combat: CLASS_UNAVAILABLE_IN_PINNED_PROFILE")
@@ -113,6 +117,13 @@ type BattleContext struct {
 }
 
 var versionedID = regexp.MustCompile(`^[A-Z][A-Z0-9_]*_V[1-9][0-9]*$`)
+
+// RegisteredEntropyPolicy reports the stream policies a snapshot may freeze:
+// the legacy per-attempt HMAC counter and the client-run MRG32K3A stream
+// (CLIENT_BATTLE_ROUTE_V3 ruling 13). Old snapshots keep their own name.
+func RegisteredEntropyPolicy(policy string) bool {
+	return policy == EntropyPolicyVersion || policy == ClientEntropyPolicyVersion
+}
 
 func canonicalObject(raw json.RawMessage) bool {
 	canonical, err := CanonicalJSON(raw)
@@ -226,7 +237,7 @@ func (a Actor) validate(kind ActorKind, players map[int64]bool, schema int) erro
 
 func (s Snapshot) Validate() error {
 	profile := s.TrustProfile == TrustProfileID || s.Schema == SnapshotSchema && registeredProfileID(s.TrustProfile)
-	if s.Schema < LegacySnapshotSchema || s.Schema > SnapshotSchema || s.Contract != ContractID || len(s.ContentRevision) != 64 || len(s.CorpusID) != 64 || len(s.SourceArchiveSHA256) != 64 || !profile || s.EntropyPolicy != EntropyPolicyVersion || s.AdapterPolicy != AdapterPolicyVersion || s.CollectionPolicy != CollectionPolicy || s.DecidedAt.IsZero() || s.DecidedAt.Location() != time.UTC {
+	if s.Schema < LegacySnapshotSchema || s.Schema > SnapshotSchema || s.Contract != ContractID || len(s.ContentRevision) != 64 || len(s.CorpusID) != 64 || len(s.SourceArchiveSHA256) != 64 || !profile || !RegisteredEntropyPolicy(s.EntropyPolicy) || s.AdapterPolicy != AdapterPolicyVersion || s.CollectionPolicy != CollectionPolicy || s.DecidedAt.IsZero() || s.DecidedAt.Location() != time.UTC {
 		return ErrInvalid
 	}
 	if s.Challenge != nil {

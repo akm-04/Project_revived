@@ -65,6 +65,21 @@ type ModeRegistration struct {
 	Transform      string
 	Producer       string
 	Retention      *Retention
+	// ClientCapable marks a mode whose new attempts freeze the client stream,
+	// set per mode only after its route conformance (CLIENT_BATTLE_ROUTE_V3
+	// ruling 9). Every row defaults false so a live START keeps the legacy
+	// policy until a mode is qualified.
+	ClientCapable bool
+}
+
+// EntropyPolicy is the stream a new attempt of this mode freezes: the client
+// generator only for a CLIENT_CAPABLE mode, the legacy counter otherwise
+// (CLIENT_BATTLE_ROUTE_V3 ruling 13).
+func (m ModeRegistration) EntropyPolicy() string {
+	if m.ClientCapable {
+		return ClientEntropyPolicyVersion
+	}
+	return EntropyPolicyVersion
 }
 
 // A server-resolved mode replays the frozen START whatever the chosen team; a

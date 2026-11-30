@@ -84,6 +84,7 @@
   ],
   "scenarios_naming": [],
   "unit": [
+   "freeze_stream_test.go",
    "service_modes_test.go"
   ]
  }
