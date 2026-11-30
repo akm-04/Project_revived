@@ -13,10 +13,10 @@ import (
 	"gxb.local/backend/v2/internal/protocol/httpedge"
 )
 
-// ZhugeMIDs are the event 1109 L1 MIDs of I11A_EVENT_ZHUGE_V1. L2 MIDs
-// (2178, 2186, 2188, 2191, 2192, 2193, 2199, 2200) stay inactive until their
-// leaf lands; 2198 refuses result type 7 until L3.
-var ZhugeMIDs = []uint16{2176, 2177, 2179, 2180, 2181, 2182, 2183, 2184, 2185, 2187, 2189, 2190, 2194, 2195, 2196, 2197, 2198, 2201, 2202, 2203}
+// ZhugeMIDs are the event 1109 MIDs of I11A_EVENT_ZHUGE_V1. 2178, 2186, 2188,
+// 2191, 2192, 2193, 2199 and 2200 are the L2 house economy; 2198 refuses
+// result type 7 until L3.
+var ZhugeMIDs = []uint16{2176, 2177, 2178, 2179, 2180, 2181, 2182, 2183, 2184, 2185, 2186, 2187, 2188, 2189, 2190, 2191, 2192, 2193, 2194, 2195, 2196, 2197, 2198, 2199, 2200, 2201, 2202, 2203}
 
 type ZhugePort interface {
 	SelectTeam(context.Context, identity.ActorContext, app.TeamRequest, operation.Context) (map[string]any, error)
@@ -25,6 +25,14 @@ type ZhugePort interface {
 	StartAdventure(context.Context, identity.ActorContext, int64, operation.Context) (map[string]any, error)
 	SelectDialog(context.Context, identity.ActorContext, int64, int64, int64, operation.Context) (map[string]any, error)
 	EndDialog(context.Context, identity.ActorContext, app.EndDialogRequest, operation.Context) (map[string]any, error)
+	Sweep(context.Context, identity.ActorContext, operation.Context) (map[string]any, error)
+	CompleteTask(context.Context, identity.ActorContext, int64, operation.Context) (map[string]any, error)
+	Summon(context.Context, identity.ActorContext, app.SummonRequest, operation.Context) (map[string]any, error)
+	FightBoss(context.Context, identity.ActorContext, app.BossRequest, operation.Context) (map[string]any, error)
+	ExchangeBook(context.Context, identity.ActorContext, app.ExchangeRequest, operation.Context) (map[string]any, error)
+	BuyShopItem(context.Context, identity.ActorContext, app.ShopRequest, operation.Context) (map[string]any, error)
+	UseItem(context.Context, identity.ActorContext, app.UseItemRequest, operation.Context) (map[string]any, error)
+	AdventureLog(context.Context, identity.ActorContext, operation.Context) (map[string]any, error)
 	RecoverEnergy(context.Context, identity.ActorContext, app.RecoverRequest, operation.Context) (map[string]any, error)
 	Spy(context.Context, identity.ActorContext, int64, operation.Context) (map[string]any, error)
 	Skip(context.Context, identity.ActorContext, operation.Context) (map[string]any, error)
@@ -116,6 +124,54 @@ func (o ZhugeDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchRequ
 			return bad
 		}
 		body, err = o.Service.LegacyBoss(ctx, a, op)
+	case 2178:
+		if !onlyStockGameplayParams(p) {
+			return bad
+		}
+		body, err = o.Service.Sweep(ctx, a, op)
+	case 2186:
+		isWin, ok := topFloorInteger(p, "is_win", true)
+		if !ok || !onlyStockGameplayParams(p, "is_win") {
+			return bad
+		}
+		body, err = o.Service.CompleteTask(ctx, a, isWin, op)
+	case 2188:
+		summonType, okType := topFloorInteger(p, "summon_type", true)
+		summonIndex, okIndex := topFloorInteger(p, "summon_index", true)
+		if !okType || !okIndex || !onlyStockGameplayParams(p, "summon_type", "summon_index") {
+			return bad
+		}
+		body, err = o.Service.Summon(ctx, a, app.SummonRequest{SummonType: summonType, SummonIndex: summonIndex}, op)
+	case 2191:
+		itemIDs, okItems := zhugePipe(p["item_ids"])
+		if !okItems || len(itemIDs) != 1 || !onlyStockGameplayParams(p, "item_ids") {
+			return bad
+		}
+		body, err = o.Service.BuyShopItem(ctx, a, app.ShopRequest{ItemID: itemIDs[0]}, op)
+	case 2192:
+		itemID, okItem := topFloorInteger(p, "item_id", true)
+		partnerID, okPartner := topFloorInteger(p, "partner_id", true)
+		if !okItem || !okPartner || !onlyStockGameplayParams(p, "item_id", "partner_id") {
+			return bad
+		}
+		body, err = o.Service.UseItem(ctx, a, app.UseItemRequest{ItemID: itemID, PartnerID: partnerID}, op)
+	case 2193:
+		damage, okDamage := topFloorInteger(p, "damage", true)
+		if !okDamage || !onlyStockGameplayParams(p, "damage") {
+			return bad
+		}
+		body, err = o.Service.FightBoss(ctx, a, app.BossRequest{Damage: damage}, op)
+	case 2199:
+		id, okID := topFloorInteger(p, "id", true)
+		if !okID || !onlyStockGameplayParams(p, "id") {
+			return bad
+		}
+		body, err = o.Service.ExchangeBook(ctx, a, app.ExchangeRequest{ID: id}, op)
+	case 2200:
+		if !onlyStockGameplayParams(p) {
+			return bad
+		}
+		body, err = o.Service.AdventureLog(ctx, a, op)
 	case 2196:
 		kind, okKind := topFloorInteger(p, "recover_type", true)
 		num, okNum := topFloorInteger(p, "num", true)

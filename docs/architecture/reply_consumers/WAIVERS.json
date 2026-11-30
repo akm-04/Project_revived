@@ -1566,6 +1566,18 @@
    "mid": 2417,
    "path": "detail.room_info.room_id",
    "reason": "room_info exists only for the defense table (application/adventure/defense.go:75-79,145-151); the defense window reads it only for an active defense room"
+  },
+  {
+   "client": "app/windows/ZhugForestSweepWindow.lua:69",
+   "mid": 2178,
+   "path": "result_awards[].item_num",
+   "reason": "initAwards iterates each bundle with pairs and then reads iter_5_2[1].item_num, so a draw row is one array deeper than the extractor's flattened path; the served bundle is [[{table_id,item_num}]] (ZhugForestSweepWindow.lua:67-70)"
+  },
+  {
+   "client": "app/windows/ZhugForestSweepWindow.lua:69",
+   "mid": 2178,
+   "path": "result_awards[].table_id",
+   "reason": "initAwards iterates each bundle with pairs and then reads iter_5_2[1].table_id, so a draw row is one array deeper than the extractor's flattened path; the served bundle is [[{table_id,item_num}]] (ZhugForestSweepWindow.lua:67-70)"
   }
  ]
 }

@@ -586,6 +586,36 @@ func (c Catalog) Dialog(id int64) (Dialog, bool) {
 	return Dialog{}, false
 }
 
+// Note reads one notebook task row.
+func (c Catalog) Note(id int64) (Note, bool) {
+	for _, note := range c.Notes {
+		if note.ID == id {
+			return note, true
+		}
+	}
+	return Note{}, false
+}
+
+// ShopRow reads one forest item shop row by item id.
+func (c Catalog) ShopRow(id int64) (ShopRow, bool) {
+	for _, row := range c.Shop {
+		if row.ID == id {
+			return row, true
+		}
+	}
+	return ShopRow{}, false
+}
+
+// ShopItem reads one azure-shard exchange row by its table id.
+func (c Catalog) ShopItem(id int64) (ShopItem, bool) {
+	for _, row := range c.ShopItems {
+		if row.ID == id {
+			return row, true
+		}
+	}
+	return ShopItem{}, false
+}
+
 // Gift reads one gift row.
 func (c Catalog) Gift(id int64) (Gift, bool) {
 	for _, gift := range c.Gifts {

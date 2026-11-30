@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 235,
+   "DELIVERED": 243,
    "ACTIVE": 371,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 463,
+   "LATER": 455,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -6103,9 +6103,9 @@
    "mid": 2178,
    "name": "ZHUGE_SWEEP",
    "family": "ZHUGE_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -6175,9 +6175,9 @@
    "mid": 2186,
    "name": "ZHUGE_COMPLETE_TASK",
    "family": "ZHUGE_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -6193,9 +6193,9 @@
    "mid": 2188,
    "name": "ZHUGE_SUMMOM",
    "family": "ZHUGE_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -6220,27 +6220,27 @@
    "mid": 2191,
    "name": "ZHUGE_BUY_SHOP_ITEMS",
    "family": "SHOP",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 2192,
    "name": "ZHUGE_USE_ITEM",
    "family": "ZHUGE_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 2193,
    "name": "ZHUGE_FIGHT_BOSS",
    "family": "ZHUGE_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -6294,18 +6294,18 @@
    "mid": 2199,
    "name": "ZHUGE_EXCHANGE_SKILL_BOOK",
    "family": "ZHUGE_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 2200,
    "name": "ZHUGE_ADVENTURE_LOG",
    "family": "ZHUGE_FESTIVAL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
