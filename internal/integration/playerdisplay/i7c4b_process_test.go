@@ -13,16 +13,37 @@ import (
 	"os"
 	osexec "os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"testing"
 	"time"
 )
+
+// otaReleaseRoot seeds the strict gate's ACTIVE assets release, so the API
+// opens the game listener instead of refusing for want of a published release.
+func otaReleaseRoot(t *testing.T) string {
+	t.Helper()
+	if root := os.Getenv("GXB_OTA_ROOT"); root != "" {
+		return root
+	}
+	_, source, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("test source location")
+	}
+	fixture := filepath.Join(filepath.Dir(source), "..", "..", "..", "tools", "strict_gate", "ota_fixture")
+	root := t.TempDir()
+	if err := os.CopyFS(root, os.DirFS(fixture)); err != nil {
+		t.Fatal(fixture, err)
+	}
+	return root
+}
 
 func TestI7C4BActualAPIRingAndRestartFacts(t *testing.T) {
 	binary := os.Getenv("GXB_I7B6A_API_BINARY")
 	if binary == "" {
 		t.Skip("exact API binary required")
 	}
+	otaRoot := otaReleaseRoot(t)
 	p := pool(t)
 	a, _ := achievementFixture(t, p, true)
 	favorForMarriage(t, p, a, 1)
@@ -41,7 +62,7 @@ func TestI7C4BActualAPIRingAndRestartFacts(t *testing.T) {
 	}
 	start := func() *osexec.Cmd {
 		cmd := osexec.Command(binary)
-		cmd.Env = append(os.Environ(), "GXB_POSTGRES_DSN="+targetDSN, "GXB_HTTP_ADDR="+addr, "GXB_PUBLIC_ENGINE_URL="+origin+"/engine", "GXB_REALTIME_PUBLIC_HOST=127.0.0.1", "GXB_REALTIME_PUBLIC_PORT=19001", "GXB_CREDENTIAL_DIGEST_SECRET=i7b2b-fixture-digest-key-00001", "GXB_GAMEPLAY_BEARER_SECRET=i7b2b-fixture-bearer-key-00001", "GXB_REDEEM_DIGEST_SECRET=i7b5b-fixture-redeem-key-00001", "GXB_DERIVATION_KEY_ID=i7b2b-native", "GXB_PROFILE_MEDIA_ROOT="+assets, "GXB_PROFILE_MEDIA_PUBLIC_ORIGIN="+origin)
+		cmd.Env = append(os.Environ(), "GXB_POSTGRES_DSN="+targetDSN, "GXB_HTTP_ADDR="+addr, "GXB_PUBLIC_ENGINE_URL="+origin+"/engine", "GXB_REALTIME_PUBLIC_HOST=127.0.0.1", "GXB_REALTIME_PUBLIC_PORT=19001", "GXB_CREDENTIAL_DIGEST_SECRET=i7b2b-fixture-digest-key-00001", "GXB_GAMEPLAY_BEARER_SECRET=i7b2b-fixture-bearer-key-00001", "GXB_REDEEM_DIGEST_SECRET=i7b5b-fixture-redeem-key-00001", "GXB_DERIVATION_KEY_ID=i7b2b-native", "GXB_PROFILE_MEDIA_ROOT="+assets, "GXB_PROFILE_MEDIA_PUBLIC_ORIGIN="+origin, "GXB_OTA_ROOT="+otaRoot)
 		log, e := os.CreateTemp(t.TempDir(), "api-log")
 		if e != nil {
 			t.Fatal(e)
