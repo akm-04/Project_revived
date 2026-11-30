@@ -68,5 +68,28 @@ go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
   client/ota/patches/awake_claim_skin_refresh/tests/test_awake_claim_skin_refresh.lua
 ```
 
+The girl-gallery test reuses that runner with the `tujian_skin_index_bounds` patch. It loads the stock
+`TuJianHeroDetailWindow.lua`, proves the stock selector reads `skinDatas[0]` for illusion -1 and `skinDatas[2]`
+for illusion 1, then proves the patch falls back to the base card when the awakening card is absent and keeps every
+real card.
+
+```sh
+GXB_STOCK_TUJIAN_DETAIL=<stock source>/app/windows/TuJianHeroDetailWindow.lua \
+GXB_TUJIAN_SKIN_PATCH=client/ota/patches/tujian_skin_index_bounds \
+go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
+  client/ota/patches/tujian_skin_index_bounds/tests/test_tujian_skin_index_bounds.lua
+```
+
+The generic activity-page test reuses that runner with the `activity_normal_missing_title` patch. It loads the stock
+`ActivityNormal.lua` and proves a missing title picture no longer stops `normalActivitiesLayout` from building the
+description, time rows and labels, while a present picture is still added.
+
+```sh
+GXB_STOCK_ACTIVITY_NORMAL=<stock source>/app/windows/activities/ActivityNormal.lua \
+GXB_ACTIVITY_NORMAL_PATCH=client/ota/patches/activity_normal_missing_title \
+go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
+  client/ota/patches/activity_normal_missing_title/tests/test_activity_normal_missing_title.lua
+```
+
 No symlinks (Windows). `stock_baseline` still feeds the catalogue and the origin carriers; `stock_source` is the
 decompiled Lua tree every patch is pinned to.
