@@ -115,7 +115,9 @@ def unit_slug(package):
 
 def database_name(suite, unit, variable):
     short = variable.lower().removeprefix('gxb_').removesuffix('_dsn')
-    name = f's{suite[0]}{unit}_{short}'
+    # A hash, not the first letter: concurrent suites t0052pd and t0053 shared and dropped each other's shards.
+    suite_tag = hashlib.sha1(suite.encode()).hexdigest()[:4]
+    name = f's{suite_tag}{unit}_{short}'
     if len(name.encode()) > MAXIMUM_DATABASE_BYTES:
         raise PoolError(f'database name {name} exceeds {MAXIMUM_DATABASE_BYTES} bytes')
     return name
