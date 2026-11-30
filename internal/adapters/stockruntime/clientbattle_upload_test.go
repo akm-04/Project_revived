@@ -146,6 +146,7 @@ func TestDecodeClientUploadBounds(t *testing.T) {
 		{"draws negative", func(fields map[string]any) { fields["draws"] = -1 }, false},
 		{"draws over", func(fields map[string]any) { fields["draws"] = 1 << 31 }, false},
 		{"reseeds maximum", func(fields map[string]any) { fields["reseeds"] = 1<<31 - 1 }, true},
+		{"reseeds negative", func(fields map[string]any) { fields["reseeds"] = -1 }, false},
 		{"reseeds over", func(fields map[string]any) { fields["reseeds"] = 1 << 31 }, false},
 	}
 	for _, testCase := range cases {
@@ -178,6 +179,7 @@ func TestDecodeClientUploadRejectsStrictWire(t *testing.T) {
 		{"missing outcome", missingOutcome},
 		{"unknown field", strings.Replace(base, `"engine_ms":250,`, `"engine_ms":250,"snapshot_hash":"`+strings.Repeat("a", 64)+`",`, 1)},
 		{"duplicate field", strings.Replace(base, `"engine_ms":250,`, `"engine_ms":250,"engine_ms":250,`, 1)},
+		{"duplicate report member", strings.Replace(base, `"partner_id":1`, `"partner_id":1,"partner_id":1`, 1)},
 		{"float engine ms", strings.Replace(base, `"engine_ms":250`, `"engine_ms":250.0`, 1)},
 		{"exponent engine ms", strings.Replace(base, `"engine_ms":250`, `"engine_ms":25e1`, 1)},
 		{"quoted engine ms", strings.Replace(base, `"engine_ms":250`, `"engine_ms":"250"`, 1)},

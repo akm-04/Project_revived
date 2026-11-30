@@ -59,6 +59,20 @@ func t0070Post(t *testing.T, handler httpedge.Handler, token string, region int6
 	return t0070PostRaw(t, handler, string(raw))
 }
 
+func t0070PostDeclined(t *testing.T, handler httpedge.Handler, region int64, attempt d.Attempt, job d.ClientJob, reason d.DeclineReason) *httptest.ResponseRecorder {
+	t.Helper()
+	fields := map[string]any{
+		"mid": 9901, "token": "bearer", "region": region, "v_": "1.0", "app_v": "1.0", "platform": 2,
+		"attempt_id": attempt.ID.String(), "engine_abi": job.EngineABI, "corpus_id": job.CorpusID, "engine_ms": 90,
+		"result": "DECLINED", "decline_reason": string(reason),
+	}
+	raw, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return t0070PostRaw(t, handler, string(raw))
+}
+
 func t0070PostRaw(t *testing.T, handler httpedge.Handler, payload string) *httptest.ResponseRecorder {
 	t.Helper()
 	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("payload="+url.QueryEscape(payload)))
@@ -176,6 +190,22 @@ func TestT0070ClientBattleWireNative(t *testing.T) {
 		}
 		if stored := t0066Job(t, f.pool, attempt.ID); stored.State != d.ClientJobDeclined || stored.Fallback != d.ClientBattleFallbackServer {
 			t.Fatalf("job after schema invalid %+v", stored)
+		}
+	})
+
+	t.Run("declined arm stores the fallback", func(t *testing.T) {
+		attempt := f.newAttempt(t, false)
+		job := f.issueJob(t, attempt, time.Now().UTC().Add(30*time.Second))
+		declined := t0070PostDeclined(t, handler, int64(f.actor.LogicalServerID), attempt, job, d.DeclineTimeout)
+		if declined.Code != http.StatusOK || t0070Body(t, declined)["state"] != "STORED" {
+			t.Fatalf("decline status=%d body=%s", declined.Code, declined.Body)
+		}
+		stored := t0066Job(t, f.pool, attempt.ID)
+		if stored.State != d.ClientJobDeclined || stored.Fallback != d.ClientBattleFallbackServer || stored.DeclineReason != d.DeclineTimeout {
+			t.Fatalf("job after decline %+v", stored)
+		}
+		if replay := t0070PostDeclined(t, handler, int64(f.actor.LogicalServerID), attempt, job, d.DeclineTimeout); replay.Code != http.StatusConflict {
+			t.Fatalf("decline replay status=%d body=%s", replay.Code, replay.Body)
 		}
 	})
 
