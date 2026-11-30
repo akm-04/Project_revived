@@ -222,15 +222,22 @@ func (Store) ReadSnapshotTx(c context.Context, q tx.Queryer, hash string) ([]byt
 	return raw, nil
 }
 
+// InsertResolutionTx writes the SERVER worker's evidence. This insert is the
+// version-1 write point: the client producer (CLIENT_BATTLE_ROUTE_V3 ruling 1)
+// switches the CLIENT upload path here to ResolutionEvidenceV2 when that leaf
+// lands; the server path keeps version 1.
 func (Store) InsertResolutionTx(c context.Context, t tx.Tx, hash string, r d.Resolution, report []byte) error {
-	got, raw, err := r.Hash()
+	if r.EvidenceVersion != 0 && r.EvidenceVersion != d.ResolutionEvidenceV1 {
+		return d.ErrInvalid
+	}
+	got, raw, err := r.CanonicalResolution(d.ResolutionEvidenceV1)
 	if t == nil || err != nil || got != hash || r.ReportSHA256 != d.ReportHash(report) || r.ReportBytes != int64(len(report)) {
 		return d.ErrInvalid
 	}
 	if _, err = t.Exec(c, `INSERT INTO combat_report_blobs(report_sha256,encoding,byte_length,report)VALUES($1,$2,$3,$4) ON CONFLICT(report_sha256) DO NOTHING`, r.ReportSHA256, r.ReportEncoding, r.ReportBytes, report); err != nil {
 		return err
 	}
-	_, err = t.Exec(c, `INSERT INTO combat_resolutions(resolution_hash,attempt_id,report_sha256,canonical)VALUES($1,$2,$3,$4)`, hash, r.AttemptID, r.ReportSHA256, raw)
+	_, err = t.Exec(c, `INSERT INTO combat_resolutions(resolution_hash,attempt_id,report_sha256,canonical,evidence_version)VALUES($1,$2,$3,$4,$5)`, hash, r.AttemptID, r.ReportSHA256, raw, d.ResolutionEvidenceV1)
 	return err
 }
 
@@ -239,16 +246,14 @@ func (Store) ReadResolutionTx(c context.Context, q tx.Queryer, hash string) (d.R
 	if q == nil || hash == "" {
 		return r, nil, d.ErrInvalid
 	}
+	var version int
 	var raw, report []byte
-	if err := q.QueryRow(c, `SELECT r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1`, hash).Scan(&raw, &report); err != nil {
+	if err := q.QueryRow(c, `SELECT r.evidence_version,r.canonical,b.report FROM combat_resolutions r JOIN combat_report_blobs b ON b.report_sha256=r.report_sha256 WHERE r.resolution_hash=$1`, hash).Scan(&version, &raw, &report); err != nil {
 		return r, nil, err
 	}
-	if err := json.Unmarshal(raw, &r); err != nil {
-		return r, nil, d.ErrIntegrity
-	}
-	got, again, err := r.Hash()
-	if err != nil || got != hash || !bytes.Equal(again, raw) || r.ReportSHA256 != d.ReportHash(report) || r.ReportBytes != int64(len(report)) {
-		return r, nil, d.ErrIntegrity
+	r, got, err := d.DecodeResolution(version, raw)
+	if err != nil || got != hash || r.ReportSHA256 != d.ReportHash(report) || r.ReportBytes != int64(len(report)) {
+		return d.Resolution{}, nil, d.ErrIntegrity
 	}
 	return r, report, nil
 }
@@ -370,4 +375,87 @@ func (Store) FindMemberSettlementTx(c context.Context, q tx.Queryer, attempt ids
 		return s, true, d.ErrIntegrity
 	}
 	return s, true, nil
+}
+
+const clientJobColumns = `attempt_id::text,mode,engine_abi,corpus_id,transform_id,snapshot_hash,prepared_input_hash,stream_policy,seed,issued_at,deadline,state,COALESCE(fallback,''),COALESCE(decline_reason,''),COALESCE(device_id,''),COALESCE(engine_ms,0)`
+
+const maxSeedWord = 4294967295
+
+func scanClientJob(row tx.Row) (d.ClientJob, bool, error) {
+	var j d.ClientJob
+	var id, state, reason string
+	var seed []int64
+	err := row.Scan(&id, &j.Mode, &j.EngineABI, &j.CorpusID, &j.TransformID, &j.SnapshotHash, &j.PreparedInputHash, &j.StreamPolicy,
+		&seed, &j.IssuedAt, &j.Deadline, &state, &j.Fallback, &reason, &j.DeviceID, &j.EngineMS)
+	if errors.Is(err, kernelstore.ErrNoRows) {
+		return j, false, nil
+	}
+	if err != nil {
+		return j, false, err
+	}
+	if j.AttemptID, err = ids.ParseUUID(id); err != nil {
+		return j, true, d.ErrIntegrity
+	}
+	if len(seed) != len(j.Seed) {
+		return j, true, d.ErrIntegrity
+	}
+	for position, word := range seed {
+		if word < 0 || word > maxSeedWord {
+			return j, true, d.ErrIntegrity
+		}
+		j.Seed[position] = uint32(word)
+	}
+	j.State, j.DeclineReason = d.ClientJobState(state), d.DeclineReason(reason)
+	j.IssuedAt, j.Deadline = j.IssuedAt.UTC(), j.Deadline.UTC()
+	if j.Validate() != nil {
+		return j, true, d.ErrIntegrity
+	}
+	return j, true, nil
+}
+
+// InsertClientJobTx records one ISSUED job; every later state change goes
+// through TransitionClientJobTx so the state guard stays in the UPDATE.
+func (Store) InsertClientJobTx(c context.Context, t tx.Tx, j d.ClientJob) error {
+	if t == nil || j.State != d.ClientJobIssued || j.Fallback != "" || j.DeclineReason != "" || j.EngineMS != 0 || j.Validate() != nil {
+		return d.ErrInvalid
+	}
+	seed := make([]int64, len(j.Seed))
+	for position, word := range j.Seed {
+		seed[position] = int64(word)
+	}
+	_, err := t.Exec(c, `INSERT INTO combat_client_jobs(attempt_id,mode,engine_abi,corpus_id,transform_id,snapshot_hash,prepared_input_hash,stream_policy,seed,issued_at,deadline,state,device_id)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+		j.AttemptID.String(), j.Mode, j.EngineABI, j.CorpusID, j.TransformID, j.SnapshotHash, j.PreparedInputHash, j.StreamPolicy, seed, j.IssuedAt, j.Deadline, string(j.State), nullable(j.DeviceID))
+	return err
+}
+
+// LockClientJobTx reads the attempt's job under the row lock a transition
+// needs; found is false when the attempt never issued a job.
+func (Store) LockClientJobTx(c context.Context, t tx.Tx, attempt ids.UUID) (d.ClientJob, bool, error) {
+	if t == nil || attempt.IsZero() {
+		return d.ClientJob{}, false, d.ErrInvalid
+	}
+	return scanClientJob(t.QueryRow(c, `SELECT `+clientJobColumns+` FROM combat_client_jobs WHERE attempt_id=$1 FOR UPDATE`, attempt.String()))
+}
+
+// TransitionClientJobTx moves one job from the transition's From state to its
+// To state. A missing or differently stated row is ErrStale: the caller's
+// atomic decision lost the fence and must re-read. An empty DeviceID keeps the
+// device recorded at issue.
+func (Store) TransitionClientJobTx(c context.Context, t tx.Tx, attempt ids.UUID, transition d.ClientJobTransition) error {
+	if t == nil || attempt.IsZero() || transition.Validate() != nil {
+		return d.ErrInvalid
+	}
+	var engineMS any
+	if transition.EngineMS != nil {
+		engineMS = *transition.EngineMS
+	}
+	tag, err := t.Exec(c, `UPDATE combat_client_jobs SET state=$2,fallback=$3,decline_reason=$4,device_id=COALESCE($5,device_id),engine_ms=$6 WHERE attempt_id=$1 AND state=$7`,
+		attempt.String(), string(transition.To), nullable(transition.Fallback), nullable(string(transition.DeclineReason)), nullable(transition.DeviceID), engineMS, string(transition.From))
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return d.ErrStale
+	}
+	return nil
 }

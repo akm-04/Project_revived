@@ -53,6 +53,7 @@
    "combat_attempt_members",
    "combat_attempts",
    "combat_attestations",
+   "combat_client_jobs",
    "combat_locator_roots",
    "combat_member_settlements",
    "combat_report_blobs",

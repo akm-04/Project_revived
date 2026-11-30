@@ -352,7 +352,8 @@ func (s Service) Resolve(ctx context.Context, op operation.Context, attemptID id
 		return Resolved{}, errors.Join(workerErr, s.recordFailure(ctx, op, attempt.ID, permanent, workerErr.Error()))
 	}
 	resolution := d.Resolution{AttemptID: attempt.ID.String(), SnapshotHash: attempt.SnapshotHash, RulesCorpusID: output.CorpusID, Outcome: output.Outcome,
-		ReportSHA256: d.ReportHash(output.Report), ReportBytes: int64(len(output.Report)), ReportEncoding: d.ReportEncoding, EntropyDraws: output.EntropyDraws, EntropyReseeds: output.EntropyReseeds}
+		ReportSHA256: d.ReportHash(output.Report), ReportBytes: int64(len(output.Report)), ReportEncoding: d.ReportEncoding, EntropyDraws: output.EntropyDraws, EntropyReseeds: output.EntropyReseeds,
+		EvidenceVersion: d.ResolutionEvidenceV1, Producer: d.ProducerServerWorkerV1, StreamPolicy: d.EntropyPolicyVersion, EngineABI: d.EngineABINone}
 	if err = resolution.Validate(attempt, output.Report); err != nil {
 		return Resolved{}, err
 	}

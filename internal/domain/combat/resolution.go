@@ -28,6 +28,12 @@ type Resolution struct {
 	ReportEncoding string  `json:"report_encoding"`
 	EntropyDraws   uint64  `json:"entropy_draws"`
 	EntropyReseeds uint64  `json:"entropy_reseeds"`
+	// EvidenceVersion and the provenance are decoded from the record's version
+	// column (see evidence.go); they never enter the version-1 bytes or hash.
+	EvidenceVersion int    `json:"-"`
+	Producer        string `json:"-"`
+	StreamPolicy    string `json:"-"`
+	EngineABI       string `json:"-"`
 }
 
 func ReportHash(report []byte) string {
