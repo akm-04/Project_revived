@@ -68,13 +68,15 @@ func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge
 func failClientBattleUpload(err error) httpedge.Response {
 	switch {
 	case errors.Is(err, appcombat.ErrClientBattleForbidden):
-		return clientBattleRefusal(http.StatusForbidden, clientBattleForbidden)
+		return clientBattleRefusal(http.StatusForbidden, clientBattleForbidden, err)
 	case errors.Is(err, appcombat.ErrClientBattleConflict):
-		return clientBattleRefusal(http.StatusConflict, clientBattleConflict)
+		return clientBattleRefusal(http.StatusConflict, clientBattleConflict, err)
 	case errors.Is(err, appcombat.ErrClientBattleExpired):
-		return clientBattleRefusal(http.StatusConflict, clientBattleExpired)
+		return clientBattleRefusal(http.StatusConflict, clientBattleExpired, err)
 	case errors.Is(err, appcombat.ErrClientBattleInvalid):
-		return failureReply(malformed(clientBattleInvalid))
+		response := failureReply(malformed(clientBattleInvalid))
+		response.Cause = err
+		return response
 	default:
 		return failureFromRows(nil, err)
 	}

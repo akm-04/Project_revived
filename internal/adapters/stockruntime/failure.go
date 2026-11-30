@@ -317,8 +317,8 @@ func failureReply(failure *classifiedFailure) httpedge.Response {
 // clientBattleRefusal keeps the D5 refusal body and lets a contract fix a
 // non-409 status for an OTA-only MID (CLIENT_BATTLE_ROUTE_V3 ruling 14 names
 // 403 for a foreign upload). The service sentinels are the only callers.
-func clientBattleRefusal(status int, symbol string) httpedge.Response {
-	response := failureReply(refusalWithBody(unprovenRefusalCode, map[string]any{"error": symbol}))
+func clientBattleRefusal(status int, symbol string, cause error) httpedge.Response {
+	response := failureReply(refusalWithBodyCause(unprovenRefusalCode, map[string]any{"error": symbol}, cause))
 	response.HTTPStatus = status
 	return response
 }

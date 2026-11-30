@@ -359,6 +359,9 @@ func TestClientBattleUploadDispatcherRefusals(t *testing.T) {
 			if response.Body["error"] != testCase.symbol || response.Body["error_code"] != unprovenRefusalCode || response.Body["error_msg"] != "" {
 				t.Fatalf("body=%#v", response.Body)
 			}
+			if !errors.Is(response.Cause, testCase.err) {
+				t.Fatalf("refusal cause=%v want %v", response.Cause, testCase.err)
+			}
 		})
 	}
 }
