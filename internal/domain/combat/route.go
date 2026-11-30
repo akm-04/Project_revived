@@ -190,7 +190,19 @@ func DocumentRoute(tuning RouteTuning, key ModeKey) Route {
 // outside CLIENT_CAPABLE is always SERVER; then the explicit entry; then the
 // default; then AUTO resolves against the process-local samples.
 func EffectiveRoute(tuning RouteTuning, key ModeKey, samples RouteSampleSnapshot) Route {
-	if !ModeClientCapable(key) {
+	registration, registered := LookupMode(key)
+	if !registered {
+		return RouteServer
+	}
+	return EffectiveRouteFor(registration, tuning, key, samples)
+}
+
+// EffectiveRouteFor is EffectiveRoute with the caller's registration, so a
+// test-only CLIENT_CAPABLE seam can decide a request without changing the
+// production registry. It applies the same order: capability, explicit entry,
+// default, AUTO.
+func EffectiveRouteFor(registration ModeRegistration, tuning RouteTuning, key ModeKey, samples RouteSampleSnapshot) Route {
+	if !registration.ClientCapable {
 		return RouteServer
 	}
 	route := DocumentRoute(tuning, key)

@@ -606,6 +606,7 @@ func main() {
 	// The combat route AUTO rings are process-local; the stored overlay and its
 	// history stay in PostgreSQL (CLIENT_BATTLE_ROUTE_V3 ruling 4).
 	routeSamples := appcombat.NewRouteSamples(time.Now().UTC())
+	deviceFailures := appcombat.NewDeviceFailureCache(clock.System{})
 	otaCommands := appotarelease.Commands{Store: otaReleaseState, Root: cfg.OTARoot, Pins: eventstore.Store{}}
 	otaStatus := appotarelease.StatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: otaReleaseState, Ledger: otastore.Store{}, Live: otaSettingsValue}
 	otaReleaseLookup := appotarelease.ReleaseLookup{Store: otaReleaseState}
@@ -662,7 +663,7 @@ func main() {
 	eventService := appevents.Service{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Clock: clock.System{}, Servers: i4store.ServerDirectoryReader{}}
 	tuningCommands := appcombat.RouteCommands{Store: combatstore.Store{}}
 	tuningModule := bindModule(tuningCommands.Module(), tuningCommands.Handlers(),
-		map[string]operator.ReadHandler{appcombat.ReadRouteStatus: operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples})})
+		map[string]operator.ReadHandler{appcombat.ReadRouteStatus: operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures})})
 	otaModule := bindModule(otaCommands.Module(),
 		map[string]operator.Handler{"ota.settings.set": appotarelease.SettingsSetHandler(otaSettingsFile, otaSettingsValue)},
 		map[string]operator.ReadHandler{"ota.status": operatorapi.OTAStatus(otaStatus), "ota.release": operatorapi.OTARelease(otaReleaseLookup)})
@@ -773,7 +774,7 @@ func main() {
 	rentalBinding := rentalPolicyBinding(rentalPolicy.Policy)
 	rentalSvc, rentalReads := canonicalGuildRental(pool, runner, contentDB, guildDB, i5db, i5svc, privileges, publicStats, heroMaterialCosts, rentalBinding, librarySvc)
 	guildSvc.Rental = rentalSvc
-	fight, fightReady, err := canonicalCombat(pool, runner, contentDB, owners, rentalSvc, routeSamples)
+	fight, fightReady, err := canonicalCombat(pool, runner, contentDB, owners, rentalSvc, routeSamples, deviceFailures)
 	if err != nil {
 		log.Fatalf("I7C-5B Combat composition: %v", err)
 	}

@@ -87,6 +87,30 @@ func TestBuildRouteStatusAutoDocumentStaysServerWithoutCapability(t *testing.T) 
 	}
 }
 
+// TestRouteJobStatusReportsFiveStatesPerProducer pins ruling 4's status rows:
+// the five states, the producer each implies, and the retention label.
+func TestRouteJobStatusReportsFiveStatesPerProducer(t *testing.T) {
+	status := routeJobStatus(RouteJobCounts{Issued: 3, Uploaded: 4, Declined: 5, Expired: 6, Fallback: 11})
+	if !status.Available || status.Note != "within job retention" {
+		t.Fatalf("status %+v", status)
+	}
+	want := []RouteJobCount{
+		{State: "ISSUED", Producer: "PENDING", Count: 3},
+		{State: "UPLOADED", Producer: d.ProducerClientEngineV1, Count: 4},
+		{State: "DECLINED", Producer: d.ProducerServerWorkerV1, Count: 5},
+		{State: "EXPIRED", Producer: d.ProducerServerWorkerV1, Count: 6},
+		{State: "FALLBACK", Producer: d.ProducerServerWorkerV1, Count: 11},
+	}
+	if len(status.Counts) != len(want) {
+		t.Fatalf("counts %+v", status.Counts)
+	}
+	for index := range want {
+		if status.Counts[index] != want[index] {
+			t.Fatalf("row %d = %+v, want %+v", index, status.Counts[index], want[index])
+		}
+	}
+}
+
 func TestLastRefusalTimestampsNewestFirstAndBounded(t *testing.T) {
 	values := make([]time.Time, 0, 15)
 	for index := 0; index < 15; index++ {

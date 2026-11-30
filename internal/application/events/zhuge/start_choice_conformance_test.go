@@ -87,6 +87,10 @@ func (c *startChoiceCombat) Resolve(context.Context, operation.Context, ids.UUID
 	return combat.Resolved{}, nil
 }
 
+func (c *startChoiceCombat) ResolveForClientBattle(context.Context, operation.Context, ids.UUID, combat.ClientBattleDecision) (combat.Resolved, error) {
+	return combat.Resolved{}, nil
+}
+
 func (c *startChoiceCombat) TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error) {
 	return combat.Settled{}, nil
 }

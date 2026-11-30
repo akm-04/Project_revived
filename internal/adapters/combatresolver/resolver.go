@@ -6,7 +6,9 @@ package combatresolver
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -102,6 +104,42 @@ func Resolve(corpus *combatcorpus.Corpus, snapshot combat.Snapshot, root [32]byt
 	}
 	defer m.state.Close()
 	return m.resolve()
+}
+
+// PrepareInput rebuilds exactly the canonical transformed input resolve()
+// hands the source engine, without running the battle: the same inputTable
+// (transform id, frozen os_time and parameters) serialized through the same
+// cjson seam and hashed with sha256. It is the server-side half of
+// CLIENT_BATTLE_ROUTE_V3 ruling 7: the job pins the hash, the client runs the
+// input, and a redeploy that changes the builder changes the hash instead of
+// silently re-issuing a different fight.
+func PrepareInput(snapshot combat.Snapshot) (combat.PreparedInput, error) {
+	if err := snapshot.Validate(); err != nil {
+		return combat.PreparedInput{}, deterministic("prepared input snapshot: %v", err)
+	}
+	transform, _, err := contextTransform(snapshot)
+	if err != nil {
+		return combat.PreparedInput{}, err
+	}
+	state := lua.NewState(lua.Options{SkipOpenLibs: true})
+	defer state.Close()
+	table, err := inputTable(state, snapshot)
+	if err != nil {
+		return combat.PreparedInput{}, err
+	}
+	value, err := toJSON(table, 0)
+	if err != nil {
+		return combat.PreparedInput{}, err
+	}
+	canonical, err := combat.CanonicalJSON(value)
+	if err != nil {
+		return combat.PreparedInput{}, deterministic("prepared input encoding: %v", err)
+	}
+	sum := sha256.Sum256(canonical)
+	if transform == "" {
+		transform = combat.NoBattleTransform
+	}
+	return combat.PreparedInput{TransformID: transform, Canonical: canonical, Hash: hex.EncodeToString(sum[:])}, nil
 }
 
 func (m *machine) resolve() (Result, error) {

@@ -133,6 +133,9 @@ type CombatPort interface {
 	MonsterWaves(int64) ([][]combat.Participant, error)
 	StartTx(context.Context, tx.Tx, ca.CoherentReadScope, combat.StartRequest) (combat.Started, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error)
+	// ResolveForClientBattle is the 2198 request path's explicit client battle
+	// decision (CLIENT_BATTLE_ROUTE_V3 ruling 3); the reconciler never calls it.
+	ResolveForClientBattle(context.Context, operation.Context, ids.UUID, combat.ClientBattleDecision) (combat.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error)
 }
 

@@ -105,14 +105,15 @@ func (s Service) Start(c context.Context, a identity.ActorContext, r StartComman
 	if err != nil {
 		return FightView{}, err
 	}
+	decision := combat.RequestClientBattle(c, a, cd.ModeTopFloor)
 	openReplay := found && latest.Fingerprint == fp && latest.Status == d.StatusStarted
 	settledReplay := found && latest.Fingerprint == fp && slices.Equal(latest.Formation, r.Formation) && latest.PetID == r.PetID && now.Sub(latest.StartedAt) < replayWindow
 	if openReplay || settledReplay {
-		return s.finish(c, latest, op)
+		return s.finish(c, latest, op, &decision)
 	}
 	// Server-authoritative results always apply: an abandoned fight settles first.
 	if found && latest.Status == d.StatusStarted {
-		view, err := s.finish(c, latest, op)
+		view, err := s.finish(c, latest, op, &decision)
 		if err != nil {
 			return FightView{}, err
 		}
@@ -136,7 +137,7 @@ func (s Service) Start(c context.Context, a identity.ActorContext, r StartComman
 	if err != nil {
 		return FightView{}, err
 	}
-	return s.finish(c, fight, op)
+	return s.finish(c, fight, op, &decision)
 }
 
 type startEvidence struct {
@@ -312,10 +313,17 @@ func (s Service) defenders(c context.Context, q tx.Queryer, catalog d.Catalog, o
 	return heroes, pets, nil
 }
 
-// finish resolves a started fight outside locks, settles it once and builds the result view.
-func (s Service) finish(c context.Context, f d.Fight, op operation.Context) (FightView, error) {
+// finish resolves a started fight outside locks, settles it once and builds the
+// result view. decision is the START request's explicit client battle decision
+// (CLIENT_BATTLE_ROUTE_V3 ruling 3); the reconciler passes nil and is SERVER.
+func (s Service) finish(c context.Context, f d.Fight, op operation.Context, decision *combat.ClientBattleDecision) (FightView, error) {
 	if f.Status == d.StatusStarted {
-		_, err := s.Combat.Resolve(c, op, f.AttemptID)
+		var err error
+		if decision == nil {
+			_, err = s.Combat.Resolve(c, op, f.AttemptID)
+		} else {
+			_, err = s.Combat.ResolveForClientBattle(c, op, f.AttemptID, *decision)
+		}
 		if combat.IsClientBattleRequired(err) {
 			return FightView{}, err
 		}

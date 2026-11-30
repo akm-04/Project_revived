@@ -507,12 +507,14 @@
     "*CloseTx",
     "*ReplayTx",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*ResultTx",
     "*StartEvidenceTx",
     "*StartTx",
     "*TerminalTx",
     "IsClientBattleRequired",
-    "Producer"
+    "Producer",
+    "RequestClientBattle"
    ],
    "workplace": [
     "*CloseTx",
@@ -6722,12 +6724,14 @@
     "*CloseTx",
     "*ReplayTx",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*ResultTx",
     "*StartEvidenceTx",
     "*StartTx",
     "*TerminalTx",
     "IsClientBattleRequired",
-    "Producer"
+    "Producer",
+    "RequestClientBattle"
    ],
    "commerceprivilege": [
     "*SnapshotTx"

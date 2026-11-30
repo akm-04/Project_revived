@@ -331,7 +331,7 @@ func (r Reconciler) fight(c context.Context, f d.Fight, op gen.TimedOperation, n
 	if attempt.State == cd.Staged && attempt.Closable(now) {
 		return s.close(c, f, op.Operation())
 	}
-	_, err = s.finish(c, f, op.Operation())
+	_, err = s.finish(c, f, op.Operation(), nil)
 	if combat.IsClientBattleRequired(err) {
 		log.Printf("topfloor: reconciler received client battle deferral for fight %s: programming error", f.AttemptID)
 	}

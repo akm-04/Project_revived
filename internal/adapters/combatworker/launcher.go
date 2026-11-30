@@ -111,6 +111,14 @@ func (l *Launcher) Resolve(ctx context.Context, snapshot []byte, snapshotHash st
 	return l.run(ctx, p, request)
 }
 
+// PrepareInput rebuilds the canonical transformed resolver input in process,
+// through the same builder the worker executes, without spawning a process
+// (CLIENT_BATTLE_ROUTE_V3 ruling 7). The launcher is the application Service's
+// InputPreparer.
+func (l *Launcher) PrepareInput(snapshot d.Snapshot) (d.PreparedInput, error) {
+	return combatresolver.PrepareInput(snapshot)
+}
+
 // Warm starts the configured spare processes before the first client attempt,
 // so a resolved fight does not pay their one-time Lua preparation.
 func (l *Launcher) Warm() {

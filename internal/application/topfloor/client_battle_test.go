@@ -75,7 +75,7 @@ func TestFinishPreservesClientBattleDeferral(t *testing.T) {
 	fake := deferredCombat()
 	service := Service{Combat: fake}
 	fight := d.Fight{Status: d.StatusStarted, AttemptID: ids.UUID{1}}
-	view, err := service.finish(context.Background(), fight, operation.Context{})
+	view, err := service.finish(context.Background(), fight, operation.Context{}, nil)
 	assertDeferral(t, err)
 	if view.Report != nil || fake.closes != 0 || fake.resolve != 1 {
 		t.Fatalf("view %+v closes %d resolves %d", view, fake.closes, fake.resolve)

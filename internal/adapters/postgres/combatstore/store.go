@@ -458,6 +458,20 @@ func (Store) ReadClientJobTx(c context.Context, q tx.Queryer, attempt ids.UUID) 
 	return scanClientJob(q.QueryRow(c, `SELECT `+clientJobColumns+` FROM combat_client_jobs WHERE attempt_id=$1`, attempt.String()))
 }
 
+// ClientJobCountsTx aggregates the durable job table for the combat route
+// status read (CLIENT_BATTLE_ROUTE_V3 ruling 4). The rows a retention sweep
+// keeps are the table's own retention window, so the caller labels the answer
+// "within job retention"; the producer split is derived from each state.
+func (Store) ClientJobCountsTx(c context.Context, q tx.Queryer) (app.RouteJobCounts, error) {
+	var counts app.RouteJobCounts
+	if q == nil {
+		return counts, d.ErrInvalid
+	}
+	err := q.QueryRow(c, `SELECT count(*) FILTER (WHERE state='ISSUED'),count(*) FILTER (WHERE state='UPLOADED'),count(*) FILTER (WHERE state='DECLINED'),count(*) FILTER (WHERE state='EXPIRED'),count(*) FILTER (WHERE fallback='SERVER') FROM combat_client_jobs`).
+		Scan(&counts.Issued, &counts.Uploaded, &counts.Declined, &counts.Expired, &counts.Fallback)
+	return counts, err
+}
+
 // NowTx reads the authoritative database clock; a client battle deadline is
 // compared against it so a skewed process clock never decides the fence.
 func (Store) NowTx(c context.Context, q tx.Queryer) (time.Time, error) {
