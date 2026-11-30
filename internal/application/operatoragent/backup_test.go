@@ -460,6 +460,50 @@ func TestRestoreSwapsDatabasesAndRetainsPreRestore(t *testing.T) {
 	}
 }
 
+// TestRestoreRecordsTheSameShortenedNameItRenamesTo proves a long database
+// name cannot make PostgreSQL truncate the prerestore target away from the
+// name the retention marker records.
+func TestRestoreRecordsTheSameShortenedNameItRenamesTo(t *testing.T) {
+	service, tools, _ := newBackupService(t)
+	database := strings.Repeat("l", 50)
+	t.Setenv(PostgresDSNVariable, "postgres://postgres@/"+database+"?host=127.0.0.1&port=55853")
+	id := "20260101T000000.000000000Z-manual"
+	writeSnapshot(t, service.Directory, id, BackupKindManual, time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC), "restore me")
+	stamp := "20261122T120000"
+	if plain := database + "_prerestore_" + stamp; len(plain) <= postgresIdentifierLimit {
+		t.Fatalf("the test database name does not overflow: %d bytes", len(plain))
+	}
+	operation, err := service.Restore(context.Background(), id, "long database name")
+	if err != nil || operation.State != OperationDone {
+		t.Fatalf("restore: %+v %v", operation, err)
+	}
+	wantRestored := derivedDatabaseName(database, databaseRestoreMarker, stamp)
+	wantPreRestore := derivedDatabaseName(database, databasePreRestoreMarker, stamp)
+	for _, statement := range []string{
+		`CREATE DATABASE "` + wantRestored + `"`,
+		`ALTER DATABASE "` + database + `" RENAME TO "` + wantPreRestore + `"`,
+		`ALTER DATABASE "` + wantRestored + `" RENAME TO "` + database + `"`,
+	} {
+		if !tools.executed(statement) {
+			t.Fatalf("missing statement %q in %+v", statement, tools.statements)
+		}
+	}
+	contents, err := os.ReadFile(filepath.Join(service.Directory, backupPreRestoreFileName))
+	if err != nil {
+		t.Fatalf("the prerestore marker is missing: %v", err)
+	}
+	var retention preRestoreRetention
+	if err := json.Unmarshal(contents, &retention); err != nil {
+		t.Fatalf("marker = %s (%v)", contents, err)
+	}
+	if retention.Database != wantPreRestore {
+		t.Fatalf("the marker records %q but the rename used %q", retention.Database, wantPreRestore)
+	}
+	if len(retention.Database) > postgresIdentifierLimit || !strings.Contains(retention.Database, "_prerestore_") {
+		t.Fatalf("marker name = %q (%d bytes)", retention.Database, len(retention.Database))
+	}
+}
+
 // TestStartRestoreStreamsProgress proves the streaming restore answers while
 // the restore is still running and the op status read names the live step, so
 // the GUI can follow it.
@@ -696,6 +740,62 @@ func TestDatabaseDSNRoundTrip(t *testing.T) {
 	}
 	if _, err := DatabaseNameFromDSN("host=127.0.0.1"); err == nil || strings.Contains(err.Error(), "127.0.0.1") {
 		t.Fatalf("a DSN without a database leaked: %v", err)
+	}
+}
+
+func TestDerivedDatabaseNameKeepsNamesThatFit(t *testing.T) {
+	stamp := "20260101T000000"
+	cases := []struct {
+		name     string
+		database string
+		marker   string
+		want     string
+	}{
+		{name: "short name unchanged", database: "gxb_bk", marker: databasePreRestoreMarker, want: "gxb_bk_prerestore_20260101T000000"},
+		{name: "exactly the limit unchanged", database: strings.Repeat("d", 36), marker: databasePreRestoreMarker, want: strings.Repeat("d", 36) + "_prerestore_20260101T000000"},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			got := derivedDatabaseName(testCase.database, testCase.marker, stamp)
+			if got != testCase.want {
+				t.Fatalf("name = %q, want %q", got, testCase.want)
+			}
+			if len(got) > postgresIdentifierLimit {
+				t.Fatalf("name = %q is %d bytes", got, len(got))
+			}
+		})
+	}
+}
+
+func TestDerivedDatabaseNameShortensLongNames(t *testing.T) {
+	stamp := "20260101T000000"
+	shared := strings.Repeat("a", 45)
+	first := shared + "one"
+	second := shared + "two"
+	for _, marker := range []string{databaseRestoreMarker, databasePreRestoreMarker, databaseFailedMarker} {
+		firstName := derivedDatabaseName(first, marker, stamp)
+		secondName := derivedDatabaseName(second, marker, stamp)
+		if firstName == secondName {
+			t.Fatalf("%s names collide for databases that differ after byte 40: %q", marker, firstName)
+		}
+		if len(firstName) > postgresIdentifierLimit || len(secondName) > postgresIdentifierLimit {
+			t.Fatalf("%s names are %d and %d bytes", marker, len(firstName), len(secondName))
+		}
+		if !strings.Contains(firstName, "_"+marker+"_") || !strings.HasSuffix(firstName, "_"+stamp) {
+			t.Fatalf("%s name lost its marker or stamp: %q", marker, firstName)
+		}
+	}
+}
+
+func TestDerivedDatabaseNamePrefixFindsShortenedNames(t *testing.T) {
+	stamp := "20260101T000000"
+	database := strings.Repeat("b", 50)
+	for _, marker := range []string{databaseRestoreMarker, databasePreRestoreMarker, databaseFailedMarker} {
+		name := derivedDatabaseName(database, marker, stamp)
+		prefix := derivedDatabaseNamePrefix(database, marker)
+		if !strings.HasPrefix(name, prefix) {
+			t.Fatalf("%s name %q does not start with its discovery prefix %q", marker, name, prefix)
+		}
 	}
 }
 
