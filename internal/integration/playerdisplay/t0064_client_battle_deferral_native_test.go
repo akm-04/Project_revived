@@ -218,6 +218,12 @@ func (deferredZhugeCombat) Resolve(context.Context, operation.Context, ids.UUID)
 	return cb.Resolved{}, fmt.Errorf("zhuge: %w", &cd.ClientBattleRequiredError{Jobs: []cd.ClientJob{deferredNativeJob(cd.ModeZhugeEnemy)}})
 }
 
+// ResolveForClientBattle answers the request path's explicit decision with the
+// same typed deferral, so this fixture proves preservation, not the gate.
+func (deferredZhugeCombat) ResolveForClientBattle(context.Context, operation.Context, ids.UUID, cb.ClientBattleDecision) (cb.Resolved, error) {
+	return cb.Resolved{}, fmt.Errorf("zhuge: %w", &cd.ClientBattleRequiredError{Jobs: []cd.ClientJob{deferredNativeJob(cd.ModeZhugeEnemy)}})
+}
+
 // TestT0064ZhugeBattlePreservesClientBattleDeferral drives the real 2198 type 7
 // flow with a Combat port that returns the typed deferral: the error reaches
 // the service boundary unchanged and the staged attempt is neither closed nor

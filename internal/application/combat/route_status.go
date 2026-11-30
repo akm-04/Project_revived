@@ -45,10 +45,39 @@ type RouteAutoStatus struct {
 	LastRefusals           []time.Time `json:"last_refusals"`
 }
 
-// RouteJobStatus is absent until ruling 11's durable job table ships.
+// jobRetentionNote is ruling 4's label: the counts cover the jobs the durable
+// table still retains, not lifetime totals.
+const jobRetentionNote = "within job retention"
+
+// RouteJobCounts is one aggregate read of the durable job table.
+type RouteJobCounts struct {
+	Issued   int64
+	Uploaded int64
+	Declined int64
+	Expired  int64
+	Fallback int64
+}
+
+// RouteJobCounter reads the durable job counts in the status transaction.
+// combatstore.Store implements it; nil keeps the status unavailable.
+type RouteJobCounter interface {
+	ClientJobCountsTx(context.Context, tx.Queryer) (RouteJobCounts, error)
+}
+
+// RouteJobCount is one status row. Producer is the producer the state implies:
+// PENDING for ISSUED, CLIENT_ENGINE_V1 for UPLOADED and SERVER_WORKER_V1 for
+// DECLINED, EXPIRED and FALLBACK.
+type RouteJobCount struct {
+	State    string `json:"state"`
+	Producer string `json:"producer"`
+	Count    int64  `json:"count"`
+}
+
+// RouteJobStatus is ruling 4's job view, labelled within job retention.
 type RouteJobStatus struct {
-	Available bool   `json:"available"`
-	Note      string `json:"note"`
+	Available bool            `json:"available"`
+	Note      string          `json:"note"`
+	Counts    []RouteJobCount `json:"counts,omitempty"`
 }
 
 // RouteStatus is the tuning.combat_route.status reply the CLI and GUI share.
@@ -61,6 +90,9 @@ type RouteStatus struct {
 	Modes          []RouteModeStatus `json:"modes"`
 	Auto           RouteAutoStatus   `json:"auto"`
 	Jobs           RouteJobStatus    `json:"jobs"`
+	// Devices is ruling 6's process-local failure cache view; it is labelled
+	// process-local and resets on every process start.
+	Devices DeviceFailureSnapshot `json:"devices"`
 }
 
 // RouteStatusService answers the status read in one read-only transaction and
@@ -70,6 +102,12 @@ type RouteStatusService struct {
 	Operations operation.Factory
 	Store      RouteTuningStore
 	Samples    *RouteSamples
+	// Jobs reads the durable job counts in the same transaction; nil reports
+	// the job view as not installed.
+	Jobs RouteJobCounter
+	// Devices is the same process-local ruling-6 cache the issue gate reads;
+	// nil reports the labelled empty view.
+	Devices *DeviceFailureCache
 	// Now is the process clock; nil means time.Now.
 	Now func() time.Time
 }
@@ -84,6 +122,8 @@ func (service RouteStatusService) Status(ctx context.Context) (RouteStatus, erro
 		return RouteStatus{}, err
 	}
 	var stored RouteTuningRevision
+	var counts RouteJobCounts
+	jobCounts := service.Jobs != nil
 	_, err = service.Runner.Run(ctx, current, routeStatusProfile(), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(ctx context.Context, scope tx.Scope) error {
 		row, found, readErr := service.Store.RouteTuningCurrentTx(ctx, scope.Tx, false)
 		if readErr != nil {
@@ -93,6 +133,12 @@ func (service RouteStatusService) Status(ctx context.Context) (RouteStatus, erro
 			return operator.ErrUnavailable
 		}
 		stored = row
+		if jobCounts {
+			counts, readErr = service.Jobs.ClientJobCountsTx(ctx, scope.Tx)
+			if readErr != nil {
+				return readErr
+			}
+		}
 		return nil
 	})
 	if err != nil {
@@ -102,7 +148,12 @@ func (service RouteStatusService) Status(ctx context.Context) (RouteStatus, erro
 	if service.Now != nil {
 		now = service.Now().UTC()
 	}
-	return buildRouteStatus(stored, service.Samples, now), nil
+	status := buildRouteStatus(stored, service.Samples, now)
+	status.Devices = service.Devices.Snapshot()
+	if jobCounts {
+		status.Jobs = routeJobStatus(counts)
+	}
+	return status, nil
 }
 
 func routeStatusProfile() tx.Profile {
@@ -149,6 +200,23 @@ func buildRouteStatus(stored RouteTuningRevision, samples *RouteSamples, now tim
 		})
 	}
 	return status
+}
+
+// routeJobStatus renders the aggregate in ruling 4's five states, each with the
+// producer the state implies. Zero rows stay visible so an operator sees the
+// labelled window is empty rather than guessing.
+func routeJobStatus(counts RouteJobCounts) RouteJobStatus {
+	return RouteJobStatus{
+		Available: true,
+		Note:      jobRetentionNote,
+		Counts: []RouteJobCount{
+			{State: "ISSUED", Producer: "PENDING", Count: counts.Issued},
+			{State: "UPLOADED", Producer: d.ProducerClientEngineV1, Count: counts.Uploaded},
+			{State: "DECLINED", Producer: d.ProducerServerWorkerV1, Count: counts.Declined},
+			{State: "EXPIRED", Producer: d.ProducerServerWorkerV1, Count: counts.Expired},
+			{State: "FALLBACK", Producer: d.ProducerServerWorkerV1, Count: counts.Fallback},
+		},
+	}
 }
 
 func lastRefusalTimestamps(refusals []time.Time) []time.Time {

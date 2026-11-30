@@ -454,6 +454,12 @@ func (stalledCombat) Resolve(context.Context, operation.Context, ids.UUID) (comb
 	return combat.Resolved{}, cd.ErrResolverRetryable
 }
 
+// ResolveForClientBattle stalls the request decision too, so a fixture attempt
+// stays STAGED whichever resolve variant the START path calls.
+func (stalledCombat) ResolveForClientBattle(context.Context, operation.Context, ids.UUID, combat.ClientBattleDecision) (combat.Resolved, error) {
+	return combat.Resolved{}, cd.ErrResolverRetryable
+}
+
 // B11: an abandoned fight is resolved and settled once by the reconcile provider.
 func TestI7C5BTopFloorReconcileAbandonedNative(t *testing.T) {
 	pool := pool(t)

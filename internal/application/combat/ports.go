@@ -77,6 +77,7 @@ type Store interface {
 	ReadMembersTx(context.Context, tx.Queryer, ids.UUID) ([]int64, error)
 	InsertMemberSettlementTx(context.Context, tx.Tx, d.MemberSettlement) error
 	FindMemberSettlementTx(context.Context, tx.Queryer, ids.UUID, int64) (d.MemberSettlement, bool, error)
+	InsertClientJobTx(context.Context, tx.Tx, d.ClientJob) error
 	ReadClientJobTx(context.Context, tx.Queryer, ids.UUID) (d.ClientJob, bool, error)
 	LockClientJobTx(context.Context, tx.Tx, ids.UUID) (d.ClientJob, bool, error)
 	TransitionClientJobTx(context.Context, tx.Tx, ids.UUID, d.ClientJobTransition) error
@@ -192,4 +193,21 @@ type Service struct {
 	// ClientCapable set (CLIENT_BATTLE_ROUTE_V3 ruling 9), so the production
 	// registry stays unflagged.
 	Modes func(d.ModeKey) (d.ModeRegistration, bool)
+	// Routes reads combat's own combat_route_tuning document for the issue
+	// gate. Nil is the factory SERVER document: only an explicit store can
+	// route an attempt to the client.
+	Routes RouteTuningStore
+	// Devices is the one process-local ruling-6 cache; nil marks no device
+	// failing.
+	Devices *DeviceFailureCache
+	// Prepare rebuilds the prepared input from a frozen snapshot. Nil never
+	// issues a job: the request stays SERVER.
+	Prepare InputPreparer
+}
+
+// InputPreparer rebuilds the canonical transformed resolver input of one
+// frozen attempt snapshot (CLIENT_BATTLE_ROUTE_V3 ruling 7). The combat worker
+// launcher implements it with the resolver's own input builder.
+type InputPreparer interface {
+	PrepareInput(d.Snapshot) (d.PreparedInput, error)
 }

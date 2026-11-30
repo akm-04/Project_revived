@@ -3,6 +3,7 @@ package combat
 import (
 	"context"
 	"errors"
+	"time"
 
 	d "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/combat/replayschema"
@@ -140,9 +141,11 @@ func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorCont
 		return uploadDecision{}, err
 	}
 	if current.ActorPlayer != int64(actor.PlayerID) || current.GameplayContextID != gameplayContextID.String() {
+		logClientBattle("refusal", d.ClientJob{AttemptID: current.ID, Mode: string(attemptModeLabel(current))}, d.ProducerClientEngineV1, "forbidden", 0)
 		return uploadDecision{refusal: ErrClientBattleForbidden}, nil
 	}
 	if current.State == d.Terminal && current.ResolutionHash == "" {
+		logClientBattle("refusal", d.ClientJob{AttemptID: current.ID, Mode: string(attemptModeLabel(current))}, d.ProducerClientEngineV1, "terminal", 0)
 		return uploadDecision{refusal: ErrClientBattleConflict}, nil
 	}
 	job, jobFound, err := s.Store.LockClientJobTx(ctx, t, current.ID)
@@ -153,15 +156,19 @@ func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorCont
 		return s.storedResolutionTx(ctx, t, current, job, jobFound, upload)
 	}
 	if current.State != d.Staged || !current.Runnable() {
+		logClientBattle("refusal", d.ClientJob{AttemptID: current.ID, Mode: string(attemptModeLabel(current))}, d.ProducerClientEngineV1, "not_runnable", 0)
 		return uploadDecision{refusal: ErrClientBattleConflict}, nil
 	}
 	if !jobFound {
+		logClientBattle("refusal", d.ClientJob{AttemptID: current.ID, Mode: string(attemptModeLabel(current))}, d.ProducerClientEngineV1, "no_job", 0)
 		return uploadDecision{refusal: ErrClientBattleInvalid}, nil
 	}
 	switch job.State {
 	case d.ClientJobExpired:
+		logClientBattle("refusal", job, d.ProducerClientEngineV1, "expired", 0)
 		return uploadDecision{refusal: ErrClientBattleExpired}, nil
 	case d.ClientJobDeclined, d.ClientJobUploaded:
+		logClientBattle("refusal", job, d.ProducerClientEngineV1, "conflict", 0)
 		return uploadDecision{refusal: ErrClientBattleConflict}, nil
 	case d.ClientJobIssued:
 	default:
@@ -171,26 +178,26 @@ func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorCont
 		return uploadDecision{}, d.ErrIntegrity
 	}
 	if upload.EngineABI != job.EngineABI || upload.CorpusID != job.CorpusID {
-		return s.invalidUploadTx(ctx, t, current.ID, upload.EngineMS)
+		return s.invalidUploadTx(ctx, t, current.ID, job, upload.EngineMS)
 	}
 	now, err := s.Store.NowTx(ctx, t)
 	if err != nil {
 		return uploadDecision{}, err
 	}
 	if !now.Before(job.Deadline) {
-		if err = s.expireJobTx(ctx, t, current.ID); err != nil {
+		if err = s.expireJobTx(ctx, t, current.ID, job, "deadline"); err != nil {
 			return uploadDecision{}, err
 		}
 		return uploadDecision{refusal: ErrClientBattleExpired}, nil
 	}
 	if upload.Result == ClientUploadDeclined {
-		if err = s.declineJobTx(ctx, t, current.ID, upload.EngineMS, upload.DeclineReason); err != nil {
+		if err = s.declineJobTx(ctx, t, current.ID, job, upload.EngineMS, upload.DeclineReason); err != nil {
 			return uploadDecision{}, err
 		}
 		return uploadDecision{state: ClientUploadStored}, nil
 	}
 	if err = replayschema.Validate(upload.Report); err != nil {
-		return s.invalidUploadTx(ctx, t, current.ID, upload.EngineMS)
+		return s.invalidUploadTx(ctx, t, current.ID, job, upload.EngineMS)
 	}
 	resolution := clientResolution(current, job.EngineABI, upload)
 	if err = resolution.Validate(current, upload.Report); err != nil {
@@ -212,6 +219,8 @@ func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorCont
 	if err = s.Store.TransitionClientJobTx(ctx, t, current.ID, transition); err != nil {
 		return uploadDecision{}, err
 	}
+	s.Devices.Observe(job.DeviceID, d.ClientJobUploaded)
+	logClientBattle("upload", job, d.ProducerClientEngineV1, "", time.Duration(upload.EngineMS)*time.Millisecond)
 	if err = s.Store.SaveAttemptTx(ctx, t, next, current.StateVersion); err != nil {
 		return uploadDecision{}, err
 	}
@@ -228,9 +237,11 @@ func (s Service) storedResolutionTx(ctx context.Context, t tx.Tx, attempt d.Atte
 		return uploadDecision{}, err
 	}
 	if stored.Producer == d.ProducerServerWorkerV1 {
+		logClientBattle("refusal", d.ClientJob{AttemptID: attempt.ID, Mode: string(attemptModeLabel(attempt))}, d.ProducerServerWorkerV1, "server_resolution", 0)
 		return uploadDecision{refusal: ErrClientBattleExpired}, nil
 	}
 	if upload.Result != ClientUploadUploaded || !jobFound || upload.EngineABI != job.EngineABI {
+		logClientBattle("refusal", d.ClientJob{AttemptID: attempt.ID, Mode: string(attemptModeLabel(attempt))}, d.ProducerClientEngineV1, "conflict", 0)
 		return uploadDecision{refusal: ErrClientBattleConflict}, nil
 	}
 	candidate := clientResolution(attempt, job.EngineABI, upload)
@@ -241,6 +252,7 @@ func (s Service) storedResolutionTx(ctx context.Context, t tx.Tx, attempt d.Atte
 	if candidateHash == attempt.ResolutionHash {
 		return uploadDecision{state: ClientUploadIdempotent}, nil
 	}
+	logClientBattle("refusal", d.ClientJob{AttemptID: attempt.ID, Mode: string(attemptModeLabel(attempt))}, d.ProducerClientEngineV1, "conflict", 0)
 	return uploadDecision{refusal: ErrClientBattleConflict}, nil
 }
 
@@ -249,22 +261,40 @@ func (s Service) storedResolutionTx(ctx context.Context, t tx.Tx, attempt d.Atte
 // produced no usable result. Ruling 11's enum has no server-invalid value.
 const invalidUploadDecline = d.DeclineRuntimeError
 
-func (s Service) invalidUploadTx(ctx context.Context, t tx.Tx, attempt ids.UUID, engineMS int64) (uploadDecision, error) {
-	if err := s.declineJobTx(ctx, t, attempt, engineMS, invalidUploadDecline); err != nil {
+func (s Service) invalidUploadTx(ctx context.Context, t tx.Tx, attempt ids.UUID, job d.ClientJob, engineMS int64) (uploadDecision, error) {
+	if err := s.declineJobTx(ctx, t, attempt, job, engineMS, invalidUploadDecline); err != nil {
 		return uploadDecision{}, err
 	}
 	return uploadDecision{refusal: ErrClientBattleInvalid}, nil
 }
 
-func (s Service) declineJobTx(ctx context.Context, t tx.Tx, attempt ids.UUID, engineMS int64, reason d.DeclineReason) error {
+// declineJobTx records a client decline and the irreversible SERVER fallback
+// (ruling 5), then feeds the ruling-6 device streak and writes ruling 12's
+// decline and fallback lines.
+func (s Service) declineJobTx(ctx context.Context, t tx.Tx, attempt ids.UUID, job d.ClientJob, engineMS int64, reason d.DeclineReason) error {
 	ms := engineMS
 	transition := d.ClientJobTransition{From: d.ClientJobIssued, To: d.ClientJobDeclined, Fallback: d.ClientBattleFallbackServer, DeclineReason: reason, EngineMS: &ms}
-	return s.Store.TransitionClientJobTx(ctx, t, attempt, transition)
+	if err := s.Store.TransitionClientJobTx(ctx, t, attempt, transition); err != nil {
+		return err
+	}
+	s.Devices.Observe(job.DeviceID, d.ClientJobDeclined)
+	logClientBattle("decline", job, d.ProducerClientEngineV1, string(reason), time.Duration(engineMS)*time.Millisecond)
+	logClientBattle("fallback", job, d.ProducerServerWorkerV1, "declined", time.Duration(engineMS)*time.Millisecond)
+	return nil
 }
 
-func (s Service) expireJobTx(ctx context.Context, t tx.Tx, attempt ids.UUID) error {
+// expireJobTx records a deadline or unserved-job expiry and the irreversible
+// SERVER fallback (rulings 5 and 7), then feeds the ruling-6 device streak and
+// writes ruling 12's expiry and fallback lines.
+func (s Service) expireJobTx(ctx context.Context, t tx.Tx, attempt ids.UUID, job d.ClientJob, reason string) error {
 	transition := d.ClientJobTransition{From: d.ClientJobIssued, To: d.ClientJobExpired, Fallback: d.ClientBattleFallbackServer}
-	return s.Store.TransitionClientJobTx(ctx, t, attempt, transition)
+	if err := s.Store.TransitionClientJobTx(ctx, t, attempt, transition); err != nil {
+		return err
+	}
+	s.Devices.Observe(job.DeviceID, d.ClientJobExpired)
+	logClientBattle("expiry", job, d.ProducerClientEngineV1, reason, 0)
+	logClientBattle("fallback", job, d.ProducerServerWorkerV1, reason, 0)
+	return nil
 }
 
 // clientResolution builds the server-owned evidence of one client upload. The
@@ -328,7 +358,7 @@ func (s Service) serverFallbackTx(ctx context.Context, t tx.Tx, attempt ids.UUID
 		if now.Before(job.Deadline) {
 			return d.ErrNotReady
 		}
-		return s.expireJobTx(ctx, t, attempt)
+		return s.expireJobTx(ctx, t, attempt, job, "deadline")
 	case d.ClientJobDeclined, d.ClientJobExpired:
 		return nil
 	default:

@@ -73,6 +73,44 @@ func TestTemplateFightIsDeterministicAndRootSensitive(t *testing.T) {
 	}
 }
 
+// TestPrepareInputIsCanonicalAndFrozen proves the job's prepared-input identity
+// is rebuilt from the snapshot alone: same bytes and hash twice, the frozen
+// os_time, and the registered transform id (or the explicit no-transform id)
+// (CLIENT_BATTLE_ROUTE_V3 ruling 7).
+func TestPrepareInputIsCanonicalAndFrozen(t *testing.T) {
+	snapshot := templateSnapshot(t, []combat.Actor{TemplateHero(t, 10001001, 3, 20, 2)}, []combat.Actor{TemplateHero(t, 10001002, 3, 20, 2)})
+	snapshot.EntropyPolicy = combat.ClientEntropyPolicyVersion
+	first, err := PrepareInput(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := PrepareInput(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.TransformID != combat.NoBattleTransform || len(first.Hash) != 64 || !json.Valid(first.Canonical) {
+		t.Fatalf("prepared input %+v", first)
+	}
+	if !bytes.Equal(first.Canonical, second.Canonical) || first.Hash != second.Hash {
+		t.Fatal("prepare input is not deterministic")
+	}
+	var decoded map[string]any
+	if err = json.Unmarshal(first.Canonical, &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if decoded["os_time"] != float64(snapshot.OSTime()) {
+		t.Fatalf("os_time = %v, want the frozen %d", decoded["os_time"], snapshot.OSTime())
+	}
+	snapshot.Battle.Context = &combat.BattleContext{Transform: "ZHUGE_TEAM_TEMPLATE_V1", Parameters: json.RawMessage(`{"team":"10001008"}`)}
+	transformed, err := PrepareInput(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if transformed.TransformID != "ZHUGE_TEAM_TEMPLATE_V1" || transformed.Hash == first.Hash {
+		t.Fatalf("transformed prepared input %+v", transformed)
+	}
+}
+
 func TestResolverFailsClosed(t *testing.T) {
 	corpus, _ := combatcorpus.Load()
 	good := templateSnapshot(t, []combat.Actor{TemplateHero(t, 10001001, 1, 1, 1)}, []combat.Actor{TemplateHero(t, 10001002, 1, 1, 1)})

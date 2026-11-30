@@ -328,6 +328,13 @@ func resolveProfile() tx.Profile {
 // Resolve runs after START commits and holds no database lock while the
 // worker runs. A replay loads the persisted resolution and never reruns entropy.
 func (s Service) Resolve(ctx context.Context, op operation.Context, attemptID ids.UUID) (Resolved, error) {
+	return s.resolve(ctx, op, attemptID, nil)
+}
+
+// resolve is Resolve with the optional explicit request decision. A nil
+// decision is the SERVER path: no gate runs and no job is issued, which is what
+// every background caller and ResolveDetached get by construction.
+func (s Service) resolve(ctx context.Context, op operation.Context, attemptID ids.UUID, decision *ClientBattleDecision) (Resolved, error) {
 	if s.Samples != nil {
 		started := time.Now()
 		defer func() { s.Samples.ObserveResolve(time.Since(started)) }()
@@ -347,6 +354,31 @@ func (s Service) Resolve(ctx context.Context, op operation.Context, attemptID id
 	}
 	if !attempt.Runnable() {
 		return Resolved{Attempt: attempt}, fmt.Errorf("%w: %s", d.ErrResolverPermanent, attempt.ResolverFailure)
+	}
+	// CLIENT_BATTLE_ROUTE_V3 ruling 3: only an explicit request decision opens
+	// the eligibility gate and the job issue, and it must do so before any
+	// worker is dispatched. A nil decision continues on the SERVER path.
+	if decision != nil {
+		deferred, err := s.issueClientJob(ctx, op, attempt.ID, *decision)
+		if err != nil {
+			return Resolved{}, err
+		}
+		if deferred != nil {
+			return Resolved{}, deferred
+		}
+		attempt, found, err = s.Store.ReadAttemptTx(ctx, s.Fresh, attemptID)
+		if err != nil {
+			return Resolved{}, err
+		}
+		if !found {
+			return Resolved{}, ErrAttemptNotFound
+		}
+		if attempt.State != d.Staged {
+			return s.loadTx(ctx, s.Fresh, attempt)
+		}
+		if !attempt.Runnable() {
+			return Resolved{Attempt: attempt}, fmt.Errorf("%w: %s", d.ErrResolverPermanent, attempt.ResolverFailure)
+		}
 	}
 	// CLIENT_BATTLE_ROUTE_V3 ruling 5 step 5: before dispatching a worker, read
 	// the same persisted decision every caller reads. An unexpired ISSUED job or

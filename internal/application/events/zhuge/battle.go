@@ -90,7 +90,7 @@ func (s Service) endDialogBattle(c context.Context, a identity.ActorContext, q E
 	if settled {
 		return out, nil
 	}
-	resolved, err := s.Combat.Resolve(c, op, started.Attempt.ID)
+	resolved, err := s.Combat.ResolveForClientBattle(c, op, started.Attempt.ID, combat.RequestClientBattle(c, a, cd.ModeZhugeEnemy))
 	if err != nil {
 		return nil, err
 	}
