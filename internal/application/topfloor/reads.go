@@ -133,7 +133,7 @@ func (s Service) RecordReplay(c context.Context, recordID int64) (RecordReplay, 
 	if err != nil {
 		return RecordReplay{}, err
 	}
-	view.Report = result.Report
+	view.Report, view.Producer = result.Report, result.Producer()
 	return view, nil
 }
 

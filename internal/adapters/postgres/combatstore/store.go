@@ -151,16 +151,32 @@ func (Store) LockAttemptTx(c context.Context, t tx.Tx, id ids.UUID) (d.Attempt, 
 	return a, err
 }
 
+// InsertAttemptTx writes the attempt's frozen snapshot policy on the row, so
+// a CLIENT_CAPABLE attempt records MRG32K3A_CLIENT_V1 while every legacy
+// attempt keeps the HMAC name (CLIENT_BATTLE_ROUTE_V3 ruling 13). The snapshot
+// is the authority; a row whose frozen trust differs from it is an integrity
+// failure, never a rewrite.
 func (Store) InsertAttemptTx(c context.Context, t tx.Tx, a d.Attempt) error {
 	if t == nil || a.Validate() != nil || a.State != d.Staged || a.StateVersion != 1 {
 		return d.ErrInvalid
+	}
+	raw, err := Store{}.ReadSnapshotTx(c, t, a.SnapshotHash)
+	if err != nil {
+		return err
+	}
+	snapshot, err := d.DecodeSnapshot(raw, a.SnapshotHash)
+	if err != nil {
+		return err
+	}
+	if snapshot.TrustProfile != a.TrustProfile.ID {
+		return d.ErrIntegrity
 	}
 	var supersedes any
 	if !a.SupersedesAttemptID.IsZero() {
 		supersedes = a.SupersedesAttemptID.String()
 	}
-	_, err := t.Exec(c, `INSERT INTO combat_attempts(attempt_id,domain_kind,authority_scope,domain_locator,actor_player_id,gameplay_context_id,generation_ref,start_fingerprint,trust_profile_id,trust_profile_version,snapshot_hash,rules_corpus_version,entropy_policy_version,entropy_key_version,resolver_status,state,started_at,result_deadline,state_version,replay_response,replay_error_code,supersedes_attempt_id)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,1,$19,$20,$21)`,
-		a.ID.String(), a.Locator.DomainKind, a.Locator.AuthorityScope, a.Locator.DomainLocator, a.ActorPlayer, a.GameplayContextID, a.GenerationRef, a.StartFingerprint, a.TrustProfile.ID, a.TrustProfile.Version, a.SnapshotHash, a.RulesCorpusID, d.EntropyPolicyVersion, a.EntropyKeyVersion, string(a.ResolverStatus), string(a.State), a.StartedAt, a.ResultDeadline,
+	_, err = t.Exec(c, `INSERT INTO combat_attempts(attempt_id,domain_kind,authority_scope,domain_locator,actor_player_id,gameplay_context_id,generation_ref,start_fingerprint,trust_profile_id,trust_profile_version,snapshot_hash,rules_corpus_version,entropy_policy_version,entropy_key_version,resolver_status,state,started_at,result_deadline,state_version,replay_response,replay_error_code,supersedes_attempt_id)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,1,$19,$20,$21)`,
+		a.ID.String(), a.Locator.DomainKind, a.Locator.AuthorityScope, a.Locator.DomainLocator, a.ActorPlayer, a.GameplayContextID, a.GenerationRef, a.StartFingerprint, a.TrustProfile.ID, a.TrustProfile.Version, a.SnapshotHash, a.RulesCorpusID, snapshot.EntropyPolicy, a.EntropyKeyVersion, string(a.ResolverStatus), string(a.State), a.StartedAt, a.ResultDeadline,
 		string(a.Replay.Response), a.Replay.ErrorCode, supersedes)
 	return err
 }

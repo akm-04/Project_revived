@@ -58,19 +58,40 @@ const (
 // family, trust profile, choice-change rule, duplicate-terminal answer, resolver
 // transform, snapshot producer profile and replay retention (nil = no replay read).
 type ModeRegistration struct {
-	Key            ModeKey
-	Family         string
+	Key    ModeKey
+	Family string
+	// Trust is the mode's legacy/registered profile. A CLIENT_CAPABLE mode
+	// builds new attempts with NewAttemptTrust() and keeps this profile as the
+	// accepted legacy trust of attempts opened before the flag.
 	Trust          TrustProfile
 	OnChoiceChange ChoiceChangeRule
 	Replay         ReplaySpec
 	Transform      string
 	Producer       string
 	Retention      *Retention
-	// ClientCapable marks a mode whose new attempts freeze the client stream,
-	// set per mode only after its route conformance (CLIENT_BATTLE_ROUTE_V3
-	// ruling 9). Every row defaults false so a live START keeps the legacy
-	// policy until a mode is qualified.
+	// ClientCapable marks a mode whose new attempts freeze the client stream and
+	// the server-issued trust profile, set per mode only after its route
+	// conformance (CLIENT_BATTLE_ROUTE_V3 rulings 1 and 9). Every row defaults
+	// false so a live START keeps the legacy policy until a mode is qualified.
 	ClientCapable bool
+}
+
+// NewAttemptTrust is the trust profile a START of this mode freezes: the
+// server-issued profile for a CLIENT_CAPABLE server-resolved mode, else the
+// mode's registered profile (CLIENT_BATTLE_ROUTE_V3 ruling 1).
+func (m ModeRegistration) NewAttemptTrust() TrustProfile {
+	if m.ClientCapable && m.Trust == ServerReport {
+		return ServerIssuedClientOrServer
+	}
+	return m.Trust
+}
+
+// AcceptsTrust reports whether an attempt frozen under profile may be replayed
+// or settled by this mode: its new-attempt trust and, for a CLIENT_CAPABLE
+// mode, the ServerReport trust attempts opened before the flag froze. START
+// replay compares the attempt's frozen trust, never the request's new default.
+func (m ModeRegistration) AcceptsTrust(profile TrustProfile) bool {
+	return profile == m.NewAttemptTrust() || profile == m.Trust
 }
 
 // EntropyPolicy is the stream a new attempt of this mode freezes: the client
@@ -157,8 +178,17 @@ func validateModeRegistrations(rows []ModeRegistration) error {
 		if registration.OnChoiceChange != ChoiceReplaysFrozen && registration.OnChoiceChange != ChoiceSupersedes && registration.OnChoiceChange != ChoiceRefusedWhileOpen {
 			return fmt.Errorf("combat: mode %s names an unregistered choice-change rule %q", registration.Key, registration.OnChoiceChange)
 		}
-		if registration.Trust == ServerReport && registration.OnChoiceChange != ChoiceReplaysFrozen {
-			return fmt.Errorf("combat: server-report mode %s must replay the frozen START on a choice change", registration.Key)
+		if registration.Trust.ServerResolution() && registration.OnChoiceChange != ChoiceReplaysFrozen {
+			return fmt.Errorf("combat: server-resolution mode %s must replay the frozen START on a choice change", registration.Key)
+		}
+		if registration.ClientCapable && registration.Trust != ServerReport {
+			return fmt.Errorf("combat: client-capable mode %s must register the server-report trust", registration.Key)
+		}
+		if registration.Trust == ServerIssuedClientOrServer && !registration.ClientCapable {
+			return fmt.Errorf("combat: mode %s registers the server-issued trust without CLIENT_CAPABLE", registration.Key)
+		}
+		if !registration.NewAttemptTrust().Registered() {
+			return fmt.Errorf("combat: mode %s names an unregistered new-attempt trust profile", registration.Key)
 		}
 		if registration.Trust == ClientSummaryAttested && registration.OnChoiceChange != ChoiceSupersedes {
 			return fmt.Errorf("combat: client-attested mode %s must supersede on a choice change", registration.Key)

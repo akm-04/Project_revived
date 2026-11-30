@@ -477,7 +477,7 @@ func (s Mode) startTeamAttempt(c context.Context, sc gen.TimedScope, a identity.
 	}
 	return s.Combat.StartTx(c, sc.Tx, scope, cb.StartRequest{Mode: cd.ModeOccultTeam, Actor: a, Locator: teamLocator(view.room.ID, view.room.LogicalServerID), GenerationRef: teamGeneration(view.room.ID, team),
 		StartFingerprint: teamFingerprint(view.room.ID, team), ResultDeadline: view.at.Add(d.FightSeconds * time.Second), Battle: battle,
-		TrustProfile: cd.ServerReport, Members: roster})
+		TrustProfile: cd.MustMode(cd.ModeOccultTeam).NewAttemptTrust(), Members: roster})
 }
 
 func (s Mode) settleAttempt(c context.Context, sc gen.TimedScope, a identity.ActorContext, view *roomView, attempt ids.UUID) (map[string]any, error) {

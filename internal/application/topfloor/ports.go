@@ -204,6 +204,9 @@ type RecordReplay struct {
 	Self     d.Display
 	Opponent d.Display
 	Report   []byte
+	// Producer is the resolution producer shown to the history/defender-log
+	// reader (CLIENT_BATTLE_ROUTE_V3 ruling 1).
+	Producer string
 }
 
 type RankList struct {

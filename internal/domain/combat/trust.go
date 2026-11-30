@@ -29,12 +29,30 @@ var (
 	ClientFullReportAttested   = TrustProfile{"CLIENT_FULL_REPORT_ATTESTED_V1", 1}
 	ServerEntropyClientDerived = TrustProfile{"SERVER_ENTROPY_CLIENT_DERIVED_V1", 1}
 	PracticeNoValue            = TrustProfile{"PRACTICE_NO_VALUE_V1", 1}
+	// ServerIssuedClientOrServer is the CLIENT_BATTLE_ROUTE_V3 ruling 1 profile
+	// (label "server-resolved, producer recorded"). Its mechanics are explicit,
+	// never inferred from the name:
+	//   - server-resolution: a new attempt starts PENDING and runs the resolver
+	//     on its frozen snapshot; it is never NOT_REQUIRED.
+	//   - no supersede: a changed-stage START neither chains nor ends it, and a
+	//     SUPERSEDED terminal is refused. The mode's REPLAYS_FROZEN choice pin
+	//     applies, so a re-entering builder finds the same attempt.
+	//   - replay and terminal rules are exactly ServerReport's: a duplicate
+	//     terminal answers the stored report and only Terminate closes a
+	//     RESOLUTION_READY attempt.
+	//   - retention is the owning mode's registered retention, unchanged by the
+	//     profile.
+	// The Resolution records its producer (SERVER_WORKER_V1 or CLIENT_ENGINE_V1)
+	// as evidence; that field stays separate from Snapshot.ProducerProfile,
+	// which names the battle-input producer registry.
+	ServerIssuedClientOrServer = TrustProfile{"SERVER_ISSUED_CLIENT_OR_SERVER_V1", 1}
 )
 
-// Only the server profile runs the resolver; the client-run profiles end by
+// Only the server profiles run the resolver; the client-run profiles end by
 // attestation and close an open attempt on a different-stage START (PASS120).
 var trustProfiles = map[TrustProfile]trustRules{
 	ServerReport:               {serverResolution: true},
+	ServerIssuedClientOrServer: {serverResolution: true},
 	ClientSummaryAttested:      {supersedes: true},
 	ClientFullReportAttested:   {supersedes: true},
 	ServerEntropyClientDerived: {supersedes: true},
