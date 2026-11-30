@@ -96,6 +96,7 @@
    "paths_test.go",
    "pings_test.go",
    "releases_test.go",
+   "runoverlay_res_test.go",
    "sessions_test.go",
    "settings_test.go",
    "terminal_unix_test.go",

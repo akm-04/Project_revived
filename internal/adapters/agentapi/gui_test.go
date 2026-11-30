@@ -239,6 +239,33 @@ func TestGUIResFallsBackToApkResPath(t *testing.T) {
 	}
 }
 
+// TestGUIResReadsTheRecoveredTreeFirst proves recovered_res_path, the single
+// asset base, wins over res_path when both carry the picture.
+func TestGUIResReadsTheRecoveredTreeFirst(t *testing.T) {
+	handler, session := newGUIResHandler(t)
+	resRoot := t.TempDir()
+	recoveredRoot := t.TempDir()
+	settings, err := json.Marshal(map[string]any{"lazy_fetch": "auto", "res_path": resRoot, "recovered_res_path": recoveredRoot})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(handler.OTARoot, "settings.json"), settings, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for root, content := range map[string]string{resRoot: "res-path", recoveredRoot: "recovered"} {
+		if err := os.MkdirAll(filepath.Join(root, "web", "images"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, "web", "images", "both.png"), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	recorder := serveAgent(handler, http.MethodGet, "/agent/v1/res/images/both.png", session, "")
+	if recorder.Code != http.StatusOK || recorder.Body.String() != "recovered" {
+		t.Fatalf("recovered_res_path must win: %d %q", recorder.Code, recorder.Body)
+	}
+}
+
 // TestGUIResServesTheWritableWebAlias proves a lazily downloaded file under
 // res/web/<rest> is served for the catalogue path <rest>, the plain file wins
 // when both exist, and the escape guard covers the alias too (G33).
