@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	mathrand "math/rand"
 	"strings"
 	"time"
 
@@ -231,6 +232,44 @@ func mid1RetryPolicy(r tx.RetryPolicy) tx.RetryPolicy {
 	return tx.RetryPolicy{MaxAttempts: 6, RetryDefiniteAbort: true, AllowReplayAfterAuthoritativeNegative: true, DefiniteAbortBackoffBase: 20 * time.Millisecond, DefiniteAbortBackoffMax: 160 * time.Millisecond}
 }
 
+// mid1WriteDeadline bounds the serializable login-write step, including the
+// whole-operation retries below, by the request's remaining client budget
+// (C1-1) and the operation profile. It uses wall time on purpose: callers may
+// pin Operation.StartedAt to a decision clock (the natives do), while this
+// budget is about real elapsed time.
+func mid1WriteDeadline(ctx context.Context, profile tx.Profile) time.Time {
+	deadline := time.Now().Add(profile.OperationTimeout)
+	if admission, ok := tx.AdmissionDeadline(ctx); ok && admission.Before(deadline) {
+		return admission
+	}
+	return deadline
+}
+
+// mid1WriteRetryDelay de-phases whole-operation retries once the runner's
+// bounded attempt budget is exhausted. SERIALIZABLE predicate locks on the
+// small login tables make unrelated logins abort each other (C1 F3), so the
+// retry has to wait for a batch of contending commits instead of immediately
+// rejoining the same collision.
+func mid1WriteRetryDelay(round int) time.Duration {
+	ceiling := time.Duration(round) * 100 * time.Millisecond
+	if ceiling > 500*time.Millisecond {
+		ceiling = 500 * time.Millisecond
+	}
+	floor := ceiling / 2
+	return floor + time.Duration(mathrand.Uint64()%(uint64(ceiling-floor)+1))
+}
+
+func waitMID1WriteRetry(ctx context.Context, delay time.Duration) error {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}
+
 func (s BootstrapService) MID18(ctx context.Context, creds appboot.AccountCredentials, op operation.Context) (appboot.MID18Result, error) {
 	if err := s.validate(); err != nil {
 		return appboot.MID18Result{}, err
@@ -296,7 +335,8 @@ func (s BootstrapService) MID1(ctx context.Context, req appboot.RuntimeMID1Reque
 	dynamic := &dynamicReceiptResolver{Reader: s.ReceiptReader}
 	var out appboot.MID1Result
 	boundOp := req.Operation
-	runResult, runErr := s.Runner.Run(ctx, req.Operation, resolvedProfile(s.Profile), tx.Options{Isolation: tx.Serializable}, mid1RetryPolicy(s.Retry), dynamic, func(txctx context.Context, scope tx.Scope) error {
+	profile := resolvedProfile(s.Profile)
+	write := func(txctx context.Context, scope tx.Scope) error {
 		account, session, err := s.authenticatePair(txctx, scope.Tx, req.Credentials, req.Operation.StartedAt, true)
 		if err != nil {
 			return err
@@ -457,8 +497,31 @@ func (s BootstrapService) MID1(ctx context.Context, req appboot.RuntimeMID1Reque
 		}
 		out = planned
 		return nil
-	})
+	}
+	writeCtx := ctx
+	var writeDeadline time.Time
+	if s.Retry.MaxAttempts == 0 {
+		writeDeadline = mid1WriteDeadline(ctx, profile)
+		var cancelWrite context.CancelFunc
+		writeCtx, cancelWrite = context.WithDeadline(ctx, writeDeadline)
+		defer cancelWrite()
+	}
+	var runResult tx.Result
+	var runErr error
+	for round := 1; ; round++ {
+		runResult, runErr = s.Runner.Run(writeCtx, req.Operation, profile, tx.Options{Isolation: tx.Serializable}, mid1RetryPolicy(s.Retry), dynamic, write)
+		if !tx.IsDefiniteAbortError(runErr) || writeDeadline.IsZero() || !time.Now().Before(writeDeadline) {
+			break
+		}
+		if err := waitMID1WriteRetry(writeCtx, mid1WriteRetryDelay(round)); err != nil {
+			runErr = fmt.Errorf("login write retry budget exhausted: %w", err)
+			break
+		}
+	}
 	if runErr != nil {
+		if tx.IsDefiniteAbortError(runErr) && !writeDeadline.IsZero() {
+			return appboot.MID1Result{}, fmt.Errorf("login write retry budget exhausted: %w", context.DeadlineExceeded)
+		}
 		return appboot.MID1Result{}, runErr
 	}
 	if runResult.Reconciled {
