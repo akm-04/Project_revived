@@ -42,6 +42,9 @@ func newFixture(t *testing.T) *fixture {
 			t.Fatalf("create %s: %v", directory, err)
 		}
 	}
+	for _, name := range engineSourceNames {
+		fixture.addSource(t, "app/gxb/battle/"+name, []byte("-- fixture battle engine "+name+"\nreturn true\n"))
+	}
 	return fixture
 }
 
@@ -364,8 +367,13 @@ func TestVolumeSplit(t *testing.T) {
 		t.Fatalf("assembled sha256 %s, result %s", got, request.SHA256)
 	}
 	entries := zipEntries(t, assembled)
-	if len(entries) != 2 {
-		t.Fatalf("zip entries = %d, want 2", len(entries))
+	bundle, err := BuildEngineBundle(fixture.clientTree)
+	if err != nil {
+		t.Fatalf("engine bundle: %v", err)
+	}
+	want := 2 * (1 + len(bundle.Shipped) + len(bundle.Generated))
+	if len(entries) != want {
+		t.Fatalf("zip entries = %d, want %d", len(entries), want)
 	}
 }
 
@@ -423,6 +431,9 @@ func TestAssetsLaneRefusedWithoutResPath(t *testing.T) {
 
 func TestEmptyPackageRefused(t *testing.T) {
 	fixture := newFixture(t)
+	if err := os.RemoveAll(filepath.Join(fixture.clientTree, "src", "app", "gxb", "battle")); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := Build(context.Background(), fixture.input("1.631.2")); !errors.Is(err, ErrEmptyPackage) {
 		t.Fatalf("error = %v, want %v", err, ErrEmptyPackage)
 	}
@@ -574,9 +585,12 @@ func TestManifestSortedAndHashed(t *testing.T) {
 		"src_64/a.lua": "return 'a'\n",
 		"src_64/b.lua": "return 'b'\n",
 	}
-	paths := make([]string, len(document.Files))
-	for index, entry := range document.Files {
-		paths[index] = entry.Path
+	paths := make([]string, 0, len(document.Files))
+	for _, entry := range document.Files {
+		if strings.Contains(entry.Path, "/app/gxb/battle/") {
+			continue // the battle engine paths are proved by engine_test.go
+		}
+		paths = append(paths, entry.Path)
 		content, known := contents[entry.Path]
 		if !known {
 			t.Fatalf("unexpected manifest path %q", entry.Path)

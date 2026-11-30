@@ -91,7 +91,7 @@ func TestReadAssetsRunOverlayAndReplaceBytes(t *testing.T) {
 
 func TestBuildRequestRecordsTheRunStamp(t *testing.T) {
 	stamp := &otarelease.RunStamp{RunID: 7, SHA256: sha256Hex([]byte("run"))}
-	request, err := buildRequest(otarelease.LaneCode, otarelease.Version{Major: 1, Minor: 631, Patch: 9}, false, nil, digestSet{md5: sha256Hex([]byte("m"))[:32], sha256: sha256Hex([]byte("s"))}, 0, nil, stamp)
+	request, err := buildRequest(otarelease.LaneCode, otarelease.Version{Major: 1, Minor: 631, Patch: 9}, false, nil, digestSet{md5: sha256Hex([]byte("m"))[:32], sha256: sha256Hex([]byte("s"))}, 0, nil, stamp, nil)
 	if err != nil {
 		t.Fatalf("build request: %v", err)
 	}

@@ -160,6 +160,7 @@ func Build(ctx context.Context, input Input) (Result, error) {
 	}
 	var entries []packageEntry
 	var sidecar []resSidecarEntry
+	var engine *EngineBinding
 	if lane == otarelease.LaneAssets {
 		var overlay map[string][]byte
 		overlay, err = readAssetsRunOverlay(input.AssetsRunOverlay)
@@ -168,7 +169,7 @@ func Build(ctx context.Context, input Input) (Result, error) {
 		}
 	} else {
 		var reverted revertSummary
-		entries, reverted, err = codeEntries(input)
+		entries, reverted, engine, err = codeEntries(input)
 		if err == nil && input.LazyRefresh {
 			var lazyBytes, catalogBytes []byte
 			var shipped []packageEntry
@@ -229,7 +230,7 @@ func Build(ctx context.Context, input Input) (Result, error) {
 		return Result{}, err
 	}
 
-	request, err := buildRequest(lane, version, input.Rollback, volumes, digest, totalSize, entries, input.Run)
+	request, err := buildRequest(lane, version, input.Rollback, volumes, digest, totalSize, entries, input.Run, engine)
 	if err != nil {
 		return Result{}, err
 	}
@@ -258,27 +259,31 @@ func Build(ctx context.Context, input Input) (Result, error) {
 // codeEntries collects the cumulative code/catalog package, restores the
 // previously shipped paths its patch set no longer produces, and applies the
 // origin guard.
-func codeEntries(input Input) ([]packageEntry, revertSummary, error) {
+func codeEntries(input Input) ([]packageEntry, revertSummary, *EngineBinding, error) {
 	files, err := collectPackage(input.ClientTree, stockSource{root: input.StockSource})
 	if err != nil {
-		return nil, revertSummary{}, err
+		return nil, revertSummary{}, nil, err
+	}
+	engine, err := engineEntries(input.ClientTree, files)
+	if err != nil {
+		return nil, revertSummary{}, nil, err
 	}
 	listed, err := readStockReverts(input.ClientTree)
 	if err != nil {
-		return nil, revertSummary{}, err
+		return nil, revertSummary{}, nil, err
 	}
 	priorPaths := append(append([]string{}, input.PriorPaths...), listed...)
 	reverted, err := restorePriorPaths(priorPaths, input.StockSource, files)
 	if err != nil {
-		return nil, revertSummary{}, err
+		return nil, revertSummary{}, nil, err
 	}
 	if err := checkOriginGuard(files, input.Origins); err != nil {
-		return nil, revertSummary{}, err
+		return nil, revertSummary{}, nil, err
 	}
 	if err := applyCodeRunOverlay(input.CodeRunOverlay, stockSource{root: input.StockSource}, files); err != nil {
-		return nil, revertSummary{}, err
+		return nil, revertSummary{}, nil, err
 	}
-	return packageEntries(files), reverted, nil
+	return packageEntries(files), reverted, engine, nil
 }
 
 // stockRevertsFile lists stock-relative paths that earlier releases patched but
@@ -325,7 +330,7 @@ func restorePriorPaths(priorPaths []string, stockRoot string, files map[string][
 	visited := make(map[string]struct{}, len(priorPaths))
 	for _, clientPath := range priorPaths {
 		relative, generated := relativeStockPath(clientPath)
-		if generated {
+		if generated || strings.HasPrefix(relative, engineDir+"/") {
 			continue
 		}
 		if _, done := visited[relative]; done {
@@ -651,7 +656,7 @@ func sha256Hex(content []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func buildRequest(lane otarelease.Lane, version otarelease.Version, rollback bool, volumes []otarelease.PackageVolume, digest digestSet, totalSize int64, entries []packageEntry, run *otarelease.RunStamp) (otarelease.BuildRequest, error) {
+func buildRequest(lane otarelease.Lane, version otarelease.Version, rollback bool, volumes []otarelease.PackageVolume, digest digestSet, totalSize int64, entries []packageEntry, run *otarelease.RunStamp, engine *EngineBinding) (otarelease.BuildRequest, error) {
 	packageFiles, err := json.Marshal(volumes)
 	if err != nil {
 		return otarelease.BuildRequest{}, fmt.Errorf("otabuild: package files: %w", err)
@@ -667,6 +672,9 @@ func buildRequest(lane otarelease.Lane, version otarelease.Version, rollback boo
 	document := map[string]any{"files": manifest}
 	if run != nil {
 		document["run"] = run
+	}
+	if engine != nil {
+		document["engine"] = engine
 	}
 	manifestDocument, err := json.Marshal(document)
 	if err != nil {

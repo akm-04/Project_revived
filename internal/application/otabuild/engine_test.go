@@ -1,0 +1,259 @@
+package otabuild
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
+	"strings"
+	"testing"
+
+	"gxb.local/backend/v2/internal/content/combatcorpus"
+	"gxb.local/backend/v2/internal/domain/otarelease"
+)
+
+// repoRoot is the backend tree the test's client/ota tree lives in.
+func repoClientTree(t *testing.T) string {
+	t.Helper()
+	return filepath.Join("..", "..", "..", "client", "ota")
+}
+
+// repoCombatResolver is the server staging tree the embedded copies mirror.
+func repoCombatResolver(t *testing.T) string {
+	t.Helper()
+	return filepath.Join("..", "..", "adapters", "combatresolver")
+}
+
+func engineTestFiles(t *testing.T) []EngineFile {
+	t.Helper()
+	files, err := embeddedEngineFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
+// TestEngineCopiesMatchServerFiles proves the release engine bytes are the
+// server's driver, prepare, transforms, MRG stream and self-test vectors
+// (CLIENT_BATTLE_ROUTE_V3 "one source").
+func TestEngineCopiesMatchServerFiles(t *testing.T) {
+	server := repoCombatResolver(t)
+	wanted := map[string]string{
+		"app/gxb/battle/driver.lua":            filepath.Join(server, "driver.lua"),
+		"app/gxb/battle/prepare.lua":           filepath.Join(server, "prepare.lua"),
+		"app/gxb/battle/stream_mrg32k3a.lua":   filepath.Join(server, "clientengine", "stream_mrg32k3a.lua"),
+		"app/gxb/battle/selftest_check.lua":    filepath.Join(server, "clientengine", "testdata", "mrg32k3a_check.lua"),
+		"app/gxb/battle/selftest_vectors.json": filepath.Join(server, "clientengine", "testdata", "mrg32k3a_vectors.json"),
+	}
+	serverTransforms, err := os.ReadDir(filepath.Join(server, "transforms"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range serverTransforms {
+		if strings.HasSuffix(entry.Name(), ".lua") {
+			wanted["app/gxb/battle/transforms/"+entry.Name()] = filepath.Join(server, "transforms", entry.Name())
+		}
+	}
+	seen := map[string]bool{}
+	for _, file := range engineTestFiles(t) {
+		path, isServerFile := wanted[file.Path]
+		if !isServerFile {
+			continue
+		}
+		seen[file.Path] = true
+		content, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("%s: %v", file.Path, err)
+		}
+		if !bytes.Equal(file.Content, content) {
+			t.Fatalf("%s differs from %s", file.Path, path)
+		}
+	}
+	for path := range wanted {
+		if !seen[path] {
+			t.Fatalf("the release engine lacks %s", path)
+		}
+	}
+}
+
+// TestRunOverlayCannotReplaceTheBattleEngine keeps the engine digest honest: a
+// skin-event run may not swap an engine file after the manifest recorded it.
+func TestRunOverlayCannotReplaceTheBattleEngine(t *testing.T) {
+	root := t.TempDir()
+	writeTestFile(t, filepath.Join(root, "src", "app", "gxb", "battle", "driver.lua"), []byte("return {}\n"))
+	if err := applyCodeRunOverlay(root, stockSource{}, map[string][]byte{}); !errors.Is(err, ErrInvalidInput) {
+		t.Fatalf("run overlay error = %v, want %v", err, ErrInvalidInput)
+	}
+}
+
+// TestEngineClientSourcesMatchTheClientTree proves the five client engine
+// files the build reads from the operator tree are the committed ones.
+func TestEngineClientSourcesMatchTheClientTree(t *testing.T) {
+	bundle, err := BuildEngineBundle(repoClientTree(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	committed := filepath.Join(repoClientTree(t), "src", "app", "gxb", "battle")
+	for _, file := range bundle.Shipped {
+		content, err := os.ReadFile(filepath.Join(committed, filepath.Base(file.Path)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(file.Content, content) {
+			t.Fatalf("%s differs from the committed client tree", file.Path)
+		}
+	}
+	if len(bundle.Shipped) != len(engineSourceNames) {
+		t.Fatalf("shipped engine sources = %d, want %d", len(bundle.Shipped), len(engineSourceNames))
+	}
+	// The engine digest covers every shipped battle file; a file under the
+	// engine directory that the list misses would ship outside the manifest.
+	entries, err := os.ReadDir(committed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.IsDir() || !slices.Contains(engineSourceNames, entry.Name()) {
+			t.Fatalf("battle engine directory carries unlisted %q", entry.Name())
+		}
+	}
+}
+
+type enginePin struct {
+	EngineABI    string            `json:"engine_abi"`
+	EngineDigest string            `json:"engine_digest"`
+	Files        map[string]string `json:"files"`
+}
+
+func enginePinPath(abi string) string {
+	return filepath.Join("testdata", "engine_"+strings.ToLower(abi)+".json")
+}
+
+// TestEngineDigestPinned fails when an engine file changes without bumping
+// EngineABI. To bump: add the new engine_<abi>.json pin in the same commit.
+func TestEngineDigestPinned(t *testing.T) {
+	bundle, err := BuildEngineBundle(repoClientTree(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if os.Getenv("GXB_ENGINE_DIGEST_WRITE") == "1" {
+		if _, err := os.Stat(enginePinPath(bundle.Binding.ABI)); err == nil {
+			t.Fatalf("%s already pins %s: bump EngineABI for an engine change", enginePinPath(bundle.Binding.ABI), bundle.Binding.ABI)
+		}
+		pin := enginePin{EngineABI: bundle.Binding.ABI, EngineDigest: bundle.Binding.EngineDigest, Files: map[string]string{}}
+		for _, file := range bundle.Files {
+			pin.Files[file.Path] = file.sha256()
+		}
+		encoded, err := json.MarshalIndent(pin, "", "  ")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll("testdata", 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(enginePinPath(bundle.Binding.ABI), append(encoded, '\n'), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	raw, err := os.ReadFile(enginePinPath(EngineABI))
+	if err != nil {
+		t.Fatalf("%v (run with GXB_ENGINE_DIGEST_WRITE=1 after an ABI bump)", err)
+	}
+	var pin enginePin
+	if err := json.Unmarshal(raw, &pin); err != nil {
+		t.Fatal(err)
+	}
+	if pin.EngineABI != EngineABI {
+		t.Fatalf("pin names %s, engine is %s", pin.EngineABI, EngineABI)
+	}
+	if pin.EngineDigest != bundle.Binding.EngineDigest {
+		var changed []string
+		for _, file := range bundle.Files {
+			if pin.Files[file.Path] != file.sha256() {
+				changed = append(changed, file.Path)
+			}
+		}
+		sort.Strings(changed)
+		t.Fatalf("engine digest %s, pinned %s; changed files: %v", bundle.Binding.EngineDigest, pin.EngineDigest, changed)
+	}
+	for _, file := range bundle.Files {
+		if pin.Files[file.Path] != file.sha256() {
+			t.Fatalf("%s changed without an ABI bump", file.Path)
+		}
+	}
+	if len(pin.Files) != len(bundle.Files) {
+		t.Fatalf("pin lists %d files, engine has %d", len(pin.Files), len(bundle.Files))
+	}
+	// Every file is covered: mutating any one changes the digest.
+	for index := range bundle.Files {
+		mutated := append([]EngineFile{}, bundle.Files...)
+		mutated[index].Content = append(append([]byte{}, mutated[index].Content...), 10)
+		if engineDigest(mutated) == bundle.Binding.EngineDigest {
+			t.Fatalf("%s is outside the engine digest", mutated[index].Path)
+		}
+	}
+}
+
+// TestEngineManifestAndReleaseBinding proves the manifest carries the ABI,
+// the corpus id Rules.ID(), the pinned engine digest and every file hash, and
+// that the generated entries land under both stock prefixes and in the release
+// row's engine block.
+func TestEngineManifestAndReleaseBinding(t *testing.T) {
+	bundle, err := BuildEngineBundle(repoClientTree(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := combatcorpus.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	corpus := loaded.ID()
+	manifest := string(bundle.Manifest)
+	for _, want := range []string{
+		`engine_abi = "GXB_CLIENT_ENGINE_V1"`,
+		`corpus_id = "` + corpus + `"`,
+		`engine_digest = "` + bundle.Binding.EngineDigest + `"`,
+		`"app/gxb/battle/driver.lua"`,
+		`"TOP_FLOOR_TASK_V1"`,
+		`"ZHUGE_TEAM_TEMPLATE_V1"`,
+	} {
+		if !strings.Contains(manifest, want) {
+			t.Fatalf("manifest lacks %s", want)
+		}
+	}
+	files := map[string][]byte{}
+	for _, file := range bundle.Generated {
+		if err := addPackageFile(files, file.Path, file.Content); err != nil {
+			t.Fatal(err)
+		}
+	}
+	packaged := packageEntries(files)
+	paths := make([]string, 0, len(packaged))
+	for _, entry := range packaged {
+		paths = append(paths, entry.path)
+	}
+	for _, prefix := range []string{"src_32/", "src_64/"} {
+		if !slices.Contains(paths, prefix+"app/gxb/battle/manifest.lua") {
+			t.Fatalf("%s carries no manifest.lua", prefix)
+		}
+		if !slices.Contains(paths, prefix+"app/gxb/battle/driver.lua") {
+			t.Fatalf("%s carries no driver.lua", prefix)
+		}
+	}
+	request, err := buildRequest(otarelease.LaneCode, otarelease.Version{Major: 1, Minor: 631, Patch: 2}, false, nil, digestSet{md5: strings.Repeat("a", 32), sha256: strings.Repeat("b", 64)}, 1, nil, nil, &bundle.Binding)
+	if err != nil {
+		t.Fatalf("build request: %v", err)
+	}
+	var document struct {
+		Engine *EngineBinding `json:"engine"`
+	}
+	if err := json.Unmarshal(request.Manifest, &document); err != nil {
+		t.Fatal(err)
+	}
+	if document.Engine == nil || *document.Engine != bundle.Binding {
+		t.Fatalf("release engine block = %+v", document.Engine)
+	}
+}

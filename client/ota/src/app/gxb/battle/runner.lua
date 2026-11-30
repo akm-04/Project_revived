@@ -1,0 +1,376 @@
+-- GXB_CLIENT_ENGINE_V1 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- A job runs in a coroutine whose only yield point is the driver frame boundary
+-- (combat_next_frame -> frame_done). The instruction hook checks the wall-time
+-- budget and raises; it never yields. Host hooks and the JIT switch are saved
+-- before the job and restored after it, success, decline or cancellation.
+local runnerModule = {}
+
+runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V1"
+
+local defaultBudgetMS = 10000
+local defaultSliceMS = 8
+local defaultFrameYield = 30
+local defaultMemoryLimitKB = 524288
+local hookInstructions = 10000
+
+local function now(options)
+	return options.now_ms()
+end
+
+local function engineModules()
+	local modules = {
+		["gxb.battle.bootstrap"] = "app/gxb/battle/bootstrap.lua",
+		["gxb.battle.driver"] = "app/gxb/battle/driver.lua",
+		["gxb.battle.prepare"] = "app/gxb/battle/prepare.lua",
+		["gxb.battle.stream"] = "app/gxb/battle/stream_mrg32k3a.lua",
+	}
+	return modules
+end
+
+local function decline(reason, detail)
+	return { result = "DECLINED", decline_reason = reason, detail = detail }
+end
+
+local function classify(failure, flags)
+	local message = tostring(failure)
+	if string.find(message, "COMBAT_STREAM_ARGUMENT", 1, true) then
+		return "STREAM_ARGUMENT"
+	end
+	if flags.timed_out or string.find(message, "GXB_BATTLE_TIMEOUT", 1, true) then
+		return "TIMEOUT"
+	end
+	if flags.memory_exceeded or string.find(message, "GXB_BATTLE_MEMORY", 1, true) then
+		return "MEMORY"
+	end
+	if string.find(message, "GXB_BATTLE_LOAD_ERROR", 1, true) then
+		return "LOAD_ERROR"
+	end
+	return "RUNTIME_ERROR"
+end
+
+local handleMethods = {}
+handleMethods.__index = handleMethods
+
+function handleMethods:status()
+	return self.state
+end
+
+function handleMethods:step()
+	if self.state ~= "READY" and self.state ~= "RUNNING" then
+		return false
+	end
+	self.state = "RUNNING"
+	local ok, failure = coroutine.resume(self.coroutine)
+	if not ok then
+		self:finish(decline(classify(failure, self.flags), tostring(failure)))
+		return false
+	end
+	if coroutine.status(self.coroutine) == "dead" then
+		self:finish(self:collect())
+		return false
+	end
+	if self.flags.timed_out then
+		self:finish(decline("TIMEOUT"))
+		return false
+	end
+	if self.flags.memory_exceeded then
+		self:finish(decline("MEMORY"))
+		return false
+	end
+	local growth = collectgarbage("count") - self.started_memory
+	if growth > self.peak_memory_kb then
+		self.peak_memory_kb = growth
+	end
+	if growth > self.memory_limit_kb then
+		self:finish(decline("MEMORY", "GXB_BATTLE_MEMORY"))
+		return false
+	end
+	if now(self.options) - self.started > self.budget_ms then
+		self:finish(decline("TIMEOUT"))
+		return false
+	end
+	return true
+end
+
+function handleMethods:collect()
+	local output = self.environment.combat_output
+	if type(output) ~= "table" then
+		return decline("RUNTIME_ERROR")
+	end
+	local report = output.report
+	local star = output.star
+	local frames = output.frames
+	if type(report) ~= "string" or #report == 0 or type(star) ~= "number" or type(frames) ~= "number" then
+		return decline("RUNTIME_ERROR")
+	end
+	if type(output.timed_out) ~= "boolean" or type(output.report_error) ~= "boolean" then
+		return decline("RUNTIME_ERROR")
+	end
+	local stream = self.stream
+	return {
+		result = "UPLOADED",
+		outcome = {
+			star = math.floor(star),
+			timed_out = output.timed_out,
+			frames = math.floor(frames),
+			report_error = output.report_error,
+		},
+		report = report,
+		draws = stream.draws,
+		reseeds = stream.reseeds,
+		engine_ms = math.floor(now(self.options) - self.started),
+		memory_kb = math.floor(self.peak_memory_kb or 0),
+	}
+end
+
+function handleMethods:finish(result)
+	self.result = result
+	self.state = "DONE"
+	self:release()
+end
+
+function handleMethods:abort(reason)
+	if self.state == "DONE" or self.state == "CANCELLED" then
+		return self.result
+	end
+	self.cancel_reason = reason or "CANCELLED"
+	self.state = "CANCELLED"
+	self.result = { result = "CANCELLED", cancel_reason = self.cancel_reason }
+	self:release()
+	return self.result
+end
+
+function handleMethods:release()
+	self:restore_host()
+	self.engine.live[self.environment] = nil
+	self.environment = nil
+	self.loader = nil
+	self.stream = nil
+	self.coroutine = nil
+	-- The job shared the live heap; one full collection keeps the next job's
+	-- growth measurement honest and the phone's memory bounded.
+	pcall(collectgarbage, "collect")
+end
+
+function handleMethods:restore_host()
+	if self.hook_installed then
+		pcall(debug.sethook, self.coroutine)
+		self.hook_installed = false
+	end
+	if self.saved_hook then
+		debug.sethook(self.saved_hook, self.saved_mask, self.saved_count)
+	else
+		pcall(debug.sethook)
+	end
+	if self.jit_was_on and jit and jit.on then
+		pcall(jit.on)
+		self.jit_was_on = false
+	end
+end
+
+function handleMethods:result_value()
+	return self.result
+end
+
+-- Declared before engineMethods so start can use it; keeping it local keeps
+-- the declined-job helper off the live game VM.
+local handleMethods_for_declined
+
+local engineMethods = {}
+engineMethods.__index = engineMethods
+
+function engineMethods:capability()
+	if self.selftest_state ~= nil then
+		return self.selftest_state
+	end
+	local ran, success, reason = pcall(self.selftest.run, { env = self.env, read = self.read })
+	if not ran then
+		success, reason = false, tostring(success)
+	end
+	self.selftest_state = success and true or false
+	self.selftest_reason = reason
+	return self.selftest_state
+end
+
+function engineMethods:start(job)
+	if not self:capability() then
+		return handleMethods_for_declined(self, decline("SELF_TEST"))
+	end
+	local manifest = self.manifest
+	if type(job) ~= "table" or type(job.input) ~= "table" or type(job.stream) ~= "table" then
+		return handleMethods_for_declined(self, decline("LOAD_ERROR"))
+	end
+	if job.engine_abi ~= manifest.engine_abi or job.corpus_id ~= manifest.corpus_id then
+		return handleMethods_for_declined(self, decline("LOAD_ERROR"))
+	end
+	local started = now(self.options)
+	local okay, prepared = pcall(function()
+		return self:prepare(job, started)
+	end)
+	if not okay then
+		return handleMethods_for_declined(self, decline(classify(prepared, { timed_out = false, memory_exceeded = false }), tostring(prepared)))
+	end
+	return prepared
+end
+
+function engineMethods:prepare(job, started)
+	local manifest = self.manifest
+	local environment = self.env.create({ os_time = job.input.os_time })
+	environment.combat_input = self.env.deepCopy(job.input)
+	environment.combat_os = environment.os
+	environment.combat_transforms = {}
+	local loader = self.loader.new({
+		environment = environment,
+		modules = manifest.modules,
+		engine_modules = engineModules(),
+		read = self.read,
+		open = self.open,
+	})
+	environment.require = loader.require
+	local stream_module = loader.execute_engine("gxb.battle.stream")
+	local stream = stream_module.new(job.stream.seed)
+	local flags = { timed_out = false, memory_exceeded = false }
+	local frames = 0
+	local started_memory = collectgarbage("count")
+	local last_yield = started
+	local runtime = {
+		stream = stream,
+		stream_module = stream_module,
+		parse_table = function(name, callback) self:parse_table(name, callback) end,
+		frame_done = function()
+			frames = frames + 1
+			local current = now(self.options)
+			if current - started > self.budget_ms then
+				flags.timed_out = true
+				error("GXB_BATTLE_TIMEOUT", 0)
+			end
+			local growth = collectgarbage("count") - started_memory
+			if growth > self.memory_limit_kb then
+				flags.memory_exceeded = true
+				error("GXB_BATTLE_MEMORY", 0)
+			end
+			if frames % self.frame_yield == 0 or current - last_yield >= self.slice_ms then
+				last_yield = current
+				coroutine.yield("frame")
+			end
+		end,
+	}
+	local driver = loader.load_engine("gxb.battle.driver")
+	local coroutine_body = function()
+		loader.execute_engine("gxb.battle.bootstrap", runtime)
+		for _, id in ipairs(manifest.transforms or {}) do
+			loader.execute_transform(id, self.read("app/gxb/battle/transforms/" .. id .. ".lua"))
+		end
+		loader.execute_engine("gxb.battle.prepare")
+		driver()
+	end
+	local handle = setmetatable({
+		engine = self,
+		options = self.options,
+		environment = environment,
+		loader = loader,
+		stream = stream,
+		flags = flags,
+		started = started,
+		started_memory = started_memory,
+		peak_memory_kb = 0,
+		budget_ms = self.budget_ms,
+		memory_limit_kb = self.memory_limit_kb,
+		frame_yield = self.frame_yield,
+		slice_ms = self.slice_ms,
+		state = "READY",
+		coroutine = coroutine.create(coroutine_body),
+	}, handleMethods)
+	self.live[environment] = true
+	handle.saved_hook, handle.saved_mask, handle.saved_count = debug.gethook()
+	if jit and jit.status and jit.status() then
+		handle.jit_was_on = true
+		jit.off()
+	end
+	local hooked = pcall(debug.sethook, handle.coroutine, function()
+		if now(self.options) - started > handle.budget_ms then
+			flags.timed_out = true
+			error("GXB_BATTLE_TIMEOUT", 0)
+		end
+	end, "", hookInstructions)
+	if not hooked then
+		handle:restore_host()
+		error("GXB_BATTLE_LOAD_ERROR instruction hook", 0)
+	end
+	handle.hook_installed = true
+	return handle
+end
+
+function engineMethods:run(job)
+	local handle = self:start(job)
+	while handle:step() do
+	end
+	return handle:result_value()
+end
+
+function engineMethods:parse_table(name, callback)
+	local table = self.tables(name)
+	local keys
+	if table.kind == "INDEXED" then
+		keys = {}
+		for field, index in pairs(table.keys or {}) do
+			keys[field] = index
+		end
+	end
+	for _, row in ipairs(table.rows) do
+		local copy = {}
+		for key, value in pairs(row) do
+			copy[key] = value
+		end
+		if keys then
+			callback(copy, keys)
+		else
+			callback(copy)
+		end
+	end
+end
+
+function engineMethods:live_environments()
+	local count = 0
+	for _ in pairs(self.live) do
+		count = count + 1
+	end
+	return count
+end
+
+function handleMethods_for_declined(engine, result)
+	local methods = {
+		status = function(self) return self.state end,
+		step = function(self) return false end,
+		result_value = function(self) return self.result end,
+		abort = function(self) return self.result end,
+	}
+	methods.__index = methods
+	return setmetatable({
+		engine = engine,
+		state = "DONE",
+		result = result,
+	}, methods)
+end
+
+function runnerModule.new(options)
+	local manifest = assert(options.manifest, "runner manifest")
+	local self = {
+		options = options,
+		env = assert(options.env, "runner env module"),
+		loader = assert(options.loader, "runner loader module"),
+		selftest = assert(options.selftest, "runner selftest module"),
+		read = assert(options.read, "runner engine reader"),
+		open = assert(options.open, "runner module opener"),
+		tables = assert(options.tables, "runner table provider"),
+		manifest = manifest,
+		budget_ms = options.budget_ms or defaultBudgetMS,
+		slice_ms = options.slice_ms or defaultSliceMS,
+		frame_yield = options.frame_yield or defaultFrameYield,
+		memory_limit_kb = options.memory_limit_kb or defaultMemoryLimitKB,
+		live = setmetatable({}, { __mode = "v" }),
+	}
+	return setmetatable(self, engineMethods)
+end
+
+return runnerModule
