@@ -324,6 +324,39 @@ func TestEventLvbuL1DetailsAndRules(t *testing.T) {
 		}
 	})
 
+	// Bug #153: the client's LvbuFestival.initialTeam takes the length of
+	// xyd.splitToNumber(details.partner_ids), so the wire must always carry the
+	// five ids; an empty string becomes nil and crashes the page. This pins the
+	// mid-run wire after a roll, a team set and a move.
+	t.Run("details mid-run keeps the five-hero team", func(t *testing.T) {
+		a := actor(t, p)
+		lvbu, activity := services.forActor(a)
+		rolled := requireLvbuReply(t, 1424, lvbu.Dispatch(ctx, playtestRequest(a, 1424, map[string]any{})))
+		candidates := parsePipe(rolled["partner_ids"].(string))
+		picked := []string{}
+		seen := map[int64]bool{}
+		for _, id := range candidates {
+			if !seen[id] && len(picked) < 5 {
+				seen[id] = true
+				picked = append(picked, strconv.FormatInt(id, 10))
+			}
+		}
+		team := strings.Join(picked, "|")
+		requireLvbuReply(t, 1425, lvbu.Dispatch(ctx, playtestRequest(a, 1425, map[string]any{"team_str": team})))
+		requireLvbuReply(t, 1426, lvbu.Dispatch(ctx, playtestRequest(a, 1426, map[string]any{"campaign_id": int64(0), "event_id": int64(0), "is_succ": int64(1)})))
+		body := requireLvbuReply(t, 234, activity.Dispatch(ctx, playtestRequest(a, 234, map[string]any{"activity_id": int64(1083)})))
+		details, ok := body["details"].(map[string]any)
+		if !ok {
+			t.Fatalf("details %#v", body["details"])
+		}
+		if details["partner_ids"] != team || details["cur_select"] != team || details["random_ids"] != "" {
+			t.Fatalf("mid-run details %#v", details)
+		}
+		if ids := parsePipe(details["partner_ids"].(string)); len(ids) != 5 {
+			t.Fatalf("mid-run partner_ids %q", details["partner_ids"])
+		}
+	})
+
 	t.Run("random team free then paid and set team", func(t *testing.T) {
 		a := actor(t, p)
 		lvbu, _ := services.forActor(a)
