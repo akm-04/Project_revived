@@ -316,6 +316,9 @@ func (s Service) defenders(c context.Context, q tx.Queryer, catalog d.Catalog, o
 func (s Service) finish(c context.Context, f d.Fight, op operation.Context) (FightView, error) {
 	if f.Status == d.StatusStarted {
 		_, err := s.Combat.Resolve(c, op, f.AttemptID)
+		if combat.IsClientBattleRequired(err) {
+			return FightView{}, err
+		}
 		if errors.Is(err, cd.ErrResolverPermanent) {
 			return FightView{}, errors.Join(err, s.close(c, f, op))
 		}

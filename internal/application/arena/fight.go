@@ -506,6 +506,9 @@ func (s Service) conclude(c context.Context, m d.Match, op operation.Context, de
 	case <-budget:
 		return m, ErrUnresolved
 	}
+	if combat.IsClientBattleRequired(f.Err) {
+		return m, f.Err
+	}
 	if errors.Is(f.Err, cd.ErrResolverPermanent) {
 		return m, errors.Join(f.Err, s.close(c, m, op))
 	}

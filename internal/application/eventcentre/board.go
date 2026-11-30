@@ -369,6 +369,9 @@ func (s Service) BoardInfo(ctx context.Context, a identity.ActorContext, op oper
 			return nil, ErrUnavailable
 		}
 		_, err = s.Combat.Resolve(ctx, valueop, attempt)
+		if appcombat.IsClientBattleRequired(err) {
+			return nil, err
+		}
 		if errors.Is(err, cd.ErrResolverPermanent) {
 			unresolvable[mission.Attempt] = true
 			continue

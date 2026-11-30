@@ -351,7 +351,7 @@ func (s Service) resolveWave(c context.Context, op operation.Context, wave []tou
 	// A wave wider than the free workers is refused at admission, not failed;
 	// those rounds run again one at a time.
 	for index, round := range wave {
-		if !errors.Is(errs[index], combat.ErrWorkerSaturated) {
+		if !errors.Is(errs[index], combat.ErrWorkerSaturated) || combat.IsClientBattleRequired(errs[index]) {
 			continue
 		}
 		resolved, err := s.Combat.Resolve(c, op, round.attempt)

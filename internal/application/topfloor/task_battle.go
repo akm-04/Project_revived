@@ -273,6 +273,9 @@ func (evidence taskStartEvidence) ResolveTimed(requestContext context.Context, _
 func (service Service) finishTask(requestContext context.Context, fight domain.TaskModeFight, parent operation.Context) (FightView, error) {
 	if fight.Fight.Status == domain.StatusStarted {
 		_, err := service.Combat.Resolve(requestContext, parent, fight.Fight.AttemptID)
+		if combat.IsClientBattleRequired(err) {
+			return FightView{}, err
+		}
 		if errors.Is(err, cd.ErrResolverPermanent) {
 			return FightView{}, errors.Join(err, service.closeTask(requestContext, fight, parent))
 		}

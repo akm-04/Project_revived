@@ -326,6 +326,7 @@
    "i9_8d_adventure.json"
   ],
   "unit": [
+   "client_battle_test.go",
    "coop_test.go",
    "observer_test.go",
    "reads_test.go",

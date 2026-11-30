@@ -3,10 +3,13 @@ package championsleague
 import (
 	"context"
 	"errors"
+	"log"
+	"time"
+
+	"gxb.local/backend/v2/internal/application/combat"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	d "gxb.local/backend/v2/internal/domain/championsleague"
 	cd "gxb.local/backend/v2/internal/domain/combat"
-	"time"
 )
 
 type Reconciler struct{ Service Service }
@@ -47,6 +50,10 @@ func (r Reconciler) Reconcile(c context.Context, timed gen.TimedOperation, limit
 			e = s.terminal(c, m.ID, op, true)
 		} else {
 			_, e = s.finish(c, m, op, time.Millisecond)
+		}
+		if combat.IsClientBattleRequired(e) {
+			log.Printf("championsleague: reconciler received client battle deferral for match %s: programming error", m.ID)
+			return out, e
 		}
 		if e != nil && !errors.Is(e, d.ErrPending) && !errors.Is(e, d.ErrRefused) {
 			return out, e
