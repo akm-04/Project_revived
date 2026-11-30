@@ -111,6 +111,18 @@ func TestDecodeClientUploadTaggedUnion(t *testing.T) {
 	}
 }
 
+func TestDecodeClientUploadPreservesRawReportBytes(t *testing.T) {
+	raw := "{\n  \"fighter\": {}\n}"
+	payload := strings.Replace(string(clientBattleUploadedPayload(t, nil)), clientBattleTestReport, raw, 1)
+	upload, err := decodeClientUpload([]byte(payload))
+	if err != nil {
+		t.Fatalf("whitespace report refused: %v", err)
+	}
+	if string(upload.Report) != raw {
+		t.Fatalf("report bytes moved: %q want %q", upload.Report, raw)
+	}
+}
+
 func TestDecodeClientUploadBounds(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -269,27 +281,38 @@ func hexPair(value byte) string {
 }
 
 func TestClientBattleUploadWorstCaseEscapedBodyAtEdgeLimit(t *testing.T) {
+	const edgeLimit = 1 << 20
 	fields := clientBattleUploadFields()
-	fields["report"] = json.RawMessage(`{"s":"` + strings.Repeat("A", 300000) + `"}`)
+	fields["report"] = json.RawMessage(`{"s":""}`)
+	base, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	baseBody := "payload=" + clientBattlePercentEncodeAll(string(base))
+	if len(baseBody) >= edgeLimit {
+		t.Fatalf("fixture body %d is already over the edge limit", len(baseBody))
+	}
+	padding := (edgeLimit - len(baseBody)) / 3
+	fields["report"] = json.RawMessage(`{"s":"` + strings.Repeat("A", padding) + `"}`)
 	payload, err := json.Marshal(fields)
 	if err != nil {
 		t.Fatal(err)
 	}
 	body := "payload=" + clientBattlePercentEncodeAll(string(payload))
-	if len(body) >= 1<<20 {
-		t.Fatalf("fixture body %d is already over the edge limit", len(body))
+	if len(body) > edgeLimit || edgeLimit-len(body) > 2 {
+		t.Fatalf("escaped body %d is not at the %d byte edge limit", len(body), edgeLimit)
 	}
 	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	decoded, edgeErr := httpedge.Decode(request, limits.Default())
 	if edgeErr != nil {
-		t.Fatalf("edge refused an under-limit escaped body: %+v", edgeErr)
+		t.Fatalf("edge refused the at-limit escaped body: %+v", edgeErr)
 	}
 	if _, err = decodeClientUpload(decoded.Payload); err != nil {
 		t.Fatalf("decoder refused the escaped report: %v", err)
 	}
 
-	over := body + strings.Repeat("A", 1<<20-len(body)+1)
+	over := body + "%41"
 	request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(over))
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	if _, edgeErr = httpedge.Decode(request, limits.Default()); edgeErr == nil || edgeErr.Class != wire.ErrTooLarge {

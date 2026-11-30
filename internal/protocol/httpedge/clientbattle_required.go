@@ -60,8 +60,8 @@ func clientBattleRequiredReply(cause error) (response Response, matched bool, ov
 		return Response{}, false, false
 	}
 	jobs, valid := clientBattleJobs(deferrals)
-	if !valid || len(jobs) > MaxClientBattleJobsPerReply {
-		log.Printf("client battle deferral overflow: %d jobs, valid=%v: never truncate a batch", len(jobs), valid)
+	if !valid || len(jobs) == 0 || len(jobs) > MaxClientBattleJobsPerReply {
+		log.Printf("client battle deferral overflow: %d jobs, valid=%v: never deliver an empty or truncated batch", len(jobs), valid)
 		return Response{}, true, true
 	}
 	reply := clientBattleRequiredWire{ErrorCode: ClientBattleRequiredCode, Jobs: jobs}

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -101,6 +102,47 @@ func TestClientBattleRequiredReplyIgnoresOtherErrors(t *testing.T) {
 	}
 	if _, matched, overflow := clientBattleRequiredReply(nil); matched || overflow {
 		t.Fatalf("nil matched=%v overflow=%v", matched, overflow)
+	}
+}
+
+func TestClientBattleRequiredReplyFindsWrappedAndJoinedDeferrals(t *testing.T) {
+	required := clientBattleDeferral(t,
+		struct{ attempt, prepared, deadline string }{"11111111-1111-4111-8111-111111111111", "{\"a\":1}", "2026-11-30T12:34:56Z"},
+	)
+	cases := map[string]error{
+		"wrapped": fmt.Errorf("mode resolve: %w", required),
+		"joined":  errors.Join(errors.New("sibling failure"), required),
+	}
+	for name, cause := range cases {
+		t.Run(name, func(t *testing.T) {
+			response, matched, overflow := clientBattleRequiredReply(cause)
+			if !matched || overflow {
+				t.Fatalf("matched=%v overflow=%v", matched, overflow)
+			}
+			wire, ok := response.JSON.(clientBattleRequiredWire)
+			if !ok || len(wire.Jobs) != 1 || wire.Jobs[0].AttemptID != "11111111-1111-4111-8111-111111111111" {
+				t.Fatalf("reply=%#v", response.JSON)
+			}
+		})
+	}
+}
+
+func TestClientBattleRequiredReplyRefusesAnEmptyOrMisalignedDeferral(t *testing.T) {
+	aligned := clientBattleDeferral(t,
+		struct{ attempt, prepared, deadline string }{"11111111-1111-4111-8111-111111111111", "{\"a\":1}", "2026-11-30T12:34:56Z"},
+	)
+	misaligned := *aligned
+	misaligned.PreparedInputs = nil
+	cases := map[string]*d.ClientBattleRequiredError{
+		"no jobs":                 {},
+		"prepared inputs missing": &misaligned,
+	}
+	for name, required := range cases {
+		t.Run(name, func(t *testing.T) {
+			if _, matched, overflow := clientBattleRequiredReply(required); !matched || !overflow {
+				t.Fatalf("matched=%v overflow=%v", matched, overflow)
+			}
+		})
 	}
 }
 
