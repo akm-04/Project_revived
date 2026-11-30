@@ -51,6 +51,7 @@ var startChoiceConformance = map[ModeKey]struct {
 	ModeTopFloorTask:        {rule: ChoiceReplaysFrozen, test: "TestClosureE2TopFloorTaskReplayIgnoresLeaderNative"},
 	ModeWorkplace:           {rule: ChoiceReplaysFrozen, test: "TestStartChoiceConformanceWorkplace"},
 	ModeWorldBoss:           {rule: ChoiceSupersedes, test: "TestStartChoiceConformanceWorldBoss"},
+	ModeZhugeEnemy:          {rule: ChoiceReplaysFrozen, test: "TestStartChoiceConformanceZhugeEnemy", reason: "the stage is the maze point and dialog; the chosen forest team is not in the fingerprint (I11A_EVENT_ZHUGE_V1 section 5, 2198 type 7)"},
 }
 
 func TestEveryModeHasAStartChoiceProof(t *testing.T) {

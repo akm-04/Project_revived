@@ -13,6 +13,7 @@ func TestModeRegistryRows(t *testing.T) {
 		ModeEventCentreBoard, ModeGodsTrial, ModeGuildCampaign, ModeIllusionSolo, ModeIllusionTeam,
 		ModeLvbuTournament, ModeMarch, ModeMemoirBattle, ModeMemoirPlayer, ModeOccultSolo, ModeOccultTeam, ModeOneOnOne,
 		ModePetCampaign, ModePetCampaignPractice, ModeTopFloor, ModeTopFloorTask, ModeWorkplace, ModeWorldBoss,
+		ModeZhugeEnemy,
 	}
 	if len(modeRegistrations) != len(keys) {
 		t.Fatalf("registry has %d rows, want %d", len(modeRegistrations), len(keys))

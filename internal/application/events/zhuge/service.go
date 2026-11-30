@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 
+	ca "gxb.local/backend/v2/internal/application/characterasset"
+	combat "gxb.local/backend/v2/internal/application/combat"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	"gxb.local/backend/v2/internal/application/i5"
@@ -30,6 +32,7 @@ import (
 	n "gxb.local/backend/v2/internal/domain/statinputs"
 	rules "gxb.local/backend/v2/internal/domain/statrules"
 	"gxb.local/backend/v2/internal/foundation/changes"
+	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
 	"gxb.local/backend/v2/internal/foundation/receipt"
@@ -118,27 +121,44 @@ type Levels interface {
 	PlayerLevelTx(context.Context, tx.Queryer, identity.PlayerID) (int64, bool, error)
 }
 
+// BattleCounts is the Girls Log producer port (I9_11_GIRLS_LOG_V1 G2): one
+// count per owned hero that fought in a first server-settled result.
+type BattleCounts interface {
+	ObserveBattleTx(context.Context, tx.Tx, identity.PlayerID, []int64, time.Time) error
+}
+
+// CombatPort is the server-report combat seam the 2198 type 7 fight uses, the
+// same shape as the 1083 tournament (I11A_EVENT_LVBU_L3_V1).
+type CombatPort interface {
+	MonsterWaves(int64) ([][]combat.Participant, error)
+	StartTx(context.Context, tx.Tx, ca.CoherentReadScope, combat.StartRequest) (combat.Started, error)
+	Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error)
+	TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error)
+}
+
 // Service owns every mutating MID of event 1109.
 type Service struct {
-	Timed       gen.TimedRunner
-	Fresh       tx.Queryer
-	Store       Store
-	Events      Occurrences
-	Content     Content
-	Fence       Fence
-	Players     playerroot.TxLocker
-	Costs       i5.TxMaterialCostDebiter
-	Grants      Grants
-	Receipts    receipt.Store
-	ReceiptRead receipt.Reader
-	Roster      Roster
-	Stacks      Stacks
-	Privileges  Privileges
-	Levels      Levels
-	Heroes      Heroes
-	HeroWire    HeroWire
-	Fragments   Fragments
-	Directory   Directory
+	Timed        gen.TimedRunner
+	Fresh        tx.Queryer
+	Store        Store
+	Events       Occurrences
+	Content      Content
+	Fence        Fence
+	Players      playerroot.TxLocker
+	Costs        i5.TxMaterialCostDebiter
+	Grants       Grants
+	Receipts     receipt.Store
+	ReceiptRead  receipt.Reader
+	Roster       Roster
+	Stacks       Stacks
+	Privileges   Privileges
+	Levels       Levels
+	Heroes       Heroes
+	HeroWire     HeroWire
+	Fragments    Fragments
+	Combat       CombatPort
+	BattleCounts BattleCounts
+	Directory    Directory
 }
 
 // TeamRequest is MID 2176.
@@ -359,8 +379,27 @@ func (s Service) SelectDialog(c context.Context, a identity.ActorContext, eventI
 
 // EndDialog answers 2198 (types 1-6 and 8; type 7 refuses until L3).
 func (s Service) EndDialog(c context.Context, a identity.ActorContext, q EndDialogRequest, op operation.Context) (map[string]any, error) {
+	if !s.ready() || !a.PlayerID.Valid() || op.ID.IsZero() || op.StartedAt.IsZero() {
+		return nil, d.ErrUnavailable
+	}
+	op, err := s.pin(c, op)
+	if err != nil {
+		return nil, err
+	}
+	revision, _ := op.Policies.Get("content")
+	catalog, err := s.Content.EventZhugeCatalogTx(c, s.Fresh, revision)
+	if err != nil {
+		return nil, err
+	}
+	dialog, found := catalog.Dialog(q.DialogID)
+	if !found {
+		return nil, fmt.Errorf("%w: dialog %d", d.ErrUnavailable, q.DialogID)
+	}
+	if dialog.ResultType == 7 {
+		return s.endDialogBattle(c, a, q, op, revision)
+	}
 	return s.mutate(c, a, op, "2198", q, func(_ context.Context, sc gen.TimedScope, state d.State, catalog d.Catalog, stream *cd.Stream) (d.Result, error) {
-		return d.EndDialog(state, catalog, q.EventID, q.DialogID, q.Index, q.Params, stream, sc.Operation.DecisionAt().Unix())
+		return d.EndDialog(state, catalog, q.EventID, q.DialogID, q.Index, q.Params, nil, stream, sc.Operation.DecisionAt().Unix())
 	})
 }
 
@@ -980,45 +1019,8 @@ func (s Service) mutate(c context.Context, a identity.ActorContext, op operation
 		if err != nil {
 			return err
 		}
-		decisions, err := s.prepareHeroAwards(c, sc, a.PlayerID, revision, transition.HeroAwards)
-		if err != nil {
-			return err
-		}
-		balances := map[string]int64{}
-		if err := s.debit(c, sc, a.PlayerID, transition.Cost, balances); err != nil {
-			return err
-		}
-		heroGrants, err := s.awardHeroes(c, sc, a, revision, decisions, transition.Reply)
-		if err != nil {
-			return err
-		}
-		for _, grant := range heroGrants {
-			transition.State.LogGrant(grant.ItemID, grant.Amount, at.Unix())
-		}
-		if err := s.settle(c, sc, a, occurrence, mid, append(transition.Grants, heroGrants...)); err != nil {
-			return err
-		}
-		if err := s.Store.SaveZhugeStateTx(c, sc.Tx, a.PlayerID, occurrence.ID, transition.State, transition.State.Base.LeastUseCost, at); err != nil {
-			return err
-		}
 		_ = least
-		recorded, _ := changes.Recorded(c)
-		for key, amount := range recorded {
-			balances[key] = amount
-		}
-		changes.WriteEconomy(transition.Reply, balances)
-		out = transition.Reply
-		raw, err := json.Marshal(out)
-		if err != nil {
-			return err
-		}
-		r, err := receipt.New(sc.Operation.Operation(), id, d.PolicyID, "gxb.events.zhuge.v1", raw, fingerprint)
-		if err != nil {
-			return err
-		}
-		r.PolicyVersion, r.ActorAccountUID, r.ContextID = d.PolicyID, string(a.AccountUID), a.ContextID.UUID()
-		_, err = s.Receipts.PutTx(c, sc.Tx, r)
-		return err
+		return s.settleTransition(c, sc, a, occurrence, mid, revision, transition, fingerprint, id, &out)
 	})
 	if err == nil && result.Reconciled {
 		stored, ok := result.Evidence.(receipt.Receipt)
@@ -1028,6 +1030,51 @@ func (s Service) mutate(c context.Context, a identity.ActorContext, op operation
 		err = json.Unmarshal(stored.ResultPayload, &out)
 	}
 	return out, err
+}
+
+// settleTransition applies one pure transition's awards, costs, grants, state
+// save and receipt. Both the single-transaction MIDs and the two-transaction
+// 2198 type 7 fight settle through it, so the receipt stays the one answer.
+func (s Service) settleTransition(c context.Context, sc gen.TimedScope, a identity.ActorContext, occurrence *events.Occurrence, mid, revision string, transition d.Result, fingerprint [32]byte, id receipt.Identity, out *map[string]any) error {
+	at := sc.Operation.DecisionAt()
+	decisions, err := s.prepareHeroAwards(c, sc, a.PlayerID, revision, transition.HeroAwards)
+	if err != nil {
+		return err
+	}
+	balances := map[string]int64{}
+	if err := s.debit(c, sc, a.PlayerID, transition.Cost, balances); err != nil {
+		return err
+	}
+	heroGrants, err := s.awardHeroes(c, sc, a, revision, decisions, transition.Reply)
+	if err != nil {
+		return err
+	}
+	for _, grant := range heroGrants {
+		transition.State.LogGrant(grant.ItemID, grant.Amount, at.Unix())
+	}
+	if err := s.settle(c, sc, a, occurrence, mid, append(transition.Grants, heroGrants...)); err != nil {
+		return err
+	}
+	if err := s.Store.SaveZhugeStateTx(c, sc.Tx, a.PlayerID, occurrence.ID, transition.State, transition.State.Base.LeastUseCost, at); err != nil {
+		return err
+	}
+	recorded, _ := changes.Recorded(c)
+	for key, amount := range recorded {
+		balances[key] = amount
+	}
+	changes.WriteEconomy(transition.Reply, balances)
+	*out = transition.Reply
+	raw, err := json.Marshal(*out)
+	if err != nil {
+		return err
+	}
+	r, err := receipt.New(sc.Operation.Operation(), id, d.PolicyID, "gxb.events.zhuge.v1", raw, fingerprint)
+	if err != nil {
+		return err
+	}
+	r.PolicyVersion, r.ActorAccountUID, r.ContextID = d.PolicyID, string(a.AccountUID), a.ContextID.UUID()
+	_, err = s.Receipts.PutTx(c, sc.Tx, r)
+	return err
 }
 
 func (s Service) debit(c context.Context, sc gen.TimedScope, player identity.PlayerID, cost d.Cost, balances map[string]int64) error {

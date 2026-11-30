@@ -171,6 +171,16 @@ func zhugeNativeLevel(t *testing.T, p *pg.Pool, a identity.ActorContext) {
 	exec(t, p, "UPDATE player_progression SET level=60 WHERE player_id=$1", int64(a.PlayerID))
 }
 
+// zhugeActiveBundle installs the builtin bundle and makes it the active
+// content revision: the L3 shop overlay changes the 1109 catalogue, and the
+// deployed template activation predates it.
+func zhugeActiveBundle(t *testing.T, p *pg.Pool) string {
+	t.Helper()
+	revision := installed(t, p)
+	exec(t, p, `UPDATE gxb_content_activation SET revision_id=$1, activation_version=activation_version+1, activated_at=clock_timestamp() WHERE slot='content'`, revision)
+	return revision
+}
+
 func zhugeCatalog(t *testing.T) d.Catalog {
 	t.Helper()
 	loaded, err := builtin.Load()
@@ -334,7 +344,7 @@ func zhugeEventCell(t *testing.T, body map[string]any, catalog d.Catalog) (int64
 
 func TestEventZhugeL2Natives(t *testing.T) {
 	p := pool(t)
-	installed(t, p)
+	zhugeActiveBundle(t, p)
 	service, claims, modules := zhugeNativeDependencies(t, p)
 	occurrence := zhugeNativeOccurrence(t, p, zhugeNativeServer, modules)
 
@@ -415,6 +425,36 @@ func TestEventZhugeL2Natives(t *testing.T) {
 		if got := stackQuantity(t, p, a.PlayerID, 50001391); got != 97 {
 			t.Fatalf("a refused exchange charged %d shards", 97-got)
 		}
+	})
+
+	t.Run("row 30 exchanges three azure shards for ten bamboo dots", func(t *testing.T) {
+		a := bornActorOn(t, p, zhugeNativeServer)
+		zhugeNativeLevel(t, p, a)
+		fixture := zhugeNativeFixtureFor(t, p, a, service, claims, modules)
+		grantZhugeStack(t, p, a, 50001391, 6)
+		body := requireZhugeReply(t, 2199, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2199, map[string]any{"id": int64(30)})))
+		awards := body["awards"].([]any)
+		if len(awards) != 1 {
+			t.Fatalf("row 30 awards = %#v", awards)
+		}
+		row := awards[0].(map[string]any)
+		if row["table_id"] != int64(60001129) || row["item_num"] != int64(10) {
+			t.Fatalf("row 30 award = %#v", row)
+		}
+		if got := stackQuantity(t, p, a.PlayerID, 50001391); got != 3 {
+			t.Fatalf("azure shards after row 30 = %d, want 3", got)
+		}
+		if got := stackQuantity(t, p, a.PlayerID, 60001129); got != 10 {
+			t.Fatalf("bamboo dots after row 30 = %d, want 10", got)
+		}
+		second := requireZhugeReply(t, 2199, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2199, map[string]any{"id": int64(30)})))
+		if len(second["awards"].([]any)) != 1 {
+			t.Fatalf("row 30 is unlimited but the second buy = %#v", second["awards"])
+		}
+		if got := stackQuantity(t, p, a.PlayerID, 50001391); got != 0 {
+			t.Fatalf("azure shards after the second row 30 buy = %d, want 0", got)
+		}
+		requireZhugeRefused(t, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2199, map[string]any{"id": int64(30)})))
 	})
 
 	t.Run("boss damage clamps and the first clear pays", func(t *testing.T) {
@@ -897,4 +937,107 @@ func TestEventZhugeL1Natives(t *testing.T) {
 		}
 		requireZhugeRefused(t, fixture.reward.Dispatch(ctx, playtestRequest(a, 231, map[string]any{"activity_id": int64(appeventszhuge.ActivityID)})))
 	})
+}
+
+// zhugeBattleCell finds a first-page zero-cost event whose dialogs include a
+// type 7 battle row; the existing safe-event helper deliberately skips those.
+func zhugeBattleCell(t *testing.T, body map[string]any, catalog d.Catalog) (int64, int64, int64) {
+	t.Helper()
+	for index, raw := range zhugePoints(body) {
+		if int64(index+1) > d.PageCells {
+			continue
+		}
+		point := raw.(map[string]any)
+		if point["point"] != int64(0) || point["event_id"] == int64(0) || point["is_passed"] != int64(0) {
+			continue
+		}
+		eventID := point["event_id"].(int64)
+		event, present := catalog.MazeEvent(eventID)
+		if !present {
+			continue
+		}
+		for _, dialogID := range event.Dialogs {
+			dialog, present := catalog.Dialog(dialogID)
+			if present && dialog.ResultType == 7 {
+				return int64(index + 1), eventID, dialogID
+			}
+		}
+	}
+	return 0, 0, 0
+}
+
+// TestEventZhugeL3BattleNative runs 2198 type 7 through the real combat
+// resolver: the reply carries the replay report string, the win/loss state
+// matches the report, and a resent operation replays the stored report.
+func TestEventZhugeL3BattleNative(t *testing.T) {
+	p := pool(t)
+	revision := zhugeActiveBundle(t, p)
+	service, claims, modules := zhugeNativeDependencies(t, p)
+	service.Combat = combatService(t, p)
+	service.BattleCounts = libraryService(p, p)
+	zhugeNativeOccurrence(t, p, zhugeNativeServer, modules)
+	a := bornActorOn(t, p, zhugeNativeServer)
+	zhugeNativeLevel(t, p, a)
+	bornHero(t, p, a, revision, 10001008, 10001008)
+	fixture := zhugeNativeFixtureFor(t, p, a, service, claims, modules)
+	catalog := zhugeCatalog(t)
+	var cell, eventID, dialogID int64
+	for attempt := 0; attempt < 12 && cell == 0; attempt++ {
+		reset := requireZhugeReply(t, 2182, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2182, map[string]any{})))
+		requireZhugeReply(t, 2176, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2176, map[string]any{"partner_ids": "10001008"})))
+		cell, eventID, dialogID = zhugeBattleCell(t, reset, catalog)
+		if cell == 0 {
+			continue
+		}
+		requireZhugeReply(t, 2181, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2181, map[string]any{"index": cell})))
+	}
+	if cell == 0 {
+		t.Fatal("twelve generated maps carried no type 7 maze event")
+	}
+	requireZhugeReply(t, 2197, fixture.zhuge.Dispatch(ctx, playtestRequest(a, 2197, map[string]any{"index": cell, "event_id": eventID, "dialog_id": dialogID})))
+	request := playtestRequest(a, 2198, map[string]any{"index": cell, "event_id": eventID, "dialog_id": dialogID,
+		"params": map[string]any{"team_str": "10001008", "pet_id": int64(0)}})
+	first := requireZhugeReply(t, 2198, fixture.zhuge.Dispatch(ctx, request))
+	report, ok := first["battle_report"].(string)
+	if !ok || report == "" {
+		t.Fatalf("battle_report = %#v", first["battle_report"])
+	}
+	var decoded map[string]any
+	if err := json.Unmarshal([]byte(report), &decoded); err != nil {
+		t.Fatalf("battle_report is not JSON: %v", err)
+	}
+	if _, present := decoded["fighter"]; !present {
+		t.Fatalf("battle_report has no fighter map: %s", report)
+	}
+	base := zhugeBase(first)
+	passed := zhugePoint(first, cell)["is_passed"].(int64)
+	switch base["fight_fail"] {
+	case int64(0):
+		if passed != int64(1) {
+			t.Fatalf("a won battle left the point unpassed: %#v", base)
+		}
+	case int64(1):
+		if passed != int64(0) {
+			t.Fatalf("a lost battle passed the point: %#v", base)
+		}
+	default:
+		t.Fatalf("fight_fail = %#v", base["fight_fail"])
+	}
+	var count int64
+	if err := p.Raw().QueryRow(ctx, `SELECT count FROM library_hero_battle_counts WHERE player_id=$1 AND partner_id=$2`, int64(a.PlayerID), int64(10001008)).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("Girls Log battle count after the first settlement = %d, want 1", count)
+	}
+	second := requireZhugeReply(t, 2198, fixture.zhuge.Dispatch(ctx, request))
+	if second["battle_report"] != report {
+		t.Fatalf("the resent operation returned a different report")
+	}
+	if err := p.Raw().QueryRow(ctx, `SELECT count FROM library_hero_battle_counts WHERE player_id=$1 AND partner_id=$2`, int64(a.PlayerID), int64(10001008)).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	if count != 1 {
+		t.Fatalf("a replayed operation counted the battle again: %d", count)
+	}
 }

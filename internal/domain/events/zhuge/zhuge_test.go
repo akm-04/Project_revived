@@ -63,6 +63,23 @@ func teamState(t *testing.T, catalog d.Catalog) d.State {
 	return result.State
 }
 
+// TestShopRowThirtyOverlay pins the §7 owner row: ten Dot of Bamboo Stick
+// for three Azure Shards, no condition, unlimited, backed by a named gift.
+func TestShopRowThirtyOverlay(t *testing.T) {
+	catalog := testCatalog(t)
+	row, present := catalog.ShopItem(30)
+	if !present || row.GiftID != 90009206 || row.Price != 3 || row.BuyLimit != -1 || row.Condition != 0 {
+		t.Fatalf("shop row 30 %+v present=%v", row, present)
+	}
+	gift, present := catalog.Gift(90009206)
+	if !present || gift.Drops != 0 || len(gift.Items) != 1 || gift.Items[0].ItemID != 60001129 || gift.Items[0].ItemNum != 10 {
+		t.Fatalf("shop row 30 gift %+v present=%v", gift, present)
+	}
+	if len(catalog.ShopItems) != 30 || len(catalog.ShopItemOverlays) != 1 {
+		t.Fatalf("shop rows %d overlays %d", len(catalog.ShopItems), len(catalog.ShopItemOverlays))
+	}
+}
+
 func TestInitialCarriesEveryListingField(t *testing.T) {
 	catalog := testCatalog(t)
 	state := initialState(t, catalog)
@@ -256,7 +273,7 @@ func TestDialogPairsResolveAndPassTheArea(t *testing.T) {
 		if dialog.ResultType == 8 {
 			params.OpenIndex = nextUnpassed(current, eventIndex)
 		}
-		resolved, err := d.EndDialog(current, catalog, event.ID, currentID, eventIndex, params, testStream(5), 1700000000)
+		resolved, err := d.EndDialog(current, catalog, event.ID, currentID, eventIndex, params, nil, testStream(5), 1700000000)
 		if err != nil {
 			t.Fatal(err)
 		}

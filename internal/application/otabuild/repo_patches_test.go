@@ -75,6 +75,46 @@ func TestOptInRepositoryPatchesApplyToStock(t *testing.T) {
 	if !strings.Contains(string(activityNormal), "if var_3_6 then") {
 		t.Fatalf("activity_normal_missing_title must guard the title sprite")
 	}
+
+	// T0050: the §7 forest shop row 30 and the gift that backs its preview.
+	_, shop, err := applyPatchDirectory(filepath.Join(patchesRoot, "zhuge_shop_row30_item"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("zhuge_shop_row30_item: %v", err)
+	}
+	shopRow := patchedTableRow(t, string(shop), "30")
+	for _, want := range []string{"\"90009206\"", "\"3\"", "\"-1\"", "\"Dot of Bamboo Stick x10\""} {
+		if !strings.Contains(shopRow, want) {
+			t.Fatalf("zhuge_shop_row30_item row 30 missing %s:\n%s", want, shopRow)
+		}
+	}
+	if got := strings.Count(shopRow, "\""); got != 28 {
+		t.Fatalf("zhuge_shop_row30_item row 30 has %d quoted values, want 14", got/2)
+	}
+	_, gift, err := applyPatchDirectory(filepath.Join(patchesRoot, "zhuge_shop_row30_gift"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("zhuge_shop_row30_gift: %v", err)
+	}
+	giftRow := patchedTableRow(t, string(gift), "90009206")
+	for _, want := range []string{"\"60001129\"", "\"10\""} {
+		if !strings.Contains(giftRow, want) {
+			t.Fatalf("zhuge_shop_row30_gift gift 90009206 missing %s:\n%s", want, giftRow)
+		}
+	}
+	if got := strings.Count(giftRow, "\""); got != 50 {
+		t.Fatalf("zhuge_shop_row30_gift gift 90009206 has %d quoted values, want 25", got/2)
+	}
+}
+
+// patchedTableRow returns one generated Lua table row as its source text.
+func patchedTableRow(t *testing.T, table, id string) string {
+	t.Helper()
+	start := strings.Index(table, "\n\t\t{\n\t\t\t\""+id+"\",")
+	if start < 0 {
+		t.Fatalf("row %s not found", id)
+	}
+	start++
+	end := strings.Index(table[start:], "\n\t\t}")
+	return table[start : start+end]
 }
 
 func awakenMissionRow(t *testing.T, table, id string) string {

@@ -14,8 +14,8 @@ import (
 )
 
 // ZhugeMIDs are the event 1109 MIDs of I11A_EVENT_ZHUGE_V1. 2178, 2186, 2188,
-// 2191, 2192, 2193, 2199 and 2200 are the L2 house economy; 2198 refuses
-// result type 7 until L3.
+// 2191, 2192, 2193, 2199 and 2200 are the L2 house economy; 2198 runs the L3
+// server battle for result type 7 and the local transitions for the rest.
 var ZhugeMIDs = []uint16{2176, 2177, 2178, 2179, 2180, 2181, 2182, 2183, 2184, 2185, 2186, 2187, 2188, 2189, 2190, 2191, 2192, 2193, 2194, 2195, 2196, 2197, 2198, 2199, 2200, 2201, 2202, 2203}
 
 type ZhugePort interface {

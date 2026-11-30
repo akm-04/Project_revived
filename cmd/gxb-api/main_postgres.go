@@ -774,6 +774,10 @@ func main() {
 	eventCentreSvc.Stats = publicStats
 	eventCentreSvc.Combat = fight
 	eventLvbu.Combat, eventLvbu.Directory = fight, i4store.PlayerDirectoryReader{}
+	eventZhuge.BattleCounts = librarySvc
+	if fightReady {
+		eventZhuge.Combat = fight
+	}
 	rentalRuntime := guildRentalRuntime{Service: rentalSvc, Reads: rentalReads}
 	campaignCatalog, err := guildcampaigncatalog.LoadBuiltin()
 	if err != nil {
