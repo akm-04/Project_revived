@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -219,6 +220,8 @@ func TestEngineManifestAndReleaseBinding(t *testing.T) {
 		`"app/gxb/battle/driver.lua"`,
 		`"TOP_FLOOR_TASK_V1"`,
 		`"ZHUGE_TEAM_TEMPLATE_V1"`,
+		`"attr",`,
+		`"monster",`,
 	} {
 		if !strings.Contains(manifest, want) {
 			t.Fatalf("manifest lacks %s", want)
@@ -255,5 +258,81 @@ func TestEngineManifestAndReleaseBinding(t *testing.T) {
 	}
 	if document.Engine == nil || *document.Engine != bundle.Binding {
 		t.Fatalf("release engine block = %+v", document.Engine)
+	}
+}
+
+// facadeReadinessModules is the population the device facade probes before it
+// advertises the capability (client/ota/src/app/gxb/battle_device.lua).
+func facadeReadinessModules(t *testing.T) []string {
+	t.Helper()
+	source, err := os.ReadFile(filepath.Join(repoClientTree(t), "src", "app", "gxb", "battle_device.lua"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(source)
+	start := strings.Index(text, "local readinessModules = {")
+	if start < 0 {
+		t.Fatal("the device facade has no readinessModules")
+	}
+	end := strings.Index(text[start:], "\n}")
+	if end < 0 {
+		t.Fatal("the readinessModules list is unterminated")
+	}
+	names := regexp.MustCompile(`"([^"]+)"`).FindAllStringSubmatch(text[start:start+end], -1)
+	list := make([]string, 0, len(names))
+	for _, match := range names {
+		list = append(list, match[1])
+	}
+	return list
+}
+
+// TestDeviceFacadeReadinessCoversEveryBattleRequire keeps the facade's probe a
+// data list under a completeness test (PROVENANCE_AND_COVERAGE_V1 Law C): every
+// module the shipped bootstrap, driver and prepare require must be probed and
+// must be a corpus module, and the probe may not carry a module outside the
+// corpus.
+func TestDeviceFacadeReadinessCoversEveryBattleRequire(t *testing.T) {
+	readiness := facadeReadinessModules(t)
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	known := map[string]bool{}
+	for _, record := range corpus.Manifest().Modules {
+		known[record.Name] = true
+	}
+	have := map[string]bool{}
+	for _, name := range readiness {
+		if !known[name] {
+			t.Fatalf("readiness module %q is not in the corpus manifest", name)
+		}
+		if have[name] {
+			t.Fatalf("readiness module %q is listed twice", name)
+		}
+		have[name] = true
+	}
+	required := map[string]bool{}
+	requirePattern := regexp.MustCompile(`require\(\s*"([^"]+)"`)
+	for _, name := range []string{"bootstrap.lua", "driver.lua", "prepare.lua"} {
+		source, err := os.ReadFile(filepath.Join(repoCombatResolver(t), name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, match := range requirePattern.FindAllStringSubmatch(string(source), -1) {
+			if strings.HasPrefix(match[1], "gxb.battle.") {
+				continue
+			}
+			required[match[1]] = true
+		}
+	}
+	for name := range required {
+		if !have[name] {
+			t.Fatalf("the device facade does not probe required module %q", name)
+		}
+	}
+	for name := range have {
+		if !required[name] {
+			t.Fatalf("the device facade probes %q, which the battle sources never require", name)
+		}
 	}
 }

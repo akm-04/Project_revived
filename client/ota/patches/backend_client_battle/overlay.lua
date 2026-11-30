@@ -122,12 +122,27 @@ local function gxbBattleManifestHeader()
 	return header
 end
 
+-- T0071: the device facade installs runner.run and selftest.capability on the
+-- modules this hook loads. A tree without the facade keeps both absent, so the
+-- hook behaves exactly as before (no header, LOAD_ERROR) instead of guessing.
+local function gxbBattleInstallDevice(runner, selftest)
+	local loaded, device = pcall(require, "app.gxb.battle_device")
+	if not loaded or type(device) ~= "table" or type(device.install) ~= "function" then
+		return
+	end
+	pcall(device.install, runner, selftest)
+end
+
 local function gxbBattleCapability()
 	if gxbBattleCapabilityHeader ~= nil then
 		return gxbBattleCapabilityHeader
 	end
 	local loaded, selftest = pcall(require, "app.gxb.battle.selftest")
-	if not loaded or type(selftest) ~= "table" or selftest.capability ~= true then
+	if not loaded or type(selftest) ~= "table" then
+		return nil
+	end
+	gxbBattleInstallDevice(nil, selftest)
+	if selftest.capability ~= true then
 		return nil
 	end
 	gxbBattleCapabilityHeader = gxbBattleManifestHeader()
@@ -169,7 +184,11 @@ end
 
 local function gxbBattleRunJob(job)
 	local loaded, runner = pcall(require, "app.gxb.battle.runner")
-	if not loaded or type(runner) ~= "table" or type(runner.run) ~= "function" then
+	if not loaded or type(runner) ~= "table" then
+		return gxbBattleDeclined("LOAD_ERROR", 0)
+	end
+	gxbBattleInstallDevice(runner)
+	if type(runner.run) ~= "function" then
 		return gxbBattleDeclined("LOAD_ERROR", 0)
 	end
 	local started = os.clock()

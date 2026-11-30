@@ -62,7 +62,10 @@ CLIENT_BATTLE_ROUTE_V3 ruling 8 hook and composes with every other Backend.lua p
 two `league_room_stop_*` patches replace functions the hook does not touch. The hook reads the engine capability
 from `app/gxb/battle/selftest.lua` (`capability == true`), the header value from `app/gxb/battle/manifest.lua`
 (`engine_abi` and `corpus_id`), and runs each job through `app/gxb/battle/runner.lua` `run(job)`; an absent or
-false capability leaves the header off, and an absent runner declines `LOAD_ERROR`. The test composes stock
+false capability leaves the header off, and an absent runner declines `LOAD_ERROR`. The device facade
+`app/gxb/battle_device.lua` installs `runner.run` and `selftest.capability`: the capability is true only when the
+default engine built from the game's own module files and clock passes the MRG32K3A self-test, and a tree that
+serves the stock modules as LuaJIT bytecode (the APK's `src_32`/`src_64` files) keeps it false. The test composes stock
 Backend.lua with all four patches, drives both 39901 response paths, checks the ruling 14 MID 9901 bodies for one
 and two jobs, the two-retry upload budget, the duplicate hold, the 20003, background and token-retrieval
 abandonment and the single terminal callback, and keeps the escaped upload body under the 1 MiB edge limit.
