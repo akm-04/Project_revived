@@ -121,7 +121,7 @@ func (s Service) endDialogBattle(c context.Context, a identity.ActorContext, q E
 			TerminalKind: zhugeTerminalKind, SemanticReceiptID: id.SemanticKey, At: sc.Operation.DecisionAt()}); err != nil {
 			return err
 		}
-		stream := cd.NewStream(sc.Operation.Operation().Derive("events.zhuge/2198/v1", 0))
+		stream := cd.NewStream(sc.Operation.Operation().Derive("events.zhuge/2198/v1/"+strconv.FormatInt(int64(a.PlayerID), 10), 0))
 		transition, err := d.EndDialog(state, catalog, q.EventID, q.DialogID, q.Index, q.Params, battle, stream, sc.Operation.DecisionAt().Unix())
 		if err != nil {
 			return err

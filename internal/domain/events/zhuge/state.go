@@ -384,12 +384,31 @@ func Details(state State) map[string]any {
 		})
 	}
 	// The client indexes points[cur_point] and map[x][y] into points[1..40];
-	// the internal zero slot is not part of the wire array.
+	// the internal zero slot is not part of the wire array. Fog is the wire's
+	// only job: an area's object stays event_id 0 until the team has searched
+	// it or an orthogonally adjacent area (ZhugeNewAdventureWindow.lua:198-300
+	// draws an object only for a point==0 cell with event_id>0; :479-489 is the
+	// only place the client enables a moved-to area, so the same radius reveals).
+	revealed := revealedPoints(state)
 	points := make([]any, 0, BlockCount)
 	for index := 1; index <= BlockCount && index < len(state.Map.Points); index++ {
 		point := state.Map.Points[index]
+		eventID, dialogID := point.EventID, point.DialogID
+		if !revealed[index] {
+			eventID, dialogID = 0, 0
+		}
+		pointCost := point.Point
+		if index == int(state.Base.CurPoint) {
+			// ZhugeNewAdventureWindow.lua:64-82 (initData) and :529-575
+			// (touchNode) only re-anchor the avatar on a point==0 area, and
+			// :307-311 disables the current area then. Projecting the current
+			// area at zero cost is what makes the stock window follow a move;
+			// the stored cost stays in the state and is charged again on a
+			// re-entry (the client's own checkCanTouch does the same).
+			pointCost = 0
+		}
 		points = append(points, map[string]any{
-			"x": point.X, "y": point.Y, "point": point.Point, "event_id": point.EventID, "dialog_id": point.DialogID,
+			"x": point.X, "y": point.Y, "point": pointCost, "event_id": eventID, "dialog_id": dialogID,
 			"is_passed": point.IsPassed, "is_searched": point.IsSearched,
 		})
 	}
@@ -418,6 +437,48 @@ func Details(state State) map[string]any {
 		"skill_effect": state.SkillEffect,
 		"awards":       []any{},
 	}
+}
+
+// revealedPoints is the wire fog-of-war over the current page: an area is
+// known once the team has searched it or an orthogonally adjacent area. It is
+// re-derived from is_searched every projection, so no visibility column joins
+// the payload, and a page's explored coordinates never reveal the next page's
+// same (x,y) cell.
+func revealedPoints(state State) [BlockCount + 1]bool {
+	var revealed [BlockCount + 1]bool
+	sources := make([]int, 0, BlockCount+1)
+	for index := 1; index <= BlockCount && index < len(state.Map.Points); index++ {
+		if state.Map.Points[index].IsSearched != 0 {
+			sources = append(sources, index)
+		}
+	}
+	if state.Base.CurPoint > 0 && int(state.Base.CurPoint) < len(state.Map.Points) {
+		sources = append(sources, int(state.Base.CurPoint))
+	}
+	for _, source := range sources {
+		origin := state.Map.Points[source]
+		for index := 1; index <= BlockCount && index < len(state.Map.Points); index++ {
+			if (index-1)/PageCells != (source-1)/PageCells {
+				continue
+			}
+			if index == source || orthogonallyAdjacent(origin, state.Map.Points[index]) {
+				revealed[index] = true
+			}
+		}
+	}
+	return revealed
+}
+
+func orthogonallyAdjacent(a, b MapPoint) bool {
+	dx := a.X - b.X
+	if dx < 0 {
+		dx = -dx
+	}
+	dy := a.Y - b.Y
+	if dy < 0 {
+		dy = -dy
+	}
+	return dx+dy == 1
 }
 
 // NoteObject is the bare note_info reply root of 2183/2184/2185.
