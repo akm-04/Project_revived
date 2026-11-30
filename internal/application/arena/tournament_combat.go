@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"log"
 	"slices"
 
 	ca "gxb.local/backend/v2/internal/application/characterasset"
@@ -176,6 +177,10 @@ func (service Service) ResolveTournamentCombat(requestContext context.Context, i
 			case <-requestContext.Done():
 				return room, requestContext.Err()
 			case <-flight.Done:
+			}
+			if combat.IsClientBattleRequired(flight.Err) {
+				log.Printf("arena: tournament reconciler received client battle deferral for room %s round %d: programming error", identifier, index)
+				return room, flight.Err
 			}
 			if flight.Err != nil {
 				return room, flight.Err

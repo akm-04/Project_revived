@@ -243,6 +243,7 @@
    "oneonone.json"
   ],
   "unit": [
+   "client_battle_test.go",
    "competition_test.go",
    "match_test.go"
   ]

@@ -154,6 +154,9 @@ func (s Service) finish(c context.Context, m d.Match, op operation.Context, budg
 			s.completeDetached(c, m, op, f)
 			return Reply{}, c.Err()
 		}
+		if combat.IsClientBattleRequired(f.Err) {
+			return Reply{}, f.Err
+		}
 		closeOnly := errors.Is(f.Err, cd.ErrResolverPermanent)
 		if f.Err != nil && !closeOnly {
 			return Reply{}, f.Err

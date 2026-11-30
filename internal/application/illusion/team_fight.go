@@ -111,6 +111,9 @@ func (s Mode) StartTeam(c context.Context, a identity.ActorContext, op operation
 		return nil, d.ErrInvalid
 	}
 	if _, err = s.Combat.Resolve(c, op, attemptUUID); err != nil {
+		if cb.IsClientBattleRequired(err) {
+			return nil, err
+		}
 		if !errors.Is(err, cd.ErrResolverPermanent) {
 			return nil, err
 		}

@@ -445,6 +445,9 @@ func (s Mode) StartCoop(c context.Context, a identity.ActorContext, op operation
 		return nil, err
 	}
 	if _, err = s.Combat.Resolve(c, op, started.Attempt.ID); err != nil {
+		if cb.IsClientBattleRequired(err) {
+			return nil, err
+		}
 		if !errors.Is(err, cd.ErrResolverPermanent) {
 			return nil, err
 		}

@@ -178,6 +178,7 @@
    "r1_workplace_award.json"
   ],
   "unit": [
+   "client_battle_test.go",
    "start_choice_conformance_test.go"
   ]
  }

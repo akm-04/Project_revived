@@ -352,6 +352,9 @@ func (s Mode) StartTeamFight(c context.Context, a identity.ActorContext, campaig
 		return nil, d.ErrInvalid
 	}
 	if _, err = s.Combat.Resolve(c, op, attempt); err != nil {
+		if cb.IsClientBattleRequired(err) {
+			return nil, err
+		}
 		if !errors.Is(err, cd.ErrResolverPermanent) {
 			return nil, err
 		}

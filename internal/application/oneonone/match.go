@@ -317,13 +317,17 @@ func (s Service) conclude(c context.Context, m d.Match, op operation.Context, de
 				return m, ErrUnresolved
 			}
 		}
+		joined := errors.Join(errs...)
+		if combat.IsClientBattleRequired(joined) {
+			return m, joined
+		}
 		for _, err := range errs {
 			if errors.Is(err, cd.ErrResolverPermanent) {
 				return m, errors.Join(err, s.close(c, m, op))
 			}
 		}
-		if err := errors.Join(errs...); err != nil {
-			return m, err
+		if joined != nil {
+			return m, joined
 		}
 	}
 	return s.settle(c, m, op)

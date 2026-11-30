@@ -31337,12 +31337,12 @@
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 386,
+     "line": 389,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 544,
+     "line": 547,
      "value": "repeatable_read"
     },
     {
@@ -31370,12 +31370,12 @@
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 386,
+     "line": 389,
      "value": "false"
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 544,
+     "line": 547,
      "value": "false"
     },
     {
@@ -31406,12 +31406,12 @@
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 386,
+     "line": 389,
      "value": "6"
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 544,
+     "line": 547,
      "value": "6"
     },
     {
@@ -31489,7 +31489,7 @@
      "file": "internal/application/topfloor/fight.go",
      "function": "Service.settle",
      "isolation": "repeatable_read",
-     "line": 386,
+     "line": 389,
      "read_only": "false",
      "retry": "6"
     },
@@ -31497,7 +31497,7 @@
      "file": "internal/application/topfloor/fight.go",
      "function": "Service.close",
      "isolation": "repeatable_read",
-     "line": 544,
+     "line": 547,
      "read_only": "false",
      "retry": "6"
     },
@@ -32944,12 +32944,12 @@
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 311,
+     "line": 314,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 421,
+     "line": 424,
      "value": "repeatable_read"
     },
     {
@@ -32982,12 +32982,12 @@
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 311,
+     "line": 314,
      "value": "false"
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 421,
+     "line": 424,
      "value": "false"
     },
     {
@@ -33023,12 +33023,12 @@
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 311,
+     "line": 314,
      "value": "6"
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 421,
+     "line": 424,
      "value": "6"
     },
     {
@@ -33114,7 +33114,7 @@
      "file": "internal/application/topfloor/task_battle.go",
      "function": "Service.settleTask",
      "isolation": "repeatable_read",
-     "line": 311,
+     "line": 314,
      "read_only": "false",
      "retry": "6"
     },
@@ -33122,7 +33122,7 @@
      "file": "internal/application/topfloor/task_battle.go",
      "function": "Service.closeTask",
      "isolation": "repeatable_read",
-     "line": 421,
+     "line": 424,
      "read_only": "false",
      "retry": "6"
     },
@@ -34265,7 +34265,7 @@
    "isolation": [
     {
      "file": "internal/application/topfloor/reads.go",
-     "line": 150,
+     "line": 152,
      "value": "repeatable_read"
     }
    ],
@@ -34273,7 +34273,7 @@
    "read_only": [
     {
      "file": "internal/application/topfloor/reads.go",
-     "line": 150,
+     "line": 152,
      "value": "true"
     }
    ],
@@ -34281,7 +34281,7 @@
    "retry": [
     {
      "file": "internal/application/topfloor/reads.go",
-     "line": 150,
+     "line": 152,
      "value": "1"
     }
    ],
@@ -34292,7 +34292,7 @@
      "file": "internal/application/topfloor/reads.go",
      "function": "Service.Report",
      "isolation": "repeatable_read",
-     "line": 150,
+     "line": 152,
      "read_only": "true",
      "retry": "1"
     }
@@ -34336,7 +34336,7 @@
    "isolation": [
     {
      "file": "internal/application/topfloor/reads.go",
-     "line": 194,
+     "line": 196,
      "value": "repeatable_read"
     }
    ],
@@ -34344,7 +34344,7 @@
    "read_only": [
     {
      "file": "internal/application/topfloor/reads.go",
-     "line": 194,
+     "line": 196,
      "value": "false"
     }
    ],
@@ -34352,7 +34352,7 @@
    "retry": [
     {
      "file": "internal/application/topfloor/reads.go",
-     "line": 194,
+     "line": 196,
      "value": "6"
     }
    ],
@@ -34363,7 +34363,7 @@
      "file": "internal/application/topfloor/reads.go",
      "function": "Service.Formation",
      "isolation": "repeatable_read",
-     "line": 194,
+     "line": 196,
      "read_only": "false",
      "retry": "6"
     }
@@ -49181,7 +49181,7 @@
    "isolation": [
     {
      "file": "internal/application/arena/reads.go",
-     "line": 40,
+     "line": 42,
      "value": "repeatable_read"
     }
    ],
@@ -49189,7 +49189,7 @@
    "read_only": [
     {
      "file": "internal/application/arena/reads.go",
-     "line": 40,
+     "line": 42,
      "value": "true"
     }
    ],
@@ -49197,7 +49197,7 @@
    "retry": [
     {
      "file": "internal/application/arena/reads.go",
-     "line": 40,
+     "line": 42,
      "value": "1"
     }
    ],
@@ -49208,7 +49208,7 @@
      "file": "internal/application/arena/reads.go",
      "function": "Service.Partners",
      "isolation": "repeatable_read",
-     "line": 40,
+     "line": 42,
      "read_only": "true",
      "retry": "1"
     }
@@ -49557,12 +49557,12 @@
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 548,
+     "line": 551,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 761,
+     "line": 764,
      "value": "repeatable_read"
     },
     {
@@ -49590,12 +49590,12 @@
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 548,
+     "line": 551,
      "value": "false"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 761,
+     "line": 764,
      "value": "false"
     },
     {
@@ -49627,12 +49627,12 @@
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 548,
+     "line": 551,
      "value": "6"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 761,
+     "line": 764,
      "value": "6"
     },
     {
@@ -49705,7 +49705,7 @@
      "file": "internal/application/arena/fight.go",
      "function": "Service.settle",
      "isolation": "repeatable_read",
-     "line": 548,
+     "line": 551,
      "read_only": "false",
      "retry": "6"
     },
@@ -49713,7 +49713,7 @@
      "file": "internal/application/arena/fight.go",
      "function": "Service.close",
      "isolation": "repeatable_read",
-     "line": 761,
+     "line": 764,
      "read_only": "false",
      "retry": "6"
     },
@@ -50035,12 +50035,12 @@
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 548,
+     "line": 551,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 761,
+     "line": 764,
      "value": "repeatable_read"
     },
     {
@@ -50073,12 +50073,12 @@
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 548,
+     "line": 551,
      "value": "false"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 761,
+     "line": 764,
      "value": "false"
     },
     {
@@ -50115,12 +50115,12 @@
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 548,
+     "line": 551,
      "value": "6"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 761,
+     "line": 764,
      "value": "6"
     },
     {
@@ -50209,7 +50209,7 @@
      "file": "internal/application/arena/fight.go",
      "function": "Service.settle",
      "isolation": "repeatable_read",
-     "line": 548,
+     "line": 551,
      "read_only": "false",
      "retry": "6"
     },
@@ -50217,7 +50217,7 @@
      "file": "internal/application/arena/fight.go",
      "function": "Service.close",
      "isolation": "repeatable_read",
-     "line": 761,
+     "line": 764,
      "read_only": "false",
      "retry": "6"
     },
@@ -50766,7 +50766,7 @@
    "isolation": [
     {
      "file": "internal/application/arena/reads.go",
-     "line": 121,
+     "line": 123,
      "value": "repeatable_read"
     }
    ],
@@ -50774,7 +50774,7 @@
    "read_only": [
     {
      "file": "internal/application/arena/reads.go",
-     "line": 121,
+     "line": 123,
      "value": "true"
     }
    ],
@@ -50782,7 +50782,7 @@
    "retry": [
     {
      "file": "internal/application/arena/reads.go",
-     "line": 121,
+     "line": 123,
      "value": "1"
     }
    ],
@@ -50793,7 +50793,7 @@
      "file": "internal/application/arena/reads.go",
      "function": "Service.Records",
      "isolation": "repeatable_read",
-     "line": 121,
+     "line": 123,
      "read_only": "true",
      "retry": "1"
     }
@@ -50837,7 +50837,7 @@
    "isolation": [
     {
      "file": "internal/application/arena/reads.go",
-     "line": 167,
+     "line": 169,
      "value": "repeatable_read"
     }
    ],
@@ -50845,7 +50845,7 @@
    "read_only": [
     {
      "file": "internal/application/arena/reads.go",
-     "line": 167,
+     "line": 169,
      "value": "true"
     }
    ],
@@ -50853,7 +50853,7 @@
    "retry": [
     {
      "file": "internal/application/arena/reads.go",
-     "line": 167,
+     "line": 169,
      "value": "1"
     }
    ],
@@ -50864,7 +50864,7 @@
      "file": "internal/application/arena/reads.go",
      "function": "Service.Report",
      "isolation": "repeatable_read",
-     "line": 167,
+     "line": 169,
      "read_only": "true",
      "retry": "1"
     }
@@ -50937,7 +50937,7 @@
    "isolation": [
     {
      "file": "internal/application/arena/fight.go",
-     "line": 548,
+     "line": 551,
      "value": "repeatable_read"
     },
     {
@@ -50950,7 +50950,7 @@
    "read_only": [
     {
      "file": "internal/application/arena/fight.go",
-     "line": 548,
+     "line": 551,
      "value": "false"
     },
     {
@@ -50967,7 +50967,7 @@
    "retry": [
     {
      "file": "internal/application/arena/fight.go",
-     "line": 548,
+     "line": 551,
      "value": "6"
     },
     {
@@ -51020,7 +51020,7 @@
      "file": "internal/application/arena/fight.go",
      "function": "Service.settle",
      "isolation": "repeatable_read",
-     "line": 548,
+     "line": 551,
      "read_only": "false",
      "retry": "6"
     },
@@ -67581,12 +67581,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -67624,12 +67624,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -67670,12 +67670,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -67761,7 +67761,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -67769,7 +67769,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -68219,12 +68219,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -68262,12 +68262,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -68308,12 +68308,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -68399,7 +68399,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -68407,7 +68407,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -68857,12 +68857,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -68900,12 +68900,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -68946,12 +68946,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -69037,7 +69037,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -69045,7 +69045,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -69495,12 +69495,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -69538,12 +69538,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -69584,12 +69584,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -69675,7 +69675,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -69683,7 +69683,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -70133,12 +70133,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -70176,12 +70176,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -70222,12 +70222,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -70313,7 +70313,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -70321,7 +70321,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -72195,12 +72195,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -72238,12 +72238,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -72284,12 +72284,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -72375,7 +72375,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -72383,7 +72383,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -72833,12 +72833,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -72876,12 +72876,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -72922,12 +72922,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -73013,7 +73013,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -73021,7 +73021,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -73471,12 +73471,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -73514,12 +73514,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -73560,12 +73560,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -73651,7 +73651,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -73659,7 +73659,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -74109,12 +74109,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -74152,12 +74152,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -74198,12 +74198,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -74289,7 +74289,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -74297,7 +74297,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -74747,12 +74747,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -74790,12 +74790,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -74836,12 +74836,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -74927,7 +74927,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -74935,7 +74935,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -75385,12 +75385,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -75428,12 +75428,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -75474,12 +75474,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -75565,7 +75565,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -75573,7 +75573,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -76023,12 +76023,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -76066,12 +76066,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -76112,12 +76112,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -76203,7 +76203,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -76211,7 +76211,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -76661,12 +76661,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -76704,12 +76704,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -76750,12 +76750,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -76841,7 +76841,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -76849,7 +76849,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -77299,12 +77299,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -77342,12 +77342,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -77388,12 +77388,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -77479,7 +77479,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -77487,7 +77487,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -77937,12 +77937,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -77980,12 +77980,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -78026,12 +78026,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -78117,7 +78117,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -78125,7 +78125,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -78575,12 +78575,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "repeatable_read"
     },
     {
@@ -78618,12 +78618,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "false"
     },
     {
@@ -78664,12 +78664,12 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 380,
+     "line": 383,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 604,
+     "line": 607,
      "value": "1"
     },
     {
@@ -78755,7 +78755,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 380,
+     "line": 383,
      "read_only": "false",
      "retry": "8"
     },
@@ -78763,7 +78763,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 604,
+     "line": 607,
      "read_only": "false",
      "retry": "1"
     },
@@ -84814,7 +84814,7 @@
    "isolation": [
     {
      "file": "internal/application/illusion/team_fight.go",
-     "line": 232,
+     "line": 235,
      "value": "repeatable_read"
     }
    ],
@@ -84822,7 +84822,7 @@
    "read_only": [
     {
      "file": "internal/application/illusion/team_fight.go",
-     "line": 232,
+     "line": 235,
      "value": "true"
     }
    ],
@@ -84830,7 +84830,7 @@
    "retry": [
     {
      "file": "internal/application/illusion/team_fight.go",
-     "line": 232,
+     "line": 235,
      "value": "1"
     }
    ],
@@ -84841,7 +84841,7 @@
      "file": "internal/application/illusion/team_fight.go",
      "function": "Mode.GetReport",
      "isolation": "repeatable_read",
-     "line": 232,
+     "line": 235,
      "read_only": "true",
      "retry": "1"
     }
@@ -122009,7 +122009,7 @@
    "isolation": [
     {
      "file": "internal/application/occult/teamfight.go",
-     "line": 703,
+     "line": 706,
      "value": "repeatable_read"
     }
    ],
@@ -122017,7 +122017,7 @@
    "read_only": [
     {
      "file": "internal/application/occult/teamfight.go",
-     "line": 703,
+     "line": 706,
      "value": "true"
     }
    ],
@@ -122025,7 +122025,7 @@
    "retry": [
     {
      "file": "internal/application/occult/teamfight.go",
-     "line": 703,
+     "line": 706,
      "value": "1"
     }
    ],
@@ -122036,7 +122036,7 @@
      "file": "internal/application/occult/teamfight.go",
      "function": "Mode.TeamReport",
      "isolation": "repeatable_read",
-     "line": 703,
+     "line": 706,
      "read_only": "true",
      "retry": "1"
     }
@@ -123314,7 +123314,7 @@
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:630",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:633",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:328",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:375",
     "FANOUT Validate has 134 implementers, not followed: achievement.Event.Validate, achievement.Notice.Validate, activitydirectory.ProjectionContext.Validate, bookskill.Command.Validate, bootstrap.PlayerActivityObservation.Validate, broadcast.Message.Validate, characterasset.ActorOrigin.Validate, characterasset.AppearanceLIVEDefinition.Validate, characterasset.AppearancePetStyleDefinition.Validate, characterasset.AppearanceSkinDefinition.Validate, characterasset.AppearanceSkinItemDefinition.Validate, characterasset.BattleCharacterScopeWitness.Validate, characterasset.BorrowedCapabilityProvenance.Validate, characterasset.BorrowedHeroBattleContribution.Validate, characterasset.BorrowedHeroComposite.Validate, characterasset.BorrowedPetBattleContribution.Validate, characterasset.BorrowedPetComposite.Validate, characterasset.CoherentReadScope.Validate, characterasset.EffectiveHeroAppearance.Validate, characterasset.EffectivePetAppearance.Validate, characterasset.HeroAppearanceContribution.Validate, characterasset.HeroBaseObservation.Validate, characterasset.OwnedHeroBattleContribution.Validate, characterasset.OwnedHeroComposite.Validate, characterasset.OwnedPetBattleContribution.Validate, characterasset.OwnedPetComposite.Validate, characterasset.PetAppearanceContribution.Validate, characterasset.PetBaseObservation.Validate, characterasset.PracticeContribution.Validate, characterasset.ProviderDisposition.Validate, characterasset.QualifiedBorrowedHeroReference.Validate, characterasset.QualifiedBorrowedPetReference.Validate, characterasset.RawEquipmentState.Validate, characterasset.RestorationOwner.Validate, characterasset.SavedPresetReferenceState.Validate, characterasset.SyntheticActorIdentity.Validate, characterasset.SyntheticFeaturePayload.Validate, characterasset.SyntheticHeroBase.Validate, characterasset.SyntheticHeroBattleContribution.Validate, characterasset.SyntheticHeroProjection.Validate, characterasset.SyntheticHeroSourceLineage.Validate, characterasset.SyntheticPetBase.Validate, characterasset.SyntheticPetBattleContribution.Validate, characterasset.SyntheticPetProjection.Validate, characterasset.SyntheticPetSourceLineage.Validate, characterasset.SyntheticProfileProvenance.Validate, characterhero.HeroSkillLevelResult.Validate, characterpet.AcquisitionPolicy.Validate, characterpet.AcquisitionTemplate.Validate, characterpet.PetUniqueEquipmentCommittedFact.Validate, characterpet.ProgressionPolicy.Validate, characterpet.ProgressionTemplate.Validate, characterpet.SkillSlotDefinition.Validate, characterpractice.HeroPracticeSnapshot.Validate, characterpractice.PetPracticeSnapshot.Validate, characterpractice.PolicyFacts.Validate, characterpractice.PracticeDelta.Validate, characterpractice.Proposal.Validate, characterpractice.Root.Validate, commerceprivilege.Authority.Validate, commerceprivilege.Import.Validate, course.Command.Validate, directorysync.CanonicalSnapshot.Validate, directorysync.ProjectionSnapshot.Validate, dormhouse.Command.Validate, elementequipment.Command.Validate, eventcentre.Command.Validate, frienddm.Delivery.Validate, frienddm.Manifest.Validate, frienddm.Occurrence.Validate, frienddm.Projection.Validate, generaldm.Intent.Validate, generation.TimedOperation.Validate, guildbroadcast.ContentPolicy.Validate, guildcore.Policy.Validate, guildcore.PolicyBinding.Validate, guildinvite.ContentPolicy.Validate, guildrental.Policy.Validate, guildtea.Policy.Validate, heroevolution.Command.Validate, i5.AdminOperator.Validate, i5.PartnerEntityLineIdentity.Validate, i5.PublicPlayerBasis.Validate, i5.SpiritLineIdentity.Validate, identitylifecycle.BearerDerivationKey.Validate, inscription.Command.Validate, libraryforum.Command.Validate, libraryforum.PageQuery.Validate, librarylocal.Command.Validate, operator.Envelope.Validate, operatoragent.Config.Validate, operatoragent.PublicURLs.Validate, playerdata.Plan.Validate, playerdirectory.Profile.Validate, playerdisplay.Command.Validate, playerdisplay.Origin.Validate, playerdisplay.State.Validate, playerpresentation.Minimal.Validate, playerroot.NameSnapshot.Validate, playerroot.Root.Validate, profilefeedback.PageRequest.Validate, publicprofile.ContentPolicy.Validate, publicprofile.MediaHistory.Validate, publicprofile.MediaReference.Validate, publicprofile.Root.Validate, publicprofile.Selection.Validate, publicprofile.ShowcaseContentPolicy.Validate, realtimewakeup.Envelope.Validate, retentionstore.Policies.Validate, socialgift.Content.Validate, socialgift.Epoch.Validate, socialgift.Transfer.Validate, socialinbox.Notice.Validate, socialinbox.RoomInvite.Validate, socialinbox.SourceKey.Validate, socialinvite.BindingRecord.Validate, socialinvite.ClaimRecord.Validate, socialinvite.InviteeFacts.Validate, socialinvite.Mission.Validate, socialinvite.MissionCatalog.Validate, socialpresence.LeaseRef.Validate, socialpresence.Observation.Validate, socialprojection.SearchQuery.Validate, socialrecall.AwardCatalog.Validate, socialrecall.AwardRecord.Validate, socialrecall.AwardSpec.Validate, socialrelation.Block.Validate, socialrelation.FriendRequest.Validate, socialrelation.Friendship.Validate, socialrelation.RequestEpoch.Validate, socialrelation.Root.Validate, socialreloadref.ReloadReference.Validate, spirit.Command.Validate, topfloor.StartCommand.Validate at internal/adapters/postgres/librarystore/facets.go:32",
@@ -124071,8 +124071,8 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:630",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:646",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:633",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:649",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/heroforce/best.go:34",
     "UNRESOLVED apply at internal/application/adventure/service.go:121",
     "UNRESOLVED liveDef at internal/application/characterasset/appearance_projection.go:200",
@@ -124514,8 +124514,8 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:630",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:646",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:633",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:649",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/heroforce/best.go:34",
     "UNRESOLVED apply at internal/application/adventure/service.go:121",
     "UNRESOLVED liveDef at internal/application/characterasset/appearance_projection.go:200",
@@ -125495,8 +125495,8 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:630",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:646",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:633",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:649",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/heroforce/best.go:34",
     "UNRESOLVED apply at internal/application/adventure/service.go:121",
     "UNRESOLVED liveDef at internal/application/characterasset/appearance_projection.go:200",
@@ -126575,8 +126575,8 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:630",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:646",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:633",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:649",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/heroforce/best.go:34",
     "UNRESOLVED apply at internal/application/adventure/service.go:121",
     "UNRESOLVED liveDef at internal/application/characterasset/appearance_projection.go:200",
@@ -127675,8 +127675,8 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:630",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:646",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:633",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:649",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/heroforce/best.go:34",
     "UNRESOLVED apply at internal/application/adventure/service.go:121",
     "UNRESOLVED liveDef at internal/application/characterasset/appearance_projection.go:200",
@@ -127783,8 +127783,8 @@
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:630",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:646"
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:633",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:649"
    ],
    "writes": "state"
   },
@@ -128221,8 +128221,8 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:630",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:646",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:633",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/adventure/coop.go:649",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/heroforce/best.go:34",
     "UNRESOLVED apply at internal/application/adventure/service.go:121",
     "UNRESOLVED liveDef at internal/application/characterasset/appearance_projection.go:200",
@@ -129544,12 +129544,12 @@
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 385,
+     "line": 389,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 524,
+     "line": 528,
      "value": "repeatable_read"
     }
    ],
@@ -129577,12 +129577,12 @@
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 385,
+     "line": 389,
      "value": "false"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 524,
+     "line": 528,
      "value": "false"
     }
    ],
@@ -129613,12 +129613,12 @@
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 385,
+     "line": 389,
      "value": "6"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 524,
+     "line": 528,
      "value": "6"
     }
    ],
@@ -129698,7 +129698,7 @@
      "file": "internal/application/oneonone/match.go",
      "function": "Service.settle",
      "isolation": "repeatable_read",
-     "line": 385,
+     "line": 389,
      "read_only": "false",
      "retry": "6"
     },
@@ -129706,7 +129706,7 @@
      "file": "internal/application/oneonone/match.go",
      "function": "Service.close",
      "isolation": "repeatable_read",
-     "line": 524,
+     "line": 528,
      "read_only": "false",
      "retry": "6"
     }
@@ -130139,12 +130139,12 @@
    "isolation": [
     {
      "file": "internal/application/oneonone/reads.go",
-     "line": 32,
+     "line": 34,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/oneonone/reads.go",
-     "line": 51,
+     "line": 53,
      "value": "repeatable_read"
     }
    ],
@@ -130152,12 +130152,12 @@
    "read_only": [
     {
      "file": "internal/application/oneonone/reads.go",
-     "line": 32,
+     "line": 34,
      "value": "true"
     },
     {
      "file": "internal/application/oneonone/reads.go",
-     "line": 51,
+     "line": 53,
      "value": "true"
     }
    ],
@@ -130165,12 +130165,12 @@
    "retry": [
     {
      "file": "internal/application/oneonone/reads.go",
-     "line": 32,
+     "line": 34,
      "value": "1"
     },
     {
      "file": "internal/application/oneonone/reads.go",
-     "line": 51,
+     "line": 53,
      "value": "1"
     }
    ],
@@ -130181,7 +130181,7 @@
      "file": "internal/application/oneonone/reads.go",
      "function": "Service.Report",
      "isolation": "repeatable_read",
-     "line": 32,
+     "line": 34,
      "read_only": "true",
      "retry": "1"
     },
@@ -130189,7 +130189,7 @@
      "file": "internal/application/oneonone/reads.go",
      "function": "Service.DefenseReportKeys",
      "isolation": "repeatable_read",
-     "line": 51,
+     "line": 53,
      "read_only": "true",
      "retry": "1"
     }
@@ -130381,7 +130381,7 @@
    "isolation": [
     {
      "file": "internal/application/oneonone/reads.go",
-     "line": 82,
+     "line": 84,
      "value": "repeatable_read"
     }
    ],
@@ -130389,7 +130389,7 @@
    "read_only": [
     {
      "file": "internal/application/oneonone/reads.go",
-     "line": 82,
+     "line": 84,
      "value": "true"
     }
    ],
@@ -130397,7 +130397,7 @@
    "retry": [
     {
      "file": "internal/application/oneonone/reads.go",
-     "line": 82,
+     "line": 84,
      "value": "1"
     }
    ],
@@ -130408,7 +130408,7 @@
      "file": "internal/application/oneonone/reads.go",
      "function": "Service.Records",
      "isolation": "repeatable_read",
-     "line": 82,
+     "line": 84,
      "read_only": "true",
      "retry": "1"
     }
@@ -146306,7 +146306,7 @@
    "isolation": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "repeatable_read"
     },
     {
@@ -146334,7 +146334,7 @@
    "read_only": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "false"
     },
     {
@@ -146367,7 +146367,7 @@
    "retry": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "6"
     },
     {
@@ -146444,7 +146444,7 @@
      "file": "internal/application/championsleague/fight.go",
      "function": "Service.terminal",
      "isolation": "repeatable_read",
-     "line": 210,
+     "line": 213,
      "read_only": "false",
      "retry": "6"
     },
@@ -146975,7 +146975,7 @@
    "isolation": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "repeatable_read"
     },
     {
@@ -147003,7 +147003,7 @@
    "read_only": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "false"
     },
     {
@@ -147036,7 +147036,7 @@
    "retry": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "6"
     },
     {
@@ -147113,7 +147113,7 @@
      "file": "internal/application/championsleague/fight.go",
      "function": "Service.terminal",
      "isolation": "repeatable_read",
-     "line": 210,
+     "line": 213,
      "read_only": "false",
      "retry": "6"
     },
@@ -147644,7 +147644,7 @@
    "isolation": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "repeatable_read"
     },
     {
@@ -147672,7 +147672,7 @@
    "read_only": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "false"
     },
     {
@@ -147705,7 +147705,7 @@
    "retry": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "6"
     },
     {
@@ -147782,7 +147782,7 @@
      "file": "internal/application/championsleague/fight.go",
      "function": "Service.terminal",
      "isolation": "repeatable_read",
-     "line": 210,
+     "line": 213,
      "read_only": "false",
      "retry": "6"
     },
@@ -148313,7 +148313,7 @@
    "isolation": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "repeatable_read"
     },
     {
@@ -148341,7 +148341,7 @@
    "read_only": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "false"
     },
     {
@@ -148374,7 +148374,7 @@
    "retry": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "6"
     },
     {
@@ -148451,7 +148451,7 @@
      "file": "internal/application/championsleague/fight.go",
      "function": "Service.terminal",
      "isolation": "repeatable_read",
-     "line": 210,
+     "line": 213,
      "read_only": "false",
      "retry": "6"
     },
@@ -148982,7 +148982,7 @@
    "isolation": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "repeatable_read"
     },
     {
@@ -149010,7 +149010,7 @@
    "read_only": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "false"
     },
     {
@@ -149043,7 +149043,7 @@
    "retry": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "6"
     },
     {
@@ -149120,7 +149120,7 @@
      "file": "internal/application/championsleague/fight.go",
      "function": "Service.terminal",
      "isolation": "repeatable_read",
-     "line": 210,
+     "line": 213,
      "read_only": "false",
      "retry": "6"
     },
@@ -149651,7 +149651,7 @@
    "isolation": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "repeatable_read"
     },
     {
@@ -149679,7 +149679,7 @@
    "read_only": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "false"
     },
     {
@@ -149712,7 +149712,7 @@
    "retry": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "6"
     },
     {
@@ -149789,7 +149789,7 @@
      "file": "internal/application/championsleague/fight.go",
      "function": "Service.terminal",
      "isolation": "repeatable_read",
-     "line": 210,
+     "line": 213,
      "read_only": "false",
      "retry": "6"
     },
@@ -150320,7 +150320,7 @@
    "isolation": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "repeatable_read"
     },
     {
@@ -150348,7 +150348,7 @@
    "read_only": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "false"
     },
     {
@@ -150381,7 +150381,7 @@
    "retry": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "6"
     },
     {
@@ -150458,7 +150458,7 @@
      "file": "internal/application/championsleague/fight.go",
      "function": "Service.terminal",
      "isolation": "repeatable_read",
-     "line": 210,
+     "line": 213,
      "read_only": "false",
      "retry": "6"
     },
@@ -150989,7 +150989,7 @@
    "isolation": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "repeatable_read"
     },
     {
@@ -151017,7 +151017,7 @@
    "read_only": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "false"
     },
     {
@@ -151050,7 +151050,7 @@
    "retry": [
     {
      "file": "internal/application/championsleague/fight.go",
-     "line": 210,
+     "line": 213,
      "value": "6"
     },
     {
@@ -151127,7 +151127,7 @@
      "file": "internal/application/championsleague/fight.go",
      "function": "Service.terminal",
      "isolation": "repeatable_read",
-     "line": 210,
+     "line": 213,
      "read_only": "false",
      "retry": "6"
     },

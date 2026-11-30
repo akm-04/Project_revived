@@ -80,6 +80,9 @@ func (s Mode) Claim(c context.Context, a identity.ActorContext, teamID int64, op
 			return nil, d.ErrUnavailable
 		}
 		if _, err = s.Combat.Resolve(c, op, id); err != nil {
+			if cb.IsClientBattleRequired(err) {
+				return nil, err
+			}
 			if !errors.Is(err, cd.ErrResolverPermanent) {
 				return nil, err
 			}

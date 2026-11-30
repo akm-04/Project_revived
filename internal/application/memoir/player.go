@@ -213,6 +213,9 @@ func (mode Mode) resumePlayer(ctx context.Context, actor identity.ActorContext, 
 		return nil, memoir.ErrUnavailable
 	}
 	_, resolveError := mode.Combat.Resolve(ctx, operationContext, attempt)
+	if applicationcombat.IsClientBattleRequired(resolveError) {
+		return nil, resolveError
+	}
 	if resolveError != nil && !errors.Is(resolveError, combat.ErrResolverPermanent) {
 		return nil, resolveError
 	}

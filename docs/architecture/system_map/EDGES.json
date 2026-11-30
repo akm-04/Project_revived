@@ -391,7 +391,8 @@
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "arena": [
     "*AttemptTx",
@@ -402,7 +403,8 @@
     "*SnapshotTx",
     "*StartManyTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "awakeningbattle": [
     "*AttestSummaryTx",
@@ -423,7 +425,8 @@
     "*ResolveDetached",
     "*ResultTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "conquerschool": [
     "*AttestSummaryTx",
@@ -438,7 +441,8 @@
     "*CloseTx",
     "*Resolve",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "godstrial": [
     "*AttestSummaryTx",
@@ -458,7 +462,8 @@
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "march": [
     "*AttestReportTx",
@@ -469,7 +474,8 @@
     "*CloseTx",
     "*Resolve",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "occult": [
     "*AttestSummaryTx",
@@ -479,7 +485,8 @@
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "oneonone": [
     "*AttemptTx",
@@ -487,7 +494,8 @@
     "*ReplayTx",
     "*ResolveDetached",
     "*StartManyTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "petcampaign": [
     "*AttestSummaryTx",
@@ -503,13 +511,15 @@
     "*StartEvidenceTx",
     "*StartTx",
     "*TerminalTx",
+    "IsClientBattleRequired",
     "Producer"
    ],
    "workplace": [
     "*CloseTx",
     "*Resolve",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "worldboss": [
     "*AttestSummaryTx",
@@ -2662,7 +2672,8 @@
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "generation": [
     "DecisionAt",
@@ -2735,7 +2746,8 @@
     "*SnapshotTx",
     "*StartManyTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "generation": [
     "DecisionAt",
@@ -2991,7 +3003,8 @@
     "*ResolveDetached",
     "*ResultTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "generation": [
     "DecisionAt",
@@ -3988,7 +4001,8 @@
     "*CloseTx",
     "*Resolve",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "generation": [
     "Bind",
@@ -4978,7 +4992,8 @@
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "commerceprivilege": [
     "*SnapshotTx"
@@ -5349,7 +5364,8 @@
     "*CloseTx",
     "*Resolve",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "generation": [
     "DecisionAt",
@@ -5455,7 +5471,8 @@
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "generation": [
     "DecisionAt",
@@ -5533,7 +5550,8 @@
     "*ReplayTx",
     "*ResolveDetached",
     "*StartManyTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "commerceprivilege": [
     "*SnapshotTx"
@@ -6708,6 +6726,7 @@
     "*StartEvidenceTx",
     "*StartTx",
     "*TerminalTx",
+    "IsClientBattleRequired",
     "Producer"
    ],
    "commerceprivilege": [
@@ -6781,7 +6800,8 @@
     "*CloseTx",
     "*Resolve",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired"
    ],
    "commerceprivilege": [
     "*SnapshotTx"

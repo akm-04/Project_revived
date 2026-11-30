@@ -206,6 +206,7 @@
   ],
   "unit": [
    "battle_test.go",
+   "client_battle_test.go",
    "final_award_test.go",
    "player_test.go",
    "reads_test.go",

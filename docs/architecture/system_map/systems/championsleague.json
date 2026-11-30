@@ -249,6 +249,7 @@
    "league.json"
   ],
   "unit": [
+   "client_battle_test.go",
    "fight_test.go",
    "save_player_test.go"
   ]

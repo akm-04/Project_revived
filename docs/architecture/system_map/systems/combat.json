@@ -96,7 +96,9 @@
   ],
   "scenarios_naming": [],
   "unit": [
+   "clientbattle_test.go",
    "device_failures_test.go",
+   "flights_test.go",
    "freeze_stream_test.go",
    "route_samples_test.go",
    "route_status_test.go",
