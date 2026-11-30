@@ -86,17 +86,24 @@ func e4Modules(t *testing.T) appevents.Modules {
 	return modules
 }
 
+// e4Hooks registers the one production hook the shipped 1008 definition
+// declares, as the campaign owner registers it.
+func e4Hooks(t *testing.T) appevents.HookRegistry {
+	t.Helper()
+	hooks, err := appevents.NewHookRegistry(domainevents.HookCampaignDropMultiplier)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return hooks
+}
+
 func e4BusAt(t *testing.T, pool *pg.Pool, operatorClock clock.Clock) operator.Bus {
 	return e4BusWithModulesAt(t, pool, operatorClock, e4Modules(t))
 }
 
 func e4BusWithModulesAt(t *testing.T, pool *pg.Pool, operatorClock clock.Clock, modules appevents.Modules) operator.Bus {
 	t.Helper()
-	hooks, err := appevents.NewHookRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: e4Coverage{}, Gifts: e4Gifts{}, Catalogue: e4Catalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}, Servers: i4store.ServerDirectoryReader{}, Modules: modules}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: e4Coverage{}, Gifts: e4Gifts{}, Catalogue: e4Catalogue{}, Hooks: e4Hooks(t), DisplayUnsafe: appevents.DisplayUnsafeActivities{}, Servers: i4store.ServerDirectoryReader{}, Modules: modules}
 	return operator.Bus{Runner: tx.Runner{DB: pool}, Clock: operatorClock, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 }
 
@@ -175,10 +182,7 @@ func (c e4Clock) Now() time.Time { return c.at.UTC() }
 
 func e4Jobs(t *testing.T, pool *pg.Pool, clk clock.Clock) appevents.Jobs {
 	t.Helper()
-	hooks, err := appevents.NewHookRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
+	hooks := e4Hooks(t)
 	cycle, err := domainevents.ParseCycle(eventscontent.DefaultCycle())
 	if err != nil {
 		t.Fatal(err)
@@ -269,10 +273,30 @@ func e4CycleActivities(rows []e4CycleRow) []int64 {
 	return out
 }
 
+// e4DeployServed deploys the archetype the module list serves for the id, or
+// DISPLAY when no module owns it: a body of another archetype never lists in
+// MID 229 (application/events readiness.go definitionArchetypeGate).
+func e4DeployServed(t *testing.T, bus operator.Bus, activityID int64) {
+	t.Helper()
+	served, owned := e4Modules(t).Served(activityID)
+	if !owned {
+		e4DeployDisplay(t, bus, activityID)
+		return
+	}
+	switch served {
+	case domainevents.ArchetypeRuleModifier:
+		e4Deploy(t, bus, fmt.Sprintf(`{"activity_id":%d,"revision":1,"archetype":"RULE_MODIFIER","client_requirements":{},"default_days":3,"hooks":[{"hook":"campaign.drop_multiplier","scope":"normal","item_kinds":[1],"multiplier":2}]}`, activityID))
+	case domainevents.ArchetypeDisplay:
+		e4DeployDisplay(t, bus, activityID)
+	default:
+		t.Fatalf("e4DeployServed: no body builder for %s activity %d", served, activityID)
+	}
+}
+
 func e4CycleDefinitions(t *testing.T, bus operator.Bus) {
 	t.Helper()
 	for _, activityID := range []int64{1008, 1009, 1007, 1010, 1016} {
-		e4DeployDisplay(t, bus, activityID)
+		e4DeployServed(t, bus, activityID)
 	}
 }
 
@@ -378,7 +402,7 @@ func TestCycleMaterialiserGateFailureDoesNotShift(t *testing.T) {
 	bus := e4Bus(t, pool)
 	e4ResetServer(t, pool, e4Server)
 	e4SeedPlayer(t, pool, e4Server, 400001, 1, "e4-cycle")
-	e4DeployDisplay(t, bus, 1008)
+	e4DeployServed(t, bus, 1008)
 	anchor := time.Date(2026, 12, 31, 21, 0, 0, 0, time.UTC)
 	body := map[string]any{"revision": 1, "anchor": anchor.Format(time.RFC3339), "entries": []map[string]any{
 		{"activity_id": 4242, "duration": "3d"},

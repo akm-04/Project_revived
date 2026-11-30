@@ -177,6 +177,93 @@ func TestRefusalCodes(t *testing.T) {
 
 func int64Ptr(value int64) *int64 { return &value }
 
+// TestScheduleRefusesADefinitionTheModuleListCannotServe reproduces the event
+// 1109 state of 2026-11-30: a pre-guard DISPLAY revision owned revision 1, so
+// the shipped MINIGAME deploy was refused as immutable and group 12 was
+// scheduled against the DISPLAY body. The MID 229 projection drops such a row
+// (activity.go Served branch), so the running event never listed.
+func TestScheduleRefusesADefinitionTheModuleListCannotServe(t *testing.T) {
+	at := time.Date(2026, 11, 30, 14, 0, 0, 0, time.UTC)
+	definition := events.Definition{ActivityID: 1109, Revision: 1, Archetype: events.ArchetypeDisplay, DefaultDays: 9}
+	hooks, err := NewHookRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	modules, err := NewModules(append(CoreModules(), Module{ActivityID: 1109, Archetype: events.ArchetypeMinigame, Minigame: testMinigameChild{}})...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	commands := syncCommands(readinessStore{record: DefinitionRecord{ActivityID: 1109, Revision: 1, Body: definition}}, newSyncMemoryAudit(), hooks, syncCoverage{covered: true})
+	commands.Modules = modules
+
+	if _, err := commands.scheduleHandler(context.Background(), handlerScope(at), handlerCommand(t, "events.schedule", `{"activity_id":1109,"logical_server_ids":[1],"duration":"7d"}`)); err == nil {
+		t.Fatal("a DISPLAY definition for a MINIGAME-owned activity must not schedule")
+	} else if refusal := refusalOf(t, err); refusal.Code != CodeDefinitionInvalid {
+		t.Fatalf("schedule refusal = %s", refusal.Code)
+	}
+	listed, err := commands.definitionListHandler(context.Background(), handlerScope(at), handlerCommand(t, "events.definition.list", `{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, ok := listed.(definitionListResult)
+	if !ok || len(result.Definitions) != 1 || result.Definitions[0].Readiness != ReadinessArchetypeUnserved {
+		t.Fatalf("list result = %+v", listed)
+	}
+}
+
+type testMinigameChild struct{}
+
+func (testMinigameChild) SettleMinigameTx(context.Context, tx.Tx, events.Occurrence, time.Time) error {
+	return nil
+}
+
+func (testMinigameChild) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, error) {
+	return 0, nil
+}
+
+// TestDefinitionArchetypeGate pins the servability law of the MID 229
+// projection: a body carrying an archetype the module list does not serve for
+// its activity id never lists, so deploy and schedule must both refuse it.
+func TestDefinitionArchetypeGate(t *testing.T) {
+	modules, err := NewModules(append(CoreModules(), Module{ActivityID: 1109, Archetype: events.ArchetypeMinigame, Minigame: testMinigameChild{}})...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name       string
+		definition events.Definition
+		refused    bool
+	}{
+		{"module archetype matches", events.Definition{ActivityID: 1109, Revision: 1, Archetype: events.ArchetypeMinigame}, false},
+		{"display shadows a built event", events.Definition{ActivityID: 1109, Revision: 1, Archetype: events.ArchetypeDisplay}, true},
+		{"display for an unowned id", events.Definition{ActivityID: 1099, Revision: 1, Archetype: events.ArchetypeDisplay}, false},
+		{"tiered claim for an unowned id", events.Definition{ActivityID: 1099, Revision: 1, Archetype: events.ArchetypeTieredClaim}, false},
+		{"core module keeps its archetype", events.Definition{ActivityID: 1008, Revision: 1, Archetype: events.ArchetypeRuleModifier}, false},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			refusal := definitionArchetypeGate(testCase.definition, modules)
+			if testCase.refused != (refusal != nil) {
+				t.Fatalf("refusal = %+v, want refused %v", refusal, testCase.refused)
+			}
+			if refusal != nil && refusal.Code != CodeDefinitionInvalid {
+				t.Fatalf("code = %s, want %s", refusal.Code, CodeDefinitionInvalid)
+			}
+		})
+	}
+	hooks, err := NewHookRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	readiness, err := EvaluateReadiness(context.Background(), events.Definition{ActivityID: 1109, Revision: 1, Archetype: events.ArchetypeDisplay}, modules, hooks, syncCoverage{covered: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if readiness.State != ReadinessArchetypeUnserved || readiness.Refusal() == nil {
+		t.Fatalf("readiness = %+v, want %s with a refusal", readiness, ReadinessArchetypeUnserved)
+	}
+}
+
 type stubTx struct{}
 
 func (stubTx) QueryRow(context.Context, string, ...any) tx.Row { return nil }
