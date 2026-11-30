@@ -219,7 +219,7 @@ def build_lvbu(blobs, parse):
         schema_version=1,
         contract_id='I11A_EVENT_LVBU_V1',
         policy_id='I11A_EVENT_LVBU_POLICY_V1',
-        policy_version=1,
+        policy_version=2,
         activity_id=ACTIVITY_ID,
         default_days=default_days,
         campaign=campaign,

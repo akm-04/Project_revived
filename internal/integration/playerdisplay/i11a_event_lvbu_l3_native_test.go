@@ -158,8 +158,14 @@ func TestEventLvbuL3Tournament(t *testing.T) {
 	t.Run("battle, record, report and rank", func(t *testing.T) {
 		a := actor(t, p)
 		rival := bornActor(t, p)
-		setLvbuState(t, p, rival, occurrence, func(*d.State) {})
+		setLvbuState(t, p, rival, occurrence, func(state *d.State) {
+			state.PartnerIDs = []int64{10001001, 10001002, 10001003, 10001004, 10001006}
+		})
 		setLvbuScore(t, p, rival, occurrence, 100)
+		// Still on the starter team: never set a team, so never a candidate.
+		idle := bornActor(t, p)
+		setLvbuState(t, p, idle, occurrence, func(*d.State) {})
+		setLvbuScore(t, p, idle, occurrence, 1)
 		grantLvbuItem(t, p, a, ticket, 1)
 		lvbu := services.forActor(a)
 		run := op()
@@ -209,6 +215,9 @@ func TestEventLvbuL3Tournament(t *testing.T) {
 				}
 			} else {
 				sawHuman = true
+				if round["player_id"] == int64(idle.PlayerID) {
+					t.Fatalf("starter-team player fielded %#v", round)
+				}
 				if round["lev"] != int64(1) || round["avatar_id"] != int64(110001001) || round["conquer_lev"] == nil {
 					t.Fatalf("human round row %#v", round)
 				}

@@ -107,7 +107,11 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 		if !found {
 			return d.ErrUnavailable
 		}
-		candidates, err := s.Store.LvbuCandidatesTx(c, sc.Tx, scope.occurrence.ID, a.PlayerID, scope.score, tournamentNearbyRows)
+		starterTeam, err := scope.catalog.StartTeam()
+		if err != nil {
+			return err
+		}
+		candidates, err := s.Store.LvbuCandidatesTx(c, sc.Tx, scope.occurrence.ID, a.PlayerID, scope.score, tournamentNearbyRows, starterTeam)
 		if err != nil {
 			return err
 		}

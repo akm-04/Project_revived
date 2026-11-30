@@ -65,7 +65,7 @@ type Store interface {
 	LockLvbuStateTx(context.Context, tx.Tx, identity.PlayerID, int64, d.State, time.Time) (d.State, int64, error)
 	SaveLvbuStateTx(context.Context, tx.Tx, identity.PlayerID, int64, d.State, int64, time.Time) error
 	PurgeLvbuSettledTx(context.Context, tx.Tx, time.Time, int) (int64, error)
-	LvbuCandidatesTx(context.Context, tx.Queryer, int64, identity.PlayerID, int64, int) ([]d.Candidate, error)
+	LvbuCandidatesTx(context.Context, tx.Queryer, int64, identity.PlayerID, int64, int, []int64) ([]d.Candidate, error)
 	LvbuLadderTx(context.Context, tx.Queryer, int64, int) ([]d.LadderRow, error)
 	LvbuSelfRankTx(context.Context, tx.Queryer, int64, identity.PlayerID, int64) (int64, error)
 	InsertLvbuRecordTx(context.Context, tx.Tx, d.Record) error

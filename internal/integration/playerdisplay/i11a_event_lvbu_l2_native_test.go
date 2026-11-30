@@ -250,8 +250,8 @@ func TestEventLvbuL2Economy(t *testing.T) {
 	t.Run("summon lucky star hit", func(t *testing.T) {
 		a := actor(t, p)
 		setLvbuState(t, p, a, occurrence, func(state *d.State) {
-			state.Luck = 995
-			state.Normal = 995
+			state.Luck = d.LuckCertain - 150
+			state.Normal = d.LuckCertain - 150
 		})
 		lvbu, _ := services.forActor(a)
 		body := requireLvbuReply(t, 1428, lvbu.Dispatch(ctx, playtestRequest(a, 1428, map[string]any{"summon_type": int64(21), "summon_index": int64(2)})))

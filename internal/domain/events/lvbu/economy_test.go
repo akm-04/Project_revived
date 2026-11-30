@@ -45,7 +45,7 @@ func TestSummonFreeSingleAndFive(t *testing.T) {
 	if five.State.SummonTimes != 5 {
 		t.Fatal("no five-draw without a star hit")
 	}
-	if five.Cost.Crystal != 950 || five.State.SummonTimes != 5 || five.State.Normal != 25 || five.State.Luck != 25 {
+	if five.Cost.Crystal != 950 || five.State.SummonTimes != 5 || five.State.Normal != 750 || five.State.Luck != 750 {
 		t.Fatalf("five draw %+v cost %+v", five.State, five.Cost)
 	}
 	fiveAwards, _ := five.Reply["awards"].([]any)
@@ -76,8 +76,8 @@ func TestSummonRefusesVIPType(t *testing.T) {
 func TestSummonLuckyStarResetsLuck(t *testing.T) {
 	state := initial(t, 1)
 	state.FreeSummonTimes = 0
-	state.Luck = 995
-	state.Normal = 995
+	state.Luck = d.LuckCertain - 150
+	state.Normal = d.LuckCertain - 150
 	result, err := d.Summon(state, catalog(t), 21, 2, cd.NewStream([32]byte{7, 7, 7}))
 	if err != nil {
 		t.Fatal(err)

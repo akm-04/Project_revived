@@ -14,7 +14,7 @@ import (
 const (
 	ContractID    = "I11A_EVENT_LVBU_V1"
 	PolicyID      = "I11A_EVENT_LVBU_POLICY_V1"
-	PolicyVersion = 1
+	PolicyVersion = 2
 
 	ActivityID  = 1083
 	DefaultDays = 14

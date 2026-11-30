@@ -103,14 +103,19 @@ func (Store) LvbuLadderTx(ctx context.Context, q tx.Queryer, occurrenceID int64,
 
 // LvbuCandidatesTx returns the bounded rows nearest the player's score in both
 // directions (score DESC below, score ASC above); the caller keeps the nearest
-// ten not yet met.
-func (Store) LvbuCandidatesTx(ctx context.Context, q tx.Queryer, occurrenceID int64, own identity.PlayerID, score int64, limit int) ([]d.Candidate, error) {
-	if q == nil || occurrenceID <= 0 || !own.Valid() || limit < 1 || limit > 4*d.TournamentOpponents {
+// ten not yet met. Rows still holding the starter team never set a team and
+// are not candidates (owner ruling 2026-11-30); robots fill in for them.
+func (Store) LvbuCandidatesTx(ctx context.Context, q tx.Queryer, occurrenceID int64, own identity.PlayerID, score int64, limit int, starterTeam []int64) ([]d.Candidate, error) {
+	if q == nil || occurrenceID <= 0 || !own.Valid() || limit < 1 || limit > 4*d.TournamentOpponents || len(starterTeam) == 0 {
 		return nil, errInvalid
 	}
+	starter, err := json.Marshal(starterTeam)
+	if err != nil {
+		return nil, err
+	}
 	var raw string
-	err := q.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(jsonb_build_object('player',player_id,'score',score,'payload',payload,'version',payload_version)),'[]'::jsonb)::text FROM ( (SELECT player_id,score,payload,payload_version FROM player_event_lvbu_state WHERE occurrence_id=$1 AND player_id<>$2 AND score<=$3 ORDER BY score DESC, player_id ASC LIMIT $4) UNION ALL (SELECT player_id,score,payload,payload_version FROM player_event_lvbu_state WHERE occurrence_id=$1 AND player_id<>$2 AND score>$3 ORDER BY score ASC, player_id ASC LIMIT $4) ) nearby`,
-		occurrenceID, int64(own), score, limit).Scan(&raw)
+	err = q.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(jsonb_build_object('player',player_id,'score',score,'payload',payload,'version',payload_version)),'[]'::jsonb)::text FROM ( (SELECT player_id,score,payload,payload_version FROM player_event_lvbu_state WHERE occurrence_id=$1 AND player_id<>$2 AND score<=$3 AND payload->'partner_ids'<>$5::jsonb ORDER BY score DESC, player_id ASC LIMIT $4) UNION ALL (SELECT player_id,score,payload,payload_version FROM player_event_lvbu_state WHERE occurrence_id=$1 AND player_id<>$2 AND score>$3 AND payload->'partner_ids'<>$5::jsonb ORDER BY score ASC, player_id ASC LIMIT $4) ) nearby`,
+		occurrenceID, int64(own), score, limit, string(starter)).Scan(&raw)
 	if err != nil {
 		return nil, err
 	}

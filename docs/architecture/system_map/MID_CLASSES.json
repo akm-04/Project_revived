@@ -89805,7 +89805,7 @@
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 190,
+     "line": 194,
      "value": "serializable"
     }
    ],
@@ -89828,12 +89828,12 @@
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 190,
+     "line": 194,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/tournament.go:287",
+    "internal/application/events/lvbu/tournament.go:291",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
@@ -89854,7 +89854,7 @@
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 190,
+     "line": 194,
      "value": "6"
     }
    ],
@@ -89923,7 +89923,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.Battle",
      "isolation": "serializable",
-     "line": 190,
+     "line": 194,
      "read_only": "false",
      "retry": "6"
     }
@@ -90339,7 +90339,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 448,
+     "line": 452,
      "value": "repeatable_read"
     }
    ],
@@ -90347,7 +90347,7 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 448,
+     "line": 452,
      "value": "true"
     }
    ],
@@ -90355,7 +90355,7 @@
    "retry": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 448,
+     "line": 452,
      "value": "6"
     }
    ],
@@ -90366,7 +90366,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.RecordList",
      "isolation": "repeatable_read",
-     "line": 448,
+     "line": 452,
      "read_only": "true",
      "retry": "6"
     }
@@ -90395,7 +90395,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 489,
+     "line": 493,
      "value": "repeatable_read"
     }
    ],
@@ -90403,7 +90403,7 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 489,
+     "line": 493,
      "value": "true"
     }
    ],
@@ -90411,7 +90411,7 @@
    "retry": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 489,
+     "line": 493,
      "value": "6"
     }
    ],
@@ -90422,7 +90422,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.BattleReport",
      "isolation": "repeatable_read",
-     "line": 489,
+     "line": 493,
      "read_only": "true",
      "retry": "6"
     }
@@ -90928,7 +90928,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 529,
+     "line": 533,
      "value": "repeatable_read"
     }
    ],
@@ -90936,7 +90936,7 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 529,
+     "line": 533,
      "value": "true"
     }
    ],
@@ -90944,7 +90944,7 @@
    "retry": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 529,
+     "line": 533,
      "value": "6"
     }
    ],
@@ -90955,7 +90955,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.RankInfo",
      "isolation": "repeatable_read",
-     "line": 529,
+     "line": 533,
      "read_only": "true",
      "retry": "6"
     }
