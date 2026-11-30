@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"gxb.local/backend/v2/internal/adapters/postgres/kernelstore"
 	app "gxb.local/backend/v2/internal/application/combat"
@@ -238,22 +239,26 @@ func (Store) ReadSnapshotTx(c context.Context, q tx.Queryer, hash string) ([]byt
 	return raw, nil
 }
 
-// InsertResolutionTx writes the SERVER worker's evidence. This insert is the
-// version-1 write point: the client producer (CLIENT_BATTLE_ROUTE_V3 ruling 1)
-// switches the CLIENT upload path here to ResolutionEvidenceV2 when that leaf
-// lands; the server path keeps version 1.
+// InsertResolutionTx writes one resolution at the evidence version it
+// declares: version 1 for the SERVER worker (its legacy bytes and hash are
+// unchanged) and version 2 for a CLIENT upload, whose provenance the codec hashes
+// explicitly (CLIENT_BATTLE_ROUTE_V3 ruling 11).
 func (Store) InsertResolutionTx(c context.Context, t tx.Tx, hash string, r d.Resolution, report []byte) error {
-	if r.EvidenceVersion != 0 && r.EvidenceVersion != d.ResolutionEvidenceV1 {
+	version := r.EvidenceVersion
+	if version == 0 {
+		version = d.ResolutionEvidenceV1
+	}
+	if version != d.ResolutionEvidenceV1 && version != d.ResolutionEvidenceV2 {
 		return d.ErrInvalid
 	}
-	got, raw, err := r.CanonicalResolution(d.ResolutionEvidenceV1)
+	got, raw, err := r.CanonicalResolution(version)
 	if t == nil || err != nil || got != hash || r.ReportSHA256 != d.ReportHash(report) || r.ReportBytes != int64(len(report)) {
 		return d.ErrInvalid
 	}
 	if _, err = t.Exec(c, `INSERT INTO combat_report_blobs(report_sha256,encoding,byte_length,report)VALUES($1,$2,$3,$4) ON CONFLICT(report_sha256) DO NOTHING`, r.ReportSHA256, r.ReportEncoding, r.ReportBytes, report); err != nil {
 		return err
 	}
-	_, err = t.Exec(c, `INSERT INTO combat_resolutions(resolution_hash,attempt_id,report_sha256,canonical,evidence_version)VALUES($1,$2,$3,$4,$5)`, hash, r.AttemptID, r.ReportSHA256, raw, d.ResolutionEvidenceV1)
+	_, err = t.Exec(c, `INSERT INTO combat_resolutions(resolution_hash,attempt_id,report_sha256,canonical,evidence_version)VALUES($1,$2,$3,$4,$5)`, hash, r.AttemptID, r.ReportSHA256, raw, version)
 	return err
 }
 
@@ -442,6 +447,26 @@ func (Store) InsertClientJobTx(c context.Context, t tx.Tx, j d.ClientJob) error 
 	_, err := t.Exec(c, `INSERT INTO combat_client_jobs(attempt_id,mode,engine_abi,corpus_id,transform_id,snapshot_hash,prepared_input_hash,stream_policy,seed,issued_at,deadline,state,device_id)VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
 		j.AttemptID.String(), j.Mode, j.EngineABI, j.CorpusID, j.TransformID, j.SnapshotHash, j.PreparedInputHash, j.StreamPolicy, seed, j.IssuedAt, j.Deadline, string(j.State), nullable(j.DeviceID))
 	return err
+}
+
+// ReadClientJobTx reads the attempt's job without a row lock, for a caller
+// that only classifies the persisted decision before dispatching a worker.
+func (Store) ReadClientJobTx(c context.Context, q tx.Queryer, attempt ids.UUID) (d.ClientJob, bool, error) {
+	if q == nil || attempt.IsZero() {
+		return d.ClientJob{}, false, d.ErrInvalid
+	}
+	return scanClientJob(q.QueryRow(c, `SELECT `+clientJobColumns+` FROM combat_client_jobs WHERE attempt_id=$1`, attempt.String()))
+}
+
+// NowTx reads the authoritative database clock; a client battle deadline is
+// compared against it so a skewed process clock never decides the fence.
+func (Store) NowTx(c context.Context, q tx.Queryer) (time.Time, error) {
+	if q == nil {
+		return time.Time{}, d.ErrInvalid
+	}
+	var now time.Time
+	err := q.QueryRow(c, `SELECT clock_timestamp()`).Scan(&now)
+	return now.UTC(), err
 }
 
 // LockClientJobTx reads the attempt's job under the row lock a transition
