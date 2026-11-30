@@ -1,0 +1,801 @@
+-- SIMULATED host test: composes stock Backend.lua with every Backend patch
+-- (backend_client_battle first, then backend_http_poll and the two
+-- league_room_stop_* patches), then drives the CLIENT_BATTLE_ROUTE_V3 ruling 8
+-- hook: capability header, 39901 interception on both response paths, the
+-- role of MID 9901, retries, deduplication, session abandonment and the
+-- held request's single terminal callback.
+
+local STOCK_PATH = assert(os.getenv("GXB_STOCK_BACKEND"), "GXB_STOCK_BACKEND required")
+local PATCH_ROOT = os.getenv("GXB_BACKEND_PATCH_ROOT") or "client/ota/patches"
+local BATTLE_PATCH = os.getenv("GXB_BACKEND_CLIENT_BATTLE_PATCH") or (PATCH_ROOT .. "/backend_client_battle")
+
+local STATE = {
+	assertions = 0,
+	runnerCalls = {},
+	loadingCalls = { add = 0, remove = 0, reset = 0 },
+	alertCalls = {},
+}
+
+local function ok(condition, message)
+	if not condition then
+		error("FAIL: " .. message, 2)
+	end
+	STATE.assertions = STATE.assertions + 1
+	print("PASS " .. message)
+end
+
+local function readFile(path)
+	local handle = assert(io.open(path, "rb"), "cannot read " .. tostring(path))
+	local text = handle:read("*a")
+	handle:close()
+	if string.sub(text, 1, 3) == string.char(239, 187, 191) then
+		text = string.sub(text, 4)
+	end
+	return text
+end
+
+local function normalize(text)
+	return (string.gsub(string.gsub(text, "\r\n", "\n"), "\r", "\n"))
+end
+
+local function replacePlain(text, needle, replacement)
+	local first, last = string.find(text, needle, 1, true)
+	if first == nil then
+		return text
+	end
+	return string.sub(text, 1, first - 1) .. replacement .. string.sub(text, last + 1)
+end
+
+-- Mirrors internal/application/otabuild/patches.go for the two registered
+-- kinds, including the placeholder substitution and the final-return anchor.
+local function applyPatch(source, directory)
+	local definition = cjson.decode(readFile(directory .. "/patch.json"))
+	ok(definition.target == "app/common/network/Backend.lua", directory .. " targets Backend.lua")
+	local overlay = normalize(readFile(directory .. "/" .. definition.insert))
+	for placeholder, replacement in pairs(definition.substitutions or {}) do
+		overlay = replacePlain(overlay, placeholder, replacement)
+	end
+	if definition.kind == "replace_exact" then
+		local anchor = normalize(definition.anchor)
+		local first, last = string.find(source, anchor, 1, true)
+		assert(first, "anchor missing in " .. directory)
+		assert(string.find(source, anchor, last + 1, true) == nil, "anchor not unique in " .. directory)
+		return string.sub(source, 1, first - 1) .. overlay .. string.sub(source, last + 1)
+	end
+	if definition.kind == "insert_before_final_return" then
+		local anchor = normalize(definition.anchor)
+		local prefix, suffix = string.match(source, "^(.*)\n" .. anchor .. "(.-)$")
+		assert(prefix, "final anchor missing in " .. directory)
+		local inserted = string.gsub(overlay, "\n+$", "")
+		return prefix .. "\n" .. inserted .. "\n\n" .. anchor .. suffix
+	end
+	error("unknown patch kind " .. tostring(definition.kind) .. " in " .. directory)
+end
+
+-- The shipped order is directory-name order. backend_client_battle sorts
+-- before backend_http_poll and both league_room_stop_* patches.
+local BACKEND_PATCH_NAMES = {
+	"backend_client_battle",
+	"backend_http_poll",
+	"league_room_stop_close",
+	"league_room_stop_retry",
+}
+
+local function patchedStockSource()
+	table.sort(BACKEND_PATCH_NAMES)
+	local source = normalize(readFile(STOCK_PATH))
+	for _, name in ipairs(BACKEND_PATCH_NAMES) do
+		local directory = PATCH_ROOT .. "/" .. name
+		if name == "backend_client_battle" then
+			directory = BATTLE_PATCH
+		end
+		source = applyPatch(source, directory)
+	end
+	return source
+end
+
+local PATCHED_SOURCE = patchedStockSource()
+ok(string.find(PATCHED_SOURCE, "gxbBattleIntercept", 1, true) ~= nil, "client-battle hook is in the composed source")
+ok(string.find(PATCHED_SOURCE, "GXB_HTTP_POLL", 1, true) ~= nil, "backend_http_poll overlay is composed after the hook")
+ok(string.find(PATCHED_SOURCE, "arg_10_1.error_code ~= 35033", 1, true) ~= nil, "league retry patch is composed")
+
+-- Host -----------------------------------------------------------------------
+local scheduler = { now = 0, nextId = 1, tasks = {} }
+function scheduler.performWithDelayGlobal(callback, delay)
+	local id = scheduler.nextId
+	scheduler.nextId = id + 1
+	scheduler.tasks[id] = { at = scheduler.now + delay, callback = callback }
+	return id
+end
+function scheduler.unscheduleGlobal(id)
+	scheduler.tasks[id] = nil
+end
+
+import = function()
+	return scheduler
+end
+
+class = function(name)
+	local created = { __cname = name }
+	created.__index = created
+	function created.new(...)
+		local instance = setmetatable({}, created)
+		if instance.ctor then
+			instance:ctor(...)
+		end
+		return instance
+	end
+	return created
+end
+
+handler = function(target, callback)
+	return function(...)
+		return callback(target, ...)
+	end
+end
+
+local nextMid = 90000
+local eventListeners = {}
+local calledEvents = {}
+local eventDispatcher = {
+	dispatchEvent = function(_, event)
+		calledEvents[#calledEvents + 1] = event
+	end,
+	addEventListener = function(_, name, callback)
+		eventListeners[name] = eventListeners[name] or {}
+		table.insert(eventListeners[name], callback)
+	end,
+}
+
+local function fireBackground()
+	for _, callback in ipairs(eventListeners.APP_ENTER_BACKGROUND or {}) do
+		callback()
+	end
+end
+
+local function countEvent(name)
+	local count = 0
+	for _, event in ipairs(calledEvents) do
+		if event.name == name then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+local BATTLE_MID
+local BATTLE_EVENT
+local RETRIEVE_MID
+
+local restartCalls = 0
+local exitProgramCalls = 0
+
+xyd = {
+	tables = {
+		translation = { translation = function(_, key) return tostring(key) end },
+		misc = { webAPIURL = "http://fallback.example:1234/engine" },
+		message = { getContent = function() return nil end },
+	},
+	mid = setmetatable({}, { __index = function(table, key)
+		nextMid = nextMid + 1
+		rawset(table, key, nextMid)
+		return nextMid
+	end }),
+	event = setmetatable({}, { __index = function(table, key)
+		local value = "EVENT:" .. tostring(key)
+		rawset(table, key, value)
+		return value
+	end }),
+	error = { OK = 0, ERROR = 1 },
+	EventDispatcher = { get = function() return eventDispatcher end },
+	serverUrl = "https://engine.example/engine",
+	getVersionName = function() return "1.631.0" end,
+	version = function() return "1.631.0" end,
+	isChatRoomMessage = function() return false end,
+	isGMOperation = function() return false end,
+}
+local modelProxy = setmetatable({}, { __index = function() return function() end end })
+xyd.ModelType = setmetatable({}, { __index = function(table, key)
+	rawset(table, key, key)
+	return key
+end })
+xyd.ModelManager = { get = function()
+	return { loadModel = function() return modelProxy end }
+end }
+xyd.ServerTime = { get = function()
+	return { resetServerTime = function() end }
+end }
+xyd.FunctionID = setmetatable({}, { __index = function(table, key)
+	rawset(table, key, key)
+	return key
+end })
+xyd.CommonAlertType = { ONE_BTN = 1, TWO_BTN = 2 }
+xyd.CommonAlertWindow = { open = function(alertType, message, callback)
+	STATE.alertCalls[#STATE.alertCalls + 1] = { alertType = alertType, message = message, callback = callback }
+end }
+xyd.exitProgram = function()
+	exitProgramCalls = exitProgramCalls + 1
+end
+xyd.LoadingProxy = { get = function()
+	return {
+		addLoading = function() STATE.loadingCalls.add = STATE.loadingCalls.add + 1 end,
+		removeLoading = function() STATE.loadingCalls.remove = STATE.loadingCalls.remove + 1 end,
+		reset = function() STATE.loadingCalls.reset = STATE.loadingCalls.reset + 1 end,
+	}
+end }
+restart_game = function()
+	restartCalls = restartCalls + 1
+end
+
+BATTLE_MID = xyd.mid.END_BATTLE
+BATTLE_EVENT = xyd.event.END_BATTLE
+RETRIEVE_MID = xyd.mid.RETRIEVE_TOKEN
+
+json = { encode = cjson.encode, decode = cjson.decode }
+device = { platform = "android" }
+
+local URL_ENCODE_BYTES = {}
+local URL_DECODE_BYTES = {}
+for byte = 0, 255 do
+	URL_ENCODE_BYTES[string.char(byte)] = string.format("%%%02X", byte)
+	URL_DECODE_BYTES[string.format("%02X", byte)] = string.char(byte)
+	URL_DECODE_BYTES[string.format("%02x", byte)] = string.char(byte)
+end
+function string.urlencode(text)
+	text = string.gsub(tostring(text), "\n", "\r\n")
+	text = string.gsub(text, "([^%w%.%- ])", URL_ENCODE_BYTES)
+	return (string.gsub(text, " ", "+"))
+end
+function string.urldecode(text)
+	text = string.gsub(text, "+", " ")
+	text = string.gsub(text, "%%(%x%x)", URL_DECODE_BYTES)
+	return (string.gsub(text, "\r\n", "\n"))
+end
+
+cc = {
+	Application = { getInstance = function() return { getTargetPlatform = function() return 0 end } end },
+	kCCHTTPRequestAcceptEncodingGzip = 1,
+	mvc = { AppBase = { APP_ENTER_BACKGROUND_EVENT = "APP_ENTER_BACKGROUND" } },
+}
+cc.mvc.AppBase.APP_ENTER_BACKGROUND_EVENT = "APP_ENTER_BACKGROUND"
+
+local httpRequests = {}
+local function newRequest(callback, url, method)
+	local request = { callback = callback, url = url, method = method, postValues = {}, headers = {}, retainCalls = 0, releaseCalls = 0 }
+	function request:retain()
+		self.retainCalls = self.retainCalls + 1
+	end
+	function request:release()
+		self.releaseCalls = self.releaseCalls + 1
+	end
+	function request:addPOSTValue(name, value)
+		self.postValues[name] = value
+	end
+	function request:addRequestHeader(header)
+		self.headers[#self.headers + 1] = header
+	end
+	function request:setHeaders(headers)
+		for _, header in ipairs(headers) do
+			self.headers[#self.headers + 1] = header
+		end
+	end
+	function request:setAcceptEncoding(encoding)
+		self.acceptEncoding = encoding
+	end
+	function request:setTimeout(seconds)
+		self.timeout = seconds
+	end
+	function request:start()
+		self.started = true
+	end
+	function request:getResponseStatusCode()
+		return self.status
+	end
+	function request:getResponseString()
+		return self.response
+	end
+	function request:complete(response, status)
+		self.response = response
+		self.status = status or 200
+		self.done = true
+		self.callback({ name = "completed", request = self })
+	end
+	function request:fail()
+		self.done = true
+		self.callback({ name = "failed", request = self })
+	end
+	httpRequests[#httpRequests + 1] = request
+	return request
+end
+network = {
+	createHTTPRequest = function(callback, url, method)
+		return newRequest(callback, url, method)
+	end,
+}
+
+local function requestPayload(request)
+	local encoded = request.postValues.payload
+	assert(type(encoded) == "string", "request has no payload")
+	return cjson.decode(string.urldecode(encoded))
+end
+
+local function lastRequest()
+	return httpRequests[#httpRequests]
+end
+
+-- Client-battle fixtures ------------------------------------------------------
+local CORPUS = string.rep("ab", 32)
+local function makeJob(overrides)
+	local job = {
+		attempt_id = "11111111-1111-1111-1111-111111111111",
+		mode = "TOP_FLOOR",
+		engine_abi = "GXB_CLIENT_ENGINE_V1",
+		corpus_id = CORPUS,
+		transform_id = "topfloor/v1",
+		snapshot_hash = string.rep("cd", 32),
+		prepared_input_hash = string.rep("ef", 32),
+		prepared_input = '{"heroes":[1,2,3]}',
+		stream = { policy = "MRG32K3A_CLIENT_V1", seed = { 123, 456, 789, 11, 22, 33 } },
+		deadline_unix = 1800000000,
+	}
+	for key, value in pairs(overrides or {}) do
+		job[key] = value
+	end
+	return job
+end
+
+local function uploadedResult(job)
+	local report = '{"winner":1,"log":[]}'
+	if type(job.__report_size) == "number" then
+		report = string.rep("x", job.__report_size)
+	end
+	if type(job.__report) == "string" then
+		report = job.__report
+	end
+	return {
+		result = "UPLOADED",
+		outcome = { star = 2, timed_out = false, frames = 321, report_error = false },
+		report = report,
+		draws = 17,
+		reseeds = 3,
+		engine_ms = 456,
+	}
+end
+
+local function installModules(options)
+	for _, name in ipairs({ "app.gxb.battle.runner", "app.gxb.battle.manifest", "app.gxb.battle.selftest" }) do
+		package.loaded[name] = nil
+		package.preload[name] = nil
+	end
+	if options.runner ~= nil then
+		package.preload["app.gxb.battle.runner"] = function()
+			return { run = function(job)
+				STATE.runnerCalls[#STATE.runnerCalls + 1] = job
+				return options.runner(job)
+			end }
+		end
+	end
+	if options.manifest ~= nil then
+		package.preload["app.gxb.battle.manifest"] = function()
+			return options.manifest
+		end
+	end
+	if options.selftest ~= nil then
+		package.preload["app.gxb.battle.selftest"] = function()
+			return options.selftest
+		end
+	end
+end
+
+local function buildBackend(options)
+	options = options or {}
+	STATE.runnerCalls = {}
+	STATE.loadingCalls = { add = 0, remove = 0, reset = 0 }
+	STATE.alertCalls = {}
+	installModules(options)
+	local chunk, loadError = loadstring(PATCHED_SOURCE, "@patched-Backend.lua")
+	assert(chunk, tostring(loadError))
+	local loaded, Backend = pcall(chunk)
+	assert(loaded, tostring(Backend))
+	assert(type(Backend) == "table", "Backend module did not return its class")
+	local backend = Backend.new()
+	backend.token_ = "token-1"
+	backend.region_ = 1
+	return backend, Backend
+end
+
+local CAPABLE = {
+	manifest = { engine_abi = "GXB_CLIENT_ENGINE_V1", corpus_id = CORPUS },
+	selftest = { capability = true },
+	runner = uploadedResult,
+}
+
+local function sendBattle(backend, callback, parameters)
+	backend:request(BATTLE_MID, parameters or { hero_id = 7 }, callback, "battle-userdata", false, true)
+	return lastRequest()
+end
+
+local function findUpload(startIndex)
+	for index = startIndex + 1, #httpRequests do
+		local request = httpRequests[index]
+		local payload = requestPayload(request)
+		if payload.mid == 9901 then
+			return request
+		end
+	end
+	return nil
+end
+
+local function findUploads(startIndex)
+	local uploads = {}
+	for index = startIndex + 1, #httpRequests do
+		if requestPayload(httpRequests[index]).mid == 9901 then
+			uploads[#uploads + 1] = httpRequests[index]
+		end
+	end
+	return uploads
+end
+
+local function findResend(startIndex, originalMid)
+	for index = startIndex + 1, #httpRequests do
+		local request = httpRequests[index]
+		local payload = requestPayload(request)
+		if payload.mid == originalMid then
+			return request
+		end
+	end
+	return nil
+end
+
+local function failUploadTimes(upload, times)
+	local current = upload
+	for _ = 1, times do
+		current:fail()
+		current = lastRequest()
+	end
+	return current
+end
+
+local function countUploads(startIndex)
+	local count = 0
+	for index = startIndex + 1, #httpRequests do
+		if requestPayload(httpRequests[index]).mid == 9901 then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+-- 1. No capability: stock requests carry no header ---------------------------
+do
+	local backend = buildBackend({ runner = uploadedResult })
+	local received = { count = 0 }
+	sendBattle(backend, function() received.count = received.count + 1 end)
+	local request = lastRequest()
+	ok(#request.headers == 0, "no selftest and no manifest add no X-GXB-Battle header")
+	request:complete(cjson.encode({ error_code = 0 }), 200)
+	ok(received.count == 1, "a stock reply still reaches the stock callback")
+	ok(#request.headers == 0, "the stock reply did not add a header after the fact")
+end
+
+do
+	local backend = buildBackend({
+		manifest = { engine_abi = "GXB_CLIENT_ENGINE_V1", corpus_id = CORPUS },
+		selftest = { capability = false },
+		runner = uploadedResult,
+	})
+	sendBattle(backend, function() end)
+	local request = lastRequest()
+	ok(#request.headers == 0, "a false selftest capability adds no X-GXB-Battle header")
+	request:complete(cjson.encode({ error_code = 0 }), 200)
+end
+
+-- 2. Capability: the exact header --------------------------------------------
+do
+	local backend = buildBackend(CAPABLE)
+	sendBattle(backend, function() end)
+	local request = lastRequest()
+	ok(#request.headers == 1, "a capable engine adds exactly one header")
+	ok(request.headers[1] == "X-GXB-Battle: GXB_CLIENT_ENGINE_V1;" .. CORPUS, "the header is <engine_abi>;<corpus_id>")
+	request:complete(cjson.encode({ error_code = 0 }), 200)
+end
+
+-- 3. 39901 on the HTTP 200 success path --------------------------------------
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob()
+	local callbacks = {}
+	local eventsBefore = countEvent(BATTLE_EVENT)
+	local start = #httpRequests
+	local held = sendBattle(backend, function(code, body, userdata)
+		callbacks[#callbacks + 1] = { code = code, body = body, userdata = userdata }
+	end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	ok(#STATE.runnerCalls == 1, "the 39901 success body ran the job once")
+	ok(STATE.runnerCalls[1].attempt_id == job.attempt_id and STATE.runnerCalls[1].mode == job.mode, "the runner received the issued job")
+	ok(countEvent(BATTLE_EVENT) == eventsBefore, "the 39901 body was intercepted before the success dispatch")
+	local upload = findUpload(start)
+	ok(upload ~= nil, "the result was uploaded by MID 9901")
+	local body = requestPayload(upload)
+	ok(body.mid == 9901 and body.result == "UPLOADED", "the upload is an UPLOADED MID 9901 body")
+	ok(body.attempt_id == job.attempt_id, "the upload carries the common attempt_id")
+	ok(body.engine_abi == job.engine_abi and body.corpus_id == job.corpus_id, "the upload carries the common engine_abi and corpus_id")
+	ok(body.engine_ms == 456, "the upload carries the runner engine_ms")
+	ok(body.outcome.star == 2 and body.outcome.timed_out == false and body.outcome.frames == 321 and body.outcome.report_error == false,
+		"the upload carries the full domain outcome")
+	ok(body.report == '{"winner":1,"log":[]}' and body.draws == 17 and body.reseeds == 3, "the upload carries report, draws and reseeds")
+	ok(body.decline_reason == nil, "an UPLOADED body has no decline_reason")
+	ok(#upload.headers == 1 and upload.headers[1] == "X-GXB-Battle: GXB_CLIENT_ENGINE_V1;" .. CORPUS,
+		"the MID 9901 upload also declares the capability header")
+	local requestsBeforeUpload = #httpRequests
+	upload:complete(cjson.encode({ state = "STORED" }), 200)
+	local resend = findResend(requestsBeforeUpload, BATTLE_MID)
+	ok(resend ~= nil, "the held request was re-sent after the upload")
+	local resendBody = requestPayload(resend)
+	ok(resendBody.mid == BATTLE_MID and resendBody.hero_id == 7, "the re-send keeps the held mid and parameters")
+	ok(resendBody.token == "token-1" and resendBody.region == 1, "the re-send re-injects the current token and region")
+	ok(#resend.headers == 1 and resend.headers[1] == "X-GXB-Battle: GXB_CLIENT_ENGINE_V1;" .. CORPUS,
+		"the re-sent stock request carries the capability header")
+	resend:complete(cjson.encode({ error_code = 0, result = "ok" }), 200)
+	ok(#callbacks == 1, "the held request's terminal callback fired exactly once")
+	ok(callbacks[1].code == xyd.error.OK and callbacks[1].body.result == "ok", "the callback received the stock reply")
+	ok(callbacks[1].userdata == "battle-userdata", "the callback kept its userdata")
+	ok(countEvent(BATTLE_EVENT) == eventsBefore + 1, "the terminal reply dispatched the stock event once")
+	resend:complete(cjson.encode({ error_code = 0, result = "again" }), 200)
+	ok(#callbacks == 1, "a duplicate terminal completion does not fire the callback twice")
+end
+
+-- 3b. One reply with two jobs uploads both, then re-sends once -------------
+do
+	local backend = buildBackend(CAPABLE)
+	local firstJob = makeJob({ attempt_id = "12121212-1212-1212-1212-121212121212" })
+	local secondJob = makeJob({ attempt_id = "13131313-1313-1313-1313-131313131313" })
+	local callbacks = { count = 0 }
+	local start = #httpRequests
+	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
+	ok(#STATE.runnerCalls == 2, "both jobs in one 39901 reply ran once")
+	local uploads = findUploads(start)
+	ok(#uploads == 2, "both results were uploaded")
+	ok(uploads[1].postValues.payload ~= uploads[2].postValues.payload, "the two uploads carry their own attempt results")
+	local requestsBefore = #httpRequests
+	uploads[1]:complete(cjson.encode({ state = "STORED" }), 200)
+	ok(findResend(requestsBefore, BATTLE_MID) == nil, "the held request waits for every upload in the set")
+	uploads[2]:complete(cjson.encode({ state = "STORED" }), 200)
+	local resend = findResend(requestsBefore, BATTLE_MID)
+	ok(resend ~= nil, "the held request is re-sent once after the last upload")
+	resend:complete(cjson.encode({ error_code = 0, result = "both" }), 200)
+	ok(callbacks.count == 1, "the two-job set fired its terminal callback once")
+end
+
+-- 4. 39901 on the non-200 branch ---------------------------------------------
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "22222222-2222-2222-2222-222222222222" })
+	local callbacks = { count = 0 }
+	local start = #httpRequests
+	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 500)
+	ok(#STATE.runnerCalls == 1, "the non-200 39901 body ran the job once")
+	local upload = findUpload(start)
+	ok(upload ~= nil, "the non-200 39901 path uploaded its result")
+	upload:complete(cjson.encode({ state = "STORED" }), 200)
+	local resend = findResend(#httpRequests - 1, BATTLE_MID)
+	ok(resend ~= nil, "the non-200 39901 path re-sent the held request")
+	resend:complete(cjson.encode({ error_code = 0, result = "non200" }), 200)
+	ok(callbacks.count == 1, "the non-200 39901 path fired the terminal callback once")
+end
+
+-- 5. DECLINED and LOAD_ERROR bodies ------------------------------------------
+do
+	local backend = buildBackend({
+		manifest = CAPABLE.manifest,
+		selftest = CAPABLE.selftest,
+		runner = function()
+			return { result = "DECLINED", decline_reason = "TIMEOUT", engine_ms = 12 }
+		end,
+	})
+	local job = makeJob({ attempt_id = "33333333-3333-3333-3333-333333333333" })
+	local start = #httpRequests
+	local held = sendBattle(backend, function() end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local upload = findUpload(start)
+	ok(upload ~= nil, "a declined job is still uploaded")
+	local body = requestPayload(upload)
+	ok(body.result == "DECLINED" and body.decline_reason == "TIMEOUT", "a DECLINED body carries only its decline_reason")
+	ok(body.outcome == nil and body.report == nil and body.draws == nil and body.reseeds == nil, "a DECLINED body carries no outcome, report, draws or reseeds")
+	ok(body.engine_ms == 12, "a DECLINED body still carries engine_ms")
+	upload:complete(cjson.encode({ state = "DECLINED" }), 200)
+	local resend = findResend(#httpRequests - 1, BATTLE_MID)
+	resend:complete(cjson.encode({ error_code = 0 }), 200)
+end
+
+do
+	local backend = buildBackend({ manifest = CAPABLE.manifest, selftest = CAPABLE.selftest, runner = nil })
+	local job = makeJob({ attempt_id = "44444444-4444-4444-4444-444444444444" })
+	local start = #httpRequests
+	local held = sendBattle(backend, function() end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local upload = findUpload(start)
+	ok(upload ~= nil, "an absent runner still uploads a decline")
+	local body = requestPayload(upload)
+	ok(body.result == "DECLINED" and body.decline_reason == "LOAD_ERROR", "an absent runner declines LOAD_ERROR")
+	upload:complete(cjson.encode({ state = "DECLINED" }), 200)
+	findResend(#httpRequests - 1, BATTLE_MID):complete(cjson.encode({ error_code = 0 }), 200)
+end
+
+-- 6. Two upload transport errors retry twice, then the request is re-sent ----
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "55555555-5555-5555-5555-555555555555" })
+	local start = #httpRequests
+	local held = sendBattle(backend, function() end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	failUploadTimes(findUpload(start), 3)
+	ok(countUploads(start) == 3, "two transport-error retries issued exactly three upload attempts in total")
+	local resend = findResend(#httpRequests - 1, BATTLE_MID)
+	ok(resend ~= nil, "after the retry budget the hook re-sends the stock request")
+	ok(findUpload(#httpRequests - 1) == nil, "no upload follows the re-send")
+	resend:complete(cjson.encode({ error_code = 0 }), 200)
+end
+
+-- 7. 20003 abandons the hold -------------------------------------------------
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "66666666-6666-6666-6666-666666666666" })
+	local callbacks = { count = 0 }
+	local start = #httpRequests
+	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local upload = findUpload(start)
+	local requestsBefore = #httpRequests
+	upload:complete(cjson.encode({ error_code = 20003, error_msg = "Unstable network,try to relogin!" }), 200)
+	ok(#httpRequests == requestsBefore, "20003 during the hold issued no re-send")
+	ok(callbacks.count == 0, "20003 abandoned the held request without a terminal callback")
+	ok(STATE.loadingCalls.reset > 0, "20003 reset the stock loading overlay")
+	ok(#STATE.alertCalls > 0 and STATE.alertCalls[#STATE.alertCalls].message == "Unstable network,try to relogin!",
+		"20003 still reached the stock relog alert")
+end
+
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "77777777-7777-7777-7777-777777777777" })
+	local callbacks = { count = 0 }
+	local start = #httpRequests
+	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	findUpload(start):complete(cjson.encode({ state = "STORED" }), 200)
+	local resend = findResend(#httpRequests - 1, BATTLE_MID)
+	local requestsBefore = #httpRequests
+	resend:complete(cjson.encode({ error_code = 20003, error_msg = "Unstable network,try to relogin!" }), 200)
+	ok(#httpRequests == requestsBefore, "20003 on the re-send issued no further request")
+	ok(callbacks.count == 0, "20003 on the re-send abandoned the terminal callback")
+end
+
+-- 8. Duplicate 39901 for an active attempt set is deduplicated ---------------
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "88888888-8888-8888-8888-888888888888" })
+	local firstCallbacks = { count = 0 }
+	local secondCallbacks = { count = 0 }
+	local start = #httpRequests
+	local held = sendBattle(backend, function() firstCallbacks.count = firstCallbacks.count + 1 end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local upload = findUpload(start)
+	ok(#STATE.runnerCalls == 1, "the first 39901 ran the job")
+	local duplicateStart = #httpRequests
+	local duplicate = sendBattle(backend, function() secondCallbacks.count = secondCallbacks.count + 1 end)
+	duplicate:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	ok(#STATE.runnerCalls == 1, "a duplicate 39901 did not run the same job again")
+	ok(findUpload(duplicateStart) == nil, "a duplicate 39901 did not upload the same result again")
+	ok(secondCallbacks.count == 0, "a duplicate 39901 left its duplicate request held without a second hold")
+	upload:complete(cjson.encode({ state = "STORED" }), 200)
+	local resend = findResend(#httpRequests - 1, BATTLE_MID)
+	ok(resend ~= nil, "the original hold re-sent the stock request")
+	resend:complete(cjson.encode({ error_code = 0 }), 200)
+	ok(firstCallbacks.count == 1, "the original held request's callback fired once")
+	ok(secondCallbacks.count == 0, "the duplicate request never fired a callback")
+end
+
+-- 9. Token and region are re-injected at re-send -----------------------------
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "99999999-9999-9999-9999-999999999999" })
+	local start = #httpRequests
+	local held = sendBattle(backend, function() end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	backend.token_ = "token-2"
+	backend.region_ = 9
+	findUpload(start):complete(cjson.encode({ state = "STORED" }), 200)
+	local resend = findResend(#httpRequests - 1, BATTLE_MID)
+	local body = requestPayload(resend)
+	ok(body.token == "token-2" and body.region == 9, "the re-send carries the token and region current at re-send time")
+	resend:complete(cjson.encode({ error_code = 0 }), 200)
+end
+
+-- 10. A MID 9901 reply is never intercepted ----------------------------------
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" })
+	local received = { count = 0, body = nil }
+	backend:request(9901, { attempt_id = job.attempt_id, result = "UPLOADED" }, function(code, body)
+		received.count = received.count + 1
+		received.body = body
+	end, nil, false, false)
+	local request = lastRequest()
+	ok(request ~= nil and requestPayload(request).mid == 9901, "the test sent a direct MID 9901 request")
+	local requestsBefore = #httpRequests
+	request:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	ok(#STATE.runnerCalls == 0, "a 39901 reply to MID 9901 was not intercepted")
+	ok(received.count == 1 and received.body.error_code == 39901, "a MID 9901 reply reached its stock callback unchanged")
+	ok(#httpRequests == requestsBefore, "a MID 9901 reply started no upload")
+end
+
+-- 11. Worst-case escaped upload body stays under the 1 MiB edge limit --------
+do
+	local backend = buildBackend({
+		manifest = CAPABLE.manifest,
+		selftest = CAPABLE.selftest,
+		runner = function(job)
+			local unit = '{"a":"b"}'
+			local entries = 25000
+			local report = "[" .. string.rep(unit .. ",", entries - 1) .. unit .. "]"
+			ok(#report <= 512 * 1024, "the dense canonical report is within the 512 KiB schema budget")
+			local result = uploadedResult(job)
+			result.report = report
+			return result
+		end,
+	})
+	local job = makeJob({ attempt_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" })
+	local held = sendBattle(backend, function() end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local upload = lastRequest()
+	ok(upload ~= nil, "the near-limit report was uploaded")
+	local wireBody = "payload=" .. upload.postValues.payload
+	ok(#wireBody < 1024 * 1024, "the worst-case escaped form body is under the 1 MiB edge limit")
+	ok(#wireBody > 900 * 1024, "the near-limit body actually exercised escaping")
+	local rawJSON = string.urldecode(upload.postValues.payload)
+	ok(#rawJSON < 1024 * 1024, "the decoded upload JSON is under the 1 MiB edge limit")
+	local body = cjson.decode(rawJSON)
+	ok(body.mid == 9901 and body.result == "UPLOADED", "the large upload kept its MID 9901 envelope")
+	ok(type(body.report) == "string" and #body.report > 240 * 1024, "the large report survived encoding")
+	upload:complete(cjson.encode({ state = "STORED" }), 200)
+	lastRequest():complete(cjson.encode({ error_code = 0 }), 200)
+end
+
+-- 12. Background drops the hold ----------------------------------------------
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "cccccccc-cccc-cccc-cccc-cccccccccccc" })
+	local callbacks = { count = 0 }
+	local start = #httpRequests
+	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local upload = findUpload(start)
+	ok(upload ~= nil, "the hold is active before backgrounding")
+	local requestsBefore = #httpRequests
+	fireBackground()
+	ok(STATE.loadingCalls.reset > 0, "backgrounding reset the stock loading overlay")
+	upload:complete(cjson.encode({ state = "STORED" }), 200)
+	ok(#httpRequests == requestsBefore, "backgrounding dropped the hold and issued no re-send")
+	ok(callbacks.count == 0, "backgrounding dropped the held request without a terminal callback")
+end
+
+-- 13. A token retrieval (login/logout boundary) drops the hold --------------
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "dddddddd-dddd-dddd-dddd-dddddddddddd" })
+	local callbacks = { count = 0 }
+	local start = #httpRequests
+	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local upload = findUpload(start)
+	local requestsBefore = #httpRequests
+	backend:request(RETRIEVE_MID, {}, function() end, nil, false, false)
+	ok(#httpRequests == requestsBefore + 1, "the token retrieval request was issued")
+	upload:complete(cjson.encode({ state = "STORED" }), 200)
+	ok(#httpRequests == requestsBefore + 1, "a token retrieval dropped the hold and issued no re-send")
+	ok(callbacks.count == 0, "a token retrieval dropped the held request without a terminal callback")
+end
+
+print(string.format("SIMULATED BACKEND_CLIENT_BATTLE PASS: %d assertions", STATE.assertions))
