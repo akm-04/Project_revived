@@ -38,5 +38,10 @@
   "file": "internal/foundation/tx/runner_test.go",
   "line": 293,
   "reason": "retry backoff bounds are domain values (wantCap); not a measured duration"
+ },
+ {
+  "file": "internal/adapters/postgres/i4store/bootstrap_runtime_test.go",
+  "line": 182,
+  "reason": "range check of a computed jitter delay (mid1WriteRetryDelay), not a measured duration; load cannot change it"
  }
 ]
