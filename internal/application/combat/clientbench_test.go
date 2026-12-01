@@ -10,6 +10,7 @@ import (
 
 	d "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/foundation/ids"
+	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
 const benchTestAccount = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"
@@ -146,6 +147,54 @@ func TestDecodeBenchStartAppliesDefaultsAndBounds(t *testing.T) {
 		if _, err := decodeBenchStart(json.RawMessage(raw)); err == nil {
 			t.Fatalf("payload %d accepted", index)
 		}
+	}
+}
+
+type benchOfflineStore struct{}
+
+func (benchOfflineStore) BenchSettledAttemptsTx(context.Context, tx.Queryer, string, string, int) ([]BenchSample, error) {
+	return nil, nil
+}
+
+func (benchOfflineStore) ReadSnapshotTx(context.Context, tx.Queryer, string) ([]byte, error) {
+	return nil, nil
+}
+
+type benchOfflinePreparer struct{}
+
+func (benchOfflinePreparer) PrepareInput(d.Snapshot) (d.PreparedInput, error) {
+	return d.PreparedInput{}, nil
+}
+
+type benchOfflineResolverFactory struct{}
+
+func (benchOfflineResolverFactory) NewRun() (BenchReferenceResolver, error) {
+	return nil, errors.New("offline test does not resolve")
+}
+
+type benchOfflineDelivery struct{ online bool }
+
+func (delivery benchOfflineDelivery) Target(context.Context, string) (BenchTarget, bool, error) {
+	return BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3}, delivery.online, nil
+}
+
+func (benchOfflineDelivery) Push(context.Context, BenchTarget, BenchPush) error { return nil }
+
+func TestClientBenchStartRefusesOfflineOrAnUncomposedService(t *testing.T) {
+	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
+	service := ClientBenchService{
+		Delivery: benchOfflineDelivery{}, Store: benchOfflineStore{}, Prepare: benchOfflinePreparer{},
+		Resolver: benchOfflineResolverFactory{}, Runs: runs,
+	}
+	request := BenchStartRequest{AccountID: benchTestAccount, PerMode: 1, Modes: []d.ModeKey{d.ModeTopFloor}, JIT: d.BenchJITOn}
+	if _, err := service.Start(context.Background(), request); !errors.Is(err, d.ErrBenchOffline) {
+		t.Fatalf("offline start error %v", err)
+	}
+	if len(runs.order) != 0 {
+		t.Fatal("an offline start recorded a run")
+	}
+	if _, err := (ClientBenchService{}).Start(context.Background(), request); !errors.Is(err, d.ErrBenchUnavailable) {
+		t.Fatalf("uncomposed start error %v", err)
 	}
 }
 

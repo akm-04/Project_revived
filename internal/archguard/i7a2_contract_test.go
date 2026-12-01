@@ -182,6 +182,9 @@ var allowedRegistrations = map[string]allowedRegistration{
 	"rt.DirectRegistration{MID:mids.MIDChatFromPlayer,Validate:rt.ValidateGeneralDM}":                                                                                           {generalDMRegistration, 1},
 	"rt.DirectRegistration{MID:mids.MIDChatFromFriend,Validate:rt.ValidateFriendDM}":                                                                                            {friendDMRegistration, 5},
 	"rt.DirectRegistration{MID:mids.MIDForceReload,Validate:ValidateSocialReload}":                                                                                              {socialRegistration, 3},
+	// T0074: MID 9902 is the operator-only L2 phase-timing bench push. No game
+	// flow produces it; only a live bench run writes to its target session.
+	"rt.DirectRegistration{MID:mids.MIDClientBenchPush,Validate:validateClientBenchPush}": {dormantRegistration, 1},
 }
 
 func genericWakeupRoutes(realtime string) int {

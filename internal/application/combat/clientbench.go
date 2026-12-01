@@ -27,10 +27,10 @@ import (
 // new one arrives. A run is a harness session, not durable evidence.
 const BenchMaxRuns = 4
 
-// BenchJobDeadlineSeconds is the delivery deadline a bench job pins. The client
-// engine does not enforce it; the harness records it so a status read can tell
-// an abandoned run from a slow one.
-const BenchJobDeadlineSeconds int64 = 30
+// BenchJobDeadlineSeconds pins the job deadline past the reference warm-up and
+// one sequential phone run. The harness never expires a bench job; the field
+// keeps ruling 7's job shape, which the device facade forwards to the engine.
+const BenchJobDeadlineSeconds int64 = 30 * 60
 
 // BenchSample is one settled attempt the harness replays: the frozen snapshot
 // the job's prepared input is rebuilt from.
