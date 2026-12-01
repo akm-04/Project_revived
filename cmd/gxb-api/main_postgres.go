@@ -32,6 +32,8 @@ import (
 	"syscall"
 	"time"
 
+	"gxb.local/backend/v2/internal/adapters/benchchannel"
+	"gxb.local/backend/v2/internal/adapters/combatreference"
 	"gxb.local/backend/v2/internal/adapters/generaldmbindings"
 	"gxb.local/backend/v2/internal/adapters/guildcampaigncontent"
 	"gxb.local/backend/v2/internal/adapters/guildpolicybridge"
@@ -165,6 +167,7 @@ import (
 	appspirit "gxb.local/backend/v2/internal/application/spirit"
 	appsummon "gxb.local/backend/v2/internal/application/summon"
 	appworldboss "gxb.local/backend/v2/internal/application/worldboss"
+	"gxb.local/backend/v2/internal/content/combatcorpus"
 	eventscontent "gxb.local/backend/v2/internal/content/events"
 	"gxb.local/backend/v2/internal/content/guildcampaigncatalog"
 	"gxb.local/backend/v2/internal/content/guildcampaignpolicy"
@@ -665,6 +668,20 @@ func main() {
 	tuningCommands := appcombat.RouteCommands{Store: combatstore.Store{}}
 	tuningModule := bindModule(tuningCommands.Module(), tuningCommands.Handlers(),
 		map[string]operator.ReadHandler{appcombat.ReadRouteStatus: operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures})})
+	// The L2 phase-timing harness: the run store is process-local (lost on
+	// restart), the reference engine is the shared corpus, and delivery goes to
+	// the realtime process's loopback bench channel (MID 9902). Absent
+	// GXB_REALTIME_BENCH_URL/TOKEN the start command is refused.
+	benchCorpus, err := combatcorpus.Load()
+	if err != nil {
+		log.Fatalf("combat bench corpus: %v", err)
+	}
+	benchReferences := combatreference.Factory{Corpus: benchCorpus}
+	benchRuns := appcombat.NewClientBenchRuns(time.Now().UTC())
+	benchChannel := benchchannel.Client{URL: os.Getenv("GXB_REALTIME_BENCH_URL"), Token: os.Getenv("GXB_REALTIME_BENCH_TOKEN"), HTTP: &http.Client{Timeout: 10 * time.Second}}
+	benchService := appcombat.ClientBenchService{Runner: runner, Store: combatstore.Store{}, Prepare: benchReferences, Resolver: benchReferences, Delivery: benchChannel, Runs: benchRuns}
+	benchCommands := appcombat.ClientBenchCommands{Service: benchService}
+	benchModule := bindModule(benchCommands.Module(), benchCommands.Handlers(), benchCommands.Reads())
 	otaModule := bindModule(otaCommands.Module(),
 		map[string]operator.Handler{"ota.settings.set": appotarelease.SettingsSetHandler(otaSettingsFile, otaSettingsValue)},
 		map[string]operator.ReadHandler{"ota.status": operatorapi.OTAStatus(otaStatus), "ota.release": operatorapi.OTARelease(otaReleaseLookup)})
@@ -696,7 +713,7 @@ func main() {
 			"logs.timeline": operatorapi.LogsTimeline(logsReads),
 			"logs.tail":     operatorapi.LogsTail(logsReads),
 		})
-	modules := []operator.Module{otaModule, tuningModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule}
+	modules := []operator.Module{otaModule, tuningModule, benchModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule}
 	modules = append(modules, operator.PlannedModules()...)
 	registry, err := operator.NewRegistry(modules...)
 	if err != nil {
@@ -833,6 +850,10 @@ func main() {
 		mustRegister(mid, shopDispatcher)
 	}
 	ranking := stockruntime.RankingDispatcher{Authority: authority, Service: boardRanking, Trophy: achievements, Guilds: guildView}
+	// MID 9903 is the L2 phase-timing harness's per-job result; it updates the
+	// process-local bench run and never an attempt, so it does not depend on
+	// the combat worker being enabled.
+	mustRegister(mids.MIDClientBenchUpload, stockruntime.ClientBenchUploadDispatcher{Authority: authority, Service: benchService})
 	var roomChat, occultRoomChat, adventureRoomChat stockruntime.RoomChatSender
 	if fightReady {
 		// MID 9901 is the OTA hook's upload of a client-run battle result

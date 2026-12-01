@@ -1,0 +1,188 @@
+package combat
+
+import (
+	"time"
+
+	d "gxb.local/backend/v2/internal/domain/combat"
+)
+
+// Client bench status is the operator read's reply (CLIENT_BATTLE_ROUTE_V3 L2
+// phase-timing harness, item 3): per mode and overall client and server
+// timings, the sequential rates they imply, the client/server ratio and the
+// outcome/report/draws/reseeds comparison against the server references.
+
+// ClientBenchAggregate is one client/server timing view.
+type ClientBenchAggregate struct {
+	ClientEngine d.BenchLatency `json:"client_engine"`
+	ClientWall   d.BenchLatency `json:"client_wall"`
+	Server       d.BenchLatency `json:"server"`
+	// Ratio is the median client engine duration over the median server
+	// duration; zero when the server has no sample.
+	Ratio      float64 `json:"ratio"`
+	Matches    int     `json:"matches"`
+	Mismatches int     `json:"mismatches"`
+}
+
+// ClientBenchModeStatus is one mode's slice of a run.
+type ClientBenchModeStatus struct {
+	Mode             d.ModeKey      `json:"mode"`
+	NoSample         bool           `json:"no_sample"`
+	Jobs             int            `json:"jobs"`
+	Sent             int            `json:"sent"`
+	Done             int            `json:"done"`
+	Declined         int            `json:"declined"`
+	Pending          int            `json:"pending"`
+	DeclinedByReason map[string]int `json:"declined_by_reason"`
+	ClientBenchAggregate
+	MismatchIndexes []int `json:"mismatch_indexes"`
+}
+
+// ClientBenchStatus is the combat.client_bench.status reply the CLI and GUI
+// share. A run lives in process memory and resets at restart.
+type ClientBenchStatus struct {
+	BenchID        string                  `json:"bench_id"`
+	AccountID      string                  `json:"account_id"`
+	PlayerID       int64                   `json:"player_id"`
+	LogicalServer  int64                   `json:"logical_server_id"`
+	State          string                  `json:"state"`
+	ProcessLocal   bool                    `json:"process_local"`
+	ResetAtRestart time.Time               `json:"reset_at_restart"`
+	StartedAt      time.Time               `json:"started_at"`
+	PerMode        int                     `json:"per_mode"`
+	JIT            string                  `json:"jit"`
+	JobCount       int                     `json:"job_count"`
+	Sent           int                     `json:"sent"`
+	Done           int                     `json:"done"`
+	Declined       int                     `json:"declined"`
+	Pending        int                     `json:"pending"`
+	Truncated      bool                    `json:"truncated"`
+	Failure        string                  `json:"failure,omitempty"`
+	PushFailure    string                  `json:"push_failure,omitempty"`
+	Modes          []ClientBenchModeStatus `json:"modes"`
+	ClientBenchAggregate
+	MismatchIndexes []int `json:"mismatch_indexes"`
+}
+
+// Status answers one run's status read. Unknown process-local runs are
+// refused, never invented.
+func (service ClientBenchService) Status(benchID string) (ClientBenchStatus, error) {
+	run, found := service.Runs.Get(benchID)
+	if !found {
+		return ClientBenchStatus{}, d.ErrBenchUnknownRun
+	}
+	return buildClientBenchStatus(run, service.Runs.StartedAt()), nil
+}
+
+// buildClientBenchStatus is pure over one copied run, so CLI, GUI and tests
+// share one implementation.
+func buildClientBenchStatus(run BenchRun, resetAtRestart time.Time) ClientBenchStatus {
+	status := ClientBenchStatus{
+		BenchID: run.ID, AccountID: run.Target.AccountID, PlayerID: run.Target.PlayerID,
+		LogicalServer: run.Target.LogicalServerID, State: string(run.State), ProcessLocal: true,
+		ResetAtRestart: resetAtRestart, StartedAt: run.StartedAt, PerMode: run.PerMode, JIT: string(run.JIT),
+		JobCount: len(run.Jobs), Sent: run.Sent, Truncated: run.Truncated, Failure: run.Failure, PushFailure: run.PushFailure,
+		Modes: make([]ClientBenchModeStatus, 0, len(run.Modes)),
+	}
+	for _, mode := range run.Modes {
+		status.Modes = append(status.Modes, ClientBenchModeStatus{
+			Mode: mode.Mode, NoSample: mode.NoSample, Jobs: len(mode.JobIndexes),
+			DeclinedByReason: map[string]int{}, MismatchIndexes: []int{},
+		})
+	}
+	overall := newBenchAccumulator()
+	for position, mode := range run.Modes {
+		accumulator := newBenchAccumulator()
+		sent := 0
+		for _, index := range mode.JobIndexes {
+			if index < run.Sent {
+				sent++
+			}
+			accumulator.add(index, run)
+			overall.add(index, run)
+		}
+		row := &status.Modes[position]
+		accumulator.fill(&row.ClientBenchAggregate)
+		row.MismatchIndexes = accumulator.mismatchIndexes()
+		row.Sent = sent
+		row.Done, row.Declined = accumulator.done, accumulator.declined
+		row.Pending = max(sent-accumulator.done, 0)
+		row.DeclinedByReason = accumulator.declinedReasons()
+	}
+	overall.fill(&status.ClientBenchAggregate)
+	status.MismatchIndexes = overall.mismatchIndexes()
+	status.Done, status.Declined = overall.done, overall.declined
+	status.Pending = max(min(run.Sent, len(run.Jobs))-overall.done, 0)
+	return status
+}
+
+// benchAccumulator folds job indexes into one timing view.
+type benchAccumulator struct {
+	clientEngine []time.Duration
+	clientWall   []time.Duration
+	server       []time.Duration
+	matches      int
+	mismatches   []int
+	declined     int
+	done         int
+	reasons      map[string]int
+}
+
+func newBenchAccumulator() benchAccumulator {
+	return benchAccumulator{reasons: map[string]int{}}
+}
+
+func (accumulator *benchAccumulator) add(index int, run BenchRun) {
+	if index < 0 || index >= len(run.Jobs) || index >= len(run.References) {
+		return
+	}
+	upload, found := run.Results[index]
+	if !found {
+		return
+	}
+	accumulator.done++
+	if upload.Result == d.BenchDeclined {
+		accumulator.declined++
+		accumulator.reasons[string(upload.DeclineReason)]++
+		return
+	}
+	// A diverged battle still measured the phone and the server, so its
+	// durations feed the distributions while the comparison records the
+	// mismatch separately.
+	if run.References[index].Matches(upload) {
+		accumulator.matches++
+	} else {
+		accumulator.mismatches = append(accumulator.mismatches, index)
+	}
+	accumulator.clientEngine = append(accumulator.clientEngine, time.Duration(upload.EngineMS)*time.Millisecond)
+	accumulator.clientWall = append(accumulator.clientWall, time.Duration(upload.WallMS)*time.Millisecond)
+	accumulator.server = append(accumulator.server, time.Duration(run.References[index].WallMS)*time.Millisecond)
+}
+
+func (accumulator *benchAccumulator) fill(target *ClientBenchAggregate) {
+	target.ClientEngine = d.BenchLatencyOf(accumulator.clientEngine)
+	target.ClientWall = d.BenchLatencyOf(accumulator.clientWall)
+	target.Server = d.BenchLatencyOf(accumulator.server)
+	target.Matches = accumulator.matches
+	target.Mismatches = len(accumulator.mismatches)
+	if target.Server.MedianMS > 0 {
+		target.Ratio = float64(target.ClientEngine.MedianMS) / float64(target.Server.MedianMS)
+	}
+}
+
+func (accumulator *benchAccumulator) mismatchIndexes() []int {
+	if len(accumulator.mismatches) == 0 {
+		return []int{}
+	}
+	return append([]int(nil), accumulator.mismatches...)
+}
+
+func (accumulator *benchAccumulator) declinedReasons() map[string]int {
+	if len(accumulator.reasons) == 0 {
+		return map[string]int{}
+	}
+	copied := make(map[string]int, len(accumulator.reasons))
+	for reason, count := range accumulator.reasons {
+		copied[reason] = count
+	}
+	return copied
+}

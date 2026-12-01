@@ -1,0 +1,402 @@
+package combat
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	d "gxb.local/backend/v2/internal/domain/combat"
+	"gxb.local/backend/v2/internal/foundation/ids"
+	"gxb.local/backend/v2/internal/foundation/tx"
+)
+
+const benchTestAccount = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"
+
+func benchTestID(t *testing.T) string {
+	t.Helper()
+	raw, err := ids.NewUUID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.ReplaceAll(raw.String(), "-", "")
+}
+
+func benchTestWire(count int) []BenchJobWire {
+	wire := make([]BenchJobWire, 0, count)
+	for index := 0; index < count; index++ {
+		wire = append(wire, BenchJobWire{BenchID: "0123456789abcdef0123456789abcdef", JobIndex: index})
+	}
+	return wire
+}
+
+func benchTestRun(t *testing.T) (*ClientBenchRuns, *BenchRun) {
+	t.Helper()
+	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
+	run := &BenchRun{
+		ID: benchTestID(t), Target: BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3},
+		PerMode: 1, JIT: d.BenchJITOn, State: d.BenchReady, StartedAt: time.Unix(1700000000, 0).UTC(),
+		Results: map[int]d.BenchUpload{},
+	}
+	runs.Create(run)
+	return runs, run
+}
+
+func TestBenchLatencyOfSummarisesNearestRanks(t *testing.T) {
+	if row := d.BenchLatencyOf(nil); row != (d.BenchLatency{}) {
+		t.Fatalf("empty row %+v", row)
+	}
+	single := d.BenchLatencyOf([]time.Duration{500 * time.Millisecond})
+	if single.Samples != 1 || single.MedianMS != 500 || single.P95MS != 500 || single.MaxMS != 500 || single.PerSecond != 2 {
+		t.Fatalf("single row %+v", single)
+	}
+	pair := d.BenchLatencyOf([]time.Duration{10 * time.Millisecond, 20 * time.Millisecond})
+	if pair.MedianMS != 15 || pair.P95MS != 20 || pair.MaxMS != 20 {
+		t.Fatalf("pair row %+v", pair)
+	}
+	if pair.PerSecond < 66.6 || pair.PerSecond > 66.7 {
+		t.Fatalf("pair per second %v", pair.PerSecond)
+	}
+	quartet := d.BenchLatencyOf([]time.Duration{40 * time.Millisecond, 10 * time.Millisecond, 30 * time.Millisecond, 20 * time.Millisecond})
+	if quartet.MedianMS != 25 || quartet.P95MS != 40 || quartet.MaxMS != 40 || quartet.PerSecond != 40 {
+		t.Fatalf("quartet row %+v", quartet)
+	}
+}
+
+func TestBenchReferenceMatchesTheRulingFourteenIdentity(t *testing.T) {
+	reference := d.BenchReference{Outcome: d.Outcome{Star: 2, Frames: 900}, ReportSHA256: strings.Repeat("a", 64), Draws: 7, Reseeds: 1}
+	upload := d.BenchUpload{
+		Result: d.BenchUploaded, Outcome: d.Outcome{Star: 2, Frames: 900},
+		ReportSHA256: strings.Repeat("a", 64), Draws: 7, Reseeds: 1,
+	}
+	if !reference.Matches(upload) {
+		t.Fatal("identical identity did not match")
+	}
+	changes := []func(*d.BenchUpload){
+		func(value *d.BenchUpload) { value.Outcome.Star = 3 },
+		func(value *d.BenchUpload) { value.Outcome.Frames = 901 },
+		func(value *d.BenchUpload) { value.ReportSHA256 = strings.Repeat("b", 64) },
+		func(value *d.BenchUpload) { value.Draws = 8 },
+		func(value *d.BenchUpload) { value.Reseeds = 2 },
+		func(value *d.BenchUpload) { value.Result = d.BenchDeclined },
+	}
+	for index, change := range changes {
+		changed := upload
+		change(&changed)
+		if reference.Matches(changed) {
+			t.Fatalf("change %d still matched", index)
+		}
+	}
+}
+
+func TestClientBenchModeSelectionUsesTheServerResolverSet(t *testing.T) {
+	defaults := DefaultBenchModeKeys()
+	if len(defaults) == 0 {
+		t.Fatal("no default modes")
+	}
+	for _, key := range defaults {
+		if key == d.ModeZhugeEnemy {
+			t.Fatal("ZHUGE_ENEMY is in the default set")
+		}
+		if !d.MustMode(key).Trust.ServerResolution() {
+			t.Fatalf("%s has no server resolver", key)
+		}
+	}
+	selected, err := BenchModeSelection([]string{" TOP_FLOOR ", "TOP_FLOOR", "ONE_ON_ONE"})
+	if err != nil || len(selected) != 2 || selected[0] != d.ModeTopFloor || selected[1] != d.ModeOneOnOne {
+		t.Fatalf("selection %v err %v", selected, err)
+	}
+	if _, err = BenchModeSelection([]string{string(d.ModeZhugeEnemy)}); !errors.Is(err, d.ErrBenchInvalidRequest) {
+		t.Fatalf("ZHUGE_ENEMY accepted: %v", err)
+	}
+	if _, err = BenchModeSelection([]string{"NOT_A_MODE"}); !errors.Is(err, d.ErrBenchInvalidRequest) {
+		t.Fatalf("unknown mode accepted: %v", err)
+	}
+	all, err := BenchModeSelection(nil)
+	if err != nil || len(all) != len(defaults) {
+		t.Fatalf("default selection %v err %v", all, err)
+	}
+}
+
+func TestDecodeBenchStartAppliesDefaultsAndBounds(t *testing.T) {
+	request, err := decodeBenchStart(json.RawMessage("{\"account_id\":\"" + benchTestAccount + "\"}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.PerMode != 1 || request.JIT != d.BenchJITOn || len(request.Modes) != len(DefaultBenchModeKeys()) {
+		t.Fatalf("defaults %+v", request)
+	}
+	request, err = decodeBenchStart(json.RawMessage("{\"account_id\":\"" + benchTestAccount + "\",\"per_mode\":32,\"modes\":[\"TOP_FLOOR\"],\"jit\":false}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request.PerMode != 32 || request.JIT != d.BenchJITOff || len(request.Modes) != 1 {
+		t.Fatalf("explicit %+v", request)
+	}
+	refused := []string{
+		"{}",
+		"{\"account_id\":\"" + benchTestAccount + "\",\"per_mode\":0}",
+		"{\"account_id\":\"" + benchTestAccount + "\",\"per_mode\":33}",
+		"{\"account_id\":\"" + benchTestAccount + "\",\"extra\":true}",
+		"{\"account_id\":\"not-a-uuid\"}",
+		"{\"account_id\":\"" + benchTestAccount + "\",\"per_mode\":32,\"modes\":[\"TOP_FLOOR\",\"ONE_ON_ONE\",\"ARENA\",\"ADVENTURE\",\"MEMOIR\",\"WORKPLACE\",\"ILLUSION_TEAM\",\"OCCULT_TEAM\",\"LVBU\"]}",
+	}
+	for index, raw := range refused {
+		if _, err := decodeBenchStart(json.RawMessage(raw)); err == nil {
+			t.Fatalf("payload %d accepted", index)
+		}
+	}
+}
+
+type benchOfflineStore struct{}
+
+func (benchOfflineStore) BenchSettledAttemptsTx(context.Context, tx.Queryer, string, string, int) ([]BenchSample, error) {
+	return nil, nil
+}
+
+func (benchOfflineStore) ReadSnapshotTx(context.Context, tx.Queryer, string) ([]byte, error) {
+	return nil, nil
+}
+
+type benchOfflinePreparer struct{}
+
+func (benchOfflinePreparer) PrepareInput(d.Snapshot) (d.PreparedInput, error) {
+	return d.PreparedInput{}, nil
+}
+
+type benchOfflineResolverFactory struct{}
+
+func (benchOfflineResolverFactory) NewRun() (BenchReferenceResolver, error) {
+	return nil, errors.New("offline test does not resolve")
+}
+
+type benchOfflineDelivery struct{ online bool }
+
+func (delivery benchOfflineDelivery) Target(context.Context, string) (BenchTarget, bool, error) {
+	return BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3}, delivery.online, nil
+}
+
+func (benchOfflineDelivery) Push(context.Context, BenchTarget, BenchPush) error { return nil }
+
+func TestClientBenchStartRefusesOfflineOrAnUncomposedService(t *testing.T) {
+	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
+	service := ClientBenchService{
+		Delivery: benchOfflineDelivery{}, Store: benchOfflineStore{}, Prepare: benchOfflinePreparer{},
+		Resolver: benchOfflineResolverFactory{}, Runs: runs,
+	}
+	request := BenchStartRequest{AccountID: benchTestAccount, PerMode: 1, Modes: []d.ModeKey{d.ModeTopFloor}, JIT: d.BenchJITOn}
+	if _, err := service.Start(context.Background(), request); !errors.Is(err, d.ErrBenchOffline) {
+		t.Fatalf("offline start error %v", err)
+	}
+	if len(runs.order) != 0 {
+		t.Fatal("an offline start recorded a run")
+	}
+	if _, err := (ClientBenchService{}).Start(context.Background(), request); !errors.Is(err, d.ErrBenchUnavailable) {
+		t.Fatalf("uncomposed start error %v", err)
+	}
+}
+
+func TestClientBenchRecordRefusesForeignRunsAccountsAndIndexes(t *testing.T) {
+	runs, run := benchTestRun(t)
+	run.Jobs = []d.BenchJob{{}, {}}
+	service := ClientBenchService{Runs: runs}
+	upload := d.BenchUpload{BenchID: run.ID, JobIndex: 0, Result: d.BenchUploaded}
+
+	if _, err := service.Record("bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb", upload); !errors.Is(err, d.ErrBenchForbidden) {
+		t.Fatalf("foreign account: %v", err)
+	}
+	if _, err := service.Record(benchTestAccount, d.BenchUpload{BenchID: run.ID, JobIndex: 2}); !errors.Is(err, d.ErrBenchJobUnknown) {
+		t.Fatalf("foreign index: %v", err)
+	}
+	if _, err := service.Record(benchTestAccount, d.BenchUpload{BenchID: run.ID, JobIndex: -1}); !errors.Is(err, d.ErrBenchJobUnknown) {
+		t.Fatalf("negative index: %v", err)
+	}
+	if _, err := service.Record(benchTestAccount, d.BenchUpload{BenchID: benchTestID(t), JobIndex: 0}); !errors.Is(err, d.ErrBenchUnknownRun) {
+		t.Fatalf("unknown run: %v", err)
+	}
+	state, err := service.Record(benchTestAccount, upload)
+	if err != nil || state != ClientUploadStored {
+		t.Fatalf("store state %s err %v", state, err)
+	}
+	state, err = service.Record(benchTestAccount, upload)
+	if err != nil || state != ClientUploadIdempotent {
+		t.Fatalf("repeat state %s err %v", state, err)
+	}
+	stored, found := runs.Get(run.ID)
+	if !found || len(stored.Results) != 1 {
+		t.Fatalf("stored results %+v", stored.Results)
+	}
+	if _, found = runs.Get(benchTestID(t)); found {
+		t.Fatal("unknown run is readable")
+	}
+}
+
+func TestClientBenchRunsEvictTheOldestRun(t *testing.T) {
+	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
+	created := make([]string, 0, BenchMaxRuns+1)
+	for index := 0; index < BenchMaxRuns+1; index++ {
+		id := benchTestID(t)
+		created = append(created, id)
+		runs.Create(&BenchRun{ID: id})
+	}
+	if _, found := runs.Get(created[0]); found {
+		t.Fatal("the oldest run was not evicted")
+	}
+	for _, id := range created[1:] {
+		if _, found := runs.Get(id); !found {
+			t.Fatalf("run %s was evicted", id)
+		}
+	}
+}
+
+type benchTestDelivery struct {
+	batches [][]BenchJobWire
+	failAt  int
+}
+
+func (delivery *benchTestDelivery) Target(context.Context, string) (BenchTarget, bool, error) {
+	return BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3}, true, nil
+}
+
+func (delivery *benchTestDelivery) Push(_ context.Context, _ BenchTarget, push BenchPush) error {
+	delivery.batches = append(delivery.batches, push.Jobs)
+	if delivery.failAt > 0 && len(delivery.batches) == delivery.failAt {
+		return errors.New("channel closed")
+	}
+	return nil
+}
+
+func TestClientBenchPushSendsBatchesOfAtMostEight(t *testing.T) {
+	delivery := &benchTestDelivery{}
+	service := ClientBenchService{Delivery: delivery}
+	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
+	run := &BenchRun{ID: benchTestID(t), Target: BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3}}
+	runs.Create(run)
+	service.Runs = runs
+
+	service.push(context.Background(), run.ID, run.Target, d.BenchJITOn, benchTestWire(20))
+	if len(delivery.batches) != 3 {
+		t.Fatalf("batches %d", len(delivery.batches))
+	}
+	sizes := []int{len(delivery.batches[0]), len(delivery.batches[1]), len(delivery.batches[2])}
+	if sizes[0] != d.BenchBatchSize || sizes[1] != d.BenchBatchSize || sizes[2] != 4 {
+		t.Fatalf("batch sizes %v", sizes)
+	}
+	stored, _ := runs.Get(run.ID)
+	if stored.Sent != 20 || stored.PushFailure != "" {
+		t.Fatalf("sent %d failure %q", stored.Sent, stored.PushFailure)
+	}
+}
+
+func TestClientBenchPushStopsAtTheFirstRefusal(t *testing.T) {
+	delivery := &benchTestDelivery{failAt: 2}
+	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
+	run := &BenchRun{ID: benchTestID(t), Target: BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3}}
+	runs.Create(run)
+	service := ClientBenchService{Delivery: delivery, Runs: runs}
+
+	service.push(context.Background(), run.ID, run.Target, d.BenchJITOff, benchTestWire(20))
+	if len(delivery.batches) != 2 {
+		t.Fatalf("batches %d", len(delivery.batches))
+	}
+	stored, _ := runs.Get(run.ID)
+	if stored.Sent != d.BenchBatchSize || stored.PushFailure == "" {
+		t.Fatalf("sent %d failure %q", stored.Sent, stored.PushFailure)
+	}
+}
+
+func benchSyntheticRun(t *testing.T) (*ClientBenchRuns, *BenchRun) {
+	t.Helper()
+	matched := func(star int64, frames int64, hash string) d.BenchReference {
+		return d.BenchReference{Outcome: d.Outcome{Star: star, Frames: frames}, ReportSHA256: strings.Repeat(hash, 64)}
+	}
+	run := &BenchRun{
+		ID: benchTestID(t), Target: BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3},
+		PerMode: 1, JIT: d.BenchJITOn, State: d.BenchReady, StartedAt: time.Unix(1700000000, 0).UTC(),
+		Modes: []BenchModeRun{
+			{Mode: d.ModeTopFloor, JobIndexes: []int{0, 1, 2}},
+			{Mode: d.ModeOneOnOne, JobIndexes: []int{3, 4}},
+			{Mode: d.ModeArena, NoSample: true},
+		},
+		Jobs: make([]d.BenchJob, 5),
+		References: []d.BenchReference{
+			{Outcome: matched(1, 10, "a").Outcome, ReportSHA256: matched(1, 10, "a").ReportSHA256, WallMS: 5},
+			{Outcome: matched(1, 20, "a").Outcome, ReportSHA256: matched(1, 20, "a").ReportSHA256, WallMS: 10},
+			{Outcome: matched(1, 30, "a").Outcome, ReportSHA256: matched(1, 30, "a").ReportSHA256, WallMS: 20},
+			{Outcome: matched(2, 40, "b").Outcome, ReportSHA256: matched(2, 40, "b").ReportSHA256, WallMS: 7},
+			{Outcome: matched(3, 50, "c").Outcome, ReportSHA256: matched(3, 50, "c").ReportSHA256, WallMS: 9},
+		},
+		Results: map[int]d.BenchUpload{
+			0: {Result: d.BenchUploaded, Outcome: matched(1, 10, "a").Outcome, ReportSHA256: strings.Repeat("a", 64), EngineMS: 10, WallMS: 15},
+			1: {Result: d.BenchUploaded, Outcome: matched(1, 20, "a").Outcome, ReportSHA256: strings.Repeat("a", 64), EngineMS: 20, WallMS: 25},
+			2: {Result: d.BenchUploaded, Outcome: matched(1, 30, "a").Outcome, ReportSHA256: strings.Repeat("a", 64), EngineMS: 30, WallMS: 35},
+			3: {Result: d.BenchUploaded, Outcome: matched(2, 40, "b").Outcome, ReportSHA256: strings.Repeat("d", 64), EngineMS: 11, WallMS: 16},
+			4: {Result: d.BenchDeclined, DeclineReason: d.DeclineTimeout, WallMS: 40},
+		},
+		Sent: 5,
+	}
+	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
+	runs.Create(run)
+	return runs, run
+}
+
+func TestClientBenchStatusComputesPerModeAndOverallTimings(t *testing.T) {
+	runs, run := benchSyntheticRun(t)
+	service := ClientBenchService{Runs: runs}
+	status, err := service.Status(run.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status.JobCount != 5 || status.Sent != 5 || status.Done != 5 || status.Declined != 1 || status.Pending != 0 {
+		t.Fatalf("overall counts %+v", status)
+	}
+	if status.Matches != 3 || status.Mismatches != 1 || len(status.MismatchIndexes) != 1 || status.MismatchIndexes[0] != 3 {
+		t.Fatalf("overall comparison %+v", status.ClientBenchAggregate)
+	}
+	if status.ClientEngine.MedianMS != 15 || status.ClientEngine.P95MS != 30 || status.ClientEngine.MaxMS != 30 || status.ClientEngine.Samples != 4 {
+		t.Fatalf("overall client engine %+v", status.ClientEngine)
+	}
+	if status.ClientWall.MedianMS != 20 || status.Server.MedianMS != 8 || status.Ratio != 1.875 {
+		t.Fatalf("overall wall/server/ratio %+v %+v %v", status.ClientWall, status.Server, status.Ratio)
+	}
+	if len(status.Modes) != 3 {
+		t.Fatalf("modes %d", len(status.Modes))
+	}
+	top := status.Modes[0]
+	if top.Mode != d.ModeTopFloor || top.Jobs != 3 || top.Done != 3 || top.Pending != 0 || top.Matches != 3 || top.Mismatches != 0 {
+		t.Fatalf("top floor %+v", top)
+	}
+	if top.ClientEngine.PerSecond != 50 || top.ClientWall.PerSecond != 40 || top.Server.PerSecond < 85.7 || top.Server.PerSecond > 85.8 {
+		t.Fatalf("top floor rates %+v %+v %+v", top.ClientEngine, top.ClientWall, top.Server)
+	}
+	oneOnOne := status.Modes[1]
+	if oneOnOne.Jobs != 2 || oneOnOne.Done != 2 || oneOnOne.Declined != 1 || oneOnOne.Matches != 0 || oneOnOne.Mismatches != 1 {
+		t.Fatalf("one on one %+v", oneOnOne)
+	}
+	if oneOnOne.DeclinedByReason["TIMEOUT"] != 1 {
+		t.Fatalf("decline reasons %v", oneOnOne.DeclinedByReason)
+	}
+	if oneOnOne.ClientEngine.Samples != 1 || oneOnOne.ClientEngine.MedianMS != 11 || oneOnOne.Server.Samples != 1 {
+		t.Fatalf("one on one timings %+v %+v", oneOnOne.ClientEngine, oneOnOne.Server)
+	}
+	if len(oneOnOne.MismatchIndexes) != 1 || oneOnOne.MismatchIndexes[0] != 3 {
+		t.Fatalf("one on one mismatch %v", oneOnOne.MismatchIndexes)
+	}
+	arena := status.Modes[2]
+	if !arena.NoSample || arena.Jobs != 0 || arena.ClientEngine.Samples != 0 {
+		t.Fatalf("arena %+v", arena)
+	}
+	if !status.ProcessLocal || !status.ResetAtRestart.Equal(runs.StartedAt()) {
+		t.Fatalf("process local markers %+v", status)
+	}
+}
+
+func TestClientBenchStatusRefusesUnknownRun(t *testing.T) {
+	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
+	service := ClientBenchService{Runs: runs}
+	if _, err := service.Status("0123456789abcdef0123456789abcdef"); !errors.Is(err, d.ErrBenchUnknownRun) {
+		t.Fatalf("unknown run: %v", err)
+	}
+}

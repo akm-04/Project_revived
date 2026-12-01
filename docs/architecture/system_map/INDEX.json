@@ -598,7 +598,8 @@
    "97": "itemsenergy",
    "98": "playerdisplay",
    "99": "heroassets",
-   "9901": "combat"
+   "9901": "combat",
+   "9903": "combat"
   },
   "table_to_system": {
    "account_provider_bindings": "bootstrap",
@@ -1040,7 +1041,7 @@
   {
    "callees": 11,
    "callers": 19,
-   "mids": 1,
+   "mids": 2,
    "name": "combat",
    "path": "internal/application/combat",
    "purpose": "composes the Combat owner: START freezes an immutable snapshot and durable attempt inside the mode's caller transaction, Resolve runs the isolated worker outside locks and persists the resolution once, and TerminalTx settles the attempt once inside the mode's terminal transaction",

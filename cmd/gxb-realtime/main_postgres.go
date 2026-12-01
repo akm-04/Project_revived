@@ -511,6 +511,63 @@ func run() error {
 		}()
 		log.Printf("gxb-realtime HTTP poll listening on %s%s", address, stockruntime.HTTPPollPath)
 	}
+	// The L2 phase-timing harness channel: the API process hands MID 9902 bench
+	// batches here, over loopback with a shared token. Absent the address the
+	// channel stays closed and the bench start command is refused.
+	if address := os.Getenv("GXB_REALTIME_BENCH_ADDR"); address != "" {
+		benchToken := os.Getenv("GXB_REALTIME_BENCH_TOKEN")
+		_ = os.Unsetenv("GXB_REALTIME_BENCH_TOKEN")
+		if benchToken == "" {
+			stop()
+			<-listenerDone
+			<-reconcileDone
+			<-generalDone
+			return errors.New("GXB_REALTIME_BENCH_TOKEN is required with GXB_REALTIME_BENCH_ADDR")
+		}
+		benchListener, err := net.Listen("tcp", address)
+		if err != nil {
+			stop()
+			<-listenerDone
+			<-reconcileDone
+			<-generalDone
+			return err
+		}
+		bound, ok := benchListener.Addr().(*net.TCPAddr)
+		if !ok || !bound.IP.IsLoopback() {
+			_ = benchListener.Close()
+			stop()
+			<-listenerDone
+			<-reconcileDone
+			<-generalDone
+			return errors.New("the bench channel must bind a loopback address")
+		}
+		benchEvents, err := stockruntime.NewClientBenchPushRegistry()
+		if err != nil {
+			_ = benchListener.Close()
+			stop()
+			<-listenerDone
+			<-reconcileDone
+			<-generalDone
+			return err
+		}
+		benchServer := &http.Server{ReadHeaderTimeout: 5 * time.Second, Handler: stockruntime.BenchPushHandler{
+			Token: benchToken, Registry: connectionsRegistry,
+			Publisher: stockruntime.RealtimePublisher{Registry: benchEvents, Limits: limits.Default()},
+		}.Handler()}
+		benchDone := make(chan struct{})
+		go func() {
+			defer close(benchDone)
+			if e := benchServer.Serve(benchListener); e != nil && !errors.Is(e, http.ErrServerClosed) && ctx.Err() == nil {
+				httpPollFailure <- e
+				stop()
+			}
+		}()
+		defer func() {
+			_ = benchServer.Close()
+			<-benchDone
+		}()
+		log.Printf("gxb-realtime bench channel listening on %s%s", address, stockruntime.BenchPushPath)
+	}
 	listenerSlots := make(chan struct{}, runtimePolicy.MaxConnections)
 	var connections sync.WaitGroup
 	defer func() {

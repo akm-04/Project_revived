@@ -257,3 +257,47 @@ type registryDummyAddr string
 
 func (d registryDummyAddr) Network() string { return string(d) }
 func (d registryDummyAddr) String() string  { return string(d) }
+
+// The bench channel resolves one account's live World socket; the index keeps
+// every role of that account apart and follows the same retirement rules.
+func TestConnectionRegistryIndexesAccountRole(t *testing.T) {
+	r := NewConnectionRegistry()
+	first := registryAdmission(t, "55555555-5555-4555-8555-555555555551", 100002, domainrt.World, 1)
+	second := registryAdmission(t, "55555555-5555-4555-8555-555555555552", 100002, domainrt.World, 2)
+	guild := registryAdmission(t, "55555555-5555-4555-8555-555555555553", 100002, domainrt.Guild, 9)
+	w1, _, c1 := newRegistryPipeWriter(t)
+	defer c1.Close()
+	w2, _, c2 := newRegistryPipeWriter(t)
+	defer c2.Close()
+	w3, _, c3 := newRegistryPipeWriter(t)
+	defer c3.Close()
+	h1, err := r.Replace(first, w1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h2, err := r.Replace(second, w2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g1, err := r.Replace(guild, w3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	account := first.Actor.AccountID
+	world := r.ByAccountRole(account, domainrt.World)
+	if len(world) != 2 || world[0].RegistryGeneration() != h1.RegistryGeneration() || world[1].RegistryGeneration() != h2.RegistryGeneration() {
+		t.Fatalf("world index %v want %d,%d", generations(world), h1.RegistryGeneration(), h2.RegistryGeneration())
+	}
+	if roles := r.ByAccountRole(account, domainrt.Guild); len(roles) != 1 || roles[0].RegistryGeneration() != g1.RegistryGeneration() {
+		t.Fatalf("guild index %v", generations(roles))
+	}
+	if !r.Remove(h1) {
+		t.Fatal("first world removal was not reported")
+	}
+	if world = r.ByAccountRole(account, domainrt.World); len(world) != 1 || world[0].RegistryGeneration() != h2.RegistryGeneration() {
+		t.Fatalf("world index after removal %v", generations(world))
+	}
+	if roles := r.ByAccountRole(account, domainrt.Guild); len(roles) != 1 {
+		t.Fatalf("guild index after world removal %v", generations(roles))
+	}
+}
