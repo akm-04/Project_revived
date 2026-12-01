@@ -533,7 +533,10 @@ func (s Service) readScope(c context.Context, q tx.Queryer, at time.Time) (ca.Co
 func (s Service) team(c context.Context, q tx.Queryer, pid identity.PlayerID, heroes []int64, pet int64, at time.Time) ([]map[string]any, map[string]any, error) {
 	detail := map[string]any{}
 	actor := identity.ActorContext{PlayerID: pid}
-	if err := s.Heroes.OverlayMID1(c, q, actor, false, at, detail); err != nil {
+	if heroes == nil {
+		heroes = []int64{}
+	}
+	if err := s.Heroes.OverlayMID1Heroes(c, q, actor, heroes, at, detail); err != nil {
 		return nil, nil, err
 	}
 	body, _ := detail["49"].(map[string]any)

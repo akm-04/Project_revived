@@ -37,7 +37,7 @@
    "file": "docs/i9/I9_10H_H2_STRUCTURED_KINDS.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "file": "docs/i9/I9_11A_HERO_ASSETS_V2.json"
   },
   {
@@ -367,6 +367,7 @@
  "name": "topfloor",
  "pushes": [],
  "stores": [
+  "internal/adapters/postgres/characterstore",
   "internal/adapters/postgres/contentstore",
   "internal/adapters/postgres/guildstore",
   "internal/adapters/postgres/i4store",
@@ -405,6 +406,7 @@
    "gxb_operation_receipts",
    "player_directory_profiles",
    "player_function_eligibility",
+   "player_hero_roots",
    "player_heroes",
    "top_floor_fights",
    "top_floor_ladders",

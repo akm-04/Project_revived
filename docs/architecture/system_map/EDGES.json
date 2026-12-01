@@ -6778,6 +6778,9 @@
     "*HeroTx",
     "*RobotForceTx"
    ],
+   "store:characterstore": [
+    "*OverlayMID1Heroes"
+   ],
    "store:contentstore": [
     "*ActiveRevision",
     "*TopFloorCatalogTx"
