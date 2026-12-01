@@ -61,12 +61,12 @@ func cloneTree(t *testing.T, source string) string {
 	return target
 }
 
-func runDeviceHarness(t *testing.T, luajit, engineRoot, corpusRoot, planPath, stockMode string) deviceHarnessResult {
+func runDeviceHarness(t *testing.T, luajit, engineRoot, planPath, stockMode string) deviceHarnessResult {
 	t.Helper()
 	outputPath := filepath.Join(t.TempDir(), "out.json")
 	args := []string{
 		filepath.Join(mustAbs(t, "testdata"), "clientengine_device_harness.lua"),
-		engineRoot, corpusRoot, planPath, outputPath, stockMode,
+		engineRoot, planPath, outputPath, stockMode,
 	}
 	command := exec.Command(luajit, args...)
 	command.Env = []string{}
@@ -88,7 +88,6 @@ func TestClientDeviceFacadeLuaJIT(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	corpusRoot := exportCorpus(t, corpus)
 	hero := func(id int64) combat.Actor { return TemplateHero(t, id, 3, 20, 2) }
 	snapshot := templateSnapshot(t, []combat.Actor{hero(10001001), hero(10001040)}, []combat.Actor{hero(10001002)})
 	snapshot.EntropyPolicy = combat.ClientEntropyPolicyVersion
@@ -107,7 +106,7 @@ func TestClientDeviceFacadeLuaJIT(t *testing.T) {
 	base := deviceRoot(t)
 
 	t.Run("plaintext source tree", func(t *testing.T) {
-		output := runDeviceHarness(t, luajit, base, corpusRoot, planPath, "source")
+		output := runDeviceHarness(t, luajit, base, planPath, "source")
 		if output.Thrown != "" {
 			t.Fatalf("runner.run threw: %s", output.Thrown)
 		}
@@ -128,7 +127,7 @@ func TestClientDeviceFacadeLuaJIT(t *testing.T) {
 			t.Fatal("first committed vector not found")
 		}
 		writeFile(t, filepath.Join(root, "app", "gxb", "battle", "selftest_vectors.json"), []byte(changed))
-		output := runDeviceHarness(t, luajit, root, corpusRoot, planPath, "source")
+		output := runDeviceHarness(t, luajit, root, planPath, "source")
 		if output.Capability {
 			t.Fatal("capability true with a corrupted vector file")
 		}
@@ -142,7 +141,7 @@ func TestClientDeviceFacadeLuaJIT(t *testing.T) {
 		if err := os.Remove(filepath.Join(root, "app", "gxb", "battle", "manifest.lua")); err != nil {
 			t.Fatal(err)
 		}
-		output := runDeviceHarness(t, luajit, root, corpusRoot, planPath, "source")
+		output := runDeviceHarness(t, luajit, root, planPath, "source")
 		if output.Capability {
 			t.Fatal("capability true without a manifest")
 		}
@@ -154,7 +153,7 @@ func TestClientDeviceFacadeLuaJIT(t *testing.T) {
 	t.Run("invalid manifest", func(t *testing.T) {
 		root := cloneTree(t, base)
 		writeFile(t, filepath.Join(root, "app", "gxb", "battle", "manifest.lua"), []byte("return { engine_abi = \"GXB_CLIENT_ENGINE_V1\" }\n"))
-		output := runDeviceHarness(t, luajit, root, corpusRoot, planPath, "source")
+		output := runDeviceHarness(t, luajit, root, planPath, "source")
 		if output.Capability {
 			t.Fatal("capability true with a manifest that has no corpus")
 		}
@@ -163,13 +162,41 @@ func TestClientDeviceFacadeLuaJIT(t *testing.T) {
 		}
 	})
 
-	t.Run("compiled stock chunks", func(t *testing.T) {
-		output := runDeviceHarness(t, luajit, base, corpusRoot, planPath, "compiled")
+	t.Run("compiled corpus modules", func(t *testing.T) {
+		output := runDeviceHarness(t, luajit, base, planPath, "compiled")
 		if output.Capability {
-			t.Fatal("capability true when the stock modules are compiled chunks")
+			t.Fatal("capability true when the corpus modules are LuaJIT bytecode")
 		}
 		if output.Result == nil || output.Result.Result != "DECLINED" || output.Result.DeclineReason != "LOAD_ERROR" {
-			t.Fatalf("compiled stock result = %+v", output.Result)
+			t.Fatalf("compiled corpus result = %+v", output.Result)
+		}
+	})
+
+	t.Run("missing corpus module", func(t *testing.T) {
+		root := cloneTree(t, base)
+		if err := os.Remove(filepath.Join(root, "app", "gxb", "battle_corpus", "modules", "framework", "functions.lua")); err != nil {
+			t.Fatal(err)
+		}
+		output := runDeviceHarness(t, luajit, root, planPath, "source")
+		if output.Capability {
+			t.Fatal("capability true without a corpus module")
+		}
+		if output.Result == nil || output.Result.Result != "DECLINED" || output.Result.DeclineReason != "LOAD_ERROR" {
+			t.Fatalf("missing corpus module result = %+v", output.Result)
+		}
+	})
+
+	t.Run("missing corpus table", func(t *testing.T) {
+		root := cloneTree(t, base)
+		if err := os.Remove(filepath.Join(root, "app", "gxb", "battle_corpus", "tables", "attr.json")); err != nil {
+			t.Fatal(err)
+		}
+		output := runDeviceHarness(t, luajit, root, planPath, "source")
+		if output.Capability {
+			t.Fatal("capability true without a corpus table")
+		}
+		if output.Result == nil || output.Result.Result != "DECLINED" || output.Result.DeclineReason != "LOAD_ERROR" {
+			t.Fatalf("missing corpus table result = %+v", output.Result)
 		}
 	})
 }

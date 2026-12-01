@@ -127,7 +127,12 @@ type clientSentinel struct {
 	JITSame          bool   `json:"jit_same"`
 	LiveEnvironments int    `json:"live_environments"`
 	SelftestFailure  string `json:"selftest_failure"`
-	Mode             string `json:"mode"`
+	// A249: the job environment must not expose the live string metatable.
+	StringMetatableLive    bool   `json:"string_metatable_live"`
+	StringAliasIsolated    bool   `json:"string_alias_isolated"`
+	LiveAliasAbsent        bool   `json:"live_alias_absent"`
+	JobStringCopiesPrivate bool   `json:"job_string_copies_private"`
+	Mode                   string `json:"mode"`
 }
 
 type clientHarnessOutput struct {
@@ -399,6 +404,12 @@ func TestClientEngineDifferentialLuaJIT(t *testing.T) {
 			}
 			if sentinel.SelftestFailure != "DECLINED:SELF_TEST" {
 				t.Fatalf("corrupted generator did not turn the capability off: %q", sentinel.SelftestFailure)
+			}
+			if sentinel.StringMetatableLive || !sentinel.StringAliasIsolated || !sentinel.LiveAliasAbsent {
+				t.Fatalf("live string metatable alias: %+v", sentinel)
+			}
+			if !sentinel.JobStringCopiesPrivate {
+				t.Fatalf("job string tables are not private copies: %+v", sentinel)
 			}
 			if sentinel.Mode != mode {
 				t.Fatalf("harness mode = %q", sentinel.Mode)

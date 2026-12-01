@@ -80,13 +80,103 @@ func TestEngineCopiesMatchServerFiles(t *testing.T) {
 	}
 }
 
+// TestEngineCorpusSourcesMatchServerCorpus proves the OTA release ships the
+// exact bytes the server resolver runs (CLIENT_BATTLE_ROUTE_V3 ruling 8): every
+// corpus module source and every canonical table payload, at the dedicated
+// release path, with the manifest hash the corpus pins.
+func TestEngineCorpusSourcesMatchServerCorpus(t *testing.T) {
+	bundle, err := BuildEngineBundle(repoClientTree(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	shipped := map[string][]byte{}
+	for _, file := range bundle.Files {
+		shipped[file.Path] = file.Content
+	}
+	corpusPaths := 0
+	for _, record := range corpus.Manifest().Modules {
+		source, ok := corpus.Module(record.Name)
+		if !ok {
+			t.Fatalf("corpus module %s is missing", record.Name)
+		}
+		path := corpusDir + "/modules/" + record.SourcePath
+		content, ok := shipped[path]
+		if !ok {
+			t.Fatalf("the release lacks %s", path)
+		}
+		if !bytes.Equal(content, []byte(source)) {
+			t.Fatalf("%s differs from the server resolver's source", path)
+		}
+		corpusPaths++
+	}
+	for _, record := range corpus.Manifest().Tables {
+		payload, err := corpus.TablePayload(record.Name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		path := corpusDir + "/tables/" + record.Name + ".json"
+		content, ok := shipped[path]
+		if !ok {
+			t.Fatalf("the release lacks %s", path)
+		}
+		if !bytes.Equal(content, payload) {
+			t.Fatalf("%s differs from the server resolver's payload", path)
+		}
+		if got := sha256Hex(content); got != record.PayloadSHA256 {
+			t.Fatalf("%s hashes %s, corpus pins %s", path, got, record.PayloadSHA256)
+		}
+		var decoded combatcorpus.Table
+		if err := json.Unmarshal(content, &decoded); err != nil {
+			t.Fatal(err)
+		}
+		server, err := corpus.Table(record.Name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if decoded.Kind != server.Kind || len(decoded.Rows) != len(server.Rows) {
+			t.Fatalf("%s decodes %s/%d rows, server seam gives %s/%d", path, decoded.Kind, len(decoded.Rows), server.Kind, len(server.Rows))
+		}
+		corpusPaths++
+	}
+	count := 0
+	for path := range shipped {
+		if strings.HasPrefix(path, corpusDir+"/") {
+			count++
+		}
+	}
+	if count != corpusPaths {
+		t.Fatalf("the release carries %d corpus files, the manifest names %d", count, corpusPaths)
+	}
+	files := map[string][]byte{}
+	for _, file := range bundle.Generated {
+		if err := addPackageFile(files, file.Path, file.Content); err != nil {
+			t.Fatal(err)
+		}
+	}
+	packagedCorpus := 0
+	for _, entry := range packageEntries(files) {
+		if strings.HasPrefix(entry.path, "src_32/"+corpusDir+"/") || strings.HasPrefix(entry.path, "src_64/"+corpusDir+"/") {
+			packagedCorpus++
+		}
+	}
+	if packagedCorpus != 2*corpusPaths {
+		t.Fatalf("corpus files shipped %d times under both prefixes, want %d", packagedCorpus, 2*corpusPaths)
+	}
+}
+
 // TestRunOverlayCannotReplaceTheBattleEngine keeps the engine digest honest: a
 // skin-event run may not swap an engine file after the manifest recorded it.
 func TestRunOverlayCannotReplaceTheBattleEngine(t *testing.T) {
-	root := t.TempDir()
-	writeTestFile(t, filepath.Join(root, "src", "app", "gxb", "battle", "driver.lua"), []byte("return {}\n"))
-	if err := applyCodeRunOverlay(root, stockSource{}, map[string][]byte{}); !errors.Is(err, ErrInvalidInput) {
-		t.Fatalf("run overlay error = %v, want %v", err, ErrInvalidInput)
+	for _, clientPath := range []string{"app/gxb/battle/driver.lua", "app/gxb/battle_corpus/tables/attr.json"} {
+		root := t.TempDir()
+		writeTestFile(t, filepath.Join(root, "src", filepath.FromSlash(clientPath)), []byte("return {}\n"))
+		if err := applyCodeRunOverlay(root, stockSource{}, map[string][]byte{}); !errors.Is(err, ErrInvalidInput) {
+			t.Fatalf("run overlay %s error = %v, want %v", clientPath, err, ErrInvalidInput)
+		}
 	}
 }
 
@@ -244,6 +334,12 @@ func TestEngineManifestAndReleaseBinding(t *testing.T) {
 		}
 		if !slices.Contains(paths, prefix+"app/gxb/battle/driver.lua") {
 			t.Fatalf("%s carries no driver.lua", prefix)
+		}
+		if !slices.Contains(paths, prefix+corpusDir+"/modules/framework/functions.lua") {
+			t.Fatalf("%s carries no corpus module source", prefix)
+		}
+		if !slices.Contains(paths, prefix+corpusDir+"/tables/attr.json") {
+			t.Fatalf("%s carries no corpus table payload", prefix)
 		}
 	}
 	request, err := buildRequest(otarelease.LaneCode, otarelease.Version{Major: 1, Minor: 631, Patch: 2}, false, nil, digestSet{md5: strings.Repeat("a", 32), sha256: strings.Repeat("b", 64)}, 1, nil, nil, &bundle.Binding)

@@ -3,6 +3,10 @@
 -- no copy indexes the live _G, and no metatable points at it. Base functions
 -- are value copies (functions are immutable), math/table/string/coroutine are
 -- fresh tables, and os carries only the frozen time and clock adapters.
+-- getmetatable is guarded for primitives: a string answers a per-job proxy
+-- (never the live string library), and numbers, booleans and userdata answer
+-- nil. The stock battle modules only call getmetatable on tables, and those
+-- keep the host behaviour.
 local environmentModule = {}
 
 -- getfenv/setfenv are deliberately absent: getfenv(0) answers the running
@@ -52,6 +56,22 @@ function environmentModule.create(options)
 	local environment = {}
 	for _, name in ipairs(baseFunctions) do
 		environment[name] = _G[name]
+	end
+	local primitiveMetatables = {}
+	environment.getmetatable = function(value)
+		local valueType = type(value)
+		if valueType == "table" then
+			return getmetatable(value)
+		end
+		if valueType ~= "string" then
+			return nil
+		end
+		local proxy = primitiveMetatables.string
+		if proxy == nil then
+			proxy = { __index = environment.string }
+			primitiveMetatables.string = proxy
+		end
+		return proxy
 	end
 	environment._G = environment
 	environment._VERSION = _VERSION

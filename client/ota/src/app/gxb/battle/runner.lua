@@ -1,8 +1,10 @@
 -- GXB_CLIENT_ENGINE_V1 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- A job runs in a coroutine whose only yield point is the driver frame boundary
 -- (combat_next_frame -> frame_done). The instruction hook checks the wall-time
--- budget and raises; it never yields. Host hooks and the JIT switch are saved
--- before the job and restored after it, success, decline or cancellation.
+-- budget and raises; it never yields. The hook and JIT switch exist only inside
+-- each protected coroutine.resume slice: every yield, error and completion puts
+-- the exact host hook and JIT state back, so unrelated host/UI code never runs
+-- under the battle hook. The hook also trips only for the job's own coroutine.
 local runnerModule = {}
 
 runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V1"
@@ -55,12 +57,69 @@ function handleMethods:status()
 	return self.state
 end
 
+function handleMethods:enterSlice()
+	local hook, mask, count = debug.gethook()
+	self.saved_hook, self.saved_mask, self.saved_count = hook, mask, count
+	self.saved_jit_on = jit and jit.status and jit.status() or false
+	local own = self.coroutine
+	local options = self.options
+	local started = self.started
+	local budget = self.budget_ms
+	local flags = self.flags
+	local function sliceHook()
+		if coroutine.running() ~= own then
+			return
+		end
+		if now(options) - started > budget then
+			flags.timed_out = true
+			error("GXB_BATTLE_TIMEOUT", 0)
+		end
+	end
+	local installed, failure = pcall(debug.sethook, own, sliceHook, "", hookInstructions)
+	if not installed then
+		self.slice_hook_installed = true
+		self:restoreHost()
+		return false, "GXB_BATTLE_LOAD_ERROR instruction hook " .. tostring(failure)
+	end
+	self.slice_hook_installed = true
+	if self.saved_jit_on then
+		pcall(jit.off)
+	end
+	return true
+end
+
+function handleMethods:restoreHost()
+	if not self.slice_hook_installed then
+		return
+	end
+	self.slice_hook_installed = false
+	pcall(debug.sethook, self.coroutine)
+	if self.saved_hook ~= nil then
+		pcall(debug.sethook, self.saved_hook, self.saved_mask, self.saved_count)
+	else
+		pcall(debug.sethook)
+	end
+	if self.saved_jit_on and jit and jit.on then
+		pcall(jit.on)
+	end
+	self.saved_hook = nil
+	self.saved_mask = nil
+	self.saved_count = nil
+	self.saved_jit_on = false
+end
+
 function handleMethods:step()
 	if self.state ~= "READY" and self.state ~= "RUNNING" then
 		return false
 	end
 	self.state = "RUNNING"
+	local entered, hookFailure = self:enterSlice()
+	if not entered then
+		self:finish(decline("LOAD_ERROR", hookFailure))
+		return false
+	end
 	local ok, failure = coroutine.resume(self.coroutine)
+	self:restoreHost()
 	if not ok then
 		self:finish(decline(classify(failure, self.flags), tostring(failure)))
 		return false
@@ -141,7 +200,7 @@ function handleMethods:abort(reason)
 end
 
 function handleMethods:release()
-	self:restore_host()
+	self:restoreHost()
 	self.engine.live[self.environment] = nil
 	self.environment = nil
 	self.loader = nil
@@ -150,22 +209,6 @@ function handleMethods:release()
 	-- The job shared the live heap; one full collection keeps the next job's
 	-- growth measurement honest and the phone's memory bounded.
 	pcall(collectgarbage, "collect")
-end
-
-function handleMethods:restore_host()
-	if self.hook_installed then
-		pcall(debug.sethook, self.coroutine)
-		self.hook_installed = false
-	end
-	if self.saved_hook then
-		debug.sethook(self.saved_hook, self.saved_mask, self.saved_count)
-	else
-		pcall(debug.sethook)
-	end
-	if self.jit_was_on and jit and jit.on then
-		pcall(jit.on)
-		self.jit_was_on = false
-	end
 end
 
 function handleMethods:result_value()
@@ -282,22 +325,6 @@ function engineMethods:prepare(job, started)
 		coroutine = coroutine.create(coroutine_body),
 	}, handleMethods)
 	self.live[environment] = true
-	handle.saved_hook, handle.saved_mask, handle.saved_count = debug.gethook()
-	if jit and jit.status and jit.status() then
-		handle.jit_was_on = true
-		jit.off()
-	end
-	local hooked = pcall(debug.sethook, handle.coroutine, function()
-		if now(self.options) - started > handle.budget_ms then
-			flags.timed_out = true
-			error("GXB_BATTLE_TIMEOUT", 0)
-		end
-	end, "", hookInstructions)
-	if not hooked then
-		handle:restore_host()
-		error("GXB_BATTLE_LOAD_ERROR instruction hook", 0)
-	end
-	handle.hook_installed = true
 	return handle
 end
 

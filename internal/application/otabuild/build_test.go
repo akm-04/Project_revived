@@ -587,8 +587,8 @@ func TestManifestSortedAndHashed(t *testing.T) {
 	}
 	paths := make([]string, 0, len(document.Files))
 	for _, entry := range document.Files {
-		if strings.Contains(entry.Path, "/app/gxb/battle/") {
-			continue // the battle engine paths are proved by engine_test.go
+		if strings.Contains(entry.Path, "/app/gxb/battle/") || strings.Contains(entry.Path, "/app/gxb/battle_corpus/") {
+			continue // the battle engine and corpus paths are proved by engine_test.go
 		}
 		paths = append(paths, entry.Path)
 		content, known := contents[entry.Path]

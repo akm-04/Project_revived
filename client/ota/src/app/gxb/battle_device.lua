@@ -1,38 +1,25 @@
 -- CLIENT_BATTLE_ROUTE_V3 ruling 8: the device host facade (T0071).
 -- The Backend hook calls app.gxb.battle.runner.run(job) and reads
 -- app.gxb.battle.selftest.capability. This module installs both on the shipped
--- engine, built from device primitives only: the game's own module files and
--- data tables read through cc.FileUtils, and the game's wall clock.
+-- engine, built from release files read through cc.FileUtils plus the game's
+-- wall clock.
 --
--- The loader compiles source chunks; the corpus pins the decompiled source
--- bytes of the same release. A stock APK serves src_32/src_64 as LuaJIT
--- bytecode (base.apk assets/src_64/framework/functions.lua starts with
--- "\27LJ"), which the loader must not accept as corpus source: the capability
--- probe below turns it off before any header is sent, and run() declines
--- LOAD_ERROR instead of guessing.
+-- The loader compiles source chunks. A stock APK serves src_32/src_64 as
+-- LuaJIT bytecode (base.apk assets/src_64/framework/functions.lua starts with
+-- "\27LJ"), so the OTA release ships the exact corpus bytes the server
+-- resolver runs under app/gxb/battle_corpus/: every module source text and
+-- every canonical table payload. read, open and tables use that path only; a
+-- compiled chunk or a missing file turns the capability off before any header
+-- is sent, and run() declines LOAD_ERROR instead of reading the APK.
 
 local deviceModule = {}
 
 local manifestPath = "app/gxb/battle/manifest.lua"
-local tableRoot = "data/tables/"
+local corpusRoot = "app/gxb/battle_corpus/"
+local moduleRoot = corpusRoot .. "modules/"
+local tableRoot = corpusRoot .. "tables/"
 local byteOrderMark = string.char(239, 187, 191)
 local compiledChunkByte = string.char(27)
-
--- Stock TableParser dispatch (app/common/tables/TableParser.lua:2-11).
-local indexedTables = {
-	monster = true,
-	partner = true,
-	super_partner = true,
-	activity_partner = true,
-	pet = true,
-}
-local textTables = {
-	item = true,
-	model_points = true,
-	battle_config = true,
-	skill = true,
-	buff = true,
-}
 
 -- bootstrap.lua's fixed requires plus driver.lua's report module: the modules
 -- every job loads before it can run. A tree that serves them as compiled
@@ -112,10 +99,11 @@ local function readDeviceFile(path)
 	return source
 end
 
--- The game loads modules through package.path (UpdateScene_64.lua:1414 sets
--- "<writable>src_64/;src_64/"), so the opener follows the same search order
--- instead of a private prefix list.
-local function readPath(path)
+-- The game loads files through package.path (UpdateScene_64.lua:1414 sets
+-- "<writable>src_64/;src_64/"), so a release file follows the same search
+-- order. Corpus files add their app/gxb/battle_corpus/ prefix, so this search
+-- can never resolve a stock APK module path.
+local function readReleaseFile(path)
 	local source = readDeviceFile(path)
 	if source ~= nil then
 		return source, path
@@ -164,202 +152,237 @@ function deviceModule.now_ms()
 end
 
 function deviceModule.read(path)
-	local source = readPath(path)
+	local source = readReleaseFile(path)
 	return source
 end
 
 function deviceModule.open(name)
-	local path = modulePath(name)
-	local source = readPath(path)
+	local path = moduleRoot .. modulePath(name)
+	local source = readReleaseFile(path)
 	if source == nil then
 		return nil
 	end
 	return compileSource(source, "@" .. path)
 end
 
-local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-local decodeValues = {}
-for index = 1, #alphabet do
-	decodeValues[string.sub(alphabet, index, index)] = index - 1
+local jsonEscapes = {
+	['"'] = '"',
+	["\\"] = "\\",
+	["/"] = "/",
+	b = "\b",
+	f = "\f",
+	n = "\n",
+	r = "\r",
+	t = "\t",
+}
+
+local function utf8Encode(codePoint)
+	if codePoint < 0x80 then
+		return string.char(codePoint)
+	end
+	if codePoint < 0x800 then
+		return string.char(0xC0 + math.floor(codePoint / 0x40), 0x80 + codePoint % 0x40)
+	end
+	return string.char(
+		0xE0 + math.floor(codePoint / 0x1000),
+		0x80 + math.floor(codePoint / 0x40) % 0x40,
+		0x80 + codePoint % 0x40)
 end
 
-local function decodeBase64(encoded)
-	encoded = string.gsub(encoded, "[^%w%+/%=]", "")
-	local out = {}
-	local buffer, bits = 0, 0
-	for index = 1, #encoded do
-		local character = string.sub(encoded, index, index)
-		if character == "=" then
-			break
-		end
-		local value = decodeValues[character]
-		if value == nil then
-			error("GXB_BATTLE_LOAD_ERROR base64 character", 0)
-		end
-		buffer = buffer * 64 + value
-		bits = bits + 6
-		if bits >= 8 then
-			bits = bits - 8
-			local byte = math.floor(buffer / 2 ^ bits)
-			buffer = buffer - byte * 2 ^ bits
-			out[#out + 1] = string.char(byte)
+-- The corpus tables ship as the server's canonical JSON payload (the bytes
+-- combatcorpus.Table decodes), so the device decodes the same restricted JSON:
+-- objects, arrays, strings, numbers, booleans and null. The payload is built
+-- from source strings, so the escape set is small and "\uXXXX" is handled for
+-- completeness. A malformed payload fails closed.
+local function decodeTableJSON(text)
+	local length = #text
+	local position = 1
+	local parseValue
+
+	local function fail(message)
+		error("GXB_BATTLE_LOAD_ERROR table json: " .. message, 0)
+	end
+
+	local function skip()
+		while position <= length do
+			local code = string.byte(text, position)
+			if code == 32 or code == 9 or code == 10 or code == 13 then
+				position = position + 1
+			else
+				return
+			end
 		end
 	end
-	return table.concat(out)
-end
 
-local function dataEnvironment()
-	local environment = {
-		assert = assert,
-		error = error,
-		ipairs = ipairs,
-		next = next,
-		pairs = pairs,
-		pcall = pcall,
-		select = select,
-		tonumber = tonumber,
-		tostring = tostring,
-		type = type,
-		unpack = unpack,
-		math = math,
-		string = string,
-		table = table,
-	}
-	environment._G = environment
-	return environment
-end
-
-local function loadDataChunk(source, name)
-	local chunk = compileSource(stripBom(source), "@" .. name)
-	setfenv(chunk, dataEnvironment())
-	local loaded, value = pcall(chunk)
-	if not loaded then
-		error("GXB_BATTLE_LOAD_ERROR " .. name .. ": " .. tostring(value), 0)
+	local function parseString()
+		position = position + 1
+		local parts, segmentStart = {}, position
+		while true do
+			local at = string.find(text, '["\\]', position)
+			if at == nil then
+				fail("unterminated string")
+			end
+			if string.byte(text, at) == 34 then
+				parts[#parts + 1] = string.sub(text, segmentStart, at - 1)
+				position = at + 1
+				if #parts == 1 then
+					return parts[1]
+				end
+				return table.concat(parts)
+			end
+			parts[#parts + 1] = string.sub(text, segmentStart, at - 1)
+			local escaped = string.sub(text, at + 1, at + 1)
+			if escaped == "u" then
+				local hex = string.sub(text, at + 2, at + 5)
+				if #hex ~= 4 or string.match(hex, "^%x%x%x%x$") == nil then
+					fail("unicode escape")
+				end
+				parts[#parts + 1] = utf8Encode(tonumber(hex, 16))
+				position = at + 6
+			else
+				local decoded = jsonEscapes[escaped]
+				if decoded == nil then
+					fail("escape " .. escaped)
+				end
+				parts[#parts + 1] = decoded
+				position = at + 2
+			end
+			segmentStart = position
+		end
 	end
-	return value
+
+	local function parseArray(depth)
+		position = position + 1
+		local out = {}
+		skip()
+		if string.sub(text, position, position) == "]" then
+			position = position + 1
+			return out
+		end
+		while true do
+			out[#out + 1] = parseValue(depth + 1)
+			skip()
+			local separator = string.sub(text, position, position)
+			position = position + 1
+			if separator == "]" then
+				return out
+			end
+			if separator ~= "," then
+				fail("array separator")
+			end
+		end
+	end
+
+	local function parseObject(depth)
+		position = position + 1
+		local out = {}
+		skip()
+		if string.sub(text, position, position) == "}" then
+			position = position + 1
+			return out
+		end
+		while true do
+			skip()
+			if string.sub(text, position, position) ~= '"' then
+				fail("object key")
+			end
+			local key = parseString()
+			skip()
+			if string.sub(text, position, position) ~= ":" then
+				fail("object colon")
+			end
+			position = position + 1
+			out[key] = parseValue(depth + 1)
+			skip()
+			local separator = string.sub(text, position, position)
+			position = position + 1
+			if separator == "}" then
+				return out
+			end
+			if separator ~= "," then
+				fail("object separator")
+			end
+		end
+	end
+
+	parseValue = function(depth)
+		if depth > 64 then
+			fail("nesting")
+		end
+		skip()
+		local character = string.sub(text, position, position)
+		if character == '"' then
+			return parseString()
+		end
+		if character == "{" then
+			return parseObject(depth)
+		end
+		if character == "[" then
+			return parseArray(depth)
+		end
+		if character == "t" then
+			position = position + 4
+			return true
+		end
+		if character == "f" then
+			position = position + 5
+			return false
+		end
+		if character == "n" then
+			position = position + 4
+			return nil
+		end
+		local start = position
+		local stop = string.find(text, "[^%-%+0-9%.eE]", position)
+		if stop == nil then
+			stop = length + 1
+		end
+		position = stop
+		local number = tonumber(string.sub(text, start, stop - 1))
+		if number == nil then
+			fail("number")
+		end
+		return number
+	end
+
+	return parseValue(0)
 end
 
-local function loadTableSource(name)
-	local path = tableRoot .. name .. ".lua"
-	local source = readPath(path)
+-- The corpus payload already carries the decoded rows: {kind, keys, rows}.
+-- NAMED rows are field->string maps; INDEXED rows are string arrays.
+local function decodeTable(name)
+	local path = tableRoot .. name .. ".json"
+	local source = readReleaseFile(path)
 	if source == nil then
 		error("GXB_BATTLE_LOAD_ERROR missing " .. path, 0)
 	end
-	return loadDataChunk(source, path)
-end
-
-local function trimLine(line)
-	return (string.gsub(line, "^%s*(.-)%s*$", "%1"))
-end
-
--- Stock TableParser.decryptParse: line 1 is the display header, line 2 the
--- field names and line 3 onwards the rows; fields split on tabs, "::" is a
--- newline. The row tables are what the corpus records as NAMED rows.
-local function parseTextTable(name)
-	local encoded = loadTableSource(name)
-	if type(encoded) ~= "string" then
-		error("GXB_BATTLE_LOAD_ERROR text table " .. name .. " is not a base64 string", 0)
+	if isCompiledChunk(stripBom(source)) then
+		error("GXB_BATTLE_LOAD_ERROR compiled table " .. path, 0)
 	end
-	local text = decodeBase64(encoded)
-	local number, keys, rows = 0, nil, {}
-	for line in string.gmatch(text, "([^\r\n]*)[\r\n]+") do
-		number = number + 1
-		line = trimLine(line)
-		local fields = {}
-		for field in string.gmatch(line .. "\t", "([^\t]*)\t") do
-			fields[#fields + 1] = field
-		end
-		if number == 2 then
-			keys = fields
-		elseif number > 2 then
-			if keys == nil or #fields > #keys then
-				error("GXB_BATTLE_LOAD_ERROR text table " .. name .. " row " .. (number - 2), 0)
-			end
-			local row = {}
-			for index, value in ipairs(fields) do
-				row[keys[index]] = string.gsub(value, "::", "\n")
-			end
-			rows[#rows + 1] = row
+	local decoded = decodeTableJSON(source)
+	if type(decoded) ~= "table" or type(decoded.rows) ~= "table" then
+		error("GXB_BATTLE_LOAD_ERROR table " .. name .. " shape", 0)
+	end
+	if decoded.kind ~= "INDEXED" and decoded.kind ~= "NAMED" then
+		error("GXB_BATTLE_LOAD_ERROR table " .. name .. " kind", 0)
+	end
+	if decoded.kind == "INDEXED" and type(decoded.keys) ~= "table" then
+		error("GXB_BATTLE_LOAD_ERROR table " .. name .. " keys", 0)
+	end
+	local rows = decoded.rows
+	for index = 1, #rows do
+		if type(rows[index]) ~= "table" then
+			error("GXB_BATTLE_LOAD_ERROR table " .. name .. " row " .. index, 0)
 		end
 	end
-	if keys == nil then
-		error("GXB_BATTLE_LOAD_ERROR text table " .. name .. " has no header", 0)
-	end
-	return { kind = "NAMED", rows = rows }
-end
-
--- Stock TableParser.decryptSaveMemoryParsed: the data file returns base64 of a
--- chunk holding table.keys and table.rows keyed by row id.
-local function parseIndexedTable(name)
-	local encoded = loadTableSource(name)
-	if type(encoded) ~= "string" then
-		error("GXB_BATTLE_LOAD_ERROR indexed table " .. name .. " is not a base64 string", 0)
-	end
-	local data = loadDataChunk(decodeBase64(encoded), tableRoot .. name .. ".payload")
-	if type(data) ~= "table" or type(data.keys) ~= "table" or type(data.rows) ~= "table" then
-		error("GXB_BATTLE_LOAD_ERROR indexed table " .. name .. " shape", 0)
-	end
-	local keys = {}
-	for field, index in pairs(data.keys) do
-		keys[field] = index
-	end
-	local ids = {}
-	for id in pairs(data.rows) do
-		ids[#ids + 1] = id
-	end
-	table.sort(ids)
-	local rows = {}
-	for _, id in ipairs(ids) do
-		local row = data.rows[id]
-		-- monster.lua keeps every row as a quoted "return {...}" chunk.
-		if type(row) == "string" then
-			row = loadDataChunk(row, tableRoot .. name .. ".row")
-		end
-		if type(row) ~= "table" then
-			error("GXB_BATTLE_LOAD_ERROR indexed table " .. name .. " row", 0)
-		end
-		rows[#rows + 1] = row
-	end
-	return { kind = "INDEXED", keys = keys, rows = rows }
-end
-
--- Stock TableParser's generated branch: return { keys = {...}, rows = {...} }
--- with "::" meaning a newline.
-local function parseNamedTable(name)
-	local data = loadTableSource(name)
-	if type(data) ~= "table" or type(data.keys) ~= "table" or type(data.rows) ~= "table" then
-		error("GXB_BATTLE_LOAD_ERROR named table " .. name .. " shape", 0)
-	end
-	local rows = {}
-	for _, values in ipairs(data.rows) do
-		local row = {}
-		for index, field in ipairs(data.keys) do
-			local value = values[index]
-			if type(value) ~= "string" then
-				error("GXB_BATTLE_LOAD_ERROR named table " .. name .. " value", 0)
-			end
-			row[field] = string.gsub(value, "::", "\n")
-		end
-		rows[#rows + 1] = row
-	end
-	return { kind = "NAMED", rows = rows }
-end
-
-local function parseTable(name)
-	if indexedTables[name] then
-		return parseIndexedTable(name)
-	end
-	if textTables[name] then
-		return parseTextTable(name)
-	end
-	return parseNamedTable(name)
+	return { kind = decoded.kind, keys = decoded.keys, rows = rows }
 end
 
 function deviceModule.tables(name)
 	name = (string.gsub(name, "%.lua$", ""))
 	local cached = tableCache[name]
 	if cached == nil then
-		cached = parseTable(name)
+		cached = decodeTable(name)
 		tableCache[name] = cached
 	end
 	local keys
@@ -409,14 +432,30 @@ local function defaultEngine()
 	return cachedEngine
 end
 
-local function probeSources()
+local function probeCorpus(manifest)
 	for _, name in ipairs(readinessModules) do
-		local path = modulePath(name)
-		local source = readPath(path)
+		local path = moduleRoot .. modulePath(name)
+		local source = readReleaseFile(path)
 		if source == nil then
 			return false, "missing " .. path
 		end
-		if isCompiledChunk(source) then
+		if isCompiledChunk(stripBom(source)) then
+			return false, "compiled " .. path
+		end
+	end
+	if type(manifest.tables) ~= "table" then
+		return false, "manifest tables"
+	end
+	for _, name in ipairs(manifest.tables) do
+		if type(name) ~= "string" then
+			return false, "manifest table name"
+		end
+		local path = tableRoot .. name .. ".json"
+		local source = readReleaseFile(path)
+		if source == nil then
+			return false, "missing " .. path
+		end
+		if isCompiledChunk(stripBom(source)) then
 			return false, "compiled " .. path
 		end
 	end
@@ -453,7 +492,7 @@ function deviceModule.capability()
 	if not loaded then
 		return false
 	end
-	local sources, _ = probeSources()
+	local sources, _ = probeCorpus(engine.manifest)
 	if not sources then
 		return false
 	end
@@ -479,6 +518,16 @@ function deviceModule.run(job)
 	local loaded, engine = pcall(defaultEngine)
 	if not loaded then
 		return declined("LOAD_ERROR", tostring(engine))
+	end
+	-- A tree that cannot serve the corpus must never run a job, even when the
+	-- caller skipped the capability probe.
+	local ready, readinessDetail = probeCorpus(engine.manifest)
+	if not ready then
+		return declined("LOAD_ERROR", tostring(readinessDetail))
+	end
+	local warmed, warmDetail = warmTables(engine.manifest)
+	if not warmed then
+		return declined("LOAD_ERROR", tostring(warmDetail))
 	end
 	local prepared = {
 		attempt_id = job.attempt_id,

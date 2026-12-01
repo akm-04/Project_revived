@@ -1,10 +1,11 @@
--- T0071 device facade harness: runs app.gxb.battle_device over a fake
--- cc.FileUtils whose stock modules and data tables come from the pinned corpus
--- export, exactly where the real device's game tree supplies them. It emulates
--- the Backend hook: install the facade on the shipped runner/selftest, read the
--- capability, then run one wire job that carries prepared_input.
--- usage: luajit clientengine_device_harness.lua <engine root> <corpus root> <plan.lua> <out.json> <source|compiled>
-local engineRoot, corpusRoot, planPath, outputPath, stockMode = assert(arg[1]), assert(arg[2]), assert(arg[3]), assert(arg[4]), assert(arg[5])
+-- T0072 device facade harness: runs app.gxb.battle_device over a fake
+-- cc.FileUtils whose tree is the materialized OTA release: the engine files and
+-- the exact corpus bytes under app/gxb/battle_corpus. It emulates the Backend
+-- hook: install the facade on the shipped runner/selftest, read the capability,
+-- then run one wire job that carries prepared_input. A "compiled" tree serves
+-- the corpus modules as LuaJIT bytecode, as the stock APK would.
+-- usage: luajit clientengine_device_harness.lua <engine root> <plan.lua> <out.json> <source|compiled>
+local engineRoot, planPath, outputPath, stockMode = assert(arg[1]), assert(arg[2]), assert(arg[3]), assert(arg[4])
 
 local open = io.open
 local backslash = string.char(92)
@@ -24,205 +25,6 @@ local function writeFile(path, data)
 	local file = assert(open(path, "wb"))
 	file:write(data)
 	file:close()
-end
-
-local function tokens(data)
-	local position = 1
-	return function()
-		local colon = data:find(":", position, true)
-		if not colon then
-			return nil
-		end
-		local length = tonumber(data:sub(position, colon - 1))
-		local value = data:sub(colon + 1, colon + length)
-		position = colon + length + 1
-		return value
-	end
-end
-
-local base64Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-
-local function base64(data)
-	local out = {}
-	local length = #data
-	local index = 1
-	while index <= length do
-		local first = string.byte(data, index)
-		local second = string.byte(data, index + 1)
-		local third = string.byte(data, index + 2)
-		local number = first * 65536 + (second or 0) * 256 + (third or 0)
-		local firstIndex = math.floor(number / 262144) % 64 + 1
-		local secondIndex = math.floor(number / 4096) % 64 + 1
-		out[#out + 1] = string.sub(base64Alphabet, firstIndex, firstIndex)
-			.. string.sub(base64Alphabet, secondIndex, secondIndex)
-			.. (second ~= nil and string.sub(base64Alphabet, math.floor(number / 64) % 64 + 1, math.floor(number / 64) % 64 + 1) or "=")
-			.. (third ~= nil and string.sub(base64Alphabet, number % 64 + 1, number % 64 + 1) or "=")
-		index = index + 3
-	end
-	return table.concat(out)
-end
-
-local function luaQuote(value)
-	local escaped = value:gsub("[%c" .. backslash .. quoteMark .. "]", function(character)
-		if character == quoteMark then
-			return backslash .. quoteMark
-		end
-		if character == backslash then
-			return backslash .. backslash
-		end
-		if character == "\n" then
-			return backslash .. "n"
-		end
-		if character == "\r" then
-			return backslash .. "r"
-		end
-		return string.format(backslash .. "%03d", character:byte())
-	end)
-	return quoteMark .. escaped .. quoteMark
-end
-
-local indexedTables = { monster = true, partner = true, super_partner = true, activity_partner = true, pet = true }
-local textTables = { item = true, model_points = true, battle_config = true, skill = true, buff = true }
-
-local tableSources = {}
-
-local function sortedFields(row)
-	local fields = {}
-	for field in pairs(row) do
-		fields[#fields + 1] = field
-	end
-	table.sort(fields)
-	return fields
-end
-
--- Converts a corpus .tbl into the stock data/tables/<name>.lua form: base64 of
--- the indexed chunk, base64 of the header+TSV text, or a generated table.
-local function tableSource(name)
-	if tableSources[name] ~= nil then
-		return tableSources[name]
-	end
-	local data = readFile(corpusRoot .. "/tables/" .. name .. ".tbl")
-	if data == nil then
-		return nil
-	end
-	local nextToken = tokens(data)
-	local kind = nextToken()
-	local keys = nil
-	if kind == "INDEXED" then
-		keys = {}
-		for _ = 1, tonumber(nextToken()) do
-			local field = nextToken()
-			keys[field] = tonumber(nextToken())
-		end
-	end
-	local rows = {}
-	local headers = nil
-	for _ = 1, tonumber(nextToken()) do
-		local row = {}
-		if kind == "INDEXED" then
-			for index = 1, tonumber(nextToken()) do
-				row[index] = nextToken()
-			end
-		else
-			for _ = 1, tonumber(nextToken()) do
-				local field = nextToken()
-				row[field] = nextToken()
-			end
-		end
-		rows[#rows + 1] = row
-	end
-	if kind ~= "INDEXED" and rows[1] ~= nil then
-		headers = sortedFields(rows[1])
-		-- The stock parser trims every line with xyd.trimString, so an empty
-		-- first column would lose its leading tab and shift the row. Lead with
-		-- a column that is non-empty in every row (id when present).
-		local lead = nil
-		for _, field in ipairs(headers) do
-			local always = field == "id"
-			if not always then
-				always = true
-				for _, candidate in ipairs(rows) do
-					if candidate[field] == nil or candidate[field] == "" then
-						always = false
-						break
-					end
-				end
-			end
-			if always then
-				lead = field
-				break
-			end
-		end
-		if lead ~= nil then
-			for index, field in ipairs(headers) do
-				if field == lead then
-					table.remove(headers, index)
-					table.insert(headers, 1, lead)
-					break
-				end
-			end
-		end
-	end
-	local source
-	if indexedTables[name] then
-		local parts = { "local table = {}", "table.keys = {" }
-		for _, field in ipairs(sortedFields(keys)) do
-			parts[#parts + 1] = string.format("%s = %d,", field, keys[field])
-		end
-		parts[#parts + 1] = "}"
-		parts[#parts + 1] = "table.rows = {"
-		for index, values in ipairs(rows) do
-			parts[#parts + 1] = "[" .. index .. "] = {"
-			for _, value in ipairs(values) do
-				parts[#parts + 1] = luaQuote(value) .. ","
-			end
-			parts[#parts + 1] = "},"
-		end
-		parts[#parts + 1] = "}"
-		parts[#parts + 1] = "return table"
-		source = 'return "' .. base64(table.concat(parts, "\n")) .. '"\n'
-	elseif textTables[name] then
-		local lines = { "", table.concat(headers or {}, "\t") }
-		for _, row in ipairs(rows) do
-			local values = {}
-			for index, field in ipairs(headers or {}) do
-				values[index] = string.gsub(row[field] or "", "\n", "::")
-			end
-			lines[#lines + 1] = table.concat(values, "\t")
-		end
-		source = 'return "' .. base64(table.concat(lines, "\n") .. "\n") .. '"\n'
-	else
-		local parts = { "return {", "keys = {" }
-		for _, field in ipairs(headers or {}) do
-			parts[#parts + 1] = luaQuote(field) .. ","
-		end
-		parts[#parts + 1] = "},"
-		parts[#parts + 1] = "rows = {"
-		for _, row in ipairs(rows) do
-			parts[#parts + 1] = "{"
-			for _, field in ipairs(headers or {}) do
-				parts[#parts + 1] = luaQuote(string.gsub(row[field] or "", "\n", "::")) .. ","
-			end
-			parts[#parts + 1] = "},"
-		end
-		parts[#parts + 1] = "},"
-		parts[#parts + 1] = "}"
-		source = table.concat(parts, "\n") .. "\n"
-	end
-	tableSources[name] = source
-	return source
-end
-
-local function moduleSource(path)
-	local name = string.gsub(string.gsub(path, "/", "."), "%.lua$", "")
-	local source = readFile(corpusRoot .. "/modules/" .. name .. ".lua")
-	if source == nil then
-		return nil
-	end
-	if stockMode == "compiled" then
-		return "\27LJ\2\n" .. source
-	end
-	return source
 end
 
 local function resolvePath(path)
@@ -245,18 +47,15 @@ end
 
 local function deviceContents(path)
 	local data = readFile(resolvePath(path))
-	if data ~= nil then
-		return data
-	end
-	local relative = relativePath(path)
-	local tableName = string.match(relative, "^data/tables/([^/]+)%.lua$")
-	if tableName ~= nil then
-		return tableSource(tableName)
-	end
-	if string.sub(relative, 1, #"app/gxb/battle/") == "app/gxb/battle/" then
+	if data == nil then
 		return nil
 	end
-	return moduleSource(relative)
+	local relative = relativePath(path)
+	local corpusModules = "app/gxb/battle_corpus/modules/"
+	if stockMode == "compiled" and string.sub(relative, 1, #corpusModules) == corpusModules then
+		return "\27LJ\2\n" .. data
+	end
+	return data
 end
 
 local fileUtils = {
@@ -397,7 +196,7 @@ device.install(runner, selftest)
 
 local wire = {
 	attempt_id = job.name,
-	mode = "T0071_TEST",
+	mode = "T0072_TEST",
 	engine_abi = manifest and manifest.engine_abi or job.engine_abi,
 	corpus_id = manifest and manifest.corpus_id or job.corpus_id,
 	stream = job.stream,

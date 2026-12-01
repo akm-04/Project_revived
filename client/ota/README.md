@@ -64,10 +64,12 @@ from `app/gxb/battle/selftest.lua` (`capability == true`), the header value from
 (`engine_abi` and `corpus_id`), and runs each job through `app/gxb/battle/runner.lua` `run(job)`; an absent or
 false capability leaves the header off, and an absent runner declines `LOAD_ERROR`. The device facade
 `app/gxb/battle_device.lua` installs `runner.run` and `selftest.capability`: the capability is true only when the
-default engine built from the game's own module files and clock passes the MRG32K3A self-test, and a tree that
-serves the stock modules as LuaJIT bytecode (the APK's `src_32`/`src_64` files) keeps it false. The test composes stock
-Backend.lua with all four patches, drives both 39901 response paths, checks the ruling 14 MID 9901 bodies for one
-and two jobs, the two-retry upload budget, the duplicate hold, the 20003, background and token-retrieval
+default engine, reading the decompiled corpus the OTA build ships under `app/gxb/battle_corpus/` (module sources
+and canonical table payloads from `internal/content/combatcorpus`), passes the MRG32K3A self-test. A tree that serves
+those corpus files as LuaJIT bytecode (the APK's `src_32`/`src_64` files) or misses one keeps it false; the facade
+never reads a stock APK module or table. The test composes stock Backend.lua with all four patches, drives both 39901
+response paths, checks the ruling 14 MID 9901 bodies for one and two jobs, the two-retry upload budget, the
+duplicate hold's bounded deadline-aware wait and real-reply terminal, the 20003, background and token-retrieval
 abandonment and the single terminal callback, and keeps the escaped upload body under the 1 MiB edge limit.
 
 ```sh
