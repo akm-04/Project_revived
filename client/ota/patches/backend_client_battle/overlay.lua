@@ -130,6 +130,12 @@ local function gxbBattleForget(hold)
 	if hold.signature ~= nil and gxbBattleHolds[hold.signature] == hold then
 		gxbBattleHolds[hold.signature] = nil
 	end
+	-- T0080: a timing overlay may wrap the caller's callback; the hold's own
+	-- re-send must pass its terminal callback unwrapped so callback identity
+	-- still finds this hold (duplicate 39901 handling).
+	if type(xyd) == "table" and type(xyd.__gxbBattleHoldCallbacks) == "table" and hold.terminalCallback ~= nil then
+		xyd.__gxbBattleHoldCallbacks[hold.terminalCallback] = nil
+	end
 	hold.jobs = nil
 	hold.jobsByAttempt = nil
 	hold.params = nil
@@ -228,6 +234,25 @@ local function gxbBattleAddHeader(request)
 	return pcall(function()
 		request:setHeaders({ header })
 	end)
+end
+
+-- T0080: the capability probe runs under this call on the first stock request.
+-- Report its own duration to the harness timing overlay when it is installed;
+-- a cached capability stays under the floor and logs nothing.
+local gxbBattleHeaderFloorMS = 5
+
+local function gxbBattleAddTimedHeader(request)
+	local timing = xyd ~= nil and xyd.__gxbTiming or nil
+	if type(timing) ~= "table" or type(timing.start) ~= "function" or type(timing.emit) ~= "function" then
+		gxbBattleAddHeader(request)
+		return
+	end
+	local startedAt = timing:start()
+	gxbBattleAddHeader(request)
+	local elapsed = timing:finish(startedAt)
+	if elapsed >= gxbBattleHeaderFloorMS then
+		timing:emit("hook battle_header", elapsed)
+	end
 end
 
 local function gxbBattleValidInteger(value, minimum, maximum)
@@ -502,6 +527,12 @@ local function gxbBattleStartHold(backend, mid, params, callback, userdata, skip
 		if hold.callback ~= nil then
 			hold.callback(errorCode, response, responseUserdata)
 		end
+	end
+	if type(xyd) == "table" then
+		if type(xyd.__gxbBattleHoldCallbacks) ~= "table" then
+			xyd.__gxbBattleHoldCallbacks = {}
+		end
+		xyd.__gxbBattleHoldCallbacks[hold.terminalCallback] = true
 	end
 	gxbBattleHolds[signature] = hold
 	gxbBattleAddJobs(hold, jobs)
@@ -784,7 +815,7 @@ function var_0_1.webRequest_(arg_23_0, arg_23_1, arg_23_2, arg_23_3, arg_23_4, a
 
 	local var_23_7 = arg_23_0:createRequest_(var_23_5, var_23_6, arg_23_0:getWebAPIURL_(), "POST")
 
-	gxbBattleAddHeader(var_23_7)
+	gxbBattleAddTimedHeader(var_23_7)
 
 	arg_23_2 = arg_23_2 or {}
 	arg_23_2.mid = arg_23_1

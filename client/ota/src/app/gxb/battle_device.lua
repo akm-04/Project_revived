@@ -469,7 +469,9 @@ end
 
 -- warmTables parses every data table the corpus manifest lists, with host JIT
 -- on, so a job builds its own table classes from the cached raw rows instead of
--- paying the 22 MB monster decode inside the job budget.
+-- paying the 22 MB monster decode inside the job budget. It runs only when a
+-- job arrives: the same decode on the capability probe blocked the UI thread for
+-- seconds on the first stock request (T0080, the login -> server-select freeze).
 local function warmTables(manifest)
 	if type(manifest.tables) ~= "table" then
 		return true
@@ -487,7 +489,9 @@ end
 
 -- True only when the default engine is complete and the MRG32K3A known-answer
 -- self-test passes on this device. Everything else, including a tree that
--- serves compiled stock chunks, keeps the header off.
+-- serves compiled stock chunks, keeps the header off. The table payloads are
+-- checked for presence here and decoded at the first job (run), never on this
+-- probe: the probe runs on the UI thread for the first stock request.
 function deviceModule.capability()
 	if capabilityState ~= nil then
 		return capabilityState
@@ -499,10 +503,6 @@ function deviceModule.capability()
 	end
 	local sources, _ = probeCorpus(engine.manifest)
 	if not sources then
-		return false
-	end
-	local warmed, _ = warmTables(engine.manifest)
-	if not warmed then
 		return false
 	end
 	local checked, passed = pcall(engine.capability, engine)

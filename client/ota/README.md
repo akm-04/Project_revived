@@ -115,5 +115,18 @@ go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
   client/ota/patches/activity_normal_missing_title/tests/test_activity_normal_missing_title.lua
 ```
 
+The timing overlay (`zz_client_timing`, applied last) writes bounded `GXB_TIMING <event> <ms>` lines through
+`app/gxb/timing.lua` and the client error-log upload (`client_log_rows`): each stock request start -> reply per MID,
+the watched window open -> shown (server select `region`, lobby `main_scene_*`, PK `sub_arena`, Top Floor `arena`)
+and the client-battle capability-header hook. It changes no request, window or battle, and it stops after 400 lines.
+Its test drives the helper with an injected clock and loads the overlay body against a fake Backend and window manager:
+
+```sh
+GXB_TIMING_SRC=client/ota/src \
+GXB_CLIENT_TIMING_PATCH=client/ota/patches/zz_client_timing \
+go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
+  client/ota/patches/zz_client_timing/tests/test_client_timing.lua
+```
+
 No symlinks (Windows). `stock_baseline` still feeds the catalogue and the origin carriers; `stock_source` is the
 decompiled Lua tree every patch is pinned to.

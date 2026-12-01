@@ -4,6 +4,12 @@
 		local lazyPrefix = "__lazy__"
 		local defaults = cc.UserDefault:getInstance()
 		local appliedVersion = defaults:getStringForKey(xyd.USER_DEFAULTS_VERSION_KEY) or ""
+		local timing = xyd.__gxbTiming
+		local timingStarted = nil
+
+		if type(timing) == "table" and type(timing.start) == "function" then
+			timingStarted = timing:start()
+		end
 
 		if appliedVersion ~= "" and defaults:getStringForKey(stampKey) ~= appliedVersion then
 			local lazyPrefixLength = string.len(lazyPrefix)
@@ -24,5 +30,9 @@
 
 			arg_1_0:flush()
 			defaults:setStringForKey(stampKey, appliedVersion)
+
+			if timingStarted ~= nil then
+				timing:emit("hook lazy_marker", timing:finish(timingStarted))
+			end
 		end
 	end,
