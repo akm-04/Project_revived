@@ -217,7 +217,7 @@ func TestClientBenchNativeRun(t *testing.T) {
 	runs := app.NewClientBenchRuns(now)
 	service := app.ClientBenchService{Runner: tx.Runner{DB: pool}, Store: combatstore.Store{}, Prepare: references, Resolver: references, Delivery: delivery, Runs: runs}
 
-	started, err := service.Start(ctx, app.BenchStartRequest{AccountID: account, PerMode: 2, Modes: []d.ModeKey{d.ModeTopFloor, d.ModeOneOnOne}, JIT: d.BenchJITOn})
+	started, err := service.Start(ctx, app.BenchStartRequest{AccountID: account, PerMode: 2, Modes: []d.ModeKey{d.ModeTopFloor, d.ModeOneOnOne, d.ModeArena}, JIT: d.BenchJITOn})
 	if err != nil {
 		t.Fatalf("start: %v", err)
 	}
@@ -305,8 +305,11 @@ func TestClientBenchNativeRun(t *testing.T) {
 	if status.ClientEngine.Samples != 2 || status.ClientEngine.MedianMS != 1000 || status.Server.Samples != 2 {
 		t.Fatalf("latency %+v %+v", status.ClientEngine, status.Server)
 	}
-	if len(status.Modes) != 2 || status.Modes[0].Mode != d.ModeTopFloor || status.Modes[1].Mode != d.ModeOneOnOne {
+	if len(status.Modes) != 3 || status.Modes[0].Mode != d.ModeTopFloor || status.Modes[1].Mode != d.ModeOneOnOne || status.Modes[2].Mode != d.ModeArena {
 		t.Fatalf("modes %+v", status.Modes)
+	}
+	if !status.Modes[2].NoSample || status.Modes[2].Jobs != 0 || status.Modes[2].Sent != 0 {
+		t.Fatalf("a mode without a settled attempt %+v", status.Modes[2])
 	}
 	if status.Modes[0].Matches != 1 || status.Modes[0].Mismatches != 1 || status.Modes[0].Declined != 0 {
 		t.Fatalf("top floor %+v", status.Modes[0])
