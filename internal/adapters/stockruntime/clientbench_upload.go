@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 
 	appcombat "gxb.local/backend/v2/internal/application/combat"
@@ -41,22 +42,31 @@ type ClientBenchUploadDispatcher struct {
 func (dispatcher ClientBenchUploadDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchRequest) httpedge.Response {
 	actor, failure := (HeroDispatcher{Authority: dispatcher.Authority}).actor(ctx, req)
 	if failure != nil {
+		// The bearer and the gameplay context are the stock auth path; a refusal
+		// here is the same one every gameplay MID gets, logged so a harness run
+		// never looks like a phone that stayed silent.
+		log.Printf("combat bench upload refused: reason=auth status=%d", failure.HTTPStatus)
 		return *failure
 	}
 	if dispatcher.Service == nil {
+		log.Printf("combat bench upload refused: account=%s reason=not_composed", actor.AccountID.UUID().String())
 		return failureReply(defect(nil))
 	}
 	upload, err := decodeClientBenchUpload(req.RawPayload)
 	if err != nil {
+		log.Printf("combat bench upload refused: account=%s reason=decode error=%v", actor.AccountID.UUID().String(), err)
 		return failureReply(malformed(clientBenchInvalid))
 	}
 	state, err := dispatcher.Service.RecordForActor(ctx, actor, upload)
 	if err != nil {
+		log.Printf("combat bench upload refused: bench_id=%s job=%d account=%s result=%s reason=%v", upload.BenchID, upload.JobIndex, actor.AccountID.UUID().String(), upload.Result, err)
 		return failClientBenchUpload(err)
 	}
 	if state != appcombat.ClientUploadStored && state != appcombat.ClientUploadIdempotent {
+		log.Printf("combat bench upload refused: bench_id=%s job=%d account=%s reason=no_acknowledgement", upload.BenchID, upload.JobIndex, actor.AccountID.UUID().String())
 		return failureReply(defect(errors.New("client bench upload returned no acknowledgement state")))
 	}
+	log.Printf("combat bench upload accepted: bench_id=%s job=%d account=%s state=%s result=%s", upload.BenchID, upload.JobIndex, actor.AccountID.UUID().String(), state, upload.Result)
 	return httpedge.Response{HTTPStatus: http.StatusOK, Body: map[string]any{"state": string(state)}}
 }
 

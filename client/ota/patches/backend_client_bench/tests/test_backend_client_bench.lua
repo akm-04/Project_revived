@@ -14,6 +14,7 @@ local STATE = {
 	deviceCalls = {},
 	deviceCallsAt = {},
 	dispatch = {},
+	errorLogs = {},
 }
 
 local function ok(condition, message)
@@ -216,6 +217,9 @@ xyd.LoadingProxy = { get = function()
 		reset = function() end,
 	}
 end }
+xyd.db = { errorLog = { add = function(_, message)
+	STATE.errorLogs[#STATE.errorLogs + 1] = message
+end } }
 restart_game = function() end
 
 RETRIEVE_MID = xyd.mid.RETRIEVE_TOKEN
@@ -371,6 +375,7 @@ local function buildBackend(options)
 	STATE.deviceCalls = {}
 	STATE.deviceCallsAt = {}
 	STATE.dispatch = {}
+	STATE.errorLogs = {}
 	installDevice(options.device ~= false)
 	local chunk, loadError = loadstring(PATCHED_SOURCE, "@patched-Backend.lua")
 	assert(chunk, tostring(loadError))
@@ -532,6 +537,62 @@ do
 	scheduler.advance(1)
 	ok(#STATE.deviceCalls == 2, "a duplicate index is not run twice")
 	ok(STATE.deviceCalls[1] == 0 and STATE.deviceCalls[2] == 1, "the appended job runs in order")
+end
+
+-- 8. A refused push is reported through the client log upload ----------------
+do
+	local backend = buildBackend()
+	deliverPush(backend, { bench_id = "not-a-bench-id" })
+	ok(#STATE.errorLogs == 1 and string.find(STATE.errorLogs[1], "GXB_BENCH push refused", 1, true) ~= nil,
+		"a refused push is reported through the client log upload")
+end
+
+-- 9. A declined job is reported with its reason ------------------------------
+do
+	STATE.device = function()
+		return { result = "DECLINED", decline_reason = "LOAD_ERROR" }
+	end
+	local backend = buildBackend()
+	local before = #httpRequests
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
+	scheduler.advance(0)
+	ok(#findUploads(before, BENCH_ID) == 1, "a declined job still answers")
+	ok(#STATE.errorLogs == 1 and string.find(STATE.errorLogs[1], "job declined", 1, true) ~= nil and
+		string.find(STATE.errorLogs[1], "LOAD_ERROR", 1, true) ~= nil,
+		"a declined job is reported with its reason")
+	ok(string.find(STATE.errorLogs[1], "prepared", 1, true) == nil, "the report never carries a prepared input")
+	STATE.device = nil
+end
+
+-- 10. A refused upload is reported -------------------------------------------
+do
+	local backend = buildBackend()
+	local before = #httpRequests
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
+	scheduler.advance(0)
+	local upload = findUploads(before, BENCH_ID)[1]
+	upload.request:complete({ error_code = 35028 }, 400)
+	scheduler.advance(1)
+	ok(#STATE.errorLogs == 1 and string.find(STATE.errorLogs[1], "upload refused", 1, true) ~= nil,
+		"a refused upload is reported through the client log upload")
+end
+
+-- 11. A job that throws never stalls the run ---------------------------------
+do
+	local backend = buildBackend()
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0), benchJob(1) } })
+	local stockWebRequest = backend.webRequest_
+	function backend:webRequest_(mid, ...)
+		if mid == 9903 then
+			error("upload body exploded")
+		end
+		return stockWebRequest(self, mid, ...)
+	end
+	scheduler.advance(0)
+	ok(#STATE.deviceCalls == 2, "a job that throws still lets the next job run")
+	ok(#STATE.errorLogs == 2 and string.find(STATE.errorLogs[1], "job failed", 1, true) ~= nil,
+		"a job that throws is reported")
+	backend.webRequest_ = stockWebRequest
 end
 
 print(string.format("SIMULATED BACKEND_CLIENT_BENCH PASS: %d assertions", STATE.assertions))

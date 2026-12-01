@@ -279,6 +279,11 @@ type pollRequest struct {
 	ClientSequence uint64             `json:"client_sequence"`
 	Hold           bool               `json:"hold"`
 	Frames         []pollRequestFrame `json:"frames"`
+	// Closes names the logical sockets the client ended. The TCP transport
+	// learns this from the connection close; a poll client must say it, or a
+	// closed socket (a room refresh, closeChatRoom) stays admitted and keeps
+	// receiving direct pushes the phone can no longer read.
+	Closes []string `json:"closes"`
 }
 
 type pollOutboundFrame struct {
@@ -327,6 +332,7 @@ func (s *HTTPPollServer) handlePoll(w http.ResponseWriter, request *http.Request
 	session.touchRequest(now)
 	defer session.touchRequest(time.Now())
 	session.acknowledge(poll.Ack)
+	session.closeSockets(poll.Closes)
 	if len(poll.Frames) > 0 {
 		if err := session.deliver(request.Context(), poll.ClientSequence, poll.Frames); err != nil {
 			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
@@ -411,6 +417,14 @@ func (s *HTTPPollServer) decodeRequest(w http.ResponseWriter, request *http.Requ
 			return pollRequest{}, http.StatusBadRequest
 		}
 		if _, err := wireRT.DecodeJSONFrame(encoded.Frame, s.config); err != nil {
+			return pollRequest{}, http.StatusBadRequest
+		}
+	}
+	if len(poll.Closes) > maxPollSocketsPerSession {
+		return pollRequest{}, http.StatusRequestEntityTooLarge
+	}
+	for _, tag := range poll.Closes {
+		if len(tag) == 0 || len(tag) > maxPollSocketTagBytes {
 			return pollRequest{}, http.StatusBadRequest
 		}
 	}
@@ -746,6 +760,30 @@ func (session *httpPollSession) markApplied(sequence uint64) {
 	}
 	delete(session.applied, session.appliedOrder[0])
 	session.appliedOrder = session.appliedOrder[1:]
+}
+
+// closeSockets ends the logical sockets the client closed. The socket's serve
+// loop returns, its registry entry is removed, and the client gets a closed
+// marker for the tag. A tag the session never saw is ignored: a close can race
+// the login that created it.
+func (session *httpPollSession) closeSockets(tags []string) {
+	if len(tags) == 0 {
+		return
+	}
+	sockets := make([]*pollSocketState, 0, len(tags))
+	session.mutex.Lock()
+	for _, tag := range tags {
+		socket := session.sockets[tag]
+		if socket == nil {
+			continue
+		}
+		delete(session.sockets, tag)
+		sockets = append(sockets, socket)
+	}
+	session.mutex.Unlock()
+	for _, socket := range sockets {
+		socket.cancel()
+	}
 }
 
 func (session *httpPollSession) socketFor(tag string) (*pollSocketState, bool) {

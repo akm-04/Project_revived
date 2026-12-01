@@ -94,6 +94,7 @@ function GXBHTTPPollAdapter.new(transport)
 	adapter.refCount = 0
 	adapter.released = false
 	adapter.disconnectNotified = false
+	adapter.closedOnServer = false
 	adapter.connectHandler = nil
 	adapter.disconnectHandler = nil
 	adapter.messageHandler = nil
@@ -132,6 +133,7 @@ function GXBHTTPPollAdapter:release()
 	end
 	self.released = true
 	self.state = GXB_SOCKET_RELEASED
+	self:closeOnServer()
 	self.transport:detach(self)
 	self.pending = {}
 	self.connectHandler = nil
@@ -139,11 +141,26 @@ function GXBHTTPPollAdapter:release()
 	self.messageHandler = nil
 end
 
+-- closeOnServer tells the poll server this logical socket ended. The TCP
+-- transport gets the same signal from the connection close; a poll client must
+-- say it, or a closed room socket (a room refresh, closeChatRoom) stays
+-- admitted and keeps receiving direct pushes the phone can no longer read.
+function GXBHTTPPollAdapter:closeOnServer()
+	if self.closedOnServer then
+		return
+	end
+	self.closedOnServer = true
+	if self.transport ~= nil and type(self.transport.closeSocket) == "function" then
+		self.transport:closeSocket(self.tag)
+	end
+end
+
 function GXBHTTPPollAdapter:close()
 	if self.released or self.state == GXB_SOCKET_CLOSED or self.state == GXB_SOCKET_RELEASED then
 		return
 	end
 	self.state = GXB_SOCKET_CLOSED
+	self:closeOnServer()
 	self.transport:detach(self)
 	self.pending = {}
 end
@@ -199,6 +216,7 @@ function GXBHTTPPollAdapter:fail()
 		return
 	end
 	self.state = GXB_SOCKET_CLOSED
+	self:closeOnServer()
 	self.transport:detach(self)
 	self.pending = {}
 	self.transport.scheduler:after(0, function()
@@ -237,6 +255,8 @@ function GXBHTTPPollTransport.new(url, scheduler)
 		retryHandle = nil,
 		generation = 0,
 		sessionEnded = false,
+		closes = {},
+		closeInFlight = false,
 	}, GXBHTTPPollTransport)
 end
 
@@ -491,6 +511,7 @@ function GXBHTTPPollTransport:startPoll()
 			return
 		end
 		self.pollFailures = 0
+		self:flushCloses()
 		self:startPoll()
 	end)
 	if request == nil then
@@ -499,6 +520,45 @@ function GXBHTTPPollTransport:startPoll()
 		return
 	end
 	self.pollRequest = request
+end
+
+function GXBHTTPPollTransport:closeSocket(tag)
+	if type(tag) ~= "string" or tag == "" or self.state ~= "open" then
+		return
+	end
+	for _, pending in ipairs(self.closes) do
+		if pending == tag then
+			return
+		end
+	end
+	self.closes[#self.closes + 1] = tag
+	self:flushCloses()
+end
+
+-- flushCloses sends the tags the client closed on their own request, so a
+-- held poll keeps its reply ordering. A failed send keeps the tags for the next
+-- successful poll; ending a socket twice is idempotent on the server.
+function GXBHTTPPollTransport:flushCloses()
+	if self.state ~= "open" or self.closeInFlight or #self.closes == 0 then
+		return
+	end
+	local tags = self.closes
+	self.closes = {}
+	self.closeInFlight = true
+	self:request({ session_id = self.sessionID, hold = false, closes = tags }, GXB_HTTP_REQUEST_TIMEOUT_SECONDS, function(encoded, failure, status)
+		self.closeInFlight = false
+		if failure ~= nil then
+			-- A transport failure keeps the tags for the next successful poll; a
+			-- server answer (an older build without the field) is not retried.
+			if status == nil then
+				for index = #tags, 1, -1 do
+					table.insert(self.closes, 1, tags[index])
+				end
+			end
+			return
+		end
+		self:flushCloses()
+	end)
 end
 
 function GXBHTTPPollTransport:beginSend(frames)
@@ -607,6 +667,8 @@ function GXBHTTPPollTransport:fail()
 	self.pollRequest = nil
 	self.sendRequest = nil
 	self.outgoing = {}
+	self.closes = {}
+	self.closeInFlight = false
 	self:cancelRetry()
 	local adapters = {}
 	for _, adapter in pairs(self.adapters) do

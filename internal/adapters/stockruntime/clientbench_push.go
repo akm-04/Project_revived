@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log"
 	"net/http"
 	"strconv"
 	"strings"
@@ -97,23 +98,28 @@ func (handler BenchPushHandler) serve(w http.ResponseWriter, request *http.Reque
 		http.Error(w, "invalid account", http.StatusBadRequest)
 		return
 	}
+	accountLabel := account.UUID().String()
 	session, live := newestBenchSession(handler.Registry.ByAccountRole(account, domainrt.World))
 	if !live {
+		log.Printf("combat bench push: bench_id=%s account=%s jobs=%d result=offline", call.BenchID, accountLabel, len(call.Jobs))
 		writeBenchReply(w, BenchPushReply{Online: false})
 		return
 	}
 	metadata, ok := session.Metadata()
 	if !ok {
+		log.Printf("combat bench push: bench_id=%s account=%s jobs=%d result=no_session_metadata", call.BenchID, accountLabel, len(call.Jobs))
 		writeBenchReply(w, BenchPushReply{Online: false})
 		return
 	}
 	reply := BenchPushReply{Online: true, PlayerID: int64(metadata.PlayerID), LogicalServerID: int64(metadata.LogicalServerID)}
 	if call.Probe {
+		log.Printf("combat bench push: bench_id=%s account=%s jobs=0 result=probe generation=%d role=%s room=%d", call.BenchID, accountLabel, metadata.RegistryGeneration, metadata.PhysicalRole, metadata.RoomID)
 		writeBenchReply(w, reply)
 		return
 	}
 	payload, err := benchPushFrame(call)
 	if err != nil {
+		log.Printf("combat bench push: bench_id=%s account=%s jobs=%d result=invalid error=%v", call.BenchID, accountLabel, len(call.Jobs), err)
 		reply.Error = err.Error()
 		writeBenchReply(w, reply)
 		return
@@ -123,10 +129,12 @@ func (handler BenchPushHandler) serve(w http.ResponseWriter, request *http.Reque
 	pushContext, cancel := context.WithTimeout(request.Context(), 5*time.Second)
 	defer cancel()
 	if err = handler.Publisher.PublishDirect(pushContext, session, mids.MIDClientBenchPush, payload); err != nil {
+		log.Printf("combat bench push: bench_id=%s account=%s jobs=%d result=refused generation=%d error=%v", call.BenchID, accountLabel, len(call.Jobs), metadata.RegistryGeneration, err)
 		reply.Error = err.Error()
 		writeBenchReply(w, reply)
 		return
 	}
+	log.Printf("combat bench push: bench_id=%s account=%s jobs=%d result=delivered generation=%d role=%s room=%d", call.BenchID, accountLabel, len(call.Jobs), metadata.RegistryGeneration, metadata.PhysicalRole, metadata.RoomID)
 	reply.Pushed = len(call.Jobs)
 	writeBenchReply(w, reply)
 }
