@@ -283,3 +283,22 @@ func TestI7A2LowNumberRealtimePushesAreNotOrdinaryHTTP(t *testing.T) {
 		}
 	}
 }
+
+func TestOrdinaryKeepsTheExactUploadBytes(t *testing.T) {
+	for _, raw := range []string{
+		`{"mid":9901,"token":"t","attempt_id":"a"}`,
+		`{"mid":9903,"token":"t","bench_id":"b","job_index":0}`,
+	} {
+		d, e := Decode(ordinaryRequest(t, raw), limits.Default())
+		if e != nil {
+			t.Fatal(e)
+		}
+		if string(d.Payload) != raw {
+			t.Fatalf("mid %d payload=%q", d.MID, d.Payload)
+		}
+	}
+	d, e := Decode(ordinaryRequest(t, `{"mid":50,"token":"t"}`), limits.Default())
+	if e != nil || d.Payload != nil {
+		t.Fatalf("an ordinary MID keeps no raw payload: %v %q", e, d.Payload)
+	}
+}

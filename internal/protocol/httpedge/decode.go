@@ -113,7 +113,8 @@ func decodeOrdinary(r *http.Request, cfg limits.Config) (*Decoded, *wire.EdgeErr
 		return nil, bad("MID illegal for ordinary encoding")
 	}
 	decoded := &Decoded{MID: mid, Params: obj, Encoding: wire.EncodingOrdinaryForm, RawBytes: int64(len(b)), RawSHA256: sha256.Sum256(b)}
-	if mid == mids.MIDClientBattleUpload {
+	// The client-battle and bench uploads decode their tagged unions from the exact bytes.
+	if mid == mids.MIDClientBattleUpload || mid == mids.MIDClientBenchUpload {
 		decoded.Payload = payload
 	}
 	return decoded, nil
