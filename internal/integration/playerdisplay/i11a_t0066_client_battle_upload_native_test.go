@@ -627,8 +627,9 @@ func TestT0066ServerResolutionRecordsFrozenStreamNative(t *testing.T) {
 			t.Fatal(err)
 		}
 		command := app.StartCommand{Formation: []int64{ref.PartnerID}, Enemy: view.Enemies[0].Occupant.TableID()}
+		// A legacy attempt is one opened before TOP_FLOOR was client-capable.
 		stalled := base
-		stalled.Combat = stalledCombat{base.Combat}
+		stalled.Combat = stalledCombat{t0063UnflaggedCombat(t, base.Combat, d.ModeTopFloor)}
 		if _, err = stalled.Start(ctx, actor, command, op()); err != nil {
 			t.Fatalf("stalled legacy START: %v", err)
 		}
