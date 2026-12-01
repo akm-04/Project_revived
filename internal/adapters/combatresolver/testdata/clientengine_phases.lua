@@ -216,6 +216,7 @@ for index, job in ipairs(plan.jobs) do
 		result = tostring(result.result),
 		decline_reason = tostring(result.decline_reason),
 		engine_ms = tonumber(result.engine_ms) or 0,
+		jit = tostring(result.jit),
 		star = result.outcome and tonumber(result.outcome.star) or -1,
 		frames = result.outcome and tonumber(result.outcome.frames) or -1,
 		start_ms = startMS,
@@ -239,6 +240,36 @@ end
 -- (every 10000 instructions) for each resume slice. Bracket one job with the
 -- hook on, off and on again so host-load drift is visible; this is measurement
 -- only, through the same runner and the warm compiled-chunk cache.
+
+-- Boundary probe (T51 A-260): the harness clock jumps 10 s after the job is
+-- prepared and before the first slice runs. engine_ms must measure the battle
+-- run alone (prepared input bound, warm VM), so it cannot contain the jump; an
+-- interval that starts before preparation reports at least the jump.
+local boundary = { engine_ms = -1, start_ms = 0, step_ms = 0 }
+do
+	local offset = 0
+	local boundaryEngine = runnerModule.new({
+		manifest = manifest,
+		env = environmentModule,
+		loader = loaderModule,
+		selftest = selftestModule,
+		read = timedRead,
+		open = timedStock,
+		read_stock = timedStock,
+		tables = timedTables,
+		now_ms = function() return (clock() + offset) * 1000 end,
+		budget_ms = 60000,
+	})
+	local started = clock()
+	local handle = boundaryEngine:start(plan.jobs[1])
+	boundary.start_ms = (clock() - started) * 1000
+	offset = 10
+	local stepStarted = clock()
+	while handle:step() do end
+	boundary.step_ms = (clock() - stepStarted) * 1000
+	boundary.engine_ms = tonumber(handle:result_value().engine_ms) or -1
+end
+
 local hookJob = plan.jobs[2]
 local realSetHook = debug.sethook
 local hookDisabled = false
@@ -394,5 +425,5 @@ local function encode(value, depth, out)
 end
 
 local out = {}
-encode({ jobs = jobs, modules = modules, stats = statsOutput, cache = cacheReport, hook = hookReport, jit = (jit and jit.status() or false) }, 0, out)
+encode({ jobs = jobs, modules = modules, stats = statsOutput, cache = cacheReport, hook = hookReport, boundary = boundary, jit = (jit and jit.status() or false) }, 0, out)
 writeFile(outputPath, table.concat(out))

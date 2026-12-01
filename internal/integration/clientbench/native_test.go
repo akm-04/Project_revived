@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"os"
 	"strconv"
 	"strings"
@@ -217,7 +218,7 @@ func TestClientBenchNativeRun(t *testing.T) {
 	runs := app.NewClientBenchRuns(now)
 	service := app.ClientBenchService{Runner: tx.Runner{DB: pool}, Store: combatstore.Store{}, Prepare: references, Resolver: references, Delivery: delivery, Runs: runs}
 
-	started, err := service.Start(ctx, app.BenchStartRequest{AccountID: account, PerMode: 2, Modes: []d.ModeKey{d.ModeTopFloor, d.ModeOneOnOne, d.ModeArena}, JIT: d.BenchJITOn})
+	started, err := service.Start(ctx, app.BenchStartRequest{AccountID: account, PerMode: 2, Modes: []d.ModeKey{d.ModeTopFloor, d.ModeOneOnOne, d.ModeArena}, JIT: d.BenchJITOff})
 	if err != nil {
 		t.Fatalf("start: %v", err)
 	}
@@ -261,7 +262,7 @@ func TestClientBenchNativeRun(t *testing.T) {
 	matching := d.BenchUpload{
 		BenchID: started.BenchID, JobIndex: 0, Result: d.BenchUploaded, Outcome: reference.Outcome,
 		ReportSHA256: reference.ReportSHA256, Draws: reference.Draws, Reseeds: reference.Reseeds,
-		EngineMS: 1000, WallMS: 1200, Frames: reference.Outcome.Frames, JIT: d.BenchJITOn, Prefix: d.BenchPrefixSRC64, Device: "native test",
+		EngineMS: 1000, WallMS: 1200, Frames: reference.Outcome.Frames, JIT: d.BenchJITOff, Prefix: d.BenchPrefixSRC64, Device: "native test",
 	}
 	if err = matching.Validate(); err != nil {
 		t.Fatalf("matching upload: %v", err)
@@ -277,7 +278,7 @@ func TestClientBenchNativeRun(t *testing.T) {
 	}
 	declined := d.BenchUpload{
 		BenchID: started.BenchID, JobIndex: 2, Result: d.BenchDeclined, DeclineReason: d.DeclineLoadError,
-		EngineMS: 0, WallMS: 1500, JIT: d.BenchJITOn, Prefix: d.BenchPrefixSRC32, Device: "native test",
+		EngineMS: 0, WallMS: 1500, JIT: d.BenchJITOff, Prefix: d.BenchPrefixSRC32, Device: "native test",
 	}
 	if err = declined.Validate(); err != nil {
 		t.Fatalf("declined upload: %v", err)
@@ -290,6 +291,27 @@ func TestClientBenchNativeRun(t *testing.T) {
 	}
 	if _, err = service.Record("bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb", matching); err == nil {
 		t.Fatal("a foreign account recorded an upload")
+	}
+	// T51 A-258: a changed repeat of a stored index is refused and the stored
+	// result stands; a result for a job past its deadline is refused.
+	conflicting := matching
+	conflicting.ReportSHA256 = benchFlipHash(matching.ReportSHA256)
+	if _, err = service.Record(account, conflicting); !errors.Is(err, d.ErrBenchInvalidRequest) {
+		t.Fatalf("a conflicting repeat was %v", err)
+	}
+	if _, err = service.Record(account, matching); err != nil {
+		t.Fatalf("an identical retry after the conflict was %v", err)
+	}
+	runs.Update(started.BenchID, func(run *app.BenchRun) { run.Jobs[3].DeadlineUnix = 1 })
+	expired := d.BenchUpload{
+		BenchID: started.BenchID, JobIndex: 3, Result: d.BenchDeclined, DeclineReason: d.DeclineTimeout,
+		JIT: d.BenchJITOff, Prefix: d.BenchPrefixSRC32, Device: "native test",
+	}
+	if err = expired.Validate(); err != nil {
+		t.Fatalf("expired upload: %v", err)
+	}
+	if _, err = service.Record(account, expired); !errors.Is(err, d.ErrBenchInvalidRequest) {
+		t.Fatalf("a result past its deadline was %v", err)
 	}
 
 	status, err = service.Status(started.BenchID)

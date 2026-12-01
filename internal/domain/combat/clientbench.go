@@ -133,6 +133,23 @@ func (j BenchJIT) Valid() bool {
 	return j == BenchJITOn || j == BenchJITOff || j == BenchJITUnknown
 }
 
+// BenchClockSource names the clock a phone measured its durations with: the
+// host's socket.gettime wall clock, or os.clock (process CPU) when the runtime
+// exposes no socket module. An older client sends none. The server reference
+// always measures wall time, so a ratio against os.clock is unlike clocks and
+// the status labels it.
+type BenchClockSource string
+
+const (
+	BenchClockWall    BenchClockSource = "socket.gettime"
+	BenchClockCPU     BenchClockSource = "os.clock"
+	BenchClockUnknown BenchClockSource = ""
+)
+
+func (source BenchClockSource) Valid() bool {
+	return source == BenchClockUnknown || source == BenchClockWall || source == BenchClockCPU
+}
+
 // BenchRunState is the process-local lifecycle of one bench run.
 type BenchRunState string
 
@@ -194,6 +211,9 @@ type BenchUpload struct {
 	Reseeds      uint64
 	EngineMS     int64
 	WallMS       int64
+	// ClockSource names the clock behind EngineMS and WallMS; empty on a client
+	// that predates the field.
+	ClockSource  BenchClockSource
 	Frames       int64
 	MemoryBefore int64
 	MemoryAfter  int64
@@ -219,7 +239,7 @@ func (u BenchUpload) Validate() error {
 		u.EngineMS < 0 || u.EngineMS > BenchMaxEngineMS || u.WallMS < 0 || u.WallMS > BenchMaxWallMS ||
 		u.Frames < 0 || u.MemoryBefore < 0 || u.MemoryAfter < 0 || u.MemoryBefore > BenchMaxMemoryKB || u.MemoryAfter > BenchMaxMemoryKB ||
 		u.Draws > BenchMaxCounter || u.Reseeds > BenchMaxCounter ||
-		!u.JIT.Valid() || !u.Prefix.Valid() || len(u.Device) > BenchMaxDeviceBytes ||
+		!u.JIT.Valid() || !u.Prefix.Valid() || !u.ClockSource.Valid() || len(u.Device) > BenchMaxDeviceBytes ||
 		len(u.JITVersion) > BenchMaxRuntimeLabelBytes || len(u.Arch) > BenchMaxRuntimeLabelBytes {
 		return ErrInvalid
 	}
@@ -257,7 +277,9 @@ type BenchReference struct {
 	Draws   uint64
 	Reseeds uint64
 	WallMS  int64
-	CPUS    int64
+	// ProcessCPUS is this API process's CPU over the same run phase. It counts
+	// every other goroutine in the process; it is not isolated engine CPU.
+	ProcessCPUS int64
 }
 
 // Matches reports the ruling-14 outcome identity plus the report hash, draws
@@ -268,6 +290,40 @@ func (r BenchReference) Matches(upload BenchUpload) bool {
 	}
 	return upload.Outcome == r.Outcome && upload.ReportSHA256 == r.ReportSHA256 &&
 		upload.Draws == r.Draws && upload.Reseeds == r.Reseeds
+}
+
+// SameResult reports that two uploads carry exactly the same measurement for
+// one job. A phone retries a lost acknowledgement with the body it built once,
+// so an identical retry is idempotent; anything else for a stored index is a
+// conflicting result.
+func (u BenchUpload) SameResult(other BenchUpload) bool {
+	if u.BenchID != other.BenchID || u.JobIndex != other.JobIndex || u.Result != other.Result ||
+		u.Outcome != other.Outcome || u.ReportSHA256 != other.ReportSHA256 || u.Draws != other.Draws ||
+		u.Reseeds != other.Reseeds || u.EngineMS != other.EngineMS || u.WallMS != other.WallMS ||
+		u.ClockSource != other.ClockSource || u.Frames != other.Frames ||
+		u.MemoryBefore != other.MemoryBefore || u.MemoryAfter != other.MemoryAfter ||
+		u.JIT != other.JIT || u.Prefix != other.Prefix || u.Device != other.Device ||
+		u.JITVersion != other.JITVersion || u.Arch != other.Arch ||
+		u.DeclineReason != other.DeclineReason {
+		return false
+	}
+	if (u.ReportProbe == nil) != (other.ReportProbe == nil) {
+		return false
+	}
+	if u.ReportProbe == nil {
+		return true
+	}
+	left, right := *u.ReportProbe, *other.ReportProbe
+	if left.Bytes != right.Bytes || left.Chunk != right.Chunk || left.SelfTest != right.SelfTest ||
+		len(left.Chunks) != len(right.Chunks) {
+		return false
+	}
+	for index := range left.Chunks {
+		if left.Chunks[index] != right.Chunks[index] {
+			return false
+		}
+	}
+	return true
 }
 
 // DiffBenchReport compares a phone probe with the server reference report.

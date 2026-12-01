@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -99,5 +100,28 @@ func TestRunBackupRestorePrintsPreviewAndNeedsYes(t *testing.T) {
 	}
 	if len(requests) != 3 || requests[1] != "GET /agent/v1/backup/restore-preview" || requests[2] != "POST /agent/v1/backup/restore" {
 		t.Fatalf("requests = %v", requests)
+	}
+}
+
+// TestParseBenchStartSendsTheInterpretedState is T51 A-261: the bench only
+// runs interpreted job slices, so the CLI sends jit=false by default and
+// refuses the unsupported request locally instead of advertising a state the
+// phone never executes.
+func TestParseBenchStartSendsTheInterpretedState(t *testing.T) {
+	request, err := parseBenchStartArguments([]string{"--account=aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", "--reason=qualification", "--key=bench-key"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var payload struct {
+		JIT *bool `json:"jit"`
+	}
+	if err := json.Unmarshal(request["payload"].(json.RawMessage), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.JIT == nil || *payload.JIT {
+		t.Fatalf("default payload jit=%v", payload.JIT)
+	}
+	if _, err := parseBenchStartArguments([]string{"--account=aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", "--reason=qualification", "--key=bench-key", "--jit=true"}); err == nil || !strings.Contains(err.Error(), "JIT off") {
+		t.Fatalf("requested JIT was not refused: %v", err)
 	}
 }

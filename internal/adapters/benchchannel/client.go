@@ -12,13 +12,45 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"gxb.local/backend/v2/internal/adapters/stockruntime"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	d "gxb.local/backend/v2/internal/domain/combat"
 )
+
+// ValidateURL accepts only the destination the channel may reach: plain http
+// (the channel is loopback and never TLS), no userinfo, and a host that is a
+// literal loopback address or "localhost". A name is never resolved, so a
+// configuration mistake cannot carry the bench token off this host.
+func ValidateURL(raw string) error {
+	if raw == "" {
+		return d.ErrBenchUnavailable
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return fmt.Errorf("bench channel URL: %w", err)
+	}
+	if parsed.Scheme != "http" {
+		return fmt.Errorf("bench channel URL must use http, not %q", parsed.Scheme)
+	}
+	if parsed.User != nil {
+		return errors.New("bench channel URL must carry no userinfo")
+	}
+	host := parsed.Hostname()
+	if ip := net.ParseIP(host); host == "localhost" || (ip != nil && ip.IsLoopback()) {
+		return nil
+	}
+	return fmt.Errorf("bench channel host %q is not loopback", host)
+}
+
+// refuseBenchRedirect keeps the token at the destination ValidateURL accepted:
+// the redirect response is handed back to the caller, which refuses a non-200
+// status instead of following it to an unchecked address.
+func refuseBenchRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
 // Client speaks the realtime process's harness channel.
 type Client struct {
@@ -88,17 +120,21 @@ func (client Client) Push(ctx context.Context, target appcombat.BenchTarget, bat
 }
 
 func (client Client) call(ctx context.Context, request any, answer *reply) error {
-	if client.URL == "" || client.Token == "" {
+	if client.Token == "" {
 		return d.ErrBenchUnavailable
+	}
+	if err := ValidateURL(client.URL); err != nil {
+		return err
 	}
 	body, err := json.Marshal(request)
 	if err != nil {
 		return err
 	}
-	httpClient := client.HTTP
-	if httpClient == nil {
-		httpClient = http.DefaultClient
+	httpClient := http.Client{}
+	if client.HTTP != nil {
+		httpClient = *client.HTTP
 	}
+	httpClient.CheckRedirect = refuseBenchRedirect
 	endpoint := strings.TrimRight(client.URL, "/") + stockruntime.BenchPushPath
 	httpRequest, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {

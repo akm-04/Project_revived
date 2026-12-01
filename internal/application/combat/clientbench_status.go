@@ -11,14 +11,31 @@ import (
 // timings, the sequential rates they imply, the client/server ratio and the
 // outcome/report/draws/reseeds comparison against the server references.
 
-// ClientBenchAggregate is one client/server timing view.
+// BenchServerCPUClock labels the reference CPU scope: the API process's own
+// user plus system time, so unrelated work in this process is included. Isolated
+// engine CPU would need a dedicated process.
+const BenchServerCPUClock = "process (RUSAGE_SELF, includes other API work)"
+
+// ClientBenchAggregate is one client/server timing view. Every row names the
+// phase and the clock it measures: ClientEngine is the phone's battle run only,
+// ClientWall the whole device call, Server the reference's battle run only on a
+// warm VM, and ServerProcessCPU the API process CPU over that same run phase.
 type ClientBenchAggregate struct {
 	ClientEngine d.BenchLatency `json:"client_engine"`
-	ClientWall   d.BenchLatency `json:"client_wall"`
-	Server       d.BenchLatency `json:"server"`
-	// Ratio is the median client engine duration over the median server
-	// duration; zero when the server has no sample.
+	// ClientClock names the clock behind the phone's rows: "socket.gettime"
+	// (wall) or "os.clock" (phone process CPU), and "unknown" without a label.
+	ClientClock string         `json:"client_clock"`
+	ClientWall  d.BenchLatency `json:"client_wall"`
+	Server      d.BenchLatency `json:"server"`
+	// ServerProcessCPU is the reference run phase's process CPU and
+	// ServerCPUClock says so; it is not a phone/server CPU comparison.
+	ServerProcessCPU d.BenchLatency `json:"server_process_cpu"`
+	ServerCPUClock   string         `json:"server_cpu_clock"`
+	// Ratio is the median client engine duration over the median server run
+	// duration; zero when the server has no sample. RatioBasis names both clocks
+	// so a ratio between unlike clocks is never read as a CPU comparison.
 	Ratio      float64 `json:"ratio"`
+	RatioBasis string  `json:"ratio_basis"`
 	Matches    int     `json:"matches"`
 	Mismatches int     `json:"mismatches"`
 }
@@ -179,6 +196,8 @@ type benchAccumulator struct {
 	clientEngine []time.Duration
 	clientWall   []time.Duration
 	server       []time.Duration
+	serverCPU    []time.Duration
+	clientClock  d.BenchClockSource
 	matches      int
 	mismatches   []int
 	declined     int
@@ -212,19 +231,43 @@ func (accumulator *benchAccumulator) add(index int, run BenchRun) {
 	} else {
 		accumulator.mismatches = append(accumulator.mismatches, index)
 	}
+	if accumulator.clientClock == d.BenchClockUnknown {
+		accumulator.clientClock = upload.ClockSource
+	}
 	accumulator.clientEngine = append(accumulator.clientEngine, time.Duration(upload.EngineMS)*time.Millisecond)
 	accumulator.clientWall = append(accumulator.clientWall, time.Duration(upload.WallMS)*time.Millisecond)
 	accumulator.server = append(accumulator.server, time.Duration(run.References[index].WallMS)*time.Millisecond)
+	accumulator.serverCPU = append(accumulator.serverCPU, time.Duration(run.References[index].ProcessCPUS)*time.Millisecond)
 }
 
 func (accumulator *benchAccumulator) fill(target *ClientBenchAggregate) {
 	target.ClientEngine = d.BenchLatencyOf(accumulator.clientEngine)
 	target.ClientWall = d.BenchLatencyOf(accumulator.clientWall)
 	target.Server = d.BenchLatencyOf(accumulator.server)
+	target.ServerProcessCPU = d.BenchLatencyOf(accumulator.serverCPU)
+	target.ServerCPUClock = BenchServerCPUClock
+	target.ClientClock = string(accumulator.clientClock)
+	if accumulator.clientClock == d.BenchClockUnknown {
+		target.ClientClock = "unknown"
+	}
 	target.Matches = accumulator.matches
 	target.Mismatches = len(accumulator.mismatches)
 	if target.Server.MedianMS > 0 {
 		target.Ratio = float64(target.ClientEngine.MedianMS) / float64(target.Server.MedianMS)
+		target.RatioBasis = benchRatioBasis(accumulator.clientClock)
+	}
+}
+
+// benchRatioBasis names the two clocks a ratio divides. os.clock is phone
+// process CPU while the server row is run wall time, so that ratio is unlike.
+func benchRatioBasis(source d.BenchClockSource) string {
+	switch source {
+	case d.BenchClockWall:
+		return "client socket.gettime wall / server run wall"
+	case d.BenchClockCPU:
+		return "unlike clocks: client os.clock CPU / server run wall"
+	default:
+		return "unlike clocks: client clock unknown / server run wall"
 	}
 }
 

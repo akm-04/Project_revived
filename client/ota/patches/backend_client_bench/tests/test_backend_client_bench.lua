@@ -439,7 +439,8 @@ do
 	ok(body.engine_ms == 456, "the engine duration is carried")
 	ok(type(body.wall_ms) == "number" and body.wall_ms >= 0, "the wall duration is carried")
 	ok(type(body.memory_kb_before) == "number" and type(body.memory_kb_after) == "number", "memory before and after are carried")
-	ok(body.jit == "unknown" and body.prefix == "src_32", "the runtime is labelled honestly")
+	ok(body.jit == "unknown" and body.prefix == "src_32", "a device that reports no execution state is labelled unknown")
+	ok(body.clock_source == "os.clock", "without a socket module the durations are labelled as os.clock")
 	ok(body.jit_version == "" and body.arch == "", "a runtime without a jit table sends empty runtime labels")
 	ok(body.device == "platform:0", "the device string falls back to the stock platform")
 	ok(body.decline_reason == nil and body.report == nil, "the report never leaves the phone")
@@ -451,7 +452,7 @@ end
 -- 2a. A runtime with a jit table reports its real state and labels ----------
 do
 	jit = {
-		status = function() return false end,
+		status = function() return true end,
 		version = "LuaJIT 2.1.0-beta3",
 		arch = "arm64",
 	}
@@ -460,7 +461,7 @@ do
 	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
 	scheduler.advance(0)
 	local body = findUploads(before, BENCH_ID)[1].body
-	ok(body.jit == "off", "the upload reports the device's own jit.status(), not the requested state")
+	ok(body.jit ~= "on", "the restored host JIT state is not reported as the job's execution state")
 	ok(body.jit_version == "LuaJIT 2.1.0-beta3", "the LuaJIT version is carried")
 	ok(body.arch == "arm64" and body.prefix == "src_64", "the architecture is carried and selects the 64-bit prefix")
 	jit = nil
@@ -642,6 +643,38 @@ do
 	ok(#STATE.errorLogs == 2 and string.find(STATE.errorLogs[1], "job failed", 1, true) ~= nil,
 		"a job that throws is reported")
 	backend.webRequest_ = stockWebRequest
+end
+
+-- 2f. The execution state and clock label are the job's, not the host's or
+-- the push's (T51 A-261, A-260). The shipped runner turns JIT off inside
+-- every slice and reports that state; a push that asks for on does not change
+-- what ran, and the runtime is restored afterwards.
+do
+	STATE.device = function()
+		return {
+			result = "UPLOADED",
+			jit = "off",
+			outcome = { star = 1, timed_out = false, frames = 10, report_error = false },
+			report = "{}",
+			draws = 1,
+			reseeds = 0,
+			engine_ms = 12,
+		}
+	end
+	package.loaded["socket"] = nil
+	package.preload["socket"] = function()
+		return { gettime = function() return os.clock() end }
+	end
+	local backend = buildBackend()
+	local before = #httpRequests
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
+	scheduler.advance(0)
+	local body = findUploads(before, BENCH_ID)[1].body
+	ok(body.jit == "off", "the result labels the state the job ran under, not the restored host state or the requested push")
+	ok(body.clock_source == "socket.gettime", "with a socket module the durations are labelled as socket.gettime wall time")
+	STATE.device = nil
+	package.loaded["socket"] = nil
+	package.preload["socket"] = nil
 end
 
 print(string.format("SIMULATED BACKEND_CLIENT_BENCH PASS: %d assertions", STATE.assertions))
