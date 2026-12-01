@@ -16,6 +16,7 @@ import (
 // lock serializes them and neither may roll back the other's committed files
 // (L4f fix 1).
 func TestConcurrentBuildsKeepCommittedArtifacts(t *testing.T) {
+	requireLuaCompilers(t)
 	fixture := newFixture(t)
 	fixture.addSource(t, "app/example/Feature.lua", []byte("return { value = 1 }\n"))
 	input := fixture.input("1.631.2")

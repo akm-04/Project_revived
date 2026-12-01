@@ -61,9 +61,7 @@ func TestReplaceExact(t *testing.T) {
 			}
 			request := fixture.build(t, fixture.input("1.631.2"))
 			assembled := readAssembled(t, fixture.updates, request)
-			if got := string(zipEntry(t, assembled, "src_64/"+target)); got != testCase.want {
-				t.Fatalf("got %q, want %q", got, testCase.want)
-			}
+			assertPackagedSource(t, assembled, "src_64/"+target, testCase.want)
 		})
 	}
 }
@@ -92,9 +90,7 @@ func TestPatchChainOrderAndStockPin(t *testing.T) {
 		request := fixture.build(t, fixture.input("1.631.2"))
 		assembled := readAssembled(t, fixture.updates, request)
 		want := "local value = 3\nlocal keep = true\nreturn value\n"
-		if got := string(zipEntry(t, assembled, "src_64/"+target)); got != want {
-			t.Fatalf("got %q, want %q", got, want)
-		}
+		assertPackagedSource(t, assembled, "src_64/"+target, want)
 	})
 
 	t.Run("a later patch alone cannot find its anchor", func(t *testing.T) {
@@ -143,6 +139,7 @@ func TestRealStockClientPatches(t *testing.T) {
 	if _, err := os.Stat(realDecompiledStockSource); err != nil {
 		t.Skipf("decompiled stock source absent: %s", realDecompiledStockSource)
 	}
+	requireLuaCompilers(t)
 	root := t.TempDir()
 	result, err := Build(context.Background(), Input{
 		Lane:          "code",
@@ -162,10 +159,7 @@ func TestRealStockClientPatches(t *testing.T) {
 	expected := realStockExpected(t)
 	for target, want := range expected {
 		for _, prefix := range []string{"src_32/", "src_64/"} {
-			got := zipEntry(t, assembled, prefix+target)
-			if string(got) != want {
-				t.Fatalf("%s%s differs from stock with the intended hunk:\n%s", prefix, target, firstDifference(got, []byte(want)))
-			}
+			assertPackagedSource(t, assembled, prefix+target, want)
 		}
 	}
 	t.Run("parses with the bundled Lua 5.1 parser", func(t *testing.T) {
@@ -175,6 +169,7 @@ func TestRealStockClientPatches(t *testing.T) {
 		}
 		for target := range expected {
 			for _, prefix := range []string{"src_32/", "src_64/"} {
+				parser = luaCompilerForPrefix(t, prefix)
 				path := filepath.Join(t.TempDir(), filepath.Base(target))
 				writeTestFile(t, path, zipEntry(t, assembled, prefix+target))
 				command := exec.Command(parser, "-joff", "-e", `assert(loadfile(os.getenv("GXB_LUA_PARSE_FILE")))`)
