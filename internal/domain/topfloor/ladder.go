@@ -54,6 +54,13 @@ type Ranked struct {
 	Occupant Occupant
 }
 
+// OfferCandidate is one occupant of a probed band plus the one eligibility fact
+// LOAD needs: a player occupant counts only with a saved defense.
+type OfferCandidate struct {
+	Ranked
+	Defended bool
+}
+
 type Ladder struct {
 	Server          identity.LogicalServerID
 	ContentRevision string
