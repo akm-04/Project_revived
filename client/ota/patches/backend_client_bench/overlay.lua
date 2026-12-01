@@ -21,6 +21,28 @@ local gxbBenchDeclineReasons = {
 	STREAM_ARGUMENT = true,
 }
 
+local GXB_BENCH_LOG_PREFIX = "GXB_BENCH "
+local GXB_BENCH_MAX_LOG_BYTES = 512
+
+-- gxbBenchReport writes one harness line through the client's own error-log
+-- upload (client_log_rows). print() only reaches logcat, so a refused push, a
+-- declined job or a failed upload stayed invisible on the server. The message
+-- carries ids and reasons only: never the bearer token or a prepared input.
+local function gxbBenchReport(message)
+	if type(message) ~= "string" or message == "" then
+		return
+	end
+	if #message > GXB_BENCH_MAX_LOG_BYTES then
+		message = string.sub(message, 1, GXB_BENCH_MAX_LOG_BYTES)
+	end
+	local database = xyd ~= nil and xyd.db or nil
+	local errorLog = database ~= nil and database.errorLog or nil
+	if type(errorLog) ~= "table" or type(errorLog.add) ~= "function" then
+		return
+	end
+	pcall(errorLog.add, errorLog, GXB_BENCH_LOG_PREFIX .. message)
+end
+
 local gxbBenchRun = nil
 local gxbBenchHandle = nil
 
@@ -334,6 +356,11 @@ local function gxbBenchScheduleNext()
 	if gxbBenchRun == nil then
 		return
 	end
+	-- A stale handle (an upload that reported success and then threw) must not
+	-- run the next job twice.
+	if gxbBenchHandle ~= nil and type(var_0_0.unscheduleGlobal) == "function" then
+		pcall(var_0_0.unscheduleGlobal, gxbBenchHandle)
+	end
 	gxbBenchHandle = var_0_0.performWithDelayGlobal(gxbBenchStep, 0)
 end
 
@@ -373,7 +400,14 @@ local function gxbBenchUpload(run, job, result, wallMS, before, after, engineMS)
 			if gxbBenchRun ~= run or run.stopped then
 				return
 			end
-			if errorCode == xyd.error.OK or response ~= nil then
+			if errorCode == xyd.error.OK then
+				gxbBenchScheduleNext()
+				return
+			end
+			if response ~= nil then
+				local code = type(response) == "table" and response.error_code or nil
+				gxbBenchReport("upload refused bench=" .. run.bench_id .. " job=" .. tostring(job.job_index) ..
+					" error=" .. tostring(code or "unknown"))
 				gxbBenchScheduleNext()
 				return
 			end
@@ -382,6 +416,8 @@ local function gxbBenchUpload(run, job, result, wallMS, before, after, engineMS)
 				send()
 				return
 			end
+			gxbBenchReport("upload failed bench=" .. run.bench_id .. " job=" .. tostring(job.job_index) ..
+				" attempts=" .. tostring(attempts + 1))
 			gxbBenchScheduleNext()
 		end, nil, true, false)
 	end
@@ -399,8 +435,21 @@ gxbBenchStep = function()
 		gxbBenchRun = nil
 		return
 	end
-	local result, wallMS, before, after, engineMS = gxbBenchExecute(job)
-	gxbBenchUpload(run, job, result, wallMS, before, after, engineMS)
+	-- One job can never stall the run: a throw (the facade, the report hash, the
+	-- upload body) is reported and the next queued job still runs.
+	local completed, failure = pcall(function()
+		local result, wallMS, before, after, engineMS = gxbBenchExecute(job)
+		if result.result == "DECLINED" then
+			gxbBenchReport("job declined bench=" .. run.bench_id .. " job=" .. tostring(job.job_index) ..
+				" reason=" .. tostring(result.decline_reason))
+		end
+		gxbBenchUpload(run, job, result, wallMS, before, after, engineMS)
+	end)
+	if not completed then
+		gxbBenchReport("job failed bench=" .. run.bench_id .. " job=" .. tostring(job.job_index) ..
+			" error=" .. tostring(failure))
+		gxbBenchScheduleNext()
+	end
 end
 
 -- gxbBenchStop abandons the current run: a logout, a background switch or a
@@ -465,9 +514,12 @@ local gxbBenchStockOnSocketMessage = var_0_1.onSocketMessage_
 
 function var_0_1.onSocketMessage_(self, socket, mid, data)
 	if mid == GXB_BENCH_PUSH_MID then
+		local benchID = type(data) == "table" and type(data.bench_id) == "string" and data.bench_id or "?"
 		local accepted, handled = pcall(gxbBenchAccept, self, data)
 		if not accepted then
-			print("client bench push failed: " .. tostring(handled))
+			gxbBenchReport("push failed bench=" .. benchID .. " error=" .. tostring(handled))
+		elseif handled ~= true then
+			gxbBenchReport("push refused bench=" .. benchID)
 		end
 		return
 	end

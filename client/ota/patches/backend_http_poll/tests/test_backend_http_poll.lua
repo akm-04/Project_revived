@@ -277,6 +277,16 @@ local function pendingPoll()
 	return nil
 end
 
+local function totalHeldPolls()
+	local count = 0
+	for _, request in ipairs(httpRequests) do
+		if requestPayload(request).hold == true then
+			count = count + 1
+		end
+	end
+	return count
+end
+
 local Backend = buildChunk(true)
 local backend = Backend.get()
 backend.token_ = "session-token"
@@ -431,6 +441,28 @@ ok(adapter.state == "closed" and backend.socket_ == nil, "stock explicit close c
 scheduler.advance(0)
 ok(enterCalls == beforeClose and countClosed() == closedBeforeClose, "explicit close did not invoke the stock disconnect callback")
 
+local closeRequest = nil
+local closeRequests = 0
+for index = 1, #httpRequests do
+	local payload = requestPayload(httpRequests[index])
+	if payload.closes ~= nil then
+		closeRequests = closeRequests + 1
+		closeRequest = { request = httpRequests[index], payload = payload }
+	end
+end
+ok(closeRequests == 1 and closeRequest.payload.closes[1] == adapter.tag and closeRequest.payload.hold == false,
+	"closing an open socket tells the poll server to end its tag")
+complete(closeRequest.request)
+adapter:close()
+adapter:release()
+local repeatedCloseRequests = 0
+for index = 1, #httpRequests do
+	if requestPayload(httpRequests[index]).closes ~= nil then
+		repeatedCloseRequests = repeatedCloseRequests + 1
+	end
+end
+ok(repeatedCloseRequests == 1, "a closed socket never repeats its close")
+
 xyd.serverUrl = "http://10.0.2.2:18853/engine"
 local plain = backend:createTCPSocket("10.0.0.1", 18954)
 ok(plain.transport.url == "http://10.0.2.2:18853/realtime/poll", "http origin derives the polling URL")
@@ -473,15 +505,19 @@ local function freshPollingBackend()
 	fresh:enterChatRoom(7)
 	complete(lastRequest())
 	local login = httpRequests[#httpRequests - 1]
+	local loginPayload = requestPayload(login)
 	complete(login)
 	local poll = pendingPoll()
 	assert(poll ~= nil, "fresh backend did not open a held poll")
+	complete(poll, { { socket = loginPayload.frames[1].socket, sequence = 1, frame = { mid = 32779, data = { room_id = 7 } } } })
+	poll = pendingPoll()
+	assert(poll ~= nil, "fresh backend did not continue its held poll")
 	return poll
 end
 
 local alertsBefore = #alertCalls
 local reloginPoll = freshPollingBackend()
-local requestsAfterReloginSetup = #httpRequests
+local pollsAfterReloginSetup = totalHeldPolls()
 reloginPoll:complete(cjson.encode({ error_code = 20003, error_msg = "Unstable network,try to relogin!" }), 401)
 ok(#alertCalls == alertsBefore + 1, "401 with message.lua 20003 opened one stock alert")
 local reloginAlert = alertCalls[#alertCalls]
@@ -491,23 +527,23 @@ ok(type(reloginAlert.callback) == "function", "relogin alert carries a callback"
 reloginAlert.callback()
 ok(restartCalls == 1 and exitProgramCalls == 0, "relogin alert callback restarted the game")
 scheduler.advance(10)
-ok(#httpRequests == requestsAfterReloginSetup, "relogin stopped polling without a retry")
+ok(totalHeldPolls() == pollsAfterReloginSetup, "relogin stopped polling without a retry")
 
 local refusedAlertsBefore = #alertCalls
 local refusedPoll = freshPollingBackend()
-local requestsBeforeRefusal = #httpRequests
+local pollsBeforeRefusal = totalHeldPolls()
 refusedPoll:complete(cjson.encode({ error_code = 40002, error_msg = "" }), 401)
 ok(#alertCalls == refusedAlertsBefore, "401 without 20003 did not alert")
 scheduler.advance(0.5)
-ok(#httpRequests == requestsBeforeRefusal + 1 and pendingPoll() ~= nil, "401 without 20003 retried the poll")
+ok(totalHeldPolls() == pollsBeforeRefusal + 1 and pendingPoll() ~= nil, "401 without 20003 retried the poll")
 
 local errorAlertsBefore = #alertCalls
 local serverErrorPoll = freshPollingBackend()
-local requestsBeforeServerError = #httpRequests
+local pollsBeforeServerError = totalHeldPolls()
 serverErrorPoll:complete("server error", 500)
 ok(#alertCalls == errorAlertsBefore, "HTTP 500 did not alert")
 scheduler.advance(0.5)
-ok(#httpRequests == requestsBeforeServerError + 1 and pendingPoll() ~= nil, "HTTP 500 retried the poll")
+ok(totalHeldPolls() == pollsBeforeServerError + 1 and pendingPoll() ~= nil, "HTTP 500 retried the poll")
 
 local okAlertsBefore = #alertCalls
 local acceptedPoll = freshPollingBackend()

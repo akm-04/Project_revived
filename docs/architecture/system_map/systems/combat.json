@@ -68,7 +68,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/clientbench_upload.go",
-    "line": 41
+    "line": 42
    },
    "mid": 9903,
    "name": ""
