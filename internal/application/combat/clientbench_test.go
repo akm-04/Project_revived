@@ -151,7 +151,7 @@ func TestDecodeBenchStartAppliesDefaultsAndBounds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if request.PerMode != 1 || request.JIT != d.BenchJITOn || len(request.Modes) != len(DefaultBenchModeKeys()) {
+	if request.PerMode != 1 || request.JIT != d.BenchJITOff || len(request.Modes) != len(DefaultBenchModeKeys()) {
 		t.Fatalf("defaults %+v", request)
 	}
 	request, err = decodeBenchStart(json.RawMessage("{\"account_id\":\"" + benchTestAccount + "\",\"per_mode\":32,\"modes\":[\"TOP_FLOOR\"],\"jit\":false}"))
@@ -163,6 +163,7 @@ func TestDecodeBenchStartAppliesDefaultsAndBounds(t *testing.T) {
 	}
 	refused := []string{
 		"{}",
+		"{\"account_id\":\"" + benchTestAccount + "\",\"jit\":true}",
 		"{\"account_id\":\"" + benchTestAccount + "\",\"per_mode\":0}",
 		"{\"account_id\":\"" + benchTestAccount + "\",\"per_mode\":33}",
 		"{\"account_id\":\"" + benchTestAccount + "\",\"extra\":true}",
@@ -212,7 +213,7 @@ func TestClientBenchStartRefusesOfflineOrAnUncomposedService(t *testing.T) {
 		Delivery: benchOfflineDelivery{}, Store: benchOfflineStore{}, Prepare: benchOfflinePreparer{},
 		Resolver: benchOfflineResolverFactory{}, Runs: runs,
 	}
-	request := BenchStartRequest{AccountID: benchTestAccount, PerMode: 1, Modes: []d.ModeKey{d.ModeTopFloor}, JIT: d.BenchJITOn}
+	request := BenchStartRequest{AccountID: benchTestAccount, PerMode: 1, Modes: []d.ModeKey{d.ModeTopFloor}, JIT: d.BenchJITOff}
 	if _, err := service.Start(context.Background(), request); !errors.Is(err, d.ErrBenchOffline) {
 		t.Fatalf("offline start error %v", err)
 	}
@@ -226,7 +227,8 @@ func TestClientBenchStartRefusesOfflineOrAnUncomposedService(t *testing.T) {
 
 func TestClientBenchRecordRefusesForeignRunsAccountsAndIndexes(t *testing.T) {
 	runs, run := benchTestRun(t)
-	run.Jobs = []d.BenchJob{{}, {}}
+	deadline := time.Now().Add(time.Hour).Unix()
+	run.Jobs = []d.BenchJob{{DeadlineUnix: deadline}, {DeadlineUnix: deadline}}
 	service := ClientBenchService{Runs: runs}
 	upload := d.BenchUpload{BenchID: run.ID, JobIndex: 0, Result: d.BenchUploaded}
 
@@ -424,5 +426,107 @@ func TestClientBenchStatusRefusesUnknownRun(t *testing.T) {
 	service := ClientBenchService{Runs: runs}
 	if _, err := service.Status("0123456789abcdef0123456789abcdef"); !errors.Is(err, d.ErrBenchUnknownRun) {
 		t.Fatalf("unknown run: %v", err)
+	}
+}
+
+// TestClientBenchRecordRefusesStaleAndConflictingUploads is T51 A-258: a result
+// for a job past its deadline is refused, an identical retry of the stored
+// result stays idempotent, a different result for a stored index is refused
+// and the first result stands, and an upload that reaches the API before the
+// push counter moves is still accepted (the deadline, not Sent, is the fence).
+func TestClientBenchRecordRefusesStaleAndConflictingUploads(t *testing.T) {
+	runs, run := benchTestRun(t)
+	run.Jobs = []d.BenchJob{
+		{DeadlineUnix: time.Now().Add(time.Hour).Unix()},
+		{DeadlineUnix: 1},
+	}
+	run.Sent = 0
+	service := ClientBenchService{Runs: runs}
+	upload := d.BenchUpload{BenchID: run.ID, JobIndex: 0, Result: d.BenchDeclined, DeclineReason: d.DeclineTimeout, JIT: d.BenchJITOff, Prefix: d.BenchPrefixSRC64, ClockSource: d.BenchClockWall}
+	if err := upload.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	state, err := service.Record(benchTestAccount, upload)
+	if err != nil || state != ClientUploadStored {
+		t.Fatalf("an upload before the push acknowledgement was %s err %v", state, err)
+	}
+	if state, err = service.Record(benchTestAccount, upload); err != nil || state != ClientUploadIdempotent {
+		t.Fatalf("an identical retry was %s err %v", state, err)
+	}
+	conflicting := upload
+	conflicting.DeclineReason = d.DeclineMemory
+	if _, err = service.Record(benchTestAccount, conflicting); !errors.Is(err, d.ErrBenchInvalidRequest) {
+		t.Fatalf("a changed result for a stored index was accepted: %v", err)
+	}
+	stored, _ := runs.Get(run.ID)
+	if stored.Results[0].DeclineReason != d.DeclineTimeout {
+		t.Fatalf("the stored result changed: %+v", stored.Results[0])
+	}
+	late := d.BenchUpload{BenchID: run.ID, JobIndex: 1, Result: d.BenchDeclined, DeclineReason: d.DeclineTimeout, JIT: d.BenchJITOff, Prefix: d.BenchPrefixSRC64}
+	if _, err = service.Record(benchTestAccount, late); !errors.Is(err, d.ErrBenchInvalidRequest) {
+		t.Fatalf("a result past its job deadline was accepted: %v", err)
+	}
+	if _, found := runs.Get(run.ID); !found {
+		t.Fatal("the run disappeared")
+	}
+}
+
+// TestClientBenchStatusShowsProcessCPUAndTheClientClock is T51 A-260: the
+// reference's process CPU reaches the operator read instead of being discarded,
+// and the phone's clock source labels the ratio, so a phone CPU number over a
+// server wall number is never read as a CPU comparison.
+func TestClientBenchStatusShowsProcessCPUAndTheClientClock(t *testing.T) {
+	run := BenchRun{
+		ID: "0123456789abcdef0123456789abcdef", JIT: d.BenchJITOff, State: d.BenchReady,
+		Modes:      []BenchModeRun{{Mode: d.ModeTopFloor, JobIndexes: []int{0}}},
+		Jobs:       make([]d.BenchJob, 1),
+		References: []d.BenchReference{{WallMS: 100, ProcessCPUS: 900}},
+		Results: map[int]d.BenchUpload{
+			0: {Result: d.BenchUploaded, EngineMS: 200, WallMS: 250, ClockSource: d.BenchClockWall},
+		},
+		Sent: 1,
+	}
+	first := buildClientBenchStatus(run, time.Unix(1700000000, 0))
+	if first.ServerProcessCPU.MedianMS != 900 || first.ServerProcessCPU.Samples != 1 {
+		t.Fatalf("reference CPU discarded: %+v", first.ServerProcessCPU)
+	}
+	if first.ServerCPUClock != BenchServerCPUClock {
+		t.Fatalf("server CPU scope is unlabelled: %q", first.ServerCPUClock)
+	}
+	if first.ClientClock != string(d.BenchClockWall) || first.Ratio != 2 {
+		t.Fatalf("clock %q ratio %v", first.ClientClock, first.Ratio)
+	}
+	if first.RatioBasis != "client socket.gettime wall / server run wall" {
+		t.Fatalf("ratio basis %q", first.RatioBasis)
+	}
+	run.References[0].ProcessCPUS = 1
+	if second := buildClientBenchStatus(run, time.Unix(1700000000, 0)); second.ServerProcessCPU.MedianMS != 1 {
+		t.Fatalf("CPU 900ms -> 1ms left the read at %+v", second.ServerProcessCPU)
+	}
+	run.Results[0] = d.BenchUpload{Result: d.BenchUploaded, EngineMS: 200, WallMS: 250, ClockSource: d.BenchClockCPU}
+	if cpu := buildClientBenchStatus(run, time.Unix(1700000000, 0)); cpu.ClientClock != string(d.BenchClockCPU) || !strings.Contains(cpu.RatioBasis, "unlike clocks") {
+		t.Fatalf("an os.clock upload is not labelled unlike: clock=%q basis=%q", cpu.ClientClock, cpu.RatioBasis)
+	}
+	run.Results[0] = d.BenchUpload{Result: d.BenchUploaded, EngineMS: 200, WallMS: 250}
+	if unknown := buildClientBenchStatus(run, time.Unix(1700000000, 0)); unknown.ClientClock != "unknown" || !strings.Contains(unknown.RatioBasis, "unlike clocks") {
+		t.Fatalf("an old client's missing clock is not labelled: clock=%q basis=%q", unknown.ClientClock, unknown.RatioBasis)
+	}
+}
+
+// TestClientBenchStartRefusesJITOn is T51 A-261: the runner interprets every
+// job slice for hook safety, so a run that asked for JIT on would qualify a
+// state the phone never executed. The start is refused before a run exists.
+func TestClientBenchStartRefusesJITOn(t *testing.T) {
+	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
+	service := ClientBenchService{
+		Delivery: benchOfflineDelivery{online: true}, Store: benchOfflineStore{}, Prepare: benchOfflinePreparer{},
+		Resolver: benchOfflineResolverFactory{}, Runs: runs,
+	}
+	request := BenchStartRequest{AccountID: benchTestAccount, PerMode: 1, Modes: []d.ModeKey{d.ModeTopFloor}, JIT: d.BenchJITOn}
+	if _, err := service.Start(context.Background(), request); !errors.Is(err, d.ErrBenchInvalidRequest) {
+		t.Fatalf("JIT-on start error %v", err)
+	}
+	if len(runs.order) != 0 {
+		t.Fatal("a refused start recorded a run")
 	}
 }

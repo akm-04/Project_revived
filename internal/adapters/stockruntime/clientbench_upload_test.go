@@ -25,7 +25,8 @@ func clientBenchUploadFields() map[string]any {
 		"engine_ms": 250, "wall_ms": 400, "frames": 900,
 		"memory_kb_before": 1200, "memory_kb_after": 1400,
 		"jit": "on", "prefix": "src_64", "device": clientBenchTestDevice,
-		"jit_version": "LuaJIT 2.1.0-beta3", "arch": "arm64",
+		"clock_source": "socket.gettime",
+		"jit_version":  "LuaJIT 2.1.0-beta3", "arch": "arm64",
 	}
 }
 
@@ -73,7 +74,8 @@ func TestDecodeClientBenchUploadTaggedUnion(t *testing.T) {
 		upload.Draws != 7 || upload.Reseeds != 1 || upload.EngineMS != 250 || upload.WallMS != 400 ||
 		upload.Frames != 900 || upload.MemoryBefore != 1200 || upload.MemoryAfter != 1400 ||
 		upload.JIT != d.BenchJITOn || upload.Prefix != d.BenchPrefixSRC64 || upload.Device != clientBenchTestDevice ||
-		upload.JITVersion != "LuaJIT 2.1.0-beta3" || upload.Arch != "arm64" {
+		upload.JITVersion != "LuaJIT 2.1.0-beta3" || upload.Arch != "arm64" ||
+		upload.ClockSource != d.BenchClockWall {
 		t.Fatalf("decoded upload %+v", upload)
 	}
 	if upload.DeclineReason != "" {
@@ -96,6 +98,7 @@ func TestDecodeClientBenchUploadAcceptsAnOldClientWithoutRuntimeLabels(t *testin
 	payload := clientBenchUploadedPayload(t, func(fields map[string]any) {
 		delete(fields, "jit_version")
 		delete(fields, "arch")
+		delete(fields, "clock_source")
 	})
 	upload, err := decodeClientBenchUpload(payload)
 	if err != nil {
@@ -103,6 +106,9 @@ func TestDecodeClientBenchUploadAcceptsAnOldClientWithoutRuntimeLabels(t *testin
 	}
 	if upload.JITVersion != "" || upload.Arch != "" {
 		t.Fatalf("labels %q %q", upload.JITVersion, upload.Arch)
+	}
+	if upload.ClockSource != d.BenchClockUnknown {
+		t.Fatalf("an upload without a clock label claims %q", upload.ClockSource)
 	}
 }
 
@@ -117,6 +123,8 @@ func TestDecodeClientBenchUploadBounds(t *testing.T) {
 		{"job index over", func(fields map[string]any) { fields["job_index"] = 256 }, false},
 		{"job index negative", func(fields map[string]any) { fields["job_index"] = -1 }, false},
 		{"engine ms minimum", func(fields map[string]any) { fields["engine_ms"] = 0 }, true},
+		{"clock label cpu", func(fields map[string]any) { fields["clock_source"] = "os.clock" }, true},
+		{"clock label unregistered", func(fields map[string]any) { fields["clock_source"] = "gettimeofday" }, false},
 		{"engine ms maximum", func(fields map[string]any) { fields["engine_ms"] = 600000 }, true},
 		{"engine ms over", func(fields map[string]any) { fields["engine_ms"] = 600001 }, false},
 		{"wall ms minimum", func(fields map[string]any) { fields["wall_ms"] = 0 }, true},

@@ -97,3 +97,81 @@ func TestClientIsUnavailableWithoutConfiguration(t *testing.T) {
 		t.Fatal("an unconfigured client pushed")
 	}
 }
+
+// auditBenchTransport answers every request in memory and records what the
+// channel sent, so a refusal is proved without a network or a real token.
+type auditBenchTransport struct {
+	calls        int
+	carriedToken bool
+}
+
+func (transport *auditBenchTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	transport.calls++
+	transport.carriedToken = request.Header.Get(stockruntime.BenchPushTokenHeader) != ""
+	return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"online":false}`)), Header: make(http.Header), Request: request}, nil
+}
+
+// auditBenchRedirectTransport answers the first call with a redirect to an
+// external host and records whether the token reached it.
+type auditBenchRedirectTransport struct {
+	calls   int
+	escaped bool
+}
+
+func (transport *auditBenchRedirectTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	transport.calls++
+	header := make(http.Header)
+	status := http.StatusOK
+	if transport.calls == 1 {
+		status = http.StatusTemporaryRedirect
+		header.Set("Location", "http://example.invalid:8765/redirected")
+	} else {
+		transport.escaped = request.URL.Hostname() == "example.invalid" && request.Header.Get(stockruntime.BenchPushTokenHeader) != ""
+	}
+	return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(`{"online":false}`)), Header: header, Request: request}, nil
+}
+
+// TestClientRefusesANonLoopbackChannelBeforeSending is T51 A-259: a configured
+// destination outside loopback must be refused before the token is attached,
+// and a redirect off loopback must not be followed.
+func TestClientRefusesANonLoopbackChannelBeforeSending(t *testing.T) {
+	transport := &auditBenchTransport{}
+	client := Client{URL: "http://example.invalid:8765", Token: "synthetic-audit-marker", HTTP: &http.Client{Transport: transport}}
+	if _, _, err := client.Target(context.Background(), "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"); err == nil || transport.calls != 0 || transport.carriedToken {
+		t.Fatalf("non-loopback accepted: calls=%d carried_header=%v err=%v (no network used)", transport.calls, transport.carriedToken, err)
+	}
+}
+
+func TestClientRefusesAnExternalRedirect(t *testing.T) {
+	transport := &auditBenchRedirectTransport{}
+	client := Client{URL: "http://127.0.0.1:8765", Token: "synthetic-audit-marker", HTTP: &http.Client{Transport: transport}}
+	if _, _, err := client.Target(context.Background(), "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"); err == nil || transport.calls != 1 || transport.escaped {
+		t.Fatalf("external redirect followed: calls=%d escaped=%v err=%v (no network used)", transport.calls, transport.escaped, err)
+	}
+}
+
+// TestValidateURLConfinesTheChannelToLoopbackHTTP keeps the positive cases and
+// refuses a scheme, a name, a userinfo or a host the check cannot prove local.
+func TestValidateURLConfinesTheChannelToLoopbackHTTP(t *testing.T) {
+	accepted := []string{"http://127.0.0.1:8765", "http://127.4.5.6:1", "http://[::1]:8765", "http://localhost:8765"}
+	for _, raw := range accepted {
+		if err := ValidateURL(raw); err != nil {
+			t.Fatalf("%s refused: %v", raw, err)
+		}
+	}
+	refused := []string{
+		"",
+		"https://127.0.0.1:8765",
+		"unix:///tmp/bench.sock",
+		"http://example.invalid:8765",
+		"http://10.0.0.1:8765",
+		"http://user:pass@127.0.0.1:8765",
+		"http://127.0.0.1.example.invalid:8765",
+		"http://0.0.0.0:8765",
+	}
+	for _, raw := range refused {
+		if err := ValidateURL(raw); err == nil {
+			t.Fatalf("%q accepted as a bench channel", raw)
+		}
+	}
+}

@@ -82,8 +82,12 @@ function handleMethods:enterSlice()
 		return false, "GXB_BATTLE_LOAD_ERROR instruction hook " .. tostring(failure)
 	end
 	self.slice_hook_installed = true
+	-- Every slice runs interpreted for hook safety, so the job's own label is
+	-- the state it actually executed under, never the host state restored later.
+	self.jit_state = "off"
 	if self.saved_jit_on then
-		pcall(jit.off)
+		local disabled = pcall(jit.off)
+		self.jit_state = disabled and "off" or "unknown"
 	end
 	return true
 end
@@ -177,12 +181,18 @@ function handleMethods:collect()
 		report = report,
 		draws = stream.draws,
 		reseeds = stream.reseeds,
-		engine_ms = math.floor(now(self.options) - self.started),
+		-- The run phase only: the prepared input is bound and the VM warm, so
+		-- the bootstrap, transforms and per-job preparation are excluded, the
+		-- same boundary the server reference measures.
+		engine_ms = math.floor(now(self.options) - (self.run_started or self.started)),
 		memory_kb = math.floor(self.peak_memory_kb or 0),
 	}
 end
 
 function handleMethods:finish(result)
+	if result.jit == nil then
+		result.jit = self.jit_state or "unknown"
+	end
 	self.result = result
 	self.state = "DONE"
 	self:release()
@@ -301,15 +311,17 @@ function engineMethods:prepare(job, started)
 		end,
 	}
 	local driver = loader.load_engine("gxb.battle.driver")
+	local handle
 	local coroutine_body = function()
 		loader.execute_engine("gxb.battle.bootstrap", runtime)
 		for _, id in ipairs(manifest.transforms or {}) do
 			loader.execute_transform(id)
 		end
 		loader.execute_engine("gxb.battle.prepare")
+		handle.run_started = now(self.options)
 		driver()
 	end
-	local handle = setmetatable({
+	handle = setmetatable({
 		engine = self,
 		options = self.options,
 		environment = environment,
@@ -375,6 +387,7 @@ function handleMethods_for_declined(engine, result)
 		abort = function(self) return self.result end,
 	}
 	methods.__index = methods
+	result.jit = result.jit or "unknown"
 	return setmetatable({
 		engine = engine,
 		state = "DONE",

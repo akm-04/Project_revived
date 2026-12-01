@@ -115,6 +115,7 @@ type clientBenchUploadEnvelope struct {
 	Reseeds      json.RawMessage     `json:"reseeds"`
 	EngineMS     json.RawMessage     `json:"engine_ms"`
 	WallMS       json.RawMessage     `json:"wall_ms"`
+	ClockSource  *string             `json:"clock_source"`
 	Frames       json.RawMessage     `json:"frames"`
 	MemoryBefore json.RawMessage     `json:"memory_kb_before"`
 	MemoryAfter  json.RawMessage     `json:"memory_kb_after"`
@@ -218,6 +219,7 @@ func decodeClientBenchUnion(envelope clientBenchUploadEnvelope) (d.BenchUpload, 
 		BenchID: *envelope.BenchID, JobIndex: int(index), EngineMS: engineMS, WallMS: wallMS, Frames: frames,
 		MemoryBefore: before, MemoryAfter: after, JIT: d.BenchJIT(*envelope.JIT), Prefix: d.BenchPrefix(*envelope.Prefix),
 		Device: *envelope.Device, JITVersion: optionalLabel(envelope.JITVersion), Arch: optionalLabel(envelope.Arch),
+		ClockSource: d.BenchClockSource(optionalLabel(envelope.ClockSource)),
 	}
 	switch d.BenchResultKind(*envelope.Result) {
 	case d.BenchUploaded:

@@ -681,7 +681,15 @@ func main() {
 	}
 	benchReferences := combatreference.Factory{Corpus: benchCorpus}
 	benchRuns := appcombat.NewClientBenchRuns(time.Now().UTC())
-	benchChannel := benchchannel.Client{URL: os.Getenv("GXB_REALTIME_BENCH_URL"), Token: os.Getenv("GXB_REALTIME_BENCH_TOKEN"), HTTP: &http.Client{Timeout: 10 * time.Second}}
+	// A configured channel URL must be loopback http before the process serves:
+	// the synthetic bench token never leaves this host.
+	benchURL := os.Getenv("GXB_REALTIME_BENCH_URL")
+	if benchURL != "" {
+		if err := benchchannel.ValidateURL(benchURL); err != nil {
+			log.Fatalf("combat bench channel refused: %v", err)
+		}
+	}
+	benchChannel := benchchannel.Client{URL: benchURL, Token: os.Getenv("GXB_REALTIME_BENCH_TOKEN"), HTTP: &http.Client{Timeout: 10 * time.Second}}
 	benchService := appcombat.ClientBenchService{Runner: runner, Store: combatstore.Store{}, Prepare: benchReferences, Resolver: benchReferences, Delivery: benchChannel, Runs: benchRuns}
 	benchCommands := appcombat.ClientBenchCommands{Service: benchService}
 	benchModule := bindModule(benchCommands.Module(), benchCommands.Handlers(), benchCommands.Reads())

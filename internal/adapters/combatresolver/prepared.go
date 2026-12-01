@@ -3,11 +3,13 @@ package combatresolver
 import (
 	"encoding/json"
 	"strconv"
+	"time"
 
 	lua "github.com/yuin/gopher-lua"
 
 	"gxb.local/backend/v2/internal/content/combatcorpus"
 	"gxb.local/backend/v2/internal/domain/combat"
+	"gxb.local/backend/v2/internal/foundation/cputime"
 )
 
 // PreparedRunner reuses one warmed VM for sequential harness references. The
@@ -87,11 +89,38 @@ func (m *machine) bindPrepared(prepared json.RawMessage, seed [6]uint32) (Result
 	}
 	target := m.state.GetGlobal("combat_input").(*lua.LTable)
 	m.state.SetMetatable(target, lua.LNil)
+	// One warmed runner keeps one captured input table across jobs. A member a
+	// previous job carried (a battle transform) must not survive into this one,
+	// so the table is emptied first; its identity stays because the prepared
+	// modules close over it.
+	clearTable(target)
 	input.ForEach(func(key, value lua.LValue) { target.RawSet(key, value) })
 	m.clientStream = combat.NewClientStreamFromSeed(seed)
 	m.stream = nil
 	m.osTime = osTime
-	return m.resolve()
+	// Measure the run alone, from the bound prepared input on a warm VM to the
+	// battle output. The binding above and the corpus warm-up stay outside the
+	// phone's matching engine_ms boundary.
+	cpuStarted := cputime.Total()
+	started := time.Now()
+	result, err := m.resolve()
+	result.RunWallMS = time.Since(started).Milliseconds()
+	result.RunProcessCPUS = (cputime.Total() - cpuStarted).Milliseconds()
+	if err != nil {
+		return Result{}, err
+	}
+	return result, nil
+}
+
+// clearTable drops every member of a table while keeping its identity. The
+// keys are collected first: setting a member to nil during ForEach would skip
+// entries of the same table.
+func clearTable(table *lua.LTable) {
+	keys := make([]lua.LValue, 0, table.MaxN())
+	table.ForEach(func(key, _ lua.LValue) { keys = append(keys, key) })
+	for _, key := range keys {
+		table.RawSet(key, lua.LNil)
+	}
 }
 
 // normalizePreparedPlayers restores the numeric keys inputTable builds: the

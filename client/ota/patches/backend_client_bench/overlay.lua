@@ -270,19 +270,29 @@ local function gxbBenchPrefix()
 	return "src_32"
 end
 
-local function gxbBenchJitState()
-	local jitTable = rawget(_G, "jit")
-	if type(jitTable) ~= "table" or type(jitTable.status) ~= "function" then
+-- gxbBenchExecutionJIT labels the state a job's slices actually ran under. The
+-- runner turns JIT off inside every slice for timeout-hook safety and answers
+-- that state itself; a facade that declined before any slice ran knows none.
+-- The host state after the run is restored and says nothing about the job.
+local function gxbBenchExecutionJIT(produced)
+	if type(produced) ~= "table" then
 		return "unknown"
 	end
-	local called, enabled = pcall(jitTable.status)
-	if not called then
-		return "unknown"
+	local reported = produced.jit
+	if reported == "on" or reported == "off" or reported == "unknown" then
+		return reported
 	end
-	if enabled then
-		return "on"
+	return "unknown"
+end
+
+-- gxbBenchClockSource names the clock gxbBenchClockSeconds and the device
+-- facade use, so engine_ms and wall_ms are never read as the wrong clock.
+local function gxbBenchClockSource()
+	local loaded, socketModule = pcall(require, "socket")
+	if loaded and type(socketModule) == "table" and type(socketModule.gettime) == "function" then
+		return "socket.gettime"
 	end
-	return "off"
+	return "os.clock"
 end
 
 -- gxbBenchJitLabel reads one optional string field of the jit table. An absent
@@ -343,15 +353,16 @@ end
 local function gxbBenchExecute(job)
 	local loaded, device = pcall(require, "app.gxb.battle_device")
 	if not loaded or type(device) ~= "table" or type(device.run) ~= "function" then
-		return { result = "DECLINED", decline_reason = "LOAD_ERROR" }, 0, 0, 0, 0
+		return { result = "DECLINED", decline_reason = "LOAD_ERROR", jit = "unknown" }, 0, 0, 0, 0
 	end
 	local before = gxbBenchMemoryKB()
 	local started = gxbBenchClockSeconds()
 	local called, produced = pcall(device.run, job)
 	local wallMS = gxbBenchCeil((gxbBenchClockSeconds() - started) * 1000)
 	local after = gxbBenchMemoryKB()
+	local executedJIT = gxbBenchExecutionJIT(produced)
 	if not called or type(produced) ~= "table" then
-		return { result = "DECLINED", decline_reason = "RUNTIME_ERROR" }, wallMS, before, after, 0
+		return { result = "DECLINED", decline_reason = "RUNTIME_ERROR", jit = executedJIT }, wallMS, before, after, 0
 	end
 	local engineMS = gxbBenchValidInteger(produced.engine_ms, 0, GXB_BENCH_MAX_ENGINE_MS)
 	if engineMS == nil then
@@ -365,16 +376,16 @@ local function gxbBenchExecute(job)
 		if type(reason) ~= "string" or not gxbBenchDeclineReasons[reason] then
 			reason = "RUNTIME_ERROR"
 		end
-		return { result = "DECLINED", decline_reason = reason }, wallMS, before, after, engineMS
+		return { result = "DECLINED", decline_reason = reason, jit = executedJIT }, wallMS, before, after, engineMS
 	end
 	if produced.result ~= "UPLOADED" then
-		return { result = "DECLINED", decline_reason = "RUNTIME_ERROR" }, wallMS, before, after, engineMS
+		return { result = "DECLINED", decline_reason = "RUNTIME_ERROR", jit = executedJIT }, wallMS, before, after, engineMS
 	end
 	local outcome = produced.outcome
 	local star = type(outcome) == "table" and gxbBenchValidInteger(outcome.star, 0, 3) or nil
 	local frames = type(outcome) == "table" and gxbBenchValidInteger(outcome.frames, 0, GXB_BENCH_MAX_COUNT) or nil
 	if star == nil or frames == nil or type(outcome.timed_out) ~= "boolean" or type(outcome.report_error) ~= "boolean" then
-		return { result = "DECLINED", decline_reason = "RUNTIME_ERROR" }, wallMS, before, after, engineMS
+		return { result = "DECLINED", decline_reason = "RUNTIME_ERROR", jit = executedJIT }, wallMS, before, after, engineMS
 	end
 	local draws = gxbBenchValidInteger(produced.draws, 0, GXB_BENCH_MAX_COUNT)
 	local reseeds = gxbBenchValidInteger(produced.reseeds, 0, GXB_BENCH_MAX_COUNT)
@@ -383,6 +394,7 @@ local function gxbBenchExecute(job)
 	end
 	return {
 		result = "UPLOADED",
+		jit = executedJIT,
 		outcome = {
 			star = star,
 			timed_out = outcome.timed_out,
@@ -420,7 +432,8 @@ local function gxbBenchUploadBody(run, job, result, wallMS, before, after, engin
 		frames = result.result == "UPLOADED" and result.outcome.frames or 0,
 		memory_kb_before = before,
 		memory_kb_after = after,
-		jit = gxbBenchJitState(),
+		clock_source = gxbBenchClockSource(),
+		jit = result.jit or "unknown",
 		jit_version = gxbBenchJitLabel("version"),
 		arch = gxbBenchJitLabel("arch"),
 		prefix = gxbBenchPrefix(),

@@ -572,7 +572,7 @@ func parseBenchStartArguments(args []string) (map[string]any, error) {
 	account := flags.String("account", "", "account whose live client receives the bench")
 	perMode := flags.Int("per-mode", 1, "settled samples per mode (1..32)")
 	modes := flags.String("modes", "", "comma-separated mode keys; default is every server-resolved mode except ZHUGE_ENEMY")
-	jit := flags.Bool("jit", true, "run the phone engine with JIT enabled")
+	jit := flags.Bool("jit", false, "run the phone engine with JIT enabled (unsupported: every bench job slice runs interpreted)")
 	reason := flags.String("reason", "", "why the operator runs the benchmark")
 	semanticKey := flags.String("key", "", "idempotency key; a new one is chosen when omitted")
 	if err := flags.Parse(args); err != nil {
@@ -583,6 +583,9 @@ func parseBenchStartArguments(args []string) (map[string]any, error) {
 	}
 	if err := defaultSemanticKey(semanticKey); err != nil {
 		return nil, err
+	}
+	if *jit {
+		return nil, errors.New("the phone bench interprets every job slice with JIT off (timeout-hook safety); --jit=true is not supported")
 	}
 	payload := map[string]any{"account_id": *account, "per_mode": *perMode, "jit": *jit}
 	if *modes != "" {

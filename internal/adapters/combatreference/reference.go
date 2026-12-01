@@ -5,13 +5,11 @@ package combatreference
 
 import (
 	"encoding/json"
-	"time"
 
 	"gxb.local/backend/v2/internal/adapters/combatresolver"
 	app "gxb.local/backend/v2/internal/application/combat"
 	"gxb.local/backend/v2/internal/content/combatcorpus"
 	d "gxb.local/backend/v2/internal/domain/combat"
-	"gxb.local/backend/v2/internal/foundation/cputime"
 )
 
 // Factory opens one warmed engine per bench run.
@@ -42,13 +40,12 @@ type reference struct {
 }
 
 // Resolve runs the engine and records the reference identity plus its wall and
-// CPU durations. Nothing here writes an attempt or a resolution.
+// CPU durations. Both are the engine's run phase: the prepared input is bound
+// and the VM is warm, so the binding and the corpus warm-up are outside the
+// interval, which is the same boundary the phone's engine_ms uses. Nothing here
+// writes an attempt or a resolution.
 func (r *reference) Resolve(prepared json.RawMessage, seed [6]uint32) (d.BenchReference, error) {
-	cpuStarted := cputime.Total()
-	started := time.Now()
 	result, err := r.runner.Resolve(prepared, seed)
-	wall := time.Since(started)
-	cpu := cputime.Total() - cpuStarted
 	if err != nil {
 		return d.BenchReference{}, err
 	}
@@ -58,8 +55,8 @@ func (r *reference) Resolve(prepared json.RawMessage, seed [6]uint32) (d.BenchRe
 		Report:       append([]byte(nil), result.Report...),
 		Draws:        result.EntropyDraws,
 		Reseeds:      result.EntropyReseeds,
-		WallMS:       wall.Milliseconds(),
-		CPUS:         cpu.Milliseconds(),
+		WallMS:       result.RunWallMS,
+		ProcessCPUS:  result.RunProcessCPUS,
 	}, nil
 }
 

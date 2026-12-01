@@ -50,7 +50,7 @@ func (commands ClientBenchCommands) Module() operator.Module {
 				operator.NewField("account_id", operator.FieldUUID, true, "account whose live realtime session receives the bench"),
 				operator.NewField("per_mode", operator.FieldInt, false, "settled samples per mode").Bounded(1, d.BenchMaxPerMode).WithDefault(1),
 				operator.NewField("modes", operator.FieldArray, false, "mode keys to sample; default is every server-resolved mode except ZHUGE_ENEMY"),
-				operator.NewField("jit", operator.FieldBool, false, "run the phone engine with JIT enabled").WithDefault(true),
+				operator.NewField("jit", operator.FieldBool, false, "run the phone engine with JIT enabled; unsupported: every job slice runs interpreted for hook safety").WithDefault(false),
 			},
 			Handler: commands.startHandler,
 		}},
@@ -122,7 +122,7 @@ func (commands ClientBenchCommands) statusHandler(_ context.Context, values url.
 }
 
 // decodeBenchStart accepts only the declared fields and applies the factory
-// defaults: one sample per mode, JIT on.
+// defaults: one sample per mode and JIT off, the only state the runner runs.
 func decodeBenchStart(raw json.RawMessage) (BenchStartRequest, error) {
 	var payload benchStartPayload
 	decoder := json.NewDecoder(bytes.NewReader(raw))
@@ -130,12 +130,12 @@ func decodeBenchStart(raw json.RawMessage) (BenchStartRequest, error) {
 	if err := decoder.Decode(&payload); err != nil {
 		return BenchStartRequest{}, errors.New("the payload must be {account_id, per_mode, modes, jit}")
 	}
-	request := BenchStartRequest{AccountID: payload.AccountID, PerMode: 1, JIT: d.BenchJITOn}
+	request := BenchStartRequest{AccountID: payload.AccountID, PerMode: 1, JIT: d.BenchJITOff}
 	if payload.PerMode != nil {
 		request.PerMode = *payload.PerMode
 	}
-	if payload.JIT != nil && !*payload.JIT {
-		request.JIT = d.BenchJITOff
+	if payload.JIT != nil && *payload.JIT {
+		return BenchStartRequest{}, errors.New("the phone bench interprets every job slice with JIT off (timeout-hook safety), so jit=true is not supported")
 	}
 	modes, err := BenchModeSelection(payload.Modes)
 	if err != nil {
