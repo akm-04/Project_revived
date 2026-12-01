@@ -152,7 +152,7 @@ func (s Service) Start(c context.Context, a identity.ActorContext, op operation.
 		}
 	}
 	if found && latest.Status == d.StatusFighting {
-		if _, err = s.conclude(c, latest, op, time.Now().Add(fightBudget)); err != nil {
+		if _, err = s.conclude(c, latest, op, time.Now().Add(fightBudget), nil); err != nil {
 			return err
 		}
 	}
@@ -245,6 +245,10 @@ func (s Service) Fight(c context.Context, a identity.ActorContext, r FightComman
 	if err != nil {
 		return d.FightView{}, err
 	}
+	// The authenticated fight request is the only ARENA caller that builds the
+	// client-battle decision (CLIENT_BATTLE_ROUTE_V3 ruling 3, A241); START, the
+	// reconciler and the tournament path keep the plain detached flight.
+	decision := combat.RequestClientBattle(c, a, cd.ModeArena)
 	deadline := time.Now().Add(fightBudget)
 	fp := fingerprint(a.PlayerID, r)
 	m, found, err := s.Store.LatestMatchTx(c, s.Fresh, a.PlayerID)
@@ -278,7 +282,7 @@ func (s Service) Fight(c context.Context, a identity.ActorContext, r FightComman
 	case m.Status != d.StatusFighting || m.Fingerprint != fp:
 		return d.FightView{}, d.ErrRefused
 	}
-	if m, err = s.conclude(c, m, op, deadline); err != nil {
+	if m, err = s.conclude(c, m, op, deadline, &decision); err != nil {
 		return d.FightView{}, err
 	}
 	return s.fightView(c, m)
@@ -293,7 +297,7 @@ func (s Service) rebind(c context.Context, a identity.ActorContext, latest d.Mat
 			return d.Match{}, err
 		}
 	case d.StatusFighting:
-		if _, err := s.conclude(c, latest, op, time.Now().Add(fightBudget)); err != nil {
+		if _, err := s.conclude(c, latest, op, time.Now().Add(fightBudget), nil); err != nil {
 			return d.Match{}, err
 		}
 	}
@@ -489,12 +493,24 @@ func (s Service) pet(c context.Context, q tx.Queryer, pid identity.PlayerID, ori
 
 // conclude resolves the match's battle on a detached context within the
 // deadline and settles it once; a permanently failed battle closes the match.
-// A zero deadline waits.
-func (s Service) conclude(c context.Context, m d.Match, op operation.Context, deadline time.Time) (d.Match, error) {
+// A zero deadline waits. A decision is the authenticated fight request's
+// client-battle fact set: it runs the ruling-3 issue gate before the flight,
+// so a nil decision (START, the reconciler, tournaments) is SERVER by
+// construction (CLIENT_BATTLE_ROUTE_V3 ruling 3, A241).
+func (s Service) conclude(c context.Context, m d.Match, op operation.Context, deadline time.Time, decision *combat.ClientBattleDecision) (d.Match, error) {
 	if m.Status != d.StatusFighting {
 		return m, nil
 	}
-	f := s.Combat.ResolveDetached(c, op, m.AttemptID)
+	var f *combat.Flight
+	if decision != nil {
+		issued, err := s.Combat.ResolveDetachedForClientBattle(c, op, m.AttemptID, *decision)
+		if err != nil {
+			return m, err
+		}
+		f = issued
+	} else {
+		f = s.Combat.ResolveDetached(c, op, m.AttemptID)
+	}
 	var budget <-chan time.Time
 	if !deadline.IsZero() {
 		timer := time.NewTimer(time.Until(deadline))

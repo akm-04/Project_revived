@@ -178,12 +178,25 @@ func engineFixtures(t *testing.T, corpus *combatcorpus.Corpus) []engineFixture {
 	mirrorTeam := []combat.Actor{hero(10001001), hero(10001040), hero(10001002), hero(10001122), hero(10001042)}
 	mirror := templateSnapshot(t, mirrorTeam, mirrorTeam)
 	mirror.EntropyPolicy = combat.ClientEntropyPolicyVersion
+
+	award := func(id int64, transform string) combat.Actor {
+		act := hero(id)
+		act.Transform = json.RawMessage(transform)
+		return act
+	}
+	arena := templateSnapshot(t, []combat.Actor{award(10001001, `{"arena_add_star":2,"arena_awake":1}`), hero(10001040)},
+		[]combat.Actor{award(10001002, `{"arena_add_star":3,"arena_awake":1}`), hero(10001070)})
+	arena.Battle.CampaignType, arena.Battle.BattleID = 45, 111001
+	arena.Battle.PetsA, arena.Battle.PetsB = []combat.Actor{templatePet(t, 10010001)}, []combat.Actor{templatePet(t, 10020001)}
+	arena.Battle.Context = &combat.BattleContext{Transform: "REGION_ARENA_SEASON_AWARDS_V1"}
+	arena.EntropyPolicy = combat.ClientEntropyPolicyVersion
 	return []engineFixture{
 		{name: "H-18 basic fight", snapshot: basic, root: sha256.Sum256([]byte("t0067-basic"))},
 		{name: "TOP_FLOOR recorded battle", snapshot: topFloor, root: sha256.Sum256([]byte("t0067-top-floor"))},
 		{name: "ZHUGE_ENEMY template team", snapshot: zhuge, root: sha256.Sum256([]byte("t0067-zhuge"))},
 		{name: "I8-3B owned fight", snapshot: owned, root: sha256.Sum256([]byte("t0067-owned"))},
 		{name: "mirror match sort ties", snapshot: mirror, root: sha256.Sum256([]byte("t0067-mirror"))},
+		{name: "ARENA season awards", snapshot: arena, root: sha256.Sum256([]byte("t0096-arena"))},
 	}
 }
 

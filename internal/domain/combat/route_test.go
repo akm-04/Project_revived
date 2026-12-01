@@ -19,7 +19,7 @@ func withClientCapable(t *testing.T, key ModeKey) {
 
 // qualifiedClientCapableModes is CLIENT_BATTLE_ROUTE_V3 ruling 9's wave-1 set:
 // a mode is flagged only after its section-4 route conformance (T0075).
-var qualifiedClientCapableModes = []ModeKey{ModeAdventurePVP, ModeMemoirPlayer, ModeTopFloor, ModeTopFloorTask, ModeWorkplace}
+var qualifiedClientCapableModes = []ModeKey{ModeAdventurePVP, ModeArena, ModeMemoirPlayer, ModeTopFloor, ModeTopFloorTask, ModeWorkplace}
 
 func qualifiedClientCapable() map[ModeKey]bool {
 	qualified := make(map[ModeKey]bool, len(qualifiedClientCapableModes))
@@ -58,7 +58,7 @@ func TestRouteTuningValidationRanges(t *testing.T) {
 		{"default enum", func(tuning *RouteTuning) { tuning.Default = "MAYBE" }},
 		{"modes nil", func(tuning *RouteTuning) { tuning.Modes = nil }},
 		{"modes unknown key", func(tuning *RouteTuning) { tuning.Modes = map[ModeKey]Route{"NOT_A_MODE": RouteClient} }},
-		{"modes not capable", func(tuning *RouteTuning) { tuning.Modes = map[ModeKey]Route{ModeArena: RouteClient} }},
+		{"modes not capable", func(tuning *RouteTuning) { tuning.Modes = map[ModeKey]Route{ModeArenaPlayoffs: RouteClient} }},
 		{"job deadline below", func(tuning *RouteTuning) { tuning.JobDeadlineSeconds = MinJobDeadlineSeconds - 1 }},
 		{"job deadline above", func(tuning *RouteTuning) { tuning.JobDeadlineSeconds = MaxJobDeadlineSeconds + 1 }},
 		{"window below", func(tuning *RouteTuning) { tuning.Auto.SaturatedWindowSeconds = MinSaturatedWindowSeconds - 1 }},
@@ -128,7 +128,7 @@ func TestDecodeRouteTuningRefusesUnknownFieldsAndBadDocuments(t *testing.T) {
 		"trailing data":             completeRouteDocument + ` {}`,
 		"modes null":                `{"version":1,"default":"SERVER","modes":null,"job_deadline_seconds":30,"auto":{"saturated_window_seconds":60,"saturated_threshold":1,"p95_resolve_ms":6000,"min_samples":20},"verify":"off","verify_permille":0}`,
 		"modes unknown key":         `{"version":1,"default":"SERVER","modes":{"NOT_A_MODE":"CLIENT"},"job_deadline_seconds":30,"auto":{"saturated_window_seconds":60,"saturated_threshold":1,"p95_resolve_ms":6000,"min_samples":20},"verify":"off","verify_permille":0}`,
-		"modes non-capable key":     `{"version":1,"default":"SERVER","modes":{"ARENA":"CLIENT"},"job_deadline_seconds":30,"auto":{"saturated_window_seconds":60,"saturated_threshold":1,"p95_resolve_ms":6000,"min_samples":20},"verify":"off","verify_permille":0}`,
+		"modes non-capable key":     `{"version":1,"default":"SERVER","modes":{"ARENA_PLAYOFFS":"CLIENT"},"job_deadline_seconds":30,"auto":{"saturated_window_seconds":60,"saturated_threshold":1,"p95_resolve_ms":6000,"min_samples":20},"verify":"off","verify_permille":0}`,
 		"modes bad route":           `{"version":1,"default":"SERVER","modes":{"NOT_A_MODE":"MAYBE"},"job_deadline_seconds":30,"auto":{"saturated_window_seconds":60,"saturated_threshold":1,"p95_resolve_ms":6000,"min_samples":20},"verify":"off","verify_permille":0}`,
 		"job deadline out of range": `{"version":1,"default":"SERVER","modes":{},"job_deadline_seconds":121,"auto":{"saturated_window_seconds":60,"saturated_threshold":1,"p95_resolve_ms":6000,"min_samples":20},"verify":"off","verify_permille":0}`,
 		"verify enum":               `{"version":1,"default":"SERVER","modes":{},"job_deadline_seconds":30,"auto":{"saturated_window_seconds":60,"saturated_threshold":1,"p95_resolve_ms":6000,"min_samples":20},"verify":"sometimes","verify_permille":0}`,
@@ -192,15 +192,15 @@ func TestEffectiveRoutePrecedenceTable(t *testing.T) {
 			tuning.Default = RouteClient
 			return tuning
 		}, highSamples, RouteServer},
-		{"not capable ignores default CLIENT", ModeArena, func() RouteTuning {
+		{"not capable ignores default CLIENT", ModeArenaPlayoffs, func() RouteTuning {
 			tuning := DefaultRouteTuning()
 			tuning.Default = RouteClient
 			return tuning
 		}, highSamples, RouteServer},
-		{"not capable ignores explicit entry", ModeArena, func() RouteTuning {
+		{"not capable ignores explicit entry", ModeArenaPlayoffs, func() RouteTuning {
 			tuning := DefaultRouteTuning()
 			tuning.Default = RouteClient
-			tuning.Modes[ModeArena] = RouteClient
+			tuning.Modes[ModeArenaPlayoffs] = RouteClient
 			return tuning
 		}, highSamples, RouteServer},
 		{"capable default CLIENT", capable, func() RouteTuning {
