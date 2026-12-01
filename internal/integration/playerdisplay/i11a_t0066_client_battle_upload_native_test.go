@@ -3,6 +3,7 @@
 package playerdisplay_test
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"os"
@@ -409,10 +410,10 @@ func TestT0066ClientBattleUploadFenceNative(t *testing.T) {
 		if err != nil {
 			t.Fatalf("server fallback: %v", err)
 		}
-		if worker.calls != 1 || resolved.Resolution.EvidenceVersion != d.ResolutionEvidenceV1 || resolved.Producer() != d.ProducerServerWorkerV1 {
+		if worker.calls != 1 || resolved.Resolution.EvidenceVersion != d.ResolutionEvidenceV2 || resolved.Resolution.StreamPolicy != d.ClientEntropyPolicyVersion || resolved.Producer() != d.ProducerServerWorkerV1 {
 			t.Fatalf("fallback ran=%d resolution=%+v", worker.calls, resolved.Resolution)
 		}
-		hash, _, err := resolved.Resolution.Hash()
+		hash, _, err := resolved.Resolution.CanonicalResolution(resolved.Resolution.EvidenceVersion)
 		if err != nil || hash != resolved.Attempt.ResolutionHash {
 			t.Fatalf("server evidence moved: %s %v", hash, err)
 		}
@@ -531,7 +532,7 @@ func TestT0066ClientBattleUploadFenceNative(t *testing.T) {
 		}
 		close(worker.release)
 		<-done
-		if resolveErr != nil || resolved.Resolution.EvidenceVersion != d.ResolutionEvidenceV1 || resolved.Producer() != d.ProducerServerWorkerV1 {
+		if resolveErr != nil || resolved.Resolution.EvidenceVersion != d.ResolutionEvidenceV2 || resolved.Resolution.StreamPolicy != d.ClientEntropyPolicyVersion || resolved.Producer() != d.ProducerServerWorkerV1 {
 			t.Fatalf("worker resolution %+v err=%v", resolved.Resolution, resolveErr)
 		}
 		if state, err := f.upload(t, f.uploaded(attempt, job.EngineABI, job.CorpusID, 100, false)); !errors.Is(err, combat.ErrClientBattleExpired) || state != "" {
@@ -546,7 +547,7 @@ func TestT0066ClientBattleUploadFenceNative(t *testing.T) {
 		service := f.driver
 		service.Worker = worker
 		resolved, err := service.Resolve(ctx, op(), attempt.ID)
-		if err != nil || worker.calls != 1 || resolved.Resolution.EvidenceVersion != d.ResolutionEvidenceV1 {
+		if err != nil || worker.calls != 1 || resolved.Resolution.EvidenceVersion != d.ResolutionEvidenceV2 || resolved.Resolution.StreamPolicy != d.ClientEntropyPolicyVersion {
 			t.Fatalf("worker resolution %+v calls=%d err=%v", resolved.Resolution, worker.calls, err)
 		}
 		if state, err := f.upload(t, f.uploaded(attempt, job.EngineABI, job.CorpusID, 100, false)); !errors.Is(err, combat.ErrClientBattleExpired) || state != "" {
@@ -563,11 +564,107 @@ func TestT0066ClientBattleUploadFenceNative(t *testing.T) {
 		service := f.driver
 		service.Worker = worker
 		resolved, err := service.Resolve(ctx, op(), attempt.ID)
-		if err != nil || worker.calls != 1 || resolved.Resolution.EvidenceVersion != d.ResolutionEvidenceV1 {
+		if err != nil || worker.calls != 1 || resolved.Resolution.EvidenceVersion != d.ResolutionEvidenceV2 || resolved.Resolution.StreamPolicy != d.ClientEntropyPolicyVersion {
 			t.Fatalf("jobless resolve calls=%d resolution=%+v err=%v", worker.calls, resolved.Resolution, err)
 		}
 		if job, found, err := lockClientBattleJob(t, f.pool, attempt.ID); err != nil || found {
 			t.Fatalf("jobless attempt gained a job: %+v %v", job, err)
+		}
+	})
+}
+
+// TestT0066ServerResolutionRecordsFrozenStreamNative proves A245: a server
+// result of an MRG-frozen attempt is version-2 evidence carrying that policy
+// and the server producer, while a legacy HMAC attempt keeps the frozen
+// version-1 bytes and hash.
+func TestT0066ServerResolutionRecordsFrozenStreamNative(t *testing.T) {
+	store := combatstore.Store{}
+
+	t.Run("flagged attempt stores v2 with its frozen MRG policy", func(t *testing.T) {
+		f := newT0066Fixture(t)
+		worker := &t0066CountingWorker{corpus: f.attempt.RulesCorpusID, report: f.report}
+		driver := f.driver
+		driver.Worker = worker
+		resolved, err := driver.Resolve(ctx, op(), f.attempt.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if worker.calls != 1 || resolved.Resolution.EvidenceVersion != d.ResolutionEvidenceV2 ||
+			resolved.Resolution.StreamPolicy != d.ClientEntropyPolicyVersion || resolved.Resolution.Producer != d.ProducerServerWorkerV1 ||
+			resolved.Resolution.EngineABI != d.EngineABINone {
+			t.Fatalf("server resolution ran=%d %+v", worker.calls, resolved.Resolution)
+		}
+		hash, _, err := resolved.Resolution.CanonicalResolution(d.ResolutionEvidenceV2)
+		if err != nil || hash != resolved.Attempt.ResolutionHash {
+			t.Fatalf("versioned evidence hash %q stored %q err=%v", hash, resolved.Attempt.ResolutionHash, err)
+		}
+		stored, report, err := store.ReadResolutionTx(ctx, f.pool, resolved.Attempt.ResolutionHash)
+		if err != nil || stored.EvidenceVersion != d.ResolutionEvidenceV2 || stored.StreamPolicy != d.ClientEntropyPolicyVersion ||
+			stored.Producer != d.ProducerServerWorkerV1 || !bytes.Equal(report, f.report) {
+			t.Fatalf("stored resolution %+v report matches=%v err=%v", stored, bytes.Equal(report, f.report), err)
+		}
+		replayed, err := driver.Resolve(ctx, op(), f.attempt.ID)
+		if err != nil || replayed.Resolution.EvidenceVersion != d.ResolutionEvidenceV2 ||
+			replayed.Resolution.StreamPolicy != d.ClientEntropyPolicyVersion || worker.calls != 1 {
+			t.Fatalf("replay resolution %+v calls=%d err=%v", replayed.Resolution, worker.calls, err)
+		}
+	})
+
+	t.Run("legacy attempt keeps v1 HMAC evidence", func(t *testing.T) {
+		p := pool(t)
+		server := rankingServer(t, p)
+		base := topFloorService(t, p)
+		driver, ok := base.Combat.(combat.Service)
+		if !ok {
+			t.Fatalf("topfloor combat service is %T", base.Combat)
+		}
+		actor, _, ref := topFloorPlayer(t, p, server)
+		view, err := base.Load(ctx, actor, op())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = base.SaveDefense(ctx, actor, []int64{ref.PartnerID}, 0, op()); err != nil {
+			t.Fatal(err)
+		}
+		command := app.StartCommand{Formation: []int64{ref.PartnerID}, Enemy: view.Enemies[0].Occupant.TableID()}
+		stalled := base
+		stalled.Combat = stalledCombat{base.Combat}
+		if _, err = stalled.Start(ctx, actor, command, op()); err != nil {
+			t.Fatalf("stalled legacy START: %v", err)
+		}
+		id, trust, policy := t0063AttemptRow(t, p, int64(actor.PlayerID), "TOP_FLOOR")
+		if trust != d.TrustProfileID || policy != d.EntropyPolicyVersion {
+			t.Fatalf("legacy attempt trust=%s policy=%s", trust, policy)
+		}
+		attemptID, err := ids.ParseUUID(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		attempt := t0066ReadAttempt(t, p, attemptID)
+		report, err := os.ReadFile("../../../internal/domain/combat/replayschema/testdata/valid/top_floor_native.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		worker := &t0066CountingWorker{corpus: attempt.RulesCorpusID, report: report}
+		resolving := driver
+		resolving.Worker = worker
+		resolved, err := resolving.Resolve(ctx, op(), attemptID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if worker.calls != 1 || resolved.Resolution.EvidenceVersion != d.ResolutionEvidenceV1 ||
+			resolved.Resolution.StreamPolicy != d.EntropyPolicyVersion || resolved.Resolution.Producer != d.ProducerServerWorkerV1 ||
+			resolved.Resolution.EngineABI != d.EngineABINone {
+			t.Fatalf("legacy server resolution ran=%d %+v", worker.calls, resolved.Resolution)
+		}
+		hash, _, err := resolved.Resolution.CanonicalResolution(d.ResolutionEvidenceV1)
+		if err != nil || hash != resolved.Attempt.ResolutionHash {
+			t.Fatalf("legacy evidence hash %q stored %q err=%v", hash, resolved.Attempt.ResolutionHash, err)
+		}
+		stored, storedReport, err := store.ReadResolutionTx(ctx, p, resolved.Attempt.ResolutionHash)
+		if err != nil || stored.EvidenceVersion != d.ResolutionEvidenceV1 || stored.StreamPolicy != d.EntropyPolicyVersion ||
+			stored.Producer != d.ProducerServerWorkerV1 || !bytes.Equal(storedReport, report) {
+			t.Fatalf("stored legacy resolution %+v report matches=%v err=%v", stored, bytes.Equal(storedReport, report), err)
 		}
 	})
 }
