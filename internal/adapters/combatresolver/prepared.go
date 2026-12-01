@@ -82,7 +82,7 @@ func (m *machine) bindPrepared(prepared json.RawMessage, seed [6]uint32) (Result
 	if !ok {
 		return Result{}, deterministic("prepared input os_time")
 	}
-	if err := normalizePreparedPlayers(input); err != nil {
+	if err := normalizePreparedPlayers(m.state, input); err != nil {
 		return Result{}, err
 	}
 	target := m.state.GetGlobal("combat_input").(*lua.LTable)
@@ -98,12 +98,12 @@ func (m *machine) bindPrepared(prepared json.RawMessage, seed [6]uint32) (Result
 // canonical JSON carries players and their exclusive books as objects with
 // string keys, while the source adapters index them by number. It is the
 // server half of the client bootstrap's tonumber pass (app/gxb/battle/bootstrap.lua).
-func normalizePreparedPlayers(input *lua.LTable) error {
+func normalizePreparedPlayers(state *lua.LState, input *lua.LTable) error {
 	players, ok := input.RawGetString("players").(*lua.LTable)
 	if !ok {
 		return nil
 	}
-	numbered, err := numericKeys(players, "player")
+	numbered, err := numericKeys(state, players, "player")
 	if err != nil {
 		return err
 	}
@@ -118,7 +118,7 @@ func normalizePreparedPlayers(input *lua.LTable) error {
 			return
 		}
 		var renumbered *lua.LTable
-		renumbered, bookErr = numericKeys(books, "exclusive book")
+		renumbered, bookErr = numericKeys(state, books, "exclusive book")
 		row.RawSetString("books", renumbered)
 	})
 	if bookErr != nil {
@@ -128,8 +128,8 @@ func normalizePreparedPlayers(input *lua.LTable) error {
 	return nil
 }
 
-func numericKeys(table *lua.LTable, what string) (*lua.LTable, error) {
-	out := &lua.LTable{}
+func numericKeys(state *lua.LState, table *lua.LTable, what string) (*lua.LTable, error) {
+	out := state.NewTable()
 	var failure error
 	table.ForEach(func(key, value lua.LValue) {
 		number, ok := key.(lua.LNumber)

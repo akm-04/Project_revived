@@ -17,7 +17,7 @@ func TestNormalizePreparedPlayersRestoresNumericKeys(t *testing.T) {
 		t.Fatal(err)
 	}
 	input := value.(*lua.LTable)
-	if err := normalizePreparedPlayers(input); err != nil {
+	if err := normalizePreparedPlayers(state, input); err != nil {
 		t.Fatal(err)
 	}
 	row, ok := input.RawGetString("players").(*lua.LTable).RawGetInt(125005).(*lua.LTable)
@@ -31,7 +31,7 @@ func TestNormalizePreparedPlayersRestoresNumericKeys(t *testing.T) {
 		t.Fatal("album sequence changed")
 	}
 	bad, _ := fromJSON(state, []byte(`{"players":{"x":{}}}`))
-	if err := normalizePreparedPlayers(bad.(*lua.LTable)); err == nil {
+	if err := normalizePreparedPlayers(state, bad.(*lua.LTable)); err == nil {
 		t.Fatal("a non-numeric player key was accepted")
 	}
 }
