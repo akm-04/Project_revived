@@ -8,6 +8,7 @@ import (
 
 	appboot "gxb.local/backend/v2/internal/application/bootstrap"
 	apphero "gxb.local/backend/v2/internal/application/characterhero"
+	"gxb.local/backend/v2/internal/domain/character"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/tx"
 	heroproj "gxb.local/backend/v2/internal/projection/hero"
@@ -68,6 +69,13 @@ func (HeroBootstrapProjection) HeroOriginTableIDsTx(ctx context.Context, q tx.Qu
 func (HeroBootstrapProjection) Name() string     { return "ca6.hero-bootstrap" }
 func (HeroBootstrapProjection) Claims() []string { return []string{"49"} }
 func (p HeroBootstrapProjection) OverlayMID1(ctx context.Context, q tx.Queryer, actor identity.ActorContext, _ bool, observedAt time.Time, detail map[string]any) error {
+	return p.OverlayMID1Heroes(ctx, q, actor, nil, observedAt, detail)
+}
+
+// OverlayMID1Heroes projects only the named partners of the player's roster: a
+// mode that shows one saved team reads that team, not the whole collection.
+// A nil partners list keeps OverlayMID1's whole-roster projection.
+func (p HeroBootstrapProjection) OverlayMID1Heroes(ctx context.Context, q tx.Queryer, actor identity.ActorContext, partners []int64, observedAt time.Time, detail map[string]any) error {
 	if q == nil || p.Content == nil || detail == nil || observedAt.IsZero() || !actor.PlayerID.Valid() {
 		return errors.New("character hero bootstrap: invalid projection input")
 	}
@@ -109,6 +117,9 @@ func (p HeroBootstrapProjection) OverlayMID1(ctx context.Context, q tx.Queryer, 
 	heroes, err := store.ListHeroesTx(ctx, q, actor.PlayerID)
 	if err != nil {
 		return err
+	}
+	if partners != nil {
+		heroes = heroesOfPartners(heroes, partners)
 	}
 	views, err := apphero.BuildRosterViewsTx(ctx, q, revision, heroes, observedAt, store, p.Content, p.AwakeningPositions)
 	if err != nil {
@@ -196,6 +207,21 @@ func (p HeroBootstrapProjection) OverlayMID1(ctx context.Context, q tx.Queryer, 
 	}
 	detail["49"] = body
 	return nil
+}
+
+// heroesOfPartners keeps the requested partners in roster order.
+func heroesOfPartners(heroes []character.Hero, partners []int64) []character.Hero {
+	wanted := make(map[int64]bool, len(partners))
+	for _, partnerID := range partners {
+		wanted[partnerID] = true
+	}
+	out := make([]character.Hero, 0, len(partners))
+	for _, hero := range heroes {
+		if wanted[hero.PartnerID] {
+			out = append(out, hero)
+		}
+	}
+	return out
 }
 
 var _ appboot.MID1DetailContributor = HeroBootstrapProjection{}

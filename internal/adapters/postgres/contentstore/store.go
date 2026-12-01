@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
+	"sync"
 	"time"
 
 	"gxb.local/backend/v2/internal/adapters/postgres/contentqueries"
@@ -529,6 +531,10 @@ func (Store) HeroKindTx(ctx context.Context, q tx.Queryer, revision string, tabl
 	if q == nil || len(revision) != 64 || tableID <= 0 {
 		return "", errors.New("content store: invalid Hero kind lookup")
 	}
+	key := revision + "/" + strconv.FormatInt(tableID, 10)
+	if cached, ok := heroKinds.Load(key); ok {
+		return cached.(character.HeroKind), nil
+	}
 	var raw string
 	if err := q.QueryRow(ctx, contentqueries.ReadHeroTemplateKind, revision, tableID).Scan(&raw); err != nil {
 		return "", err
@@ -537,8 +543,13 @@ func (Store) HeroKindTx(ctx context.Context, q tx.Queryer, revision string, tabl
 	if k != character.NormalHero && k != character.SuperHero {
 		return "", errors.New("content store: invalid Hero kind")
 	}
+	heroKinds.Store(key, k)
 	return k, nil
 }
+
+// heroKinds memoizes the kind of an immutable (revision, template) pair: one
+// team display asks for the same hero through every facet owner.
+var heroKinds sync.Map
 
 // HeroKindsTx resolves the immutable Hero projection kind of every requested
 // template in one read. Missing tables are reported by the caller's map lookup.

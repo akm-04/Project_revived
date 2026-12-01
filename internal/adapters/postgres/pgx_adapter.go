@@ -25,6 +25,9 @@ type PoolSettings struct {
 	MaxConnIdleTime   time.Duration
 	HealthCheckPeriod time.Duration
 	ApplicationName   string
+	// Tracer observes every statement the pool's connections send; natives use it
+	// to bound a hot route's statement count.
+	Tracer pgx.QueryTracer
 }
 type Pool struct{ raw *pgxpool.Pool }
 
@@ -67,6 +70,7 @@ func Open(ctx context.Context, dsn string, s PoolSettings) (*Pool, error) {
 	if s.ApplicationName != "" {
 		cfg.ConnConfig.RuntimeParams["application_name"] = s.ApplicationName
 	}
+	cfg.ConnConfig.Tracer = s.Tracer
 	p, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return nil, err

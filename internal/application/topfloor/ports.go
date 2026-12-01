@@ -103,6 +103,13 @@ type Roster interface {
 	OverlayMID1(context.Context, tx.Queryer, identity.ActorContext, bool, time.Time, map[string]any) error
 }
 
+// HeroRoster projects only the named partners of a roster: the display reads a
+// saved team of five, never the owner's whole collection.
+type HeroRoster interface {
+	Roster
+	OverlayMID1Heroes(context.Context, tx.Queryer, identity.ActorContext, []int64, time.Time, map[string]any) error
+}
+
 // HeroPower is the canonical public Hero force the stock enemy board reads from
 // each hero row instead of recomputing it.
 type HeroPower interface {
@@ -152,7 +159,7 @@ type Service struct {
 	Mail          Mail
 	Achievements  Achievements
 	Combat        Combat
-	Heroes        Roster
+	Heroes        HeroRoster
 	Pets          Roster
 	HeroPower     HeroPower
 	OwnedHeroes   OwnedHeroReader
