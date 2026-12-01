@@ -2,6 +2,7 @@ package combatresolver
 
 import (
 	"encoding/json"
+	"strconv"
 
 	lua "github.com/yuin/gopher-lua"
 
@@ -81,6 +82,9 @@ func (m *machine) bindPrepared(prepared json.RawMessage, seed [6]uint32) (Result
 	if !ok {
 		return Result{}, deterministic("prepared input os_time")
 	}
+	if err := normalizePreparedPlayers(input); err != nil {
+		return Result{}, err
+	}
 	target := m.state.GetGlobal("combat_input").(*lua.LTable)
 	m.state.SetMetatable(target, lua.LNil)
 	input.ForEach(func(key, value lua.LValue) { target.RawSet(key, value) })
@@ -88,6 +92,58 @@ func (m *machine) bindPrepared(prepared json.RawMessage, seed [6]uint32) (Result
 	m.stream = nil
 	m.osTime = osTime
 	return m.resolve()
+}
+
+// normalizePreparedPlayers restores the numeric keys inputTable builds: the
+// canonical JSON carries players and their exclusive books as objects with
+// string keys, while the source adapters index them by number. It is the
+// server half of the client bootstrap's tonumber pass (app/gxb/battle/bootstrap.lua).
+func normalizePreparedPlayers(input *lua.LTable) error {
+	players, ok := input.RawGetString("players").(*lua.LTable)
+	if !ok {
+		return nil
+	}
+	numbered, err := numericKeys(players, "player")
+	if err != nil {
+		return err
+	}
+	var bookErr error
+	numbered.ForEach(func(_, value lua.LValue) {
+		row, isTable := value.(*lua.LTable)
+		if !isTable || bookErr != nil {
+			return
+		}
+		books, hasBooks := row.RawGetString("books").(*lua.LTable)
+		if !hasBooks {
+			return
+		}
+		var renumbered *lua.LTable
+		renumbered, bookErr = numericKeys(books, "exclusive book")
+		row.RawSetString("books", renumbered)
+	})
+	if bookErr != nil {
+		return bookErr
+	}
+	input.RawSetString("players", numbered)
+	return nil
+}
+
+func numericKeys(table *lua.LTable, what string) (*lua.LTable, error) {
+	out := &lua.LTable{}
+	var failure error
+	table.ForEach(func(key, value lua.LValue) {
+		number, ok := key.(lua.LNumber)
+		if !ok {
+			parsed, err := strconv.ParseFloat(key.String(), 64)
+			if err != nil {
+				failure = deterministic("prepared input %s key %q", what, key.String())
+				return
+			}
+			number = lua.LNumber(parsed)
+		}
+		out.RawSet(number, value)
+	})
+	return out, failure
 }
 
 // preparedOSTime reads the frozen decision instant the prepared input pins;
