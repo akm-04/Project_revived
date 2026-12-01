@@ -25,6 +25,7 @@ type fixture struct {
 	clientTree  string
 	updates     string
 	staging     string
+	corpus      CorpusSource
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -36,6 +37,7 @@ func newFixture(t *testing.T) *fixture {
 		clientTree:  filepath.Join(root, "client"),
 		updates:     filepath.Join(root, "updates", "code"),
 		staging:     filepath.Join(root, "staging"),
+		corpus:      buildCorpus(t),
 	}
 	for _, directory := range []string{fixture.baseline, fixture.stockSource, filepath.Join(fixture.clientTree, "src"), filepath.Join(fixture.clientTree, "patches")} {
 		if err := os.MkdirAll(directory, 0o755); err != nil {
@@ -95,6 +97,7 @@ func (fixture *fixture) input(version string) Input {
 		ClientTree:    fixture.clientTree,
 		UpdatesDir:    fixture.updates,
 		StagingDir:    fixture.staging,
+		Corpus:        fixture.corpus,
 	}
 }
 
@@ -367,7 +370,7 @@ func TestVolumeSplit(t *testing.T) {
 		t.Fatalf("assembled sha256 %s, result %s", got, request.SHA256)
 	}
 	entries := zipEntries(t, assembled)
-	bundle, err := BuildEngineBundle(fixture.clientTree)
+	bundle, err := BuildEngineBundle(fixture.clientTree, fixture.corpus)
 	if err != nil {
 		t.Fatalf("engine bundle: %v", err)
 	}

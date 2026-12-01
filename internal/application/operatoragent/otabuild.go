@@ -47,6 +47,9 @@ type Build struct {
 	Root       string
 	Operator   OperatorClient
 	Operations *Operations
+	// Corpus is the pinned battle corpus source the code lane ships; the agent
+	// composition supplies it from the embedded corpus owner.
+	Corpus otabuild.CorpusSource
 }
 
 // config reads the build inputs at the start of each build, so a path changed
@@ -350,6 +353,7 @@ func (build Build) Start(ctx context.Context, request BuildRequest) (Operation, 
 				Origins:       config.Origins,
 				UpdatesDir:    filepath.Join(config.OTARoot, "updates", string(lane)),
 				StagingDir:    filepath.Join(config.OTARoot, "staging"),
+				Corpus:        build.Corpus,
 			}
 			if request.LazyRefresh {
 				if assetsVersion == "" {

@@ -85,7 +85,7 @@ func TestEngineCopiesMatchServerFiles(t *testing.T) {
 // corpus module source and every canonical table payload, at the dedicated
 // release path, with the manifest hash the corpus pins.
 func TestEngineCorpusSourcesMatchServerCorpus(t *testing.T) {
-	bundle, err := BuildEngineBundle(repoClientTree(t))
+	bundle, err := BuildEngineBundle(repoClientTree(t), buildCorpus(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestRunOverlayCannotReplaceTheBattleEngine(t *testing.T) {
 // TestEngineClientSourcesMatchTheClientTree proves the five client engine
 // files the build reads from the operator tree are the committed ones.
 func TestEngineClientSourcesMatchTheClientTree(t *testing.T) {
-	bundle, err := BuildEngineBundle(repoClientTree(t))
+	bundle, err := BuildEngineBundle(repoClientTree(t), buildCorpus(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +226,7 @@ func enginePinPath(abi string) string {
 // TestEngineDigestPinned fails when an engine file changes without bumping
 // EngineABI. To bump: add the new engine_<abi>.json pin in the same commit.
 func TestEngineDigestPinned(t *testing.T) {
-	bundle, err := BuildEngineBundle(repoClientTree(t))
+	bundle, err := BuildEngineBundle(repoClientTree(t), buildCorpus(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -293,7 +293,7 @@ func TestEngineDigestPinned(t *testing.T) {
 // that the generated entries land under both stock prefixes and in the release
 // row's engine block.
 func TestEngineManifestAndReleaseBinding(t *testing.T) {
-	bundle, err := BuildEngineBundle(repoClientTree(t))
+	bundle, err := BuildEngineBundle(repoClientTree(t), buildCorpus(t))
 	if err != nil {
 		t.Fatal(err)
 	}

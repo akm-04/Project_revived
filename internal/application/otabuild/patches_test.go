@@ -152,6 +152,7 @@ func TestRealStockClientPatches(t *testing.T) {
 		ClientTree:    realClientTree(),
 		UpdatesDir:    filepath.Join(root, "updates", "code"),
 		StagingDir:    filepath.Join(root, "staging"),
+		Corpus:        buildCorpus(t),
 	})
 	if err != nil {
 		t.Fatalf("Build: %v", err)

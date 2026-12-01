@@ -75,6 +75,10 @@ type Input struct {
 	// Run is the run stamp the release manifest records; both active lanes
 	// must carry the same one for events.schedule (rule 6a).
 	Run *otarelease.RunStamp
+	// Corpus is the pinned battle corpus source a code release ships beside the
+	// client engine (CLIENT_BATTLE_ROUTE_V3 ruling 8). The composition edge
+	// supplies it; the code lane refuses a build without it.
+	Corpus CorpusSource
 }
 
 // Result is one finished build: the ota.register_build payload plus the report
@@ -264,7 +268,7 @@ func codeEntries(input Input) ([]packageEntry, revertSummary, *EngineBinding, er
 	if err != nil {
 		return nil, revertSummary{}, nil, err
 	}
-	engine, err := engineEntries(input.ClientTree, files)
+	engine, err := engineEntries(input.ClientTree, files, input.Corpus)
 	if err != nil {
 		return nil, revertSummary{}, nil, err
 	}
@@ -403,6 +407,9 @@ func validateInput(input Input) (otarelease.Lane, otarelease.Version, error) {
 		if _, err := resolveResRoot(input.ResPath); err != nil {
 			return "", otarelease.Version{}, err
 		}
+	}
+	if lane == otarelease.LaneCode && input.Corpus == nil {
+		return "", otarelease.Version{}, fmt.Errorf("%w: the code lane needs the pinned battle corpus source", ErrInvalidInput)
 	}
 	if input.LazyRefresh {
 		if lane != otarelease.LaneCode {

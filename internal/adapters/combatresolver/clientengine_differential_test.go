@@ -15,6 +15,7 @@ import (
 
 	lua "github.com/yuin/gopher-lua"
 
+	"gxb.local/backend/v2/internal/adapters/otacorpus"
 	"gxb.local/backend/v2/internal/application/otabuild"
 	"gxb.local/backend/v2/internal/content/combatcorpus"
 	"gxb.local/backend/v2/internal/domain/combat"
@@ -27,7 +28,11 @@ import (
 // ruling 8, "one source").
 func materializeEngine(t *testing.T) string {
 	t.Helper()
-	bundle, err := otabuild.BuildEngineBundle(filepath.Join("..", "..", "..", "client", "ota"))
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		t.Fatalf("combat corpus: %v", err)
+	}
+	bundle, err := otabuild.BuildEngineBundle(filepath.Join("..", "..", "..", "client", "ota"), otacorpus.Source{Corpus: corpus})
 	if err != nil {
 		t.Fatalf("engine bundle: %v", err)
 	}
