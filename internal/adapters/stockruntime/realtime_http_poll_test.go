@@ -507,17 +507,58 @@ func TestHTTPPollRefusesRevokedSessionWithTheReloginSignal(t *testing.T) {
 	}
 }
 
-func TestHTTPPollRejectsUnknownSessionAndOversizedRequest(t *testing.T) {
+func pollFailureBody(t *testing.T, handler http.Handler, request pollRequest) (int, map[string]any) {
+	t.Helper()
+	body, err := json.Marshal(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpRequest := httptest.NewRequest(http.MethodPost, HTTPPollPath, bytes.NewReader(body))
+	httpRequest.Header.Set("Content-Type", "application/json")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httpRequest)
+	var reply map[string]any
+	if err := json.Unmarshal(response.Body.Bytes(), &reply); err != nil {
+		t.Fatalf("decode failure body %q: %v", response.Body.String(), err)
+	}
+	return response.Code, reply
+}
+
+// A realtime restart drops every in-memory poll session. A later poll, send or
+// close must answer the same 401 + message.lua 20003 relogin signal an OTA
+// publish uses, so the stock client alerts and returns to login instead of
+// retrying against a session that can never come back.
+func TestHTTPPollUnknownSessionAnswersTheReloginSignal(t *testing.T) {
 	server, err := NewHTTPPollServer(t.Context(), newRealtimeTestServer(t), 5*time.Second, time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer server.Close()
 	handler := server.Handler()
-	status, _ := sendPollRequest(t, handler, pollRequest{SessionID: "not-a-session"})
-	if status != http.StatusConflict {
-		t.Fatalf("unknown session status=%d", status)
+
+	requests := map[string]pollRequest{
+		"poll":  {SessionID: "not-a-session", Ack: 0, Hold: true},
+		"send":  {SessionID: "not-a-session", ClientSequence: 1, Frames: makePollFrames(t, "socket1", realtimeChatRequest("after restart"))},
+		"close": {SessionID: "not-a-session", Closes: []string{"socket1"}},
 	}
+	for name, request := range requests {
+		status, body := pollFailureBody(t, handler, request)
+		if status != http.StatusUnauthorized {
+			t.Fatalf("%s on an unknown session status=%d, want 401", name, status)
+		}
+		if body["error_code"] != float64(sessionFailureCode) || body["error_msg"] != sessionFailureMessage {
+			t.Fatalf("%s on an unknown session body=%v", name, body)
+		}
+	}
+}
+
+func TestHTTPPollRejectsOversizedRequest(t *testing.T) {
+	server, err := NewHTTPPollServer(t.Context(), newRealtimeTestServer(t), 5*time.Second, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer server.Close()
+	handler := server.Handler()
 
 	request := httptest.NewRequest(http.MethodPost, HTTPPollPath, bytes.NewReader(bytes.Repeat([]byte{' '}, limits.Default().RealtimeBufferedBytes+1)))
 	response := httptest.NewRecorder()

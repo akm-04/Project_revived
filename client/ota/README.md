@@ -14,8 +14,10 @@ Patch kinds:
 
 Patch directories are applied in directory-name order. Several patches may target one file: each pins the same stock
 sha256 and each later patch applies to the previous output, so `backend_http_poll` and the two `league_room_stop_*`
-patches chain on `Backend.lua`. A held poll answered HTTP 401 with error code 20003 calls the stock alert that
-Backend.lua:440 uses for that code (with its restart callback) and stops polling; every other non-200 still retries.
+patches chain on `Backend.lua`. A poll, send or close answered HTTP 401 with error code 20003 (an unknown session
+after a server restart, or an expired one) calls the stock alert that Backend.lua:440 uses for that code (with its
+restart callback) once, stops polling and sends, and leaves a stock reconnect inert; every other non-200 still
+retries on the same session.
 A target that also has a `src/` file is still refused as a duplicate.
 
 The retired Python generator's output is pinned as

@@ -315,6 +315,10 @@ func (s *HTTPPollServer) handlePoll(w http.ResponseWriter, request *http.Request
 	}
 	session, status := s.sessionFor(poll.SessionID)
 	if status != 0 {
+		if status == http.StatusUnauthorized {
+			writePollSessionFailure(w)
+			return
+		}
 		if status == http.StatusConflict {
 			writePollConflict(w)
 			return
@@ -439,7 +443,9 @@ func (s *HTTPPollServer) sessionFor(id string) (*httpPollSession, int) {
 	session := s.sessions[id]
 	s.mutex.Unlock()
 	if session == nil || session.ctx.Err() != nil {
-		return nil, http.StatusConflict
+		// A session the process no longer has (server restart, session expiry)
+		// is the proven U6 relogin signal, not a retryable conflict.
+		return nil, http.StatusUnauthorized
 	}
 	return session, 0
 }
