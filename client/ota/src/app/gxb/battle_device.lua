@@ -42,6 +42,7 @@ local readinessModules = {
 
 local cachedEngine
 local capabilityState
+local corpusReady
 local lastClock
 local tableCache = {}
 
@@ -433,6 +434,9 @@ local function defaultEngine()
 end
 
 local function probeCorpus(manifest)
+	if corpusReady then
+		return true
+	end
 	for _, name in ipairs(readinessModules) do
 		local path = moduleRoot .. modulePath(name)
 		local source = readReleaseFile(path)
@@ -459,6 +463,7 @@ local function probeCorpus(manifest)
 			return false, "compiled " .. path
 		end
 	end
+	corpusReady = true
 	return true
 end
 
