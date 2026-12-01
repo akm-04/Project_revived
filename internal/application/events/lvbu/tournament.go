@@ -1,12 +1,14 @@
 package lvbu
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -315,6 +317,12 @@ func (s Service) resolveTournament(c context.Context, op operation.Context, stag
 	for start := 0; start < len(staged); start += tournamentResolveWave {
 		wave := staged[start:min(start+tournamentResolveWave, len(staged))]
 		stars, errs := s.resolveWave(c, op, wave)
+		// A deferral already issued this wave's jobs, so it wins over a
+		// retryable sibling and the request answers the batch now. The loop
+		// never advances to a later wave only to fill the batch.
+		if deferred := tournamentClientBattleDeferral(errs); deferred != nil {
+			return nil, deferred
+		}
 		for index, round := range wave {
 			if errs[index] != nil {
 				return nil, errs[index]
@@ -331,6 +339,50 @@ func (s Service) resolveTournament(c context.Context, op operation.Context, stag
 		}
 	}
 	return played, nil
+}
+
+// tournamentClientBattleDeferral joins the typed deferrals of one resolve wave
+// into the one batch the 39901 reply delivers: every job keeps its aligned
+// canonical prepared input and the batch is ordered by attempt id, the same
+// order the wire uses. The reply's bounded batch is the wire's rule; a larger
+// batch is a programming error there, never silently truncated here.
+func tournamentClientBattleDeferral(errs []error) *cd.ClientBattleRequiredError {
+	batches := make([]*cd.ClientBattleRequiredError, 0, len(errs))
+	for _, err := range errs {
+		var deferred *cd.ClientBattleRequiredError
+		if errors.As(err, &deferred) && deferred != nil {
+			batches = append(batches, deferred)
+		}
+	}
+	if len(batches) == 0 {
+		return nil
+	}
+	if len(batches) == 1 {
+		return batches[0]
+	}
+	type deferredJob struct {
+		job      cd.ClientJob
+		prepared json.RawMessage
+	}
+	jobs := []deferredJob{}
+	for _, batch := range batches {
+		if len(batch.Jobs) != len(batch.PreparedInputs) {
+			// A misaligned batch is the wire's programming error; preserve it
+			// rather than reordering or truncating its jobs.
+			return batch
+		}
+		for index, job := range batch.Jobs {
+			jobs = append(jobs, deferredJob{job: job, prepared: batch.PreparedInputs[index]})
+		}
+	}
+	slices.SortStableFunc(jobs, func(left, right deferredJob) int {
+		return cmp.Compare(left.job.AttemptID.String(), right.job.AttemptID.String())
+	})
+	combined := cd.ClientBattleRequiredError{Jobs: make([]cd.ClientJob, len(jobs)), PreparedInputs: make([]json.RawMessage, len(jobs))}
+	for index, entry := range jobs {
+		combined.Jobs[index], combined.PreparedInputs[index] = entry.job, entry.prepared
+	}
+	return &combined
 }
 
 // resolveWave resolves one wave of staged rounds in parallel; an error past

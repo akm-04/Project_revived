@@ -401,6 +401,10 @@ func (s Service) resolve(ctx context.Context, op operation.Context, attemptID id
 	if err != nil {
 		return Resolved{}, err
 	}
+	frozen, err := d.DecodeSnapshot(snapshot, attempt.SnapshotHash)
+	if err != nil {
+		return Resolved{}, err
+	}
 	key, err := s.Keys.Key(attempt.EntropyKeyVersion)
 	if err != nil {
 		return Resolved{}, fmt.Errorf("%w: %v", d.ErrKeyUnavailable, err)
@@ -420,13 +424,21 @@ func (s Service) resolve(ctx context.Context, op operation.Context, attemptID id
 		}
 		return Resolved{}, errors.Join(workerErr, s.recordFailure(ctx, op, attempt.ID, permanent, workerErr.Error()))
 	}
+	// CLIENT_BATTLE_ROUTE_V3 ruling 11: a server result of an attempt whose
+	// frozen stream is the client engine's stores version 2 with the actual
+	// policy, because version 1 can only derive the legacy HMAC stream. Every
+	// legacy stream keeps version 1 and its frozen bytes and hash.
 	resolution := d.Resolution{AttemptID: attempt.ID.String(), SnapshotHash: attempt.SnapshotHash, RulesCorpusID: output.CorpusID, Outcome: output.Outcome,
 		ReportSHA256: d.ReportHash(output.Report), ReportBytes: int64(len(output.Report)), ReportEncoding: d.ReportEncoding, EntropyDraws: output.EntropyDraws, EntropyReseeds: output.EntropyReseeds,
 		EvidenceVersion: d.ResolutionEvidenceV1, Producer: d.ProducerServerWorkerV1, StreamPolicy: d.EntropyPolicyVersion, EngineABI: d.EngineABINone}
+	if frozen.EntropyPolicy == d.ClientEntropyPolicyVersion {
+		resolution.EvidenceVersion = d.ResolutionEvidenceV2
+		resolution.StreamPolicy = d.ClientEntropyPolicyVersion
+	}
 	if err = resolution.Validate(attempt, output.Report); err != nil {
 		return Resolved{}, err
 	}
-	hash, _, err := resolution.Hash()
+	hash, _, err := resolution.CanonicalResolution(resolution.EvidenceVersion)
 	if err != nil {
 		return Resolved{}, err
 	}
