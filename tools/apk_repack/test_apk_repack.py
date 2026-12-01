@@ -6,11 +6,13 @@ Synthetic zips only: no stock APK and no Java are needed.
   .toolchain/bin/python3 -B tools/apk_repack/test_apk_repack.py
 """
 
+import os
 import sys
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -149,15 +151,6 @@ class GuardTests(unittest.TestCase):
         with self.assertRaises(repack.BuildError):
             repack.render_lua_member(b"http://203.74.199.17:9000", b"http://host", "UpdateScene.lua")
 
-    def test_lua_render_is_escape_safe(self) -> None:
-        source = (b"a=\"http://119.81.215.217:9000/center/v1\"\n"
-                  b"b=\"http://119.81.215.217:9000/api/v1\"\n"
-                  b"c=\"http://xuemeien.carolgames.com:9000\"\n")
-        origin = b"https://engine.example.com/a&b#c\\d"
-        rendered = repack.render_lua_member(source, origin, "UpdateScene.lua")
-        self.assertIn(origin, rendered)
-        self.assertEqual(rendered.count(origin), 3)
-
     def test_constant_smali_replaces_both_schemes(self) -> None:
         text = 'const-string v0, "https://mhome.carolgames.com/"\nconst-string v1, "http://mhome.carolgames.com/"\n'
         patched = repack.patch_constant_smali(text, "http://10.0.2.2:18855/")
@@ -182,6 +175,37 @@ class GuardTests(unittest.TestCase):
             repack.patch_google_dns("no method", "10.0.2.2")
 
 
+ORIGIN_LUA_SOURCES = {
+    "UpdateScene.lua": (
+        b'a="http://119.81.215.217:9000/center/v1"\n'
+        b'b="http://119.81.215.217:9000/api/v1"\n'
+        b'c="http://xuemeien.carolgames.com:9000"\n'
+    ),
+    "UpdateScene_64.lua": (
+        b'a="http://119.81.215.217:9000/center/v1"\n'
+        b'b="http://119.81.215.217:9000/api/v1"\n'
+        b'c="http://xuemeien.carolgames.com:9000"\n'
+    ),
+    "data/tables/misc.lua": b'm="http://203.74.199.17:9000/api/v1"\n',
+    "data/tables/misc1.lua": b'm="http://203.74.199.17:9000/api/v1"\n',
+}
+
+
+def write_origin_lua_tree(root: Path) -> Path:
+    for abi_prefix in repack.LUA_ABIS:
+        for relative, content in ORIGIN_LUA_SOURCES.items():
+            path = root / abi_prefix / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+    return root
+
+
+def dump_chunk_name(dump: bytes) -> bytes:
+    _flags, offset, _end = repack.lua_bytecode.read_uleb128(dump, 4)
+    length, start, _end = repack.lua_bytecode.read_uleb128(dump, offset)
+    return dump[start:start + length]
+
+
 class OriginTests(unittest.TestCase):
     def test_engine_must_not_end_with_a_slash(self) -> None:
         with self.assertRaises(repack.BuildError):
@@ -201,6 +225,119 @@ class OriginTests(unittest.TestCase):
     def test_host_is_extracted_from_the_sdk_origin(self) -> None:
         self.assertEqual(repack.validate_origins("https://engine.example.com", "https://sdk.example.com/", False),
                          "sdk.example.com")
+
+    def test_accepts_scheme_host_port_and_a_path(self) -> None:
+        self.assertEqual(
+            repack.validate_origins(
+                "https://engine.example.com:18853/api/v1.2_x~y-z", "https://sdk.example.com:18855/x/", False,
+            ),
+            "sdk.example.com",
+        )
+
+    def test_refuses_characters_outside_the_url_charset(self) -> None:
+        for origin in (
+            'http://host:18853/a"b',
+            "http://host:18853/a\\b",
+            "http://host:18853/a b",
+            "http://host:18853/a\tb",
+            "http://host:18853/a\nb",
+            "http://host:18853/a\rb",
+            "http://host:18853\n",
+            "http://host:18853/a&b#c",
+            "http://user@host:18853",
+            "ftp://host:18853",
+        ):
+            with self.subTest(origin=origin):
+                with self.assertRaises(repack.BuildError):
+                    repack.validate_origins(origin, "http://host:18855/", False)
+
+    def test_refuses_the_same_characters_in_the_sdk_origin(self) -> None:
+        with self.assertRaises(repack.BuildError):
+            repack.validate_origins("http://host:18853", "http://host:18855/a\\b/", False)
+
+
+class DexCacheTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.directory = tempfile.TemporaryDirectory()
+        self.cached = Path(self.directory.name) / "key" / "classes.dex"
+        self.cached.parent.mkdir()
+        self.valid = b"dex\n036\0" + b"\0" * 100
+
+    def tearDown(self) -> None:
+        self.directory.cleanup()
+
+    def test_a_recorded_entry_is_read_back(self) -> None:
+        repack.store_cached_dex(self.cached, self.valid)
+        self.assertEqual(repack.read_cached_dex(self.cached), self.valid)
+
+    def test_an_entry_without_a_recorded_digest_is_refused(self) -> None:
+        self.cached.write_bytes(self.valid)
+        self.assertIsNone(repack.read_cached_dex(self.cached))
+
+    def test_poisoned_entries_are_refused_and_discarded(self) -> None:
+        for content in (b"not a dex" + b"\0" * 100, self.valid, b"dex\nXYZ\0" + b"\0" * 100):
+            with self.subTest(content=content[:8]):
+                repack.store_cached_dex(self.cached, content)
+                if content is self.valid:
+                    repack.dex_cache_digest_path(self.cached).write_text("0" * 64, encoding="ascii")
+                self.assertIsNone(repack.read_cached_dex(self.cached))
+                repack.discard_cached_dex(self.cached)
+                self.assertFalse(self.cached.exists())
+                self.assertFalse(repack.dex_cache_digest_path(self.cached).exists())
+
+
+class CompileTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.directory = tempfile.TemporaryDirectory()
+        self.root = Path(self.directory.name)
+        self.compilers = {
+            "32": os.environ.get("GXB_LUAJIT_32"),
+            "64": os.environ.get("GXB_LUAJIT_64"),
+        }
+
+    def tearDown(self) -> None:
+        self.directory.cleanup()
+
+    def require_compilers(self) -> None:
+        if not all(self.compilers.values()):
+            self.skipTest("GXB_LUAJIT_32 and GXB_LUAJIT_64 name the two matching LuaJIT builds")
+
+    def test_rendered_members_compile_per_abi_with_the_ota_driver(self) -> None:
+        self.require_compilers()
+        origin_lua = write_origin_lua_tree(self.root / "origin_lua")
+        origin = b"http://192.168.1.50:18853"
+        replacements = repack.compile_lua_members(origin_lua, origin, self.root / "first")
+        self.assertEqual(len(replacements), 8)
+        for abi_prefix in repack.LUA_ABIS:
+            abi, _environment_key = repack.LUA_ABI_COMPILERS[abi_prefix]
+            for relative in repack.LUA_MEMBERS:
+                name = "assets/{}/{}".format(abi_prefix, relative)
+                dump = replacements[name]
+                version, flags, _header = repack.lua_bytecode.parse_header(dump)
+                self.assertEqual(version, repack.lua_bytecode.DUMP_VERSION, name)
+                self.assertEqual(flags, repack.lua_bytecode.BUILD_FLAGS[abi], name)
+                self.assertIn(origin, dump, name)
+                self.assertEqual(dump_chunk_name(dump), "@{}/{}".format(abi_prefix, relative).encode(), name)
+
+    def test_compilation_is_deterministic(self) -> None:
+        self.require_compilers()
+        origin_lua = write_origin_lua_tree(self.root / "origin_lua")
+        origin = b"http://192.168.1.50:18853"
+        first = repack.compile_lua_members(origin_lua, origin, self.root / "first")
+        second = repack.compile_lua_members(origin_lua, origin, self.root / "second")
+        self.assertEqual(first, second)
+
+    def test_a_compiler_of_the_other_abi_is_refused(self) -> None:
+        self.require_compilers()
+        origin_lua = write_origin_lua_tree(self.root / "origin_lua")
+        with mock.patch.dict(os.environ, {"GXB_LUAJIT_32": self.compilers["64"]}):
+            with self.assertRaises(repack.BuildError):
+                repack.compile_lua_members(origin_lua, b"http://192.168.1.50:18853", self.root / "first")
+
+    def test_a_missing_compiler_is_refused(self) -> None:
+        with mock.patch.dict(os.environ, {"GXB_LUAJIT_32": ""}):
+            with self.assertRaises(repack.BuildError):
+                repack.lua_compiler("src_32")
 
 
 if __name__ == "__main__":

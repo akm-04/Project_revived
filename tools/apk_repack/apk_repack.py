@@ -6,7 +6,8 @@ APK with apktool and rebuilt it with aapt2, which renamed 430 resource paths, re
 members and dropped 30 AndroidX version markers. Here base.apk is copied member by member: every member the
 patch does not own is written back with its exact compressed bytes, CRC, method and order. Only these change:
 
-  * the 8 origin-bearing Lua members (same decompiled text as before, origins rewritten),
+  * the 8 origin-bearing Lua members (origins rewritten in the decompiled text, then compiled per
+    ABI with the OTA's own driver, compile_tree.lua),
   * the 3 mod files,
   * classes.dex, because the two smali edits (SDK base URL, getGoogleDNS) live in it.
 
@@ -35,6 +36,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lua_bytecode"))
+import lua_bytecode  # noqa: E402  (the shared Lua text -> LuaJIT dump tool)
+
 # GXB_REPO_ROOT lets a worker tree point at the canonical checkout, which owns inputs/.
 REPO_ROOT = Path(os.environ.get("GXB_REPO_ROOT") or Path(__file__).resolve().parents[2])
 APP_REPACK_ROOT = REPO_ROOT / "inputs" / "Supplimental_Materials" / "gxb_workshop" / "app_repack"
@@ -49,6 +53,8 @@ UBER_APK_SIGNER_SHA256 = "e1299fd6fcf4da527dd53735b56127e8ea922a321128123b9c32d6
 UBER_DEBUG_CERT_SHA256 = "1e08a903aef9c3a721510b64ec764d01d3d094eb954161b62544ea8f187b5953"
 
 LUA_ABIS = ("src_32", "src_64")
+# Each stock prefix needs its own compiler: src_32 is a default build, src_64 a GC64 build.
+LUA_ABI_COMPILERS = {"src_32": ("32", "GXB_LUAJIT_32"), "src_64": ("64", "GXB_LUAJIT_64")}
 LUA_MEMBERS = ("UpdateScene.lua", "UpdateScene_64.lua", "data/tables/misc.lua", "data/tables/misc1.lua")
 ENGINE_ORIGIN_LITERALS = (
     b"http://xuemeien.carolgames.com:9000",
@@ -67,6 +73,9 @@ CONSTANT_SMALI = "smali/com/xyd/platform/android/Constant.smali"
 XINYD_UTILS_SMALI = "smali/com/xyd/platform/android/utility/XinydUtils.smali"
 GOOGLE_DNS_MARKER = ".method public static getGoogleDNS("
 HOST_PATTERN = re.compile(r"^[A-Za-z0-9.-]+$")
+# An origin is substituted raw into quoted Lua and smali strings, so only URL-safe characters are accepted:
+# scheme, host, optional port and a path of [A-Za-z0-9._~/-]. Counts are checked per member below.
+ORIGIN_PATTERN = re.compile(r"https?://[A-Za-z0-9.-]+(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~/-]*)*")
 
 SIGNATURE_MEMBER = re.compile(r"^META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|RSA|DSA|EC))$", re.IGNORECASE)
 # The stock source stamp is not a signature file; uber-apk-signer removes it because the signature it
@@ -75,6 +84,7 @@ SOURCE_STAMP_MEMBER = "stamp-cert-sha256"
 EMULATOR_HOST = "10.0.2.2"
 DEFLATE_LEVEL = 9
 DEX_CACHE_SCHEMA = "t0088-v1"
+DEX_HEADER_PATTERN = re.compile(rb"^dex\n0[0-9]{2}\x00")
 
 ZIP_LOCAL_SIG = b"PK\x03\x04"
 ZIP_CENTRAL_SIG = b"PK\x01\x02"
@@ -152,12 +162,12 @@ def validate_origins(engine_origin: str, sdk_origin: str, emulator: bool) -> str
         fail("--sdk-origin must end with a slash: {!r}".format(sdk_origin))
     hosts = {}
     for option, origin in (("--engine-origin", engine_origin), ("--sdk-origin", sdk_origin)):
-        parsed = urlsplit(origin)
-        if parsed.scheme not in ("http", "https") or not parsed.hostname:
-            fail("{} is not an http(s) origin: {!r}".format(option, origin))
-        if not HOST_PATTERN.match(parsed.hostname):
-            fail("{} has an unexpected host: {!r}".format(option, parsed.hostname))
-        hosts[option] = parsed.hostname
+        if not ORIGIN_PATTERN.fullmatch(origin):
+            fail(
+                "{} is not an http(s) origin of URL-safe characters (scheme, host, optional port, "
+                "path [A-Za-z0-9._~/-]): {!r}".format(option, origin)
+            )
+        hosts[option] = urlsplit(origin).hostname
     if not emulator and EMULATOR_HOST in hosts.values():
         fail(
             "{} is only reachable from an Android emulator; pass --emulator or use the host's LAN address".format(
@@ -281,6 +291,44 @@ def render_lua_member(content: bytes, engine_origin: bytes, relative_path: str) 
     return content
 
 
+def lua_compiler(abi_prefix: str) -> str:
+    _abi, environment_key = LUA_ABI_COMPILERS[abi_prefix]
+    compiler = os.environ.get(environment_key, "").strip()
+    if not compiler or not os.access(compiler, os.X_OK):
+        fail("{} must name the {} LuaJIT 2.1.0-beta3 compiler".format(environment_key, abi_prefix))
+    return compiler
+
+
+def compile_lua_members(origin_lua_dir: Path, engine_origin: bytes, work_dir: Path) -> dict[str, bytes]:
+    """Render each origin-bearing member, load-check the text, then compile and load-check its dump.
+
+    The compile runs the OTA's own driver, compile_tree.lua, with the same ABI prefix and unstripped
+    flags (I11A_OTA_RELEASE_V1 ruling 8d), so APK and OTA bytecode are produced by the same code.
+    """
+    replacements = {}
+    for abi_prefix in LUA_ABIS:
+        abi, _environment_key = LUA_ABI_COMPILERS[abi_prefix]
+        compiler = lua_compiler(abi_prefix)
+        text_root = work_dir / "lua-text" / abi_prefix
+        dump_root = work_dir / "lua-dump" / abi_prefix
+        for relative in LUA_MEMBERS:
+            source = origin_lua_dir / abi_prefix / relative
+            if not source.is_file():
+                fail("missing decompiled source: {}".format(source))
+            target = text_root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(render_lua_member(source.read_bytes(), engine_origin, relative))
+        try:
+            lua_bytecode.load_check(compiler, str(text_root), list(LUA_MEMBERS), str(work_dir))
+            lua_bytecode.build(abi, compiler, str(text_root), str(dump_root))
+            lua_bytecode.load_check(compiler, str(dump_root), list(LUA_MEMBERS), str(work_dir))
+        except SystemExit as error:
+            fail("{}: LuaJIT compilation failed: {}".format(abi_prefix, error))
+        for relative in LUA_MEMBERS:
+            replacements["assets/{}/{}".format(abi_prefix, relative)] = (dump_root / relative).read_bytes()
+    return replacements
+
+
 def patch_constant_smali(text: str, sdk_origin: str) -> str:
     patched, count = SDK_URL_PATTERN.subn(sdk_origin.encode("utf-8"), text.encode("utf-8"))
     if count == 0:
@@ -306,13 +354,52 @@ def dex_cache_key(base_sha256: str, apktool_sha256: str, sdk_origin: str, sdk_ho
     return sha256_bytes(material.encode("utf-8"))
 
 
+def dex_cache_digest_path(cached: Path) -> Path:
+    return cached.with_name(cached.name + ".sha256")
+
+
+def is_dex_file(content: bytes) -> bool:
+    return DEX_HEADER_PATTERN.match(content) is not None
+
+
+def read_cached_dex(cached: Path) -> bytes | None:
+    """Return a cached classes.dex only when its header and recorded sha256 both hold."""
+    digest_path = dex_cache_digest_path(cached)
+    if not (cached.is_file() and digest_path.is_file()):
+        return None
+    content = cached.read_bytes()
+    if not is_dex_file(content):
+        return None
+    if digest_path.read_text(encoding="ascii").strip() != sha256_bytes(content):
+        return None
+    return content
+
+
+def discard_cached_dex(cached: Path) -> None:
+    for path in (cached, dex_cache_digest_path(cached)):
+        if path.exists():
+            path.unlink()
+
+
+def store_cached_dex(cached: Path, content: bytes) -> None:
+    cached.parent.mkdir(parents=True, exist_ok=True)
+    temporary = cached.with_suffix(".tmp")
+    temporary.write_bytes(content)
+    os.replace(temporary, cached)
+    dex_cache_digest_path(cached).write_text(sha256_bytes(content) + "\n", encoding="ascii")
+
+
 def build_classes_dex(
     base_apk: Path, base_sha256: str, apktool_jar: Path, apktool_sha256: str,
     sdk_origin: str, sdk_host: str, work_dir: Path, cache_key: str, dex_cache: Path,
 ) -> tuple[bytes, bool]:
     cached = dex_cache / cache_key / "classes.dex"
-    if cached.is_file():
-        return cached.read_bytes(), True
+    cached_content = read_cached_dex(cached)
+    if cached_content is not None:
+        return cached_content, True
+    if cached.exists() or dex_cache_digest_path(cached).exists():
+        print("dex cache: discarding an entry without a matching dex header and sha256: {}".format(cached))
+        discard_cached_dex(cached)
 
     decoded = work_dir / "decoded"
     if decoded.exists():
@@ -333,13 +420,10 @@ def build_classes_dex(
         if "classes.dex" not in archive.namelist():
             fail("apktool rebuild produced no classes.dex")
         classes_dex = archive.read("classes.dex")
-    if not classes_dex.startswith(b"dex\n"):
+    if not is_dex_file(classes_dex):
         fail("rebuilt classes.dex is not a dex file")
 
-    cached.parent.mkdir(parents=True, exist_ok=True)
-    temporary = cached.with_suffix(".tmp")
-    temporary.write_bytes(classes_dex)
-    os.replace(temporary, cached)
+    store_cached_dex(cached, classes_dex)
     return classes_dex, False
 
 
@@ -466,18 +550,11 @@ def repack(args: argparse.Namespace) -> int:
         dropped_signatures = {member.name for member in base_members if is_signature_member(member.name)}
         dropped_by_signer = {member.name for member in kept if member.name == SOURCE_STAMP_MEMBER}
 
-        replacements = {}
-        expected_changed = set()
-        lua_names = set()
-        for abi in LUA_ABIS:
-            for relative in LUA_MEMBERS:
-                name = "assets/{}/{}".format(abi, relative)
-                source = Path(args.origin_lua_dir) / abi / relative
-                if not source.is_file():
-                    fail("missing decompiled source: {}".format(source))
-                replacements[name] = render_lua_member(source.read_bytes(), engine_origin.encode("utf-8"), relative)
-                expected_changed.add(name)
-                lua_names.add(name)
+        replacements = compile_lua_members(
+            Path(args.origin_lua_dir), engine_origin.encode("utf-8"), work_dir,
+        )
+        expected_changed = set(replacements)
+        lua_names = set(replacements)
 
         mods_root = Path(args.mods_dir)
         mod_files = sorted(path for path in mods_root.rglob("*") if path.is_file())
@@ -530,6 +607,15 @@ def repack(args: argparse.Namespace) -> int:
         built_by_name = {member.name: member for member in built_members}
         for name in sorted(lua_names):
             content = built_by_name[name].content()
+            abi = LUA_ABI_COMPILERS[name.split("/")[1]][0]
+            try:
+                version, flags, _header = lua_bytecode.parse_header(content)
+            except lua_bytecode.DumpFormatError as error:
+                fail("{} is not a LuaJIT dump: {}".format(name, error))
+            if version != lua_bytecode.DUMP_VERSION or flags != lua_bytecode.BUILD_FLAGS[abi]:
+                fail("{} is a version {} dump with flags 0x{:02x}; {} needs version {} flags 0x{:02x}".format(
+                    name, version, flags, name.split("/")[1], lua_bytecode.DUMP_VERSION,
+                    lua_bytecode.BUILD_FLAGS[abi]))
             if engine_origin.encode("utf-8") not in content:
                 fail("{} does not contain the new engine origin".format(name))
             for literal in ENGINE_ORIGIN_LITERALS:
