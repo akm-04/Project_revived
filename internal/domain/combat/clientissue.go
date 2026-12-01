@@ -8,7 +8,7 @@ import (
 // ClientEngineABI is the one client battle engine ABI the server accepts
 // (CLIENT_BATTLE_ROUTE_V3 ruling 8; lead ruling 2026-11-30: the accepted set is
 // exactly this code constant). Changing any engine file bumps the ABI.
-const ClientEngineABI = "GXB_CLIENT_ENGINE_V2"
+const ClientEngineABI = "GXB_CLIENT_ENGINE_V3"
 
 // AcceptedClientEngineABI reports the ruling-8 accepted set. A declaration
 // outside it means SERVER, never a guessed intent.

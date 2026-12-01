@@ -20,10 +20,6 @@ local function write(path, data)
 	file:close()
 end
 
-local function chunk(source, name)
-	return assert(loadstring((source:gsub("^\239\187\191", "")), name))
-end
-
 local function tokens(data)
 	local position = 1
 	return function()
@@ -85,33 +81,37 @@ local selftestModule = assert(loadfile(engineRoot .. "/app/gxb/battle/selftest.l
 local plan = assert(loadfile(planPath))()
 local current_job
 
-local function openModule(name)
+-- readStock answers the module source; the loader compiles it once per
+-- (corpus, ABI, module) and loads the bytecode into each job's environment.
+local function readStock(name)
 	if current_job.fail_module == name then
 		return nil
 	end
 	if current_job.spinner == name then
-		return function()
-			local total = 0
-			for index = 1, 2000000000 do
-				total = total + index
-			end
-			return { total = total }
-		end
+		return "local total = 0\nfor index = 1, 2000000000 do total = total + index end\nreturn { total = total }\n"
 	end
-	return chunk(read(corpusRoot .. "/modules/" .. name .. ".lua"), name)
+	return read(corpusRoot .. "/modules/" .. name .. ".lua")
 end
 
-local engine = runnerModule.new({
-	manifest = manifest,
-	env = envModule,
-	loader = loaderModule,
-	selftest = selftestModule,
-	read = function(path) return read(engineRoot .. "/" .. path) end,
-	open = openModule,
-	tables = tableRows,
-	now_ms = function() return os.clock() * 1000 end,
-	budget_ms = 60000,
-})
+local function engineRunner(loader)
+	return runnerModule.new({
+		manifest = manifest,
+		env = envModule,
+		loader = loader,
+		selftest = selftestModule,
+		read = function(path) return read(engineRoot .. "/" .. path) end,
+		read_stock = readStock,
+		tables = tableRows,
+		now_ms = function() return os.clock() * 1000 end,
+		budget_ms = 60000,
+	})
+end
+
+local engine = engineRunner(loaderModule)
+-- A module that cannot be read can only decline on its first use: a warm cache
+-- already holds its compiled bytecode, which is what the cache is for. The
+-- fail_module job therefore runs on an engine with its own cold loader.
+local failEngine = engineRunner(assert(loadfile(engineRoot .. "/app/gxb/battle/loader.lua"))())
 
 -- Simulate the canonical-JSON prepared input: a non-sequence table's numeric
 -- keys arrive as strings, sequences stay arrays.
@@ -249,22 +249,26 @@ for index, job in ipairs(plan.jobs) do
 		engine.frame_yield = 1
 		engine.slice_ms = 0
 	end
+	local active = engine
+	if job.fail_module then
+		active = failEngine
+	end
 	local result
 	if job.cancel_after then
-		local handle = engine:start(job)
+		local handle = active:start(job)
 		local steps = 0
 		while steps < job.cancel_after and handle:step() do
 			steps = steps + 1
 		end
 		result = handle:abort("test-cancel")
 	elseif job.jit_on and mode == "jit-on" then
-		local handle = engine:start(job)
+		local handle = active:start(job)
 		jit.on()
 		while handle:step() do
 		end
 		result = handle:result_value()
 	else
-		result = engine:run(job)
+		result = active:run(job)
 	end
 	if job.cancel_after then
 		engine.frame_yield = 30
@@ -349,7 +353,7 @@ do
 		loader = loaderModule,
 		selftest = selftestModule,
 		read = corrupt,
-		open = function() return nil end,
+		read_stock = function() return nil end,
 		tables = tableRows,
 		now_ms = function() return os.clock() * 1000 end,
 	})
