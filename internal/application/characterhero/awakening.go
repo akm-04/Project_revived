@@ -180,9 +180,11 @@ func (s Service) OverlayRosterTx(c context.Context, q tx.Queryer, actor identity
 		if h.Raw == nil {
 			continue
 		}
+		// A mode's team display projects only its saved partners (T0093); a
+		// hero outside the body is simply not shown, as in every other overlay.
 		row, ok := rows[fmt.Sprint(h.Hero.PartnerID)].(map[string]any)
 		if !ok {
-			return errors.New("awakening roster Hero missing")
+			continue
 		}
 		row["twice_awake_stage"] = h.Raw.RawStage
 	}
