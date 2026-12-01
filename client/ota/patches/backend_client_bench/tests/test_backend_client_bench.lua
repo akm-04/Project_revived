@@ -442,6 +442,9 @@ do
 	ok(body.jit == "unknown" and body.prefix == "src_32", "the runtime is labelled honestly")
 	ok(body.device == "platform:0", "the device string falls back to the stock platform")
 	ok(body.decline_reason == nil and body.report == nil, "the report never leaves the phone")
+	ok(body.report_probe ~= nil and body.report_probe.bytes == 9 and body.report_probe.chunk == 512, "the report probe carries the report length and chunk size")
+	ok(#body.report_probe.chunks == 1 and body.report_probe.chunks[1] == body.report_sha256, "one chunk hashes the whole short report")
+	ok(body.report_probe.self_test == "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3", "the probe self-test hashes the fixed 1000-byte vector")
 end
 
 -- 2b. A multi-block report hashes exactly ------------------------------------
@@ -462,6 +465,33 @@ do
 	scheduler.advance(0)
 	local body = findUploads(before, BENCH_ID)[1].body
 	ok(body.report_sha256 == "aa20c23e3201834050679e1d88941b9a6fed0557c9a705cb2c315e2e63fd486d", "a multi-block report hashes to its SHA-256")
+	STATE.device = nil
+end
+
+-- 2c. A multi-chunk report probe hashes every chunk in order -----------------
+do
+	STATE.device = function()
+		return {
+			result = "UPLOADED",
+			outcome = { star = 1, timed_out = false, frames = 10, report_error = false },
+			report = string.rep("y", 1200),
+			draws = 1,
+			reseeds = 0,
+			engine_ms = 12,
+		}
+	end
+	local backend = buildBackend()
+	local before = #httpRequests
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
+	scheduler.advance(0)
+	local body = findUploads(before, BENCH_ID)[1].body
+	ok(body.report_sha256 == "7f5ece5f54f59c8e781ccd2cca65b73942c0e7db43447745f7087bc74bca977f", "the 1200-byte report hashes to its SHA-256")
+	ok(body.report_probe.bytes == 1200 and body.report_probe.chunk == 512, "the probe carries the 1200-byte length and 512-byte chunks")
+	ok(#body.report_probe.chunks == 3, "1200 bytes split into three chunk digests")
+	ok(body.report_probe.chunks[1] == "77be3402a15772f0f72b8add6de2883bc25f25e3212da9765d038c7118c42624" and
+		body.report_probe.chunks[2] == "77be3402a15772f0f72b8add6de2883bc25f25e3212da9765d038c7118c42624" and
+		body.report_probe.chunks[3] == "e56551531bd4da8c29633e4e2c34481341ce7ce51c0b720ae17361989812000b",
+		"each chunk digest matches its own bytes")
 	STATE.device = nil
 end
 
@@ -489,7 +519,7 @@ do
 	ok(#uploads == 1, "an absent module still answers")
 	local body = uploads[1].body
 	ok(body.result == "DECLINED" and body.decline_reason == "LOAD_ERROR", "an absent module declines LOAD_ERROR")
-	ok(body.outcome == nil and body.report_sha256 == nil and body.draws == nil and body.reseeds == nil, "a decline carries no result fields")
+	ok(body.outcome == nil and body.report_sha256 == nil and body.draws == nil and body.reseeds == nil and body.report_probe == nil, "a decline carries no result fields")
 end
 
 -- 5. A logout drops the run --------------------------------------------------

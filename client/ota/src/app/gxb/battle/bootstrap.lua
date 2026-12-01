@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V1 sandbox bootstrap (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V2 sandbox bootstrap (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- It reproduces internal/adapters/combatresolver/bootstrap.lua for the
 -- isClient=false server branch against the per-job environment: snapshot-only
 -- adapters, a private scheduler, the frozen os.time/os.clock pair, and the
@@ -44,6 +44,109 @@ local function quote(value)
 	end) .. '"'
 end
 
+-- A report number must serialize exactly as Go's encoding/json does: the
+-- shortest decimal that parses back to the same float64, and fixed notation
+-- outside [1e-6, 1e21). The server hashes those bytes for the canonical
+-- report, so "%.17g" (160.69999999999999) would never equal the server's
+-- "160.7" even though both decode to the same battle.
+local function combatIncrementDigits(digits)
+	local parts = {}
+	for index = 1, #digits do
+		parts[index] = string.sub(digits, index, index)
+	end
+	local position = #parts
+	while position >= 1 do
+		if parts[position] ~= "9" then
+			parts[position] = string.char(string.byte(parts[position]) + 1)
+			return table.concat(parts), false
+		end
+		parts[position] = "0"
+		position = position - 1
+	end
+	return "1", true
+end
+
+-- The 31-digit expansion shows a decimal tie exactly: a tie at precision p is
+-- a value with p+1 significant decimal digits ending in 5, so digits p+2..31
+-- are zero. A tie rounds to the even digit, as Go does.
+local function combatNumberText(value)
+	if value == 0 then
+		if 1 / value < 0 then
+			return "-0"
+		end
+		return "0"
+	end
+	local negative = value < 0
+	local magnitude = negative and -value or value
+	local formatted, precision
+	for candidate = 1, 17 do
+		formatted = string.format("%." .. (candidate - 1) .. "e", magnitude)
+		if tonumber(formatted) == magnitude then
+			precision = candidate
+			break
+		end
+	end
+	-- A correct 17-digit expansion always round-trips; a host whose printf is
+	-- broken still gets a number text instead of a RUNTIME_ERROR decline.
+	if precision == nil then
+		precision = 17
+	end
+	local leading, fraction, exponentText = string.match(formatted, "^(%d)%.?(%d*)e([%+%-]%d+)$")
+	local exponent = tonumber(exponentText)
+	local digits = leading .. fraction
+	local expansionLeading, expansionFraction =
+		string.match(string.format("%.30e", magnitude), "^(%d)%.?(%d*)e[%+%-]%d+$")
+	local expansion = expansionLeading .. expansionFraction
+	if string.sub(expansion, precision + 1, precision + 1) == "5" and
+		string.sub(expansion, precision + 2) == string.rep("0", 30 - precision) then
+		local halfEven = string.sub(expansion, 1, precision)
+		if tonumber(string.sub(halfEven, -1)) % 2 == 1 then
+			local carried
+			halfEven, carried = combatIncrementDigits(halfEven)
+			if carried then
+				exponent = exponent + 1
+				halfEven = "1"
+			end
+		end
+		if tonumber(halfEven .. "e" .. tostring(exponent - #halfEven + 1)) == magnitude then
+			digits = halfEven
+		end
+	end
+	local text
+	if magnitude < 1e-6 or magnitude >= 1e21 then
+		local significand = string.sub(digits, 1, 1)
+		local remainder = string.gsub(string.sub(digits, 2), "0+$", "")
+		if remainder ~= "" then
+			significand = significand .. "." .. remainder
+		end
+		text = significand .. "e" .. (exponent >= 0 and "+" or "-") .. tostring(math.abs(exponent))
+	elseif exponent >= 0 then
+		if #digits <= exponent + 1 then
+			text = digits .. string.rep("0", exponent + 1 - #digits)
+		else
+			text = string.sub(digits, 1, exponent + 1) .. "." .. string.sub(digits, exponent + 2)
+		end
+	else
+		text = "0." .. string.rep("0", -exponent - 1) .. digits
+	end
+	if string.find(text, "e", 1, true) == nil then
+		local dot = string.find(text, ".", 1, true)
+		if dot ~= nil then
+			local whole = string.sub(text, 1, dot - 1)
+			local trimmed = string.gsub(string.sub(text, dot + 1), "0+$", "")
+			if trimmed == "" then
+				text = whole
+			else
+				text = whole .. "." .. trimmed
+			end
+		end
+	end
+	if negative then
+		return "-" .. text
+	end
+	return text
+end
+
 local function encode(value, depth, out)
 	if depth > 64 then
 		error("report nesting too deep")
@@ -65,7 +168,7 @@ local function encode(value, depth, out)
 		if value ~= value or value == math.huge or value == -math.huge then
 			error("non-finite report number")
 		end
-		out[#out + 1] = string.format("%.17g", value)
+		out[#out + 1] = combatNumberText(value)
 		return
 	end
 	if valueType ~= "table" then

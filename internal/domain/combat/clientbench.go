@@ -1,9 +1,12 @@
 package combat
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"regexp"
 	"sort"
+	"strings"
 	"time"
 
 	"gxb.local/backend/v2/internal/foundation/ids"
@@ -28,7 +31,66 @@ const (
 	// BenchMaxCounter bounds the engine's draw and reseed counters, the same
 	// 2^31-1 the ruling-14 upload bound uses.
 	BenchMaxCounter = 1<<31 - 1
+	// BenchProbeMaxReportBytes is the ruling-14 canonical report bound; a
+	// report probe can never describe more.
+	BenchProbeMaxReportBytes = 512 << 10
+	// BenchProbeMaxChunk and BenchProbeMaxChunks bound the probe a phone may
+	// send: a chunk is at least one byte and at most 64 KiB, and a probe carries
+	// at most 4096 digests (a quarter of the escaped body budget).
+	BenchProbeMaxChunk  = 64 << 10
+	BenchProbeMaxChunks = 4096
 )
+
+// BenchProbeSelfTestInput is the fixed vector the phone hashes with the same
+// overlay SHA-256 it applies to the report. It is longer than one SHA block, so
+// a broken multi-block loop cannot pass; the server hashes it with Go's SHA-256.
+var BenchProbeSelfTestInput = []byte(strings.Repeat("a", 1000))
+
+// BenchReportProbe is the optional MID 9903 diagnostic that locates a report
+// divergence: the client's byte length, its chunk size and one digest per
+// chunk of its canonical report bytes. It never carries report bytes.
+type BenchReportProbe struct {
+	Bytes    int64
+	Chunk    int64
+	Chunks   []string
+	SelfTest string
+}
+
+// Validate refuses a probe outside the bounds the wire decoder accepts.
+func (p BenchReportProbe) Validate() error {
+	if p.Bytes < 1 || p.Bytes > BenchProbeMaxReportBytes || p.Chunk < 1 || p.Chunk > BenchProbeMaxChunk {
+		return ErrInvalid
+	}
+	expected := (p.Bytes + p.Chunk - 1) / p.Chunk
+	if int64(len(p.Chunks)) != expected || len(p.Chunks) > BenchProbeMaxChunks {
+		return ErrInvalid
+	}
+	for _, chunk := range p.Chunks {
+		if !validHash(chunk) {
+			return ErrInvalid
+		}
+	}
+	if !validHash(p.SelfTest) {
+		return ErrInvalid
+	}
+	return nil
+}
+
+// BenchReportDiff locates one mismatch on the server side. FirstDiffChunk is
+// the zero-based chunk index of the first divergence and FirstDiffOffset the
+// server report byte where that chunk starts, so a 512-byte chunk pins the
+// divergence to one window; ServerExcerpt is that window of the server text.
+// All fields are zero (FirstDiffChunk -1) when the probe is absent or the
+// reports agree.
+type BenchReportDiff struct {
+	Probe           bool
+	ClientBytes     int64
+	ServerBytes     int64
+	SelfTestOK      bool
+	FirstDiffChunk  int
+	FirstDiffOffset int64
+	ServerExcerpt   string
+}
 
 var benchIDPattern = regexp.MustCompile("^[0-9a-f]{32}$")
 
@@ -135,6 +197,8 @@ type BenchUpload struct {
 	JIT          BenchJIT
 	Prefix       BenchPrefix
 	Device       string
+	// ReportProbe belongs only to UPLOADED and is optional: an old client omits it.
+	ReportProbe *BenchReportProbe
 	// DeclineReason belongs only to DECLINED.
 	DeclineReason DeclineReason
 }
@@ -155,9 +219,12 @@ func (u BenchUpload) Validate() error {
 		if u.DeclineReason != "" || len(u.ReportSHA256) != 64 || !validHash(u.ReportSHA256) || u.Outcome.Star < 0 || u.Outcome.Star > 3 {
 			return ErrInvalid
 		}
+		if u.ReportProbe != nil {
+			return u.ReportProbe.Validate()
+		}
 		return nil
 	case BenchDeclined:
-		empty := u.DeclineReason.Valid() && u.ReportSHA256 == "" && u.Outcome == (Outcome{}) && u.Draws == 0 && u.Reseeds == 0
+		empty := u.DeclineReason.Valid() && u.ReportSHA256 == "" && u.Outcome == (Outcome{}) && u.Draws == 0 && u.Reseeds == 0 && u.ReportProbe == nil
 		if !empty {
 			return ErrInvalid
 		}
@@ -173,10 +240,15 @@ func (u BenchUpload) Validate() error {
 type BenchReference struct {
 	Outcome      Outcome
 	ReportSHA256 string
-	Draws        uint64
-	Reseeds      uint64
-	WallMS       int64
-	CPUS         int64
+	// Report is the server's canonical report bytes, kept only in the
+	// process-local run (bounded by the ruling-14 512 KiB report and
+	// BenchMaxJobs) so a mismatch can show where the text diverges. It is freed
+	// with the run and never stored.
+	Report  []byte
+	Draws   uint64
+	Reseeds uint64
+	WallMS  int64
+	CPUS    int64
 }
 
 // Matches reports the ruling-14 outcome identity plus the report hash, draws
@@ -187,6 +259,44 @@ func (r BenchReference) Matches(upload BenchUpload) bool {
 	}
 	return upload.Outcome == r.Outcome && upload.ReportSHA256 == r.ReportSHA256 &&
 		upload.Draws == r.Draws && upload.Reseeds == r.Reseeds
+}
+
+// DiffBenchReport compares a phone probe with the server reference report.
+// Without a probe it answers only the server's byte length.
+func DiffBenchReport(reference BenchReference, probe *BenchReportProbe) BenchReportDiff {
+	diff := BenchReportDiff{FirstDiffChunk: -1, ServerBytes: int64(len(reference.Report))}
+	if probe == nil {
+		return diff
+	}
+	diff.Probe = true
+	diff.ClientBytes = probe.Bytes
+	sum := sha256.Sum256(BenchProbeSelfTestInput)
+	diff.SelfTestOK = probe.SelfTest == hex.EncodeToString(sum[:])
+	chunk := int(probe.Chunk)
+	serverChunks := (len(reference.Report) + chunk - 1) / chunk
+	total := max(len(probe.Chunks), serverChunks)
+	for index := 0; index < total; index++ {
+		if index >= len(probe.Chunks) || index >= serverChunks {
+			diff.FirstDiffChunk = index
+			break
+		}
+		start := index * chunk
+		end := min(start+chunk, len(reference.Report))
+		serverSum := sha256.Sum256(reference.Report[start:end])
+		if probe.Chunks[index] != hex.EncodeToString(serverSum[:]) {
+			diff.FirstDiffChunk = index
+			break
+		}
+	}
+	if diff.FirstDiffChunk >= 0 {
+		offset := diff.FirstDiffChunk * chunk
+		if offset > len(reference.Report) {
+			offset = len(reference.Report)
+		}
+		diff.FirstDiffOffset = int64(offset)
+		diff.ServerExcerpt = string(reference.Report[offset:min(offset+chunk, len(reference.Report))])
+	}
+	return diff
 }
 
 // BenchLatency is one duration distribution. Median is the true middle of the

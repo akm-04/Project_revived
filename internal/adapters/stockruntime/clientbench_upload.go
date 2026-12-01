@@ -31,6 +31,9 @@ const (
 // ClientBenchUploadPort is the harness's process-local run store.
 type ClientBenchUploadPort interface {
 	RecordForActor(context.Context, identity.ActorContext, d.BenchUpload) (appcombat.ClientUploadState, error)
+	// ReportDiffForActor compares a stored upload with the run's server
+	// reference; the upload dispatcher logs one line when it diverges.
+	ReportDiffForActor(context.Context, identity.ActorContext, d.BenchUpload) (d.BenchReportDiff, bool)
 }
 
 // ClientBenchUploadDispatcher serves MID 9903: one phone job result for the
@@ -70,6 +73,10 @@ func (dispatcher ClientBenchUploadDispatcher) Dispatch(ctx context.Context, req 
 		return failureReply(defect(errors.New("client bench upload returned no acknowledgement state")))
 	}
 	log.Printf("combat bench upload accepted: bench_id=%s job=%d account=%s state=%s result=%s", upload.BenchID, upload.JobIndex, actor.AccountID.UUID().String(), state, upload.Result)
+	if diff, mismatch := dispatcher.Service.ReportDiffForActor(ctx, actor, upload); mismatch {
+		log.Printf("combat bench upload mismatch: bench_id=%s job=%d account=%s probe=%t client_bytes=%d server_bytes=%d self_test_ok=%t first_diff_chunk=%d first_diff_offset=%d",
+			upload.BenchID, upload.JobIndex, actor.AccountID.UUID().String(), diff.Probe, diff.ClientBytes, diff.ServerBytes, diff.SelfTestOK, diff.FirstDiffChunk, diff.FirstDiffOffset)
+	}
 	return httpedge.Response{HTTPStatus: http.StatusOK, Body: map[string]any{"state": string(state)}}
 }
 
@@ -114,7 +121,18 @@ type clientBenchUploadEnvelope struct {
 	JIT          *string             `json:"jit"`
 	Prefix       *string             `json:"prefix"`
 	Device       *string             `json:"device"`
+	ReportProbe  *clientBenchProbe   `json:"report_probe"`
 	Decline      *string             `json:"decline_reason"`
+}
+
+// clientBenchProbe is the optional report diagnostic. report_probe carries the
+// client's report length, its chunk size, one digest per chunk and a self-test
+// digest of a fixed vector; the report bytes never travel.
+type clientBenchProbe struct {
+	Bytes    json.RawMessage `json:"bytes"`
+	Chunk    json.RawMessage `json:"chunk"`
+	Chunks   []string        `json:"chunks"`
+	SelfTest *string         `json:"self_test"`
 }
 
 type clientBenchOutcome struct {
@@ -204,6 +222,10 @@ func decodeClientBenchUploaded(upload d.BenchUpload, envelope clientBenchUploadE
 	if envelope.Decline != nil || envelope.Outcome == nil || envelope.ReportHash == nil || !d.ValidHash(*envelope.ReportHash) {
 		return d.BenchUpload{}, errClientBenchDecode
 	}
+	probe, ok := decodeClientBenchProbe(envelope.ReportProbe)
+	if !ok {
+		return d.BenchUpload{}, errClientBenchDecode
+	}
 	outcome, ok := decodeClientBenchOutcome(envelope.Outcome)
 	if !ok || outcome.Frames != upload.Frames {
 		return d.BenchUpload{}, errClientBenchDecode
@@ -219,13 +241,50 @@ func decodeClientBenchUploaded(upload d.BenchUpload, envelope clientBenchUploadE
 	upload.Result = d.BenchUploaded
 	upload.Outcome = outcome
 	upload.ReportSHA256 = *envelope.ReportHash
+	upload.ReportProbe = probe
 	upload.Draws = uint64(draws)
 	upload.Reseeds = uint64(reseeds)
 	return upload, nil
 }
 
+// decodeClientBenchProbe validates the optional probe's own bounds: the report
+// length, a chunk size that divides it into at most BenchProbeMaxChunks
+// digests, one canonical digest per chunk and the self-test digest.
+func decodeClientBenchProbe(raw *clientBenchProbe) (*d.BenchReportProbe, bool) {
+	if raw == nil {
+		return nil, true
+	}
+	if raw.SelfTest == nil || raw.Chunks == nil {
+		return nil, false
+	}
+	bytesCount, ok := exactInteger(raw.Bytes, 1, d.BenchProbeMaxReportBytes)
+	if !ok {
+		return nil, false
+	}
+	chunk, ok := exactInteger(raw.Chunk, 1, d.BenchProbeMaxChunk)
+	if !ok {
+		return nil, false
+	}
+	if int64(len(raw.Chunks)) != (bytesCount+chunk-1)/chunk || len(raw.Chunks) > d.BenchProbeMaxChunks {
+		return nil, false
+	}
+	for _, digest := range raw.Chunks {
+		if !d.ValidHash(digest) {
+			return nil, false
+		}
+	}
+	if !d.ValidHash(*raw.SelfTest) {
+		return nil, false
+	}
+	probe := d.BenchReportProbe{Bytes: bytesCount, Chunk: chunk, Chunks: raw.Chunks, SelfTest: *raw.SelfTest}
+	if err := probe.Validate(); err != nil {
+		return nil, false
+	}
+	return &probe, true
+}
+
 func decodeClientBenchDeclined(upload d.BenchUpload, envelope clientBenchUploadEnvelope) (d.BenchUpload, error) {
-	if envelope.Decline == nil || envelope.Outcome != nil || envelope.ReportHash != nil ||
+	if envelope.Decline == nil || envelope.Outcome != nil || envelope.ReportHash != nil || envelope.ReportProbe != nil ||
 		len(envelope.Draws) != 0 || len(envelope.Reseeds) != 0 || upload.Frames != 0 {
 		return d.BenchUpload{}, errClientBenchDecode
 	}

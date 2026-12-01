@@ -32,6 +32,10 @@ func (service *clientBenchFakeService) RecordForActor(_ context.Context, _ ident
 	return service.state, service.err
 }
 
+func (service *clientBenchFakeService) ReportDiffForActor(_ context.Context, _ identity.ActorContext, _ d.BenchUpload) (d.BenchReportDiff, bool) {
+	return d.BenchReportDiff{}, false
+}
+
 func clientBenchTestActor(t *testing.T) identity.ActorContext {
 	t.Helper()
 	account, err := identity.AccountIDFrom(clientBattleTestUUID(t, "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb"))

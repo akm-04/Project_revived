@@ -230,3 +230,94 @@ func TestDecodeClientBenchUploadRejectsEmptyAndHugeBodies(t *testing.T) {
 		t.Fatal("accepted an oversized body")
 	}
 }
+
+func clientBenchProbePayload(chunks []any, mutate func(map[string]any)) map[string]any {
+	probe := map[string]any{"bytes": 9, "chunk": 512, "chunks": chunks, "self_test": clientBenchTestHash}
+	if mutate != nil {
+		mutate(probe)
+	}
+	return probe
+}
+
+func TestDecodeClientBenchUploadReportProbe(t *testing.T) {
+	upload, err := decodeClientBenchUpload(clientBenchUploadedPayload(t, func(fields map[string]any) {
+		fields["report_probe"] = clientBenchProbePayload([]any{clientBenchTestHash}, nil)
+	}))
+	if err != nil {
+		t.Fatalf("valid probe refused: %v", err)
+	}
+	if upload.ReportProbe == nil || upload.ReportProbe.Bytes != 9 || upload.ReportProbe.Chunk != 512 ||
+		len(upload.ReportProbe.Chunks) != 1 || upload.ReportProbe.Chunks[0] != clientBenchTestHash ||
+		upload.ReportProbe.SelfTest != clientBenchTestHash {
+		t.Fatalf("decoded probe %+v", upload.ReportProbe)
+	}
+	if upload.ReportProbe.Validate() != nil {
+		t.Fatal("the decoded probe does not validate")
+	}
+	if _, err := decodeClientBenchUpload(clientBenchUploadedPayload(t, nil)); err != nil {
+		t.Fatalf("an old client without a probe was refused: %v", err)
+	}
+}
+
+func TestDecodeClientBenchUploadReportProbeBounds(t *testing.T) {
+	nineChunks := make([]any, 9)
+	maxChunks := make([]any, 8)
+	for index := range nineChunks {
+		nineChunks[index] = clientBenchTestHash
+	}
+	for index := range maxChunks {
+		maxChunks[index] = clientBenchTestHash
+	}
+	cases := []struct {
+		name   string
+		probe  map[string]any
+		accept bool
+	}{
+		{"chunk of one byte", clientBenchProbePayload(nineChunks, func(probe map[string]any) { probe["chunk"] = 1 }), true},
+		{"largest report and chunk", clientBenchProbePayload(maxChunks, func(probe map[string]any) {
+			probe["bytes"] = 512 << 10
+			probe["chunk"] = 64 << 10
+		}), true},
+		{"zero bytes", clientBenchProbePayload(nil, func(probe map[string]any) { probe["bytes"] = 0 }), false},
+		{"bytes over the report bound", clientBenchProbePayload(nil, func(probe map[string]any) { probe["bytes"] = 512<<10 + 1 }), false},
+		{"rounded bytes", clientBenchProbePayload(nil, func(probe map[string]any) { probe["bytes"] = 9.5 }), false},
+		{"zero chunk", clientBenchProbePayload([]any{clientBenchTestHash}, func(probe map[string]any) { probe["chunk"] = 0 }), false},
+		{"chunk over the bound", clientBenchProbePayload([]any{clientBenchTestHash}, func(probe map[string]any) { probe["chunk"] = 64<<10 + 1 }), false},
+		{"missing chunk size", clientBenchProbePayload([]any{clientBenchTestHash}, func(probe map[string]any) { delete(probe, "chunk") }), false},
+		{"chunk count disagrees with the length", clientBenchProbePayload([]any{clientBenchTestHash}, func(probe map[string]any) { probe["bytes"] = 10; probe["chunk"] = 4 }), false},
+		{"chunks null", clientBenchProbePayload(nil, func(probe map[string]any) { probe["chunks"] = nil }), false},
+		{"short chunk digest", clientBenchProbePayload([]any{clientBenchTestHash[:63]}, nil), false},
+		{"uppercase chunk digest", clientBenchProbePayload([]any{strings.ToUpper(clientBenchTestHash)}, nil), false},
+		{"missing self test", clientBenchProbePayload([]any{clientBenchTestHash}, func(probe map[string]any) { delete(probe, "self_test") }), false},
+		{"short self test", clientBenchProbePayload([]any{clientBenchTestHash}, func(probe map[string]any) { probe["self_test"] = clientBenchTestHash[:63] }), false},
+		{"unknown probe member", clientBenchProbePayload([]any{clientBenchTestHash}, func(probe map[string]any) { probe["excerpt"] = "x" }), false},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			payload := clientBenchUploadedPayload(t, func(fields map[string]any) { fields["report_probe"] = testCase.probe })
+			_, err := decodeClientBenchUpload(payload)
+			if testCase.accept && err != nil {
+				t.Fatalf("refused: %v", err)
+			}
+			if !testCase.accept && err == nil {
+				t.Fatal("accepted an out-of-bounds probe")
+			}
+		})
+	}
+	declined := clientBenchDeclinedPayload(t, func(fields map[string]any) {
+		fields["report_probe"] = clientBenchProbePayload([]any{clientBenchTestHash}, nil)
+	})
+	if _, err := decodeClientBenchUpload(declined); err == nil {
+		t.Fatal("a declined upload accepted a report probe")
+	}
+	base := string(clientBenchUploadedPayload(t, func(fields map[string]any) {
+		fields["report_probe"] = clientBenchProbePayload([]any{clientBenchTestHash}, nil)
+	}))
+	duplicate := strings.Replace(base, `"chunk":512`, `"chunk":512,"chunk":512`, 1)
+	if duplicate == base {
+		t.Fatal("probe chunk member not found for the duplicate case")
+	}
+	if _, err := decodeClientBenchUpload([]byte(duplicate)); err == nil {
+		t.Fatal("a duplicate probe member was accepted")
+	}
+}

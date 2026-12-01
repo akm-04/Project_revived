@@ -304,7 +304,7 @@ func TestEngineManifestAndReleaseBinding(t *testing.T) {
 	corpus := loaded.ID()
 	manifest := string(bundle.Manifest)
 	for _, want := range []string{
-		`engine_abi = "GXB_CLIENT_ENGINE_V1"`,
+		`engine_abi = "` + EngineABI + `"`,
 		`corpus_id = "` + corpus + `"`,
 		`engine_digest = "` + bundle.Binding.EngineDigest + `"`,
 		`"app/gxb/battle/driver.lua"`,
