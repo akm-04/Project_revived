@@ -409,7 +409,7 @@ function GXBHTTPPollTransport:applyReply(reply)
 end
 
 function GXBHTTPPollTransport:startCreate()
-	if self.state ~= "idle" then
+	if self.state ~= "idle" or self.sessionEnded then
 		return
 	end
 	self.state = "creating"
@@ -475,6 +475,9 @@ function GXBHTTPPollTransport:retryOrFail(stage)
 end
 
 function GXBHTTPPollTransport:stopForRelogin(errorMessage)
+	if self.sessionEnded then
+		return
+	end
 	self.sessionEnded = true
 	self:cancelRetry()
 	self.pollInFlight = false
@@ -539,15 +542,20 @@ end
 -- held poll keeps its reply ordering. A failed send keeps the tags for the next
 -- successful poll; ending a socket twice is idempotent on the server.
 function GXBHTTPPollTransport:flushCloses()
-	if self.state ~= "open" or self.closeInFlight or #self.closes == 0 then
+	if self.state ~= "open" or self.sessionEnded or self.closeInFlight or #self.closes == 0 then
 		return
 	end
 	local tags = self.closes
 	self.closes = {}
 	self.closeInFlight = true
-	self:request({ session_id = self.sessionID, hold = false, closes = tags }, GXB_HTTP_REQUEST_TIMEOUT_SECONDS, function(encoded, failure, status)
+	self:request({ session_id = self.sessionID, hold = false, closes = tags }, GXB_HTTP_REQUEST_TIMEOUT_SECONDS, function(encoded, failure, status, body)
 		self.closeInFlight = false
 		if failure ~= nil then
+			local reloginMessage = gxbReloginMessage(status, body)
+			if reloginMessage ~= nil then
+				self:stopForRelogin(reloginMessage)
+				return
+			end
 			-- A transport failure keeps the tags for the next successful poll; a
 			-- server answer (an older build without the field) is not retried.
 			if status == nil then
@@ -609,13 +617,18 @@ end
 
 function GXBHTTPPollTransport:issueSend(payload, frames, generation)
 	local request
-	request = self:request(payload, GXB_HTTP_REQUEST_TIMEOUT_SECONDS, function(encoded, failure)
+	request = self:request(payload, GXB_HTTP_REQUEST_TIMEOUT_SECONDS, function(encoded, failure, status, body)
 		if self.sendRequest ~= request or self.generation ~= generation then
 			return
 		end
 		self.sendRequest = nil
 		self.sendInFlight = false
 		if failure ~= nil then
+			local reloginMessage = gxbReloginMessage(status, body)
+			if reloginMessage ~= nil then
+				self:stopForRelogin(reloginMessage)
+				return
+			end
 			self:retrySend(payload, frames, generation)
 			return
 		end

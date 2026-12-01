@@ -512,7 +512,7 @@ local function freshPollingBackend()
 	complete(poll, { { socket = loginPayload.frames[1].socket, sequence = 1, frame = { mid = 32779, data = { room_id = 7 } } } })
 	poll = pendingPoll()
 	assert(poll ~= nil, "fresh backend did not continue its held poll")
-	return poll
+	return poll, fresh
 end
 
 local alertsBefore = #alertCalls
@@ -528,6 +528,41 @@ reloginAlert.callback()
 ok(restartCalls == 1 and exitProgramCalls == 0, "relogin alert callback restarted the game")
 scheduler.advance(10)
 ok(totalHeldPolls() == pollsAfterReloginSetup, "relogin stopped polling without a retry")
+
+-- Server restarted: the in-memory poll session is gone, so the held poll and a
+-- concurrent chat send both get the 401 + 20003 relogin signal. The player sees
+-- one alert, no request retries, and a stock reconnect cannot open a new session.
+local restartedSession = cjson.encode({ error_code = 20003, error_msg = "Unstable network,try to relogin!" })
+local restartAlertsBefore = #alertCalls
+local restartPoll, restartBackend = freshPollingBackend()
+local heldBeforeRestart = totalHeldPolls()
+restartBackend:sendChatMessage("after restart")
+local restartSend = lastRequest()
+ok(requestPayload(restartSend).hold == false and requestPayload(restartSend).frames[1].frame.data.message == "after restart",
+	"server-restart case holds a chat send beside the poll")
+local requestsBeforeRestartReplies = #httpRequests
+restartSend:complete(restartedSession, 401)
+restartPoll:complete(restartedSession, 401)
+ok(#alertCalls == restartAlertsBefore + 1, "an unknown session on a concurrent poll and send opened exactly one relogin alert")
+scheduler.advance(10)
+ok(#httpRequests == requestsBeforeRestartReplies and totalHeldPolls() == heldBeforeRestart,
+	"the relogin cancelled the poll and send retries")
+local sessionsBeforeReconnect = createdSessionCount()
+restartBackend.socket_:fail()
+scheduler.advance(6)
+ok(createdSessionCount() == sessionsBeforeReconnect and #httpRequests == requestsBeforeRestartReplies,
+	"a stock reconnect after the relogin opened no new session")
+
+local closeAlertsBefore = #alertCalls
+local closeSessionPoll, closeBackend = freshPollingBackend()
+closeBackend:closeChatRoom()
+local restartClose = lastRequest()
+ok(requestPayload(restartClose).closes ~= nil, "server-restart case has a close request in flight")
+restartClose:complete(restartedSession, 401)
+ok(#alertCalls == closeAlertsBefore + 1, "an unknown session on a close opened one relogin alert")
+local requestsBeforeCloseReply = #httpRequests
+scheduler.advance(10)
+ok(#httpRequests == requestsBeforeCloseReply, "the close relogin cancelled its retry")
 
 local refusedAlertsBefore = #alertCalls
 local refusedPoll = freshPollingBackend()
