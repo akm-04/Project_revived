@@ -60,7 +60,21 @@ type ClientBenchStatus struct {
 	PushFailure    string                  `json:"push_failure,omitempty"`
 	Modes          []ClientBenchModeStatus `json:"modes"`
 	ClientBenchAggregate
-	MismatchIndexes []int `json:"mismatch_indexes"`
+	MismatchIndexes []int                 `json:"mismatch_indexes"`
+	MismatchDetail  []ClientBenchMismatch `json:"mismatch_detail"`
+}
+
+// ClientBenchMismatch shows one diverged job side by side, so a divergence can
+// be traced to the outcome, the draw counters or only the report bytes.
+type ClientBenchMismatch struct {
+	Index         int       `json:"index"`
+	ClientOutcome d.Outcome `json:"client_outcome"`
+	ServerOutcome d.Outcome `json:"server_outcome"`
+	ClientDraws   uint64    `json:"client_draws"`
+	ServerDraws   uint64    `json:"server_draws"`
+	ClientReseeds uint64    `json:"client_reseeds"`
+	ServerReseeds uint64    `json:"server_reseeds"`
+	ReportEqual   bool      `json:"report_equal"`
 }
 
 // Status answers one run's status read. Unknown process-local runs are
@@ -110,6 +124,15 @@ func buildClientBenchStatus(run BenchRun, resetAtRestart time.Time) ClientBenchS
 	}
 	overall.fill(&status.ClientBenchAggregate)
 	status.MismatchIndexes = overall.mismatchIndexes()
+	status.MismatchDetail = make([]ClientBenchMismatch, 0, len(status.MismatchIndexes))
+	for _, index := range status.MismatchIndexes {
+		upload, reference := run.Results[index], run.References[index]
+		status.MismatchDetail = append(status.MismatchDetail, ClientBenchMismatch{
+			Index: index, ClientOutcome: upload.Outcome, ServerOutcome: reference.Outcome,
+			ClientDraws: upload.Draws, ServerDraws: reference.Draws, ClientReseeds: upload.Reseeds, ServerReseeds: reference.Reseeds,
+			ReportEqual: upload.ReportSHA256 == reference.ReportSHA256,
+		})
+	}
 	status.Done, status.Declined = overall.done, overall.declined
 	status.Pending = max(min(run.Sent, len(run.Jobs))-overall.done, 0)
 	return status
