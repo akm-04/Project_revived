@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V1 module loader (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V2 module loader (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- Each job compiles its own chunks: the stock battle modules come through the
 -- host's open(name) as fresh functions, and the copied engine modules come
 -- through read(path). There is no fallback to the live require, package.loaded

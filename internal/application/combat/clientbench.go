@@ -235,6 +235,25 @@ func (runs *ClientBenchRuns) Record(accountID string, upload d.BenchUpload) (Cli
 	return ClientUploadStored, nil
 }
 
+// ReportDiff answers one recorded upload's report probe against the run's
+// server reference, so the upload dispatcher logs the same ids and offsets the
+// status read shows. It reports false for a run, job or account it does not
+// hold and for a declined result.
+func (runs *ClientBenchRuns) ReportDiff(accountID string, upload d.BenchUpload) (d.BenchReportDiff, bool) {
+	if runs == nil {
+		return d.BenchReportDiff{}, false
+	}
+	runs.mutex.Lock()
+	defer runs.mutex.Unlock()
+	run, ok := runs.runs[upload.BenchID]
+	if !ok || run.Target.AccountID != accountID || upload.JobIndex < 0 || upload.JobIndex >= len(run.References) ||
+		upload.Result != d.BenchUploaded {
+		return d.BenchReportDiff{}, false
+	}
+	reference := run.References[upload.JobIndex]
+	return d.DiffBenchReport(reference, upload.ReportProbe), !reference.Matches(upload)
+}
+
 func copyBenchRun(run *BenchRun) BenchRun {
 	cloned := *run
 	cloned.Modes = append([]BenchModeRun(nil), run.Modes...)
@@ -590,6 +609,15 @@ func (service ClientBenchService) RecordForActor(_ context.Context, actor identi
 		return "", d.ErrBenchForbidden
 	}
 	return service.Record(actor.AccountID.UUID().String(), upload)
+}
+
+// ReportDiffForActor renders the authenticated account and answers the upload's
+// report divergence; a zero account owns no run.
+func (service ClientBenchService) ReportDiffForActor(_ context.Context, actor identity.ActorContext, upload d.BenchUpload) (d.BenchReportDiff, bool) {
+	if actor.AccountID.UUID().IsZero() {
+		return d.BenchReportDiff{}, false
+	}
+	return service.Runs.ReportDiff(actor.AccountID.UUID().String(), upload)
 }
 
 func benchModeFamily(key d.ModeKey) (string, bool) {

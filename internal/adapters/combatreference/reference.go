@@ -55,6 +55,7 @@ func (r *reference) Resolve(prepared json.RawMessage, seed [6]uint32) (d.BenchRe
 	return d.BenchReference{
 		Outcome:      result.Outcome,
 		ReportSHA256: d.ReportHash(result.Report),
+		Report:       append([]byte(nil), result.Report...),
 		Draws:        result.EntropyDraws,
 		Reseeds:      result.EntropyReseeds,
 		WallMS:       wall.Milliseconds(),

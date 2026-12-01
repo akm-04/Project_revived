@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V1 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V2 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- A job runs in a coroutine whose only yield point is the driver frame boundary
 -- (combat_next_frame -> frame_done). The instruction hook checks the wall-time
 -- budget and raises; it never yields. The hook and JIT switch exist only inside
@@ -7,7 +7,7 @@
 -- under the battle hook. The hook also trips only for the job's own coroutine.
 local runnerModule = {}
 
-runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V1"
+runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V2"
 
 local defaultBudgetMS = 10000
 local defaultSliceMS = 8

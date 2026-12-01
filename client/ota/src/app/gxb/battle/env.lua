@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V1 per-job environment (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V2 per-job environment (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- Every table here belongs to one job. The job's _G is this environment table;
 -- no copy indexes the live _G, and no metatable points at it. Base functions
 -- are value copies (functions are immutable), math/table/string/coroutine are

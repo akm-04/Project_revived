@@ -31,7 +31,7 @@ func clientBattleDomainJob(t *testing.T, attempt, prepared string) (d.ClientJob,
 	}
 	sum := sha256.Sum256([]byte(prepared))
 	return d.ClientJob{
-		AttemptID: id, Mode: "TOP_FLOOR", EngineABI: "GXB_CLIENT_ENGINE_V1",
+		AttemptID: id, Mode: "TOP_FLOOR", EngineABI: d.ClientEngineABI,
 		CorpusID:    clientBattleAdapterCorpus,
 		TransformID: "TOP_FLOOR_CLIENT_V1", SnapshotHash: strings.Repeat("a", 64),
 		PreparedInputHash: hex.EncodeToString(sum[:]), StreamPolicy: d.ClientEntropyPolicyVersion,
@@ -133,7 +133,7 @@ func TestClientBattleDeferralsAnswer39901ThroughTheEdge(t *testing.T) {
 		t.Fatalf("status=%d body=%s", response.Code, response.Body)
 	}
 	sum := sha256.Sum256([]byte(`{"a":1}`))
-	want := `{"error_code":39901,"jobs":[{"attempt_id":"11111111-1111-4111-8111-111111111111","mode":"TOP_FLOOR","engine_abi":"GXB_CLIENT_ENGINE_V1","corpus_id":"` + clientBattleAdapterCorpus + `","transform_id":"TOP_FLOOR_CLIENT_V1","snapshot_hash":"` + strings.Repeat("a", 64) + `","prepared_input_hash":"` + hex.EncodeToString(sum[:]) + `","prepared_input":{"a":1},"stream":{"policy":"MRG32K3A_CLIENT_V1","seed":[1,2,3,4,5,6]},"deadline_unix":1796042096}]}`
+	want := `{"error_code":39901,"jobs":[{"attempt_id":"11111111-1111-4111-8111-111111111111","mode":"TOP_FLOOR","engine_abi":"` + d.ClientEngineABI + `","corpus_id":"` + clientBattleAdapterCorpus + `","transform_id":"TOP_FLOOR_CLIENT_V1","snapshot_hash":"` + strings.Repeat("a", 64) + `","prepared_input_hash":"` + hex.EncodeToString(sum[:]) + `","prepared_input":{"a":1},"stream":{"policy":"MRG32K3A_CLIENT_V1","seed":[1,2,3,4,5,6]},"deadline_unix":1796042096}]}`
 	if got := strings.TrimSuffix(response.Body.String(), "\n"); got != want {
 		t.Fatalf("body %s\nwant %s", got, want)
 	}

@@ -21,6 +21,13 @@ local gxbBenchDeclineReasons = {
 	STREAM_ARGUMENT = true,
 }
 
+-- Report diagnostic (T0078): one digest per report chunk plus a self-test of
+-- the same overlay SHA-256, so the server can locate a report divergence to a
+-- chunk without the report leaving the phone. 512 bytes keeps a normal
+-- ~25 KiB report to ~50 digests, far inside the 1 MiB upload bound.
+local GXB_BENCH_PROBE_CHUNK = 512
+local GXB_BENCH_PROBE_SELF_TEST_VECTOR = string.rep("a", 1000)
+
 local GXB_BENCH_LOG_PREFIX = "GXB_BENCH "
 local GXB_BENCH_MAX_LOG_BYTES = 512
 
@@ -228,6 +235,24 @@ local function gxbBenchSha256(message)
 		gxbBenchHexWord(h4) .. gxbBenchHexWord(h5) .. gxbBenchHexWord(h6) .. gxbBenchHexWord(h7)
 end
 
+local gxbBenchProbeSelfTest
+
+local function gxbBenchReportProbe(report)
+	local chunks = {}
+	for start = 1, #report, GXB_BENCH_PROBE_CHUNK do
+		chunks[#chunks + 1] = gxbBenchSha256(string.sub(report, start, start + GXB_BENCH_PROBE_CHUNK - 1))
+	end
+	if gxbBenchProbeSelfTest == nil then
+		gxbBenchProbeSelfTest = gxbBenchSha256(GXB_BENCH_PROBE_SELF_TEST_VECTOR)
+	end
+	return {
+		bytes = #report,
+		chunk = GXB_BENCH_PROBE_CHUNK,
+		chunks = chunks,
+		self_test = gxbBenchProbeSelfTest,
+	}
+end
+
 local function gxbBenchPrefix()
 	local jitTable = rawget(_G, "jit")
 	if type(jitTable) == "table" and type(jitTable.arch) == "string" then
@@ -345,6 +370,7 @@ local function gxbBenchExecute(job)
 			report_error = outcome.report_error,
 		},
 		report_sha256 = gxbBenchSha256(produced.report),
+		report_probe = gxbBenchReportProbe(produced.report),
 		draws = draws,
 		reseeds = reseeds,
 	}, wallMS, before, after, engineMS
@@ -381,6 +407,7 @@ local function gxbBenchUploadBody(run, job, result, wallMS, before, after, engin
 	if result.result == "UPLOADED" then
 		body.outcome = result.outcome
 		body.report_sha256 = result.report_sha256
+		body.report_probe = result.report_probe
 		body.draws = result.draws
 		body.reseeds = result.reseeds
 	else

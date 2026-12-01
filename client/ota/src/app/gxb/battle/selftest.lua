@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V1 MRG32K3A known-answer self-test (CLIENT_BATTLE_ROUTE_V3
+-- GXB_CLIENT_ENGINE_V2 MRG32K3A known-answer self-test (CLIENT_BATTLE_ROUTE_V3
 -- ruling 13). It runs the committed vectors against the copied stream module in
 -- a throwaway environment at engine start. A failure is a capability failure:
 -- no job may run on an engine that answers the vectors wrongly.

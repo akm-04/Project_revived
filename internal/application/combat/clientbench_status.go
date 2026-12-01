@@ -75,6 +75,16 @@ type ClientBenchMismatch struct {
 	ClientReseeds uint64    `json:"client_reseeds"`
 	ServerReseeds uint64    `json:"server_reseeds"`
 	ReportEqual   bool      `json:"report_equal"`
+	// The report probe locates a report divergence: the client's optional
+	// diagnostic chunks against the server's canonical bytes. Probe is false
+	// for an old client that sent no diagnostic.
+	Probe           bool   `json:"probe"`
+	ClientBytes     int64  `json:"client_bytes"`
+	ServerBytes     int64  `json:"server_bytes"`
+	SelfTestOK      bool   `json:"self_test_ok"`
+	FirstDiffChunk  int    `json:"first_diff_chunk"`
+	FirstDiffOffset int64  `json:"first_diff_offset"`
+	ServerExcerpt   string `json:"server_excerpt,omitempty"`
 }
 
 // Status answers one run's status read. Unknown process-local runs are
@@ -127,10 +137,13 @@ func buildClientBenchStatus(run BenchRun, resetAtRestart time.Time) ClientBenchS
 	status.MismatchDetail = make([]ClientBenchMismatch, 0, len(status.MismatchIndexes))
 	for _, index := range status.MismatchIndexes {
 		upload, reference := run.Results[index], run.References[index]
+		diff := d.DiffBenchReport(reference, upload.ReportProbe)
 		status.MismatchDetail = append(status.MismatchDetail, ClientBenchMismatch{
 			Index: index, ClientOutcome: upload.Outcome, ServerOutcome: reference.Outcome,
 			ClientDraws: upload.Draws, ServerDraws: reference.Draws, ClientReseeds: upload.Reseeds, ServerReseeds: reference.Reseeds,
 			ReportEqual: upload.ReportSHA256 == reference.ReportSHA256,
+			Probe:       diff.Probe, ClientBytes: diff.ClientBytes, ServerBytes: diff.ServerBytes, SelfTestOK: diff.SelfTestOK,
+			FirstDiffChunk: diff.FirstDiffChunk, FirstDiffOffset: diff.FirstDiffOffset, ServerExcerpt: diff.ServerExcerpt,
 		})
 	}
 	status.Done, status.Declined = overall.done, overall.declined
