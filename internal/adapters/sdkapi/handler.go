@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	appidentity "gxb.local/backend/v2/internal/application/identitylifecycle"
 )
@@ -26,6 +27,11 @@ const (
 	packageInfoMID  = "65305"
 	sessionCookie   = "QQWSID"
 	maximumBodySize = 64 << 10
+
+	// slowRequestThreshold is the one diagnostic line the SDK ingress writes for
+	// a login/anonymous/register request slower than this (T0080). It names the
+	// MID and the duration only; the payload is already logged redacted.
+	slowRequestThreshold = 200 * time.Millisecond
 )
 
 // Service is the SDK application port.
@@ -53,6 +59,7 @@ func (handler Handler) ServeHTTP(writer http.ResponseWriter, request *http.Reque
 }
 
 func (handler Handler) serve(writer http.ResponseWriter, request *http.Request) {
+	started := time.Now()
 	body, ok := requestBody(request)
 	mid := "malformed"
 	payload := map[string]any{}
@@ -60,6 +67,11 @@ func (handler Handler) serve(writer http.ResponseWriter, request *http.Request) 
 		mid = fmt.Sprint(body["mid"])
 		payload, _ = body["payload"].(map[string]any)
 	}
+	defer func() {
+		if elapsed := time.Since(started); elapsed >= slowRequestThreshold {
+			log.Printf("sdk slow_request mid=%s duration_ms=%d", mid, elapsed.Milliseconds())
+		}
+	}()
 	logRequest(mid, request, payload)
 	if !ok {
 		writeSuccess(writer, nil)

@@ -18,9 +18,13 @@ import (
 // result must match the server resolver on the same snapshot, seed and input.
 
 type deviceHarnessResult struct {
-	Capability bool          `json:"capability"`
-	Thrown     string        `json:"thrown"`
-	Result     *clientResult `json:"result"`
+	Capability bool `json:"capability"`
+	// CapabilityTableLoads counts the corpus tables the capability probe loaded.
+	// T0080: the probe runs on the UI thread for the first stock request, so it
+	// must not decode tables there; the first job warms them instead.
+	CapabilityTableLoads int           `json:"capability_table_loads"`
+	Thrown               string        `json:"thrown"`
+	Result               *clientResult `json:"result"`
 }
 
 func deviceRoot(t *testing.T) string {
@@ -112,6 +116,9 @@ func TestClientDeviceFacadeLuaJIT(t *testing.T) {
 		}
 		if !output.Capability {
 			t.Fatal("capability false on a complete plaintext tree")
+		}
+		if output.CapabilityTableLoads != 0 {
+			t.Fatalf("capability probe decoded %d corpus tables on the request path", output.CapabilityTableLoads)
 		}
 		if output.Result == nil {
 			t.Fatal("no result")

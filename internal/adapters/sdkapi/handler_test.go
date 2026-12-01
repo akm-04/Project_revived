@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	appidentity "gxb.local/backend/v2/internal/application/identitylifecycle"
 )
@@ -26,6 +27,8 @@ type fakeService struct {
 	registerCalls  []appidentity.SDKRegisterRequest
 	loginCalls     []appidentity.SDKLoginRequest
 	anonymousCalls []appidentity.SDKAnonymousRequest
+
+	loginDelay time.Duration
 }
 
 func (service *fakeService) Register(_ context.Context, request appidentity.SDKRegisterRequest) (appidentity.SDKRegisterResult, error) {
@@ -35,6 +38,9 @@ func (service *fakeService) Register(_ context.Context, request appidentity.SDKR
 
 func (service *fakeService) Login(_ context.Context, request appidentity.SDKLoginRequest) (appidentity.SDKIdentity, error) {
 	service.loginCalls = append(service.loginCalls, request)
+	if service.loginDelay > 0 {
+		time.Sleep(service.loginDelay)
+	}
 	return service.loginIdentity, service.loginError
 }
 
@@ -302,5 +308,22 @@ func TestTelemetryLogsTheAllowListedFieldsOnly(t *testing.T) {
 		if strings.Contains(line, forbidden) {
 			t.Fatalf("log line %q carries %q", line, forbidden)
 		}
+	}
+}
+
+// T0080: a slow SDK login names its MID and duration without the payload.
+func TestSlowSDKRequestLogsMidAndDuration(t *testing.T) {
+	var captured strings.Builder
+	previous := log.Writer()
+	log.SetOutput(&captured)
+	t.Cleanup(func() { log.SetOutput(previous) })
+	service := &fakeService{loginDelay: 250 * time.Millisecond}
+	serve(t, service, http.MethodPost, "/server/mobile_api_new", "{\"mid\":\"65281\",\"payload\":{\"login_email\":\"player@example.com\",\"password\":\"secret-password\"}}", nil)
+	line := captured.String()
+	if !strings.Contains(line, "sdk slow_request mid=65281 duration_ms=") {
+		t.Fatalf("slow SDK request was not logged: %q", line)
+	}
+	if strings.Contains(line, "secret-password") {
+		t.Fatalf("slow SDK line carries the password: %q", line)
 	}
 }

@@ -194,6 +194,16 @@ local runner = require("app.gxb.battle.runner")
 local device = require("app.gxb.battle_device")
 device.install(runner, selftest)
 
+-- T0080: the capability probe must not decode the corpus tables on the stock
+-- request path. Count the table loads the probe performs; the job run below
+-- still loads every table it needs.
+local tableLoads = 0
+local deviceTables = device.tables
+device.tables = function(name)
+	tableLoads = tableLoads + 1
+	return deviceTables(name)
+end
+
 local wire = {
 	attempt_id = job.name,
 	mode = "T0072_TEST",
@@ -204,9 +214,10 @@ local wire = {
 }
 
 local capability = selftest.capability == true
+local capabilityTableLoads = tableLoads
 local called, result = pcall(runner.run, wire)
 if not called then
-	writeFile(outputPath, encodeJSON({ capability = capability, thrown = tostring(result) }))
+	writeFile(outputPath, encodeJSON({ capability = capability, capability_table_loads = capabilityTableLoads, thrown = tostring(result) }))
 	os.exit(0)
 end
-writeFile(outputPath, encodeJSON({ capability = capability, result = result }))
+writeFile(outputPath, encodeJSON({ capability = capability, capability_table_loads = capabilityTableLoads, result = result }))

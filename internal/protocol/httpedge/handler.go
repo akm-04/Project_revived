@@ -166,6 +166,11 @@ func (h Handler) queueBudget() time.Duration {
 // reply: a request still queued after it is answered to nobody (C1_PRIVATE_CLIENT_BUDGET_V1, tunable).
 const DefaultQueueBudget = 18 * time.Second
 
+// slowRequestThreshold is the one diagnostic line the edge writes for a request
+// that took longer than this (T0080). The request journal keeps a per-row
+// latency, but no line names a slow mid for the operator reading the service log.
+const slowRequestThreshold = 200 * time.Millisecond
+
 // rawCaptureBytes bounds the request prefix kept for unknown or undecodable
 // requests (I85_REQUEST_JOURNAL_V1 R3).
 const rawCaptureBytes = 16 << 10
@@ -174,11 +179,13 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	ctx, note := observability.WithRequestNote(r.Context())
 	r = r.WithContext(ctx)
 	var record observability.RequestRecord
+	started := time.Now()
 	if h.Journal == nil {
 		h.serve(w, r, &record, note)
+		record.Latency = time.Since(started)
+		h.logSlowRequest(record)
 		return
 	}
-	started := time.Now()
 	body := &bodyCapture{reader: r.Body}
 	r.Body = body
 	recorder := &responseRecorder{ResponseWriter: w}
@@ -195,6 +202,21 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		record.Raw = rawEnvelope(r.Header.Get("Content-Type"), body.prefix)
 	}
 	h.Journal.Record(record)
+	h.logSlowRequest(record)
+}
+
+// logSlowRequest writes one line for a request slower than slowRequestThreshold,
+// naming the MID and the handling duration. It only reports; the reply is
+// already written. A request that never decoded a MID is logged as unknown.
+func (h Handler) logSlowRequest(record observability.RequestRecord) {
+	if record.Latency < slowRequestThreshold {
+		return
+	}
+	if record.HasMID {
+		log.Printf("slow_request mid=%d duration_ms=%d status=%d", record.MID, record.Latency.Milliseconds(), record.HTTPStatus)
+		return
+	}
+	log.Printf("slow_request mid=unknown duration_ms=%d status=%d", record.Latency.Milliseconds(), record.HTTPStatus)
 }
 
 func (h Handler) decode(r *http.Request) (*Decoded, *wire.EdgeError, bool) {
