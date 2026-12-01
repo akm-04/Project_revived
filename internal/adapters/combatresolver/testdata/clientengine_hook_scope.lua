@@ -43,7 +43,7 @@ local engine = runnerModule.new({
 	loader = loader,
 	selftest = { run = function() return true end },
 	read = function() return "" end,
-	open = function() return nil end,
+	read_stock = function() return nil end,
 	tables = function() return { kind = "NAMED", rows = {} } end,
 	now_ms = function() return clockMS end,
 	budget_ms = 100,

@@ -1,4 +1,5 @@
 -- CLIENT_BATTLE_ROUTE_V3 ruling 8: the device host facade (T0071).
+-- GXB_CLIENT_ENGINE_V3 ships the compiled-chunk loader.
 -- The Backend hook calls app.gxb.battle.runner.run(job) and reads
 -- app.gxb.battle.selftest.capability. This module installs both on the shipped
 -- engine, built from release files read through cc.FileUtils plus the game's
@@ -157,13 +158,11 @@ function deviceModule.read(path)
 	return source
 end
 
-function deviceModule.open(name)
+-- read_stock answers the allowlisted corpus module source; the loader compiles
+-- it once per process and loads the bytecode into each job's environment.
+function deviceModule.read_stock(name)
 	local path = moduleRoot .. modulePath(name)
-	local source = readReleaseFile(path)
-	if source == nil then
-		return nil
-	end
-	return compileSource(source, "@" .. path)
+	return readReleaseFile(path)
 end
 
 local jsonEscapes = {
@@ -419,7 +418,7 @@ local function buildDefaultEngine()
 		loader = loader,
 		selftest = selftest,
 		read = deviceModule.read,
-		open = deviceModule.open,
+		read_stock = deviceModule.read_stock,
 		tables = deviceModule.tables,
 		now_ms = deviceModule.now_ms,
 	})

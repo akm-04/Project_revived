@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V2 sandbox bootstrap (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V3 sandbox bootstrap (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- It reproduces internal/adapters/combatresolver/bootstrap.lua for the
 -- isClient=false server branch against the per-job environment: snapshot-only
 -- adapters, a private scheduler, the frozen os.time/os.clock pair, and the

@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V2 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V3 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- A job runs in a coroutine whose only yield point is the driver frame boundary
 -- (combat_next_frame -> frame_done). The instruction hook checks the wall-time
 -- budget and raises; it never yields. The hook and JIT switch exist only inside
@@ -7,7 +7,7 @@
 -- under the battle hook. The hook also trips only for the job's own coroutine.
 local runnerModule = {}
 
-runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V2"
+runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V3"
 
 local defaultBudgetMS = 10000
 local defaultSliceMS = 8
@@ -266,8 +266,10 @@ function engineMethods:prepare(job, started)
 		environment = environment,
 		modules = manifest.modules,
 		engine_modules = engineModules(),
+		corpus_id = manifest.corpus_id,
+		engine_abi = manifest.engine_abi,
 		read = self.read,
-		open = self.open,
+		read_stock = self.read_stock,
 	})
 	environment.require = loader.require
 	local stream_module = loader.execute_engine("gxb.battle.stream")
@@ -302,7 +304,7 @@ function engineMethods:prepare(job, started)
 	local coroutine_body = function()
 		loader.execute_engine("gxb.battle.bootstrap", runtime)
 		for _, id in ipairs(manifest.transforms or {}) do
-			loader.execute_transform(id, self.read("app/gxb/battle/transforms/" .. id .. ".lua"))
+			loader.execute_transform(id)
 		end
 		loader.execute_engine("gxb.battle.prepare")
 		driver()
@@ -388,7 +390,7 @@ function runnerModule.new(options)
 		loader = assert(options.loader, "runner loader module"),
 		selftest = assert(options.selftest, "runner selftest module"),
 		read = assert(options.read, "runner engine reader"),
-		open = assert(options.open, "runner module opener"),
+		read_stock = assert(options.read_stock, "runner stock module reader"),
 		tables = assert(options.tables, "runner table provider"),
 		manifest = manifest,
 		budget_ms = options.budget_ms or defaultBudgetMS,
