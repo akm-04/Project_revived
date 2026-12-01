@@ -57,6 +57,9 @@ type Opponents interface {
 type Combat interface {
 	StartTx(context.Context, tx.Tx, ca.CoherentReadScope, cb.StartRequest) (cb.Started, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (cb.Resolved, error)
+	// ResolveForClientBattle is the claim request path's explicit client battle
+	// decision (CLIENT_BATTLE_ROUTE_V3 ruling 3); no background caller resolves.
+	ResolveForClientBattle(context.Context, operation.Context, ids.UUID, cb.ClientBattleDecision) (cb.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, cb.TerminalRequest) (cb.Settled, error)
 	CloseTx(context.Context, tx.Tx, cb.TerminalRequest) (cb.Closed, error)
 }

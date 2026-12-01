@@ -86,9 +86,16 @@ func TestClientCapableModeSelectsServerIssuedTrust(t *testing.T) {
 	if flagged.Retention != MustMode(ModeTopFloor).Retention {
 		t.Fatal("the cutover must not change the registered retention")
 	}
+	qualified := qualifiedClientCapable()
 	for _, registration := range modeRegistrations {
+		if registration.ClientCapable != qualified[registration.Key] {
+			t.Fatalf("%s ClientCapable=%v, want %v", registration.Key, registration.ClientCapable, qualified[registration.Key])
+		}
 		if registration.ClientCapable {
-			t.Fatalf("%s is client-capable before its conformance", registration.Key)
+			if registration.NewAttemptTrust() != ServerIssuedClientOrServer || !registration.AcceptsTrust(ServerReport) || !registration.AcceptsTrust(ServerIssuedClientOrServer) {
+				t.Fatalf("%s is flagged but does not build and accept the server-issued trust", registration.Key)
+			}
+			continue
 		}
 		if registration.NewAttemptTrust() != registration.Trust || registration.AcceptsTrust(ServerIssuedClientOrServer) && registration.Trust != ServerReport {
 			t.Fatalf("%s changed its trust while unflagged", registration.Key)

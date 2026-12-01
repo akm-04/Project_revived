@@ -42,6 +42,28 @@ func t0063FlaggedModes(keys ...cd.ModeKey) func(cd.ModeKey) (cd.ModeRegistration
 	}
 }
 
+// t0063UnflaggedCombat pins a mode's registration to the pre-flag tuple, so a
+// fixture attempt is genuinely opened before the capability flip.
+func t0063UnflaggedCombat(t *testing.T, current apptopfloor.Combat, keys ...cd.ModeKey) appcombat.Service {
+	t.Helper()
+	service, ok := current.(appcombat.Service)
+	if !ok {
+		t.Fatalf("combat service is %T", current)
+	}
+	unflagged := make(map[cd.ModeKey]bool, len(keys))
+	for _, key := range keys {
+		unflagged[key] = true
+	}
+	service.Modes = func(key cd.ModeKey) (cd.ModeRegistration, bool) {
+		registration, found := cd.LookupMode(key)
+		if found && unflagged[key] {
+			registration.ClientCapable = false
+		}
+		return registration, found
+	}
+	return service
+}
+
 func t0063FlaggedCombat(t *testing.T, current apptopfloor.Combat, keys ...cd.ModeKey) appcombat.Service {
 	t.Helper()
 	service, ok := current.(appcombat.Service)
@@ -107,7 +129,7 @@ func TestT0063TrustCutoverTopFloorNative(t *testing.T) {
 	command := apptopfloor.StartCommand{Formation: []int64{ref.PartnerID}, Enemy: view.Enemies[0].Occupant.TableID()}
 
 	stalled := base
-	stalled.Combat = stalledCombat{base.Combat}
+	stalled.Combat = stalledCombat{t0063UnflaggedCombat(t, base.Combat, cd.ModeTopFloor)}
 	if first, err := stalled.Start(ctx, a, command, op()); err != nil || first.Report != nil {
 		t.Fatalf("stalled START report=%v err=%v", first.Report, err)
 	}
@@ -162,7 +184,7 @@ func TestT0063TrustCutoverTopFloorReadyNative(t *testing.T) {
 	}
 	command := apptopfloor.StartCommand{Formation: []int64{ref.PartnerID}, Enemy: view.Enemies[0].Occupant.TableID()}
 	stalled := base
-	stalled.Combat = stalledCombat{base.Combat}
+	stalled.Combat = stalledCombat{t0063UnflaggedCombat(t, base.Combat, cd.ModeTopFloor)}
 	if _, err = stalled.Start(ctx, a, command, op()); err != nil {
 		t.Fatal(err)
 	}

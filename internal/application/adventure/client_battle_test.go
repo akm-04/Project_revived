@@ -34,11 +34,19 @@ func deferredAdventureJob() cd.ClientJob {
 
 type deferredAdventureCombat struct {
 	coopRosterCombat
-	err    error
-	closes int
+	err       error
+	closes    int
+	resolve   int
+	decisions []cb.ClientBattleDecision
 }
 
 func (c *deferredAdventureCombat) Resolve(context.Context, operation.Context, ids.UUID) (cb.Resolved, error) {
+	c.resolve++
+	return cb.Resolved{}, c.err
+}
+
+func (c *deferredAdventureCombat) ResolveForClientBattle(_ context.Context, _ operation.Context, _ ids.UUID, decision cb.ClientBattleDecision) (cb.Resolved, error) {
+	c.decisions = append(c.decisions, decision)
 	return cb.Resolved{}, c.err
 }
 
@@ -114,5 +122,8 @@ func TestFightPreservesClientBattleDeferral(t *testing.T) {
 	assertAdventureDeferral(t, err)
 	if fake.closes != 0 {
 		t.Fatalf("closes %d", fake.closes)
+	}
+	if fake.resolve != 0 || len(fake.decisions) != 1 || fake.decisions[0].Mode != cd.ModeAdventurePVP {
+		t.Fatalf("the fight did not use the request decision: resolves %d decisions %+v", fake.resolve, fake.decisions)
 	}
 }

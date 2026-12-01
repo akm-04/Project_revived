@@ -33019,22 +33019,22 @@
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 51,
+     "line": 54,
      "value": "unset"
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 92,
+     "line": 95,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 314,
+     "line": 326,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 424,
+     "line": 436,
      "value": "repeatable_read"
     },
     {
@@ -33062,22 +33062,22 @@
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 51,
+     "line": 54,
      "value": "false"
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 92,
+     "line": 95,
      "value": "false"
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 314,
+     "line": 326,
      "value": "false"
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 424,
+     "line": 436,
      "value": "false"
     },
     {
@@ -33108,22 +33108,22 @@
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 51,
+     "line": 54,
      "value": "6"
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 92,
+     "line": 95,
      "value": "6"
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 314,
+     "line": 326,
      "value": "6"
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 424,
+     "line": 436,
      "value": "6"
     },
     {
@@ -33203,7 +33203,7 @@
      "file": "internal/application/topfloor/task_battle.go",
      "function": "Service.StartTask",
      "isolation": "unset",
-     "line": 51,
+     "line": 54,
      "read_only": "false",
      "retry": "6"
     },
@@ -33211,7 +33211,7 @@
      "file": "internal/application/topfloor/task_battle.go",
      "function": "Service.StartTask",
      "isolation": "repeatable_read",
-     "line": 92,
+     "line": 95,
      "read_only": "false",
      "retry": "6"
     },
@@ -33219,7 +33219,7 @@
      "file": "internal/application/topfloor/task_battle.go",
      "function": "Service.settleTask",
      "isolation": "repeatable_read",
-     "line": 314,
+     "line": 326,
      "read_only": "false",
      "retry": "6"
     },
@@ -33227,7 +33227,7 @@
      "file": "internal/application/topfloor/task_battle.go",
      "function": "Service.closeTask",
      "isolation": "repeatable_read",
-     "line": 424,
+     "line": 436,
      "read_only": "false",
      "retry": "6"
     },
@@ -126014,7 +126014,7 @@
     },
     {
      "file": "internal/application/adventure/pvp.go",
-     "line": 64,
+     "line": 65,
      "value": "serializable"
     },
     {
@@ -126042,7 +126042,7 @@
     },
     {
      "file": "internal/application/adventure/pvp.go",
-     "line": 64,
+     "line": 65,
      "value": "false"
     },
     {
@@ -126072,7 +126072,7 @@
     },
     {
      "file": "internal/application/adventure/pvp.go",
-     "line": 64,
+     "line": 65,
      "value": "8"
     },
     {
@@ -126141,7 +126141,7 @@
      "file": "internal/application/adventure/pvp.go",
      "function": "Mode.Fight",
      "isolation": "serializable",
-     "line": 64,
+     "line": 65,
      "read_only": "false",
      "retry": "8"
     },

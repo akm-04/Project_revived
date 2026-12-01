@@ -11,6 +11,7 @@ import (
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/identity"
 	d "gxb.local/backend/v2/internal/domain/memoir"
+	"gxb.local/backend/v2/internal/foundation/clientbattle"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -33,11 +34,19 @@ func deferredMemoirJob() cd.ClientJob {
 
 type deferredMemoirCombat struct {
 	Combat
-	err    error
-	closes int
+	err       error
+	closes    int
+	resolve   int
+	decisions []combat.ClientBattleDecision
 }
 
 func (c *deferredMemoirCombat) Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error) {
+	c.resolve++
+	return combat.Resolved{}, c.err
+}
+
+func (c *deferredMemoirCombat) ResolveForClientBattle(_ context.Context, _ operation.Context, _ ids.UUID, decision combat.ClientBattleDecision) (combat.Resolved, error) {
+	c.decisions = append(c.decisions, decision)
 	return combat.Resolved{}, c.err
 }
 
@@ -66,7 +75,9 @@ func TestResumePlayerPreservesClientBattleDeferral(t *testing.T) {
 	mode := startChoiceMode(at, &startChoiceRoster{}, &startChoiceCombat{})
 	mode.Store = &deferredMemoirStore{state: state}
 	mode.Combat = fake
-	_, err := mode.resumePlayer(context.Background(), actor, startChoiceOperation(t, ids.UUID{2}, at))
+	requestContext := clientbattle.WithRequest(context.Background(), clientbattle.Request{})
+	decision := combat.RequestClientBattle(requestContext, actor, cd.ModeMemoirPlayer)
+	_, err := mode.resumePlayer(requestContext, actor, startChoiceOperation(t, ids.UUID{2}, at), &decision)
 	if !errors.Is(err, cd.ErrClientBattleRequired) {
 		t.Fatalf("deferral lost: %v", err)
 	}
@@ -76,5 +87,8 @@ func TestResumePlayerPreservesClientBattleDeferral(t *testing.T) {
 	}
 	if fake.closes != 0 {
 		t.Fatalf("closes %d", fake.closes)
+	}
+	if fake.resolve != 0 || len(fake.decisions) != 1 || fake.decisions[0].Mode != cd.ModeMemoirPlayer {
+		t.Fatalf("the finish did not use the request decision: resolves %d decisions %+v", fake.resolve, fake.decisions)
 	}
 }

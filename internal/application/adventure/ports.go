@@ -78,6 +78,9 @@ type Combat interface {
 	CurrentAttemptTx(context.Context, tx.Queryer, cd.Locator) (cb.CurrentAttempt, bool, error)
 	AttestSummaryTx(context.Context, tx.Tx, cb.SummaryRequest) (cb.SummaryAttested, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (cb.Resolved, error)
+	// ResolveForClientBattle is the PVP request path's explicit client battle
+	// decision (CLIENT_BATTLE_ROUTE_V3 ruling 3); background callers keep Resolve.
+	ResolveForClientBattle(context.Context, operation.Context, ids.UUID, cb.ClientBattleDecision) (cb.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, cb.TerminalRequest) (cb.Settled, error)
 	SettleMemberTx(context.Context, tx.Tx, cb.MemberSettleRequest) (cb.MemberSettled, error)
 	AttemptMembersTx(context.Context, tx.Queryer, ids.UUID) ([]identity.PlayerID, error)

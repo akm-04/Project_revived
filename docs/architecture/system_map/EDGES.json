@@ -388,11 +388,13 @@
     "*CurrentAttemptTx",
     "*MonsterWaves",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "arena": [
     "*AttemptTx",
@@ -473,9 +475,11 @@
     "*AttestReportTx",
     "*CloseTx",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "occult": [
     "*AttestSummaryTx",
@@ -518,10 +522,11 @@
    ],
    "workplace": [
     "*CloseTx",
-    "*Resolve",
+    "*ResolveForClientBattle",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "worldboss": [
     "*AttestSummaryTx",
@@ -2671,11 +2676,13 @@
     "*CurrentAttemptTx",
     "*MonsterWaves",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "generation": [
     "DecisionAt",
@@ -5365,9 +5372,11 @@
     "*AttestReportTx",
     "*CloseTx",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "generation": [
     "DecisionAt",
@@ -6802,10 +6811,11 @@
    ],
    "combat": [
     "*CloseTx",
-    "*Resolve",
+    "*ResolveForClientBattle",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "commerceprivilege": [
     "*SnapshotTx"

@@ -47,6 +47,9 @@ func (service Service) StartTask(requestContext context.Context, actor identity.
 	if !service.ready() {
 		return FightView{}, domain.ErrUnavailable
 	}
+	// This START is an authenticated request, so it is the only place the task
+	// mode may issue a client battle job; the reconciler passes nil below.
+	decision := combat.RequestClientBattle(requestContext, actor, cd.ModeTopFloorTask)
 	// Fence before reading a previously admitted attempt, including terminal retries.
 	if _, _, err := service.Timed.Run(requestContext, op, Profile(), tx.Options{}, retry(), nil, func(requestContext context.Context, scope gen.TimedScope) error {
 		return service.Fence.FenceActorTx(requestContext, scope.Tx, actor, scope.Operation.DecisionAt())
@@ -67,10 +70,10 @@ func (service Service) StartTask(requestContext context.Context, actor identity.
 	settledReplay := found && latest.Fight.Fingerprint == fingerprint && latest.Fight.PetID == command.PetID && latest.Leader == command.Leader &&
 		slices.Equal(latest.Fight.Formation, command.Formation) && now.Sub(latest.Fight.StartedAt) < replayWindow
 	if openReplay || settledReplay {
-		return service.finishTask(requestContext, latest, op)
+		return service.finishTask(requestContext, latest, op, &decision)
 	}
 	if found && latest.Fight.Status == domain.StatusStarted {
-		if _, err = service.finishTask(requestContext, latest, op); err != nil {
+		if _, err = service.finishTask(requestContext, latest, op, &decision); err != nil {
 			return FightView{}, err
 		}
 		pending, present, readErr := service.Store.ReadTaskFightTx(requestContext, service.Fresh, latest.Fight.AttemptID, false)
@@ -232,7 +235,7 @@ func (service Service) StartTask(requestContext context.Context, actor identity.
 			return FightView{}, err
 		}
 	}
-	return service.finishTask(requestContext, fight, op)
+	return service.finishTask(requestContext, fight, op, &decision)
 }
 func integerValue(value any) (int64, error) {
 	var number json.Number
@@ -270,9 +273,18 @@ func (evidence taskStartEvidence) ResolveTimed(requestContext context.Context, _
 	}
 	return tx.Resolution{State: tx.ResolutionCommitted, Evidence: fight.Fight.AttemptID}, nil
 }
-func (service Service) finishTask(requestContext context.Context, fight domain.TaskModeFight, parent operation.Context) (FightView, error) {
+
+// finishTask resolves, settles and renders one task fight. decision is the
+// START request's explicit client battle decision (CLIENT_BATTLE_ROUTE_V3
+// ruling 3); the reconciler passes nil and every background caller stays SERVER.
+func (service Service) finishTask(requestContext context.Context, fight domain.TaskModeFight, parent operation.Context, decision *combat.ClientBattleDecision) (FightView, error) {
 	if fight.Fight.Status == domain.StatusStarted {
-		_, err := service.Combat.Resolve(requestContext, parent, fight.Fight.AttemptID)
+		var err error
+		if decision == nil {
+			_, err = service.Combat.Resolve(requestContext, parent, fight.Fight.AttemptID)
+		} else {
+			_, err = service.Combat.ResolveForClientBattle(requestContext, parent, fight.Fight.AttemptID, *decision)
+		}
 		if combat.IsClientBattleRequired(err) {
 			return FightView{}, err
 		}

@@ -309,7 +309,7 @@ func (r Reconciler) Reconcile(c context.Context, op gen.TimedOperation, limit in
 		if attempt.State == cd.Staged && attempt.Closable(now) {
 			err = s.closeTask(c, fight, op.Operation())
 		} else {
-			_, err = s.finishTask(c, fight, op.Operation())
+			_, err = s.finishTask(c, fight, op.Operation(), nil)
 		}
 		if err != nil {
 			if combat.IsClientBattleRequired(err) {

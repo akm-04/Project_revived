@@ -17,10 +17,33 @@ func withClientCapable(t *testing.T, key ModeKey) {
 	t.Cleanup(func() { modes[key] = registration })
 }
 
-func TestEveryRegisteredModeStartsWithClientCapableOff(t *testing.T) {
+// qualifiedClientCapableModes is CLIENT_BATTLE_ROUTE_V3 ruling 9's wave-1 set:
+// a mode is flagged only after its section-4 route conformance (T0075).
+var qualifiedClientCapableModes = []ModeKey{ModeMemoirPlayer, ModeTopFloor, ModeTopFloorTask, ModeWorkplace}
+
+func qualifiedClientCapable() map[ModeKey]bool {
+	qualified := make(map[ModeKey]bool, len(qualifiedClientCapableModes))
+	for _, key := range qualifiedClientCapableModes {
+		qualified[key] = true
+	}
+	return qualified
+}
+
+// TestClientCapableModesAreExactlyTheQualifiedSet proves the flag covers its
+// population by construction: every registered row is checked, an unknown or
+// missing qualified key fails, and a flagged mode must have passed conformance.
+func TestClientCapableModesAreExactlyTheQualifiedSet(t *testing.T) {
+	qualified := qualifiedClientCapable()
+	seen := map[ModeKey]bool{}
 	for _, registration := range modeRegistrations {
-		if registration.ClientCapable {
-			t.Fatalf("mode %s starts CLIENT_CAPABLE; ruling 9 sets the flag only after conformance", registration.Key)
+		seen[registration.Key] = true
+		if registration.ClientCapable != qualified[registration.Key] {
+			t.Fatalf("mode %s ClientCapable=%v, want %v", registration.Key, registration.ClientCapable, qualified[registration.Key])
+		}
+	}
+	for key := range qualified {
+		if !seen[key] {
+			t.Fatalf("qualified mode %s is not registered", key)
 		}
 	}
 }
