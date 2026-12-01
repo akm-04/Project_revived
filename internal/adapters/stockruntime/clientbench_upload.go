@@ -8,6 +8,9 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"sort"
+	"strconv"
+	"strings"
 
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	rt "gxb.local/backend/v2/internal/application/realtimeauth"
@@ -54,7 +57,7 @@ func (dispatcher ClientBenchUploadDispatcher) Dispatch(ctx context.Context, req 
 	}
 	upload, err := decodeClientBenchUpload(req.RawPayload)
 	if err != nil {
-		log.Printf("combat bench upload refused: account=%s reason=decode error=%v", actor.AccountID.UUID().String(), err)
+		log.Printf("combat bench upload refused: account=%s reason=decode error=%v shape=%s", actor.AccountID.UUID().String(), err, benchWireShape(req.RawPayload, 1))
 		return failureReply(malformed(clientBenchInvalid))
 	}
 	state, err := dispatcher.Service.RecordForActor(ctx, actor, upload)
@@ -245,4 +248,39 @@ func decodeClientBenchOutcome(outcome *clientBenchOutcome) (d.Outcome, bool) {
 		return d.Outcome{}, false
 	}
 	return d.Outcome{Star: star, TimedOut: *outcome.TimedOut, Frames: frames, ReportError: *outcome.ReportError}, true
+}
+
+// benchWireShape names a refused upload's keys with their JSON kinds so a decode
+// refusal can be traced to one field: numbers are shown literally (counters and
+// timings only), strings by length, nested objects one level deep.
+func benchWireShape(raw []byte, depth int) string {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return "not_an_object(" + strconv.Itoa(len(raw)) + "B)"
+	}
+	keys := make([]string, 0, len(fields))
+	for key := range fields {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, key := range keys {
+		value := bytes.TrimSpace(fields[key])
+		kind := "?"
+		switch {
+		case len(value) == 0:
+		case value[0] == '{' && depth > 0:
+			kind = benchWireShape(value, depth-1)
+		case value[0] == '{':
+			kind = "object"
+		case value[0] == '[':
+			kind = "array"
+		case value[0] == '"':
+			kind = "string(" + strconv.Itoa(len(value)-2) + ")"
+		default:
+			kind = string(value)
+		}
+		parts = append(parts, key+"="+kind)
+	}
+	return "{" + strings.Join(parts, " ") + "}"
 }
