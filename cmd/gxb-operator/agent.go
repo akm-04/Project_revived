@@ -13,11 +13,13 @@ import (
 
 	"gxb.local/backend/v2/internal/adapters/agentapi"
 	"gxb.local/backend/v2/internal/adapters/operatorclient"
+	"gxb.local/backend/v2/internal/adapters/otacorpus"
 	"gxb.local/backend/v2/internal/adapters/pgtoolchain"
 	"gxb.local/backend/v2/internal/adapters/processcontrol"
 	appoperator "gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/application/operatoragent"
 	"gxb.local/backend/v2/internal/application/operatormedia"
+	"gxb.local/backend/v2/internal/content/combatcorpus"
 )
 
 func runAgent(root string, args []string) error {
@@ -102,7 +104,11 @@ func runAgent(root string, args []string) error {
 	if err := backup.RecoverRestore(context.Background()); err != nil {
 		toolLog.Write("backup", "recover", "failed", map[string]any{"error": err.Error()})
 	}
-	buildOperation := operatoragent.Build{Root: root, Operator: operator, Operations: operations}
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		return err
+	}
+	buildOperation := operatoragent.Build{Root: root, Operator: operator, Operations: operations, Corpus: otacorpus.Source{Corpus: corpus}}
 	settings := &operatoragent.SettingsService{Root: root, OTARoot: config.OTARoot, MediaPath: mediaPath}
 	pings := operatoragent.NewPingSampler(operatoragent.PingPlan{
 		Config: config,

@@ -41,6 +41,10 @@ type Response struct {
 	// Raw is an exact encoded reply body (R6 replay). When non-nil it is written
 	// instead of encoding Body/JSON, so the bytes that were committed come back.
 	Raw []byte
+	// ClientBattle, when set, is the protocol-level deferral the composition
+	// edge translated from the dispatcher's typed domain error. The edge answers
+	// 39901 with its jobs (CLIENT_BATTLE_ROUTE_V3 ruling 14).
+	ClientBattle *ClientBattleDeferral
 }
 
 type DispatchRequest struct {
@@ -300,7 +304,7 @@ func (h Handler) serve(w http.ResponseWriter, r *http.Request, record *observabi
 	battle := clientbattle.Request{HeaderValues: r.Header.Values(clientbattle.HeaderName)}
 	dispatchContext := clientbattle.WithRequest(r.Context(), battle)
 	resp := dispatcher.Dispatch(tx.WithAdmissionDeadline(dispatchContext, op.StartedAt.Add(budget)), DispatchRequest{Envelope: env, Upload: decoded.Upload, RawPayload: decoded.Payload})
-	required, matched, overflow := clientBattleRequiredReply(resp.Cause)
+	required, matched, overflow := clientBattleRequiredReply(resp.ClientBattle)
 	if overflow {
 		record.Cause = resp.Cause
 		edgeFailure(w, wire.ErrInternal, "client_battle_jobs_overflow")

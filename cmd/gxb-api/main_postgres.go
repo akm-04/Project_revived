@@ -564,8 +564,11 @@ func main() {
 		}()
 	}
 	router := httpedge.NewRouter()
+	// Every MID is registered through the domain-to-wire deferral adapter, so a
+	// typed client-battle deferral reaches the edge without the protocol layer
+	// importing the domain (CLIENT_BATTLE_ROUTE_V3 ruling 14).
 	mustRegister := func(mid uint16, d httpedge.Dispatcher) {
-		if err := router.Register(mid, d); err != nil {
+		if err := router.Register(mid, stockruntime.ClientBattleDeferrals{Next: d}); err != nil {
 			log.Fatal(err)
 		}
 	}

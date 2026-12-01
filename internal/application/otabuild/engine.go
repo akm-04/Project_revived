@@ -10,8 +10,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-
-	"gxb.local/backend/v2/internal/content/combatcorpus"
 )
 
 // EngineABI names the exact battle engine a client release carries
@@ -74,6 +72,21 @@ type EngineBundle struct {
 	Generated []EngineFile
 	Shipped   []EngineFile
 	Files     []EngineFile
+}
+
+// CorpusSource is the narrow read port over the pinned battle corpus a code
+// release ships (CLIENT_BATTLE_ROUTE_V3 ruling 8): the manifest identity, each
+// module's source text and each data table's canonical payload. The composition
+// edge supplies it from the embedded corpus owner; the build never imports the
+// content layer.
+type CorpusSource interface {
+	ID() string
+	SourceArchiveSHA256() string
+	// ModuleSources maps each corpus module name to the source path it ships at.
+	ModuleSources() map[string]string
+	Module(name string) (string, bool)
+	TableNames() []string
+	TablePayload(name string) ([]byte, error)
 }
 
 // embeddedEngineFiles reads the engine sources the backend embeds for the
@@ -148,22 +161,23 @@ func engineDigest(files []EngineFile) string {
 // corpusSourceFiles returns the exact corpus bytes the server resolver runs:
 // every module's decompiled source text and every data table's canonical
 // payload bytes, at the release path the device reads.
-func corpusSourceFiles(corpus *combatcorpus.Corpus) ([]EngineFile, error) {
-	manifest := corpus.Manifest()
-	files := make([]EngineFile, 0, len(manifest.Modules)+len(manifest.Tables))
-	for _, record := range manifest.Modules {
-		source, ok := corpus.Module(record.Name)
+func corpusSourceFiles(corpus CorpusSource) ([]EngineFile, error) {
+	sources := corpus.ModuleSources()
+	tables := corpus.TableNames()
+	files := make([]EngineFile, 0, len(sources)+len(tables))
+	for name, sourcePath := range sources {
+		source, ok := corpus.Module(name)
 		if !ok {
-			return nil, fmt.Errorf("otabuild: corpus module %s is missing", record.Name)
+			return nil, fmt.Errorf("otabuild: corpus module %s is missing", name)
 		}
-		files = append(files, EngineFile{Path: corpusDir + "/modules/" + record.SourcePath, Content: []byte(source)})
+		files = append(files, EngineFile{Path: corpusDir + "/modules/" + sourcePath, Content: []byte(source)})
 	}
-	for _, record := range manifest.Tables {
-		payload, err := corpus.TablePayload(record.Name)
+	for _, name := range tables {
+		payload, err := corpus.TablePayload(name)
 		if err != nil {
-			return nil, fmt.Errorf("otabuild: corpus table %s: %w", record.Name, err)
+			return nil, fmt.Errorf("otabuild: corpus table %s: %w", name, err)
 		}
-		files = append(files, EngineFile{Path: corpusDir + "/tables/" + record.Name + ".json", Content: payload})
+		files = append(files, EngineFile{Path: corpusDir + "/tables/" + name + ".json", Content: payload})
 	}
 	sort.Slice(files, func(left, right int) bool { return files[left].Path < files[right].Path })
 	return files, nil
@@ -171,10 +185,9 @@ func corpusSourceFiles(corpus *combatcorpus.Corpus) ([]EngineFile, error) {
 
 // EngineBundle assembles one release's engine. It fails closed when a client
 // engine file is missing or the pinned corpus cannot load.
-func BuildEngineBundle(clientTree string) (EngineBundle, error) {
-	corpus, err := combatcorpus.Load()
-	if err != nil {
-		return EngineBundle{}, fmt.Errorf("otabuild: battle engine corpus: %w", err)
+func BuildEngineBundle(clientTree string, corpus CorpusSource) (EngineBundle, error) {
+	if corpus == nil {
+		return EngineBundle{}, fmt.Errorf("%w: the battle engine corpus source is required", ErrInvalidInput)
 	}
 	generated, err := embeddedEngineFiles()
 	if err != nil {
@@ -217,10 +230,11 @@ func BuildEngineBundle(clientTree string) (EngineBundle, error) {
 // engineManifest writes app/gxb/battle/manifest.lua: the ABI, the corpus the
 // job's corpus_id must name, the engine digest, the stock module allowlist and
 // every shipped engine file hash. The release digest covers these bytes.
-func engineManifest(corpus *combatcorpus.Corpus, digest string, files []EngineFile) ([]byte, error) {
-	modules := make([]string, 0, len(corpus.Manifest().Modules))
-	for _, record := range corpus.Manifest().Modules {
-		modules = append(modules, record.Name)
+func engineManifest(corpus CorpusSource, digest string, files []EngineFile) ([]byte, error) {
+	sources := corpus.ModuleSources()
+	modules := make([]string, 0, len(sources))
+	for name := range sources {
+		modules = append(modules, name)
 	}
 	sort.Strings(modules)
 	transforms := make([]string, 0, len(files))
@@ -232,10 +246,7 @@ func engineManifest(corpus *combatcorpus.Corpus, digest string, files []EngineFi
 		transforms = append(transforms, strings.TrimSuffix(strings.TrimPrefix(file.Path, prefix), ".lua"))
 	}
 	sort.Strings(transforms)
-	tables := make([]string, 0, len(corpus.Manifest().Tables))
-	for _, record := range corpus.Manifest().Tables {
-		tables = append(tables, record.Name)
-	}
+	tables := append([]string{}, corpus.TableNames()...)
 	sort.Strings(tables)
 	var builder strings.Builder
 	builder.WriteString("-- Generated by ota build; do not edit. GXB_CLIENT_ENGINE_V1 (CLIENT_BATTLE_ROUTE_V3 ruling 8).\n")
@@ -266,8 +277,8 @@ func engineManifest(corpus *combatcorpus.Corpus, digest string, files []EngineFi
 
 // engineEntries adds the generated engine files to a code package and returns
 // the release row's engine block.
-func engineEntries(clientTree string, files map[string][]byte) (*EngineBinding, error) {
-	bundle, err := BuildEngineBundle(clientTree)
+func engineEntries(clientTree string, files map[string][]byte, corpus CorpusSource) (*EngineBinding, error) {
+	bundle, err := BuildEngineBundle(clientTree, corpus)
 	if err != nil {
 		return nil, err
 	}
