@@ -91,6 +91,7 @@
    "maintenance_test.go",
    "modules_test.go",
    "operations_test.go",
+   "otabuild_refusal_test.go",
    "otabuild_test.go",
    "password_test.go",
    "paths_test.go",

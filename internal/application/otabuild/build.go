@@ -112,8 +112,9 @@ var (
 	ErrRecoveredResPathMissing = errors.New("otabuild: the recovered_res_path is not a readable folder")
 	ErrNoExactAssets           = errors.New("otabuild: no exact-current asset file was found")
 	ErrAssetCollision          = errors.New("otabuild: two asset rows land on one zip name")
-	// ErrClientLuaCompile is a missing or wrong LuaJIT compiler, or a client
-	// Lua file that does not compile (I11A_OTA_RELEASE_V1 ruling 8 rule c).
+	// ErrClientLuaCompile is a missing or wrong LuaJIT compiler
+	// (I11A_OTA_RELEASE_V1 ruling 8 rule c); a client Lua file that does not
+	// compile or an unsafe client path is ErrInvalidInput instead.
 	ErrClientLuaCompile = errors.New("otabuild: the client Lua could not be compiled")
 	// ErrBuildIO is a transient read/write defect (short copy, disk fault); the
 	// agent maps it to a temporary refusal (L4f fix 8).
@@ -657,7 +658,7 @@ func packageEntries(ctx context.Context, files map[string][]byte) ([]packageEntr
 		}
 		result, err := luacompile.Compile(ctx, target.abi, subset)
 		if err != nil {
-			return nil, fmt.Errorf("%w: %v", ErrClientLuaCompile, err)
+			return nil, clientLuaRefusal(err)
 		}
 		compiled[target.abi] = result
 	}
@@ -673,6 +674,16 @@ func packageEntries(ctx context.Context, files map[string][]byte) ([]packageEntr
 	}
 	sort.Slice(entries, func(left, right int) bool { return entries[left].path < entries[right].path })
 	return entries, nil
+}
+
+// clientLuaRefusal keeps a toolchain fault a configuration refusal and a
+// source or path fault an input refusal, so the operator is told which to fix
+// (T52 A-256).
+func clientLuaRefusal(err error) error {
+	if errors.Is(err, luacompile.ErrCompilerUnavailable) || errors.Is(err, luacompile.ErrCompilerMismatch) {
+		return fmt.Errorf("%w: %v", ErrClientLuaCompile, err)
+	}
+	return fmt.Errorf("%w: %v", ErrInvalidInput, err)
 }
 
 // compiledMember reports a .lua client path the client loads as a chunk.

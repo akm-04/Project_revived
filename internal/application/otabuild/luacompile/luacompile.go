@@ -170,8 +170,18 @@ func compileError(ctx context.Context, runError error, output string) error {
 	return fmt.Errorf("%w: %v: %s", ErrCompileFailed, runError, message)
 }
 
-// checkRelative refuses a path that could escape the work tree.
+// checkRelative refuses a path that could escape the work tree or lose bytes
+// on the driver's one-path-per-line stdin: a control character could split or
+// rewrite a line, and edge whitespace is what the driver used to trim.
 func checkRelative(relative string) error {
+	if relative != strings.TrimSpace(relative) {
+		return fmt.Errorf("%w: %q has leading or trailing whitespace", ErrInvalidPath, relative)
+	}
+	for index := 0; index < len(relative); index++ {
+		if value := relative[index]; value < 0x20 || value == 0x7f {
+			return fmt.Errorf("%w: %q has a control character", ErrInvalidPath, relative)
+		}
+	}
 	cleaned := path.Clean(strings.ReplaceAll(relative, "\\", "/"))
 	if cleaned == "." || cleaned != relative || strings.HasPrefix(cleaned, "../") || strings.HasPrefix(cleaned, "/") {
 		return fmt.Errorf("%w: %q", ErrInvalidPath, relative)

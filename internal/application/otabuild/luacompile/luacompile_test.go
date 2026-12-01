@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -136,6 +137,91 @@ func TestCompileRefusesUnsafePath(t *testing.T) {
 	_, err := Compile(context.Background(), ABI32, map[string][]byte{"../a.lua": []byte("return 1\n")})
 	if !errors.Is(err, ErrInvalidPath) {
 		t.Fatalf("error = %v, want %v", err, ErrInvalidPath)
+	}
+}
+
+// TestCompileRefusesPathsThatSplitTheDriverLine proves T52 A-252: a control
+// character or edge whitespace would make the driver trim or rewrite a path,
+// so the boundary refuses it before the work tree is even created.
+func TestCompileRefusesPathsThatSplitTheDriverLine(t *testing.T) {
+	requireCompilers(t)
+	for _, relative := range []string{"\n../input/ok.lua", "a\rb.lua", " app/a.lua", "app/a.lua ", "app/\x7fa.lua", "app/\x01a.lua"} {
+		t.Run(relative, func(t *testing.T) {
+			compiled, err := Compile(context.Background(), ABI32, map[string][]byte{
+				"ok.lua": []byte("return 1\n"),
+				relative: []byte("return 2\n"),
+			})
+			if !errors.Is(err, ErrInvalidPath) {
+				t.Fatalf("error = %v, want %v", err, ErrInvalidPath)
+			}
+			if compiled != nil {
+				t.Fatalf("a refused path returned dumps: %v", compiled)
+			}
+		})
+	}
+}
+
+// TestDriverRefusesAPathItself proves the driver does not trust its caller: a
+// path with edge whitespace fails even when it reaches stdin unfiltered.
+func TestDriverRefusesAPathItself(t *testing.T) {
+	compiler, _ := requireCompilers(t)
+	root := t.TempDir()
+	inputRoot := filepath.Join(root, "input")
+	outputRoot := filepath.Join(root, "output")
+	for _, directory := range []string{inputRoot, outputRoot} {
+		if err := os.MkdirAll(directory, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(inputRoot, "a.lua"), []byte("return 1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	driver := filepath.Join(root, "compile_tree.lua")
+	if err := os.WriteFile(driver, []byte(compileTreeSource), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	command := exec.Command(compiler, "-joff", driver, "00", inputRoot, outputRoot, "")
+	command.Stdin = strings.NewReader(" app/a.lua\na b.lua\r\n")
+	output, err := command.CombinedOutput()
+	if err == nil {
+		t.Fatalf("driver accepted whitespace paths: %s", output)
+	}
+	if !strings.Contains(string(output), "leading or trailing whitespace") {
+		t.Fatalf("driver refusal = %q", output)
+	}
+	if _, err := os.Stat(filepath.Join(outputRoot, "app/a.lua")); !os.IsNotExist(err) {
+		t.Fatalf("driver wrote a dump for a refused path: %v", err)
+	}
+}
+
+// TestCompileIsDeterministicAcrossProcesses proves T52 A-257: two separate
+// driver processes produce byte-identical unstripped dumps for one tree and
+// each ABI (I11A_OTA_RELEASE_V1 ruling 8a).
+func TestCompileIsDeterministicAcrossProcesses(t *testing.T) {
+	requireCompilers(t)
+	files := map[string][]byte{
+		"app/model/Hero.lua":    []byte("local hero = {attack = 1, defence = 2, speed = 3}\nreturn function() return hero.attack, hero.speed end\n"),
+		"app/example/Table.lua": []byte("local names = {alpha = 1, beta = 2, gamma = 3}\nreturn names\n"),
+	}
+	for _, abi := range []string{ABI32, ABI64} {
+		t.Run(abi, func(t *testing.T) {
+			first, err := Compile(context.Background(), abi, files)
+			if err != nil {
+				t.Fatalf("first compile: %v", err)
+			}
+			second, err := Compile(context.Background(), abi, files)
+			if err != nil {
+				t.Fatalf("second compile: %v", err)
+			}
+			for relative := range files {
+				if !bytes.Equal(first[relative], second[relative]) {
+					t.Fatalf("%s differs between two driver processes (%d vs %d bytes)", relative, len(first[relative]), len(second[relative]))
+				}
+				if first[relative][4]&0x02 != 0 {
+					t.Fatalf("%s is a stripped dump (flags 0x%02x): ruling 8a keeps debug info", relative, first[relative][4])
+				}
+			}
+		})
 	}
 }
 

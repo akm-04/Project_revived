@@ -925,6 +925,30 @@ func padVolume(number int) string {
 	return fmt.Sprintf("%03d", number)
 }
 
+// TestClientLuaCompileRefusalsSplitToolchainAndSource proves T52 A-256: a
+// wrong compiler stays a configuration refusal, while a source that does not
+// compile is an input refusal the operator can act on.
+func TestClientLuaCompileRefusalsSplitToolchainAndSource(t *testing.T) {
+	requireLuaCompilers(t)
+	t.Run("source", func(t *testing.T) {
+		fixture := newFixture(t)
+		fixture.addSource(t, "app/example/Broken.lua", []byte("local = \n"))
+		_, err := Build(context.Background(), fixture.input("1.631.2"))
+		if !errors.Is(err, ErrInvalidInput) || errors.Is(err, ErrClientLuaCompile) {
+			t.Fatalf("error = %v, want %v only", err, ErrInvalidInput)
+		}
+	})
+	t.Run("toolchain", func(t *testing.T) {
+		t.Setenv("GXB_LUAJIT_32", luaCompilerForPrefix(t, "src_64/"))
+		fixture := newFixture(t)
+		fixture.addSource(t, "app/example/Feature.lua", []byte("return 1\n"))
+		_, err := Build(context.Background(), fixture.input("1.631.2"))
+		if !errors.Is(err, ErrClientLuaCompile) {
+			t.Fatalf("error = %v, want %v", err, ErrClientLuaCompile)
+		}
+	})
+}
+
 // TestCodeLaneShipsPerABIBytecode proves I11A_OTA_RELEASE_V1 ruling 8: a Lua
 // member the client loads as a chunk is a LuaJIT dump per ABI (src_32 flags
 // 0x00, src_64 flags 0x08, both unstripped), the battle engine corpus and its
