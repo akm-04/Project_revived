@@ -47,15 +47,15 @@ func (service Service) StartTask(requestContext context.Context, actor identity.
 	if !service.ready() {
 		return FightView{}, domain.ErrUnavailable
 	}
-	// This START is an authenticated request, so it is the only place the task
-	// mode may issue a client battle job; the reconciler passes nil below.
-	decision := combat.RequestClientBattle(requestContext, actor, cd.ModeTopFloorTask)
 	// Fence before reading a previously admitted attempt, including terminal retries.
 	if _, _, err := service.Timed.Run(requestContext, op, Profile(), tx.Options{}, retry(), nil, func(requestContext context.Context, scope gen.TimedScope) error {
 		return service.Fence.FenceActorTx(requestContext, scope.Tx, actor, scope.Operation.DecisionAt())
 	}); err != nil {
 		return FightView{}, err
 	}
+	// This START is an authenticated request, so it is the only place the task
+	// mode may issue a client battle job; the reconciler passes nil to finishTask.
+	decision := combat.RequestClientBattle(requestContext, actor, cd.ModeTopFloorTask)
 	command.Enemy = domain.TaskEnemyTable(int64(actor.LogicalServerID), command.Enemy)
 	fingerprint := taskFingerprint(actor.PlayerID, command)
 	latest, found, err := service.Store.LatestTaskFightTx(requestContext, service.Fresh, actor.PlayerID)

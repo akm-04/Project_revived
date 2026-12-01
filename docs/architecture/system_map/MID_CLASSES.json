@@ -33019,7 +33019,7 @@
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 54,
+     "line": 51,
      "value": "unset"
     },
     {
@@ -33062,7 +33062,7 @@
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 54,
+     "line": 51,
      "value": "false"
     },
     {
@@ -33108,7 +33108,7 @@
     },
     {
      "file": "internal/application/topfloor/task_battle.go",
-     "line": 54,
+     "line": 51,
      "value": "6"
     },
     {
@@ -33203,7 +33203,7 @@
      "file": "internal/application/topfloor/task_battle.go",
      "function": "Service.StartTask",
      "isolation": "unset",
-     "line": 54,
+     "line": 51,
      "read_only": "false",
      "retry": "6"
     },

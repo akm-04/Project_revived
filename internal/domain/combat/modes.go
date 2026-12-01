@@ -111,9 +111,9 @@ func (m ModeRegistration) EntropyPolicy() string {
 // ClientCapable is set only for the CLIENT_BATTLE_ROUTE_V3 wave-1 modes whose
 // section-4 conformance passed (T0075): TOP_FLOOR, TOP_FLOOR_TASK, WORKPLACE and
 // MEMOIR_PLAYER. ADVENTURE_PVP is wired but stays unflagged: REPLAY_REPORT_SCHEMA_V1
-// refuses a real report of a fully skilled hero (29 skill entries > the 16 bound),
-// so its upload can never store a resolution; ZHUGE_ENEMY stays unflagged until
-// its client path is off hold. The stored route default stays SERVER.
+// refuses the real report of a long fight (more skill-cast entries than its bound),
+// so a real upload declines and falls back to SERVER; ZHUGE_ENEMY stays unflagged
+// until its client path is off hold. The stored route default stays SERVER.
 var modeRegistrations = []ModeRegistration{
 	{Key: ModeAdventureDefense, Family: "ADVENTURE_DEFENSE", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
 	{Key: ModeAdventureIllusion, Family: "ADVENTURE_ILLUSION", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
