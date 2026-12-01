@@ -317,6 +317,9 @@ const offerCandidatePage = 64
 // occupants pick accepts until want of them are chosen. The probe order is the
 // band ascending from probe[0], then the ranks below it.
 func (s Service) bandCandidates(c context.Context, q tx.Queryer, server identity.LogicalServerID, probe []int64, want int, pick func(d.OfferCandidate) bool) ([]d.OfferCandidate, error) {
+	if len(probe) <= offerCandidatePage {
+		return s.probeCandidates(c, q, server, probe, want, pick)
+	}
 	low, high := slices.Min(probe), slices.Max(probe)
 	chosen := []d.OfferCandidate{}
 	for _, span := range [][2]int64{{probe[0], high}, {low, probe[0] - 1}} {
@@ -338,6 +341,33 @@ func (s Service) bandCandidates(c context.Context, q tx.Queryer, server identity
 				break
 			}
 			from = page[len(page)-1].Rank + 1
+		}
+	}
+	return chosen, nil
+}
+
+// probeCandidates reads a probe shorter than one page whole and keeps its exact
+// order. The nearest-ranks probe runs downward, so the page's rank order is not
+// its order.
+func (s Service) probeCandidates(c context.Context, q tx.Queryer, server identity.LogicalServerID, probe []int64, want int, pick func(d.OfferCandidate) bool) ([]d.OfferCandidate, error) {
+	low, high := slices.Min(probe), slices.Max(probe)
+	page, err := s.Store.OfferCandidatesTx(c, q, server, low, high, int64(len(probe)))
+	if err != nil {
+		return nil, err
+	}
+	byRank := make(map[int64]d.OfferCandidate, len(page))
+	for _, candidate := range page {
+		byRank[candidate.Rank] = candidate
+	}
+	chosen := []d.OfferCandidate{}
+	for _, rank := range probe {
+		candidate, ok := byRank[rank]
+		if !ok || !pick(candidate) {
+			continue
+		}
+		chosen = append(chosen, candidate)
+		if len(chosen) == want {
+			break
 		}
 	}
 	return chosen, nil
