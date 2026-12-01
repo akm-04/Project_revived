@@ -466,6 +466,24 @@ local function countUploads(startIndex)
 	return count
 end
 
+-- The hook schedules the bounded duplicate wait on framework.scheduler
+-- (Backend.lua:1, :148). The host runs it by hand so the test controls time.
+local function scheduledTasks()
+	local list = {}
+	for id, task in pairs(scheduler.tasks) do
+		list[#list + 1] = { id = id, at = task.at, callback = task.callback }
+	end
+	table.sort(list, function(left, right) return left.id < right.id end)
+	return list
+end
+
+local function fireScheduled(task, clock)
+	scheduler.tasks[task.id] = nil
+	scheduler.now = task.at
+	clock.value = task.at
+	task.callback()
+end
+
 -- 1. No capability: stock requests carry no header ---------------------------
 do
 	local backend = buildBackend({ runner = uploadedResult })
@@ -796,6 +814,93 @@ do
 	upload:complete(cjson.encode({ state = "STORED" }), 200)
 	ok(#httpRequests == requestsBefore + 1, "a token retrieval dropped the hold and issued no re-send")
 	ok(callbacks.count == 0, "a token retrieval dropped the held request without a terminal callback")
+end
+
+-- 14. A247: a repeated outstanding 39901 after the upload retry budget keeps
+-- the hold and ends in the server's real reply, never in the control code.
+do
+	local realTime = os.time
+	local clock = { value = 1000 }
+	scheduler.now = clock.value
+	os.time = function() return clock.value end
+	local ran, failure = pcall(function()
+		local backend = buildBackend(CAPABLE)
+		local job = makeJob({ attempt_id = "edededed-eded-4ded-aded-edededededed", deadline_unix = clock.value + 30 })
+		local callbacks = {}
+		local start = #httpRequests
+		local held = sendBattle(backend, function(code, body)
+			callbacks[#callbacks + 1] = { code = code, body = body }
+		end)
+		held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+		failUploadTimes(findUpload(start), 3)
+		ok(countUploads(start) == 3, "A247: the upload retry budget issued exactly three attempts")
+		local resend = assert(findResend(#httpRequests - 1, BATTLE_MID))
+		resend:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+		ok(#callbacks == 0, "A247: a repeated outstanding 39901 never reaches the terminal stock callback")
+		ok(#STATE.runnerCalls == 1, "A247: a repeated outstanding 39901 does not re-run the job")
+		ok(countUploads(start) == 3, "A247: a repeated outstanding 39901 uploads nothing beyond the cap")
+		local tasks = scheduledTasks()
+		ok(#tasks == 1, "A247: the duplicate control reply schedules one bounded wait")
+		local delay = tasks[1].at - clock.value
+		ok(delay >= 1 and delay <= 65, "A247: the wait is bounded and never a spin")
+		ok(delay >= 30, "A247: the wait is deadline aware and reaches the job deadline")
+		fireScheduled(tasks[1], clock)
+		local retry = findResend(#httpRequests - 1, BATTLE_MID)
+		ok(retry ~= nil, "A247: the hold re-sends the stock request after the wait")
+		ok(#scheduledTasks() == 0, "A247: the hold keeps one wait at a time")
+		retry:complete(cjson.encode({ error_code = 0, result = "real" }), 200)
+		ok(#callbacks == 1, "A247: the duplicate path ends in one terminal callback")
+		ok(callbacks[1].code == xyd.error.OK and callbacks[1].body.result == "real",
+			"A247: the terminal callback receives the server's real reply, not 39901")
+		ok(countUploads(start) == 3, "A247: the wait and re-send add no upload")
+	end)
+	os.time = realTime
+	if not ran then
+		error(failure, 0)
+	end
+end
+
+-- 15. A247: the duplicate wait/re-send budget is bounded. After it the hold is
+-- dropped without a terminal control code and without a new request.
+do
+	local realTime = os.time
+	local clock = { value = 2000 }
+	scheduler.now = clock.value
+	os.time = function() return clock.value end
+	local ran, failure = pcall(function()
+		local backend = buildBackend(CAPABLE)
+		local job = makeJob({ attempt_id = "fefefefe-fefe-4efe-afef-fefefefefefe", deadline_unix = clock.value - 10 })
+		local callbacks = { count = 0 }
+		local start = #httpRequests
+		local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+		held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+		failUploadTimes(findUpload(start), 3)
+		local current = assert(findResend(#httpRequests - 1, BATTLE_MID))
+		local cycles = 0
+		while cycles < 6 do
+			local requestsBefore = #httpRequests
+			current:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+			ok(#callbacks == 0, "A247: duplicate cycle " .. (cycles + 1) .. " never reaches the terminal callback")
+			local tasks = scheduledTasks()
+			if #tasks == 0 then
+				ok(#httpRequests == requestsBefore, "A247: an exhausted hold issues no further request")
+				break
+			end
+			local delay = tasks[1].at - clock.value
+			ok(delay >= 1 and delay <= 65, "A247: duplicate cycle " .. (cycles + 1) .. " waits a bounded time")
+			fireScheduled(tasks[1], clock)
+			current = assert(findResend(#httpRequests - 1, BATTLE_MID))
+			cycles = cycles + 1
+		end
+		ok(cycles == 3, "A247: the duplicate re-send budget is bounded to three waits")
+		ok(#callbacks == 0, "A247: the exhausted hold never delivers the control code")
+		ok(countUploads(start) == 3, "A247: the bounded duplicate path keeps the upload cap")
+		ok(#scheduledTasks() == 0, "A247: an exhausted hold leaves no wait behind")
+	end)
+	os.time = realTime
+	if not ran then
+		error(failure, 0)
+	end
 end
 
 print(string.format("SIMULATED BACKEND_CLIENT_BATTLE PASS: %d assertions", STATE.assertions))

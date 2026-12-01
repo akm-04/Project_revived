@@ -11,6 +11,10 @@ local GXB_BATTLE_HEADER_MAX_BYTES = 96
 local GXB_BATTLE_ENGINE_PREFIX = "GXB_CLIENT_ENGINE_V"
 local GXB_BATTLE_MAX_ENGINE_MS = 600000
 local GXB_BATTLE_MAX_COUNT = 2147483647
+local GXB_BATTLE_DUPLICATE_MIN_WAIT_SECONDS = 1
+local GXB_BATTLE_DUPLICATE_MAX_WAIT_SECONDS = 65
+local GXB_BATTLE_DUPLICATE_GRACE_SECONDS = 2
+local GXB_BATTLE_DUPLICATE_RESEND_LIMIT = 3
 
 local gxbBattleHolds = {}
 local gxbBattleCapabilityHeader = nil
@@ -54,6 +58,61 @@ local function gxbBattleIsSessionError(body)
 	return gxbBattleSessionErrorCodes[tonumber(body.error_code)] == true
 end
 
+-- The duplicate control reply waits on the game scheduler Backend.lua itself
+-- uses (Backend.lua:1, :148), never on a busy loop.
+local function gxbBattleScheduler()
+	local loaded, scheduler = pcall(function()
+		return import("framework.scheduler")
+	end)
+	if not loaded or type(scheduler) ~= "table" or type(scheduler.performWithDelayGlobal) ~= "function" then
+		return nil
+	end
+	return scheduler
+end
+
+local function gxbBattleCancelWait(hold)
+	if hold.waitTimer == nil then
+		return
+	end
+	local scheduler = hold.scheduler
+	local timer = hold.waitTimer
+	hold.waitTimer = nil
+	hold.scheduler = nil
+	if scheduler ~= nil and type(scheduler.unscheduleGlobal) == "function" then
+		pcall(scheduler.unscheduleGlobal, timer)
+	end
+end
+
+-- The job deadline is server time; use the synced game clock when the model
+-- has it, else the device wall clock.
+local function gxbBattleNow()
+	local loaded, serverTime = pcall(function()
+		return xyd.ServerTime.get():getServerTime()
+	end)
+	if loaded and type(serverTime) == "number" then
+		return serverTime
+	end
+	return os.time()
+end
+
+-- One bounded wait, measured against the job deadline the server issued. After
+-- the deadline the server falls back to SERVER and answers with the stock reply.
+local function gxbBattleDuplicateWait(deadlineUnix)
+	local wait
+	if type(deadlineUnix) == "number" then
+		wait = deadlineUnix - gxbBattleNow() + GXB_BATTLE_DUPLICATE_GRACE_SECONDS
+	else
+		wait = GXB_BATTLE_DUPLICATE_MIN_WAIT_SECONDS
+	end
+	if wait < GXB_BATTLE_DUPLICATE_MIN_WAIT_SECONDS then
+		wait = GXB_BATTLE_DUPLICATE_MIN_WAIT_SECONDS
+	end
+	if wait > GXB_BATTLE_DUPLICATE_MAX_WAIT_SECONDS then
+		wait = GXB_BATTLE_DUPLICATE_MAX_WAIT_SECONDS
+	end
+	return wait
+end
+
 local function gxbBattleRemoveLoading(showLoading)
 	if not showLoading then
 		return
@@ -67,6 +126,7 @@ local function gxbBattleRemoveLoading(showLoading)
 end
 
 local function gxbBattleForget(hold)
+	gxbBattleCancelWait(hold)
 	if hold.signature ~= nil and gxbBattleHolds[hold.signature] == hold then
 		gxbBattleHolds[hold.signature] = nil
 	end
@@ -263,6 +323,7 @@ end
 
 local gxbBattleMaybeResend
 local gxbBattleProcessNext
+local gxbBattleHoldDuplicate
 
 local function gxbBattleAddJobs(hold, jobs)
 	local added = 0
@@ -273,6 +334,10 @@ local function gxbBattleAddJobs(hold, jobs)
 		if type(job) == "table" and type(job.attempt_id) == "string" and job.attempt_id ~= "" and not hold.jobsByAttempt[job.attempt_id] then
 			hold.jobsByAttempt[job.attempt_id] = true
 			hold.jobs[#hold.jobs + 1] = job
+			local deadline = tonumber(job.deadline_unix)
+			if deadline ~= nil and (hold.deadline_unix == nil or deadline < hold.deadline_unix) then
+				hold.deadline_unix = deadline
+			end
 			added = added + 1
 		end
 	end
@@ -354,6 +419,42 @@ gxbBattleMaybeResend = function(hold)
 	end
 end
 
+-- A duplicate 39901 for a still-ISSUED job means the server accepted nothing
+-- new yet: the set is deduplicated, so the hold keeps waiting instead of
+-- handing the control code to the stock callback. The wait is bounded, ends at
+-- the job deadline the server issued, and re-sends once per wait; no job is
+-- re-run and no upload is added.
+gxbBattleHoldDuplicate = function(hold)
+	if hold.abandoned or hold.finished then
+		return
+	end
+	if hold.uploadsPending > 0 or hold.nextJob <= #hold.jobs then
+		return
+	end
+	gxbBattleCancelWait(hold)
+	hold.duplicateResends = hold.duplicateResends + 1
+	if hold.duplicateResends > GXB_BATTLE_DUPLICATE_RESEND_LIMIT then
+		gxbBattleAbandon(hold)
+		return
+	end
+	local scheduler = gxbBattleScheduler()
+	if scheduler == nil then
+		gxbBattleAbandon(hold)
+		return
+	end
+	local wait = gxbBattleDuplicateWait(hold.deadline_unix)
+	hold.scheduler = scheduler
+	hold.waitTimer = scheduler.performWithDelayGlobal(function()
+		hold.waitTimer = nil
+		hold.scheduler = nil
+		if hold.abandoned or hold.finished then
+			return
+		end
+		hold.resending = false
+		gxbBattleMaybeResend(hold)
+	end, wait)
+end
+
 local function gxbBattleStartHold(backend, mid, params, callback, userdata, skipRetryPromptOnFailure, showLoading, resetLoading, jobs)
 	local signatureParts = {}
 	for _, job in ipairs(jobs) do
@@ -386,6 +487,9 @@ local function gxbBattleStartHold(backend, mid, params, callback, userdata, skip
 		uploadsPending = 0,
 		nextJob = 1,
 		resending = false,
+		duplicateResends = 0,
+		waitTimer = nil,
+		scheduler = nil,
 		finished = false,
 		abandoned = false,
 	}
@@ -442,8 +546,10 @@ local function gxbBattleIntercept(backend, mid, body, params, callback, userdata
 	end
 	local added = gxbBattleAddJobs(hold, jobs)
 	if added == 0 then
-		return false
+		gxbBattleHoldDuplicate(hold)
+		return true
 	end
+	hold.duplicateResends = 0
 	gxbBattleProcessNext(hold)
 	return true
 end

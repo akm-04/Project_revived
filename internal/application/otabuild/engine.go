@@ -24,6 +24,11 @@ const EngineABI = "GXB_CLIENT_ENGINE_V1"
 // prefixes.
 const engineDir = "app/gxb/battle"
 
+// corpusDir is the dedicated release path for the exact corpus bytes the
+// server resolver runs (T0072): the decompiled module sources and the canonical
+// table payloads, never the APK's LuaJIT bytecode.
+const corpusDir = "app/gxb/battle_corpus"
+
 // engineSourceNames are the client engine files the operator's client tree
 // ships unchanged (the OTA hook, sandbox and runner).
 var engineSourceNames = []string{"env.lua", "loader.lua", "runner.lua", "selftest.lua", "bootstrap.lua"}
@@ -39,9 +44,12 @@ type EngineFile struct {
 
 // isEnginePath reports a client path the generated battle engine owns; a run
 // overlay may never replace it, because the manifest's digest would no longer
-// describe the shipped bytes.
+// describe the shipped bytes. The corpus sources are part of that digest.
 func isEnginePath(clientPath string) bool {
-	return clientPath == engineDir || strings.HasPrefix(clientPath, engineDir+"/")
+	if clientPath == engineDir || strings.HasPrefix(clientPath, engineDir+"/") {
+		return true
+	}
+	return clientPath == corpusDir || strings.HasPrefix(clientPath, corpusDir+"/")
 }
 
 func (file EngineFile) sha256() string {
@@ -137,6 +145,30 @@ func engineDigest(files []EngineFile) string {
 	return hex.EncodeToString(hash.Sum(nil))
 }
 
+// corpusSourceFiles returns the exact corpus bytes the server resolver runs:
+// every module's decompiled source text and every data table's canonical
+// payload bytes, at the release path the device reads.
+func corpusSourceFiles(corpus *combatcorpus.Corpus) ([]EngineFile, error) {
+	manifest := corpus.Manifest()
+	files := make([]EngineFile, 0, len(manifest.Modules)+len(manifest.Tables))
+	for _, record := range manifest.Modules {
+		source, ok := corpus.Module(record.Name)
+		if !ok {
+			return nil, fmt.Errorf("otabuild: corpus module %s is missing", record.Name)
+		}
+		files = append(files, EngineFile{Path: corpusDir + "/modules/" + record.SourcePath, Content: []byte(source)})
+	}
+	for _, record := range manifest.Tables {
+		payload, err := corpus.TablePayload(record.Name)
+		if err != nil {
+			return nil, fmt.Errorf("otabuild: corpus table %s: %w", record.Name, err)
+		}
+		files = append(files, EngineFile{Path: corpusDir + "/tables/" + record.Name + ".json", Content: payload})
+	}
+	sort.Slice(files, func(left, right int) bool { return files[left].Path < files[right].Path })
+	return files, nil
+}
+
 // EngineBundle assembles one release's engine. It fails closed when a client
 // engine file is missing or the pinned corpus cannot load.
 func BuildEngineBundle(clientTree string) (EngineBundle, error) {
@@ -148,6 +180,12 @@ func BuildEngineBundle(clientTree string) (EngineBundle, error) {
 	if err != nil {
 		return EngineBundle{}, err
 	}
+	corpusFiles, err := corpusSourceFiles(corpus)
+	if err != nil {
+		return EngineBundle{}, err
+	}
+	generated = append(generated, corpusFiles...)
+	sort.Slice(generated, func(left, right int) bool { return generated[left].Path < generated[right].Path })
 	shipped, err := readShippedEngineFiles(clientTree)
 	if err != nil {
 		return EngineBundle{}, err

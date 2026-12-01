@@ -306,6 +306,32 @@ for key in pairs(loadedBefore) do
 		loadedSame = false
 	end
 end
+-- A249: a job must not see or mutate the live string library through
+-- getmetatable(""). The environment may answer nil or a per-job proxy; either
+-- way a write from job A is invisible to job B and to live host code.
+local metatableA = envModule.create({ os_time = 1 })
+local metatableB = envModule.create({ os_time = 2 })
+local stringMetatable = metatableA.getmetatable("")
+local stringMetatableLive = false
+local stringAliasObserved = nil
+local liveAliasObserved = nil
+if type(stringMetatable) == "table" then
+	local target = stringMetatable.__index
+	stringMetatableLive = stringMetatable == getmetatable("") or target == string
+	if type(target) == "table" then
+		local previous = target.__gxb_t0067_marker
+		target.__gxb_t0067_marker = "from job A"
+		local chunk = assert(loadstring('return ("value").__gxb_t0067_marker'))
+		setfenv(chunk, metatableB)
+		local read, observed = pcall(chunk)
+		if read then
+			stringAliasObserved = observed
+		end
+		liveAliasObserved = ("value").__gxb_t0067_marker
+		target.__gxb_t0067_marker = previous
+	end
+end
+
 -- A changed generator must fail the engine-start self-test and turn the
 -- capability off before any job runs.
 local selftestFailure
@@ -343,6 +369,10 @@ local sentinel = {
 	jit_same = jitBefore == jitAfter,
 	live_environments = engine:live_environments(),
 	selftest_failure = selftestFailure,
+	string_metatable_live = stringMetatableLive,
+	string_alias_isolated = stringAliasObserved == nil,
+	live_alias_absent = liveAliasObserved == nil,
+	job_string_copies_private = metatableA.string ~= string and metatableA.string ~= metatableB.string,
 	mode = mode,
 }
 write(outputPath, encodeJSON({ results = results, sentinel = sentinel }))
