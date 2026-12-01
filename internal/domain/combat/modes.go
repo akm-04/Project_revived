@@ -109,15 +109,13 @@ func (m ModeRegistration) EntropyPolicy() string {
 // occurrence is open; memoir battle sends no team choice.
 //
 // ClientCapable is set only for the CLIENT_BATTLE_ROUTE_V3 wave-1 modes whose
-// section-4 conformance passed (T0075): TOP_FLOOR, TOP_FLOOR_TASK, WORKPLACE and
-// MEMOIR_PLAYER. ADVENTURE_PVP is wired but stays unflagged: REPLAY_REPORT_SCHEMA_V1
-// refuses the real report of a long fight (more skill-cast entries than its bound),
-// so a real upload declines and falls back to SERVER; ZHUGE_ENEMY stays unflagged
-// until its client path is off hold. The stored route default stays SERVER.
+// section-4 conformance passed (T0075): TOP_FLOOR, TOP_FLOOR_TASK, WORKPLACE,
+// MEMOIR_PLAYER and ADVENTURE_PVP. ZHUGE_ENEMY stays unflagged until its client
+// path is off hold. The stored route default stays SERVER.
 var modeRegistrations = []ModeRegistration{
 	{Key: ModeAdventureDefense, Family: "ADVENTURE_DEFENSE", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
 	{Key: ModeAdventureIllusion, Family: "ADVENTURE_ILLUSION", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
-	{Key: ModeAdventurePVP, Family: "ADVENTURE_PVP", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "REGION_ARENA_SEASON_AWARDS_V1", Producer: ProducerProfileID},
+	{Key: ModeAdventurePVP, Family: "ADVENTURE_PVP", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "REGION_ARENA_SEASON_AWARDS_V1", Producer: ProducerProfileID, ClientCapable: true},
 	{Key: ModeAdventureCoop, Family: "ADVENTURE_ILLUSION", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Producer: ProducerProfileID},
 	{Key: ModeArena, Family: "ARENA", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "REGION_ARENA_SEASON_AWARDS_V1", Producer: ProducerProfileID,
 		Retention: &Retention{ID: "C5D_ARENA_REPORT_RETENTION_V1", Version: 1, Window: RetentionCeiling}},

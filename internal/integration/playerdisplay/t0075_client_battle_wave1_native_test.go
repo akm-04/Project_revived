@@ -700,9 +700,6 @@ func newT0075Adventure(t *testing.T) *t0075Adventure {
 	if !ok {
 		t.Fatalf("adventure combat service is %T", mode.Combat)
 	}
-	// ADVENTURE_PVP is wired but not flagged in the production registry: its
-	// real report exceeds REPLAY_REPORT_SCHEMA_V1's skill bound, so the leaf
-	// proves the route through the test-only registration seam.
 	driver.Modes = t0063FlaggedModes(d.ModeAdventurePVP)
 	mode.Combat = driver
 	return &t0075Adventure{pool: p, mode: mode, driver: driver, actor: a, picks: picks, clock: clock, revision: installed(t, p)}
@@ -749,13 +746,11 @@ func TestT0075AdventurePvpClientBattleNative(t *testing.T) {
 		t.Fatalf("a SERVER tuning answered %v instead of re-delivering", err)
 	}
 	t0069SlowClientRoute(t, p)
-	// The stored upload. A real ADVENTURE_PVP resolver report is refused by
-	// REPLAY_REPORT_SCHEMA_V1 for a fully skilled hero (29 skill entries against
-	// the 16 bound), so this route conformance uploads a schema-valid canonical
-	// report and the test records the schema gap for the lead.
+	// A fully skilled hero's real report (one skills entry per cast) must pass
+	// REPLAY_REPORT_SCHEMA_V1; the route proof below uploads a canonical report.
 	real := t0069UploadFromResolver(t, p, job, false)
 	if schemaErr := replayschema.Validate(real.Report); schemaErr != nil {
-		t.Logf("CLIENT_BATTLE_ROUTE_V3 ruling 14 gap: ADVENTURE_PVP real report refused: %v", schemaErr)
+		t.Fatalf("ADVENTURE_PVP real resolver report refused by REPLAY_REPORT_SCHEMA_V1: %v", schemaErr)
 	}
 	uploaded := t0069CannedUpload(t, job, 250)
 	if state, err := f.driver.UploadClientResult(header, f.actor, f.actor.ContextID.UUID(), uploaded); err != nil || state != appcombat.ClientUploadStored {
@@ -1046,30 +1041,5 @@ func TestT0075ClientBattleGateCoversEveryWaveOneMode(t *testing.T) {
 				}
 			})
 		})
-	}
-}
-
-// TestT0075AdventurePvpStaysServerWhileUnflagged proves the current production
-// behaviour of the wired-but-unflagged mode: the same stock request with the
-// capability header runs SERVER and stores no job.
-func TestT0075AdventurePvpStaysServerWhileUnflagged(t *testing.T) {
-	f := newT0075Adventure(t)
-	// Drop the test-only flag: the production registration is not capable.
-	driver := f.driver
-	driver.Modes = nil
-	f.mode.Combat = driver
-	t0069ClientRoute(t, f.pool)
-	t0075ServerRouteAtEnd(t, f.pool)
-	now := f.clock.at
-	putAdventureOccurrence(t, f.pool, f.actor.PlayerID, dadventure.EventBattle, 0, now, now.Add(2*time.Hour), "t0075-unflagged")
-	response, err := f.fight(t, t0075HeaderContext(t))
-	if err != nil {
-		t.Fatalf("the unflagged mode did not take the server path: %v", err)
-	}
-	if report, _ := response.Body["battle_report"].(string); report == "" {
-		t.Fatal("the unflagged mode replied no report")
-	}
-	if rows := scalar(t, f.pool, "SELECT count(*) FROM combat_client_jobs WHERE attempt_id IN (SELECT attempt_id FROM combat_attempts WHERE actor_player_id=$1)", int64(f.actor.PlayerID)); rows != 0 {
-		t.Fatalf("the unflagged mode stored %d jobs", rows)
 	}
 }
