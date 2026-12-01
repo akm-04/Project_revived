@@ -1,8 +1,10 @@
 # Lua text -> client bytecode
 
 Compiles a Lua text tree into exactly the bytecode container the stock client
-loads, per ABI, and verifies the result against the stock APK members. It is a
-build/verification tool only: nothing in otabuild calls it yet.
+loads, per ABI, and verifies the result against the stock APK members. `build`
+delegates to the one canonical driver, `internal/application/otabuild/luacompile/
+compile_tree.lua`, which the OTA stage embeds and runs (I11A_OTA_RELEASE_V1
+ruling 8 rule d), so OTA and APK bytecode are produced by the same code.
 
 ## What the client loads
 
@@ -19,10 +21,15 @@ A stripped dump (the stock form) has no chunk-name field. The reader checks the
 FR2 flag against its own build and refuses a mismatch ("cannot load
 incompatible bytecode"), so each prefix needs its own compiler:
 
-| prefix    | dump flags | LuaJIT build                                  |
-|-----------|------------|-----------------------------------------------|
-| `src_32`  | `0x02`     | LuaJIT 2.1.0-beta3, default (LJ_GC64=0, LJ_FR2=0) |
-| `src_64`  | `0x0a`     | LuaJIT 2.1.0-beta3 with `-DLUAJIT_ENABLE_GC64` (LJ_FR2=1) |
+| tree      | stock flags | our dump flags | LuaJIT build                                  |
+|-----------|-------------|----------------|-----------------------------------------------|
+| `src_32`  | `0x02`      | `0x00`         | LuaJIT 2.1.0-beta3, default (LJ_GC64=0, LJ_FR2=0) |
+| `src_64`  | `0x0a`      | `0x08`         | LuaJIT 2.1.0-beta3 with `-DLUAJIT_ENABLE_GC64` (LJ_FR2=1) |
+
+The stock dumps are stripped. The build keeps debug info (flags `0x00`/`0x08`
+instead of `0x02`/`0x0a`) and names each chunk `src_32/<client path>` or
+`src_64/<client path>`, which is the name the client's text loader puts in
+`LUA ERROR` stack lines; client errors keep file and line.
 
 LJ_FR2 is LJ_GC64 in beta3 (src/lj_arch.h:465-477), so `0x08` is set only by a
 GC64 build. `src_32` and `src_64` stock members are not byte-identical: every
@@ -53,11 +60,13 @@ Compile a text tree:
     lua_bytecode.py build --abi 64 --luajit <luajit-64>/src/luajit \
         --input <text tree> --output <output tree>
 
-`build` walks every `.lua` file, compiles it with `loadfile` + `string.dump(chunk, true)`
-(the same call lj_bcsave uses for `-b -s`), and writes the stripped dump at the
-same relative path. Non-Lua members (for example `version.json`) are counted and
-skipped, never copied. The output directory must be outside the input; the tool
-never writes into a stock or APK tree.
+`build` walks every `.lua` file, hands the paths to `compile_tree.lua` (which
+probes the compiler's version and flags, compiles, and loads every written dump
+back), and writes the unstripped dump at the same relative path. Non-Lua members
+(for example `version.json`) are counted and skipped, never copied. The output
+directory must be outside the input; the tool never writes into a stock or APK
+tree. `GXB_COMPILE_TREE` overrides the driver path when the tool is copied
+outside the repository (the APK repack).
 
 Verify against the stock members:
 
@@ -90,15 +99,17 @@ own luajit is used.
 
 ## What it proves, and what it does not
 
-- It reproduces stock members byte-for-byte when the true source is available:
-  of the 48 plaintext module sources the APK also ships under `assets/src`,
-  41 compile byte-identically to both `src_32` and `src_64` members.
+- `verify` builds the stock (stripped) form for its comparison and so keeps the
+  byte-identity measurement: of the 48 plaintext module sources the APK also
+  ships under `assets/src`, 41 compile byte-identically to both `src_32` and
+  `src_64` members. The `build` path ships unstripped dumps by design, so those
+  differ from stock in the header (debug info and chunk name).
 - It does not claim identity for decompiled text. The decompiler loses register
   allocation, constant order and some structure; `verify` measures that honestly
   rather than hiding it.
 - It does not decompile. The decompiled tree is the recorded baseline output
   (`inputs/client_baseline/base-apk-lua-decompiled-plaintext.zip`).
-- It is not wired into otabuild; see the task report for the integration points.
+- Its `build` is wired into otabuild through `luacompile.Compile`.
 
 ## Self-check
 

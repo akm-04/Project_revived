@@ -40,6 +40,10 @@ DUMP_FOOTER = b"\x00"
 # The stock src_32 dumps carry STRIP only; src_64 adds FR2 (GC64 build).
 ABI_FLAGS = {"32": FLAG_STRIP, "64": FLAG_STRIP | FLAG_FR2}
 
+# The wired OTA/APK build keeps debug info (I11A_OTA_RELEASE_V1 ruling 8a), so a
+# dump it writes is unstripped: 0x00 on a default build, 0x08 on a GC64 build.
+BUILD_FLAGS = {"32": 0, "64": FLAG_FR2}
+
 COMPILE_DRIVER = """\
 local srcdir, dstdir = arg[1], arg[2]
 local total, failed = 0, 0
@@ -120,10 +124,11 @@ def parse_header(data):
     version = data[3]
     flags, offset, end = read_uleb128(data, 4)
     if not flags & FLAG_STRIP:
-        name_length, offset, end = read_uleb128(data, offset)
+        name_length, offset, _end = read_uleb128(data, offset)
         offset += name_length
         if offset > len(data):
             raise DumpFormatError("chunk name runs past the end")
+        end = offset
     return version, flags, end
 
 
@@ -138,9 +143,14 @@ def unwrap(data):
 
 
 def rewrap(data):
-    """Parse the header and write it back canonically. Identity for stock dumps."""
+    """Parse the header and write it back canonically. Identity for both forms."""
     version, flags, header_length = parse_header(data)
-    return wrap_header(version, flags) + data[header_length:]
+    if flags & FLAG_STRIP:
+        return wrap_header(version, flags) + data[header_length:]
+    _version, offset, _end = read_uleb128(data, 4)
+    name_length, name_start, _end = read_uleb128(data, offset)
+    name = data[name_start:name_start + name_length]
+    return wrap_header(version, flags) + write_uleb128(name_length) + name + data[header_length:]
 
 
 def describe(abi_of_flags, data):
@@ -196,6 +206,18 @@ def write_driver(work_dir, name, content):
     return path
 
 
+def compile_tree_path():
+    """The one canonical compiler driver, beside the otabuild package."""
+    override = os.environ.get("GXB_COMPILE_TREE")
+    if override:
+        return override
+    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    candidate = os.path.join(root, "internal", "application", "otabuild", "luacompile", "compile_tree.lua")
+    if os.path.isfile(candidate):
+        return candidate
+    raise SystemExit("compile_tree.lua not found; set GXB_COMPILE_TREE to its path")
+
+
 def run_luajit(luajit, driver, arguments, standard_input):
     command = [luajit, "-joff", driver] + arguments
     completed = subprocess.run(command, input=standard_input, capture_output=True, text=True)
@@ -225,7 +247,7 @@ def check_build(luajit, abi, work_dir):
             % (luajit, flags, abi, ABI_FLAGS[abi]))
 
 
-def build(abi, luajit, input_dir, output_dir):
+def build(abi, luajit, input_dir, output_dir, strip=False):
     if not os.path.isdir(input_dir):
         raise SystemExit("input tree %s does not exist" % input_dir)
     input_root = os.path.realpath(input_dir)
@@ -238,10 +260,22 @@ def build(abi, luajit, input_dir, output_dir):
     os.makedirs(output_root, exist_ok=True)
     for relative in relatives:
         os.makedirs(os.path.dirname(os.path.join(output_root, relative)) or output_root, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="lua-bytecode-") as work_dir:
-        check_build(luajit, abi, work_dir)
-        driver = write_driver(work_dir, "compile.lua", COMPILE_DRIVER)
-        run_luajit(luajit, driver, [input_root, output_root], "\n".join(relatives) + "\n")
+    # The probe always sees the compiler's unstripped FR2 flags; strip only
+    # changes the dumps the driver writes.
+    probe_flags = BUILD_FLAGS[abi]
+    output_flags = ABI_FLAGS[abi] if strip else BUILD_FLAGS[abi]
+    # One compile implementation: the driver probes the compiler, compiles with
+    # the client chunk name and loads every dump back before it counts.
+    run_luajit(luajit, compile_tree_path(),
+               ["%02x" % probe_flags, input_root, output_root, "src_%s/" % abi, "1" if strip else "0"],
+               "\n".join(relatives) + "\n")
+    for relative in relatives:
+        with open(os.path.join(output_root, relative), "rb") as handle:
+            data = handle.read()
+        version, written_flags, _header = parse_header(data)
+        if version != DUMP_VERSION or written_flags != output_flags:
+            raise SystemExit("%s: version %d flags 0x%02x, expected version %d flags 0x%02x"
+                             % (relative, version, written_flags, DUMP_VERSION, output_flags))
     return {"compiled": len(relatives), "skipped": skipped}
 
 
@@ -316,7 +350,7 @@ def verify(abi, luajit, text_dir, stock_dir, report_path):
 
         compiled_dir = os.path.join(work_dir, "compiled")
         os.makedirs(compiled_dir)
-        result = build(abi, luajit, text_dir, compiled_dir)
+        result = build(abi, luajit, text_dir, compiled_dir, strip=True)
         compiled_relatives, _compiled_skipped = lua_files(compiled_dir)
 
         byte_identical = 0

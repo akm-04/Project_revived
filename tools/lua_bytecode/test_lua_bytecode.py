@@ -77,8 +77,8 @@ def main():
                 data = (output / relative).read_bytes()
                 version, flags, header = lua_bytecode.parse_header(data)
                 check(version == lua_bytecode.DUMP_VERSION, "abi %s %s dump version 2" % (abi, relative))
-                check(flags == lua_bytecode.ABI_FLAGS[abi],
-                      "abi %s %s flags 0x%02x" % (abi, relative, flags))
+                check(flags == lua_bytecode.BUILD_FLAGS[abi],
+                      "abi %s %s unstripped flags 0x%02x" % (abi, relative, flags))
                 check(lua_bytecode.rewrap(data) == data, "abi %s %s unwrap->rewrap is identical" % (abi, relative))
                 check(len(data) > header, "abi %s %s has a prototype payload" % (abi, relative))
 
@@ -89,7 +89,9 @@ def main():
             ok, output_text = load_ok(compilers[other], sorted(output.rglob("*.lua")))
             check(not ok, "abi %s dumps are refused by the %s-bit compiler" % (abi, other))
 
-            summary = lua_bytecode.verify(abi, luajit, str(text), str(output), None)
+            stripped = scratch / ("stripped" + abi)
+            lua_bytecode.build(abi, luajit, str(text), str(stripped), strip=True)
+            summary = lua_bytecode.verify(abi, luajit, str(text), str(stripped), None)
             check(summary["identity"] == 2, "abi %s verify: identity holds" % abi)
             check(summary["byte_identical"] == 2, "abi %s verify: recompiling text is byte-identical" % abi)
             check(summary["classes"].get("prototype-identical") == 2,
@@ -116,7 +118,7 @@ def main():
         check(failed, "build fails on a syntax error instead of writing a dump")
 
         info = lua_bytecode.describe(lua_bytecode.abi_of_flags, (outputs["64"] / "app/main.lua").read_bytes())
-        check(info["abi"] == "64" and info["flags"] == lua_bytecode.ABI_FLAGS["64"],
+        check(info["abi"] == "64" and info["flags"] == lua_bytecode.BUILD_FLAGS["64"],
               "inspect reads the ABI from the dump header")
 
     if FAILURES:

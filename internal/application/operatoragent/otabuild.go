@@ -478,6 +478,7 @@ var buildRefusalCodes = []struct {
 	{otabuild.ErrRecoveredResPathMissing, CodeBuildRecoveredResPathMissing},
 	{otabuild.ErrNoExactAssets, CodeBuildNoExactAssets},
 	{otabuild.ErrAssetCollision, CodeBuildAssetCollision},
+	{otabuild.ErrClientLuaCompile, CodeBuildConfig},
 }
 
 func buildRefusal(err error) error {

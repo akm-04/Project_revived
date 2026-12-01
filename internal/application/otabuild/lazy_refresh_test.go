@@ -403,6 +403,7 @@ func TestCodeReleaseServesDirectlyShippedFileSidecar(t *testing.T) {
 
 // TestLazyRefreshRefusesUnusableDelivery is OA-8 item 3's fail-closed rule.
 func TestLazyRefreshRefusesUnusableDelivery(t *testing.T) {
+	requireLuaCompilers(t)
 	delivered := []resSidecarEntry{{Path: "web/images/delivered.png", MD5: strings.Repeat("d", 32), Size: 5}}
 	rows := []catalogRow{assetRow("res/web/images/delivered.png", strings.Repeat("d", 32), 5)}
 
@@ -454,6 +455,7 @@ func TestLazyRefreshRefusesUnusableDelivery(t *testing.T) {
 // validation, so the ZIP committed a traversal lazy marker. The build must now
 // refuse before any artifact is committed.
 func TestLazyRefreshRejectsCatalogueBackslashPath(t *testing.T) {
+	requireLuaCompilers(t)
 	digest := strings.Repeat("a", 32)
 	testCase := newLazyRefreshCase(t,
 		[]catalogRow{assetRow("res/web/images/delivered.png", digest, 5)},
@@ -1042,6 +1044,7 @@ func TestLazyRefreshShipsActivityHeroBanners(t *testing.T) {
 // shipped bytes may not exceed 10% of the active assets release's bytes, and a
 // refusal commits no artifact.
 func TestLazyRefreshRefusesOversizedCsbShipment(t *testing.T) {
+	requireLuaCompilers(t)
 	extraCsb := []byte("a csb that is far larger than the delivered set")
 	extraCsbPath := "res/web/windows/activities/normal_activity.csb"
 	rows := []catalogRow{assetRow("res/web/images/delivered.png", strings.Repeat("d", 32), 1)}
@@ -1294,6 +1297,7 @@ func TestLazyRefreshShipsDeliveredExtraReplacement(t *testing.T) {
 // bound, so a replacement that pushes the silent package over it fails closed and
 // commits no artifact.
 func TestLazyRefreshRefusesOversizedDeliveredReplacement(t *testing.T) {
+	requireLuaCompilers(t)
 	deliveredPath := "res/web/images/activities/1002.png"
 	recoveredContent := bytes.Repeat([]byte("x"), 50)
 	rows := []catalogRow{assetRow(deliveredPath, strings.Repeat("a", 32), 3)}

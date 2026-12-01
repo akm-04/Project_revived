@@ -79,7 +79,8 @@ func (baseline zipBaseline) read(member string) ([]byte, error) {
 
 // stockSource is the decompiled stock Lua tree at client paths. Patch pins are
 // hashes of this source, never of the APK's src_32/src_64 LuaJIT bytecode,
-// which differs by ABI (I11A_OTA_RELEASE_V1 ruling 8).
+// which differs by ABI (I11A_OTA_RELEASE_V1 ruling 8): the build compiles this
+// one text per ABI, so the source stays the single input of both prefixes.
 type stockSource struct {
 	root string
 }

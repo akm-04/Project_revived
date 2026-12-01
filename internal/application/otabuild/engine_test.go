@@ -2,6 +2,7 @@ package otabuild
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -157,8 +158,12 @@ func TestEngineCorpusSourcesMatchServerCorpus(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	packaged, err := packageEntries(context.Background(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
 	packagedCorpus := 0
-	for _, entry := range packageEntries(files) {
+	for _, entry := range packaged {
 		if strings.HasPrefix(entry.path, "src_32/"+corpusDir+"/") || strings.HasPrefix(entry.path, "src_64/"+corpusDir+"/") {
 			packagedCorpus++
 		}
@@ -323,7 +328,10 @@ func TestEngineManifestAndReleaseBinding(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	packaged := packageEntries(files)
+	packaged, err := packageEntries(context.Background(), files)
+	if err != nil {
+		t.Fatal(err)
+	}
 	paths := make([]string, 0, len(packaged))
 	for _, entry := range packaged {
 		paths = append(paths, entry.path)

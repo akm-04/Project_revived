@@ -20,7 +20,10 @@ func TestNormalizePreparedPlayersRestoresNumericKeys(t *testing.T) {
 	if err := normalizePreparedPlayers(state, input); err != nil {
 		t.Fatal(err)
 	}
-	row, ok := input.RawGetString("players").(*lua.LTable).RawGetInt(125005).(*lua.LTable)
+	// The production VM profile lowers lua.MaxArrayIndex to SparseArrayLimit
+	// (resolver.go:224), so a player number above it lives in the table's
+	// dictionary part: the bootstrap's players[actor.player] is RawGet.
+	row, ok := input.RawGetString("players").(*lua.LTable).RawGet(lua.LNumber(125005)).(*lua.LTable)
 	if !ok {
 		t.Fatal("player 125005 is not reachable by its number")
 	}

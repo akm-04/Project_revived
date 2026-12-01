@@ -21,6 +21,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"gxb.local/backend/v2/internal/application/otabuild/luacompile"
 	"gxb.local/backend/v2/internal/domain/otarelease"
 )
 
@@ -111,6 +112,9 @@ var (
 	ErrRecoveredResPathMissing = errors.New("otabuild: the recovered_res_path is not a readable folder")
 	ErrNoExactAssets           = errors.New("otabuild: no exact-current asset file was found")
 	ErrAssetCollision          = errors.New("otabuild: two asset rows land on one zip name")
+	// ErrClientLuaCompile is a missing or wrong LuaJIT compiler, or a client
+	// Lua file that does not compile (I11A_OTA_RELEASE_V1 ruling 8 rule c).
+	ErrClientLuaCompile = errors.New("otabuild: the client Lua could not be compiled")
 	// ErrBuildIO is a transient read/write defect (short copy, disk fault); the
 	// agent maps it to a temporary refusal (L4f fix 8).
 	ErrBuildIO = errors.New("otabuild: the build could not read or write its files")
@@ -173,7 +177,7 @@ func Build(ctx context.Context, input Input) (Result, error) {
 		}
 	} else {
 		var reverted revertSummary
-		entries, reverted, engine, err = codeEntries(input)
+		entries, reverted, engine, err = codeEntries(ctx, input)
 		if err == nil && input.LazyRefresh {
 			var lazyBytes, catalogBytes []byte
 			var shipped []packageEntry
@@ -263,7 +267,7 @@ func Build(ctx context.Context, input Input) (Result, error) {
 // codeEntries collects the cumulative code/catalog package, restores the
 // previously shipped paths its patch set no longer produces, and applies the
 // origin guard.
-func codeEntries(input Input) ([]packageEntry, revertSummary, *EngineBinding, error) {
+func codeEntries(ctx context.Context, input Input) ([]packageEntry, revertSummary, *EngineBinding, error) {
 	files, err := collectPackage(input.ClientTree, stockSource{root: input.StockSource})
 	if err != nil {
 		return nil, revertSummary{}, nil, err
@@ -287,7 +291,11 @@ func codeEntries(input Input) ([]packageEntry, revertSummary, *EngineBinding, er
 	if err := applyCodeRunOverlay(input.CodeRunOverlay, stockSource{root: input.StockSource}, files); err != nil {
 		return nil, revertSummary{}, nil, err
 	}
-	return packageEntries(files), reverted, engine, nil
+	entries, err := packageEntries(ctx, files)
+	if err != nil {
+		return nil, revertSummary{}, nil, err
+	}
+	return entries, reverted, engine, nil
 }
 
 // stockRevertsFile lists stock-relative paths that earlier releases patched but
@@ -615,23 +623,69 @@ func (entry packageEntry) open() (io.ReadCloser, error) {
 	return file, nil
 }
 
+// textClientDirs are the client trees whose Lua is read as TEXT through
+// cc.FileUtils and loadstring: the battle facade reads app/gxb/battle/manifest.lua
+// and app/gxb/battle_corpus/, and the loader and self-test read the engine
+// driver, stream, transforms and self-test sources. Those refuse a compiled
+// chunk, so they ship unchanged; every other .lua member is compiled per ABI.
+var textClientDirs = []string{engineDir + "/", corpusDir + "/"}
+
 // packageEntries writes every client file under both stock prefixes in sorted
-// order (ruling 8: the ABIs are byte-identical, so one tree serves both).
-func packageEntries(files map[string][]byte) []packageEntry {
+// order. A Lua member the client loads as a chunk is compiled once per ABI and
+// the two dumps ship under their own prefix (I11A_OTA_RELEASE_V1 ruling 8); a
+// text member and a non-Lua member ship the same bytes under both.
+func packageEntries(ctx context.Context, files map[string][]byte) ([]packageEntry, error) {
 	paths := make([]string, 0, len(files))
 	for path := range files {
 		paths = append(paths, path)
 	}
 	sort.Strings(paths)
-	entries := make([]packageEntry, 0, 2*len(paths))
-	for _, prefix := range []string{"src_32/", "src_64/"} {
+	prefixes := []struct {
+		prefix string
+		abi    string
+	}{{"src_32/", luacompile.ABI32}, {"src_64/", luacompile.ABI64}}
+	compiled := make(map[string]map[string][]byte, len(prefixes))
+	for _, target := range prefixes {
+		subset := make(map[string][]byte)
+		for _, path := range paths {
+			if compiledMember(path) {
+				subset[path] = files[path]
+			}
+		}
+		if len(subset) == 0 {
+			continue
+		}
+		result, err := luacompile.Compile(ctx, target.abi, subset)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %v", ErrClientLuaCompile, err)
+		}
+		compiled[target.abi] = result
+	}
+	entries := make([]packageEntry, 0, len(prefixes)*len(paths))
+	for _, target := range prefixes {
 		for _, path := range paths {
 			content := files[path]
-			entries = append(entries, packageEntry{path: prefix + path, content: content, size: int64(len(content)), md5: md5Hex(content)})
+			if bytecode, ok := compiled[target.abi][path]; ok {
+				content = bytecode
+			}
+			entries = append(entries, packageEntry{path: target.prefix + path, content: content, size: int64(len(content)), md5: md5Hex(content)})
 		}
 	}
 	sort.Slice(entries, func(left, right int) bool { return entries[left].path < entries[right].path })
-	return entries
+	return entries, nil
+}
+
+// compiledMember reports a .lua client path the client loads as a chunk.
+func compiledMember(clientPath string) bool {
+	if !strings.HasSuffix(clientPath, ".lua") {
+		return false
+	}
+	for _, directory := range textClientDirs {
+		if strings.HasPrefix(clientPath, directory) {
+			return false
+		}
+	}
+	return true
 }
 
 type digestSet struct {
