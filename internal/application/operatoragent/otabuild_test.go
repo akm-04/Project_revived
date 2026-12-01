@@ -17,7 +17,9 @@ import (
 	"time"
 
 	"gxb.local/backend/v2/internal/adapters/operatorclient"
+	"gxb.local/backend/v2/internal/adapters/otacorpus"
 	"gxb.local/backend/v2/internal/application/operatoragent"
+	"gxb.local/backend/v2/internal/content/combatcorpus"
 )
 
 type fakeBuildOperator struct {
@@ -133,6 +135,9 @@ func newBuildOperation(t *testing.T) (operatoragent.Build, *fakeBuildOperator, *
 	if err := os.WriteFile(filepath.Join(clientTree, "src", "Feature.lua"), []byte("return {}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	for _, name := range []string{"env.lua", "loader.lua", "runner.lua", "selftest.lua", "bootstrap.lua"} {
+		writeBuildTestFile(t, filepath.Join(clientTree, "src", "app", "gxb", "battle", name), []byte("-- fixture battle engine "+name+"\nreturn true\n"))
+	}
 	fake := &fakeBuildOperator{releaseEntered: make(chan struct{}), releaseGate: make(chan struct{})}
 	server := httptest.NewServer(fake)
 	t.Cleanup(server.Close)
@@ -147,6 +152,7 @@ func newBuildOperation(t *testing.T) (operatoragent.Build, *fakeBuildOperator, *
 		},
 		Operator:   operatorclient.New(server.URL, tokens),
 		Operations: operations,
+		Corpus:     loadCorpus(t),
 	}
 	return build, fake, operations, root
 }
@@ -224,7 +230,9 @@ func TestBuildOperationUsesTheSettingsVolumeCap(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(build.Config.OTARoot, "settings.json"), []byte(`{"lazy_fetch":"auto","res_path":"","volume_mb":1}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	large := make([]byte, 1_200_000)
+	// The code lane compiles every client .lua chunk, so the large source is a
+	// valid Lua string of incompressible bytes that survives the dump.
+	large := make([]byte, 700_000)
 	state := uint32(2463534242)
 	for index := range large {
 		state ^= state << 13
@@ -232,7 +240,13 @@ func TestBuildOperationUsesTheSettingsVolumeCap(t *testing.T) {
 		state ^= state << 5
 		large[index] = byte(state)
 	}
-	if err := os.WriteFile(filepath.Join(root, "client", "src", "Large.lua"), large, 0o644); err != nil {
+	var source strings.Builder
+	source.WriteString("return \"")
+	for _, value := range large {
+		fmt.Fprintf(&source, "\\%03d", value)
+	}
+	source.WriteString("\"\n")
+	if err := os.WriteFile(filepath.Join(root, "client", "src", "Large.lua"), []byte(source.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -718,4 +732,13 @@ func equalBytes(left, right map[string][]byte) bool {
 		}
 	}
 	return true
+}
+
+func loadCorpus(t *testing.T) otacorpus.Source {
+	t.Helper()
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return otacorpus.Source{Corpus: corpus}
 }
