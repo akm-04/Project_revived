@@ -79,11 +79,34 @@ local function compilePath(relative)
 	io.write("COMPILED\t" .. relative .. "\n")
 end
 
+-- A path is used byte-for-byte: the caller already refused edge whitespace
+-- and control characters, and trimming here once turned a literal "\n.." into
+-- "../..". Refuse such a line anyway, so a caller that skips the check cannot
+-- make the driver rewrite a path or open another file.
+local function pathRefusal(relative)
+	if relative == "" then
+		return "empty path"
+	end
+	if relative:match("^%s") or relative:match("%s$") then
+		return "leading or trailing whitespace"
+	end
+	for index = 1, #relative do
+		local value = relative:byte(index)
+		if value < 0x20 or value == 0x7f then
+			return "control character"
+		end
+	end
+	return nil
+end
+
 for line in io.lines() do
-	local relative = line:gsub("^%s+", ""):gsub("%s+$", "")
-	if relative ~= "" then
-		total = total + 1
-		compilePath(relative)
+	total = total + 1
+	local refusal = pathRefusal(line)
+	if refusal then
+		failed = failed + 1
+		io.write("FAILED\t" .. string.format("%q", line) .. "\t" .. refusal .. "\n")
+	else
+		compilePath(line)
 	end
 end
 
