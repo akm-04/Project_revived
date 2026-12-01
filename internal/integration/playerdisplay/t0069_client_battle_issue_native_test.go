@@ -65,8 +65,8 @@ func t0069Route(t *testing.T, p *pg.Pool, apply func(*d.RouteTuning)) {
 
 // t0069ClientRoute writes the factory document's default route, not a per-mode
 // entry: the tuning document accepts a mode entry only for a mode the production
-// registry flags CLIENT_CAPABLE, and this leaf keeps every production mode
-// unflagged (the test seam flags the service, never the registry).
+// registry flags CLIENT_CAPABLE. The gate cases drive the service seam, so they
+// do not depend on which production rows are flagged.
 func t0069ClientRoute(t *testing.T, p *pg.Pool) {
 	t.Helper()
 	t0069Route(t, p, func(tuning *d.RouteTuning) {
@@ -525,7 +525,13 @@ func TestT0069ClientBattleIneligibleNative(t *testing.T) {
 		{"mode is not client capable", func(t *testing.T) (d.Attempt, appcombat.Service, context.Context, appcombat.ClientBattleDecision) {
 			attempt := regular(t)
 			driver := f.driver
-			driver.Modes = t0063FlaggedModes()
+			// The production rows for the qualified wave-1 modes are flagged;
+			// this case turns capability off for every key in the seam.
+			driver.Modes = func(key d.ModeKey) (d.ModeRegistration, bool) {
+				registration, found := d.LookupMode(key)
+				registration.ClientCapable = false
+				return registration, found
+			}
 			carriage := headerContext(goodHeader)
 			return attempt, driver, carriage, decide(t, carriage, f.actor, d.ModeTopFloor)
 		}},

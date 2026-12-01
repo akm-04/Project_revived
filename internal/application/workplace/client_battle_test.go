@@ -33,11 +33,19 @@ func deferredWorkplaceJob() cd.ClientJob {
 
 type deferredWorkplaceCombat struct {
 	Combat
-	err    error
-	closes int
+	err       error
+	closes    int
+	resolve   int
+	decisions []combat.ClientBattleDecision
 }
 
 func (c *deferredWorkplaceCombat) Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error) {
+	c.resolve++
+	return combat.Resolved{}, c.err
+}
+
+func (c *deferredWorkplaceCombat) ResolveForClientBattle(_ context.Context, _ operation.Context, _ ids.UUID, decision combat.ClientBattleDecision) (combat.Resolved, error) {
+	c.decisions = append(c.decisions, decision)
 	return combat.Resolved{}, c.err
 }
 
@@ -71,5 +79,8 @@ func TestClaimPreservesClientBattleDeferral(t *testing.T) {
 	}
 	if fake.closes != 0 {
 		t.Fatalf("closes %d", fake.closes)
+	}
+	if fake.resolve != 0 || len(fake.decisions) != 1 || fake.decisions[0].Mode != cd.ModeWorkplace {
+		t.Fatalf("the claim did not use the request decision: resolves %d decisions %+v", fake.resolve, fake.decisions)
 	}
 }

@@ -283,7 +283,7 @@
             "ref": "skill"
           },
           "min_items": 0,
-          "max_items": 16
+          "max_items": 4096
         },
         "special_skills": {
           "type": "array_or_empty_object",
@@ -291,7 +291,7 @@
             "ref": "skill"
           },
           "min_items": 0,
-          "max_items": 16
+          "max_items": 4096
         },
         "special_units": {
           "type": "array_or_empty_object",

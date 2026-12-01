@@ -35,13 +35,21 @@ func deferredJob() []cd.ClientJob {
 // deferral; close records any attempt close the handler must not perform.
 type deferredFightCombat struct {
 	Combat
-	err     error
-	closes  int
-	resolve int
+	err      error
+	closes   int
+	resolve  int
+	client   int
+	decision combat.ClientBattleDecision
 }
 
 func (c *deferredFightCombat) Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error) {
 	c.resolve++
+	return combat.Resolved{}, c.err
+}
+
+func (c *deferredFightCombat) ResolveForClientBattle(_ context.Context, _ operation.Context, _ ids.UUID, decision combat.ClientBattleDecision) (combat.Resolved, error) {
+	c.client++
+	c.decision = decision
 	return combat.Resolved{}, c.err
 }
 
@@ -88,10 +96,25 @@ func TestFinishTaskPreservesClientBattleDeferral(t *testing.T) {
 	fake := deferredCombat()
 	service := Service{Combat: fake}
 	fight := d.TaskModeFight{Fight: d.Fight{Status: d.StatusStarted, AttemptID: ids.UUID{1}}}
-	view, err := service.finishTask(context.Background(), fight, operation.Context{})
+	view, err := service.finishTask(context.Background(), fight, operation.Context{}, nil)
 	assertDeferral(t, err)
-	if view.Report != nil || fake.closes != 0 || fake.resolve != 1 {
-		t.Fatalf("view %+v closes %d resolves %d", view, fake.closes, fake.resolve)
+	if view.Report != nil || fake.closes != 0 || fake.resolve != 1 || fake.client != 0 {
+		t.Fatalf("view %+v closes %d resolves %d client %d", view, fake.closes, fake.resolve, fake.client)
+	}
+}
+
+// TestFinishTaskPassesTheRequestDecision proves the TOP_FLOOR_TASK request
+// path hands its explicit decision to the combat gate, and that the same helper
+// with a nil decision (the reconciler) stays on Resolve.
+func TestFinishTaskPassesTheRequestDecision(t *testing.T) {
+	fake := deferredCombat()
+	service := Service{Combat: fake}
+	fight := d.TaskModeFight{Fight: d.Fight{Status: d.StatusStarted, AttemptID: ids.UUID{1}}}
+	decision := combat.ClientBattleDecision{Mode: cd.ModeTopFloorTask}
+	_, err := service.finishTask(context.Background(), fight, operation.Context{}, &decision)
+	assertDeferral(t, err)
+	if fake.resolve != 0 || fake.client != 1 || fake.decision.Mode != cd.ModeTopFloorTask {
+		t.Fatalf("resolves %d client %d decision %+v", fake.resolve, fake.client, fake.decision)
 	}
 }
 

@@ -57,7 +57,8 @@ func (s Mode) Fight(c context.Context, a identity.ActorContext, request FightReq
 	if err != nil {
 		return Response{}, err
 	}
-	if _, err = s.Combat.Resolve(c, op, started.Attempt.ID); err != nil {
+	decision := cb.RequestClientBattle(c, a, cd.ModeAdventurePVP)
+	if _, err = s.Combat.ResolveForClientBattle(c, op, started.Attempt.ID, decision); err != nil {
 		return Response{}, err
 	}
 	var response Response

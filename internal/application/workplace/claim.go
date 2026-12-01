@@ -79,7 +79,10 @@ func (s Mode) Claim(c context.Context, a identity.ActorContext, teamID int64, op
 		if err != nil {
 			return nil, d.ErrUnavailable
 		}
-		if _, err = s.Combat.Resolve(c, op, id); err != nil {
+		// The claim request is the only workplace resolve site; there is no
+		// background caller, so this is the one place the decision exists.
+		decision := cb.RequestClientBattle(c, a, cd.ModeWorkplace)
+		if _, err = s.Combat.ResolveForClientBattle(c, op, id, decision); err != nil {
 			if cb.IsClientBattleRequired(err) {
 				return nil, err
 			}

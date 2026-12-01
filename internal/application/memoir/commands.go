@@ -36,7 +36,7 @@ func projection(state memoir.State) map[string]any {
 	return response
 }
 func (mode Mode) Info(ctx context.Context, actor identity.ActorContext, operationContext operation.Context) (map[string]any, error) {
-	if _, err := mode.resumePlayer(ctx, actor, operationContext); err != nil {
+	if _, err := mode.resumePlayer(ctx, actor, operationContext, nil); err != nil {
 		return nil, err
 	}
 	return mode.run(ctx, actor, "info", struct{}{}, operationContext, func(_ context.Context, _ scope, state *memoir.State) (map[string]any, error) {
@@ -135,7 +135,7 @@ func (mode Mode) NextFloor(ctx context.Context, actor identity.ActorContext, pos
 	})
 }
 func (mode Mode) Abandon(ctx context.Context, actor identity.ActorContext, operationContext operation.Context) (map[string]any, error) {
-	if _, err := mode.resumePlayer(ctx, actor, operationContext); err != nil {
+	if _, err := mode.resumePlayer(ctx, actor, operationContext, nil); err != nil {
 		return nil, err
 	}
 	return mode.run(ctx, actor, "abandon", struct{}{}, operationContext, func(ctx context.Context, current scope, state *memoir.State) (map[string]any, error) {

@@ -27,8 +27,11 @@ func TestBuildRouteStatusNoSamplesAndJobTableAbsent(t *testing.T) {
 	if len(status.Modes) != len(d.RegisteredModeKeys()) {
 		t.Fatalf("modes=%d want %d", len(status.Modes), len(d.RegisteredModeKeys()))
 	}
+	qualified := map[d.ModeKey]bool{d.ModeAdventurePVP: true, d.ModeMemoirPlayer: true, d.ModeTopFloor: true, d.ModeTopFloorTask: true, d.ModeWorkplace: true}
 	for _, mode := range status.Modes {
-		if mode.ClientCapable || mode.Effective != d.RouteServer || mode.Configured != d.RouteServer {
+		// The flag is per mode; the stored route still defaults to SERVER, so a
+		// flagged mode issues nothing until an operator switches it.
+		if mode.ClientCapable != qualified[mode.Mode] || mode.Effective != d.RouteServer || mode.Configured != d.RouteServer {
 			t.Fatalf("mode=%+v", mode)
 		}
 	}
@@ -71,7 +74,9 @@ func TestBuildRouteStatusReportsSamplesAndRefusals(t *testing.T) {
 	}
 }
 
-func TestBuildRouteStatusAutoDocumentStaysServerWithoutCapability(t *testing.T) {
+// TestBuildRouteStatusAutoDocumentOnlyWidensCapableModes proves ruling 4's
+// precedence: AUTO resolving CLIENT widens only a CLIENT_CAPABLE mode.
+func TestBuildRouteStatusAutoDocumentOnlyWidensCapableModes(t *testing.T) {
 	tuning := d.DefaultRouteTuning()
 	tuning.Default = d.RouteAuto
 	samples := NewRouteSamples(routeTestBase)
@@ -80,9 +85,14 @@ func TestBuildRouteStatusAutoDocumentStaysServerWithoutCapability(t *testing.T) 
 	if !status.Auto.ResolvesClient {
 		t.Fatal("AUTO predicate did not see the refusal")
 	}
+	qualified := map[d.ModeKey]bool{d.ModeAdventurePVP: true, d.ModeMemoirPlayer: true, d.ModeTopFloor: true, d.ModeTopFloorTask: true, d.ModeWorkplace: true}
 	for _, mode := range status.Modes {
-		if mode.Configured != d.RouteAuto || mode.Effective != d.RouteServer {
-			t.Fatalf("mode=%+v", mode)
+		want := d.RouteServer
+		if qualified[mode.Mode] {
+			want = d.RouteClient
+		}
+		if mode.Configured != d.RouteAuto || mode.Effective != want {
+			t.Fatalf("mode=%+v want %s", mode, want)
 		}
 	}
 }
