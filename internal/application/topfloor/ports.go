@@ -36,12 +36,12 @@ type Store interface {
 	CreateLadderTx(context.Context, tx.Tx, d.Ladder) error
 	SaveLadderTx(context.Context, tx.Tx, d.Ladder, int64) error
 	RangeTx(context.Context, tx.Queryer, identity.LogicalServerID, int64, int64) ([]d.Ranked, error)
+	OfferCandidatesTx(context.Context, tx.Queryer, identity.LogicalServerID, int64, int64, int64) ([]d.OfferCandidate, error)
 	RankedPlayersTx(context.Context, tx.Queryer, identity.LogicalServerID) ([]d.Ranked, error)
 	RankOfTx(context.Context, tx.Queryer, identity.LogicalServerID, d.Occupant) (int64, bool, error)
 	AppendPlayerTx(context.Context, tx.Tx, identity.LogicalServerID, int64, identity.PlayerID) error
 	SwapTx(context.Context, tx.Tx, identity.LogicalServerID, d.Ranked, d.Ranked) error
 	ReadPlayerTx(context.Context, tx.Queryer, identity.PlayerID, bool) (d.Player, bool, error)
-	DefendedTx(context.Context, tx.Queryer, []identity.PlayerID) (map[identity.PlayerID]bool, error)
 	ReadOfferSnapshotTx(context.Context, tx.Queryer, identity.PlayerID, int64, bool) (d.OfferSnapshot, bool, error)
 	SaveOfferSnapshotTx(context.Context, tx.Tx, d.OfferSnapshot) error
 	InsertPlayerTx(context.Context, tx.Tx, d.Player) error

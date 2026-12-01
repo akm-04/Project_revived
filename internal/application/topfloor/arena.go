@@ -286,33 +286,58 @@ func (s Service) offers(c context.Context, q tx.Queryer, catalog d.Catalog, p d.
 			break
 		}
 		// The trailing nearest-ranks probe fills a shortfall; each band gives one.
-		near := i == len(probes)-1
-		ranked, err := s.Store.RangeTx(c, q, p.Server, slices.Min(probe), slices.Max(probe))
-		if err != nil {
-			return nil, err
+		want := 1
+		if i == len(probes)-1 {
+			want = 3 - len(chosen)
 		}
-		byRank := map[int64]d.Occupant{}
-		players := []identity.PlayerID{}
-		for _, r := range ranked {
-			byRank[r.Rank] = r.Occupant
-			if !r.Occupant.IsRobot() {
-				players = append(players, r.Occupant.Player)
+		picked, err := s.bandCandidates(c, q, p.Server, probe, want, func(candidate d.OfferCandidate) bool {
+			o := candidate.Occupant
+			if o.Player == p.PlayerID || !(o.IsRobot() || candidate.Defended) || tables[o.TableID()] {
+				return false
 			}
-		}
-		defended, err := s.Store.DefendedTx(c, q, players)
-		if err != nil {
-			return nil, err
-		}
-		for _, r := range probe {
-			o, ok := byRank[r]
-			if len(chosen) == 3 || !ok || o.Player == p.PlayerID || !(o.IsRobot() || defended[o.Player]) || tables[o.TableID()] {
-				continue
-			}
-			chosen = append(chosen, o)
 			tables[o.TableID()] = true
-			if !near {
+			return true
+		})
+		if err != nil {
+			return nil, err
+		}
+		for _, candidate := range picked {
+			chosen = append(chosen, candidate.Occupant)
+		}
+	}
+	return chosen, nil
+}
+
+// offerCandidatePage bounds one probed page of ranks. A band can span thousands
+// of ranks while a LOAD shows three, so the walk stops at the first eligible
+// occupant instead of reading the band.
+const offerCandidatePage = 64
+
+// bandCandidates walks one band in probe order, a page at a time, keeping the
+// occupants pick accepts until want of them are chosen. The probe order is the
+// band ascending from probe[0], then the ranks below it.
+func (s Service) bandCandidates(c context.Context, q tx.Queryer, server identity.LogicalServerID, probe []int64, want int, pick func(d.OfferCandidate) bool) ([]d.OfferCandidate, error) {
+	low, high := slices.Min(probe), slices.Max(probe)
+	chosen := []d.OfferCandidate{}
+	for _, span := range [][2]int64{{probe[0], high}, {low, probe[0] - 1}} {
+		for from := span[0]; from <= span[1]; {
+			page, err := s.Store.OfferCandidatesTx(c, q, server, from, span[1], offerCandidatePage)
+			if err != nil {
+				return nil, err
+			}
+			for _, candidate := range page {
+				if !pick(candidate) {
+					continue
+				}
+				chosen = append(chosen, candidate)
+				if len(chosen) == want {
+					return chosen, nil
+				}
+			}
+			if len(page) < offerCandidatePage {
 				break
 			}
+			from = page[len(page)-1].Rank + 1
 		}
 	}
 	return chosen, nil

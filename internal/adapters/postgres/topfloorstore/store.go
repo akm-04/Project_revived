@@ -121,6 +121,33 @@ func (Store) RangeTx(c context.Context, q tx.Queryer, server identity.LogicalSer
 	return toRanked(rows)
 }
 
+// OfferCandidatesTx lists the first limit occupants of ranks low..high in rank
+// order, each with whether a player occupant has a saved defense. LOAD reads one
+// page of a band: it needs only the first eligible occupant of its probe order.
+func (Store) OfferCandidatesTx(c context.Context, q tx.Queryer, server identity.LogicalServerID, low, high, limit int64) ([]d.OfferCandidate, error) {
+	if q == nil || low < 1 || high < low || limit < 1 {
+		return nil, d.ErrInvalid
+	}
+	var rows []struct {
+		Rank     int64             `json:"rank"`
+		Robot    int64             `json:"robot"`
+		Player   identity.PlayerID `json:"player"`
+		Defended bool              `json:"defended"`
+	}
+	if _, e := readJSON(c, q, `SELECT COALESCE(jsonb_agg(jsonb_build_object('rank',rank,'robot',COALESCE(robot_team,0),'player',COALESCE(player_id,0),'defended',COALESCE(jsonb_array_length(defense),0)>0) ORDER BY rank),'[]'::jsonb)::text FROM (SELECT r.rank,r.robot_team,r.player_id,p.defense FROM top_floor_ranks r LEFT JOIN top_floor_players p ON p.player_id=r.player_id WHERE r.logical_server_id=$1 AND r.rank BETWEEN $2 AND $3 ORDER BY r.rank LIMIT $4) band`, &rows, int64(server), low, high, limit); e != nil {
+		return nil, e
+	}
+	out := make([]d.OfferCandidate, 0, len(rows))
+	for _, r := range rows {
+		o := d.Occupant{Robot: r.Robot, Player: r.Player}
+		if !o.Valid() || r.Rank < 1 {
+			return nil, d.ErrConflict
+		}
+		out = append(out, d.OfferCandidate{Ranked: d.Ranked{Rank: r.Rank, Occupant: o}, Defended: r.Defended})
+	}
+	return out, nil
+}
+
 // RankedPlayersTx lists the ladder's player occupants in rank order.
 func (Store) RankedPlayersTx(c context.Context, q tx.Queryer, server identity.LogicalServerID) ([]d.Ranked, error) {
 	var rows []rankedRow
