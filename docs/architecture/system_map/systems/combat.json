@@ -9,7 +9,8 @@
  ],
  "decorated_by": [],
  "dispatcher_files": [
-  "internal/adapters/stockruntime/clientbattle_upload.go"
+  "internal/adapters/stockruntime/clientbattle_upload.go",
+  "internal/adapters/stockruntime/clientbench_upload.go"
  ],
  "facts": {
   "consumers": {},
@@ -18,6 +19,10 @@
  },
  "locks": {
   "profiles": [
+   {
+    "lock_timeout_ms": 500,
+    "name": "combat-client-bench"
+   },
    {
     "lock_timeout_ms": 2000,
     "name": "combat-resolution"
@@ -58,6 +63,14 @@
     "line": 46
    },
    "mid": 9901,
+   "name": ""
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/clientbench_upload.go",
+    "line": 41
+   },
+   "mid": 9903,
    "name": ""
   }
  ],
@@ -114,11 +127,13 @@
  },
  "tests": {
   "integration": [
+   "clientbench",
    "playerdisplay"
   ],
   "scenarios_naming": [],
   "unit": [
    "clientbattle_test.go",
+   "clientbench_test.go",
    "clientupload_test.go",
    "device_failures_test.go",
    "flights_test.go",

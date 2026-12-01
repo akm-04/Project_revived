@@ -1,0 +1,8 @@
+{
+  "target": "app/common/network/Backend.lua",
+  "stock_sha256": "95378e2b0be8180df6de27e9e430c630bcfe46c080e1f91ef5f6d74bdbb1b840",
+  "kind": "insert_before_final_return",
+  "anchor": "return var_0_1",
+  "insert": "overlay.lua",
+  "origin": "CLIENT_BATTLE_ROUTE_V3 L2 phase-timing harness (T0074): MID 9902 bench push, MID 9903 job result"
+}

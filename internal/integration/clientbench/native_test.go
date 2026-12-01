@@ -1,0 +1,320 @@
+//go:build postgres
+
+package clientbench_test
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"gxb.local/backend/v2/internal/adapters/combatreference"
+	pg "gxb.local/backend/v2/internal/adapters/postgres"
+	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
+	app "gxb.local/backend/v2/internal/application/combat"
+	"gxb.local/backend/v2/internal/content/combatcorpus"
+	d "gxb.local/backend/v2/internal/domain/combat"
+	"gxb.local/backend/v2/internal/foundation/ids"
+	"gxb.local/backend/v2/internal/foundation/tx"
+)
+
+// T0074's native proof: a bench run on a migrated, content-deployed disposable
+// database seeded with settled attempts for TOP_FLOOR and ONE_ON_ONE. The run
+// reads the real sample store, rebuilds prepared inputs, records server
+// references, pushes at most eight jobs per batch and answers the status read
+// with the comparison the operator sees. No attempt, reward or counter changes.
+
+type benchDelivery struct {
+	account string
+	player  int64
+	server  int64
+	batches [][]app.BenchJobWire
+}
+
+func (delivery *benchDelivery) Target(context.Context, string) (app.BenchTarget, bool, error) {
+	return app.BenchTarget{AccountID: delivery.account, PlayerID: delivery.player, LogicalServerID: delivery.server}, true, nil
+}
+
+func (delivery *benchDelivery) Push(_ context.Context, _ app.BenchTarget, push app.BenchPush) error {
+	delivery.batches = append(delivery.batches, append([]app.BenchJobWire(nil), push.Jobs...))
+	return nil
+}
+
+func benchPool(t *testing.T) (*pg.Pool, context.Context) {
+	t.Helper()
+	dsn := os.Getenv("GXB_I7B6A_DSN")
+	if dsn == "" {
+		t.Skip("GXB_I7B6A_DSN with a migrated and content-deployed disposable database is required")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
+	t.Cleanup(cancel)
+	pool, err := pg.Open(ctx, dsn, pg.PoolSettings{MaxConns: 4, MaxConnLifetime: time.Minute, MaxConnIdleTime: time.Minute, HealthCheckPeriod: time.Second, ApplicationName: "t0074-client-bench"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	return pool, ctx
+}
+
+func benchActiveRevision(t *testing.T, ctx context.Context, pool *pg.Pool) string {
+	t.Helper()
+	var revision string
+	if err := pool.Raw().QueryRow(ctx, "SELECT revision_id FROM gxb_content_activation WHERE slot='content'").Scan(&revision); err != nil {
+		t.Fatalf("content-deployed database required: %v", err)
+	}
+	return revision
+}
+
+func benchServerAndAccount(t *testing.T, ctx context.Context, pool *pg.Pool, server int64) (int64, string) {
+	t.Helper()
+	player := server*100000 + 71001
+	account, err := ids.NewUUID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = pool.Raw().Exec(ctx, "INSERT INTO logical_servers(logical_server_id,name,first_opened_at,directory_visible,existing_login_allowed,new_character_allowed,next_player_id,max_player_id,state_version,created_at) VALUES($1,'T0074 client bench',clock_timestamp(),true,true,true,$2,$3,1,clock_timestamp())", server, player, (server+1)*100000-1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = pool.Raw().Exec(ctx, "INSERT INTO accounts(account_id,account_uid,status,created_at) VALUES($1,$2,'ACTIVE',clock_timestamp())", account.String(), "t0074-bench-"+account.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = pool.Raw().Exec(ctx, "INSERT INTO players(player_id,account_id,logical_server_id,created_at,bootstrap_profile_version) VALUES($1,$2,$3,clock_timestamp(),'t0074-bench')", player, account.String(), server)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return player, account.String()
+}
+
+func benchHero(t *testing.T, tableID int64) d.Actor {
+	t.Helper()
+	params, err := d.CanonicalJSON(map[string]any{
+		"player_id": 0, "partner_id": tableID, "table_id": tableID, "star": 3, "lev": 20, "color": 2,
+		"skin_ids": map[string]any{}, "current_skin_id": 0, "illusion_skin_id": -1, "spirit_equip": []any{}, "spirit_item": []any{},
+		"practice_attr": []any{0, 0, 0}, "equips": []any{0, 0, 0, 0, 0, 0}, "fumos": []any{0, 0, 0, 0, 0, 0}, "skills": []any{1, 1, 1, 1, 1, 1},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	class, _, _ := corpus.FighterClass("partner", tableID)
+	return d.Actor{Origin: d.Template, Kind: d.HeroActor, Identity: tableID, TableID: tableID, FighterClass: class, Params: params}
+}
+
+func benchSnapshot(t *testing.T, revision string, tableA int64) d.Snapshot {
+	t.Helper()
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d.Snapshot{
+		Schema: d.SnapshotSchema, ProducerProfile: d.ProducerProfileID, Contract: d.ContractID,
+		ContentRevision: revision, CorpusID: corpus.ID(), SourceArchiveSHA256: corpus.SourceArchiveSHA256(),
+		TrustProfile: d.TrustProfileID, EntropyPolicy: d.EntropyPolicyVersion, AdapterPolicy: d.AdapterPolicyVersion,
+		CollectionPolicy: d.CollectionPolicy, DecidedAt: time.Unix(1700000000, 0).UTC(),
+		Battle:  d.Battle{CampaignType: 1, TeamA: []d.Actor{benchHero(t, tableA)}, WavesB: [][]d.Actor{{benchHero(t, 10001002)}}},
+		Players: []d.PlayerContext{},
+	}
+}
+
+func benchRandomHex(t *testing.T, count int) string {
+	t.Helper()
+	raw := make([]byte, count)
+	if _, err := rand.Read(raw); err != nil {
+		t.Fatal(err)
+	}
+	return hex.EncodeToString(raw)
+}
+
+func benchUUID(t *testing.T) ids.UUID {
+	t.Helper()
+	id, err := ids.NewUUID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+func benchInsertSnapshot(t *testing.T, ctx context.Context, pool *pg.Pool, snapshot d.Snapshot, revision string) (string, string) {
+	t.Helper()
+	raw, hash, err := snapshot.Canonical()
+	if err != nil {
+		t.Fatal(err)
+	}
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = pool.Raw().Exec(ctx, "INSERT INTO combat_snapshots(snapshot_hash,content_revision,rules_corpus_id,canonical) VALUES($1,$2,$3,$4) ON CONFLICT(snapshot_hash) DO NOTHING", hash, revision, corpus.ID(), raw); err != nil {
+		t.Fatal(err)
+	}
+	return hash, corpus.ID()
+}
+
+func benchInsertSettledAttempt(t *testing.T, ctx context.Context, pool *pg.Pool, family, scope string, player int64, snapshotHash, corpusID string, startedAt time.Time) ids.UUID {
+	t.Helper()
+	attemptID := benchUUID(t)
+	locator := family + "-" + benchRandomHex(t, 6)
+	if _, err := pool.Raw().Exec(ctx, "INSERT INTO combat_locator_roots(domain_kind,authority_scope,domain_locator) VALUES($1,$2,$3)", family, scope, locator); err != nil {
+		t.Fatal(err)
+	}
+	report := benchRandomHex(t, 32)
+	if _, err := pool.Raw().Exec(ctx, "INSERT INTO combat_report_blobs(report_sha256,encoding,byte_length,report) VALUES($1,'JSON',2,decode('0000','hex'))", report); err != nil {
+		t.Fatal(err)
+	}
+	resolution := benchRandomHex(t, 32)
+	if _, err := pool.Raw().Exec(ctx, "INSERT INTO combat_resolutions(resolution_hash,attempt_id,report_sha256,canonical) VALUES($1,$2,$3,decode('0000','hex'))", resolution, attemptID.String(), report); err != nil {
+		t.Fatal(err)
+	}
+	terminal := startedAt.Add(30 * time.Second)
+	_, err := pool.Raw().Exec(ctx, "INSERT INTO combat_attempts(attempt_id,domain_kind,authority_scope,domain_locator,actor_player_id,gameplay_context_id,generation_ref,start_fingerprint,trust_profile_id,trust_profile_version,snapshot_hash,rules_corpus_version,entropy_policy_version,entropy_key_version,resolver_status,state,started_at,result_deadline,state_version,resolution_hash,terminal_kind,terminal_at,semantic_receipt_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'SERVER_REPORT_AUTHORITATIVE_V1',1,$9,$10,'HMAC_SHA256_COUNTER_LUA_RANDOM_COMPAT_V1','t0074-bench-key','READY','TERMINAL',$11,$12,1,$13,'WIN',$14,$15)",
+		attemptID.String(), family, scope, locator, player, benchUUID(t).String(), "t0074-bench-"+locator, benchRandomHex(t, 32),
+		snapshotHash, corpusID, startedAt.UTC(), startedAt.Add(time.Hour).UTC(), resolution, terminal.UTC(), "t0074-receipt-"+locator)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return attemptID
+}
+
+func benchFlipHash(hash string) string {
+	if hash[0] == '0' {
+		return "1" + hash[1:]
+	}
+	return "0" + hash[1:]
+}
+
+func TestClientBenchNativeRun(t *testing.T) {
+	pool, ctx := benchPool(t)
+	revision := benchActiveRevision(t, ctx, pool)
+	server := 960000 + time.Now().UnixNano()%1000
+	player, account := benchServerAndAccount(t, ctx, pool, server)
+	scope := "server:" + strconv.FormatInt(server, 10)
+
+	topHash, topCorpus := benchInsertSnapshot(t, ctx, pool, benchSnapshot(t, revision, 10001001), revision)
+	oneHash, oneCorpus := benchInsertSnapshot(t, ctx, pool, benchSnapshot(t, revision, 10001040), revision)
+
+	now := time.Now().UTC()
+	benchInsertSettledAttempt(t, ctx, pool, "TOP_FLOOR", scope, player, topHash, topCorpus, now.Add(-3*time.Hour))
+	benchInsertSettledAttempt(t, ctx, pool, "TOP_FLOOR", scope, player, topHash, topCorpus, now.Add(-2*time.Hour))
+	benchInsertSettledAttempt(t, ctx, pool, "ONE_ON_ONE", "GLOBAL", player, oneHash, oneCorpus, now.Add(-3*time.Hour))
+	benchInsertSettledAttempt(t, ctx, pool, "ONE_ON_ONE", "GLOBAL", player, oneHash, oneCorpus, now.Add(-2*time.Hour))
+
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	references := combatreference.Factory{Corpus: corpus}
+	delivery := &benchDelivery{account: account, player: player, server: server}
+	runs := app.NewClientBenchRuns(now)
+	service := app.ClientBenchService{Runner: tx.Runner{DB: pool}, Store: combatstore.Store{}, Prepare: references, Resolver: references, Delivery: delivery, Runs: runs}
+
+	started, err := service.Start(ctx, app.BenchStartRequest{AccountID: account, PerMode: 2, Modes: []d.ModeKey{d.ModeTopFloor, d.ModeOneOnOne}, JIT: d.BenchJITOn})
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	if started.BenchID == "" || !started.ProcessLocal || started.Player != int64(player) {
+		t.Fatalf("started %+v", started)
+	}
+
+	deadline := time.Now().Add(3 * time.Minute)
+	var status app.ClientBenchStatus
+	for {
+		status, err = service.Status(started.BenchID)
+		if err != nil {
+			t.Fatalf("status: %v", err)
+		}
+		if status.State == string(d.BenchReady) || status.State == string(d.BenchFailed) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("run did not finish: %+v", status)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if status.State != string(d.BenchReady) {
+		t.Fatalf("run failed: %+v", status)
+	}
+	if status.JobCount != 4 || status.Sent != 4 || len(delivery.batches) != 1 || len(delivery.batches[0]) != 4 {
+		t.Fatalf("jobs %d sent %d batches %v", status.JobCount, status.Sent, len(delivery.batches))
+	}
+	run, found := runs.Get(started.BenchID)
+	if !found || len(run.References) != 4 || len(run.Wire) != 4 {
+		t.Fatalf("run %+v", run)
+	}
+	for index, wire := range run.Wire {
+		if wire.BenchID != started.BenchID || wire.JobIndex != index || wire.Mode == "" || len(wire.PreparedInput) == 0 ||
+			!json.Valid(wire.PreparedInput) || wire.Stream.Policy != d.ClientEntropyPolicyVersion || wire.DeadlineUnix <= 0 {
+			t.Fatalf("wire %d %+v", index, wire)
+		}
+	}
+
+	reference := run.References[0]
+	matching := d.BenchUpload{
+		BenchID: started.BenchID, JobIndex: 0, Result: d.BenchUploaded, Outcome: reference.Outcome,
+		ReportSHA256: reference.ReportSHA256, Draws: reference.Draws, Reseeds: reference.Reseeds,
+		EngineMS: 1000, WallMS: 1200, Frames: reference.Outcome.Frames, JIT: d.BenchJITOn, Prefix: d.BenchPrefixSRC64, Device: "native test",
+	}
+	if err = matching.Validate(); err != nil {
+		t.Fatalf("matching upload: %v", err)
+	}
+	if _, err = service.Record(account, matching); err != nil {
+		t.Fatalf("record matching: %v", err)
+	}
+	mismatching := matching
+	mismatching.JobIndex = 1
+	mismatching.ReportSHA256 = benchFlipHash(reference.ReportSHA256)
+	if _, err = service.Record(account, mismatching); err != nil {
+		t.Fatalf("record mismatching: %v", err)
+	}
+	declined := d.BenchUpload{
+		BenchID: started.BenchID, JobIndex: 2, Result: d.BenchDeclined, DeclineReason: d.DeclineLoadError,
+		EngineMS: 0, WallMS: 1500, JIT: d.BenchJITOn, Prefix: d.BenchPrefixSRC32, Device: "native test",
+	}
+	if err = declined.Validate(); err != nil {
+		t.Fatalf("declined upload: %v", err)
+	}
+	if _, err = service.Record(account, declined); err != nil {
+		t.Fatalf("record declined: %v", err)
+	}
+	if _, err = service.Record(account, d.BenchUpload{BenchID: started.BenchID, JobIndex: 9}); err == nil {
+		t.Fatal("a job index outside the run was recorded")
+	}
+	if _, err = service.Record("bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb", matching); err == nil {
+		t.Fatal("a foreign account recorded an upload")
+	}
+
+	status, err = service.Status(started.BenchID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status.Done != 3 || status.Declined != 1 || status.Pending != 1 || status.Matches != 1 || status.Mismatches != 1 {
+		t.Fatalf("overall status %+v", status)
+	}
+	if len(status.MismatchIndexes) != 1 || status.MismatchIndexes[0] != 1 {
+		t.Fatalf("mismatch indexes %v", status.MismatchIndexes)
+	}
+	if status.ClientEngine.Samples != 2 || status.ClientEngine.MedianMS != 1000 || status.Server.Samples != 2 {
+		t.Fatalf("latency %+v %+v", status.ClientEngine, status.Server)
+	}
+	if len(status.Modes) != 2 || status.Modes[0].Mode != d.ModeTopFloor || status.Modes[1].Mode != d.ModeOneOnOne {
+		t.Fatalf("modes %+v", status.Modes)
+	}
+	if status.Modes[0].Matches != 1 || status.Modes[0].Mismatches != 1 || status.Modes[0].Declined != 0 {
+		t.Fatalf("top floor %+v", status.Modes[0])
+	}
+	if status.Modes[1].Declined != 1 || status.Modes[1].Pending != 1 || status.Modes[1].DeclinedByReason[string(d.DeclineLoadError)] != 1 {
+		t.Fatalf("one on one %+v", status.Modes[1])
+	}
+	if !strings.EqualFold(status.AccountID, account) || status.PlayerID != int64(player) || status.LogicalServer != server {
+		t.Fatalf("identity %+v", status)
+	}
+}

@@ -113,6 +113,8 @@ func SourceDirectRoles(mid uint16) ([]Role, bool) {
 		roles = []Role{World, Guild, Service}
 	case mids.MIDGuildBroadcast:
 		roles = []Role{Guild}
+	case mids.MIDClientBenchPush:
+		roles = []Role{World}
 	default:
 		return nil, false
 	}

@@ -6953,6 +6953,7 @@
   ],
   "clientlog": [],
   "combat": [
+   "cmd/gxb-api/main_postgres.go",
    "cmd/gxb-api/top_floor_postgres.go"
   ],
   "commerceprivilege": [

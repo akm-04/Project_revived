@@ -506,8 +506,9 @@ func backupReasonFlag(args []string) (string, error) {
 	return *reason, nil
 }
 
-// combatReadName maps the contract's `gxb-operator combat route status` to the
-// one shared status read the GUI card runs (CLIENT_BATTLE_ROUTE_V3 ruling 12).
+// combatReadName maps the contract's `gxb-operator combat route status` and
+// the harness's `combat bench status` to the shared reads (CLIENT_BATTLE_ROUTE_V3
+// ruling 12 and the L2 phase-timing harness).
 func combatReadName(args []string) (string, bool) {
 	if len(args) == 2 && args[0] == "route" && args[1] == "status" {
 		return "tuning.combat_route.status", true
@@ -516,11 +517,88 @@ func combatReadName(args []string) (string, bool) {
 }
 
 func runCombat(root string, args []string) error {
+	if len(args) > 0 && args[0] == "bench" {
+		return runCombatBench(root, args[1:])
+	}
 	name, found := combatReadName(args)
 	if !found {
-		return errors.New("usage: combat route status")
+		return errors.New("usage: combat route status | combat bench start --account <uuid> --reason <text> | combat bench status <bench_id>")
 	}
 	return runRead(root, []string{name})
+}
+
+// runCombatBench starts one phone-vs-server bench run or reads its status. The
+// start command needs a reason like every operator command; the run id it
+// returns is the status read's only parameter.
+func runCombatBench(root string, args []string) error {
+	if len(args) == 0 {
+		return errors.New("usage: combat bench start --account <uuid> --reason <text> | combat bench status <bench_id>")
+	}
+	switch args[0] {
+	case "status":
+		if len(args) != 2 || args[1] == "" {
+			return errors.New("usage: combat bench status <bench_id>")
+		}
+		return runRead(root, []string{ReadClientBenchStatusName, "bench_id=" + args[1]})
+	case "start":
+		request, err := parseBenchStartArguments(args[1:])
+		if err != nil {
+			return err
+		}
+		client, err := newAgentClient(root, true)
+		if err != nil {
+			return err
+		}
+		status, body, err := client.request(http.MethodPost, "/agent/v1/commands/"+CommandClientBenchStartName, request)
+		if err != nil {
+			return err
+		}
+		return printResult(status, body)
+	default:
+		return fmt.Errorf("unknown combat bench command %q", args[0])
+	}
+}
+
+// ReadClientBenchStatusName and CommandClientBenchStartName are the harness
+// surface's ids; the agent forwards them unchanged.
+const (
+	ReadClientBenchStatusName   = "combat.client_bench.status"
+	CommandClientBenchStartName = "combat.client_bench.start"
+)
+
+func parseBenchStartArguments(args []string) (map[string]any, error) {
+	flags := flag.NewFlagSet("combat bench start", flag.ContinueOnError)
+	flags.SetOutput(os.Stderr)
+	account := flags.String("account", "", "account whose live client receives the bench")
+	perMode := flags.Int("per-mode", 1, "settled samples per mode (1..32)")
+	modes := flags.String("modes", "", "comma-separated mode keys; default is every server-resolved mode except ZHUGE_ENEMY")
+	jit := flags.Bool("jit", true, "run the phone engine with JIT enabled")
+	reason := flags.String("reason", "", "why the operator runs the benchmark")
+	semanticKey := flags.String("key", "", "idempotency key; a new one is chosen when omitted")
+	if err := flags.Parse(args); err != nil {
+		return nil, err
+	}
+	if *reason == "" || *account == "" {
+		return nil, errors.New("--account and --reason are required")
+	}
+	if err := defaultSemanticKey(semanticKey); err != nil {
+		return nil, err
+	}
+	payload := map[string]any{"account_id": *account, "per_mode": *perMode, "jit": *jit}
+	if *modes != "" {
+		selected := []string{}
+		for _, mode := range strings.Split(*modes, ",") {
+			if trimmed := strings.TrimSpace(mode); trimmed != "" {
+				selected = append(selected, trimmed)
+			}
+		}
+		payload["modes"] = selected
+	}
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"reason": *reason, "semantic_key": *semanticKey, "payload": json.RawMessage(encoded)}, nil
 }
 
 func runRead(root string, args []string) error {
