@@ -11,6 +11,8 @@ local GXB_BENCH_MAX_JOBS = 256
 local GXB_BENCH_UPLOAD_RETRIES = 1
 local GXB_BENCH_MAX_ENGINE_MS = 600000
 local GXB_BENCH_MAX_COUNT = 2147483647
+-- jit.version and jit.arch are short labels; the bound matches the server's.
+local GXB_BENCH_MAX_RUNTIME_LABEL = 64
 
 local gxbBenchDeclineReasons = {
 	TIMEOUT = true,
@@ -283,6 +285,24 @@ local function gxbBenchJitState()
 	return "off"
 end
 
+-- gxbBenchJitLabel reads one optional string field of the jit table. An absent
+-- jit table, a non-string field or a value over the bound answers "" so the
+-- upload stays valid on a runtime that exposes no jit.
+local function gxbBenchJitLabel(name)
+	local jitTable = rawget(_G, "jit")
+	if type(jitTable) ~= "table" then
+		return ""
+	end
+	local value = jitTable[name]
+	if type(value) ~= "string" then
+		return ""
+	end
+	if #value > GXB_BENCH_MAX_RUNTIME_LABEL then
+		return string.sub(value, 1, GXB_BENCH_MAX_RUNTIME_LABEL)
+	end
+	return value
+end
+
 local function gxbBenchDeviceName()
 	if cc ~= nil and cc.Device ~= nil then
 		local parts = {}
@@ -401,6 +421,8 @@ local function gxbBenchUploadBody(run, job, result, wallMS, before, after, engin
 		memory_kb_before = before,
 		memory_kb_after = after,
 		jit = gxbBenchJitState(),
+		jit_version = gxbBenchJitLabel("version"),
+		arch = gxbBenchJitLabel("arch"),
 		prefix = gxbBenchPrefix(),
 		device = gxbBenchDeviceName(),
 	}

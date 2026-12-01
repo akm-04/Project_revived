@@ -121,6 +121,8 @@ type clientBenchUploadEnvelope struct {
 	JIT          *string             `json:"jit"`
 	Prefix       *string             `json:"prefix"`
 	Device       *string             `json:"device"`
+	JITVersion   *string             `json:"jit_version"`
+	Arch         *string             `json:"arch"`
 	ReportProbe  *clientBenchProbe   `json:"report_probe"`
 	Decline      *string             `json:"decline_reason"`
 }
@@ -175,6 +177,15 @@ func decodeClientBenchUpload(raw []byte) (d.BenchUpload, error) {
 	return upload, nil
 }
 
+// optionalLabel keeps an absent optional label empty; BenchUpload.Validate
+// bounds the length of a present one.
+func optionalLabel(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}
+
 func decodeClientBenchUnion(envelope clientBenchUploadEnvelope) (d.BenchUpload, error) {
 	if envelope.BenchID == nil || envelope.Result == nil || envelope.JIT == nil || envelope.Prefix == nil || envelope.Device == nil {
 		return d.BenchUpload{}, errClientBenchDecode
@@ -206,7 +217,7 @@ func decodeClientBenchUnion(envelope clientBenchUploadEnvelope) (d.BenchUpload, 
 	upload := d.BenchUpload{
 		BenchID: *envelope.BenchID, JobIndex: int(index), EngineMS: engineMS, WallMS: wallMS, Frames: frames,
 		MemoryBefore: before, MemoryAfter: after, JIT: d.BenchJIT(*envelope.JIT), Prefix: d.BenchPrefix(*envelope.Prefix),
-		Device: *envelope.Device,
+		Device: *envelope.Device, JITVersion: optionalLabel(envelope.JITVersion), Arch: optionalLabel(envelope.Arch),
 	}
 	switch d.BenchResultKind(*envelope.Result) {
 	case d.BenchUploaded:

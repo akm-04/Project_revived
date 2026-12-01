@@ -25,6 +25,7 @@ func clientBenchUploadFields() map[string]any {
 		"engine_ms": 250, "wall_ms": 400, "frames": 900,
 		"memory_kb_before": 1200, "memory_kb_after": 1400,
 		"jit": "on", "prefix": "src_64", "device": clientBenchTestDevice,
+		"jit_version": "LuaJIT 2.1.0-beta3", "arch": "arm64",
 	}
 }
 
@@ -71,7 +72,8 @@ func TestDecodeClientBenchUploadTaggedUnion(t *testing.T) {
 		upload.Outcome.ReportError || upload.ReportSHA256 != clientBenchTestHash ||
 		upload.Draws != 7 || upload.Reseeds != 1 || upload.EngineMS != 250 || upload.WallMS != 400 ||
 		upload.Frames != 900 || upload.MemoryBefore != 1200 || upload.MemoryAfter != 1400 ||
-		upload.JIT != d.BenchJITOn || upload.Prefix != d.BenchPrefixSRC64 || upload.Device != clientBenchTestDevice {
+		upload.JIT != d.BenchJITOn || upload.Prefix != d.BenchPrefixSRC64 || upload.Device != clientBenchTestDevice ||
+		upload.JITVersion != "LuaJIT 2.1.0-beta3" || upload.Arch != "arm64" {
 		t.Fatalf("decoded upload %+v", upload)
 	}
 	if upload.DeclineReason != "" {
@@ -84,6 +86,23 @@ func TestDecodeClientBenchUploadTaggedUnion(t *testing.T) {
 		if err != nil || decoded.Result != d.BenchDeclined || decoded.DeclineReason != reason {
 			t.Fatalf("decline %s: upload=%+v err=%v", reason, decoded, err)
 		}
+	}
+}
+
+// TestDecodeClientBenchUploadAcceptsAnOldClientWithoutRuntimeLabels proves the
+// new diagnostics are optional: an upload built by the previous overlay still
+// decodes, with empty labels.
+func TestDecodeClientBenchUploadAcceptsAnOldClientWithoutRuntimeLabels(t *testing.T) {
+	payload := clientBenchUploadedPayload(t, func(fields map[string]any) {
+		delete(fields, "jit_version")
+		delete(fields, "arch")
+	})
+	upload, err := decodeClientBenchUpload(payload)
+	if err != nil {
+		t.Fatalf("old upload refused: %v", err)
+	}
+	if upload.JITVersion != "" || upload.Arch != "" {
+		t.Fatalf("labels %q %q", upload.JITVersion, upload.Arch)
 	}
 }
 
@@ -126,6 +145,10 @@ func TestDecodeClientBenchUploadBounds(t *testing.T) {
 		{"device empty", func(fields map[string]any) { fields["device"] = "" }, true},
 		{"device maximum", func(fields map[string]any) { fields["device"] = strings.Repeat("d", 128) }, true},
 		{"device over", func(fields map[string]any) { fields["device"] = strings.Repeat("d", 129) }, false},
+		{"jit version maximum", func(fields map[string]any) { fields["jit_version"] = strings.Repeat("v", 64) }, true},
+		{"jit version over", func(fields map[string]any) { fields["jit_version"] = strings.Repeat("v", 65) }, false},
+		{"arch maximum", func(fields map[string]any) { fields["arch"] = strings.Repeat("a", 64) }, true},
+		{"arch over", func(fields map[string]any) { fields["arch"] = strings.Repeat("a", 65) }, false},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {

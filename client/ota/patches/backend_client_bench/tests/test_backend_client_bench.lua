@@ -440,11 +440,30 @@ do
 	ok(type(body.wall_ms) == "number" and body.wall_ms >= 0, "the wall duration is carried")
 	ok(type(body.memory_kb_before) == "number" and type(body.memory_kb_after) == "number", "memory before and after are carried")
 	ok(body.jit == "unknown" and body.prefix == "src_32", "the runtime is labelled honestly")
+	ok(body.jit_version == "" and body.arch == "", "a runtime without a jit table sends empty runtime labels")
 	ok(body.device == "platform:0", "the device string falls back to the stock platform")
 	ok(body.decline_reason == nil and body.report == nil, "the report never leaves the phone")
 	ok(body.report_probe ~= nil and body.report_probe.bytes == 9 and body.report_probe.chunk == 512, "the report probe carries the report length and chunk size")
 	ok(#body.report_probe.chunks == 1 and body.report_probe.chunks[1] == body.report_sha256, "one chunk hashes the whole short report")
 	ok(body.report_probe.self_test == "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3", "the probe self-test hashes the fixed 1000-byte vector")
+end
+
+-- 2a. A runtime with a jit table reports its real state and labels ----------
+do
+	jit = {
+		status = function() return false end,
+		version = "LuaJIT 2.1.0-beta3",
+		arch = "arm64",
+	}
+	local backend = buildBackend()
+	local before = #httpRequests
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
+	scheduler.advance(0)
+	local body = findUploads(before, BENCH_ID)[1].body
+	ok(body.jit == "off", "the upload reports the device's own jit.status(), not the requested state")
+	ok(body.jit_version == "LuaJIT 2.1.0-beta3", "the LuaJIT version is carried")
+	ok(body.arch == "arm64" and body.prefix == "src_64", "the architecture is carried and selects the 64-bit prefix")
+	jit = nil
 end
 
 -- 2b. A multi-block report hashes exactly ------------------------------------
