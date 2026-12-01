@@ -40,25 +40,33 @@ type ClientBenchModeStatus struct {
 // ClientBenchStatus is the combat.client_bench.status reply the CLI and GUI
 // share. A run lives in process memory and resets at restart.
 type ClientBenchStatus struct {
-	BenchID        string                  `json:"bench_id"`
-	AccountID      string                  `json:"account_id"`
-	PlayerID       int64                   `json:"player_id"`
-	LogicalServer  int64                   `json:"logical_server_id"`
-	State          string                  `json:"state"`
-	ProcessLocal   bool                    `json:"process_local"`
-	ResetAtRestart time.Time               `json:"reset_at_restart"`
-	StartedAt      time.Time               `json:"started_at"`
-	PerMode        int                     `json:"per_mode"`
-	JIT            string                  `json:"jit"`
-	JobCount       int                     `json:"job_count"`
-	Sent           int                     `json:"sent"`
-	Done           int                     `json:"done"`
-	Declined       int                     `json:"declined"`
-	Pending        int                     `json:"pending"`
-	Truncated      bool                    `json:"truncated"`
-	Failure        string                  `json:"failure,omitempty"`
-	PushFailure    string                  `json:"push_failure,omitempty"`
-	Modes          []ClientBenchModeStatus `json:"modes"`
+	BenchID        string    `json:"bench_id"`
+	AccountID      string    `json:"account_id"`
+	PlayerID       int64     `json:"player_id"`
+	LogicalServer  int64     `json:"logical_server_id"`
+	State          string    `json:"state"`
+	ProcessLocal   bool      `json:"process_local"`
+	ResetAtRestart time.Time `json:"reset_at_restart"`
+	StartedAt      time.Time `json:"started_at"`
+	PerMode        int       `json:"per_mode"`
+	// JIT is the JIT state the start command requested from the phone.
+	JIT string `json:"jit"`
+	// DeviceJIT, JITVersion and Arch are what the phone's runtime actually
+	// reported on its first upload: the observed jit.status(), jit.version and
+	// jit.arch. They are empty until an upload arrives, and an old client sends
+	// no version or architecture.
+	DeviceJIT   string                  `json:"device_jit"`
+	JITVersion  string                  `json:"jit_version"`
+	Arch        string                  `json:"arch"`
+	JobCount    int                     `json:"job_count"`
+	Sent        int                     `json:"sent"`
+	Done        int                     `json:"done"`
+	Declined    int                     `json:"declined"`
+	Pending     int                     `json:"pending"`
+	Truncated   bool                    `json:"truncated"`
+	Failure     string                  `json:"failure,omitempty"`
+	PushFailure string                  `json:"push_failure,omitempty"`
+	Modes       []ClientBenchModeStatus `json:"modes"`
 	ClientBenchAggregate
 	MismatchIndexes []int                 `json:"mismatch_indexes"`
 	MismatchDetail  []ClientBenchMismatch `json:"mismatch_detail"`
@@ -107,6 +115,7 @@ func buildClientBenchStatus(run BenchRun, resetAtRestart time.Time) ClientBenchS
 		JobCount: len(run.Jobs), Sent: run.Sent, Truncated: run.Truncated, Failure: run.Failure, PushFailure: run.PushFailure,
 		Modes: make([]ClientBenchModeStatus, 0, len(run.Modes)),
 	}
+	status.DeviceJIT, status.JITVersion, status.Arch = observedRuntimeLabels(run)
 	for _, mode := range run.Modes {
 		status.Modes = append(status.Modes, ClientBenchModeStatus{
 			Mode: mode.Mode, NoSample: mode.NoSample, Jobs: len(mode.JobIndexes),
@@ -149,6 +158,20 @@ func buildClientBenchStatus(run BenchRun, resetAtRestart time.Time) ClientBenchS
 	status.Done, status.Declined = overall.done, overall.declined
 	status.Pending = max(min(run.Sent, len(run.Jobs))-overall.done, 0)
 	return status
+}
+
+// observedRuntimeLabels reports what the phone's runtime said on the first
+// upload that arrived. One run runs on one device, so the first answer stands;
+// an old client that sends no version or architecture answers empty strings.
+func observedRuntimeLabels(run BenchRun) (string, string, string) {
+	for index := 0; index < len(run.Jobs); index++ {
+		upload, found := run.Results[index]
+		if !found {
+			continue
+		}
+		return string(upload.JIT), upload.JITVersion, upload.Arch
+	}
+	return "", "", ""
 }
 
 // benchAccumulator folds job indexes into one timing view.

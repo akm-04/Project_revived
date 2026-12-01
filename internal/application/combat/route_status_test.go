@@ -52,6 +52,51 @@ func TestBuildRouteStatusNoSamplesAndJobTableAbsent(t *testing.T) {
 	}
 }
 
+// TestRouteStatusCoversEveryModeOnceWithItsSimulationClass pins the switch's
+// input list: all 31 registered modes, each once, with the player-facing name
+// and the class the GUI groups on. A mode added to the registry without a name
+// or with a changed trust fails here.
+func TestRouteStatusCoversEveryModeOnceWithItsSimulationClass(t *testing.T) {
+	serverResolved := map[d.ModeKey]bool{
+		d.ModeAdventurePVP: true, d.ModeAdventureCoop: true, d.ModeArena: true,
+		d.ModeArenaPlayoffs: true, d.ModeArenaFriendFight: true, d.ModeChampionsLeague: true,
+		d.ModeEventCentreBoard: true, d.ModeIllusionTeam: true, d.ModeLvbuTournament: true,
+		d.ModeMemoirPlayer: true, d.ModeOccultTeam: true, d.ModeOneOnOne: true,
+		d.ModeTopFloor: true, d.ModeTopFloorTask: true, d.ModeWorkplace: true, d.ModeZhugeEnemy: true,
+	}
+	status := buildRouteStatus(factoryRevision(), NewRouteSamples(routeTestBase), routeTestBase)
+	if len(d.RegisteredModeKeys()) != 31 || len(status.Modes) != 31 {
+		t.Fatalf("modes=%d registered=%d want 31", len(status.Modes), len(d.RegisteredModeKeys()))
+	}
+	seen := make(map[d.ModeKey]bool, len(status.Modes))
+	for _, mode := range status.Modes {
+		if seen[mode.Mode] {
+			t.Fatalf("mode %s appears twice", mode.Mode)
+		}
+		seen[mode.Mode] = true
+		if mode.Name == "" || mode.Name == string(mode.Mode) {
+			t.Fatalf("mode %s has no display name (%q)", mode.Mode, mode.Name)
+		}
+		want := d.SimulationClientAlways
+		if serverResolved[mode.Mode] {
+			want = d.SimulationServer
+		}
+		if mode.Simulation != want {
+			t.Fatalf("mode %s simulation=%q want %q", mode.Mode, mode.Simulation, want)
+		}
+		wantReason := ""
+		if want == d.SimulationServer && !mode.ClientCapable {
+			wantReason = reasonClientEngineNotQualified
+		}
+		if mode.Reason != wantReason {
+			t.Fatalf("mode %s reason=%q want %q", mode.Mode, mode.Reason, wantReason)
+		}
+	}
+	if len(seen) != 31 {
+		t.Fatalf("distinct modes=%d", len(seen))
+	}
+}
+
 func TestBuildRouteStatusReportsSamplesAndRefusals(t *testing.T) {
 	samples := NewRouteSamples(routeTestBase)
 	samples.ObserveResolve(10 * time.Millisecond)

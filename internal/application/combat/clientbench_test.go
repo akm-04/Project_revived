@@ -44,6 +44,32 @@ func benchTestRun(t *testing.T) (*ClientBenchRuns, *BenchRun) {
 	return runs, run
 }
 
+// TestClientBenchStatusShowsTheObservedRuntimeLabels proves the status answers
+// what the phone's runtime reported, next to the requested JIT state, and keeps
+// an empty answer before any upload arrives.
+func TestClientBenchStatusShowsTheObservedRuntimeLabels(t *testing.T) {
+	run := BenchRun{
+		ID: "0123456789abcdef0123456789abcdef", JIT: d.BenchJITOn, State: d.BenchReady,
+		Modes:      []BenchModeRun{{Mode: d.ModeTopFloor, JobIndexes: []int{0}}},
+		Jobs:       make([]d.BenchJob, 1),
+		References: []d.BenchReference{{}},
+		Results: map[int]d.BenchUpload{
+			0: {Result: d.BenchUploaded, JIT: d.BenchJITOff, JITVersion: "LuaJIT 2.1.0-beta3", Arch: "arm64"},
+		},
+	}
+	status := buildClientBenchStatus(run, time.Unix(1700000000, 0))
+	if status.JIT != string(d.BenchJITOn) || status.DeviceJIT != string(d.BenchJITOff) ||
+		status.JITVersion != "LuaJIT 2.1.0-beta3" || status.Arch != "arm64" {
+		t.Fatalf("runtime labels jit=%q device_jit=%q version=%q arch=%q",
+			status.JIT, status.DeviceJIT, status.JITVersion, status.Arch)
+	}
+
+	empty := buildClientBenchStatus(BenchRun{ID: run.ID, State: d.BenchPreparing}, time.Unix(1700000000, 0))
+	if empty.DeviceJIT != "" || empty.JITVersion != "" || empty.Arch != "" {
+		t.Fatalf("labels before an upload: %+v", empty)
+	}
+}
+
 func TestBenchLatencyOfSummarisesNearestRanks(t *testing.T) {
 	if row := d.BenchLatencyOf(nil); row != (d.BenchLatency{}) {
 		t.Fatalf("empty row %+v", row)

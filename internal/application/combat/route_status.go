@@ -19,13 +19,22 @@ const lastRouteRefusals = 10
 // table exists; the read never invents counts.
 const jobTableNotInstalled = "job table not yet installed"
 
-// RouteModeStatus is one status row: the document's route for the mode, the
-// route ruling 4 gives it now, and whether the mode can ever take CLIENT.
+// reasonClientEngineNotQualified is the status reason of a server-resolved mode
+// whose client route is not qualified yet (CLIENT_BATTLE_ROUTE_V3 ruling 9).
+const reasonClientEngineNotQualified = "client engine not qualified for this mode yet"
+
+// RouteModeStatus is one status row: the mode's player-facing name, who runs
+// its battle, the document's route for the mode, the route ruling 4 gives it
+// now, and whether the mode can ever take CLIENT.
 type RouteModeStatus struct {
-	Mode          d.ModeKey `json:"mode"`
-	ClientCapable bool      `json:"client_capable"`
-	Configured    d.Route   `json:"configured"`
-	Effective     d.Route   `json:"effective"`
+	Mode       d.ModeKey `json:"mode"`
+	Name       string    `json:"name"`
+	Simulation string    `json:"simulation"`
+	// Reason explains why a server-resolved mode cannot be switched to CLIENT.
+	Reason        string  `json:"reason,omitempty"`
+	ClientCapable bool    `json:"client_capable"`
+	Configured    d.Route `json:"configured"`
+	Effective     d.Route `json:"effective"`
 }
 
 // RouteAutoStatus is the process-local AUTO evidence. It resets on every
@@ -192,12 +201,19 @@ func buildRouteStatus(stored RouteTuningRevision, samples *RouteSamples, now tim
 		status.Auto.State = fmt.Sprintf("warming up (samples %d/%d)", status.Auto.ResolveSamples, status.Auto.MinSamples)
 	}
 	for _, key := range d.RegisteredModeKeys() {
-		status.Modes = append(status.Modes, RouteModeStatus{
+		registration, _ := d.LookupMode(key)
+		row := RouteModeStatus{
 			Mode:          key,
-			ClientCapable: d.ModeClientCapable(key),
+			Name:          d.ModeDisplayName(key),
+			Simulation:    registration.Simulation(),
+			ClientCapable: registration.ClientCapable,
 			Configured:    d.DocumentRoute(stored.Tuning, key),
 			Effective:     d.EffectiveRoute(stored.Tuning, key, snapshot),
-		})
+		}
+		if row.Simulation == d.SimulationServer && !row.ClientCapable {
+			row.Reason = reasonClientEngineNotQualified
+		}
+		status.Modes = append(status.Modes, row)
 	}
 	return status
 }

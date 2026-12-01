@@ -28,6 +28,9 @@ const (
 	BenchIDBytes = 16
 	// BenchMaxDeviceBytes bounds the device label an upload may carry.
 	BenchMaxDeviceBytes = 128
+	// BenchMaxRuntimeLabelBytes bounds the optional LuaJIT version and
+	// architecture labels the upload may carry.
+	BenchMaxRuntimeLabelBytes = 64
 	// BenchMaxCounter bounds the engine's draw and reseed counters, the same
 	// 2^31-1 the ruling-14 upload bound uses.
 	BenchMaxCounter = 1<<31 - 1
@@ -197,6 +200,11 @@ type BenchUpload struct {
 	JIT          BenchJIT
 	Prefix       BenchPrefix
 	Device       string
+	// JITVersion and Arch are the optional runtime labels the overlay reads from
+	// jit.version and jit.arch. They are empty when the runtime exposes no jit
+	// table, and an old client sends neither.
+	JITVersion string
+	Arch       string
 	// ReportProbe belongs only to UPLOADED and is optional: an old client omits it.
 	ReportProbe *BenchReportProbe
 	// DeclineReason belongs only to DECLINED.
@@ -211,7 +219,8 @@ func (u BenchUpload) Validate() error {
 		u.EngineMS < 0 || u.EngineMS > BenchMaxEngineMS || u.WallMS < 0 || u.WallMS > BenchMaxWallMS ||
 		u.Frames < 0 || u.MemoryBefore < 0 || u.MemoryAfter < 0 || u.MemoryBefore > BenchMaxMemoryKB || u.MemoryAfter > BenchMaxMemoryKB ||
 		u.Draws > BenchMaxCounter || u.Reseeds > BenchMaxCounter ||
-		!u.JIT.Valid() || !u.Prefix.Valid() || len(u.Device) > BenchMaxDeviceBytes {
+		!u.JIT.Valid() || !u.Prefix.Valid() || len(u.Device) > BenchMaxDeviceBytes ||
+		len(u.JITVersion) > BenchMaxRuntimeLabelBytes || len(u.Arch) > BenchMaxRuntimeLabelBytes {
 		return ErrInvalid
 	}
 	switch u.Result {

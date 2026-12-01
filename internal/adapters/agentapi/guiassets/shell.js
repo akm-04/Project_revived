@@ -23,6 +23,7 @@ const pages = [
   { id: "events", label: "Events", group: "Game" },
   { id: "notices", label: "Notices", group: "Game" },
   { id: "players", label: "Players", group: "Game" },
+  { id: "battle_simulation", label: "Battle simulation engine", group: "Game" },
   { id: "mail", label: "Mail", group: "Game" },
   { id: "rewards", label: "Rewards & Redeem", group: "Game" },
   { id: "gm", label: "GM", group: "Game" },

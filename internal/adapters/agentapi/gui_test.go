@@ -576,6 +576,7 @@ func TestGUIPagesAreEmbeddedAndServed(t *testing.T) {
 	handler, _, _ := newForwardingHandler(t)
 	required := []string{
 		"guiassets/pages/backups.js",
+		"guiassets/pages/battle_simulation.js",
 		"guiassets/pages/dashboard.js",
 		"guiassets/pages/events.js",
 		"guiassets/pages/gm.js",
@@ -727,6 +728,49 @@ func TestGUIEventsScheduleOffersTheStagedRuns(t *testing.T) {
 	}
 	if !strings.Contains(string(staging), "options.onRunStaged()") {
 		t.Fatal("events_configurable.js no longer refreshes the schedule run picker after staging")
+	}
+}
+
+// TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact proves the page stays
+// wired to the shared route read and the two operator commands: the table only
+// lists server-resolved modes, a change is staged and applied with the revision
+// it was read at, a stale revision reloads and says so, the always-client modes
+// are named, and the bench line points at the CLI. It also proves the shell
+// registers the page in the nav.
+func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/pages/battle_simulation.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(contents)
+	for _, fragment := range []string{
+		`const routeStatusRead = "/agent/v1/reads/tuning.combat_route.status";`,
+		`const routeSetCommand = "/agent/v1/commands/tuning.combat_route.set";`,
+		`const routeResetCommand = "/agent/v1/commands/tuning.combat_route.reset";`,
+		`const staleRevisionCode = "OPERATOR_REVISION_STALE";`,
+		`expected_revision: revision,`,
+		`mode.simulation === serverSimulation`,
+		`row.configured === autoRoute`,
+		`"Auto (set from CLI) - effective "`,
+		`input.disabled = !row.client_capable;`,
+		`payload.modes[key] = route;`,
+		`"These modes already run the battle on the player's device and cannot be changed: "`,
+		`"gxb-operator combat bench start --account <uuid> --reason <text>"`,
+		`"gxb-operator combat bench status <bench_id>"`,
+		`title: "Reset to factory"`,
+		`summary: changeSummary(changes)`,
+		`reset.disabled = false;`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("battle_simulation.js lost %q", fragment)
+		}
+	}
+	shell, err := guiAssets.ReadFile("guiassets/shell.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(shell), `{ id: "battle_simulation", label: "Battle simulation engine", group: "Game" }`) {
+		t.Fatal("shell.js no longer registers the Battle simulation engine page")
 	}
 }
 
