@@ -103,6 +103,9 @@
    ],
    "players": [
     "i4store.LockPlayerRootsTx"
+   ],
+   "shared_rooms": [
+    "sharedroomstore.LockRoomTx"
    ]
   },
   "row_locks": [
@@ -110,7 +113,8 @@
    "accounts",
    "gameplay_contexts",
    "occult_players",
-   "players"
+   "players",
+   "shared_rooms"
   ],
   "unresolved_methods": []
  },

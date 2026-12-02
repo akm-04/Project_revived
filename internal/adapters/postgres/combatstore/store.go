@@ -472,6 +472,41 @@ func (Store) ClientJobCountsTx(c context.Context, q tx.Queryer) (app.RouteJobCou
 	return counts, err
 }
 
+// PendingRoomAttemptIDsTx lists the room attempts whose client job no longer
+// belongs to a client (declined, expired, or issued past its deadline) and
+// that still need the server's terminal settlement. A resolved attempt whose
+// job expired is included so a tick that resolved but did not settle finishes
+// on the next tick. Bounded, oldest first.
+func (Store) PendingRoomAttemptIDsTx(c context.Context, q tx.Queryer, domainKind string, now time.Time, limit int) ([]ids.UUID, error) {
+	if q == nil || domainKind == "" || now.IsZero() || limit < 1 || limit > app.MaxPendingRoomAttempts {
+		return nil, d.ErrInvalid
+	}
+	var raw string
+	err := q.QueryRow(c, `SELECT COALESCE(jsonb_agg(attempt_id::text ORDER BY started_at,attempt_id),'[]'::jsonb)::text FROM (
+		SELECT attempt_id,started_at FROM combat_attempts
+		WHERE domain_kind=$1 AND domain_locator LIKE 'room:%'
+		AND ((state='STAGED' AND attempt_id IN (SELECT attempt_id FROM combat_client_jobs WHERE state IN ('DECLINED','EXPIRED') OR (state='ISSUED' AND deadline <= $2)))
+		OR (state='RESOLUTION_READY' AND attempt_id IN (SELECT attempt_id FROM combat_client_jobs WHERE state IN ('DECLINED','EXPIRED'))))
+		ORDER BY started_at,attempt_id LIMIT $3
+	) selected`, domainKind, now, limit).Scan(&raw)
+	if err != nil {
+		return nil, err
+	}
+	values := []string{}
+	if err = json.Unmarshal([]byte(raw), &values); err != nil {
+		return nil, d.ErrIntegrity
+	}
+	out := make([]ids.UUID, 0, len(values))
+	for _, value := range values {
+		id, parseErr := ids.ParseUUID(value)
+		if parseErr != nil {
+			return nil, d.ErrIntegrity
+		}
+		out = append(out, id)
+	}
+	return out, nil
+}
+
 // NowTx reads the authoritative database clock; a client battle deadline is
 // compared against it so a skewed process clock never decides the fence.
 func (Store) NowTx(c context.Context, q tx.Queryer) (time.Time, error) {

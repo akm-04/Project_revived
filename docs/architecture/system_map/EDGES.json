@@ -387,6 +387,8 @@
     "*CloseTx",
     "*CurrentAttemptTx",
     "*MonsterWaves",
+    "*PendingRoomAttempts",
+    "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
@@ -455,10 +457,13 @@
     "*StartTx"
    ],
    "illusion": [
+    "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
     "*CurrentAttemptTx",
     "*MonsterWaves",
+    "*PendingRoomAttempts",
+    "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
@@ -482,9 +487,12 @@
     "RequestClientBattle"
    ],
    "occult": [
+    "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
     "*MonsterWaves",
+    "*PendingRoomAttempts",
+    "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
@@ -2197,6 +2205,7 @@
   },
   "sharedroom": {
    "adventure": [
+    "*LockRoomTx",
     "*ReadPlayerRoomTx",
     "*ReadRoomTx",
     "Join",
@@ -2210,6 +2219,7 @@
     "*AdmitTx"
    ],
    "illusion": [
+    "*LockRoomTx",
     "*ReadPlayerRoomTx",
     "*ReadRoomTx",
     "Join",
@@ -2220,6 +2230,7 @@
     "Update"
    ],
    "occult": [
+    "*LockRoomTx",
     "*ReadPlayerRoomTx",
     "*ReadRoomTx",
     "Join",
@@ -2676,6 +2687,8 @@
     "*CloseTx",
     "*CurrentAttemptTx",
     "*MonsterWaves",
+    "*PendingRoomAttempts",
+    "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
@@ -2708,6 +2721,7 @@
     "*Materialize"
    ],
    "sharedroom": [
+    "*LockRoomTx",
     "*ReadPlayerRoomTx",
     "*ReadRoomTx",
     "Join",
@@ -2730,6 +2744,7 @@
     "*GuildNamesTx"
    ],
    "store:i4store": [
+    "*LockPlayerRootsTx",
     "*ProfileTx"
    ],
    "store:librarystore": [
@@ -4993,10 +5008,13 @@
     "NewCoherentReadScope"
    ],
    "combat": [
+    "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
     "*CurrentAttemptTx",
     "*MonsterWaves",
+    "*PendingRoomAttempts",
+    "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
@@ -5039,6 +5057,7 @@
     "*Materialize"
    ],
    "sharedroom": [
+    "*LockRoomTx",
     "*ReadPlayerRoomTx",
     "*ReadRoomTx",
     "Join",
@@ -5476,9 +5495,12 @@
     "NewCoherentReadScope"
    ],
    "combat": [
+    "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
     "*MonsterWaves",
+    "*PendingRoomAttempts",
+    "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
@@ -5519,6 +5541,7 @@
     "*Materialize"
    ],
    "sharedroom": [
+    "*LockRoomTx",
     "*ReadPlayerRoomTx",
     "*ReadRoomTx",
     "Join",

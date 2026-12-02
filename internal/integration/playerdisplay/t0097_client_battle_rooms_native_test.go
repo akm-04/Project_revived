@@ -11,6 +11,7 @@ package playerdisplay_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"testing"
@@ -21,6 +22,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
 	appadventure "gxb.local/backend/v2/internal/application/adventure"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
+	gen "gxb.local/backend/v2/internal/application/generation"
 	il "gxb.local/backend/v2/internal/application/illusion"
 	oc "gxb.local/backend/v2/internal/application/occult"
 	da "gxb.local/backend/v2/internal/domain/adventure"
@@ -29,6 +31,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/identity"
 	di "gxb.local/backend/v2/internal/domain/illusion"
 	doc "gxb.local/backend/v2/internal/domain/occult"
+	"gxb.local/backend/v2/internal/foundation/ids"
 )
 
 // t0097Driver is the production combat service behind a mode's Combat port, so
@@ -81,29 +84,6 @@ func t0097Settlements(t *testing.T, p *pg.Pool, attempt string) int64 {
 	return scalar(t, p, "SELECT count(*) FROM combat_member_settlements WHERE attempt_id=$1", attempt)
 }
 
-// t0097ExpireJob moves an issued job past its deadline and runs the plain
-// background Resolve every non-request caller uses. Ruling 5 step 5 expires the
-// job, records the durable SERVER fallback and runs the worker.
-func t0097ExpireJob(t *testing.T, p *pg.Pool, driver appcombat.Service, attemptID string) cd.Attempt {
-	t.Helper()
-	exec(t, p, "UPDATE combat_client_jobs SET issued_at=clock_timestamp()-interval '2 minutes',deadline=clock_timestamp()-interval '1 second' WHERE attempt_id=$1", attemptID)
-	attempt := mustParse(t, attemptID)
-	if _, err := driver.Resolve(ctx, op(), attempt); err != nil {
-		t.Fatalf("background fallback resolve: %v", err)
-	}
-	// The room path is gone, so the worker's RESOLUTION_READY stands until a
-	// caller of the mode terminates it; the durable decision is the point.
-	resolved := t0066ReadAttempt(t, p, attempt)
-	if resolved.State != cd.ResolutionReady && resolved.State != cd.Terminal {
-		t.Fatalf("the expired attempt did not resolve: %+v", resolved)
-	}
-	stored, _, err := (combatstore.Store{}).ReadResolutionTx(ctx, p, resolved.ResolutionHash)
-	if err != nil || stored.Producer != cd.ProducerServerWorkerV1 || stored.StreamPolicy != cd.ClientEntropyPolicyVersion {
-		t.Fatalf("fallback resolution %+v err=%v", stored, err)
-	}
-	return resolved
-}
-
 // t0097BenchSample proves the settled attempt of a newly flagged mode is a
 // sample the phone bench reads: same family and the authority scope the room
 // actually froze (CLIENT_BATTLE_ROUTE_V3 amendment 2026-12-01).
@@ -119,6 +99,60 @@ func t0097BenchSample(t *testing.T, p *pg.Pool, family string, attempt cd.Attemp
 		}
 	}
 	t.Fatalf("the bench sample reader returned no %s sample for %s", family, attempt.ID)
+}
+
+// t0097ExpireDeadline moves an issued job past its deadline. The mode's clock
+// is ahead of the database clock in every fixture, so the reconciler scan sees
+// it due while Resolve still decides the fence against the database clock.
+func t0097ExpireDeadline(t *testing.T, p *pg.Pool, attempt ids.UUID) {
+	t.Helper()
+	exec(t, p, "UPDATE combat_client_jobs SET issued_at=clock_timestamp()-interval '2 minutes',deadline=clock_timestamp()-interval '1 second' WHERE attempt_id=$1", attempt.String())
+}
+
+// t0097Reconcile runs one production reconciler tick; the mode's own clock and
+// schedule are what production uses.
+func t0097Reconcile(t *testing.T, provider gen.ReconcileProvider) {
+	t.Helper()
+	timed, err := gen.NewTimedOperation(op(), time.Now().UTC())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = provider.Reconcile(ctx, timed, 50); err != nil {
+		t.Fatalf("%s reconcile: %v", provider.Name(), err)
+	}
+}
+
+// t0097FrozenMembers reads the roster START froze, in seat order.
+func t0097FrozenMembers(t *testing.T, p *pg.Pool, attempt ids.UUID) []int64 {
+	t.Helper()
+	var raw string
+	if err := p.QueryRow(ctx, "SELECT COALESCE(jsonb_agg(member_player_id ORDER BY seat),'[]'::jsonb)::text FROM combat_attempt_members WHERE attempt_id=$1", attempt.String()).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	members := []int64{}
+	if err := json.Unmarshal([]byte(raw), &members); err != nil {
+		t.Fatal(err)
+	}
+	return members
+}
+
+// t0097RoomServer is the logical server a room froze.
+func t0097RoomServer(t *testing.T, p *pg.Pool, roomID int64) identity.LogicalServerID {
+	t.Helper()
+	return identity.LogicalServerID(scalar(t, p, "SELECT logical_server_id FROM shared_rooms WHERE room_id=$1", roomID))
+}
+
+// t0097FallbackResolution proves the reconciler resolved the attempt through
+// the server worker and kept the durable SERVER fallback.
+func t0097FallbackResolution(t *testing.T, p *pg.Pool, attempt cd.Attempt) {
+	t.Helper()
+	if attempt.State != cd.Terminal || attempt.TrustProfile != cd.ServerIssuedClientOrServer {
+		t.Fatalf("completed attempt %+v", attempt)
+	}
+	stored, _, err := (combatstore.Store{}).ReadResolutionTx(ctx, p, attempt.ResolutionHash)
+	if err != nil || stored.Producer != cd.ProducerServerWorkerV1 {
+		t.Fatalf("fallback resolution %+v err=%v", stored, err)
+	}
 }
 
 // t0097CorpusID is the deployed client corpus the header declares.
@@ -299,13 +333,42 @@ func TestT0097IllusionTeamInitiatorLeavesNative(t *testing.T) {
 	if rows := t0069JobCount(t, f.pool, attempt.ID); rows != 1 {
 		t.Fatalf("a member's request after the leave stored %d jobs", rows)
 	}
-	resolved := t0097ExpireJob(t, f.pool, f.driver, job.AttemptID.String())
-	if resolved.TrustProfile != cd.ServerIssuedClientOrServer {
-		t.Fatalf("fallback attempt trust %+v", resolved.TrustProfile)
+	// A new player cannot take the closed room's seat, so no replacement ever
+	// receives the frozen job.
+	newcomer, _ := illusionTeamOwner(t, f.pool, t0097RoomServer(t, f.pool, f.roomID))
+	if _, err := f.mode.EnterRoom(ctx, newcomer, f.roomID, op()); err == nil {
+		t.Fatal("a new member joined the closed room")
 	}
+	if rows := t0069JobCount(t, f.pool, attempt.ID); rows != 1 {
+		t.Fatalf("the new member's request stored %d jobs", rows)
+	}
+	// No request arrives: the deadline passes and the mode reconciler owns the
+	// terminal fallback and the frozen roster's settlement.
+	t0097ExpireDeadline(t, f.pool, attempt.ID)
+	t0097Reconcile(t, il.Reconciler{Service: f.mode})
+	resolved := t0066ReadAttempt(t, f.pool, attempt.ID)
+	t0097FallbackResolution(t, f.pool, resolved)
 	expired := t0066Job(t, f.pool, attempt.ID)
 	if expired.State != cd.ClientJobExpired || expired.Fallback != cd.ClientBattleFallbackServer {
 		t.Fatalf("expired job %+v", expired)
+	}
+	frozen := t0097FrozenMembers(t, f.pool, attempt.ID)
+	if len(frozen) != 3 {
+		t.Fatalf("frozen roster %v", frozen)
+	}
+	if settlements := t0097Settlements(t, f.pool, attempt.ID.String()); settlements != 3 {
+		t.Fatalf("the reconciler settled %d frozen members", settlements)
+	}
+	if results := scalar(t, f.pool, "SELECT count(*) FROM illusion_occurrence_results WHERE player_id=ANY($1::bigint[])", frozen); results != 3 {
+		t.Fatalf("the reconciler credited %d frozen members", results)
+	}
+	// A second tick changes nothing.
+	t0097Reconcile(t, il.Reconciler{Service: f.mode})
+	if settlements := t0097Settlements(t, f.pool, attempt.ID.String()); settlements != 3 {
+		t.Fatalf("a second tick settled %d members", settlements)
+	}
+	if results := scalar(t, f.pool, "SELECT count(*) FROM illusion_occurrence_results WHERE player_id=ANY($1::bigint[])", frozen); results != 3 {
+		t.Fatalf("a second tick credited %d members", results)
 	}
 }
 
@@ -486,13 +549,44 @@ func TestT0097AdventureCoopInitiatorLeavesNative(t *testing.T) {
 	if _, err := f.mode.StartCoop(header, f.member, op()); !errors.Is(err, da.ErrRefused) {
 		t.Fatalf("a member reached the closed room's attempt: %v", err)
 	}
-	resolved := t0097ExpireJob(t, f.pool, f.driver, job.AttemptID.String())
-	if resolved.TrustProfile != cd.ServerIssuedClientOrServer {
-		t.Fatalf("fallback attempt trust %+v", resolved.TrustProfile)
+	// The closed room admits no replacement, so no new member receives the job.
+	newcomer, _ := adventureOwner(t, f.pool, t0097RoomServer(t, f.pool, f.roomID), 100)
+	if _, err := f.mode.EnterCoop(ctx, newcomer, f.roomID, op()); err == nil {
+		t.Fatal("a new member joined the closed room")
 	}
+	if rows := t0069JobCount(t, f.pool, attempt.ID); rows != 1 {
+		t.Fatalf("the new member's request stored %d jobs", rows)
+	}
+	// No request arrives: the deadline passes and the mode reconciler owns the
+	// terminal fallback, the frozen roster's settlement and their mail.
+	t0097ExpireDeadline(t, f.pool, attempt.ID)
+	t0097Reconcile(t, appadventure.Reconciler{Service: f.mode})
+	resolved := t0066ReadAttempt(t, f.pool, attempt.ID)
+	t0097FallbackResolution(t, f.pool, resolved)
 	expired := t0066Job(t, f.pool, attempt.ID)
 	if expired.State != cd.ClientJobExpired || expired.Fallback != cd.ClientBattleFallbackServer {
 		t.Fatalf("expired job %+v", expired)
+	}
+	frozen := t0097FrozenMembers(t, f.pool, attempt.ID)
+	if len(frozen) != 3 {
+		t.Fatalf("frozen roster %v", frozen)
+	}
+	if settlements := t0097Settlements(t, f.pool, attempt.ID.String()); settlements != 3 {
+		t.Fatalf("the reconciler settled %d frozen members", settlements)
+	}
+	if mails := scalar(t, f.pool, "SELECT count(*) FROM mail_records WHERE source_kind='ADVENTURE_ILLUSION' AND source_key=$1", attempt.ID.String()); mails != 3 {
+		t.Fatalf("the reconciler mailed %d frozen members", mails)
+	}
+	if reports := scalar(t, f.pool, "SELECT count(*) FROM adventure_reports WHERE report_id=$1", attempt.ID.String()); reports != 1 {
+		t.Fatalf("the reconciler stored %d reports", reports)
+	}
+	// A second tick changes nothing.
+	t0097Reconcile(t, appadventure.Reconciler{Service: f.mode})
+	if settlements := t0097Settlements(t, f.pool, attempt.ID.String()); settlements != 3 {
+		t.Fatalf("a second tick settled %d members", settlements)
+	}
+	if mails := scalar(t, f.pool, "SELECT count(*) FROM mail_records WHERE source_kind='ADVENTURE_ILLUSION' AND source_key=$1", attempt.ID.String()); mails != 3 {
+		t.Fatalf("a second tick mailed %d members", mails)
 	}
 }
 
@@ -658,12 +752,44 @@ func TestT0097OccultTeamInitiatorLeavesNative(t *testing.T) {
 	if _, err := f.mode.StartTeamFight(header, f.member, 20002, 1, op()); !errors.Is(err, doc.ErrRefused) {
 		t.Fatalf("a member reached the left start player's attempt: %v", err)
 	}
-	resolved := t0097ExpireJob(t, f.pool, f.driver, job.AttemptID.String())
-	if resolved.TrustProfile != cd.ServerIssuedClientOrServer {
-		t.Fatalf("fallback attempt trust %+v", resolved.TrustProfile)
+	// A started team admits only returning members, so a new player never takes
+	// a seat and never receives the frozen job.
+	newcomer, _ := occultOwner(t, f.pool, t0097RoomServer(t, f.pool, f.roomID), 0)
+	if _, err := f.mode.JoinRoom(ctx, newcomer, f.roomID, op()); err == nil {
+		t.Fatal("a new member joined the started team")
 	}
+	if rows := t0069JobCount(t, f.pool, attempt.ID); rows != 1 {
+		t.Fatalf("the new member's request stored %d jobs", rows)
+	}
+	frozen := t0097FrozenMembers(t, f.pool, attempt.ID)
+	if len(frozen) != 3 {
+		t.Fatalf("frozen roster %v", frozen)
+	}
+	// No request arrives: the deadline passes and the mode reconciler owns the
+	// terminal fallback and the frozen roster's settlement.
+	t0097ExpireDeadline(t, f.pool, attempt.ID)
+	t0097Reconcile(t, oc.Reconciler{Service: f.mode})
+	resolved := t0066ReadAttempt(t, f.pool, attempt.ID)
+	t0097FallbackResolution(t, f.pool, resolved)
 	expired := t0066Job(t, f.pool, attempt.ID)
 	if expired.State != cd.ClientJobExpired || expired.Fallback != cd.ClientBattleFallbackServer {
 		t.Fatalf("expired job %+v", expired)
+	}
+	if settlements := t0097Settlements(t, f.pool, attempt.ID.String()); settlements != 3 {
+		t.Fatalf("the reconciler settled %d frozen members", settlements)
+	}
+	if reports := scalar(t, f.pool, "SELECT count(*) FROM occult_reports WHERE report_id=$1", attempt.ID.String()); reports != 1 {
+		t.Fatalf("the reconciler stored %d reports", reports)
+	}
+	if members := scalar(t, f.pool, "SELECT count(*) FROM combat_attempt_members WHERE attempt_id=$1 AND member_player_id=$2", attempt.ID.String(), int64(newcomer.PlayerID)); members != 0 {
+		t.Fatal("the new member entered the frozen roster")
+	}
+	// A second tick changes nothing.
+	t0097Reconcile(t, oc.Reconciler{Service: f.mode})
+	if settlements := t0097Settlements(t, f.pool, attempt.ID.String()); settlements != 3 {
+		t.Fatalf("a second tick settled %d members", settlements)
+	}
+	if reports := scalar(t, f.pool, "SELECT count(*) FROM occult_reports WHERE report_id=$1", attempt.ID.String()); reports != 1 {
+		t.Fatalf("a second tick stored %d reports", reports)
 	}
 }

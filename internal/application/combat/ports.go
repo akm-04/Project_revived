@@ -84,6 +84,10 @@ type Store interface {
 	// NowTx reads the authoritative database clock; client battle deadlines are
 	// decided against it, never against a possibly skewed process clock.
 	NowTx(context.Context, tx.Queryer) (time.Time, error)
+	// PendingRoomAttemptIDsTx lists the room attempts whose client job no
+	// longer belongs to a client and still need the server's terminal
+	// settlement; the mode reconciler completes them outside room membership.
+	PendingRoomAttemptIDsTx(context.Context, tx.Queryer, string, time.Time, int) ([]ids.UUID, error)
 }
 
 // Content reports the active revision and its manifest source archive.

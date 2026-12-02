@@ -83,6 +83,11 @@ type Combat interface {
 	// ResolveForClientBattle is the room start player's explicit client battle
 	// decision (CLIENT_BATTLE_ROUTE_V3 ruling 3); every other caller keeps Resolve.
 	ResolveForClientBattle(context.Context, operation.Context, ids.UUID, cb.ClientBattleDecision) (cb.Resolved, error)
+	// PendingRoomAttempts is the completion reconciler's due-room scan (A-270).
+	PendingRoomAttempts(context.Context, tx.Queryer, string, time.Time, int) ([]cd.Attempt, error)
+	// AttemptMembersTx is the roster START froze, the settlement fan-out's
+	// authority even after the room closed (A-270).
+	AttemptMembersTx(context.Context, tx.Queryer, ids.UUID) ([]identity.PlayerID, error)
 	TerminalTx(context.Context, tx.Tx, cb.TerminalRequest) (cb.Settled, error)
 	CloseTx(context.Context, tx.Tx, cb.TerminalRequest) (cb.Closed, error)
 	SettleMemberTx(context.Context, tx.Tx, cb.MemberSettleRequest) (cb.MemberSettled, error)

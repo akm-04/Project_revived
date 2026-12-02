@@ -498,7 +498,10 @@ func (s Mode) settleAttempt(c context.Context, sc gen.TimedScope, a identity.Act
 	if err != nil {
 		return nil, err
 	}
-	for _, member := range teamRoster(view, team.StartPlayer) {
+	if terminal.Replayed {
+		return nil, nil
+	}
+	for _, member := range view.roster() {
 		if _, err = s.Combat.SettleMemberTx(c, sc.Tx, cb.MemberSettleRequest{Locator: locator, AttemptID: attempt, Member: member,
 			SemanticReceiptID: teamMemberReceipt(attempt.String(), member), At: view.at}); err != nil {
 			return nil, err
@@ -538,7 +541,7 @@ func (s Mode) settleAttempt(c context.Context, sc gen.TimedScope, a identity.Act
 	if err = s.storeReport(c, sc.Tx, view, reportKey, report, awards, awardDetailOf(view, result.Score)); err != nil {
 		return nil, err
 	}
-	entry := logEntry(view.at, battleLogType, team.CampaignID, view.room.Members()...)
+	entry := logEntry(view.at, battleLogType, team.CampaignID, view.roster()...)
 	if err = s.Store.InsertLogTx(c, sc.Tx, int64(view.room.LogicalServerID), view.room.ID, battleLogType, a.PlayerID, mustJSON(entry), view.at); err != nil {
 		return nil, err
 	}
@@ -550,7 +553,7 @@ func (s Mode) settleAttempt(c context.Context, sc gen.TimedScope, a identity.Act
 		return nil, err
 	}
 	// Each frozen member's own heroes; the counter lock is last.
-	for _, member := range teamRoster(view, team.StartPlayer) {
+	for _, member := range view.roster() {
 		if err = s.BattleObserver.ObserveBattleTx(c, sc.Tx, member, frozenPartners(snapshot, member), view.at); err != nil {
 			return nil, err
 		}

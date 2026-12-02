@@ -134,7 +134,7 @@ func (s Mode) settleCleared(c context.Context, sc gen.TimedScope, a identity.Act
 		return nil, nil
 	}
 	state.ClearSettled = true
-	members, err := playerroot.CanonicalPlayerIDs(view.room.Members())
+	members, err := playerroot.CanonicalPlayerIDs(view.roster())
 	if err != nil {
 		return nil, err
 	}

@@ -9,11 +9,11 @@
  "content": [],
  "contracts": [
   {
-   "count": 21,
+   "count": 22,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
-   "count": 20,
+   "count": 21,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
@@ -22,6 +22,22 @@
   },
   {
    "count": 1,
+   "file": "docs/i9/I9_11A_HERO_ASSETS_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11C_CORE_SHOPS_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11D_COMPAT_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11E_ACHIEVEMENTS_V2.json"
+  },
+  {
+   "count": 2,
    "file": "docs/i9/I9_11_T34_REPAIRS_V1.md"
   },
   {
@@ -34,11 +50,27 @@
   },
   {
    "count": 1,
+   "file": "docs/i9/I9_COMMERCE_CHARGE_V1.json"
+  },
+  {
+   "count": 1,
    "file": "docs/i9/I9_GUILD_ACTIVITY_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
    "count": 20,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_WORKPLACE_PRIVATE_POLICY_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/LEAD_SEAMS_I9-11_V2.md"
   }
  ],
  "decorated_by": [],
@@ -63,8 +95,18 @@
    }
   ],
   "ranks": [],
-  "row_lock_methods": {},
-  "row_locks": [],
+  "row_lock_methods": {
+   "players": [
+    "i4store.LockPlayerRootsTx"
+   ],
+   "shared_rooms": [
+    "sharedroomstore.LockRoomTx"
+   ]
+  },
+  "row_locks": [
+   "players",
+   "shared_rooms"
+  ],
   "unresolved_methods": []
  },
  "login": [
@@ -309,6 +351,7 @@
    "player_directory_profiles",
    "player_function_eligibility",
    "player_library_heroes",
+   "players",
    "shared_room_seats",
    "shared_rooms"
   ],

@@ -8132,6 +8132,7 @@
   {
    "table": "players",
    "systems": [
+    "adventure",
     "arena",
     "bookskill",
     "championsleague",
@@ -8183,6 +8184,15 @@
     "socialrelation",
     "spirit",
     "worldboss"
+   ]
+  },
+  {
+   "table": "shared_rooms",
+   "systems": [
+    "adventure",
+    "illusion",
+    "occult",
+    "sharedroom"
    ]
   },
   {
