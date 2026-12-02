@@ -279,7 +279,7 @@ func (r Reconciler) match(c context.Context, id ids.UUID, op gen.TimedOperation,
 	if attempt.State == cd.Staged && attempt.Closable(now) {
 		return true, s.close(c, m, op.Operation())
 	}
-	_, err = s.conclude(c, m, op.Operation(), time.Time{})
+	_, err = s.conclude(c, m, op.Operation(), time.Time{}, nil)
 	if combat.IsClientBattleRequired(err) {
 		log.Printf("arena: reconciler received client battle deferral for match %s: programming error", m.ID)
 		return false, err

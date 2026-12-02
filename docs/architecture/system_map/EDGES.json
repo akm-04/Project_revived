@@ -401,12 +401,14 @@
     "*CloseTx",
     "*ReplayTx",
     "*ResolveDetached",
+    "*ResolveDetachedForClientBattle",
     "*ResultTx",
     "*SnapshotTx",
     "*StartManyTx",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "awakeningbattle": [
     "*AttestSummaryTx",
@@ -2751,12 +2753,14 @@
     "*CloseTx",
     "*ReplayTx",
     "*ResolveDetached",
+    "*ResolveDetachedForClientBattle",
     "*ResultTx",
     "*SnapshotTx",
     "*StartManyTx",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "generation": [
     "DecisionAt",

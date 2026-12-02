@@ -50866,12 +50866,12 @@
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 551,
+     "line": 567,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 764,
+     "line": 780,
      "value": "repeatable_read"
     },
     {
@@ -50904,12 +50904,12 @@
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 551,
+     "line": 567,
      "value": "false"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 764,
+     "line": 780,
      "value": "false"
     },
     {
@@ -50946,12 +50946,12 @@
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 551,
+     "line": 567,
      "value": "6"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 764,
+     "line": 780,
      "value": "6"
     },
     {
@@ -51031,7 +51031,7 @@
      "file": "internal/application/arena/fight.go",
      "function": "Service.settle",
      "isolation": "repeatable_read",
-     "line": 551,
+     "line": 567,
      "read_only": "false",
      "retry": "6"
     },
@@ -51039,7 +51039,7 @@
      "file": "internal/application/arena/fight.go",
      "function": "Service.close",
      "isolation": "repeatable_read",
-     "line": 764,
+     "line": 780,
      "read_only": "false",
      "retry": "6"
     },
@@ -51374,22 +51374,22 @@
    "isolation": [
     {
      "file": "internal/application/arena/fight.go",
-     "line": 308,
+     "line": 312,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 339,
+     "line": 343,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 551,
+     "line": 567,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 764,
+     "line": 780,
      "value": "repeatable_read"
     },
     {
@@ -51417,22 +51417,22 @@
    "read_only": [
     {
      "file": "internal/application/arena/fight.go",
-     "line": 308,
+     "line": 312,
      "value": "false"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 339,
+     "line": 343,
      "value": "false"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 551,
+     "line": 567,
      "value": "false"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 764,
+     "line": 780,
      "value": "false"
     },
     {
@@ -51464,22 +51464,22 @@
    "retry": [
     {
      "file": "internal/application/arena/fight.go",
-     "line": 308,
+     "line": 312,
      "value": "6"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 339,
+     "line": 343,
      "value": "6"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 551,
+     "line": 567,
      "value": "6"
     },
     {
      "file": "internal/application/arena/fight.go",
-     "line": 764,
+     "line": 780,
      "value": "6"
     },
     {
@@ -51559,7 +51559,7 @@
      "file": "internal/application/arena/fight.go",
      "function": "Service.beginFightMatch",
      "isolation": "repeatable_read",
-     "line": 308,
+     "line": 312,
      "read_only": "false",
      "retry": "6"
     },
@@ -51567,7 +51567,7 @@
      "file": "internal/application/arena/fight.go",
      "function": "Service.admitFight",
      "isolation": "repeatable_read",
-     "line": 339,
+     "line": 343,
      "read_only": "false",
      "retry": "6"
     },
@@ -51575,7 +51575,7 @@
      "file": "internal/application/arena/fight.go",
      "function": "Service.settle",
      "isolation": "repeatable_read",
-     "line": 551,
+     "line": 567,
      "read_only": "false",
      "retry": "6"
     },
@@ -51583,7 +51583,7 @@
      "file": "internal/application/arena/fight.go",
      "function": "Service.close",
      "isolation": "repeatable_read",
-     "line": 764,
+     "line": 780,
      "read_only": "false",
      "retry": "6"
     },
@@ -52326,7 +52326,7 @@
    "isolation": [
     {
      "file": "internal/application/arena/fight.go",
-     "line": 551,
+     "line": 567,
      "value": "repeatable_read"
     },
     {
@@ -52339,7 +52339,7 @@
    "read_only": [
     {
      "file": "internal/application/arena/fight.go",
-     "line": 551,
+     "line": 567,
      "value": "false"
     },
     {
@@ -52356,7 +52356,7 @@
    "retry": [
     {
      "file": "internal/application/arena/fight.go",
-     "line": 551,
+     "line": 567,
      "value": "6"
     },
     {
@@ -52409,7 +52409,7 @@
      "file": "internal/application/arena/fight.go",
      "function": "Service.settle",
      "isolation": "repeatable_read",
-     "line": 551,
+     "line": 567,
      "read_only": "false",
      "retry": "6"
     },

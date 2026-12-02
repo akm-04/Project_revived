@@ -76,7 +76,7 @@ func assertArenaDeferral(t *testing.T, err error) {
 func TestConcludePreservesClientBattleDeferral(t *testing.T) {
 	fake := deferredArenaResolver()
 	service := Service{Combat: fake}
-	_, err := service.conclude(context.Background(), d.Match{Status: d.StatusFighting, AttemptID: ids.UUID{1}}, operation.Context{}, time.Time{})
+	_, err := service.conclude(context.Background(), d.Match{Status: d.StatusFighting, AttemptID: ids.UUID{1}}, operation.Context{}, time.Time{}, nil)
 	assertArenaDeferral(t, err)
 	if fake.closes != 0 || fake.flights != 1 {
 		t.Fatalf("closes %d flights %d", fake.closes, fake.flights)
