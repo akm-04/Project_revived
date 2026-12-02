@@ -107,6 +107,26 @@ def main():
             refused = True
         check(refused, "build refuses an output inside the input tree")
 
+        # T53 A-267: a literal newline in a directory name splits into two
+        # driver lines, and the second one is a traversal back to a source file.
+        hostile = scratch / "hostile"
+        hostile_source = hostile / "input"
+        hostile_source.mkdir(parents=True)
+        original = b"return 7\n"
+        (hostile_source / "ok.lua").write_bytes(original)
+        split = hostile_source / "evil.lua\n.." / "input" / "ok.lua"
+        split.parent.mkdir(parents=True)
+        split.write_bytes(b"return 9\n")
+        refused = False
+        try:
+            lua_bytecode.build("32", compilers["32"], str(hostile_source), str(hostile / "output"))
+        except SystemExit:
+            refused = True
+        check(refused, "build refuses a filename that splits into a traversal path")
+        check((hostile_source / "ok.lua").read_bytes() == original,
+              "a refused split filename leaves the input source byte-unchanged")
+        check(not (hostile / "output").exists(), "a refused split filename writes nothing")
+
         broken = scratch / "broken"
         broken.mkdir()
         (broken / "bad.lua").write_text("return (\n")

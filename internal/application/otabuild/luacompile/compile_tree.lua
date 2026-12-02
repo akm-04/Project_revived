@@ -81,8 +81,8 @@ end
 
 -- A path is used byte-for-byte: the caller already refused edge whitespace
 -- and control characters, and trimming here once turned a literal "\n.." into
--- "../..". Refuse such a line anyway, so a caller that skips the check cannot
--- make the driver rewrite a path or open another file.
+-- "../..". Refuse such a line, an absolute path or a ".." component anyway, so
+-- a caller that skips the check cannot rewrite a path or open another file.
 local function pathRefusal(relative)
 	if relative == "" then
 		return "empty path"
@@ -94,6 +94,14 @@ local function pathRefusal(relative)
 		local value = relative:byte(index)
 		if value < 0x20 or value == 0x7f then
 			return "control character"
+		end
+	end
+	if relative:sub(1, 1) == "/" or relative:sub(1, 1) == "\\" then
+		return "absolute path"
+	end
+	for component in relative:gmatch("[^/]+") do
+		if component == ".." then
+			return "parent path component"
 		end
 	end
 	return nil

@@ -23,7 +23,8 @@ const BenchServerCPUClock = "process (RUSAGE_SELF, includes other API work)"
 type ClientBenchAggregate struct {
 	ClientEngine d.BenchLatency `json:"client_engine"`
 	// ClientClock names the clock behind the phone's rows: "socket.gettime"
-	// (wall) or "os.clock" (phone process CPU), and "unknown" without a label.
+	// (wall), "os.clock" (phone process CPU), "unknown" without a label, or
+	// "mixed" when the rows were measured with more than one clock.
 	ClientClock string         `json:"client_clock"`
 	ClientWall  d.BenchLatency `json:"client_wall"`
 	Server      d.BenchLatency `json:"server"`
@@ -197,7 +198,7 @@ type benchAccumulator struct {
 	clientWall   []time.Duration
 	server       []time.Duration
 	serverCPU    []time.Duration
-	clientClock  d.BenchClockSource
+	clientClocks map[d.BenchClockSource]bool
 	matches      int
 	mismatches   []int
 	declined     int
@@ -206,7 +207,7 @@ type benchAccumulator struct {
 }
 
 func newBenchAccumulator() benchAccumulator {
-	return benchAccumulator{reasons: map[string]int{}}
+	return benchAccumulator{reasons: map[string]int{}, clientClocks: map[d.BenchClockSource]bool{}}
 }
 
 func (accumulator *benchAccumulator) add(index int, run BenchRun) {
@@ -231,9 +232,7 @@ func (accumulator *benchAccumulator) add(index int, run BenchRun) {
 	} else {
 		accumulator.mismatches = append(accumulator.mismatches, index)
 	}
-	if accumulator.clientClock == d.BenchClockUnknown {
-		accumulator.clientClock = upload.ClockSource
-	}
+	accumulator.clientClocks[upload.ClockSource] = true
 	accumulator.clientEngine = append(accumulator.clientEngine, time.Duration(upload.EngineMS)*time.Millisecond)
 	accumulator.clientWall = append(accumulator.clientWall, time.Duration(upload.WallMS)*time.Millisecond)
 	accumulator.server = append(accumulator.server, time.Duration(run.References[index].WallMS)*time.Millisecond)
@@ -246,22 +245,42 @@ func (accumulator *benchAccumulator) fill(target *ClientBenchAggregate) {
 	target.Server = d.BenchLatencyOf(accumulator.server)
 	target.ServerProcessCPU = d.BenchLatencyOf(accumulator.serverCPU)
 	target.ServerCPUClock = BenchServerCPUClock
-	target.ClientClock = string(accumulator.clientClock)
-	if accumulator.clientClock == d.BenchClockUnknown {
-		target.ClientClock = "unknown"
-	}
+	clock, mixed := accumulator.clientClockLabel()
+	target.ClientClock = clock
 	target.Matches = accumulator.matches
 	target.Mismatches = len(accumulator.mismatches)
 	if target.Server.MedianMS > 0 {
-		target.Ratio = float64(target.ClientEngine.MedianMS) / float64(target.Server.MedianMS)
-		target.RatioBasis = benchRatioBasis(accumulator.clientClock)
+		target.RatioBasis = benchRatioBasis(target.ClientClock, mixed)
+		if !mixed {
+			target.Ratio = float64(target.ClientEngine.MedianMS) / float64(target.Server.MedianMS)
+		}
 	}
 }
 
+// clientClockLabel names the one clock behind the included uploads. Durations
+// measured with different clocks are not one distribution, so they are
+// "mixed" rather than borrowing the first sample's label.
+func (accumulator *benchAccumulator) clientClockLabel() (string, bool) {
+	if len(accumulator.clientClocks) > 1 {
+		return "mixed", true
+	}
+	for source := range accumulator.clientClocks {
+		if source == d.BenchClockUnknown {
+			return "unknown", false
+		}
+		return string(source), false
+	}
+	return "unknown", false
+}
+
 // benchRatioBasis names the two clocks a ratio divides. os.clock is phone
-// process CPU while the server row is run wall time, so that ratio is unlike.
-func benchRatioBasis(source d.BenchClockSource) string {
-	switch source {
+// process CPU while the server row is run wall time, so that ratio is unlike;
+// mixed uploads have no like-for-like ratio at all.
+func benchRatioBasis(clock string, mixed bool) string {
+	if mixed {
+		return "unlike clocks: client clock mixed / server run wall"
+	}
+	switch d.BenchClockSource(clock) {
 	case d.BenchClockWall:
 		return "client socket.gettime wall / server run wall"
 	case d.BenchClockCPU:

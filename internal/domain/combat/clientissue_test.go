@@ -9,7 +9,7 @@ func TestAcceptedClientEngineABIIsOneCodeConstant(t *testing.T) {
 	if !AcceptedClientEngineABI(ClientEngineABI) {
 		t.Fatal("the code constant is not accepted")
 	}
-	for _, abi := range []string{"", "GXB_CLIENT_ENGINE_V0", "GXB_CLIENT_ENGINE_V2", "gxb_client_engine_v3", "GXB_CLIENT_ENGINE_V03"} {
+	for _, abi := range []string{"", "GXB_CLIENT_ENGINE_V0", "GXB_CLIENT_ENGINE_V2", "GXB_CLIENT_ENGINE_V3", "gxb_client_engine_v4", "GXB_CLIENT_ENGINE_V04"} {
 		if AcceptedClientEngineABI(abi) {
 			t.Fatalf("%q is accepted", abi)
 		}

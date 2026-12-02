@@ -513,6 +513,75 @@ func TestClientBenchStatusShowsProcessCPUAndTheClientClock(t *testing.T) {
 	}
 }
 
+// TestClientBenchStatusLabelsMixedClocks is T53 A-269: uploads measured with
+// different clocks are one aggregate but two unlike distributions, so the row
+// must say "mixed" and publish no wall-to-wall ratio. Sol's q4_clock_probe
+// case is the wall-then-CPU row.
+func TestClientBenchStatusLabelsMixedClocks(t *testing.T) {
+	cases := []struct {
+		name   string
+		first  d.BenchClockSource
+		second d.BenchClockSource
+	}{
+		{"wall-then-cpu", d.BenchClockWall, d.BenchClockCPU},
+		{"cpu-then-wall", d.BenchClockCPU, d.BenchClockWall},
+		{"unknown-then-wall", d.BenchClockUnknown, d.BenchClockWall},
+		{"wall-then-unknown", d.BenchClockWall, d.BenchClockUnknown},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			run := BenchRun{
+				ID: "0123456789abcdef0123456789abcdef", JIT: d.BenchJITOff, State: d.BenchReady,
+				Modes:      []BenchModeRun{{Mode: d.ModeTopFloor, JobIndexes: []int{0, 1}}},
+				Jobs:       make([]d.BenchJob, 2),
+				References: []d.BenchReference{{WallMS: 100}, {WallMS: 100}},
+				Results: map[int]d.BenchUpload{
+					0: {Result: d.BenchUploaded, EngineMS: 200, ClockSource: testCase.first},
+					1: {Result: d.BenchUploaded, EngineMS: 100, ClockSource: testCase.second},
+				},
+				Sent: 2,
+			}
+			for index, upload := range run.Results {
+				upload.BenchID, upload.JobIndex = run.ID, index
+				upload.ReportSHA256 = strings.Repeat("a", 64)
+				upload.JIT, upload.Prefix = d.BenchJITOff, d.BenchPrefixSRC64
+				if err := upload.Validate(); err != nil {
+					t.Fatalf("fixture upload %d is invalid: %v", index, err)
+				}
+				run.Results[index] = upload
+			}
+			status := buildClientBenchStatus(run, time.Unix(1700000000, 0))
+			if status.ClientClock != "mixed" {
+				t.Fatalf("mixed clocks labelled %q", status.ClientClock)
+			}
+			if status.ClientEngine.Samples != 2 {
+				t.Fatalf("mixed aggregate kept %d samples", status.ClientEngine.Samples)
+			}
+			if status.Ratio != 0 || !strings.Contains(status.RatioBasis, "unlike clocks") {
+				t.Fatalf("mixed aggregate published ratio %v basis %q", status.Ratio, status.RatioBasis)
+			}
+			if len(status.Modes) != 1 || status.Modes[0].ClientClock != "mixed" {
+				t.Fatalf("mode row did not keep the mixed label: %+v", status.Modes)
+			}
+		})
+	}
+	// One clock keeps its own label and its ratio: only mixed rows change.
+	run := BenchRun{
+		ID: "0123456789abcdef0123456789abcdef", JIT: d.BenchJITOff, State: d.BenchReady,
+		Modes:      []BenchModeRun{{Mode: d.ModeTopFloor, JobIndexes: []int{0, 1}}},
+		Jobs:       make([]d.BenchJob, 2),
+		References: []d.BenchReference{{WallMS: 100}, {WallMS: 100}},
+		Results: map[int]d.BenchUpload{
+			0: {Result: d.BenchUploaded, EngineMS: 200, ClockSource: d.BenchClockWall},
+			1: {Result: d.BenchUploaded, EngineMS: 200, ClockSource: d.BenchClockWall},
+		},
+		Sent: 2,
+	}
+	if status := buildClientBenchStatus(run, time.Unix(1700000000, 0)); status.ClientClock != string(d.BenchClockWall) || status.Ratio != 2 {
+		t.Fatalf("one wall clock: label %q ratio %v", status.ClientClock, status.Ratio)
+	}
+}
+
 // TestClientBenchStartRefusesJITOn is T51 A-261: the runner interprets every
 // job slice for hook safety, so a run that asked for JIT on would qualify a
 // state the phone never executed. The start is refused before a run exists.
