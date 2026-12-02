@@ -23,7 +23,6 @@ import (
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	il "gxb.local/backend/v2/internal/application/illusion"
 	oc "gxb.local/backend/v2/internal/application/occult"
-	"gxb.local/backend/v2/internal/content/combatcorpus"
 	da "gxb.local/backend/v2/internal/domain/adventure"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/grant"
@@ -123,15 +122,6 @@ func t0097BenchSample(t *testing.T, p *pg.Pool, family string, attempt cd.Attemp
 }
 
 // t0097CorpusID is the deployed client corpus the header declares.
-func t0097CorpusID(t *testing.T) string {
-	t.Helper()
-	corpus, err := combatcorpus.Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return corpus.ID()
-}
-
 // ---------- ILLUSION_TEAM ----------
 
 type t0097Illusion struct {
