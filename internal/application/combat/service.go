@@ -991,6 +991,32 @@ func (s Service) AttemptTx(ctx context.Context, q tx.Queryer, id ids.UUID) (d.At
 	return s.Store.ReadAttemptTx(ctx, q, id)
 }
 
+// MaxPendingRoomAttempts bounds one reconciler tick's completion scan; the
+// generation reconciler caps a whole provider at MaxReconcileBatch.
+const MaxPendingRoomAttempts = 64
+
+// PendingRoomAttempts reads the room attempts of one mode whose client job no
+// longer belongs to a client: declined, expired, or issued past its deadline.
+// A mode reconciler resolves them through plain Resolve (SERVER fallback) and
+// settles the frozen roster outside room membership (A-270).
+func (s Service) PendingRoomAttempts(ctx context.Context, q tx.Queryer, domainKind string, now time.Time, limit int) ([]d.Attempt, error) {
+	identifiers, err := s.Store.PendingRoomAttemptIDsTx(ctx, q, domainKind, now, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]d.Attempt, 0, len(identifiers))
+	for _, identifier := range identifiers {
+		attempt, found, err := s.Store.ReadAttemptTx(ctx, q, identifier)
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			out = append(out, attempt)
+		}
+	}
+	return out, nil
+}
+
 // CurrentAttempt is a locator's attempt with the frozen START facts its mode
 // credits at RESULT: the formation the START froze and, on Attempt, the
 // generation the board was frozen under and the start time.

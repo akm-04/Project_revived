@@ -103,6 +103,9 @@ func TestStartCoopPreservesClientBattleDeferral(t *testing.T) {
 	if fake.closes != 0 {
 		t.Fatalf("closes %d", fake.closes)
 	}
+	if fake.resolve != 0 || len(fake.decisions) != 1 || fake.decisions[0].Mode != cd.ModeAdventureCoop {
+		t.Fatalf("the co-op start did not use the request decision: resolves %d decisions %+v", fake.resolve, fake.decisions)
+	}
 }
 
 // TestFightPreservesClientBattleDeferral proves the ADVENTURE_PVP request

@@ -110,14 +110,16 @@ func (m ModeRegistration) EntropyPolicy() string {
 //
 // ClientCapable is set only for the CLIENT_BATTLE_ROUTE_V3 modes whose
 // section-4 conformance passed: the T0075 wave-1 set (TOP_FLOOR,
-// TOP_FLOOR_TASK, WORKPLACE, MEMOIR_PLAYER and ADVENTURE_PVP) and ARENA
-// (T0096, through its synchronous-issue seam). ZHUGE_ENEMY stays unflagged
-// until its client path is off hold. The stored route default stays SERVER.
+// TOP_FLOOR_TASK, WORKPLACE, MEMOIR_PLAYER and ADVENTURE_PVP), ARENA (T0096,
+// through its synchronous-issue seam) and the wave-2b rooms (T0097)
+// ADVENTURE_COOP, ILLUSION_TEAM and OCCULT_TEAM, whose start player is the
+// only request the room lets through. ZHUGE_ENEMY stays unflagged until its
+// client path is off hold. The stored route default stays SERVER.
 var modeRegistrations = []ModeRegistration{
 	{Key: ModeAdventureDefense, Family: "ADVENTURE_DEFENSE", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
 	{Key: ModeAdventureIllusion, Family: "ADVENTURE_ILLUSION", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
 	{Key: ModeAdventurePVP, Family: "ADVENTURE_PVP", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "REGION_ARENA_SEASON_AWARDS_V1", Producer: ProducerProfileID, ClientCapable: true},
-	{Key: ModeAdventureCoop, Family: "ADVENTURE_ILLUSION", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Producer: ProducerProfileID},
+	{Key: ModeAdventureCoop, Family: "ADVENTURE_ILLUSION", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Producer: ProducerProfileID, ClientCapable: true},
 	{Key: ModeArena, Family: "ARENA", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "REGION_ARENA_SEASON_AWARDS_V1", Producer: ProducerProfileID, ClientCapable: true,
 		Retention: &Retention{ID: "C5D_ARENA_REPORT_RETENTION_V1", Version: 1, Window: RetentionCeiling}},
 	{Key: ModeArenaPlayoffs, Family: "ARENA_PLAYOFFS", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "REGION_ARENA_PLAYOFFS_AWAKE_V1", Producer: ProducerProfileID,
@@ -134,14 +136,14 @@ var modeRegistrations = []ModeRegistration{
 	{Key: ModeGodsTrial, Family: "godstrial", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayFightExist, ErrorCode: FightExistCode}, Producer: ProducerProfileID},
 	{Key: ModeGuildCampaign, Family: "GUILD_CAMPAIGN", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
 	{Key: ModeIllusionSolo, Family: "ILLUSION", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
-	{Key: ModeIllusionTeam, Family: "ILLUSION", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Producer: ProducerProfileID},
+	{Key: ModeIllusionTeam, Family: "ILLUSION", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Producer: ProducerProfileID, ClientCapable: true},
 	{Key: ModeLvbuTournament, Family: "LVBU_TOURNAMENT", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "LVBU_TOURNAMENT_TEMPLATE_V1", Producer: ProducerProfileID,
 		Retention: &Retention{ID: "I11A_LVBU_TOURNAMENT_REPORT_RETENTION_V1", Version: 1, Window: 15 * 24 * time.Hour, Ceiling: 15 * 24 * time.Hour}},
 	{Key: ModeMarch, Family: "CHAMPION_MARCH", Trust: ClientFullReportAttested, OnChoiceChange: ChoiceRefusedWhileOpen, Replay: ReplaySpec{Response: ReplayFightExist, ErrorCode: FightExistCode}, Producer: ProducerProfileID},
 	{Key: ModeMemoirBattle, Family: "MEMOIR", Trust: ClientFullReportAttested, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayFightExist, ErrorCode: FightExistCode}, Transform: "MEMOIR_CARRY_V1", Producer: ProducerProfileID},
 	{Key: ModeMemoirPlayer, Family: "MEMOIR", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "MEMOIR_CARRY_V1", Producer: ProducerProfileID, ClientCapable: true},
 	{Key: ModeOccultSolo, Family: "OCCULT", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
-	{Key: ModeOccultTeam, Family: "OCCULT", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "MEMOIR_CARRY_V1", Producer: ProducerProfileID},
+	{Key: ModeOccultTeam, Family: "OCCULT", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "MEMOIR_CARRY_V1", Producer: ProducerProfileID, ClientCapable: true},
 	{Key: ModeOneOnOne, Family: "ONE_ON_ONE", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "SUPER_ARENA_ROUND_V1", Producer: ProducerProfileID,
 		Retention: &Retention{ID: "C5C_ONE_ON_ONE_REPORT_RETENTION_V1", Version: 1, Window: RetentionCeiling}},
 	{Key: ModePetCampaign, Family: "petcampaign", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},

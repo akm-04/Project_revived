@@ -36,6 +36,15 @@ const (
 	eventLogType    = 2
 )
 
+// roster is the settlement fan-out's member list: the frozen roster the
+// completion reconciler supplies, else the live seats of an open room.
+func (v *roomView) roster() []identity.PlayerID {
+	if len(v.members) > 0 {
+		return v.members
+	}
+	return v.room.Members()
+}
+
 func RoomFamilyRef() sr.Family {
 	return sr.Family{Name: RoomFamily, Slot: RoomSlot, Route: RoomNoticeRoute}
 }
@@ -173,6 +182,9 @@ type roomView struct {
 	catalog d.Catalog
 	scores  d.Scores
 	at      time.Time
+	// members is the roster a settlement fans out over: the live seats of an
+	// open room, or the roster START froze when the room is already closed.
+	members []identity.PlayerID
 }
 
 // update runs one command against the actor's solo room under the declared
@@ -212,7 +224,7 @@ func (s Mode) updateRoom(c context.Context, a identity.ActorContext, op operatio
 			if err != nil {
 				return err
 			}
-			view := &roomView{room: *room, state: state, catalog: catalog, scores: scores, at: sc.Operation.DecisionAt()}
+			view := &roomView{room: *room, state: state, catalog: catalog, scores: scores, at: sc.Operation.DecisionAt(), members: room.Members()}
 			if !allowExpired && view.state.RoomExpired(view.at.Unix()) {
 				return fmt.Errorf("%w: room expired", d.ErrRefused)
 			}

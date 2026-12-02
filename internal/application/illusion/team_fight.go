@@ -110,7 +110,11 @@ func (s Mode) StartTeam(c context.Context, a identity.ActorContext, op operation
 	if err != nil {
 		return nil, d.ErrInvalid
 	}
-	if _, err = s.Combat.Resolve(c, op, attemptUUID); err != nil {
+	// Only the room's owner starts or re-sends 1358, and START froze that actor;
+	// every member seat is refused before here, so this request builds the
+	// client battle decision for the initiator (CLIENT_BATTLE_ROUTE_V3 ruling 3).
+	decision := cb.RequestClientBattle(c, a, cd.ModeIllusionTeam)
+	if _, err = s.Combat.ResolveForClientBattle(c, op, attemptUUID, decision); err != nil {
 		if cb.IsClientBattleRequired(err) {
 			return nil, err
 		}
@@ -146,68 +150,85 @@ func (s Mode) StartTeam(c context.Context, a identity.ActorContext, op operation
 				}
 				return nil
 			}
-			terminal, err := s.Combat.TerminalTx(c, sc.Tx, cb.TerminalRequest{Locator: teamLocator(*room), GenerationRef: teamGeneration(*room, occurrence),
-				TerminalKind: TeamTerminalKind, SemanticReceiptID: teamReceipt(attemptID), At: at})
-			if err != nil {
-				return err
-			}
-			report = terminal.Report
-			damage, err := reportDamage(report)
-			if err != nil {
-				return err
-			}
-			accepted := d.ClampDamage(damage)
-			if err := s.Store.InsertReportTx(c, sc.Tx, attemptID, int64(room.LogicalServerID), occurrence.OpenDay, occurrence.CampaignID, string(report), at); err != nil {
-				return err
-			}
-			costTime := terminal.Resolution.Outcome.Frames
-			members := room.Members()
-			for _, member := range members {
-				if _, err := s.Combat.SettleMemberTx(c, sc.Tx, cb.MemberSettleRequest{Locator: teamLocator(*room), AttemptID: attemptUUID,
-					Member: member, SemanticReceiptID: teamMemberReceipt(attemptID, member), At: at}); err != nil {
-					return err
-				}
-				if err := s.creditMember(c, sc, *room, occurrence, member, attemptID, accepted, costTime, terminal.Resolution.Outcome.Star > 0, at); err != nil {
-					return err
-				}
-			}
-			state.ReportID = attemptID
-			state.DamageResults = map[string]json.RawMessage{}
-			generation := d.AttemptGeneration{LogicalServerID: int64(room.LogicalServerID), OpenDay: occurrence.OpenDay, CampaignID: occurrence.CampaignID}
-			for _, member := range members {
-				body, err := s.terminalBody(c, sc.Tx, generation, member, accepted)
-				if err != nil {
-					return err
-				}
-				raw, err := json.Marshal(body)
-				if err != nil {
-					return err
-				}
-				state.DamageResults[fmt.Sprint(int64(member))] = raw
-			}
-			info, err := s.teamInfo(c, sc.Tx, *room, state, at)
-			if err != nil {
-				return err
-			}
-			if err = s.storeTeamInfo(sc, room, state, info); err != nil {
-				return err
-			}
-			// Each frozen member's own heroes; the counter lock is last.
-			snapshot, err := s.Combat.SnapshotTx(c, sc.Tx, attemptUUID)
-			if err != nil {
-				return err
-			}
-			for _, member := range members {
-				if err = s.BattleObserver.ObserveBattleTx(c, sc.Tx, member, frozenPartners(snapshot, member), at); err != nil {
-					return err
-				}
-			}
-			return nil
+			report, err = s.settleTeamAttempt(c, sc, room, attemptUUID, occurrence, at, &state)
+			return err
 		}}, op)
 	if err != nil {
 		return nil, err
 	}
 	return reportArray(report), nil
+}
+
+// settleTeamAttempt runs the RESULT fan-out once for a frozen team attempt.
+// The roster is the one START froze, so a member who left still settles and a
+// closed room changes nothing; state is nil when the room is already closed and
+// there is no payload left to update.
+func (s Mode) settleTeamAttempt(c context.Context, sc gen.TimedScope, room *sharedroom.Room, attemptID ids.UUID, occurrence d.Occurrence, at time.Time, state *d.RoomState) ([]byte, error) {
+	terminal, err := s.Combat.TerminalTx(c, sc.Tx, cb.TerminalRequest{Locator: teamLocator(*room), GenerationRef: teamGeneration(*room, occurrence),
+		TerminalKind: TeamTerminalKind, SemanticReceiptID: teamReceipt(attemptID.String()), At: at})
+	if err != nil {
+		return nil, err
+	}
+	report := terminal.Report
+	if terminal.Replayed {
+		return report, nil
+	}
+	damage, err := reportDamage(report)
+	if err != nil {
+		return nil, err
+	}
+	accepted := d.ClampDamage(damage)
+	if err = s.Store.InsertReportTx(c, sc.Tx, attemptID.String(), int64(room.LogicalServerID), occurrence.OpenDay, occurrence.CampaignID, string(report), at); err != nil {
+		return nil, err
+	}
+	costTime := terminal.Resolution.Outcome.Frames
+	members, err := s.Combat.AttemptMembersTx(c, sc.Tx, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	for _, member := range members {
+		if _, err = s.Combat.SettleMemberTx(c, sc.Tx, cb.MemberSettleRequest{Locator: teamLocator(*room), AttemptID: attemptID,
+			Member: member, SemanticReceiptID: teamMemberReceipt(attemptID.String(), member), At: at}); err != nil {
+			return nil, err
+		}
+		if err = s.creditMember(c, sc, *room, occurrence, member, attemptID.String(), accepted, costTime, terminal.Resolution.Outcome.Star > 0, at); err != nil {
+			return nil, err
+		}
+	}
+	if state != nil {
+		state.ReportID = attemptID.String()
+		state.DamageResults = map[string]json.RawMessage{}
+		generation := d.AttemptGeneration{LogicalServerID: int64(room.LogicalServerID), OpenDay: occurrence.OpenDay, CampaignID: occurrence.CampaignID}
+		for _, member := range members {
+			body, err := s.terminalBody(c, sc.Tx, generation, member, accepted)
+			if err != nil {
+				return nil, err
+			}
+			raw, err := json.Marshal(body)
+			if err != nil {
+				return nil, err
+			}
+			state.DamageResults[fmt.Sprint(int64(member))] = raw
+		}
+		info, err := s.teamInfo(c, sc.Tx, *room, *state, at)
+		if err != nil {
+			return nil, err
+		}
+		if err = s.storeTeamInfo(sc, room, *state, info); err != nil {
+			return nil, err
+		}
+	}
+	// Each frozen member's own heroes; the counter lock is last.
+	snapshot, err := s.Combat.SnapshotTx(c, sc.Tx, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	for _, member := range members {
+		if err = s.BattleObserver.ObserveBattleTx(c, sc.Tx, member, frozenPartners(snapshot, member), at); err != nil {
+			return nil, err
+		}
+	}
+	return report, nil
 }
 
 // frozenPartners is the owned hero roster the attempt froze for one player:

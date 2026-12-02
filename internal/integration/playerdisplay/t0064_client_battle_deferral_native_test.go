@@ -56,6 +56,13 @@ func (deferredIllusionCombat) Resolve(context.Context, operation.Context, ids.UU
 	return cb.Resolved{}, fmt.Errorf("illusion: %w", &cd.ClientBattleRequiredError{Jobs: []cd.ClientJob{deferredNativeJob(cd.ModeIllusionTeam)}})
 }
 
+// ResolveForClientBattle is the room start's request path (T0097); the fixture
+// returns the same deferral so this test keeps proving preservation, not the
+// gate.
+func (deferredIllusionCombat) ResolveForClientBattle(context.Context, operation.Context, ids.UUID, cb.ClientBattleDecision) (cb.Resolved, error) {
+	return cb.Resolved{}, fmt.Errorf("illusion: %w", &cd.ClientBattleRequiredError{Jobs: []cd.ClientJob{deferredNativeJob(cd.ModeIllusionTeam)}})
+}
+
 // TestT0064IllusionTeamPreservesClientBattleDeferral drives the real 1358 flow
 // with a Combat port that returns the typed deferral: the error reaches the
 // service boundary unchanged and the staged attempt is neither closed nor
@@ -138,6 +145,12 @@ func TestT0064IllusionTeamPreservesClientBattleDeferral(t *testing.T) {
 type deferredOccultCombat struct{ oc.Combat }
 
 func (deferredOccultCombat) Resolve(context.Context, operation.Context, ids.UUID) (cb.Resolved, error) {
+	return cb.Resolved{}, fmt.Errorf("occult: %w", &cd.ClientBattleRequiredError{Jobs: []cd.ClientJob{deferredNativeJob(cd.ModeOccultTeam)}})
+}
+
+// ResolveForClientBattle is the team start's request path (T0097); same
+// deferral, so this test keeps proving preservation, not the gate.
+func (deferredOccultCombat) ResolveForClientBattle(context.Context, operation.Context, ids.UUID, cb.ClientBattleDecision) (cb.Resolved, error) {
 	return cb.Resolved{}, fmt.Errorf("occult: %w", &cd.ClientBattleRequiredError{Jobs: []cd.ClientJob{deferredNativeJob(cd.ModeOccultTeam)}})
 }
 

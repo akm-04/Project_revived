@@ -128,6 +128,12 @@ func (c *coopRosterCombat) Resolve(context.Context, operation.Context, ids.UUID)
 	return cb.Resolved{}, nil
 }
 
+// ResolveForClientBattle is the room start's request path (T0097); this fake
+// answers it like Resolve, so the roster fixture keeps proving the RESULT fan-out.
+func (c *coopRosterCombat) ResolveForClientBattle(call context.Context, op operation.Context, id ids.UUID, _ cb.ClientBattleDecision) (cb.Resolved, error) {
+	return c.Resolve(call, op, id)
+}
+
 func (c *coopRosterCombat) TerminalTx(context.Context, tx.Tx, cb.TerminalRequest) (cb.Settled, error) {
 	return cb.Settled{Resolved: cb.Resolved{Report: c.report}}, nil
 }
