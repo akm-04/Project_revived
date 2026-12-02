@@ -11,7 +11,7 @@ import (
 // TestModuleOwnsEvent1083 is EA-17 section 2: the child exports one value with
 // its id, details builder and settler, so the composition root lists it once.
 func TestModuleOwnsEvent1083(t *testing.T) {
-	module := Module(nil, nil, nil)
+	module := Module(nil, nil, nil, nil)
 	if module.ActivityID != d.ActivityID || module.Archetype != events.ArchetypeMinigame {
 		t.Fatalf("module = %+v", module)
 	}

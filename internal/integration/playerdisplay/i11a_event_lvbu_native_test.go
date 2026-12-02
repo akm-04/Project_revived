@@ -74,7 +74,7 @@ func lvbuServices(t *testing.T, p *pg.Pool) lvbuFixture {
 		Heroes: heroSvc, HeroWire: hero.StockAwardHero, Fragments: content, Roster: heroDB,
 		Awakenings: characterstore.RawAwakeningStore{}, Privileges: privilegeProvider(p), Stacks: values, Balances: values,
 	}
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, content, appi5.SettlementMail{Store: values}))...)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, content, appi5.SettlementMail{Store: values}, appeventslvbu.Service{}))...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func lvbuCommands(t *testing.T, p *pg.Pool) appevents.Commands {
 	if err != nil {
 		t.Fatal(err)
 	}
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: p}, appi5.SettlementMail{Store: i5store.Store{Queryer: p}}))...)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: p}, appi5.SettlementMail{Store: i5store.Store{Queryer: p}}, appeventslvbu.Service{}))...)
 	if err != nil {
 		t.Fatal(err)
 	}

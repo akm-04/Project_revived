@@ -29304,12 +29304,17 @@
    "isolation": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 167,
+     "line": 216,
      "value": "serializable"
     },
     {
      "file": "internal/application/events/lvbu/service.go",
      "line": 436,
+     "value": "serializable"
+    },
+    {
+     "file": "internal/application/events/mutation.go",
+     "line": 107,
      "value": "serializable"
     },
     {
@@ -29332,12 +29337,17 @@
    "read_only": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 167,
+     "line": 216,
      "value": "false"
     },
     {
      "file": "internal/application/events/lvbu/service.go",
      "line": 436,
+     "value": "false"
+    },
+    {
+     "file": "internal/application/events/mutation.go",
+     "line": 107,
      "value": "false"
     },
     {
@@ -29358,6 +29368,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/mutation.go:172",
     "internal/application/events/skinconsume/service.go:310",
     "internal/application/events/zhuge/service.go:1079",
     "internal/application/i5/service.go:729"
@@ -29365,12 +29376,17 @@
    "retry": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 167,
+     "line": 216,
      "value": "6"
     },
     {
      "file": "internal/application/events/lvbu/service.go",
      "line": 436,
+     "value": "6"
+    },
+    {
+     "file": "internal/application/events/mutation.go",
+     "line": 107,
      "value": "6"
     },
     {
@@ -29423,7 +29439,7 @@
      "file": "internal/application/events/claim.go",
      "function": "ClaimService.Claim",
      "isolation": "serializable",
-     "line": 167,
+     "line": 216,
      "read_only": "false",
      "retry": "6"
     },
@@ -29432,6 +29448,14 @@
      "function": "Service.mutate",
      "isolation": "serializable",
      "line": 436,
+     "read_only": "false",
+     "retry": "6"
+    },
+    {
+     "file": "internal/application/events/mutation.go",
+     "function": "MutationRunner.Run",
+     "isolation": "serializable",
+     "line": 107,
      "read_only": "false",
      "retry": "6"
     },
@@ -29652,6 +29676,7 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
     "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED body at internal/application/events/mutation.go:155",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -162840,12 +162865,17 @@
    "isolation": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 167,
+     "line": 216,
      "value": "serializable"
     },
     {
      "file": "internal/application/events/lvbu/service.go",
      "line": 436,
+     "value": "serializable"
+    },
+    {
+     "file": "internal/application/events/mutation.go",
+     "line": 107,
      "value": "serializable"
     },
     {
@@ -162868,12 +162898,17 @@
    "read_only": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 167,
+     "line": 216,
      "value": "false"
     },
     {
      "file": "internal/application/events/lvbu/service.go",
      "line": 436,
+     "value": "false"
+    },
+    {
+     "file": "internal/application/events/mutation.go",
+     "line": 107,
      "value": "false"
     },
     {
@@ -162894,6 +162929,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/mutation.go:172",
     "internal/application/events/skinconsume/service.go:310",
     "internal/application/events/zhuge/service.go:1079",
     "internal/application/i5/service.go:729"
@@ -162901,12 +162937,17 @@
    "retry": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 167,
+     "line": 216,
      "value": "6"
     },
     {
      "file": "internal/application/events/lvbu/service.go",
      "line": 436,
+     "value": "6"
+    },
+    {
+     "file": "internal/application/events/mutation.go",
+     "line": 107,
      "value": "6"
     },
     {
@@ -162959,7 +163000,7 @@
      "file": "internal/application/events/claim.go",
      "function": "ClaimService.Claim",
      "isolation": "serializable",
-     "line": 167,
+     "line": 216,
      "read_only": "false",
      "retry": "6"
     },
@@ -162968,6 +163009,14 @@
      "function": "Service.mutate",
      "isolation": "serializable",
      "line": 436,
+     "read_only": "false",
+     "retry": "6"
+    },
+    {
+     "file": "internal/application/events/mutation.go",
+     "function": "MutationRunner.Run",
+     "isolation": "serializable",
+     "line": 107,
      "read_only": "false",
      "retry": "6"
     },
@@ -163188,6 +163237,7 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
     "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED body at internal/application/events/mutation.go:155",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
