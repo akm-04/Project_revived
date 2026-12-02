@@ -194,6 +194,47 @@ func TestDriverRefusesAPathItself(t *testing.T) {
 	}
 }
 
+// TestDriverRefusesTraversalAndAbsolutePaths is T53 A-267: the driver must
+// not join "../input/ok.lua" to its roots even when a caller passes it
+// unfiltered, because that line compiles a source file and writes the dump
+// over it.
+func TestDriverRefusesTraversalAndAbsolutePaths(t *testing.T) {
+	compiler, _ := requireCompilers(t)
+	root := t.TempDir()
+	inputRoot := filepath.Join(root, "input")
+	outputRoot := filepath.Join(root, "output")
+	for _, directory := range []string{inputRoot, outputRoot} {
+		if err := os.MkdirAll(directory, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	original := []byte("return 7\n")
+	if err := os.WriteFile(filepath.Join(inputRoot, "ok.lua"), original, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	driver := filepath.Join(root, "compile_tree.lua")
+	if err := os.WriteFile(driver, []byte(compileTreeSource), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	command := exec.Command(compiler, "-joff", driver, "00", inputRoot, outputRoot, "")
+	command.Stdin = strings.NewReader("../input/ok.lua\n/etc/passwd\n")
+	output, err := command.CombinedOutput()
+	if err == nil {
+		t.Fatalf("driver accepted traversal and absolute paths: %s", output)
+	}
+	for _, refusal := range []string{"parent path component", "absolute path"} {
+		if !strings.Contains(string(output), refusal) {
+			t.Fatalf("driver refusal %q is missing %q", output, refusal)
+		}
+	}
+	if content, readErr := os.ReadFile(filepath.Join(inputRoot, "ok.lua")); readErr != nil || !bytes.Equal(content, original) {
+		t.Fatalf("the source changed: %q err %v", content, readErr)
+	}
+	if written, readErr := os.ReadDir(outputRoot); readErr != nil || len(written) != 0 {
+		t.Fatalf("a refused path wrote into the output tree: %v err %v", written, readErr)
+	}
+}
+
 // TestCompileIsDeterministicAcrossProcesses proves T52 A-257: two separate
 // driver processes produce byte-identical unstripped dumps for one tree and
 // each ABI (I11A_OTA_RELEASE_V1 ruling 8a).

@@ -191,6 +191,35 @@ def digest_manifest(entries):
     return hashlib.md5(manifest).hexdigest(), hashlib.sha256(manifest).hexdigest()
 
 
+def path_refusal(relative):
+    """Why a walk-relative path must not reach the compiler, or None.
+
+    The driver reads one path per line and joins it to both roots, so a name
+    that splits into several lines, names an absolute path or climbs out of a
+    root could compile and then overwrite a file outside the output tree.
+    """
+    if relative == "":
+        return "empty path"
+    if os.path.isabs(relative) or relative.startswith("\\"):
+        return "absolute path"
+    if any(character in relative for character in ("\x00", "\r", "\n")):
+        return "control character"
+    if ".." in relative.split("/"):
+        return "parent directory component"
+    return None
+
+
+def check_relative_paths(input_root, output_root, relatives):
+    """Refuse every unsafe relative path before any directory or compiler work."""
+    for relative in relatives:
+        refusal = path_refusal(relative)
+        if refusal:
+            raise SystemExit("input path %r refused: %s" % (relative, refusal))
+        for root in (input_root, output_root):
+            if not os.path.realpath(os.path.join(root, relative)).startswith(root + os.sep):
+                raise SystemExit("input path %r resolves outside %s" % (relative, root))
+
+
 def file_digests(root, relatives):
     entries = []
     for relative in relatives:
@@ -257,6 +286,7 @@ def build(abi, luajit, input_dir, output_dir, strip=False):
     relatives, skipped = lua_files(input_dir)
     if not relatives:
         raise SystemExit("input tree %s holds no .lua file" % input_dir)
+    check_relative_paths(input_root, output_root, relatives)
     os.makedirs(output_root, exist_ok=True)
     for relative in relatives:
         os.makedirs(os.path.dirname(os.path.join(output_root, relative)) or output_root, exist_ok=True)
