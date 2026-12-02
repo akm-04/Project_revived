@@ -36,19 +36,38 @@ func (g ChoiceGrant) Grant(ctx context.Context, transaction tx.Tx, actor identit
 	if len(choice.Lines) == 0 {
 		return nil, claimRejected("the tier choice was not expanded at deploy")
 	}
-	if hasHeroLine(choice.Lines) {
+	if occurrence == nil {
+		return nil, ErrUnavailable
+	}
+	return g.GrantLines(ctx, transaction, actor, op, occurrence, choice.Lines, revision, claimBusinessKey(occurrence.ID, int64(actor.PlayerID), tier.ID))
+}
+
+// GrantLines awards explicit reward lines under the caller's supplied business
+// identity. Daily callers pass their persisted claim receipt (period included),
+// so one day's fungible grant can never collide with another's.
+func (g ChoiceGrant) GrantLines(ctx context.Context, transaction tx.Tx, actor identity.ActorContext, op operation.Context, occurrence *events.Occurrence, lines []events.RewardLine, revision string, businessKey string) ([]map[string]any, error) {
+	if transaction == nil || occurrence == nil || !actor.PlayerID.Valid() || businessKey == "" {
+		return nil, ErrUnavailable
+	}
+	if len(lines) == 0 {
+		return nil, claimRejected("the grant carries no reward lines")
+	}
+	if hasHeroLine(lines) {
+		if g.Heroes == nil || g.HeroContent == nil || g.Fragments == nil || g.HeroWire == nil {
+			return nil, ErrUnavailable
+		}
 		if err := g.Heroes.LockStoryRosterTx(ctx, transaction, actor.PlayerID); err != nil {
 			return nil, err
 		}
 	}
-	awards := make([]map[string]any, len(choice.Lines))
-	fungible := make([]grant.Line, 0, len(choice.Lines))
+	awards := make([]map[string]any, len(lines))
+	fungible := make([]grant.Line, 0, len(lines))
 	type pendingHero struct {
 		index  int
 		itemID int64
 	}
 	var pending []pendingHero
-	for index, line := range choice.Lines {
+	for index, line := range lines {
 		switch line.Kind {
 		case events.RewardKindItem:
 			awards[index] = itemAward(line.ItemID, line.Amount)
@@ -105,7 +124,7 @@ func (g ChoiceGrant) Grant(ctx context.Context, transaction tx.Tx, actor identit
 		PlayerID: actor.PlayerID,
 		Source: grant.SourceIdentity{
 			Domain: "events", Operation: "claim",
-			BusinessKey: claimBusinessKey(occurrence.ID, int64(actor.PlayerID), tier.ID),
+			BusinessKey: businessKey,
 			Occurrence:  strconv.FormatInt(occurrence.ID, 10), PolicyVersion: ClaimPolicyVersion,
 		},
 		Lines: fungible,

@@ -29016,22 +29016,22 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 389,
+     "line": 392,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) ORDER BY activity_id, starts_at DESC, id DESC),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 389,
+     "line": 392,
      "statement": "SELECT DISTINCT ON (activity_id) * FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2 OR claim_until > $2) ORDER BY activity_id, starts_at DESC, id DESC) active"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 825,
+     "line": 846,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -29304,7 +29304,7 @@
    "isolation": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 154,
+     "line": 167,
      "value": "serializable"
     },
     {
@@ -29332,7 +29332,7 @@
    "read_only": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 154,
+     "line": 167,
      "value": "false"
     },
     {
@@ -29365,7 +29365,7 @@
    "retry": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 154,
+     "line": 167,
      "value": "6"
     },
     {
@@ -29396,8 +29396,8 @@
     "internal/adapters/postgres/eventstore/lvbu_state.go:55",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:32",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:57",
-    "internal/adapters/postgres/eventstore/store.go:763",
-    "internal/adapters/postgres/eventstore/store.go:800",
+    "internal/adapters/postgres/eventstore/store.go:784",
+    "internal/adapters/postgres/eventstore/store.go:821",
     "internal/adapters/postgres/eventstore/zhuge_state.go:31",
     "internal/adapters/postgres/eventstore/zhuge_state.go:56",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -29423,7 +29423,7 @@
      "file": "internal/application/events/claim.go",
      "function": "ClaimService.Claim",
      "isolation": "serializable",
-     "line": 154,
+     "line": 167,
      "read_only": "false",
      "retry": "6"
     },
@@ -29593,17 +29593,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 825,
+     "line": 846,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -29761,22 +29761,22 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 389,
+     "line": 392,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) ORDER BY activity_id, starts_at DESC, id DESC),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 389,
+     "line": 392,
      "statement": "SELECT DISTINCT ON (activity_id) * FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2 OR claim_until > $2) ORDER BY activity_id, starts_at DESC, id DESC) active"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 825,
+     "line": 846,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -90396,12 +90396,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -90629,12 +90629,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -90860,12 +90860,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -91093,12 +91093,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -91324,12 +91324,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -91557,12 +91557,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -91798,12 +91798,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -92371,12 +92371,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -92745,12 +92745,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -92976,12 +92976,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -93273,12 +93273,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -93504,12 +93504,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -93735,12 +93735,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -108921,12 +108921,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -109174,12 +109174,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -109411,12 +109411,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -109725,12 +109725,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -109956,12 +109956,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -110241,12 +110241,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -110472,12 +110472,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -110708,12 +110708,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -110998,12 +110998,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -111287,12 +111287,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -111518,12 +111518,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -111754,12 +111754,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -112093,12 +112093,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -112324,12 +112324,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -112930,12 +112930,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -113183,12 +113183,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -113468,12 +113468,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -113699,12 +113699,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -113930,12 +113930,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -162840,7 +162840,7 @@
    "isolation": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 154,
+     "line": 167,
      "value": "serializable"
     },
     {
@@ -162868,7 +162868,7 @@
    "read_only": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 154,
+     "line": 167,
      "value": "false"
     },
     {
@@ -162901,7 +162901,7 @@
    "retry": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 154,
+     "line": 167,
      "value": "6"
     },
     {
@@ -162932,8 +162932,8 @@
     "internal/adapters/postgres/eventstore/lvbu_state.go:55",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:32",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:57",
-    "internal/adapters/postgres/eventstore/store.go:763",
-    "internal/adapters/postgres/eventstore/store.go:800",
+    "internal/adapters/postgres/eventstore/store.go:784",
+    "internal/adapters/postgres/eventstore/store.go:821",
     "internal/adapters/postgres/eventstore/zhuge_state.go:31",
     "internal/adapters/postgres/eventstore/zhuge_state.go:56",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -162959,7 +162959,7 @@
      "file": "internal/application/events/claim.go",
      "function": "ClaimService.Claim",
      "isolation": "serializable",
-     "line": 154,
+     "line": 167,
      "read_only": "false",
      "retry": "6"
     },
@@ -163129,17 +163129,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 825,
+     "line": 846,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -164357,12 +164357,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 127,
-     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 457,
+     "line": 460,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {

@@ -160,7 +160,11 @@ func (commands Commands) Deploy(ctx context.Context, transaction tx.Tx, commandK
 	if existing != nil {
 		return deployReplay(existing, sha)
 	}
-	record := DefinitionRecord{ActivityID: definition.ActivityID, Revision: definition.Revision, Body: definition, SHA256: sha, DeployedByCommand: commandKey, DeployedAt: at}
+	contentRevision, err := commands.cataloguePin(ctx, transaction, definition)
+	if err != nil {
+		return DeployResult{}, err
+	}
+	record := DefinitionRecord{ActivityID: definition.ActivityID, Revision: definition.Revision, Body: definition, SHA256: sha, DeployedByCommand: commandKey, DeployedAt: at, ContentRevision: contentRevision}
 	if err := commands.Store.InsertDefinitionTx(ctx, transaction, record, commandKey, at); err != nil {
 		if errors.Is(err, ErrRevisionExists) {
 			existing, readErr := commands.Store.DefinitionTx(ctx, transaction, definition.ActivityID, definition.Revision)
@@ -175,6 +179,36 @@ func (commands Commands) Deploy(ctx context.Context, transaction tx.Tx, commandK
 		return DeployResult{}, err
 	}
 	return DeployResult{ActivityID: definition.ActivityID, Revision: definition.Revision, SHA256: sha, Created: true}, nil
+}
+
+// cataloguePin samples the active content revision once for a genuinely new
+// definition revision of a catalogue-aware module and validates its board.
+// Legacy and non-pinning modules keep the empty pin; an absent pin fails
+// closed instead of falling back to active content.
+func (commands Commands) cataloguePin(ctx context.Context, query tx.Queryer, definition events.Definition) (string, error) {
+	catalogue := commands.Modules.Catalogue(definition.ActivityID)
+	if catalogue == nil {
+		return "", nil
+	}
+	if commands.Content == nil {
+		return "", operator.ErrUnavailable
+	}
+	revision, err := commands.Content.ActiveRevision(ctx, query)
+	if err != nil {
+		return "", err
+	}
+	if revision == "" {
+		return "", operator.Refuse(CodeDefinitionInvalid, fmt.Sprintf("activity %d has no active content revision to pin", definition.ActivityID), map[string]int64{"activity_id": definition.ActivityID})
+	}
+	if err := catalogue.CheckCatalogueTx(ctx, query, definition.ActivityID, revision); err != nil {
+		if errors.Is(err, ErrCatalogueMissing) {
+			return "", operator.Refuse(CodeDefinitionInvalid, fmt.Sprintf("activity %d revision %d is absent from catalogue revision %s", definition.ActivityID, definition.Revision, revision), map[string]any{
+				"activity_id": definition.ActivityID, "revision": definition.Revision, "content_revision": revision,
+			})
+		}
+		return "", err
+	}
+	return revision, nil
 }
 
 func deployReplay(existing *DefinitionRecord, sha string) (DeployResult, error) {
@@ -263,7 +297,7 @@ func (commands Commands) definitionListHandler(ctx context.Context, scope tx.Sco
 	result := definitionListResult{Definitions: make([]DefinitionSummary, 0, len(rows))}
 	for _, row := range rows {
 		summary := DefinitionSummary{ActivityID: row.ActivityID, Revision: row.Revision, Archetype: string(row.Body.Archetype), SHA256: row.SHA256, DeployedAt: row.DeployedAt.UTC().Format(time.RFC3339Nano), DefaultDays: row.Body.DefaultDays}
-		readiness, err := EvaluateReadiness(ctx, row.Body, commands.Modules, commands.Hooks, commands.Coverage)
+		readiness, err := commands.EvaluateDefinitionReadinessTx(ctx, scope.Tx, row)
 		if err != nil {
 			return nil, err
 		}
@@ -517,7 +551,7 @@ func (commands Commands) schedulableDefinition(ctx context.Context, transaction 
 	if definition == nil {
 		return nil, operator.Refuse(CodeDefinitionUnknown, "no definition revision is deployed for this activity", map[string]int64{"activity_id": activityID})
 	}
-	readiness, err := EvaluateReadiness(ctx, definition.Body, commands.Modules, commands.Hooks, commands.Coverage)
+	readiness, err := commands.EvaluateDefinitionReadinessTx(ctx, transaction, *definition)
 	if err != nil {
 		return nil, err
 	}

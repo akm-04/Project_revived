@@ -90,7 +90,8 @@ type MinigameClaim interface {
 }
 
 // DailyClaim is the MID 231 arm of a MINIGAME child whose client sends no
-// award_id (activity 1109, ZR R18). Only such a child implements it.
+// award_id (the no-award event clients, ZR R18). Only such a child implements
+// it; the built child's capability is the whole routing rule.
 type DailyClaim interface {
 	ClaimDaily(context.Context, identity.ActorContext, int64, operation.Context) (ClaimResult, error)
 }
@@ -115,9 +116,21 @@ type ClaimService struct {
 // (Activity1071.lua:190-193, SelectHeroGiftBagWindow.lua:203-207,
 // SelfPlayer.lua:4366-4381). BaseInfo is the refreshed MID 229 details object a
 // child activity's client assigns to its model after a claim (Activity1103.lua:279).
+// SignTimes and LuckyStar are transport-only counters (I11A_EVENTS_SIX_FOUNDATION_V1
+// F5); omitempty keeps an absent counter off the wire, while claimStoredReply
+// separately keeps both out of the stored award_body.
 type ClaimResult struct {
-	Awards   []map[string]any `json:"awards"`
-	BaseInfo map[string]any   `json:"base_info,omitempty"`
+	Awards    []map[string]any `json:"awards"`
+	BaseInfo  map[string]any   `json:"base_info,omitempty"`
+	SignTimes *int64           `json:"sign_times,omitempty"`
+	LuckyStar *int64           `json:"lucky_star,omitempty"`
+}
+
+// claimStoredReply is the kept player_event_claims.award_body shape. It excludes
+// the transport-only counters so shared serialization cannot add keys to a
+// strict-version stored payload (F5).
+type claimStoredReply struct {
+	Awards []map[string]any `json:"awards"`
 }
 
 func (s ClaimService) ready() bool {
@@ -227,7 +240,7 @@ func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op
 			return err
 		}
 		out = ClaimResult{Awards: awards}
-		body, version, err := payload.Encode(out)
+		body, version, err := payload.Encode(claimStoredReply{Awards: awards})
 		if err != nil {
 			return err
 		}
@@ -240,11 +253,26 @@ func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op
 	return out, nil
 }
 
-// ClaimDaily serves a no-tier MID 231 request. Only the events contract's
-// no-award client (1109) may omit award_id; every other activity stays a
-// malformed claim.
+// DailyClaimAvailable reports whether a registered MINIGAME child owns the
+// no-award MID 231 request of this activity. The dispatcher asks this instead
+// of keeping a second activity-id list; a removed module still answers through
+// ClaimDaily's own refusal.
+func (s ClaimService) DailyClaimAvailable(activityID int64) bool {
+	child, present := s.Minigames[activityID]
+	if !present {
+		return false
+	}
+	_, daily := child.(DailyClaim)
+	return daily
+}
+
+// ClaimDaily serves a no-tier MID 231 request. The built child that owns the
+// activity decides whether it accepts a missing award_id; an unbuilt module or
+// a child without the no-award arm still refuses. The child owns its own
+// transaction and readiness, so the generic tier-path dependencies are not
+// required here.
 func (s ClaimService) ClaimDaily(ctx context.Context, actor identity.ActorContext, op operation.Context, activityID int64) (ClaimResult, error) {
-	if !s.ready() || activityID != 1109 {
+	if activityID <= 0 {
 		return ClaimResult{}, ErrClaimMalformed
 	}
 	child, present := s.Minigames[activityID]
@@ -280,7 +308,12 @@ func replayStoredClaim(stored Claim, choiceIndex int, out *ClaimResult) error {
 	if len(stored.AwardBody) == 0 {
 		return claimRejected("the tier is already claimed")
 	}
-	return payload.Decode("player_event_claims", stored.PayloadVersion, stored.AwardBody, out)
+	var reply claimStoredReply
+	if err := payload.Decode("player_event_claims", stored.PayloadVersion, stored.AwardBody, &reply); err != nil {
+		return err
+	}
+	out.Awards = reply.Awards
+	return nil
 }
 
 // resolveChoice maps the stock sub_award_id to a choice: absent or zero means
