@@ -80,6 +80,9 @@ type Combat interface {
 	StartTx(context.Context, tx.Tx, ca.CoherentReadScope, cb.StartRequest) (cb.Started, error)
 	AttestSummaryTx(context.Context, tx.Tx, cb.SummaryRequest) (cb.SummaryAttested, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (cb.Resolved, error)
+	// ResolveForClientBattle is the room start player's explicit client battle
+	// decision (CLIENT_BATTLE_ROUTE_V3 ruling 3); every other caller keeps Resolve.
+	ResolveForClientBattle(context.Context, operation.Context, ids.UUID, cb.ClientBattleDecision) (cb.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, cb.TerminalRequest) (cb.Settled, error)
 	CloseTx(context.Context, tx.Tx, cb.TerminalRequest) (cb.Closed, error)
 	SettleMemberTx(context.Context, tx.Tx, cb.MemberSettleRequest) (cb.MemberSettled, error)

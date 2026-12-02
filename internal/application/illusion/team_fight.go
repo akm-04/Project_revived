@@ -110,7 +110,11 @@ func (s Mode) StartTeam(c context.Context, a identity.ActorContext, op operation
 	if err != nil {
 		return nil, d.ErrInvalid
 	}
-	if _, err = s.Combat.Resolve(c, op, attemptUUID); err != nil {
+	// Only the room's owner starts or re-sends 1358, and START froze that actor;
+	// every member seat is refused before here, so this request builds the
+	// client battle decision for the initiator (CLIENT_BATTLE_ROUTE_V3 ruling 3).
+	decision := cb.RequestClientBattle(c, a, cd.ModeIllusionTeam)
+	if _, err = s.Combat.ResolveForClientBattle(c, op, attemptUUID, decision); err != nil {
 		if cb.IsClientBattleRequired(err) {
 			return nil, err
 		}

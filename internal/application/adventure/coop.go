@@ -444,7 +444,11 @@ func (s Mode) StartCoop(c context.Context, a identity.ActorContext, op operation
 	if err != nil {
 		return nil, err
 	}
-	if _, err = s.Combat.Resolve(c, op, started.Attempt.ID); err != nil {
+	// The room's master is the only caller StartCoop lets through, and START
+	// froze that actor: this authenticated request is the initiator's, so it
+	// builds the client battle decision (CLIENT_BATTLE_ROUTE_V3 ruling 3).
+	decision := cb.RequestClientBattle(c, a, cd.ModeAdventureCoop)
+	if _, err = s.Combat.ResolveForClientBattle(c, op, started.Attempt.ID, decision); err != nil {
 		if cb.IsClientBattleRequired(err) {
 			return nil, err
 		}

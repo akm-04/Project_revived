@@ -130,6 +130,13 @@ func TestClientBenchModeSelectionUsesTheServerResolverSet(t *testing.T) {
 			t.Fatalf("%s has no server resolver", key)
 		}
 	}
+	// Every newly flagged mode must have a sample source (CLIENT_BATTLE_ROUTE_V3
+	// amendment 2026-12-01); the wave-2b rooms freeze a bare "server:<id>" scope.
+	for _, key := range []d.ModeKey{d.ModeAdventureCoop, d.ModeIllusionTeam, d.ModeOccultTeam} {
+		if _, err := BenchModeSelection([]string{string(key)}); err != nil {
+			t.Fatalf("%s has no bench sample source: %v", key, err)
+		}
+	}
 	selected, err := BenchModeSelection([]string{" TOP_FLOOR ", "TOP_FLOOR", "ONE_ON_ONE"})
 	if err != nil || len(selected) != 2 || selected[0] != d.ModeTopFloor || selected[1] != d.ModeOneOnOne {
 		t.Fatalf("selection %v err %v", selected, err)

@@ -387,7 +387,6 @@
     "*CloseTx",
     "*CurrentAttemptTx",
     "*MonsterWaves",
-    "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
@@ -460,12 +459,13 @@
     "*CloseTx",
     "*CurrentAttemptTx",
     "*MonsterWaves",
-    "*Resolve",
+    "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "march": [
     "*AttestReportTx",
@@ -485,12 +485,13 @@
     "*AttestSummaryTx",
     "*CloseTx",
     "*MonsterWaves",
-    "*Resolve",
+    "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "oneonone": [
     "*AttemptTx",
@@ -2675,7 +2676,6 @@
     "*CloseTx",
     "*CurrentAttemptTx",
     "*MonsterWaves",
-    "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
@@ -4997,12 +4997,13 @@
     "*CloseTx",
     "*CurrentAttemptTx",
     "*MonsterWaves",
-    "*Resolve",
+    "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "commerceprivilege": [
     "*SnapshotTx"
@@ -5478,12 +5479,13 @@
     "*AttestSummaryTx",
     "*CloseTx",
     "*MonsterWaves",
-    "*Resolve",
+    "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "generation": [
     "DecisionAt",

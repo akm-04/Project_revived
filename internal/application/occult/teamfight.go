@@ -351,7 +351,11 @@ func (s Mode) StartTeamFight(c context.Context, a identity.ActorContext, campaig
 	if err != nil {
 		return nil, d.ErrInvalid
 	}
-	if _, err = s.Combat.Resolve(c, op, attempt); err != nil {
+	// startAttempt admits only the team's frozen start player, so this request
+	// is the initiator's and builds the client battle decision
+	// (CLIENT_BATTLE_ROUTE_V3 ruling 3).
+	decision := cb.RequestClientBattle(c, a, cd.ModeOccultTeam)
+	if _, err = s.Combat.ResolveForClientBattle(c, op, attempt, decision); err != nil {
 		if cb.IsClientBattleRequired(err) {
 			return nil, err
 		}
