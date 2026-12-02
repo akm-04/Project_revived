@@ -1,16 +1,12 @@
 package lvbu
 
 import (
-	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"slices"
 	"strconv"
-	"sync"
 	"time"
 
 	ca "gxb.local/backend/v2/internal/application/characterasset"
@@ -33,17 +29,16 @@ const (
 	tournamentResultWindow = 10 * time.Minute
 	tournamentTerminalKind = "LVBU_TOURNAMENT_SETTLED"
 	tournamentNearbyRows   = 2 * (d.TournamentOpponents + d.TournamentRounds)
-	// Rounds resolved at once; matches the default combat worker count on the
-	// 12-CPU host. Each staged outcome is fixed at START, so resolving a round
-	// past the stop rule changes nothing the player sees.
-	tournamentResolveWave = 4
 )
 
-// tournamentRound is one staged round of the current run.
+// tournamentRound is one staged round of the current run. row is the frozen
+// result row (opponent display, both teams, locator); its star is filled when
+// the round is played.
 type tournamentRound struct {
 	opponent d.Opponent
 	locator  cd.Locator
 	attempt  ids.UUID
+	row      d.Round
 }
 
 // tournamentScope is the actor, occurrence, progress row and pinned catalogue
@@ -71,6 +66,9 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 	if err != nil {
 		return nil, err
 	}
+	// CLIENT_BATTLE_ROUTE_V3 ruling 3: 1431 is the authenticated request that
+	// starts and finishes the run, so only it builds the client battle decision.
+	decision := combat.RequestClientBattle(c, a, cd.ModeLvbuTournament)
 	id := receipt.Identity{OwnerKind: "player", OwnerKey: strconv.FormatInt(int64(a.PlayerID), 10), Domain: "events", Operation: "lvbu-1431", SemanticKey: op.ID.String()}
 	fingerprint, err := receipt.FingerprintRequest(struct{}{})
 	if err != nil {
@@ -95,6 +93,18 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 	if _, _, err := s.Timed.Run(c, op, modeProfile(), tx.Options{Isolation: tx.Serializable}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
 		scope, err := s.tournamentScope(c, sc, a)
 		if err != nil {
+			return err
+		}
+		// A stock re-send carries a new operation id but the same held request:
+		// the pending record is the run's identity, so the re-send continues its
+		// waves instead of buying a second ticket.
+		pending, found, err := s.Store.ReadPendingLvbuRecordTx(c, sc.Tx, a.PlayerID, scope.occurrence.ID)
+		if err != nil {
+			return err
+		}
+		if found {
+			recordID = pending.ID
+			staged, err = s.resumeTournamentRounds(c, sc.Tx, pending)
 			return err
 		}
 		ticketID, err := scope.catalog.MiscInt("lvbu_match_ticket")
@@ -162,6 +172,10 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 		requests := make([]combat.StartRequest, 0, len(opponents))
 		locators := make([]cd.Locator, 0, len(opponents))
 		for index, opponent := range opponents {
+			// I11A_EVENT_LVBU_L3_V1 section 1 freezes the occurrence id as the
+			// authority scope, so that stays the family's real scope; the combat
+			// bench reader accepts it as an LVBU sample (CLIENT_BATTLE_ROUTE_V3
+			// amendment 2026-12-01).
 			locator := cd.Locator{DomainKind: d.TournamentFamily, AuthorityScope: strconv.FormatInt(scope.occurrence.ID, 10), DomainLocator: fmt.Sprintf("%s:%d", recordID, index+1)}
 			// START_REPLAY_IDENTITY_V1 ruling 1: the stage holds the opponent,
 			// never the player's chosen team, so a changed team replays the frozen
@@ -186,15 +200,34 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 		if len(started) != len(opponents) {
 			return d.ErrUnavailable
 		}
+		// The ticket is spent when the run is admitted, not when it settles: the
+		// run can span several stock re-sends (each batch is a new request), and
+		// a ticket spent elsewhere in between must never strand a pending run.
+		// It follows START, so the transaction keeps I9_MODE_FRAMEWORK_V2 F14's
+		// Combat (609) before I5 (610+) lock rank.
+		if err := s.debit(c, sc, a.PlayerID, d.Cost{Items: []d.ItemCost{{ItemID: ticketID, Amount: 1}}}, map[string]int64{}); err != nil {
+			return err
+		}
 		staged = staged[:0]
 		for index, round := range started {
-			staged = append(staged, tournamentRound{opponent: opponents[index], locator: locators[index], attempt: round.Attempt.ID})
+			staged = append(staged, tournamentRound{opponent: opponents[index], locator: locators[index], attempt: round.Attempt.ID,
+				row: tournamentRoundRow(tournamentRound{opponent: opponents[index], locator: locators[index]}, scope.state.PartnerIDs, 0)})
+		}
+		recordRounds := make([]d.Round, len(staged))
+		for index := range staged {
+			recordRounds[index] = staged[index].row
+		}
+		// The pending row is the re-send's resume point. It carries no win or
+		// loss until settlement, so the record list never shows a run in flight.
+		if err := s.Store.InsertLvbuRecordTx(c, sc.Tx, d.Record{ID: recordID, OccurrenceID: scope.occurrence.ID, PlayerID: a.PlayerID,
+			CreatedAt: sc.Operation.DecisionAt().UTC(), Rounds: recordRounds}); err != nil {
+			return err
 		}
 		return nil
 	}); err != nil {
 		return nil, err
 	}
-	played, err := s.resolveTournament(c, op, staged)
+	played, err := s.resolveTournament(c, op, staged, decision)
 	if err != nil {
 		return nil, err
 	}
@@ -214,21 +247,7 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 			}
 			return json.Unmarshal(stored.ResultPayload, &out)
 		}
-		ticketID, err := scope.catalog.MiscInt("lvbu_match_ticket")
-		if err != nil {
-			return d.ErrUnavailable
-		}
-		ticket, _, err := s.Stacks.ReadStackTx(c, sc.Tx, a.PlayerID, ticketID)
-		if err != nil {
-			return err
-		}
-		if ticket.Quantity < 1 {
-			return fmt.Errorf("%w: no tournament ticket", d.ErrRefused)
-		}
 		balances := map[string]int64{}
-		if err := s.debit(c, sc, a.PlayerID, d.Cost{Items: []d.ItemCost{{ItemID: ticketID, Amount: 1}}}, balances); err != nil {
-			return err
-		}
 		at := sc.Operation.DecisionAt()
 		rounds := make([]d.Round, 0, len(played))
 		wins, losses := int64(0), int64(0)
@@ -244,7 +263,8 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 			} else {
 				losses++
 			}
-			rounds = append(rounds, tournamentRoundRow(round, scope.state.PartnerIDs, star))
+			round.row.Star = star
+			rounds = append(rounds, round.row)
 			if d.TournamentOver(wins, losses) {
 				break
 			}
@@ -273,8 +293,10 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 		if err := s.Store.SaveLvbuStateTx(c, sc.Tx, a.PlayerID, scope.occurrence.ID, scope.state, score, at); err != nil {
 			return err
 		}
+		// Settlement completes the pending row staging inserted: one durable
+		// record per run, never a second row.
 		record := d.Record{ID: recordID, OccurrenceID: scope.occurrence.ID, PlayerID: a.PlayerID, CreatedAt: at, Wins: wins, Losses: losses, Dollars: dollars, Rounds: rounds}
-		if err := s.Store.InsertLvbuRecordTx(c, sc.Tx, record); err != nil {
+		if err := s.Store.UpdateLvbuRecordTx(c, sc.Tx, record); err != nil {
 			return err
 		}
 		rows := make([]any, 0, len(rounds))
@@ -310,106 +332,102 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 }
 
 // resolveTournament runs the round resolutions outside any lock and stops at
-// the registered stop rule; later staged attempts stay unplayed.
-func (s Service) resolveTournament(c context.Context, op operation.Context, staged []tournamentRound) ([]tournamentRound, error) {
+// the registered stop rule. A round that already holds a result (an uploaded
+// client result or a server resolution) is resolved first, so the wave issued
+// next is computed from the run's real score: a round the stop rule can no
+// longer reach is never issued. The wave itself goes to the batch issue API on
+// the authenticated request; its deferral ends the request with no settlement.
+func (s Service) resolveTournament(c context.Context, op operation.Context, staged []tournamentRound, decision combat.ClientBattleDecision) ([]tournamentRound, error) {
 	wins, losses := int64(0), int64(0)
 	played := make([]tournamentRound, 0, len(staged))
-	for start := 0; start < len(staged); start += tournamentResolveWave {
-		wave := staged[start:min(start+tournamentResolveWave, len(staged))]
-		stars, errs := s.resolveWave(c, op, wave)
-		// A deferral already issued this wave's jobs, so it wins over a
-		// retryable sibling and the request answers the batch now. The loop
-		// never advances to a later wave only to fill the batch.
-		if deferred := tournamentClientBattleDeferral(errs); deferred != nil {
-			return nil, deferred
-		}
-		for index, round := range wave {
-			if errs[index] != nil {
-				return nil, errs[index]
+	next := 0
+	for next < len(staged) && !d.TournamentOver(wins, losses) {
+		ready := 0
+		for next+ready < len(staged) {
+			settled, err := s.roundHoldsResult(c, staged[next+ready].attempt)
+			if err != nil {
+				return nil, err
 			}
+			if !settled {
+				break
+			}
+			ready++
+		}
+		width := ready
+		if width == 0 {
+			// The most rounds that can still be played before the stop rule is
+			// settled: the wins still needed plus the losses still allowed, one of
+			// which is the deciding round. The batch caps the width it issues.
+			width = int(min(d.TournamentWins-wins+d.TournamentLosses-losses-1, int64(len(staged)-next)))
+		}
+		stars, err := s.resolveRoundBatch(c, op, staged[next:next+width], decision)
+		if err != nil {
+			return nil, err
+		}
+		for index := 0; index < width && !d.TournamentOver(wins, losses); index++ {
 			if stars[index] > 0 {
 				wins++
 			} else {
 				losses++
 			}
+			round := staged[next+index]
+			round.row.Star = stars[index]
 			played = append(played, round)
-			if d.TournamentOver(wins, losses) {
-				return played, nil
-			}
 		}
+		next += width
 	}
 	return played, nil
 }
 
-// tournamentClientBattleDeferral joins the typed deferrals of one resolve wave
-// into the one batch the 39901 reply delivers: every job keeps its aligned
-// canonical prepared input and the batch is ordered by attempt id, the same
-// order the wire uses. The reply's bounded batch is the wire's rule; a larger
-// batch is a programming error there, never silently truncated here.
-func tournamentClientBattleDeferral(errs []error) *cd.ClientBattleRequiredError {
-	batches := make([]*cd.ClientBattleRequiredError, 0, len(errs))
-	for _, err := range errs {
-		var deferred *cd.ClientBattleRequiredError
-		if errors.As(err, &deferred) && deferred != nil {
-			batches = append(batches, deferred)
-		}
+// roundHoldsResult reports whether a staged round already has a resolution to
+// load instead of a job to issue.
+func (s Service) roundHoldsResult(c context.Context, attempt ids.UUID) (bool, error) {
+	current, found, err := s.Combat.AttemptTx(c, s.Fresh, attempt)
+	if err != nil {
+		return false, err
 	}
-	if len(batches) == 0 {
-		return nil
+	if !found {
+		return false, d.ErrUnavailable
 	}
-	if len(batches) == 1 {
-		return batches[0]
-	}
-	type deferredJob struct {
-		job      cd.ClientJob
-		prepared json.RawMessage
-	}
-	jobs := []deferredJob{}
-	for _, batch := range batches {
-		if len(batch.Jobs) != len(batch.PreparedInputs) {
-			// A misaligned batch is the wire's programming error; preserve it
-			// rather than reordering or truncating its jobs.
-			return batch
-		}
-		for index, job := range batch.Jobs {
-			jobs = append(jobs, deferredJob{job: job, prepared: batch.PreparedInputs[index]})
-		}
-	}
-	slices.SortStableFunc(jobs, func(left, right deferredJob) int {
-		return cmp.Compare(left.job.AttemptID.String(), right.job.AttemptID.String())
-	})
-	combined := cd.ClientBattleRequiredError{Jobs: make([]cd.ClientJob, len(jobs)), PreparedInputs: make([]json.RawMessage, len(jobs))}
-	for index, entry := range jobs {
-		combined.Jobs[index], combined.PreparedInputs[index] = entry.job, entry.prepared
-	}
-	return &combined
+	return current.State != cd.Staged || current.ResolutionHash != "", nil
 }
 
-// resolveWave resolves one wave of staged rounds in parallel; an error past
-// the stop rule is never read.
-func (s Service) resolveWave(c context.Context, op operation.Context, wave []tournamentRound) ([]int64, []error) {
-	stars := make([]int64, len(wave))
-	errs := make([]error, len(wave))
-	var group sync.WaitGroup
-	for index, round := range wave {
-		group.Add(1)
-		go func() {
-			defer group.Done()
-			resolved, err := s.Combat.Resolve(c, op, round.attempt)
-			stars[index], errs[index] = int64(resolved.Resolution.Outcome.Star), err
-		}()
+// resolveRoundBatch sends one wave through the batch issue API and returns its
+// stars in wave order. A deferral is returned unchanged.
+func (s Service) resolveRoundBatch(c context.Context, op operation.Context, wave []tournamentRound, decision combat.ClientBattleDecision) ([]int64, error) {
+	attempts := make([]ids.UUID, len(wave))
+	for index := range wave {
+		attempts[index] = wave[index].attempt
 	}
-	group.Wait()
-	// A wave wider than the free workers is refused at admission, not failed;
-	// those rounds run again one at a time.
-	for index, round := range wave {
-		if !errors.Is(errs[index], combat.ErrWorkerSaturated) || combat.IsClientBattleRequired(errs[index]) {
-			continue
+	resolved, err := s.Combat.ResolveBatchForClientBattle(c, op, attempts, decision)
+	if err != nil {
+		return nil, err
+	}
+	if len(resolved) != len(wave) {
+		return nil, d.ErrUnavailable
+	}
+	stars := make([]int64, len(resolved))
+	for index := range resolved {
+		stars[index] = resolved[index].Resolution.Outcome.Star
+	}
+	return stars, nil
+}
+
+// resumeTournamentRounds rebuilds the staged rounds of a pending run from its
+// record; the record froze each round's locator, opponent and both teams.
+func (s Service) resumeTournamentRounds(c context.Context, q tx.Queryer, record d.Record) ([]tournamentRound, error) {
+	staged := make([]tournamentRound, 0, len(record.Rounds))
+	for _, row := range record.Rounds {
+		current, found, err := s.Combat.CurrentAttemptTx(c, q, row.Locator)
+		if err != nil {
+			return nil, err
 		}
-		resolved, err := s.Combat.Resolve(c, op, round.attempt)
-		stars[index], errs[index] = int64(resolved.Resolution.Outcome.Star), err
+		if !found {
+			return nil, d.ErrUnavailable
+		}
+		staged = append(staged, tournamentRound{locator: row.Locator, attempt: current.Attempt.ID, row: row})
 	}
-	return stars, errs
+	return staged, nil
 }
 
 // tournamentScope is the shared read side of both 1431 transactions: the actor

@@ -34,7 +34,6 @@ import (
 	appgen "gxb.local/backend/v2/internal/application/generation"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/operator"
-	"gxb.local/backend/v2/internal/content/combatcorpus"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	d "gxb.local/backend/v2/internal/domain/events/lvbu"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -54,14 +53,12 @@ type lvbuL3Fixture struct {
 	modules    appevents.Modules
 }
 
+// lvbuL3Combat is the production-shaped combat owner: the client battle route
+// reads its tuning, device cache and prepared-input builder here, so a fixture
+// without them would refuse every job (T0089).
 func lvbuL3Combat(t *testing.T, p *pg.Pool) combat.Service {
 	t.Helper()
-	corpus, err := combatcorpus.Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-	return combat.Service{Rules: corpus, Keys: combatKeys{}, Worker: combatLauncher(t), Store: combatstore.Store{},
-		Content: contentstore.Store{Queryer: p}, Runner: tx.Runner{DB: p}, Fresh: p}
+	return combatService(t, p)
 }
 
 func lvbuL3Services(t *testing.T, p *pg.Pool) lvbuL3Fixture {
@@ -613,6 +610,21 @@ type lvbuFixedRounds struct {
 	appeventslvbu.CombatPort
 	pool  *pg.Pool
 	stars []int64
+}
+
+// ResolveBatchForClientBattle keeps the fixed stars on the request-path wave
+// (T0089): without it the promoted production method would resolve the real
+// battles and the pinned reward rows would no longer be fixed.
+func (f lvbuFixedRounds) ResolveBatchForClientBattle(c context.Context, op operation.Context, attempts []ids.UUID, _ combat.ClientBattleDecision) ([]combat.Resolved, error) {
+	resolved := make([]combat.Resolved, len(attempts))
+	for index, attempt := range attempts {
+		current, err := f.Resolve(c, op, attempt)
+		if err != nil {
+			return nil, err
+		}
+		resolved[index] = current
+	}
+	return resolved, nil
 }
 
 func (f lvbuFixedRounds) Resolve(c context.Context, op operation.Context, attemptID ids.UUID) (combat.Resolved, error) {

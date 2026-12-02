@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sync"
 	"testing"
 	"time"
 
@@ -13,6 +12,7 @@ import (
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
+	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
 func deferredTournamentJob() cd.ClientJob {
@@ -30,79 +30,86 @@ func deferredTournamentJob() cd.ClientJob {
 	}
 }
 
-type deferredTournamentCombat struct {
+// tournamentBatchCombat answers the player-request batch the way the production
+// service does: a wave with an unresolved attempt answers its not-yet-stored
+// jobs, a wave of stored results answers their stars. AttemptTx reports which
+// rounds already hold a result so the wave is computed from the run's score.
+type tournamentBatchCombat struct {
 	CombatPort
-	err      error
-	resolves int
+	stars map[ids.UUID]int64
+	waves [][]ids.UUID
 }
 
-func (c *deferredTournamentCombat) Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error) {
-	c.resolves++
-	return combat.Resolved{}, c.err
+func (c *tournamentBatchCombat) AttemptTx(_ context.Context, _ tx.Queryer, attempt ids.UUID) (cd.Attempt, bool, error) {
+	if _, stored := c.stars[attempt]; stored {
+		return cd.Attempt{ID: attempt, State: cd.ResolutionReady}, true, nil
+	}
+	return cd.Attempt{ID: attempt, State: cd.Staged}, true, nil
 }
 
-// TestResolveTournamentPreservesClientBattleDeferral proves the LVBU
-// tournament wave returns the deferral unchanged and never runs the serial
-// admission retry for it.
+func (c *tournamentBatchCombat) ResolveBatchForClientBattle(_ context.Context, _ operation.Context, attempts []ids.UUID, _ combat.ClientBattleDecision) ([]combat.Resolved, error) {
+	c.waves = append(c.waves, append([]ids.UUID(nil), attempts...))
+	jobs := make([]cd.ClientJob, 0, cd.ClientBatchMax)
+	inputs := make([]json.RawMessage, 0, cd.ClientBatchMax)
+	for _, attempt := range attempts {
+		if _, stored := c.stars[attempt]; stored {
+			continue
+		}
+		if len(jobs) >= cd.ClientBatchMax {
+			break
+		}
+		job := deferredTournamentJob()
+		job.AttemptID = attempt
+		jobs = append(jobs, job)
+		inputs = append(inputs, json.RawMessage(fmt.Sprintf(`{"attempt":"%s"}`, attempt)))
+	}
+	if len(jobs) > 0 {
+		return nil, &cd.ClientBattleRequiredError{Jobs: jobs, PreparedInputs: inputs}
+	}
+	resolved := make([]combat.Resolved, len(attempts))
+	for index, attempt := range attempts {
+		resolved[index] = combat.Resolved{Attempt: cd.Attempt{ID: attempt}, Resolution: cd.Resolution{Outcome: cd.Outcome{Star: c.stars[attempt]}}}
+	}
+	return resolved, nil
+}
+
+func tournamentStaged(count int) []tournamentRound {
+	staged := make([]tournamentRound, count)
+	for index := range staged {
+		staged[index] = tournamentRound{attempt: ids.UUID{byte(index + 1)}}
+	}
+	return staged
+}
+
 func TestResolveTournamentPreservesClientBattleDeferral(t *testing.T) {
-	fake := &deferredTournamentCombat{err: fmt.Errorf("lvbu: %w", &cd.ClientBattleRequiredError{Jobs: []cd.ClientJob{deferredTournamentJob()}})}
+	fake := &tournamentBatchCombat{stars: map[ids.UUID]int64{}}
 	service := Service{Combat: fake}
-	staged := []tournamentRound{{attempt: ids.UUID{1}}}
-	_, err := service.resolveTournament(context.Background(), operation.Context{}, staged)
+	_, err := service.resolveTournament(context.Background(), operation.Context{}, tournamentStaged(1), combat.ClientBattleDecision{Mode: cd.ModeLvbuTournament})
 	if !errors.Is(err, cd.ErrClientBattleRequired) {
 		t.Fatalf("deferral lost: %v", err)
 	}
 	var carried *cd.ClientBattleRequiredError
-	if !errors.As(err, &carried) || len(carried.Jobs) != 1 || carried.Jobs[0] != deferredTournamentJob() {
+	if !errors.As(err, &carried) || len(carried.Jobs) != 1 || len(carried.PreparedInputs) != 1 {
 		t.Fatalf("deferral jobs lost: %+v", carried)
 	}
-	if fake.resolves != 1 {
-		t.Fatalf("serial retry ran: %d resolves", fake.resolves)
+}
+
+// TestResolveTournamentIssuesThePotentialWave: at 0-0 the stop rule can still
+// reach every round, so the first batch is the whole run. The API caps its own
+// batch; the mode does not pre-truncate the wave.
+func TestResolveTournamentIssuesThePotentialWave(t *testing.T) {
+	fake := &tournamentBatchCombat{stars: map[ids.UUID]int64{}}
+	service := Service{Combat: fake}
+	_, err := service.resolveTournament(context.Background(), operation.Context{}, tournamentStaged(9), combat.ClientBattleDecision{Mode: cd.ModeLvbuTournament})
+	carried := tournamentRequired(t, err, cd.ClientBatchMax)
+	if len(fake.waves) != 1 || len(fake.waves[0]) != 9 {
+		t.Fatalf("waves %v", fake.waves)
 	}
-}
-
-// tournamentWaveCombat answers each attempt through resolve and counts the
-// calls; resolveWave runs one wave in parallel.
-type tournamentWaveCombat struct {
-	CombatPort
-	resolve func(ids.UUID) (combat.Resolved, error)
-	mu      sync.Mutex
-	calls   map[ids.UUID]int
-}
-
-func newTournamentWaveCombat(resolve func(ids.UUID) (combat.Resolved, error)) *tournamentWaveCombat {
-	return &tournamentWaveCombat{resolve: resolve, calls: map[ids.UUID]int{}}
-}
-
-func (c *tournamentWaveCombat) Resolve(_ context.Context, _ operation.Context, attempt ids.UUID) (combat.Resolved, error) {
-	c.mu.Lock()
-	c.calls[attempt]++
-	c.mu.Unlock()
-	return c.resolve(attempt)
-}
-
-func (c *tournamentWaveCombat) count(attempt ids.UUID) int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	return c.calls[attempt]
-}
-
-func (c *tournamentWaveCombat) total() int {
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	total := 0
-	for _, count := range c.calls {
-		total += count
+	for index, job := range carried.Jobs {
+		if job.AttemptID != fake.waves[0][index] {
+			t.Fatalf("job %d is attempt %v, want %v", index, job.AttemptID, fake.waves[0][index])
+		}
 	}
-	return total
-}
-
-// tournamentDeferralFor is one issued job of attempt with its aligned prepared
-// input.
-func tournamentDeferralFor(attempt ids.UUID, prepared string) *cd.ClientBattleRequiredError {
-	job := deferredTournamentJob()
-	job.AttemptID = attempt
-	return &cd.ClientBattleRequiredError{Jobs: []cd.ClientJob{job}, PreparedInputs: []json.RawMessage{json.RawMessage(prepared)}}
 }
 
 func tournamentRequired(t *testing.T, err error, count int) *cd.ClientBattleRequiredError {
@@ -120,65 +127,61 @@ func tournamentRequired(t *testing.T, err error, count int) *cd.ClientBattleRequ
 	return carried
 }
 
-// TestResolveTournamentDeliversEveryWaveDeferral proves both issued jobs of one
-// parallel wave reach the single 39901 batch, ordered by attempt id with each
-// job's prepared input aligned.
-func TestResolveTournamentDeliversEveryWaveDeferral(t *testing.T) {
-	first, second := ids.UUID{1}, ids.UUID{2}
-	fake := newTournamentWaveCombat(func(attempt ids.UUID) (combat.Resolved, error) {
-		return combat.Resolved{}, tournamentDeferralFor(attempt, fmt.Sprintf(`{"attempt":"%s"}`, attempt))
-	})
+// TestResolveTournamentStopsAtTheStopRuleWithoutIssuingLaterRounds: after two
+// stored losses the run is over; the ninth round is neither resolved nor
+// issued.
+func TestResolveTournamentStopsAtTheStopRuleWithoutIssuingLaterRounds(t *testing.T) {
+	staged := tournamentStaged(9)
+	fake := &tournamentBatchCombat{stars: map[ids.UUID]int64{staged[0].attempt: 0, staged[1].attempt: 0}}
 	service := Service{Combat: fake}
-	_, err := service.resolveTournament(context.Background(), operation.Context{}, []tournamentRound{{attempt: second}, {attempt: first}})
-	carried := tournamentRequired(t, err, 2)
-	if carried.Jobs[0].AttemptID != first || carried.Jobs[1].AttemptID != second {
-		t.Fatalf("jobs are not ordered by attempt id: %v %v", carried.Jobs[0].AttemptID, carried.Jobs[1].AttemptID)
+	played, err := service.resolveTournament(context.Background(), operation.Context{}, staged, combat.ClientBattleDecision{Mode: cd.ModeLvbuTournament})
+	if err != nil {
+		t.Fatal(err)
 	}
-	if string(carried.PreparedInputs[0]) != fmt.Sprintf(`{"attempt":"%s"}`, first) || string(carried.PreparedInputs[1]) != fmt.Sprintf(`{"attempt":"%s"}`, second) {
-		t.Fatalf("prepared inputs are not aligned: %s %s", carried.PreparedInputs[0], carried.PreparedInputs[1])
+	if len(played) != 2 {
+		t.Fatalf("played %d rounds after two losses", len(played))
 	}
-	if fake.total() != 2 {
-		t.Fatalf("wave resolved %d attempts", fake.total())
+	if len(fake.waves) != 1 || len(fake.waves[0]) != 2 {
+		t.Fatalf("waves %v", fake.waves)
 	}
 }
 
-// TestResolveTournamentDeferralWinsOverRetryableSibling proves a typed deferral
-// beats a retryable sibling error in the same wave instead of being masked by
-// it or retried as a server failure.
-func TestResolveTournamentDeferralWinsOverRetryableSibling(t *testing.T) {
-	retryable, deferred := ids.UUID{1}, ids.UUID{2}
-	fake := newTournamentWaveCombat(func(attempt ids.UUID) (combat.Resolved, error) {
-		if attempt == retryable {
-			return combat.Resolved{}, cd.ErrResolverRetryable
+// TestResolveTournamentIssuesTheNinthRoundAfterTheFirstBatch is the wave-2a
+// partial-job resume: eight results are stored and the run is still alive, so
+// only the ninth round is issued.
+func TestResolveTournamentIssuesTheNinthRoundAfterTheFirstBatch(t *testing.T) {
+	staged := tournamentStaged(9)
+	fake := &tournamentBatchCombat{stars: map[ids.UUID]int64{}}
+	for index := 0; index < 8; index++ {
+		if index == 0 {
+			fake.stars[staged[index].attempt] = 0
+			continue
 		}
-		return combat.Resolved{}, tournamentDeferralFor(attempt, `{"job":2}`)
-	})
-	service := Service{Combat: fake}
-	_, err := service.resolveTournament(context.Background(), operation.Context{}, []tournamentRound{{attempt: retryable}, {attempt: deferred}})
-	carried := tournamentRequired(t, err, 1)
-	if carried.Jobs[0].AttemptID != deferred {
-		t.Fatalf("delivered attempt %v, want the deferral %v", carried.Jobs[0].AttemptID, deferred)
+		fake.stars[staged[index].attempt] = 2
 	}
-	if fake.count(retryable) != 1 {
-		t.Fatalf("the retryable sibling was resolved %d times", fake.count(retryable))
+	service := Service{Combat: fake}
+	_, err := service.resolveTournament(context.Background(), operation.Context{}, staged, combat.ClientBattleDecision{Mode: cd.ModeLvbuTournament})
+	carried := tournamentRequired(t, err, 1)
+	if carried.Jobs[0].AttemptID != staged[8].attempt {
+		t.Fatalf("issued %v, want the ninth round", carried.Jobs[0].AttemptID)
+	}
+	if len(fake.waves) != 2 || len(fake.waves[0]) != 8 || len(fake.waves[1]) != 1 {
+		t.Fatalf("waves %v", fake.waves)
 	}
 }
 
-// TestResolveTournamentDoesNotEnterAnotherWaveForJobs proves a deferral ends the
-// request at its own wave: the next staged round is neither resolved nor issued
-// only to fill the batch.
-func TestResolveTournamentDoesNotEnterAnotherWaveForJobs(t *testing.T) {
-	staged := make([]tournamentRound, 0, tournamentResolveWave+1)
-	for index := 1; index <= tournamentResolveWave+1; index++ {
-		staged = append(staged, tournamentRound{attempt: ids.UUID{byte(index)}})
-	}
-	fake := newTournamentWaveCombat(func(attempt ids.UUID) (combat.Resolved, error) {
-		return combat.Resolved{}, tournamentDeferralFor(attempt, fmt.Sprintf(`{"attempt":"%s"}`, attempt))
-	})
+// TestResolveTournamentContinuesAfterPartialStoredResults: three results are
+// stored, so the next batch is the rounds the run can still reach, not the
+// whole remaining list.
+func TestResolveTournamentContinuesAfterPartialStoredResults(t *testing.T) {
+	staged := tournamentStaged(9)
+	fake := &tournamentBatchCombat{stars: map[ids.UUID]int64{staged[0].attempt: 2, staged[1].attempt: 2, staged[2].attempt: 0}}
 	service := Service{Combat: fake}
-	_, err := service.resolveTournament(context.Background(), operation.Context{}, staged)
-	tournamentRequired(t, err, tournamentResolveWave)
-	if fake.total() != tournamentResolveWave || fake.count(ids.UUID{byte(tournamentResolveWave + 1)}) != 0 {
-		t.Fatalf("later wave ran: total=%d next=%d", fake.total(), fake.count(ids.UUID{byte(tournamentResolveWave + 1)}))
+	_, err := service.resolveTournament(context.Background(), operation.Context{}, staged, combat.ClientBattleDecision{Mode: cd.ModeLvbuTournament})
+	// 2 wins, 1 loss: 6 wins and 1 loss still allowed, so 6 rounds can matter:
+	// rounds 4..9. The API issues its bounded set of them.
+	tournamentRequired(t, err, 6)
+	if len(fake.waves) != 2 || len(fake.waves[0]) != 3 || len(fake.waves[1]) != 6 {
+		t.Fatalf("waves %v", fake.waves)
 	}
 }

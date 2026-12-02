@@ -150,6 +150,10 @@ type BoardStats interface {
 type BoardCombat interface {
 	StartTx(context.Context, tx.Tx, ca.CoherentReadScope, appcombat.StartRequest) (appcombat.Started, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (appcombat.Resolved, error)
+	// ResolveBatchForClientBattle is the 1083 request's due-wave issue and
+	// resolution (CLIENT_BATTLE_ROUTE_V3 wave 2a); the typed deferral survives
+	// BoardInfo and reaches the stock 39901 reply.
+	ResolveBatchForClientBattle(context.Context, operation.Context, []ids.UUID, appcombat.ClientBattleDecision) ([]appcombat.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, appcombat.TerminalRequest) (appcombat.Settled, error)
 	CloseTx(context.Context, tx.Tx, appcombat.TerminalRequest) (appcombat.Closed, error)
 }

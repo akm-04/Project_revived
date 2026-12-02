@@ -362,23 +362,33 @@ func (s Service) BoardInfo(ctx context.Context, a identity.ActorContext, op oper
 	if len(due) == 0 {
 		return body, nil
 	}
-	unresolvable := map[string]bool{}
+	// CLIENT_BATTLE_ROUTE_V3 wave 2a: every due mission of this authenticated
+	// request is one wave. The batch issues at most its bounded set of client
+	// jobs; the typed deferral must survive BoardInfo unchanged and launch no
+	// server resolution.
+	attempts := make([]ids.UUID, 0, len(due))
 	for _, mission := range due {
-		attempt, err := ids.ParseUUID(mission.Attempt)
-		if err != nil {
+		attempt, parseErr := ids.ParseUUID(mission.Attempt)
+		if parseErr != nil {
 			return nil, ErrUnavailable
 		}
-		_, err = s.Combat.Resolve(ctx, valueop, attempt)
-		if appcombat.IsClientBattleRequired(err) {
-			return nil, err
-		}
-		if errors.Is(err, cd.ErrResolverPermanent) {
-			unresolvable[mission.Attempt] = true
+		attempts = append(attempts, attempt)
+	}
+	_, resolveErr := s.Combat.ResolveBatchForClientBattle(ctx, valueop, attempts, appcombat.RequestClientBattle(ctx, a, cd.ModeEventCentreBoard))
+	if appcombat.IsClientBattleRequired(resolveErr) {
+		return nil, resolveErr
+	}
+	unresolvable := map[string]bool{}
+	failures := appcombat.AttemptResolveErrors(resolveErr)
+	for _, failure := range failures {
+		if errors.Is(failure.Err, cd.ErrResolverPermanent) {
+			unresolvable[failure.AttemptID.String()] = true
 			continue
 		}
-		if err != nil {
-			return nil, ErrUnavailable
-		}
+		return nil, ErrUnavailable
+	}
+	if resolveErr != nil && len(failures) == 0 {
+		return nil, ErrUnavailable
 	}
 	second, err := s.Timed.Runner.Run(ctx, op, Profile(), tx.Options{Isolation: tx.Serializable}, retry(), nil, func(ctx context.Context, sc tx.Scope) error {
 		if err := s.lockPlan(ctx, sc.Tx, a, at); err != nil {

@@ -35,10 +35,16 @@ type deferredBoardCombat struct {
 	err       error
 	closes    int
 	terminals int
+	batches   int
 }
 
 func (c *deferredBoardCombat) Resolve(context.Context, operation.Context, ids.UUID) (appcombat.Resolved, error) {
 	return appcombat.Resolved{}, c.err
+}
+
+func (c *deferredBoardCombat) ResolveBatchForClientBattle(context.Context, operation.Context, []ids.UUID, appcombat.ClientBattleDecision) ([]appcombat.Resolved, error) {
+	c.batches++
+	return nil, c.err
 }
 
 func (c *deferredBoardCombat) CloseTx(context.Context, tx.Tx, appcombat.TerminalRequest) (appcombat.Closed, error) {
@@ -72,7 +78,7 @@ func TestBoardInfoPreservesClientBattleDeferral(t *testing.T) {
 	if !errors.As(err, &carried) || len(carried.Jobs) != 1 || carried.Jobs[0] != deferredBoardJob() {
 		t.Fatalf("deferral jobs lost: %+v", carried)
 	}
-	if fake.closes != 0 || fake.terminals != 0 {
-		t.Fatalf("closes %d terminals %d", fake.closes, fake.terminals)
+	if fake.closes != 0 || fake.terminals != 0 || fake.batches != 1 {
+		t.Fatalf("closes %d terminals %d batches %d", fake.closes, fake.terminals, fake.batches)
 	}
 }

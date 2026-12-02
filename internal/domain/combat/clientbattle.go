@@ -13,6 +13,11 @@ import (
 // or a NotReady refusal.
 var ErrClientBattleRequired = errors.New("combat: client battle required")
 
+// ClientBatchMax bounds one 39901 deferral (CLIENT_BATTLE_ROUTE_V3 ruling 9's
+// wave-2a batch): at most this many new or re-delivered ISSUED jobs leave in
+// one reply. An attempt past the bound gets no job row until a later request.
+const ClientBatchMax = 8
+
 // ClientBattleRequiredError carries the issued job descriptors the request
 // reply will deliver. It matches ErrClientBattleRequired through errors.Is
 // and is found through errors.Join and %w wrapping.
