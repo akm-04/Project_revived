@@ -110,9 +110,11 @@ func (m ModeRegistration) EntropyPolicy() string {
 //
 // ClientCapable is set only for the CLIENT_BATTLE_ROUTE_V3 modes whose
 // section-4 conformance passed: the T0075 wave-1 set (TOP_FLOOR,
-// TOP_FLOOR_TASK, WORKPLACE, MEMOIR_PLAYER and ADVENTURE_PVP) and ARENA
-// (T0096, through its synchronous-issue seam). ZHUGE_ENEMY stays unflagged
-// until its client path is off hold. The stored route default stays SERVER.
+// TOP_FLOOR_TASK, WORKPLACE, MEMOIR_PLAYER and ADVENTURE_PVP), ARENA (T0096,
+// through its synchronous-issue seam) and CHAMPIONS_LEAGUE (T0098, through the
+// same seam on its player-started fight, with no battle transform). ZHUGE_ENEMY
+// stays unflagged until its client path is off hold. The stored route default
+// stays SERVER.
 var modeRegistrations = []ModeRegistration{
 	{Key: ModeAdventureDefense, Family: "ADVENTURE_DEFENSE", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
 	{Key: ModeAdventureIllusion, Family: "ADVENTURE_ILLUSION", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
@@ -126,7 +128,7 @@ var modeRegistrations = []ModeRegistration{
 		Retention: &Retention{ID: "I9_ARENA_TOURNAMENT_REPORT_RETENTION_V1", Version: 1, Window: RetentionCeiling}},
 	{Key: ModeAwakeningBlood, Family: "AWAKENING_BLOOD", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
 	{Key: ModeCampaign, Family: "CAMPAIGN", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
-	{Key: ModeChampionsLeague, Family: "ACADEMY_LEAGUE", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Producer: ProducerProfileID,
+	{Key: ModeChampionsLeague, Family: "ACADEMY_LEAGUE", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Producer: ProducerProfileID, ClientCapable: true,
 		Retention: &Retention{ID: "C5F_LEAGUE_REPORT_RETENTION_V1", Version: 1, Window: 5 * 24 * time.Hour}},
 	{Key: ModeConquerSchool, Family: "CONQUER_SCHOOL", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
 	{Key: ModeDodgeball, Family: "dodgeball", Trust: ServerEntropyClientDerived, OnChoiceChange: ChoiceRefusedWhileOpen, Replay: ReplaySpec{Response: ReplayFightExist, ErrorCode: FightExistCode}},

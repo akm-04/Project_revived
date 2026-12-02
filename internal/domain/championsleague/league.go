@@ -31,6 +31,9 @@ var (
 	ErrConflict    = errors.New("league: conflicting state")
 	ErrDue         = errors.New("league: cutoff due")
 	ErrPending     = errors.New("league: battle pending")
+	// ErrClosed answers a FIGHT whose match a season or group rollover voided:
+	// it has a defined terminal (CLOSED) and no battle to replay.
+	ErrClosed = errors.New("league: match closed without a result")
 )
 
 type DailyReward struct {

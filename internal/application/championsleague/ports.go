@@ -32,6 +32,13 @@ type Store interface {
 	PutPlayerTx(context.Context, tx.Tx, d.Player, int64) error
 	MatchTx(context.Context, tx.Queryer, ids.UUID) (d.Match, bool, error)
 	IntentTx(context.Context, tx.Queryer, identity.PlayerID, int64) (d.Match, bool, error)
+	// FightingMatchForAttackerTx and FightingMatchForDefenderTx find a match
+	// that is still FIGHTING, whatever intent, season or group it was admitted
+	// under. The attacker lookup resumes a pending stock re-send after a
+	// rollover orphaned its intent; the defender lookup is the durable
+	// protection fence (A-265).
+	FightingMatchForAttackerTx(context.Context, tx.Queryer, identity.PlayerID) (d.Match, bool, error)
+	FightingMatchForDefenderTx(context.Context, tx.Queryer, identity.PlayerID) (d.Match, bool, error)
 	PutMatchTx(context.Context, tx.Tx, d.Match, int64) (d.Match, error)
 	OpenTx(context.Context, tx.Queryer, int) ([]d.Match, error)
 	RecordsTx(context.Context, tx.Queryer, identity.PlayerID) ([]d.Match, error)
@@ -64,6 +71,7 @@ type Directory interface {
 type Combat interface {
 	StartTx(context.Context, tx.Tx, ca.CoherentReadScope, combat.StartRequest) (combat.Started, error)
 	ResolveDetached(context.Context, operation.Context, ids.UUID) *combat.Flight
+	ResolveDetachedForClientBattle(context.Context, operation.Context, ids.UUID, combat.ClientBattleDecision) (*combat.Flight, error)
 	TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error)
 	CloseTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Closed, error)
 	ResultTx(context.Context, tx.Queryer, ids.UUID) (combat.Resolved, error)
