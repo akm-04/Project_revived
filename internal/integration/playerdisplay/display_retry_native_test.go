@@ -9,16 +9,11 @@ import (
 	"testing"
 	"time"
 
-	app "gxb.local/backend/v2/internal/application/playerdisplay"
+	"gxb.local/backend/v2/internal/application/playerdisplay"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// displayRetryAborts injects authoritative definite aborts at the semantic
-// COMMIT boundary of the charged display mutation. It wraps the real
-// PostgreSQL Beginner; only Serializable transactions are observed. A charged
-// rename's first Serializable transaction prepares its admission, so the
-// following four are the semantic mutation attempts: three injected aborts and
-// the real commit.
+// A charged rename's first Serializable transaction reserves admission, before mutation attempts.
 type displayRetryAborts struct {
 	tx.Beginner
 	serializable int
@@ -27,104 +22,103 @@ type displayRetryAborts struct {
 	gaps         []time.Duration
 }
 
-func (d *displayRetryAborts) Begin(c context.Context, o tx.Options) (tx.Tx, error) {
-	if o.Isolation != tx.Serializable {
-		return d.Beginner.Begin(c, o)
+func (database *displayRetryAborts) Begin(executionContext context.Context, options tx.Options) (tx.Tx, error) {
+	if options.Isolation != tx.Serializable {
+		return database.Beginner.Begin(executionContext, options)
 	}
-	d.serializable++
+	database.serializable++
 	fault := false
-	if d.serializable > 1 {
-		d.mutations++
-		if !d.abortedAt.IsZero() {
-			d.gaps = append(d.gaps, time.Since(d.abortedAt))
-			d.abortedAt = time.Time{}
+	if database.serializable > 1 {
+		database.mutations++
+		if !database.abortedAt.IsZero() {
+			database.gaps = append(database.gaps, time.Since(database.abortedAt))
+			database.abortedAt = time.Time{}
 		}
-		fault = d.mutations <= 3
+		fault = database.mutations <= 3
 	}
-	t, e := d.Beginner.Begin(c, o)
-	if e != nil {
-		return nil, e
+	transaction, transactionError := database.Beginner.Begin(executionContext, options)
+	if transactionError != nil {
+		return nil, transactionError
 	}
-	return displayRetryAbortTx{Tx: t, owner: d, fault: fault}, nil
+	return displayRetryAbortTransaction{Tx: transaction, owner: database, fault: fault}, nil
 }
 
-type displayRetryAbortTx struct {
+type displayRetryAbortTransaction struct {
 	tx.Tx
 	owner *displayRetryAborts
 	fault bool
 }
 
-func (t displayRetryAbortTx) Commit(c context.Context) error {
-	if !t.fault {
-		return t.Tx.Commit(c)
+func (transaction displayRetryAbortTransaction) Commit(executionContext context.Context) error {
+	if !transaction.fault {
+		return transaction.Tx.Commit(executionContext)
 	}
-	if e := t.Tx.Rollback(c); e != nil {
-		return e
+	if transactionError := transaction.Tx.Rollback(executionContext); transactionError != nil {
+		return transactionError
 	}
-	t.owner.abortedAt = time.Now()
+	transaction.owner.abortedAt = time.Now()
 	return tx.MarkDefiniteAbort(errors.New("injected serialization failure"))
 }
 
-func TestDisplaySerializationRetrySurvivesDefiniteAborts(t *testing.T) {
-	p := pool(t)
-	installed(t, p)
-	a := actor(t, p)
-	if _, e := service(p, p).Execute(ctx, a, app.Command{Kind: "rename", Name: "Initial"}, op()); e != nil {
-		t.Fatal(e)
+func TestDisplaySerializationRetrySurvivesDefiniteAborts(test *testing.T) {
+	database := pool(test)
+	installed(test, database)
+	playerActor := actor(test, database)
+	if _, executionError := service(database, database).Execute(ctx, playerActor, playerdisplay.Command{Kind: "rename", Name: "Initial"}, op()); executionError != nil {
+		test.Fatal(executionError)
 	}
-	q := app.Command{Kind: "rename", Name: "Charged"}
+	command := playerdisplay.Command{Kind: "rename", Name: "Charged"}
 	original := op()
-	faults := &displayRetryAborts{Beginner: p}
-	r, e := service(p, faults).Execute(ctx, a, q, original)
-	if e != nil {
-		t.Fatalf("charged rename after three definite aborts: %v (mutation attempts %d)", e, faults.mutations)
+	faults := &displayRetryAborts{Beginner: database}
+	result, executionError := service(database, faults).Execute(ctx, playerActor, command, original)
+	if executionError != nil {
+		test.Fatalf("charged rename after three definite aborts: %v (mutation attempts %d)", executionError, faults.mutations)
 	}
 	if faults.mutations != 4 {
-		t.Fatalf("mutation attempts %d want 4", faults.mutations)
+		test.Fatalf("mutation attempts %d want 4", faults.mutations)
 	}
-	if !r.Changed || r.ProfileVersion != 3 || r.Wire["player_name"] != "Charged" {
-		t.Fatalf("charged result %+v", r)
+	if !result.Changed || result.ProfileVersion != 3 || result.Wire["player_name"] != "Charged" {
+		test.Fatalf("charged result %+v", result)
 	}
-	if r.Operation.ID != original.ID || !r.Operation.StartedAt.Equal(original.StartedAt) || r.DecisionAt.IsZero() {
-		t.Fatalf("operation/decision identity %+v", r.Operation)
+	if result.Operation.ID != original.ID || !result.Operation.StartedAt.Equal(original.StartedAt) || result.DecisionAt.IsZero() {
+		test.Fatalf("operation/decision identity %+v", result.Operation)
 	}
 	if len(faults.gaps) != 3 {
-		t.Fatalf("observed backoff gaps %v", faults.gaps)
+		test.Fatalf("observed backoff gaps %v", faults.gaps)
 	}
-	// The runner's bounded policy floors are base/2, base, 2*base before the
-	// 80ms cap: 10ms, 20ms, 40ms. Lower bounds only; no upper deadline.
-	for i, floor := range []time.Duration{10 * time.Millisecond, 20 * time.Millisecond, 40 * time.Millisecond} {
-		if faults.gaps[i] < floor {
-			t.Fatalf("backoff gap %d = %v, below %v", i, faults.gaps[i], floor)
+	// The jitter floors are base/2, base and 2*base; upper deadlines would make this load-sensitive.
+	for index, floor := range []time.Duration{10 * time.Millisecond, 20 * time.Millisecond, 40 * time.Millisecond} {
+		if faults.gaps[index] < floor {
+			test.Fatalf("backoff gap %d = %v, below %v", index, faults.gaps[index], floor)
 		}
 	}
 	var amount int64
-	if e := p.QueryRow(ctx, `SELECT amount FROM player_currency_balances WHERE player_id=$1 AND resource_key='crystal'`, int64(a.PlayerID)).Scan(&amount); e != nil || amount != 900 {
-		t.Fatalf("charged rename debit %d err %v", amount, e)
+	if executionError := database.QueryRow(ctx, `SELECT amount FROM player_currency_balances WHERE player_id=$1 AND resource_key='crystal'`, int64(playerActor.PlayerID)).Scan(&amount); executionError != nil || amount != 900 {
+		test.Fatalf("charged rename debit %d err %v", amount, executionError)
 	}
-	if x := state(t, p, a); x.Basis.Profile.DisplayName != "Charged" || x.Basis.Profile.StateVersion != 3 {
-		t.Fatalf("profile %+v", x.Basis.Profile)
+	if x := state(test, database, playerActor); x.Basis.Profile.DisplayName != "Charged" || x.Basis.Profile.StateVersion != 3 {
+		test.Fatalf("profile %+v", x.Basis.Profile)
 	}
 	var receipts int
-	if e := p.QueryRow(ctx, `SELECT count(*) FROM gxb_operation_receipts WHERE owner_kind='player' AND owner_key=$1 AND domain='player-display' AND operation='rename' AND semantic_key=$2`, strconv.FormatInt(int64(a.PlayerID), 10), original.ID.String()).Scan(&receipts); e != nil || receipts != 1 {
-		t.Fatalf("operation receipts %d err %v", receipts, e)
+	if executionError := database.QueryRow(ctx, `SELECT count(*) FROM gxb_operation_receipts WHERE owner_kind='player' AND owner_key=$1 AND domain='player-display' AND operation='rename' AND semantic_key=$2`, strconv.FormatInt(int64(playerActor.PlayerID), 10), original.ID.String()).Scan(&receipts); executionError != nil || receipts != 1 {
+		test.Fatalf("operation receipts %d err %v", receipts, executionError)
 	}
 	var started time.Time
-	if e := p.QueryRow(ctx, `SELECT operation_started_at FROM gxb_operation_receipts WHERE owner_kind='player' AND owner_key=$1 AND domain='player-display' AND operation='rename' AND semantic_key=$2`, strconv.FormatInt(int64(a.PlayerID), 10), original.ID.String()).Scan(&started); e != nil || !started.Equal(original.StartedAt) {
-		t.Fatalf("receipt operation start %v err %v", started, e)
+	if executionError := database.QueryRow(ctx, `SELECT operation_started_at FROM gxb_operation_receipts WHERE owner_kind='player' AND owner_key=$1 AND domain='player-display' AND operation='rename' AND semantic_key=$2`, strconv.FormatInt(int64(playerActor.PlayerID), 10), original.ID.String()).Scan(&started); executionError != nil || !started.Equal(original.StartedAt) {
+		test.Fatalf("receipt operation start %v err %v", started, executionError)
 	}
 	before := faults.serializable
-	replay, e := service(p, p).Execute(ctx, a, q, original)
-	if e != nil {
-		t.Fatal("exact replay", e)
+	replay, executionError := service(database, faults).Execute(ctx, playerActor, command, original)
+	if executionError != nil {
+		test.Fatal("exact replay", executionError)
 	}
-	if replay.Operation.ID != r.Operation.ID || !replay.Operation.StartedAt.Equal(r.Operation.StartedAt) || !replay.DecisionAt.Equal(r.DecisionAt) || replay.Revision != r.Revision || replay.ProfileVersion != r.ProfileVersion || replay.Wire["player_name"] != r.Wire["player_name"] {
-		t.Fatalf("replay identity %+v want %+v", replay, r)
+	if replay.Operation.ID != result.Operation.ID || !replay.Operation.StartedAt.Equal(result.Operation.StartedAt) || !replay.DecisionAt.Equal(result.DecisionAt) || replay.Revision != result.Revision || replay.ProfileVersion != result.ProfileVersion || replay.Wire["player_name"] != result.Wire["player_name"] {
+		test.Fatalf("replay identity %+v want %+v", replay, result)
 	}
 	if faults.serializable != before {
-		t.Fatalf("replay opened %d new Serializable transactions", faults.serializable-before)
+		test.Fatalf("replay opened %d new Serializable transactions", faults.serializable-before)
 	}
-	if e := p.QueryRow(ctx, `SELECT amount FROM player_currency_balances WHERE player_id=$1 AND resource_key='crystal'`, int64(a.PlayerID)).Scan(&amount); e != nil || amount != 900 {
-		t.Fatalf("replay debit %d err %v", amount, e)
+	if executionError := database.QueryRow(ctx, `SELECT amount FROM player_currency_balances WHERE player_id=$1 AND resource_key='crystal'`, int64(playerActor.PlayerID)).Scan(&amount); executionError != nil || amount != 900 {
+		test.Fatalf("replay debit %d err %v", amount, executionError)
 	}
 }
