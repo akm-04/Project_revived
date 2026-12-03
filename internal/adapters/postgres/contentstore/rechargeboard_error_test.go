@@ -16,9 +16,10 @@ import (
 )
 
 type fakeCatalogQueryer struct {
-	manifest string
-	payload  string
-	queryErr error
+	manifest   string
+	payload    string
+	queryErr   error
+	payloadErr error
 }
 
 func (f fakeCatalogQueryer) QueryRow(_ context.Context, statement string, _ ...any) tx.Row {
@@ -28,7 +29,7 @@ func (f fakeCatalogQueryer) QueryRow(_ context.Context, statement string, _ ...a
 	if strings.Contains(statement, "gxb_content_revisions") {
 		return fakeCatalogRow{value: f.manifest}
 	}
-	return fakeCatalogRow{value: f.payload}
+	return fakeCatalogRow{value: f.payload, err: f.payloadErr}
 }
 
 type fakeCatalogRow struct {
@@ -110,6 +111,32 @@ func TestRechargeboardDatabaseAndCancellationErrorsPropagate(t *testing.T) {
 			}
 			if errors.Is(err, eventrechargeboard.ErrUnavailable) {
 				t.Fatalf("database/cancellation error classified as catalogue unavailable: %v", err)
+			}
+		})
+	}
+}
+
+func TestRechargeboardPayloadDatabaseAndCancellationErrorsPropagate(t *testing.T) {
+	bundle, err := registry.LoadBuiltinBundle()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name string
+		err  error
+	}{
+		{"query", errors.New("payload database unavailable")},
+		{"canceled", context.Canceled},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			query := fakeCatalogQueryer{manifest: string(bundle.ManifestJSON()), payloadErr: testCase.err}
+			_, err := (Store{}).EventRechargeboardCatalogTx(context.Background(), query, bundle.RevisionID())
+			if err != testCase.err {
+				t.Fatalf("payload query error=%v want original %v", err, testCase.err)
+			}
+			if errors.Is(err, eventrechargeboard.ErrUnavailable) {
+				t.Fatalf("payload database/cancellation error classified as catalogue unavailable: %v", err)
 			}
 		})
 	}
