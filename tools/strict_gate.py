@@ -65,7 +65,11 @@ CHILD_VARIABLES = {'GXB_OPERATOR_ADDR', 'GXB_OPERATOR_TOKEN'}
 
 # Parallel units clone these DSN variables from the publication-prepared template; all others from the plain template.
 PREPARED_VARIABLES = {'GXB_I7A9_DSN'}
-OPERATOR_VARIABLES = {'GXB_I8_LATENCY_BOUND', 'GXB_I910C_MIG127_PREDECESSOR_DATABASE', 'GXB_I910C_OLD_EVIDENCE', 'GXB_I9_10B_PRODUCTION_WAKE_PROBE', 'GXB_MENTOR_CATALOG_PATH', 'GXB_MID1_GOLDEN_UPDATE', 'GXB_SOCIAL17_EVIDENCE'}
+# Optional inputs the run conductor may supply; GXB_TEST_WAIT_TIMEOUT overrides the stockruntime event wait on a
+# loaded host and defaults to 10 s when unset (I9-11 gate speed).
+OPERATOR_VARIABLES = {'GXB_I8_LATENCY_BOUND', 'GXB_I910C_MIG127_PREDECESSOR_DATABASE', 'GXB_I910C_OLD_EVIDENCE',
+                      'GXB_I9_10B_PRODUCTION_WAKE_PROBE', 'GXB_MENTOR_CATALOG_PATH', 'GXB_MID1_GOLDEN_UPDATE',
+                      'GXB_SOCIAL17_EVIDENCE', 'GXB_TEST_WAIT_TIMEOUT'}
 OPTIONAL_OUTPUT_VARIABLES = {'GXB_I8_3B_SNAPSHOT_OUT', 'GXB_I910C_UPGRADE_EVIDENCE', 'GXB_SOCIAL17_UPGRADE_EVIDENCE', 'GXB_ENGINE_DIGEST_WRITE'}
 # The stock client fixtures are the immutable inputs tree. Every invocation
 # verifies the committed digest and extracts into its own fresh private root.
@@ -132,7 +136,6 @@ POPULATED59_SHA256 = '1423a2014caca26acbfe6fe96c11c8417bd819afbc8827cbdb9705554b
 PREVIOUS_PRODUCT_POPULATE = ('^(TestI7C5ACombatOwnedStartResolveTerminalNative|TestI7C5ACombatCloseUnresolvedNative|'
                              'TestI7C5BTopFloorLadderFightSettlementNative|TestI7C5COneOnOneEntryMatchSettlementNative|'
                              'TestI7C5DArenaEntryFightSettlementNative)$')
-GETENV = re.compile(r'os\.(?:Getenv|LookupEnv)\("([A-Z0-9_]+)"\)')
 CHILD_SET = re.compile(r'"([A-Z0-9_]+)=|Setenv\("([A-Z0-9_]+)"')
 TEST_FUNCTION = re.compile(r'^func (Test\w+)\(t \*testing\.T\)', re.M)
 
@@ -477,12 +480,10 @@ class Gate:
         return {variable: dsn for variable in self.census['dsn']}
 
     def census_of_test_variables(self):
-        reads, child_set, functions = collections.defaultdict(set), set(), collections.defaultdict(list)
+        reads = gate_pool.test_environment_reads(self.source)
+        child_set, functions = set(), collections.defaultdict(list)
         for path in self.source.rglob('*_test.go'):
             text = path.read_text()
-            relative = str(path.relative_to(self.source))
-            for match in GETENV.finditer(text):
-                reads[match.group(1)].add(relative)
             for match in CHILD_SET.finditer(text):
                 child_set.add(match.group(1) or match.group(2))
             for name in TEST_FUNCTION.findall(text):

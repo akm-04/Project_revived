@@ -132,6 +132,154 @@ class SelectionTests(unittest.TestCase):
 
 
 
+def write_test_source(root, files):
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+    return root
+
+
+class EnvironmentDiscoveryTests(unittest.TestCase):
+    """A named string constant passed to os.Getenv/os.LookupEnv is a read of its literal value (I85_STRICT_GATE_V1)."""
+
+    def source(self, files):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        return write_test_source(Path(directory.name), files)
+
+    def test_a_named_constant_argument_is_a_read(self):
+        root = self.source({'internal/flow/native_test.go': '''package flow_test
+
+import "os"
+
+const dsnVariable = "GXB_FLOW_DSN"
+
+func dsn() string {
+	return os.Getenv(dsnVariable)
+}
+'''})
+        self.assertEqual(gate_pool.test_environment_reads(root),
+                         {'GXB_FLOW_DSN': frozenset({'internal/flow/native_test.go'})})
+
+    def test_literal_calls_are_still_reads(self):
+        root = self.source({'internal/flow/native_test.go': '''package flow_test
+
+import "os"
+
+func first() string {
+	return os.Getenv("GXB_LITERAL_DSN")
+}
+
+func second() (string, bool) {
+	return os.LookupEnv("GXB_LOOKUP_DSN")
+}
+'''})
+        self.assertEqual(set(gate_pool.test_environment_reads(root)), {'GXB_LITERAL_DSN', 'GXB_LOOKUP_DSN'})
+
+    def test_single_grouped_and_string_typed_constants_resolve(self):
+        root = self.source({'internal/flow/native_test.go': '''package flow_test
+
+import "os"
+
+const singleVariable = "GXB_SINGLE_DSN"
+
+const (
+	groupedVariable = "GXB_GROUPED_DSN"
+	typedVariable   string = "GXB_TYPED_DSN"
+)
+
+func read() []string {
+	return []string{os.Getenv(singleVariable), os.Getenv(groupedVariable), os.Getenv(typedVariable)}
+}
+'''})
+        self.assertEqual(set(gate_pool.test_environment_reads(root)),
+                         {'GXB_SINGLE_DSN', 'GXB_GROUPED_DSN', 'GXB_TYPED_DSN'})
+
+    def test_a_constant_from_another_test_file_of_the_same_package_resolves(self):
+        root = self.source({
+            'internal/flow/fixture_test.go': 'package flow_test\n\nconst sharedVariable = "GXB_CROSS_FILE_DSN"\n',
+            'internal/flow/native_test.go': 'package flow_test\n\nimport "os"\n\nfunc dsn() string {\n\treturn os.Getenv(sharedVariable)\n}\n',
+        })
+        self.assertEqual(gate_pool.test_environment_reads(root),
+                         {'GXB_CROSS_FILE_DSN': frozenset({'internal/flow/native_test.go'})})
+
+    def test_constants_stay_inside_their_directory_and_package(self):
+        root = self.source({
+            'internal/flow/inner_test.go': 'package flow\n\nimport "os"\n\nconst innerVariable = "GXB_INNER_DSN"\n\nfunc inner() string {\n\treturn os.Getenv(innerVariable)\n}\n',
+            'internal/flow/outer_test.go': 'package flow_test\n\nimport "os"\n\nfunc outer() string {\n\treturn os.Getenv(innerVariable)\n}\n',
+            'internal/other/sibling_test.go': 'package other_test\n\nimport "os"\n\nconst innerVariable = "GXB_SIBLING_DSN"\n\nfunc sibling() string {\n\treturn os.Getenv(innerVariable)\n}\n',
+        })
+        self.assertEqual(gate_pool.test_environment_reads(root),
+                         {'GXB_INNER_DSN': frozenset({'internal/flow/inner_test.go'}),
+                          'GXB_SIBLING_DSN': frozenset({'internal/other/sibling_test.go'})})
+
+    def test_an_unused_constant_is_not_a_read(self):
+        root = self.source({'internal/flow/native_test.go': '''package flow_test
+
+import "os"
+
+const unusedVariable = "GXB_UNUSED_DSN"
+
+func dsn() string {
+	return os.Getenv("GXB_USED_DSN")
+}
+'''})
+        self.assertEqual(set(gate_pool.test_environment_reads(root)), {'GXB_USED_DSN'})
+
+    def test_dynamic_and_mutable_arguments_are_never_guessed(self):
+        root = self.source({'internal/flow/native_test.go': '''package flow_test
+
+import "os"
+
+var mutableVariable = "GXB_MUTABLE_DSN"
+
+const joinedPrefix = "GXB_"
+
+func dynamic(name string) string {
+	return os.Getenv(name)
+}
+
+func joined() string {
+	return os.Getenv(joinedPrefix + "JOINED_DSN")
+}
+
+func mutable() string {
+	return os.Getenv(mutableVariable)
+}
+'''})
+        self.assertEqual(gate_pool.test_environment_reads(root), {})
+
+    def test_both_the_census_and_the_clone_assignment_see_the_named_constant(self):
+        root = self.source({'internal/flow/native_test.go': '''package flow_test
+
+import "os"
+
+const dsnVariable = "GXB_FLOW_DSN"
+
+func dsn() string {
+	return os.Getenv(dsnVariable)
+}
+'''})
+        gate = strict_gate.Gate.__new__(strict_gate.Gate)
+        gate.source = root
+        gate.orchestration_variables = set()
+        gate.census_of_test_variables()
+        self.assertIn('GXB_FLOW_DSN', gate.census['dsn'])
+        dsn_by_package = gate_pool.dsn_variables_by_package(root)
+        self.assertEqual(dsn_by_package, {'internal/flow': frozenset({'GXB_FLOW_DSN'})})
+        assignments = gate_preflight.unit_databases('preflight', {'package': './internal/flow', 'unit': 'unit'},
+                                                    dsn_by_package)
+        self.assertEqual([variable for variable, _ in assignments], ['GXB_FLOW_DSN'])
+
+    def test_the_real_identitylogout_native_discovers_its_dsn(self):
+        source = Path(__file__).resolve().parent.parent
+        self.assertEqual(gate_pool.test_environment_reads(source).get('GXB_I11A_L6_DSN'),
+                         frozenset({'internal/integration/identitylogout/native_test.go'}))
+        self.assertEqual(gate_pool.dsn_variables_by_package(source).get('internal/integration/identitylogout'),
+                         frozenset({'GXB_I11A_L6_DSN'}))
+
+
 class CensusClassificationTests(unittest.TestCase):
     """The event baseline census: real producers, not a bare allowlist."""
 
@@ -151,6 +299,9 @@ class CensusClassificationTests(unittest.TestCase):
 
     def test_an_unknown_test_variable_is_still_rejected(self):
         self.assertEqual(self.gate().variable_class('GXB_NOT_REGISTERED_BY_ANY_PRODUCER', set()), 'unclassified')
+
+    def test_an_optional_host_tuning_input_is_an_operator_variable(self):
+        self.assertEqual(self.gate().variable_class('GXB_TEST_WAIT_TIMEOUT', set()), 'operator')
 
 
 class StockFixtureTests(unittest.TestCase):
