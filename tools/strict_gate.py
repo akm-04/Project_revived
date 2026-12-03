@@ -27,9 +27,11 @@ import re
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import tarfile
+import tempfile
 import threading
 import time
 import zipfile
@@ -65,25 +67,41 @@ CHILD_VARIABLES = {'GXB_OPERATOR_ADDR', 'GXB_OPERATOR_TOKEN'}
 PREPARED_VARIABLES = {'GXB_I7A9_DSN'}
 OPERATOR_VARIABLES = {'GXB_I8_LATENCY_BOUND', 'GXB_I910C_MIG127_PREDECESSOR_DATABASE', 'GXB_I910C_OLD_EVIDENCE', 'GXB_I9_10B_PRODUCTION_WAKE_PROBE', 'GXB_MENTOR_CATALOG_PATH', 'GXB_MID1_GOLDEN_UPDATE', 'GXB_SOCIAL17_EVIDENCE'}
 OPTIONAL_OUTPUT_VARIABLES = {'GXB_I8_3B_SNAPSHOT_OUT', 'GXB_I910C_UPGRADE_EVIDENCE', 'GXB_SOCIAL17_UPGRADE_EVIDENCE', 'GXB_ENGINE_DIGEST_WRITE'}
-# The stock client fixtures are the immutable inputs tree, extracted once per run.
+# The stock client fixtures are the immutable inputs tree. Every invocation
+# verifies the committed digest and extracts into its own fresh private root.
 STOCK_ARCHIVE = WORKSPACE / 'inputs/client_baseline/base-apk-lua-decompiled-plaintext.zip'
+STOCK_ARCHIVE_SUMS = WORKSPACE / 'inputs/client_baseline/SHA256SUMS'
 STOCK_SOURCE_MEMBER = 'assets/src_64/'
+
+
+def committed_stock_digest():
+    """The committed SHA-256 of the stock client archive, from the exact entry."""
+    require(STOCK_ARCHIVE_SUMS.is_file(), f'stock client checksums missing: {STOCK_ARCHIVE_SUMS}')
+    entries = [line.split() for line in STOCK_ARCHIVE_SUMS.read_text().splitlines() if line.split()]
+    matched = [entry[0] for entry in entries if len(entry) == 2 and entry[1] == STOCK_ARCHIVE.name]
+    require(len(matched) == 1, f'stock client checksum entry for {STOCK_ARCHIVE.name} is missing or repeated')
+    return matched[0]
 
 
 def stock_fixtures(work):
     """Provision the immutable stock client archive and its extracted src_64 tree."""
     require(STOCK_ARCHIVE.is_file(), f'stock client archive missing: {STOCK_ARCHIVE}')
-    root = work / 'stock_source'
-    if not (root / 'app/common/network/Backend.lua').is_file():
-        if root.exists():
-            shutil.rmtree(root)
-        with zipfile.ZipFile(STOCK_ARCHIVE) as archive:
-            for member in archive.namelist():
-                if not member.startswith(STOCK_SOURCE_MEMBER) or member.endswith('/'):
-                    continue
-                destination = root / member[len(STOCK_SOURCE_MEMBER):]
-                destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_bytes(archive.read(member))
+    expected = committed_stock_digest()
+    digest = hashlib.sha256(STOCK_ARCHIVE.read_bytes()).hexdigest()
+    require(digest == expected, f'stock client archive digest {digest} does not match the committed {expected}')
+    root = Path(tempfile.mkdtemp(prefix='stock_source.', dir=work)).resolve()
+    with zipfile.ZipFile(STOCK_ARCHIVE) as archive:
+        members = []
+        for info in archive.infolist():
+            if not info.filename.startswith(STOCK_SOURCE_MEMBER) or info.filename.endswith('/'):
+                continue
+            require(not stat.S_ISLNK(info.external_attr >> 16), f'stock client archive member {info.filename} is a link')
+            destination = (root / Path(info.filename[len(STOCK_SOURCE_MEMBER):])).resolve()
+            require(root == destination or root in destination.parents, f'stock client archive member {info.filename} escapes {root}')
+            members.append((info.filename, destination))
+        for member, destination in members:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(archive.read(member))
     return {'GXB_STOCK_BASELINE': str(STOCK_ARCHIVE), 'GXB_STOCK_SOURCE': str(root)}
 
 

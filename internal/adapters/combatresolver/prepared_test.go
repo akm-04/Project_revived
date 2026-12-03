@@ -85,6 +85,47 @@ func TestResolvePreparedIsSeedSensitiveAndRefusesBadInput(t *testing.T) {
 	}
 }
 
+// TestPreparedRunnerAcceptsANilCompletion keeps the observer contract's nil
+// branch explicit: a hook that returns no completion still observes the run
+// once and changes nothing.
+func TestPreparedRunnerAcceptsANilCompletion(t *testing.T) {
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot := templateSnapshot(t, []combat.Actor{TemplateHero(t, 10001001, 3, 20, 2)}, []combat.Actor{TemplateHero(t, 10001002, 3, 20, 2)})
+	snapshot.EntropyPolicy = combat.ClientEntropyPolicyVersion
+	prepared, err := PrepareInput(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runner, err := NewPreparedRunner(corpus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer runner.Close()
+	seed := [6]uint32{1, 2, 3, 4, 5, 6}
+	calls := 0
+	observed, err := runner.ResolveObserved(prepared.Canonical, seed, func() func() {
+		calls++
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 {
+		t.Fatalf("observer calls = %d, want 1", calls)
+	}
+	plain, err := runner.Resolve(prepared.Canonical, seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if observed.Outcome != plain.Outcome || !bytes.Equal(observed.Report, plain.Report) ||
+		observed.EntropyDraws != plain.EntropyDraws || observed.EntropyReseeds != plain.EntropyReseeds {
+		t.Fatal("a nil completion changed the deterministic result")
+	}
+}
+
 // TestPreparedRunnerObservesOnlyTheEngineRun is the harness's measurement
 // boundary: the hook opens after the prepared input is bound (a binding failure
 // never calls it), the completion runs once after the engine returns or fails,
