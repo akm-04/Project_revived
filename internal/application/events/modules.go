@@ -54,6 +54,9 @@ func NewModules(modules ...Module) (Modules, error) {
 		if err := module.validate(built.byID); err != nil {
 			return Modules{}, err
 		}
+		if len(module.RewardCounters) != 0 {
+			module.RewardCounters = append([]string(nil), module.RewardCounters...)
+		}
 		built.byID[module.ActivityID] = module
 	}
 	return built, nil

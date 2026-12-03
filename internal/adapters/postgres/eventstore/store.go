@@ -764,7 +764,7 @@ FROM player_event_claims WHERE player_id=$1 AND occurrence_id=$2 AND tier=$3 AND
 // ClaimTx reads one exact claim row by its full primary key. A missing row is
 // nil; every other failure propagates, and the read never inserts.
 func (Store) ClaimTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID, tier int64, period string) (*appevents.Claim, error) {
-	if query == nil || playerID <= 0 || occurrenceID <= 0 || tier <= 0 || utf8.RuneCountInString(period) < 1 || utf8.RuneCountInString(period) > 32 {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 || tier <= 0 || !utf8.ValidString(period) || utf8.RuneCountInString(period) < 1 || utf8.RuneCountInString(period) > 32 {
 		return nil, errInvalid
 	}
 	var row claimRow

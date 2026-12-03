@@ -31,6 +31,14 @@ type Entitlement struct {
 	Choice int
 }
 
+// queryOnly narrows a transaction to the query port so a reward callback
+// cannot type-assert the original handle and write.
+type queryOnly struct{ q tx.Queryer }
+
+func (reader queryOnly) QueryRow(ctx context.Context, statement string, args ...any) tx.Row {
+	return reader.q.QueryRow(ctx, statement, args...)
+}
+
 // RewardReadScope is the read-only family view used to compute an entitlement's
 // selected reward lines and a fresh operation's complete projection. It exposes
 // no transaction, commit, exec or grant operation authority.
@@ -136,7 +144,7 @@ func (service Entitlements) ClaimTx(ctx context.Context, scope MutationScope, en
 	if !won {
 		return storedEntitlement(inserted, entitlement)
 	}
-	lines, err := prepare(ctx, RewardReadScope{Query: scope.Tx, Actor: scope.Actor, Occurrence: scope.Occurrence,
+	lines, err := prepare(ctx, RewardReadScope{Query: queryOnly{q: scope.Tx}, Actor: scope.Actor, Occurrence: scope.Occurrence,
 		Definition: scope.Definition, ContentRevision: scope.ContentRevision, DecisionAt: scope.TimedOperation.DecisionAt()})
 	if err != nil {
 		return EntitlementResult{}, err

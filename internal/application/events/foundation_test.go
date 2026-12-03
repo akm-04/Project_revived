@@ -350,6 +350,9 @@ type foundationJoinStore struct {
 	requested  [2]int64
 	seeded     bool
 	inserted   bool
+	overlaps   bool
+	overlapEnd *time.Time
+	occurrence *domainevents.Occurrence
 }
 
 func (store *foundationJoinStore) DefinitionTx(_ context.Context, _ tx.Queryer, activityID, revision int64) (*DefinitionRecord, error) {
@@ -362,12 +365,14 @@ func (store *foundationJoinStore) EnsureSettingsTx(context.Context, tx.Tx, int64
 	return Settings{}, nil
 }
 
-func (store *foundationJoinStore) OverlapsTx(context.Context, tx.Queryer, int64, int64, time.Time, *time.Time, int64) (bool, error) {
-	return false, nil
+func (store *foundationJoinStore) OverlapsTx(_ context.Context, _ tx.Queryer, _ int64, _ int64, _ time.Time, end *time.Time, _ int64) (bool, error) {
+	store.overlapEnd = end
+	return store.overlaps, nil
 }
 
-func (store *foundationJoinStore) InsertGroupOccurrenceTx(context.Context, tx.Tx, domainevents.Occurrence, string, time.Time) (int64, bool, error) {
+func (store *foundationJoinStore) InsertGroupOccurrenceTx(_ context.Context, _ tx.Tx, occurrence domainevents.Occurrence, _ string, _ time.Time) (int64, bool, error) {
 	store.inserted = true
+	store.occurrence = &occurrence
 	return 1, true, nil
 }
 
@@ -400,6 +405,43 @@ func TestGlobalJoinInsertsAReadyExactDefinition(t *testing.T) {
 	}
 	if !store.inserted || store.requested != [2]int64{1099, 7} {
 		t.Fatalf("ready join requested %v inserted %v", store.requested, store.inserted)
+	}
+}
+
+// TestGlobalJoinChecksTheClaimWindowNotTheBareEnd is A7: OverlapsTx must see
+// the occurrence's claim window, so a claim-window overlap skips the server
+// instead of failing the whole group transaction on insert.
+func TestGlobalJoinChecksTheClaimWindowNotTheBareEnd(t *testing.T) {
+	definition := domainevents.Definition{ActivityID: 1003, Revision: 4, Archetype: domainevents.ArchetypeTieredClaim, ClaimWindowHours: 6}
+	store := &foundationJoinStore{definition: &DefinitionRecord{ActivityID: 1003, Revision: 4, Body: definition}}
+	jobs := Jobs{Store: store, Modules: coreModules(t), Hooks: foundationHooks(t), Coverage: syncCoverage{covered: true}}
+	at := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	end := at.Add(time.Hour)
+	group := GlobalGroup{GlobalGroup: domainevents.GlobalGroup{ID: 8, ActivityID: 1003, DefinitionRevision: 4, StartsAt: at, EndsAt: &end, CreatedByCommand: "group"}}
+	if err := jobs.joinServer(context.Background(), stubTx{}, group, 2, at); err != nil {
+		t.Fatal(err)
+	}
+	claimUntil := end.Add(6 * time.Hour)
+	if store.overlapEnd == nil || !store.overlapEnd.Equal(claimUntil) {
+		t.Fatalf("overlap end = %v, want the claim window %v", store.overlapEnd, claimUntil)
+	}
+	if store.occurrence == nil || store.occurrence.ClaimUntil == nil || !store.occurrence.ClaimUntil.Equal(claimUntil) {
+		t.Fatalf("occurrence = %+v, want ClaimUntil %v", store.occurrence, claimUntil)
+	}
+}
+
+func TestGlobalJoinSkipsAServerWhoseClaimWindowOverlaps(t *testing.T) {
+	definition := domainevents.Definition{ActivityID: 1003, Revision: 4, Archetype: domainevents.ArchetypeTieredClaim, ClaimWindowHours: 6}
+	store := &foundationJoinStore{definition: &DefinitionRecord{ActivityID: 1003, Revision: 4, Body: definition}, overlaps: true}
+	jobs := Jobs{Store: store, Modules: coreModules(t), Hooks: foundationHooks(t), Coverage: syncCoverage{covered: true}}
+	at := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	end := at.Add(time.Hour)
+	group := GlobalGroup{GlobalGroup: domainevents.GlobalGroup{ID: 8, ActivityID: 1003, DefinitionRevision: 4, StartsAt: at, EndsAt: &end, CreatedByCommand: "group"}}
+	if err := jobs.joinServer(context.Background(), stubTx{}, group, 2, at); err != nil {
+		t.Fatal(err)
+	}
+	if store.inserted {
+		t.Fatal("a claim-window overlap still inserted the group occurrence")
 	}
 }
 

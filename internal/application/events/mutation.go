@@ -56,6 +56,12 @@ type MutationRequest struct {
 // returns the terminal application snapshot.
 type MutationBody func(context.Context, MutationScope) (json.RawMessage, error)
 
+// DefinitionReader is the narrow read-only port an exact definition load
+// needs; the store and the runtime both satisfy it.
+type DefinitionReader interface {
+	DefinitionTx(context.Context, tx.Queryer, int64, int64) (*DefinitionRecord, error)
+}
+
 // MutationEvents is the narrow events-owner port the runtime reads while it
 // establishes the exact occurrence and definition context.
 type MutationEvents interface {
@@ -107,6 +113,7 @@ func (runner MutationRunner) Run(ctx context.Context, actor identity.ActorContex
 	_, result, err := runner.Timed.Run(ctx, op, ClaimProfile(), tx.Options{Isolation: tx.Serializable}, ClaimRetry(),
 		timedReceipt{receipt.Resolver{Reader: runner.ReceiptRead, Identity: receiptIdentity, Fingerprint: fingerprint}},
 		func(c context.Context, scope generation.TimedScope) error {
+			out = nil
 			at := scope.Operation.DecisionAt()
 			if err := runner.Fence.FenceActorTx(c, scope.Tx, actor, at); err != nil {
 				return err
@@ -202,21 +209,30 @@ func (runner MutationRunner) Run(ctx context.Context, actor identity.ActorContex
 	return out, nil
 }
 
-// exactDefinition loads one stored revision by its exact number. It never falls
-// back to a latest or active revision and performs no write, claim insert or
-// time advancement, so read-only callers use this same helper.
+// exactDefinition loads one stored revision for the mutation runtime.
 func (runner MutationRunner) exactDefinition(ctx context.Context, query tx.Queryer, activityID, revision int64) (*DefinitionRecord, error) {
+	return ExactDefinitionTx(ctx, query, runner.Events, runner.Modules, activityID, revision)
+}
+
+// ExactDefinitionTx loads one stored revision by its exact number. It never
+// falls back to a latest or active revision and performs no write, claim insert
+// or time advancement, so read-only callers share the mutation runtime's pin
+// and catalogue checks instead of duplicating them.
+func ExactDefinitionTx(ctx context.Context, query tx.Queryer, store DefinitionReader, modules Modules, activityID, revision int64) (*DefinitionRecord, error) {
+	if store == nil || query == nil {
+		return nil, ErrUnavailable
+	}
 	if revision <= 0 {
 		return nil, claimRejected("the occurrence carries no definition revision")
 	}
-	record, err := runner.Events.DefinitionTx(ctx, query, activityID, revision)
+	record, err := store.DefinitionTx(ctx, query, activityID, revision)
 	if err != nil {
 		return nil, err
 	}
 	if record == nil {
 		return nil, claimRejected("the definition revision is unavailable")
 	}
-	catalogue := runner.Modules.Catalogue(activityID)
+	catalogue := modules.Catalogue(activityID)
 	if catalogue == nil {
 		return nil, claimRejected("the activity has no pinned catalogue capability")
 	}
@@ -292,17 +308,9 @@ func mutationFingerprint(actor identity.ActorContext, request MutationRequest, p
 // canonicalJSONObject renders one JSON object with sorted keys and exact
 // number literals; trailing data and non-object values are refused.
 func canonicalJSONObject(raw json.RawMessage) ([]byte, error) {
-	if len(raw) == 0 {
-		return nil, errors.New("empty parameters")
-	}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	var value any
-	if err := decoder.Decode(&value); err != nil {
+	value, err := decodeJSONValue(raw)
+	if err != nil {
 		return nil, err
-	}
-	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
-		return nil, errors.New("trailing data after parameters")
 	}
 	if _, ok := value.(map[string]any); !ok {
 		return nil, errors.New("parameters must be a JSON object")
@@ -314,12 +322,42 @@ func canonicalJSONObject(raw json.RawMessage) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
+// canonicalJSONValue renders any single valid JSON value with sorted keys and
+// exact number literals; trailing data and empty input are refused.
+func canonicalJSONValue(raw json.RawMessage) ([]byte, error) {
+	value, err := decodeJSONValue(raw)
+	if err != nil {
+		return nil, err
+	}
+	var out bytes.Buffer
+	if err := writeCanonicalJSON(&out, value); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+func decodeJSONValue(raw json.RawMessage) (any, error) {
+	if len(raw) == 0 {
+		return nil, errors.New("empty JSON value")
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	var value any
+	if err := decoder.Decode(&value); err != nil {
+		return nil, err
+	}
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+		return nil, errors.New("trailing data after JSON value")
+	}
+	return value, nil
+}
+
 func canonicalJSONEqual(left, right json.RawMessage) (bool, error) {
-	first, err := canonicalJSONObject(left)
+	first, err := canonicalJSONValue(left)
 	if err != nil {
 		return false, err
 	}
-	second, err := canonicalJSONObject(right)
+	second, err := canonicalJSONValue(right)
 	if err != nil {
 		return false, err
 	}
