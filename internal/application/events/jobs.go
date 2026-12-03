@@ -313,7 +313,13 @@ func (jobs Jobs) joinServer(ctx context.Context, transaction tx.Tx, group Global
 		}
 		return err
 	}
-	overlaps, err := jobs.Store.OverlapsTx(ctx, transaction, server, group.ActivityID, group.StartsAt, group.EndsAt, 0)
+	var claimUntil *time.Time
+	if group.EndsAt != nil {
+		end := *group.EndsAt
+		until := end.Add(claimWindowFor(definition.Body, settings))
+		claimUntil = &until
+	}
+	overlaps, err := jobs.Store.OverlapsTx(ctx, transaction, server, group.ActivityID, group.StartsAt, claimUntil, 0)
 	if err != nil {
 		return err
 	}
@@ -328,9 +334,8 @@ func (jobs Jobs) joinServer(ctx context.Context, transaction tx.Tx, group Global
 	}
 	if group.EndsAt != nil {
 		end := *group.EndsAt
-		claimUntil := end.Add(claimWindowFor(definition.Body, settings))
 		occurrence.EndsAt = &end
-		occurrence.ClaimUntil = &claimUntil
+		occurrence.ClaimUntil = claimUntil
 	}
 	_, _, err = jobs.Store.InsertGroupOccurrenceTx(ctx, transaction, occurrence, group.CreatedByCommand, at)
 	return err
