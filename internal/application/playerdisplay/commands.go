@@ -195,7 +195,7 @@ func (s Service) Execute(c context.Context, a identity.ActorContext, q Command, 
 			}
 		}
 	}
-	res, e = s.Runner.Run(c, o, i5.DefaultProfile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, resolver{s, a, q, o, at}, func(c context.Context, sc tx.Scope) error {
+	res, e = s.Runner.Run(c, o, i5.DefaultProfile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 8, RetryDefiniteAbort: true, DefiniteAbortBackoffBase: 20 * time.Millisecond, DefiniteAbortBackoffMax: 80 * time.Millisecond}, resolver{s, a, q, o, at}, func(c context.Context, sc tx.Scope) error {
 		if e := s.Fence.FenceActorTx(c, sc.Tx, a, at); e != nil {
 			return e
 		}
