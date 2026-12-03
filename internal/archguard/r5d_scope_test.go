@@ -193,6 +193,7 @@ type routeTrace struct {
 	handler     string
 	handlerLine int
 	unresolved  []string
+	fanouts     []string
 }
 
 var routeTraces = map[int]routeTrace{
@@ -208,6 +209,11 @@ var routeTraces = map[int]routeTrace{
 			"reconcileCancel@internal/foundation/tx/runner.go",
 			"release@internal/foundation/tx/runner.go",
 			"txCancel@internal/foundation/tx/runner.go",
+		},
+		fanouts: []string{
+			"InitFreshHeroTx#9@internal/application/characterhero/facet_chain.go",
+			"InitFreshHeroTx#9@internal/application/characterhero/fresh_facets.go",
+			"Resolve#21@internal/foundation/tx/runner.go",
 		},
 	},
 	2423: {
@@ -225,6 +231,14 @@ var routeTraces = map[int]routeTrace{
 			"skinDef@internal/application/characterasset/appearance_projection.go",
 			"txCancel@internal/foundation/tx/runner.go",
 		},
+		fanouts: []string{
+			"InitFreshHeroTx#9@internal/application/characterhero/facet_chain.go",
+			"InitFreshHeroTx#9@internal/application/characterhero/fresh_facets.go",
+			"OverlayMID1#29@internal/application/adventure/coop.go",
+			"OverlayMID1#29@internal/application/adventure/coop.go",
+			"OverlayMID1#29@internal/application/heroforce/best.go",
+			"Resolve#21@internal/foundation/tx/runner.go",
+		},
 	},
 	1347: {
 		system: "illusion", handler: "internal/adapters/stockruntime/illusion_dispatcher.go", handlerLine: 38,
@@ -239,6 +253,7 @@ var routeTraces = map[int]routeTrace{
 			"release@internal/foundation/tx/runner.go",
 			"txCancel@internal/foundation/tx/runner.go",
 		},
+		fanouts: []string{"Resolve#21@internal/foundation/tx/runner.go"},
 	},
 	1358: {
 		system: "illusion", handler: "internal/adapters/stockruntime/illusion_room_dispatcher.go", handlerLine: 50,
@@ -256,7 +271,35 @@ var routeTraces = map[int]routeTrace{
 			"styleDef@internal/application/characterasset/appearance_projection.go",
 			"txCancel@internal/foundation/tx/runner.go",
 		},
+		fanouts: []string{
+			"OverlayMID1#29@internal/application/combat/freeze.go",
+			"OverlayMID1#29@internal/application/combat/freeze.go",
+			"OverlayMID1#29@internal/application/illusion/team.go",
+			"OverlayMID1#29@internal/application/illusion/team.go",
+			"Resolve#21@internal/foundation/tx/runner.go",
+			"Validate#135@internal/adapters/postgres/librarystore/facets.go",
+		},
 	},
+}
+
+var traceFanout = regexp.MustCompile(`^FANOUT (\S+) has ([0-9]+) implementers, not followed: .+ at ([^: ]+):[0-9]+$`)
+
+func fanoutEdges(output string) []string {
+	edges := []string{}
+	for _, line := range strings.Split(output, "\n") {
+		marker := strings.TrimSpace(line)
+		if !strings.HasPrefix(marker, "FANOUT ") {
+			continue
+		}
+		match := traceFanout.FindStringSubmatch(marker)
+		if match == nil {
+			edges = append(edges, marker)
+			continue
+		}
+		edges = append(edges, match[1]+"#"+match[2]+"@"+match[3])
+	}
+	sort.Strings(edges)
+	return edges
 }
 
 // unresolvedEdges normalizes each unresolved callback to symbol@source-path.
@@ -310,6 +353,9 @@ func traceShapeViolation(mid int, output string, expectation routeTrace) error {
 	}
 	if observed := unresolvedEdges(output); !slices.Equal(observed, expectation.unresolved) {
 		return fmt.Errorf("trace %d unresolved callbacks changed: got %v, want %v", mid, observed, expectation.unresolved)
+	}
+	if observed := fanoutEdges(output); !slices.Equal(observed, expectation.fanouts) {
+		return fmt.Errorf("trace %d fanout callbacks changed: got %v, want %v", mid, observed, expectation.fanouts)
 	}
 	return nil
 }
@@ -406,6 +452,11 @@ func syntheticTrace(mid int, expectation routeTrace, extra ...string) string {
 		symbol, path, _ := strings.Cut(edge, "@")
 		lines = append(lines, fmt.Sprintf("  UNRESOLVED %s at %s:1", symbol, path))
 	}
+	for _, edge := range expectation.fanouts {
+		nameCount, path, _ := strings.Cut(edge, "@")
+		symbol, count, _ := strings.Cut(nameCount, "#")
+		lines = append(lines, fmt.Sprintf("FANOUT %s has %s implementers, not followed: omitted at %s:1", symbol, count, path))
+	}
 	lines = append(lines, extra...)
 	return strings.Join(lines, "\n") + "\n"
 }
@@ -431,6 +482,25 @@ func TestR5DTraceEvidenceRejectsNewUncertainty(t *testing.T) {
 		err := traceShapeViolation(2422, test.output, expectation)
 		if err == nil || !strings.Contains(err.Error(), test.want) {
 			t.Fatalf("%s: got %v, want an error containing %q", test.name, err, test.want)
+		}
+	}
+}
+
+func TestR5DTraceEvidenceRejectsChangedFanout(t *testing.T) {
+	expectation := routeTraces[2422]
+	known := syntheticTrace(2422, expectation)
+	resolve := "FANOUT Resolve has 21 implementers, not followed: omitted at internal/foundation/tx/runner.go:1\n"
+	cases := map[string]string{
+		"new marker":       known + "FANOUT NewEffect has 4 implementers, not followed: omitted at internal/application/adventure/new.go:1\n",
+		"missing marker":   strings.Replace(known, resolve, "", 1),
+		"changed count":    strings.Replace(known, resolve, strings.Replace(resolve, "has 21", "has 22", 1), 1),
+		"changed callsite": strings.Replace(known, resolve, strings.Replace(resolve, "tx/runner.go", "tx/other.go", 1), 1),
+		"repeated marker":  known + resolve,
+		"malformed marker": known + "FANOUT unknown marker\n",
+	}
+	for name, output := range cases {
+		if err := traceShapeViolation(2422, output, expectation); err == nil {
+			t.Fatalf("%s fanout was accepted", name)
 		}
 	}
 }
