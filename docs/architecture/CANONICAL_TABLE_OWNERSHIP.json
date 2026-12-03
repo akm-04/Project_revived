@@ -8414,6 +8414,29 @@
         "retention": null
       }
     },
+    "content_event_rechargeboard_catalogs": {
+      "owner": "content-registry",
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00211_i11a_event_rechargeboard_catalog.sql",
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
     "content_event_skinconsume_catalogs": {
       "owner": "content-registry",
       "allowed_query_owners": [
