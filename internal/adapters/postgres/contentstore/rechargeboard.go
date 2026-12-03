@@ -22,7 +22,7 @@ func (Store) EventRechargeboardCatalogTx(ctx context.Context, q tx.Queryer, revi
 	}
 	var out eventrechargeboard.Catalog
 	e := readModeCatalog(ctx, q, revision, eventRechargeboardCapability, "content_event_rechargeboard_catalogs", "event_rechargeboard_catalog.json", &out)
-	if errors.Is(e, errModeCatalog) || errors.Is(e, kernelstore.ErrNoRows) {
+	if errors.Is(e, errModeCatalog) || errors.Is(e, errModeCatalogCorrupt) || errors.Is(e, kernelstore.ErrNoRows) {
 		return eventrechargeboard.Catalog{}, eventrechargeboard.ErrUnavailable
 	}
 	if e != nil {

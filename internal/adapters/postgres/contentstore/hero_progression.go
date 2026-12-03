@@ -27,7 +27,7 @@ func manifestHasCapability(raw []byte, revision, capability string) (bool, error
 		return false, err
 	}
 	if m.RevisionID != revision {
-		return false, errors.New("content store: Hero progression manifest revision mismatch")
+		return false, errManifestRevisionMismatch
 	}
 	good := false
 	for _, c := range m.EnabledCapabilities {

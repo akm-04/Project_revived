@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"testing"
 
@@ -39,6 +40,41 @@ SELECT $1,payload FROM content_event_rechargeboard_catalogs WHERE revision_id=$2
 		_, _ = pool.Raw().Exec(context.Background(), "DELETE FROM content_event_rechargeboard_catalogs WHERE revision_id=$1", revision)
 		_, _ = pool.Raw().Exec(context.Background(), "DELETE FROM gxb_content_revisions WHERE revision_id=$1", revision)
 	})
+}
+
+// rechargeboardPayloadHash mirrors the house readModeCatalog canonical hash:
+// decode to any, marshal canonically, append the artifact newline separator.
+func rechargeboardPayloadHash(t *testing.T, payload string) string {
+	t.Helper()
+	var generic any
+	if err := json.Unmarshal([]byte(payload), &generic); err != nil {
+		t.Fatal(err)
+	}
+	canonical, err := json.Marshal(generic)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(append(canonical, 10))
+	return hex.EncodeToString(sum[:])
+}
+
+// storeRechargeboardPayload writes a payload and updates the cloned manifest's
+// artifact hash, so the read reaches the strict schema decoder instead of the
+// hash mismatch guard.
+func storeRechargeboardPayload(t *testing.T, pool *pg.Pool, revision, payload string) {
+	t.Helper()
+	ctx := context.Background()
+	if _, err := pool.Raw().Exec(ctx, `UPDATE content_event_rechargeboard_catalogs SET payload=$2::jsonb WHERE revision_id=$1`, revision, payload); err != nil {
+		t.Fatal(err)
+	}
+	var stored string
+	if err := pool.Raw().QueryRow(ctx, `SELECT payload::text FROM content_event_rechargeboard_catalogs WHERE revision_id=$1`, revision).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	hash := rechargeboardPayloadHash(t, stored)
+	if _, err := pool.Raw().Exec(ctx, `UPDATE gxb_content_revisions SET manifest=jsonb_set(manifest,ARRAY['artifact_sha256s','event_rechargeboard_catalog.json'],to_jsonb($2::text)) WHERE revision_id=$1`, revision, hash); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestRechargeboardCatalogImportReadback(t *testing.T) {
@@ -111,7 +147,60 @@ func TestRechargeboardCorruptionRefused(t *testing.T) {
 	}
 }
 
-func TestRechargeboardTwoRevisionsKeepOldCatalogue(t *testing.T) {
+func TestRechargeboardSchemaTypeCorruptionRefused(t *testing.T) {
+	pool := e2ContentPool(t)
+	ctx := context.Background()
+	store := contentstore.Store{}
+	active, err := store.ActiveRevision(ctx, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	corrupt := rechargeboardRevision(t, pool, "schema-type")
+	cloneRevisionForRechargeboard(t, pool, active, corrupt)
+	storeRechargeboardPayload(t, pool, corrupt, `{"schema_version":"1","contract_id":"I11A_RECHARGEBOARD_CONTENT_V1","activities":[]}`)
+	if _, err = store.EventRechargeboardCatalogTx(ctx, pool, corrupt); !errors.Is(err, eventrechargeboard.ErrUnavailable) {
+		t.Fatalf("schema-type corruption err=%v", err)
+	}
+}
+
+func TestRechargeboardUnknownFieldCorruptionRefused(t *testing.T) {
+	pool := e2ContentPool(t)
+	ctx := context.Background()
+	store := contentstore.Store{}
+	active, err := store.ActiveRevision(ctx, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	corrupt := rechargeboardRevision(t, pool, "unknown-field")
+	cloneRevisionForRechargeboard(t, pool, active, corrupt)
+	storeRechargeboardPayload(t, pool, corrupt, `{"schema_version":1,"contract_id":"I11A_RECHARGEBOARD_CONTENT_V1","activities":[],"unexpected":true}`)
+	if _, err = store.EventRechargeboardCatalogTx(ctx, pool, corrupt); !errors.Is(err, eventrechargeboard.ErrUnavailable) {
+		t.Fatalf("unknown-field corruption err=%v", err)
+	}
+}
+
+func TestRechargeboardMissingCatalogueRowRefused(t *testing.T) {
+	pool := e2ContentPool(t)
+	ctx := context.Background()
+	store := contentstore.Store{}
+	active, err := store.ActiveRevision(ctx, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	missing := rechargeboardRevision(t, pool, "missing-child")
+	cloneRevisionForRechargeboard(t, pool, active, missing)
+	if _, err = pool.Raw().Exec(ctx, `DELETE FROM content_event_rechargeboard_catalogs WHERE revision_id=$1`, missing); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = store.EventRechargeboardCatalogTx(ctx, pool, missing); !errors.Is(err, eventrechargeboard.ErrUnavailable) {
+		t.Fatalf("missing catalogue row err=%v", err)
+	}
+	if _, err = store.EventRechargeboardCatalogTx(ctx, pool, active); err != nil {
+		t.Fatalf("missing child hid the active catalogue: %v", err)
+	}
+}
+
+func TestRechargeboardManualSecondRevisionKeepsOldCatalogue(t *testing.T) {
 	pool := e2ContentPool(t)
 	ctx := context.Background()
 	store := contentstore.Store{}
