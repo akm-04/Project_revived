@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
 """Self-check of preflight v2's units, ordering, list fallback and fixture environment. Fakes only: no PostgreSQL."""
+import hashlib
 import os
+import shutil
+import stat
 import tempfile
 import threading
 import unittest
+import zipfile
 from pathlib import Path
+from unittest import mock
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gate_pool  # noqa: E402
 import gate_preflight  # noqa: E402
+import strict_gate  # noqa: E402
 
 
 class UnitTests(unittest.TestCase):
@@ -82,7 +88,8 @@ class UnitEnvironmentTests(unittest.TestCase):
             path = os.environ['PATH']
             os.environ['PATH'] = f'{tools}:{path}'
             try:
-                environment = gate_preflight.base_environment({'binary': ['GXB_API_BINARY']}, root, root / 'scratch')
+                with mock.patch.object(gate_preflight.strict_gate, 'stock_fixtures', return_value={}):
+                    environment = gate_preflight.base_environment({'binary': ['GXB_API_BINARY']}, root, root / 'scratch')
             finally:
                 os.environ['PATH'] = path
             self.assertEqual(environment['GXB_API_BINARY'], str(stale))
@@ -122,6 +129,121 @@ class SelectionTests(unittest.TestCase):
     def test_triggers_name_their_gate(self):
         found = gate_preflight.triggers(['migrations/00158_x.sql', 'tools/strict_gate.py', 'cmd/gxb-api/main.go', 'internal/app/a.go'])
         self.assertEqual([line.split(':')[0] for line in found], ['trigger T1 schema', 'trigger T3 gate or toolchain', 'trigger T4 composition'])
+
+
+
+class CensusClassificationTests(unittest.TestCase):
+    """The event baseline census: real producers, not a bare allowlist."""
+
+    def gate(self):
+        instance = strict_gate.Gate.__new__(strict_gate.Gate)
+        instance.orchestration_variables = set()
+        return instance
+
+    def test_the_six_baseline_variables_are_classified_by_their_producers(self):
+        gate = self.gate()
+        self.assertEqual(gate.variable_class('GXB_ENGINE_DIGEST_WRITE', set()), 'optional_output')
+        self.assertEqual(gate.variable_class('GXB_OPERATOR_ADDR', set()), 'child')
+        self.assertEqual(gate.variable_class('GXB_OPERATOR_TOKEN', set()), 'child')
+        self.assertEqual(gate.variable_class('GXB_PG_TOOLCHAIN', set()), 'machine')
+        self.assertEqual(gate.variable_class('GXB_STOCK_BASELINE', set()), 'suite_fixture')
+        self.assertEqual(gate.variable_class('GXB_STOCK_SOURCE', set()), 'suite_fixture')
+
+    def test_an_unknown_test_variable_is_still_rejected(self):
+        self.assertEqual(self.gate().variable_class('GXB_NOT_REGISTERED_BY_ANY_PRODUCER', set()), 'unclassified')
+
+
+class StockFixtureTests(unittest.TestCase):
+    def archive(self, root, members):
+        archive = root / 'stock.zip'
+        with zipfile.ZipFile(archive, 'w') as bundle:
+            for name, data in members.items():
+                bundle.writestr(name, data)
+        return archive
+
+    def checksums(self, root, archive, digest=None):
+        sums = root / 'SHA256SUMS'
+        value = digest or hashlib.sha256(archive.read_bytes()).hexdigest()
+        sums.write_text(f'{value}  {archive.name}\n')
+        return sums
+
+    def provision(self, archive, sums, work):
+        with mock.patch.object(strict_gate, 'STOCK_ARCHIVE', archive), mock.patch.object(strict_gate, 'STOCK_ARCHIVE_SUMS', sums):
+            return strict_gate.stock_fixtures(work)
+
+    def test_stock_fixtures_extract_the_immutable_source_tree(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = self.archive(root, {'assets/src_64/app/common/network/Backend.lua': 'return {}\n',
+                                          'assets/src_32/app/common/network/Backend.lua': 'return {}\n'})
+            work = root / 'work'
+            work.mkdir()
+            fixtures = self.provision(archive, self.checksums(root, archive), work)
+            self.assertEqual(Path(fixtures['GXB_STOCK_BASELINE']), archive)
+            self.assertEqual((Path(fixtures['GXB_STOCK_SOURCE']) / 'app/common/network/Backend.lua').read_text(), 'return {}\n')
+            self.assertFalse((Path(fixtures['GXB_STOCK_SOURCE']) / 'src_32').exists())
+
+    def test_an_archive_that_does_not_match_the_committed_digest_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = self.archive(root, {'assets/src_64/app/common/network/Backend.lua': 'return {}\n'})
+            sums = self.checksums(root, archive, digest='0' * 64)
+            work = root / 'work'
+            work.mkdir()
+            with self.assertRaises(strict_gate.GateFailure):
+                self.provision(archive, sums, work)
+            self.assertEqual(list(work.iterdir()), [])
+
+    def test_escaping_absolute_and_link_members_are_refused(self):
+        outside = Path(tempfile.mkdtemp()) / 'escaped.lua'
+        try:
+            cases = {
+                'traversal': ('assets/src_64/../escaped.lua', 'outside\n', outside.parent / 'escaped.lua'),
+                'absolute': ('assets/src_64/' + str(outside), 'outside\n', outside),
+                'link': ('assets/src_64/escaped.lua', '/etc/passwd', outside.parent / 'escaped.lua'),
+            }
+            for name, (member, data, written) in cases.items():
+                with self.subTest(name), tempfile.TemporaryDirectory() as directory:
+                    root = Path(directory)
+                    archive = self.archive(root, {member: data}) if name != 'link' else root / 'stock.zip'
+                    if name == 'link':
+                        info = zipfile.ZipInfo(member)
+                        info.external_attr = (stat.S_IFLNK | 0o777) << 16
+                        with zipfile.ZipFile(archive, 'w') as bundle:
+                            bundle.writestr(info, data)
+                    work = root / 'work'
+                    work.mkdir()
+                    with self.assertRaises(strict_gate.GateFailure):
+                        self.provision(archive, self.checksums(root, archive), work)
+                    self.assertFalse(written.exists(), written)
+        finally:
+            shutil.rmtree(outside.parent, ignore_errors=True)
+
+    def test_a_stale_partial_extraction_is_not_reused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            archive = self.archive(root, {'assets/src_64/app/common/network/Backend.lua': 'return {}\n',
+                                          'assets/src_64/data/tables/misc.lua': 'return {}\n'})
+            work = root / 'work'
+            stale = work / 'stock_source'
+            (stale / 'app/common/network').mkdir(parents=True)
+            (stale / 'app/common/network/Backend.lua').write_text('stale\n')
+            fixtures = self.provision(archive, self.checksums(root, archive), work)
+            source = Path(fixtures['GXB_STOCK_SOURCE'])
+            self.assertNotEqual(source, stale)
+            self.assertEqual((source / 'app/common/network/Backend.lua').read_text(), 'return {}\n')
+            self.assertEqual((source / 'data/tables/misc.lua').read_text(), 'return {}\n')
+
+    def test_the_committed_archive_is_immutable_and_has_the_test_inputs(self):
+        self.assertTrue(strict_gate.STOCK_ARCHIVE.is_file(), strict_gate.STOCK_ARCHIVE)
+        sums = (strict_gate.WORKSPACE / 'inputs/client_baseline/SHA256SUMS').read_text().splitlines()
+        expected = next(line.split()[0] for line in sums if line.endswith('base-apk-lua-decompiled-plaintext.zip'))
+        digest = hashlib.sha256(strict_gate.STOCK_ARCHIVE.read_bytes()).hexdigest()
+        self.assertEqual(digest, expected)
+        with zipfile.ZipFile(strict_gate.STOCK_ARCHIVE) as archive:
+            names = set(archive.namelist())
+        for member in ('app/common/network/Backend.lua', 'data/tables/misc.lua'):
+            self.assertIn(strict_gate.STOCK_SOURCE_MEMBER + member, names)
 
 
 if __name__ == '__main__':

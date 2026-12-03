@@ -3,60 +3,25 @@
 package playerdisplay_test
 
 import (
-	"context"
 	"os"
-	"sync"
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/testsupport"
 	"gxb.local/backend/v2/internal/adapters/postgres/topfloorstore"
 	"gxb.local/backend/v2/internal/domain/identity"
 	d "gxb.local/backend/v2/internal/domain/topfloor"
 )
 
-// statementTracer counts what one connection sends, so a native can bound the
-// SQL a hot route issues instead of only its wall time.
-type statementTracer struct {
-	mu    sync.Mutex
-	total int
-	bySQL map[string]int
-}
-
-func (t *statementTracer) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
-	t.mu.Lock()
-	t.total++
-	if t.bySQL == nil {
-		t.bySQL = map[string]int{}
-	}
-	t.bySQL[data.SQL]++
-	t.mu.Unlock()
-	return ctx
-}
-
-func (t *statementTracer) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
-
-func (t *statementTracer) reset() {
-	t.mu.Lock()
-	t.total, t.bySQL = 0, map[string]int{}
-	t.mu.Unlock()
-}
-
-func (t *statementTracer) count() int {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.total
-}
-
-func tracedPool(t *testing.T, tracer *statementTracer) *pg.Pool {
+func tracedPool(t *testing.T, counter *testsupport.StatementCounter) *pg.Pool {
 	t.Helper()
 	dsn := os.Getenv("GXB_I7B6A_DSN")
 	if dsn == "" {
 		t.Fatal("exact nativeDSN required")
 	}
-	p, e := pg.Open(ctx, dsn, pg.PoolSettings{MaxConns: 16, MaxConnLifetime: time.Hour, MaxConnIdleTime: time.Minute, HealthCheckPeriod: time.Minute, Tracer: tracer})
+	p, e := pg.Open(ctx, dsn, pg.PoolSettings{MaxConns: 16, MaxConnLifetime: time.Hour, MaxConnIdleTime: time.Minute, HealthCheckPeriod: time.Minute, Tracer: counter})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -153,10 +118,10 @@ func bandOpponents(t *testing.T, p *pg.Pool, server identity.LogicalServerID, ch
 }
 
 // oneLoad measures a single LOAD against three player opponents.
-func oneLoad(t *testing.T, p *pg.Pool, tracer *statementTracer, challenger identity.ActorContext) (int, time.Duration) {
+func oneLoad(t *testing.T, p *pg.Pool, counter *testsupport.StatementCounter, challenger identity.ActorContext) (int, time.Duration) {
 	t.Helper()
 	s := topFloorService(t, p)
-	tracer.reset()
+	counter.Reset()
 	began := time.Now()
 	view, err := s.Load(ctx, challenger, op())
 	elapsed := time.Since(began)
@@ -171,7 +136,7 @@ func oneLoad(t *testing.T, p *pg.Pool, tracer *statementTracer, challenger ident
 			t.Fatalf("offered robot %+v", enemy.Occupant)
 		}
 	}
-	return tracer.count(), elapsed
+	return counter.Count(), elapsed
 }
 
 // enterTopFloor creates a challenger that already holds the ladder.
@@ -200,18 +165,18 @@ const loadStatementSlack = 50
 // TestT0093TopFloorLoadStatementBoundNative bounds one LOAD_ARENA: the display
 // reads the offered teams, never the opponents' whole collections.
 func TestT0093TopFloorLoadStatementBoundNative(t *testing.T) {
-	tracer := &statementTracer{}
-	p := tracedPool(t, tracer)
+	counter := &testsupport.StatementCounter{}
+	p := tracedPool(t, counter)
 
 	smallServer := rankingServer(t, p)
 	small := enterTopFloor(t, p, smallServer)
 	bandOpponents(t, p, smallServer, small, 4)
-	smallStatements, smallTime := oneLoad(t, p, tracer, small)
+	smallStatements, smallTime := oneLoad(t, p, counter, small)
 
 	wideServer := rankingServer(t, p)
 	wide := enterTopFloor(t, p, wideServer)
 	bandOpponents(t, p, wideServer, wide, 54)
-	wideStatements, wideTime := oneLoad(t, p, tracer, wide)
+	wideStatements, wideTime := oneLoad(t, p, counter, wide)
 
 	t.Logf("LOAD statements: collection of 1 hero %d (%s); collection of 55 heroes %d (%s)", smallStatements, smallTime, wideStatements, wideTime)
 	if wideStatements > loadStatementBound {
