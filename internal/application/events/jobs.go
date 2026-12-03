@@ -292,6 +292,20 @@ func (jobs Jobs) reconcileGroup(ctx context.Context, op operation.Context, group
 }
 
 func (jobs Jobs) joinServer(ctx context.Context, transaction tx.Tx, group GlobalGroup, server int64, at time.Time) error {
+	definition, err := jobs.Store.DefinitionTx(ctx, transaction, group.ActivityID, group.DefinitionRevision)
+	if err != nil {
+		return err
+	}
+	if definition == nil {
+		return nil
+	}
+	readiness, err := evaluateDefinitionReadiness(ctx, transaction, *definition, jobs.Modules, jobs.Hooks, jobs.Coverage)
+	if err != nil {
+		return err
+	}
+	if readiness.State != ReadinessReady {
+		return nil
+	}
 	settings, err := jobs.Store.EnsureSettingsTx(ctx, transaction, server, at)
 	if err != nil {
 		if errors.Is(err, ErrServerUnknown) {
@@ -314,11 +328,7 @@ func (jobs Jobs) joinServer(ctx context.Context, transaction tx.Tx, group Global
 	}
 	if group.EndsAt != nil {
 		end := *group.EndsAt
-		definition, err := occurrenceDefinition(ctx, jobs.Store, transaction, events.Occurrence{ActivityID: group.ActivityID, DefinitionRevision: group.DefinitionRevision})
-		if err != nil {
-			return err
-		}
-		claimUntil := end.Add(claimWindowFor(definition, settings))
+		claimUntil := end.Add(claimWindowFor(definition.Body, settings))
 		occurrence.EndsAt = &end
 		occurrence.ClaimUntil = &claimUntil
 	}
@@ -383,7 +393,7 @@ func (jobs Jobs) materialiseSlot(ctx context.Context, transaction tx.Tx, server 
 		return nil
 	}
 	slot.ClaimUntil = slot.EndsAt.Add(claimWindowFor(definition.Body, settings))
-	readiness, err := EvaluateReadiness(ctx, definition.Body, jobs.Modules, jobs.Hooks, jobs.Coverage)
+	readiness, err := evaluateDefinitionReadiness(ctx, transaction, *definition, jobs.Modules, jobs.Hooks, jobs.Coverage)
 	if err != nil {
 		return err
 	}

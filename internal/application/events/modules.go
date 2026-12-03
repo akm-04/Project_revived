@@ -96,6 +96,21 @@ func (modules Modules) Minigame(activityID int64) MinigameChild {
 	return module.Minigame
 }
 
+// Catalogue returns the module's optional pinned-catalogue capability. A
+// module with no MINIGAME child, or a child that does not implement it, keeps
+// the old readiness behaviour (nil).
+func (modules Modules) Catalogue(activityID int64) CatalogueReadiness {
+	child := modules.Minigame(activityID)
+	if child == nil {
+		return nil
+	}
+	catalogue, ok := child.(CatalogueReadiness)
+	if !ok {
+		return nil
+	}
+	return catalogue
+}
+
 // MinigameIDs lists the MINIGAME module ids in ascending order.
 func (modules Modules) MinigameIDs() []int64 {
 	ids := make([]int64, 0, len(modules.byID))

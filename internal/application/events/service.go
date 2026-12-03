@@ -73,6 +73,9 @@ const LvbuStateLockRank uint16 = 358
 
 // DefinitionRecord is one stored immutable revision. SyncConflictSHA256 is the
 // shipped file sha that last conflicted with it (EA-13), empty when none.
+// ContentRevision pins the catalogue revision a catalogue-aware module
+// validated at deploy (I11A_EVENTS_SIX_FOUNDATION_V1 F1); empty is SQL NULL
+// for a legacy definition.
 type DefinitionRecord struct {
 	ActivityID         int64
 	Revision           int64
@@ -81,6 +84,7 @@ type DefinitionRecord struct {
 	DeployedByCommand  string
 	DeployedAt         time.Time
 	SyncConflictSHA256 string
+	ContentRevision    string
 }
 
 // GlobalGroup is one event group shared by every logical server (EA-15). Its
