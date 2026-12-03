@@ -81,13 +81,6 @@ type Result struct {
 	Report         []byte
 	EntropyDraws   uint64
 	EntropyReseeds uint64
-	// RunWallMS and RunProcessCPUS are the prepared runner's measurement of the
-	// battle run alone: the prepared input is already bound and the VM is warm,
-	// so the binding and the corpus warm-up are excluded. Resolve leaves both
-	// zero (the attempt path measures nothing). RunProcessCPUS is this process's
-	// CPU, not isolated engine CPU.
-	RunWallMS      int64
-	RunProcessCPUS int64
 }
 
 type machine struct {

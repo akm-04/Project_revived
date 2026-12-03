@@ -3,13 +3,11 @@ package combatresolver
 import (
 	"encoding/json"
 	"strconv"
-	"time"
 
 	lua "github.com/yuin/gopher-lua"
 
 	"gxb.local/backend/v2/internal/content/combatcorpus"
 	"gxb.local/backend/v2/internal/domain/combat"
-	"gxb.local/backend/v2/internal/foundation/cputime"
 )
 
 // PreparedRunner reuses one warmed VM for sequential harness references. The
@@ -35,13 +33,22 @@ func NewPreparedRunner(corpus *combatcorpus.Corpus) (*PreparedRunner, error) {
 	return &PreparedRunner{machine: m}, nil
 }
 
-// Resolve runs one prepared job and returns the engine result. The wall time of
-// the engine is the caller's measurement; nothing here touches an attempt.
+// Resolve runs one prepared job and returns the engine result. Nothing here
+// touches an attempt or a clock.
 func (r *PreparedRunner) Resolve(prepared json.RawMessage, seed [6]uint32) (Result, error) {
+	return r.ResolveObserved(prepared, seed, nil)
+}
+
+// ResolveObserved runs one prepared job and brackets the engine run with the
+// caller's observation hook. observe is invoked after the prepared input is
+// bound and immediately before the engine runs; the function it returns runs
+// once after the engine returns, including on error. A nil hook is safe and
+// measures nothing.
+func (r *PreparedRunner) ResolveObserved(prepared json.RawMessage, seed [6]uint32, observe func() func()) (Result, error) {
 	if r == nil || r.machine == nil {
 		return Result{}, deterministic("prepared runner is closed")
 	}
-	return r.machine.bindPrepared(prepared, seed)
+	return r.machine.bindPrepared(prepared, seed, observe)
 }
 
 // Close drops the VM and everything it loaded.
@@ -68,7 +75,7 @@ func ResolvePrepared(corpus *combatcorpus.Corpus, prepared json.RawMessage, seed
 
 // bindPrepared replaces the machine's input, instant and stream with one job's
 // and runs the driver. It is bind for a prepared input: no snapshot, no root.
-func (m *machine) bindPrepared(prepared json.RawMessage, seed [6]uint32) (Result, error) {
+func (m *machine) bindPrepared(prepared json.RawMessage, seed [6]uint32, observe func() func()) (Result, error) {
 	if len(prepared) == 0 {
 		return Result{}, deterministic("prepared input is empty")
 	}
@@ -98,14 +105,16 @@ func (m *machine) bindPrepared(prepared json.RawMessage, seed [6]uint32) (Result
 	m.clientStream = combat.NewClientStreamFromSeed(seed)
 	m.stream = nil
 	m.osTime = osTime
-	// Measure the run alone, from the bound prepared input on a warm VM to the
-	// battle output. The binding above and the corpus warm-up stay outside the
-	// phone's matching engine_ms boundary.
-	cpuStarted := cputime.Total()
-	started := time.Now()
+	// The binding above and the corpus warm-up stay outside the caller's
+	// observation window, which brackets the engine run alone.
+	var complete func()
+	if observe != nil {
+		complete = observe()
+	}
 	result, err := m.resolve()
-	result.RunWallMS = time.Since(started).Milliseconds()
-	result.RunProcessCPUS = (cputime.Total() - cpuStarted).Milliseconds()
+	if complete != nil {
+		complete()
+	}
 	if err != nil {
 		return Result{}, err
 	}

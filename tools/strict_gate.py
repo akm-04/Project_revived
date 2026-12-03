@@ -24,6 +24,7 @@ import json
 import math
 import os
 import re
+import shutil
 import signal
 import socket
 import subprocess
@@ -31,6 +32,7 @@ import sys
 import tarfile
 import threading
 import time
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -50,14 +52,39 @@ FULL_TAGS = TAG_SETS['river']
 BINARY_COMMANDS = {'API': ('gxb-api', 'postgres,river'), 'REALTIME': ('gxb-realtime', 'postgres'),
                    'MAINT': ('gxb-profile-media-maint', 'postgres'), 'ACTIVATION': ('gxb-content-broadcast-deploy', 'postgres,river')}
 # Variables the gate itself provides to every run, and test outputs that are only written when a freeze tool asks for them.
-MACHINE_VARIABLES = {'GXB_LUAJIT', 'GXB_I7B5B_ASSET_ROOT', 'GXB_I7A8_FULL_ROSTER_PROBE'}
-SUITE_FIXTURE_VARIABLES = {'GXB_BOOK_COMPILER_PAYLOAD', 'GXB_I9_10A_SCRATCH_JSON', 'GXB_SOCIAL_CATALOG_PATH', 'GXB_OTA_ROOT'}
+MACHINE_VARIABLES = {'GXB_LUAJIT', 'GXB_I7B5B_ASSET_ROOT', 'GXB_I7A8_FULL_ROSTER_PROBE', 'GXB_PG_TOOLCHAIN'}
+SUITE_FIXTURE_VARIABLES = {'GXB_BOOK_COMPILER_PAYLOAD', 'GXB_I9_10A_SCRATCH_JSON', 'GXB_SOCIAL_CATALOG_PATH', 'GXB_OTA_ROOT',
+                           'GXB_STOCK_BASELINE', 'GXB_STOCK_SOURCE'}
+# The process-control test builds a fake backend that reads the operator
+# address and token its controller provides; they are synthetic child values,
+# never real operator credentials.
+CHILD_VARIABLES = {'GXB_OPERATOR_ADDR', 'GXB_OPERATOR_TOKEN'}
 
 
 # Parallel units clone these DSN variables from the publication-prepared template; all others from the plain template.
 PREPARED_VARIABLES = {'GXB_I7A9_DSN'}
 OPERATOR_VARIABLES = {'GXB_I8_LATENCY_BOUND', 'GXB_I910C_MIG127_PREDECESSOR_DATABASE', 'GXB_I910C_OLD_EVIDENCE', 'GXB_I9_10B_PRODUCTION_WAKE_PROBE', 'GXB_MENTOR_CATALOG_PATH', 'GXB_MID1_GOLDEN_UPDATE', 'GXB_SOCIAL17_EVIDENCE'}
-OPTIONAL_OUTPUT_VARIABLES = {'GXB_I8_3B_SNAPSHOT_OUT', 'GXB_I910C_UPGRADE_EVIDENCE', 'GXB_SOCIAL17_UPGRADE_EVIDENCE'}
+OPTIONAL_OUTPUT_VARIABLES = {'GXB_I8_3B_SNAPSHOT_OUT', 'GXB_I910C_UPGRADE_EVIDENCE', 'GXB_SOCIAL17_UPGRADE_EVIDENCE', 'GXB_ENGINE_DIGEST_WRITE'}
+# The stock client fixtures are the immutable inputs tree, extracted once per run.
+STOCK_ARCHIVE = WORKSPACE / 'inputs/client_baseline/base-apk-lua-decompiled-plaintext.zip'
+STOCK_SOURCE_MEMBER = 'assets/src_64/'
+
+
+def stock_fixtures(work):
+    """Provision the immutable stock client archive and its extracted src_64 tree."""
+    require(STOCK_ARCHIVE.is_file(), f'stock client archive missing: {STOCK_ARCHIVE}')
+    root = work / 'stock_source'
+    if not (root / 'app/common/network/Backend.lua').is_file():
+        if root.exists():
+            shutil.rmtree(root)
+        with zipfile.ZipFile(STOCK_ARCHIVE) as archive:
+            for member in archive.namelist():
+                if not member.startswith(STOCK_SOURCE_MEMBER) or member.endswith('/'):
+                    continue
+                destination = root / member[len(STOCK_SOURCE_MEMBER):]
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(archive.read(member))
+    return {'GXB_STOCK_BASELINE': str(STOCK_ARCHIVE), 'GXB_STOCK_SOURCE': str(root)}
 
 
 def suite_fixtures(source):
@@ -202,7 +229,8 @@ class Gate:
             GOFLAGS='-mod=readonly', CGO_ENABLED='1', CC=str(self.toolchain / 'bin/zig-cc'), CXX=str(self.toolchain / 'bin/zig-c++'),
             ZIG_GLOBAL_CACHE_DIR=str(cache / 'zig'), ZIG_LOCAL_CACHE_DIR=str(cache / 'zig'), PGHOST='127.0.0.1',
             PATH=f'{self.toolchain}/bin:{postgres_root}/bin:{go_root}/bin:/usr/bin:/bin', GXB_E2E_TOOL_ROOT=str(self.toolchain),
-            GXB_LUAJIT=str(self.toolchain / 'bin/luajit'), GXB_I7B5B_ASSET_ROOT=str(self.work / 'media'), GXB_I7A8_FULL_ROSTER_PROBE='1',
+            GXB_LUAJIT=str(self.toolchain / 'bin/luajit'), GXB_PG_TOOLCHAIN=str(self.toolchain / 'bin'),
+            GXB_I7B5B_ASSET_ROOT=str(self.work / 'media'), GXB_I7A8_FULL_ROSTER_PROBE='1',
             GXB_LATENCY_GENERAL_CEILING_FACTOR=str(self.latency_settings()['general_ceiling_factor']))
         (self.work / 'media').chmod(0o700)
 
@@ -464,7 +492,7 @@ class Gate:
             return 'optional_output'
         if variable in self.orchestration_variables:
             return 'recipe'
-        if variable in child_set:
+        if variable in CHILD_VARIABLES or variable in child_set:
             return 'child'
         return 'unclassified'
 
@@ -488,7 +516,7 @@ class Gate:
         tag_arguments = ['-tags', tags]
         self.step(f'build:{name}', [self.tool('go'), 'build', '-buildvcs=false', *tag_arguments, './...'])
         self.step(f'vet:{name}', [self.tool('go'), 'vet', *tag_arguments, './...'])
-        extra = suite_fixtures(self.source)
+        extra = {**suite_fixtures(self.source), **stock_fixtures(self.work)}
         if name != 'unit':
             for variable in self.census['dsn']:
                 database = f'{name}_' + variable.lower().removeprefix('gxb_').removesuffix('_dsn')
@@ -505,7 +533,7 @@ class Gate:
         tag_arguments = ['-tags', tags]
         self.step(f'build:{name}', [self.tool('go'), 'build', '-buildvcs=false', *tag_arguments, './...'])
         self.step(f'vet:{name}', [self.tool('go'), 'vet', *tag_arguments, './...'])
-        extra = suite_fixtures(self.source)
+        extra = {**suite_fixtures(self.source), **stock_fixtures(self.work)}
         if name != 'unit':
             self.ensure_template(self.suite_template(name), extra)
         serial_packages = {gate_pool.normalize_package(package) for package in self.parallel['serial']}
