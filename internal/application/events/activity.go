@@ -127,6 +127,9 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 		return activity.Projection{}, false, ErrUnavailable
 	}
 	activityID := p.activityID()
+	if p.Modules.compiledDisabled(activityID) {
+		return activity.Projection{}, false, nil
+	}
 	occurrences, err := p.activeOccurrences(c, queryer, int64(pc.Actor.LogicalServerID), pc.DecisionAt)
 	if err != nil {
 		return activity.Projection{}, false, err

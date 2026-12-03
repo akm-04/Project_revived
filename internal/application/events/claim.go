@@ -183,14 +183,16 @@ func ClaimRetry() tx.RetryPolicy {
 // character roster (only when the choice names a hero) and the i5 grant ranks
 // 610+ (EA-9, EA-10). A repeat of the same command re-reads the stored reply.
 func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op operation.Context, activityID, tierID int64, choiceIndex int) (ClaimResult, error) {
+	// A compiled module that is not served refuses every arm, fresh or replay,
+	// before the transactional or legacy path reads anything.
+	if s.Modules.compiledDisabled(activityID) {
+		return ClaimResult{}, ErrClaimRejected
+	}
 	// The opt-in transactional arm is selected before the legacy readiness
 	// guard: an item-only child must not depend on unused hero/level/content
-	// ports. A disabled compiled module still refuses every claim.
+	// ports.
 	module := s.Modules.registeredModule(activityID)
 	if module.TransactionalClaims != nil {
-		if module.Disabled {
-			return ClaimResult{}, ErrClaimRejected
-		}
 		if !actor.PlayerID.Valid() || op.ID.IsZero() || op.StartedAt.IsZero() || activityID <= 0 || tierID <= 0 {
 			return ClaimResult{}, ErrUnavailable
 		}
@@ -329,9 +331,12 @@ func (s ClaimService) ClaimDaily(ctx context.Context, actor identity.ActorContex
 	if activityID <= 0 {
 		return ClaimResult{}, ErrClaimMalformed
 	}
+	if s.Modules.compiledDisabled(activityID) {
+		return ClaimResult{}, ErrClaimRejected
+	}
 	if module := s.Modules.registeredModule(activityID); module.TransactionalClaims != nil {
 		daily, ok := module.TransactionalClaims.(TransactionalDailyClaims)
-		if !ok || !daily.AllowsNoAwardClaim() || module.Disabled {
+		if !ok || !daily.AllowsNoAwardClaim() {
 			return ClaimResult{}, ErrClaimRejected
 		}
 		return s.claimTransactional(ctx, actor, op, module, RewardRequest{ActivityID: activityID, HasAward: false})
@@ -379,7 +384,17 @@ func (s ClaimService) claimTransactional(ctx context.Context, actor identity.Act
 	if err != nil {
 		return ClaimResult{}, err
 	}
-	return decodeClaimSnapshot(raw)
+	result, err := decodeClaimSnapshot(raw)
+	if err != nil {
+		return ClaimResult{}, err
+	}
+	// The snapshot may come from any terminal path (fresh, collision replay or
+	// UNKNOWN reconciliation); validate it against the current declarations so
+	// a removed or reserved counter can never reach the adapter.
+	if err := validateRewardCounters(result, module.RewardCounters); err != nil {
+		return ClaimResult{}, err
+	}
+	return result, nil
 }
 
 // PinContentRevision binds the active content revision to the operation, once

@@ -37,7 +37,7 @@ type Module struct {
 // fields; a module counter may never replace one of them.
 var reservedRewardCounters = map[string]struct{}{
 	"awards": {}, "activity_id": {}, "base_info": {}, "sign_times": {}, "lucky_star": {},
-	"event_type": {}, "error_code": {}, "error_msg": {},
+	"event_type": {}, "error": {}, "error_code": {}, "error_msg": {},
 }
 
 // Modules is the one list of built events the composition root builds.
@@ -147,6 +147,14 @@ func servedArchetype(archetype events.Archetype) bool {
 // registeredModule returns the compiled registration, including a disabled one.
 func (modules Modules) registeredModule(activityID int64) Module {
 	return modules.byID[activityID]
+}
+
+// compiledDisabled reports a registered module that keeps its compiled shape
+// but is not served. An unregistered id is not disabled: it keeps the legacy
+// generic/display path.
+func (modules Modules) compiledDisabled(activityID int64) bool {
+	module, found := modules.byID[activityID]
+	return found && module.Disabled
 }
 
 func (modules Modules) serving(activityID int64) (Module, bool) {

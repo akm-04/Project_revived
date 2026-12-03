@@ -73,6 +73,13 @@ func minigameOwnerRefusal(activityID int64) *operator.Refusal {
 // was refused as immutable, and the running group 12 listed nowhere. An id no
 // module owns keeps the DISPLAY projection and is not this gate's business.
 func definitionArchetypeGate(definition events.Definition, modules Modules) *operator.Refusal {
+	// A disabled compiled module is still an owner: its stored definition must
+	// not deploy, schedule or list through the unowned DISPLAY assumption.
+	if modules.compiledDisabled(definition.ActivityID) {
+		return operator.Refuse(CodeDefinitionInvalid, fmt.Sprintf(
+			"activity %d is disabled in the module list", definition.ActivityID),
+			map[string]any{"activity_id": definition.ActivityID, "disabled": true})
+	}
 	served, owned := modules.Served(definition.ActivityID)
 	if !owned || definition.Archetype == served {
 		return nil

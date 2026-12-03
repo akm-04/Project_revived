@@ -8,7 +8,9 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"reflect"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -24,11 +26,17 @@ import (
 	"gxb.local/backend/v2/internal/adapters/stockruntime"
 	apphero "gxb.local/backend/v2/internal/application/characterhero"
 	appevents "gxb.local/backend/v2/internal/application/events"
+	"gxb.local/backend/v2/internal/application/events/lvbu"
+	"gxb.local/backend/v2/internal/application/events/recharge"
+	"gxb.local/backend/v2/internal/application/events/skinconsume"
+	"gxb.local/backend/v2/internal/application/events/zhuge"
 	appgeneration "gxb.local/backend/v2/internal/application/generation"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/operator"
 	domainevents "gxb.local/backend/v2/internal/domain/events"
 	"gxb.local/backend/v2/internal/foundation/clock"
+	eventrecharge "gxb.local/backend/v2/internal/foundation/eventrecharge"
+	eventskinconsume "gxb.local/backend/v2/internal/foundation/eventskinconsume"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
@@ -58,11 +66,13 @@ type extensionModule struct {
 	catalogue     *extensionCatalogue
 	lines         []domainevents.RewardLine
 	activity      int64
+	rows          int64
 	permanent     bool
 	failPrepare   bool
 	allowsNoAward bool
 	reservedSeen  bool
 	prepares      int
+	mu            sync.Mutex
 }
 
 func (module *extensionModule) SettleMinigameTx(context.Context, tx.Tx, domainevents.Occurrence, time.Time) error {
@@ -74,8 +84,17 @@ func (module *extensionModule) PurgeMinigameTx(context.Context, tx.Tx, time.Time
 }
 
 func (module *extensionModule) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope, request appevents.RewardRequest) (appevents.ClaimResult, error) {
-	if request.ActivityID != module.activityID() || !request.HasAward || request.AwardID < 1 {
+	if request.ActivityID != module.activityID() {
 		return appevents.ClaimResult{}, appevents.ErrClaimRejected
+	}
+	if !request.HasAward {
+		if !module.allowsNoAward {
+			return appevents.ClaimResult{}, appevents.ErrClaimRejected
+		}
+		return appevents.ClaimResult{Awards: []map[string]any{}}, nil
+	}
+	if request.AwardID < 1 || (module.rows > 0 && request.AwardID > module.rows) {
+		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
 	if !scope.Occurrence.Active(scope.TimedOperation.DecisionAt()) {
 		return appevents.ClaimResult{}, appevents.ErrClaimRejected
@@ -85,9 +104,13 @@ func (module *extensionModule) ClaimRewardTx(ctx context.Context, scope appevent
 		period = appevents.PermanentPeriod()
 	}
 	entitlement := appevents.Entitlement{RowID: request.AwardID, Period: period, Choice: request.Choice}
+	module.mu.Lock()
 	module.prepares = 0
+	module.mu.Unlock()
 	result, err := module.entitlements.ClaimTx(ctx, scope, entitlement, func(ctx context.Context, read appevents.RewardReadScope) ([]domainevents.RewardLine, error) {
+		module.mu.Lock()
 		module.prepares++
+		module.mu.Unlock()
 		if module.failPrepare {
 			return nil, errors.New("extension test: eligibility read failed")
 		}
@@ -96,7 +119,9 @@ func (module *extensionModule) ClaimRewardTx(ctx context.Context, scope appevent
 			int64(read.Actor.PlayerID), read.Occurrence.ID, entitlement.RowID).Scan(&existing); err != nil {
 			return nil, err
 		}
+		module.mu.Lock()
 		module.reservedSeen = existing == 1
+		module.mu.Unlock()
 		return module.lines, nil
 	})
 	if err != nil {
@@ -110,7 +135,9 @@ func (module *extensionModule) ClaimRewardTx(ctx context.Context, scope appevent
 		int64(scope.Actor.PlayerID), scope.Occurrence.ID).Scan(&claims); err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	return appevents.ClaimResult{Awards: result.Awards, Counters: map[string]int64{"gift_times": claims}}, nil
+	return appevents.ClaimResult{Awards: result.Awards, Counters: map[string]int64{
+		"gift_times": claims, "award_time": 0, "large_total": 9007199254740993,
+	}}, nil
 }
 
 func (module *extensionModule) activityID() int64 { return module.activity }
@@ -173,7 +200,7 @@ func extensionModules(t *testing.T, module *extensionModule) appevents.Modules {
 	built, err := appevents.NewModules(append(appevents.CoreModules(), appevents.Module{
 		ActivityID: module.activityID(), Archetype: domainevents.ArchetypeMinigame,
 		Minigame: module, Catalogue: module.catalogue, TransactionalClaims: module,
-		RewardCounters: []string{"gift_times"},
+		RewardCounters: []string{"gift_times", "award_time", "large_total"},
 	})...)
 	if err != nil {
 		t.Fatal(err)
@@ -265,7 +292,7 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("first claim: %v", err)
 	}
-	if first.Counters["gift_times"] != 1 || len(first.Awards) != 2 {
+	if first.Counters["gift_times"] != 1 || first.Counters["award_time"] != 0 || first.Counters["large_total"] != 9007199254740993 || len(first.Awards) != 2 {
 		t.Fatalf("first result = %+v", first)
 	}
 	if module.prepares != 1 || !module.reservedSeen {
@@ -287,6 +314,11 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 	if !bytes.Equal(firstRaw, replayRaw) {
 		t.Fatalf("exact replay changed the reply: %s vs %s", firstRaw, replayRaw)
 	}
+	// json.Marshal(ClaimResult) omits Counters (json:"-"); compare the frozen
+	// map explicitly, including the zero and large int64 values.
+	if !reflect.DeepEqual(first.Counters, replay.Counters) {
+		t.Fatalf("exact replay counters = %v, want the frozen %v", replay.Counters, first.Counters)
+	}
 	if module.prepares != 1 {
 		t.Fatalf("exact replay ran the prepare callback")
 	}
@@ -298,19 +330,29 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 	if err != nil {
 		t.Fatalf("second row claim: %v", err)
 	}
-	if second.Counters["gift_times"] != 2 {
+	if second.Counters["gift_times"] != 2 || second.Counters["award_time"] != 0 || second.Counters["large_total"] != 9007199254740993 {
 		t.Fatalf("second row counters = %v, want the current count 2", second.Counters)
 	}
 	if stack := stackQuantity(t, p, a.PlayerID, 50001003); stack != 4 {
 		t.Fatalf("second row grant: stack = %d, want 4", stack)
+	}
+	frozen, err := service.Claim(ctx, a, firstOp, extensionActivityID, 1, 1)
+	if err != nil {
+		t.Fatalf("exact replay after later state change: %v", err)
+	}
+	if !reflect.DeepEqual(first.Counters, frozen.Counters) {
+		t.Fatalf("exact replay after later state change = %v, want the frozen %v", frozen.Counters, first.Counters)
 	}
 
 	duplicate, err := service.Claim(ctx, a, extensionOperation(t), extensionActivityID, 1, 1)
 	if err != nil {
 		t.Fatalf("fresh duplicate claim: %v", err)
 	}
-	if duplicate.Counters["gift_times"] != 2 {
+	if duplicate.Counters["gift_times"] != 2 || duplicate.Counters["award_time"] != 0 || duplicate.Counters["large_total"] != 9007199254740993 {
 		t.Fatalf("fresh duplicate projection counters = %v, want the current count 2", duplicate.Counters)
+	}
+	if reflect.DeepEqual(first.Counters, duplicate.Counters) {
+		t.Fatal("fresh duplicate projection was frozen like an exact replay")
 	}
 	if len(duplicate.Awards) != 2 {
 		t.Fatalf("fresh duplicate lost its stored awards: %+v", duplicate.Awards)
@@ -338,8 +380,8 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 		t.Fatalf("post-switch exact replay: %v", err)
 	}
 	afterSwitchRaw, _ := json.Marshal(afterSwitch)
-	if !bytes.Equal(firstRaw, afterSwitchRaw) {
-		t.Fatalf("post-switch replay refreshed the reply")
+	if !bytes.Equal(firstRaw, afterSwitchRaw) || !reflect.DeepEqual(first.Counters, afterSwitch.Counters) {
+		t.Fatalf("post-switch replay refreshed the reply or counters")
 	}
 	if _, err := service.Claim(ctx, a, extensionOperation(t), extensionActivityID, 1, 1); !errors.Is(err, appevents.ErrClaimRejected) {
 		t.Fatalf("fresh claim under a switched catalogue = %v, want the typed refusal", err)
@@ -352,8 +394,8 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 		t.Fatalf("post-end exact replay: %v", err)
 	}
 	postEndRaw, _ := json.Marshal(postEnd)
-	if !bytes.Equal(firstRaw, postEndRaw) {
-		t.Fatalf("post-end replay refreshed the reply")
+	if !bytes.Equal(firstRaw, postEndRaw) || !reflect.DeepEqual(first.Counters, postEnd.Counters) {
+		t.Fatalf("post-end replay refreshed the reply or counters")
 	}
 	if _, err := service.Claim(ctx, a, extensionOperation(t), extensionActivityID, 3, 1); !errors.Is(err, appevents.ErrClaimRejected) {
 		t.Fatalf("fresh claim after the occurrence ended = %v, want the typed refusal", err)
@@ -418,6 +460,14 @@ func TestExtensionClaimRuntimeNatives(t *testing.T) {
 	}
 	if len(duplicate.Awards) != 1 || duplicate.Awards[0]["to_stone"] != true {
 		t.Fatalf("duplicate hero award = %+v", duplicate.Awards)
+	}
+	stoneID, stoneOK := extensionAwardInt64(duplicate.Awards[0]["table_id"])
+	stoneAmount, amountOK := extensionAwardInt64(duplicate.Awards[0]["item_num"])
+	if !stoneOK || !amountOK || stoneID == 0 || stoneAmount == 0 {
+		t.Fatalf("duplicate hero stone = %+v", duplicate.Awards[0])
+	}
+	if stack := stackQuantity(t, p, heroPlayer.PlayerID, stoneID); stack != stoneAmount {
+		t.Fatalf("duplicate hero stone stack = %d, want %d", stack, stoneAmount)
 	}
 
 	const choiceActivity = int64(1213)
@@ -503,5 +553,151 @@ func TestExtensionDisabledNoAwardKeeps409(t *testing.T) {
 	response := dispatcher.Dispatch(ctx, playtestRequest(player, 231, map[string]any{"activity_id": activityID}))
 	if response.HTTPStatus != http.StatusConflict {
 		t.Fatalf("disabled no-award = %d %#v, want 409", response.HTTPStatus, response.Body)
+	}
+}
+
+// TestExtensionNoAwardWireCompliant proves a successful transactional
+// no-award claim answers the stock 231 success shape and passes conformance.
+func TestExtensionNoAwardWireCompliant(t *testing.T) {
+	p := pool(t)
+	installed(t, p)
+	const activityID = int64(1217)
+	extensionReset(t, p, activityID)
+	player := bornActor(t, p)
+	module := &extensionModule{entitlements: extensionEntitlements(p), catalogue: &extensionCatalogue{}, lines: extensionItemLine(), activity: activityID, permanent: true, allowsNoAward: true}
+	modules := extensionModules(t, module)
+	extensionDeployAndSchedule(t, p, activityID, modules)
+	service := extensionClaims(t, p, modules)
+	dispatcher := stockruntime.ActivityRewardDispatcher{Authority: playtestAuthority{player}, Service: service}
+	response := dispatcher.Dispatch(ctx, playtestRequest(player, 231, map[string]any{"activity_id": activityID}))
+	if response.HTTPStatus != http.StatusOK {
+		t.Fatalf("no-award claim = %d %#v", response.HTTPStatus, response.Body)
+	}
+	if awards, ok := response.Body["awards"].([]map[string]any); !ok || len(awards) != 0 {
+		t.Fatalf("no-award awards = %#v", response.Body["awards"])
+	}
+	replyconformance.Check(t, 231, response.Body)
+}
+
+// TestExtensionConcurrentSameOperationClaimsOnce proves two real concurrent
+// same-operation claims settle once: one grant, one claim row, one receipt and
+// a stable reply. Depending on the serializable snapshot, one side may retry;
+// the test proves the outcome, not which internal branch ran.
+func TestExtensionConcurrentSameOperationClaimsOnce(t *testing.T) {
+	p := pool(t)
+	installed(t, p)
+	const activityID = int64(1218)
+	extensionReset(t, p, activityID)
+	player := bornActor(t, p)
+	module := &extensionModule{entitlements: extensionEntitlements(p), catalogue: &extensionCatalogue{}, lines: extensionItemLine(), activity: activityID, permanent: true}
+	modules := extensionModules(t, module)
+	extensionDeployAndSchedule(t, p, activityID, modules)
+	service := extensionClaims(t, p, modules)
+	op := extensionOperation(t)
+	type outcome struct {
+		result appevents.ClaimResult
+		err    error
+	}
+	results := make(chan outcome, 2)
+	for index := 0; index < 2; index++ {
+		go func() {
+			result, err := service.Claim(ctx, player, op, activityID, 1, 1)
+			results <- outcome{result: result, err: err}
+		}()
+	}
+	first, second := <-results, <-results
+	if first.err != nil || second.err != nil {
+		t.Fatalf("concurrent claims = %v / %v", first.err, second.err)
+	}
+	if !reflect.DeepEqual(first.result, second.result) {
+		t.Fatalf("concurrent replies differ: %+v vs %+v", first.result, second.result)
+	}
+	if stack := stackQuantity(t, p, player.PlayerID, 50001003); stack != 2 {
+		t.Fatalf("concurrent claims granted %d, want one grant of 2", stack)
+	}
+	var claims, receipts int
+	if err := p.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM player_event_claims WHERE player_id=$1`, int64(player.PlayerID)).Scan(&claims); err != nil {
+		t.Fatal(err)
+	}
+	if claims != 1 {
+		t.Fatalf("concurrent claims left %d claim rows, want 1", claims)
+	}
+	if err := p.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM gxb_operation_receipts WHERE owner_kind='player' AND owner_key=$1 AND domain='events' AND operation='claim' AND semantic_key=$2`, strconv.FormatInt(int64(player.PlayerID), 10), op.ID.String()).Scan(&receipts); err != nil {
+		t.Fatal(err)
+	}
+	if receipts != 1 {
+		t.Fatalf("concurrent claims left %d receipts, want 1", receipts)
+	}
+}
+
+// TestExtensionClaimArityAndChoiceZero proves the family row-arity refusal and
+// the zero-choice refusal happen before a claim row or grant exists.
+func TestExtensionClaimArityAndChoiceZero(t *testing.T) {
+	p := pool(t)
+	installed(t, p)
+	const activityID = int64(1219)
+	extensionReset(t, p, activityID)
+	player := bornActor(t, p)
+	module := &extensionModule{entitlements: extensionEntitlements(p), catalogue: &extensionCatalogue{}, lines: extensionItemLine(), activity: activityID, rows: 1, permanent: true}
+	modules := extensionModules(t, module)
+	extensionDeployAndSchedule(t, p, activityID, modules)
+	service := extensionClaims(t, p, modules)
+	if _, err := service.Claim(ctx, player, extensionOperation(t), activityID, 2, 1); !errors.Is(err, appevents.ErrClaimMalformed) {
+		t.Fatalf("row arity = %v, want the malformed refusal", err)
+	}
+	if _, err := service.Claim(ctx, player, extensionOperation(t), activityID, 1, 0); !errors.Is(err, appevents.ErrClaimMalformed) {
+		t.Fatalf("choice zero = %v, want the malformed refusal", err)
+	}
+	var claims int
+	if err := p.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM player_event_claims WHERE player_id=$1`, int64(player.PlayerID)).Scan(&claims); err != nil {
+		t.Fatal(err)
+	}
+	if claims != 0 {
+		t.Fatalf("refused arity/choice left %d claim rows", claims)
+	}
+}
+
+// extensionAwardInt64 reads a decoded award number (the claim snapshot decodes
+// numbers as json.Number) without assuming one concrete representation.
+func extensionAwardInt64(value any) (int64, bool) {
+	switch typed := value.(type) {
+	case int64:
+		return typed, true
+	case json.Number:
+		parsed, err := typed.Int64()
+		return parsed, err == nil
+	case float64:
+		return int64(typed), true
+	default:
+		return 0, false
+	}
+}
+
+// TestExtensionDerivedLegacyClaimMap builds the production module list with the
+// real child constructors and proves the derived legacy claim map, so the
+// native fixtures no longer rely on a handwritten Minigames map.
+func TestExtensionDerivedLegacyClaimMap(t *testing.T) {
+	modules, err := appevents.NewModules(append(appevents.CoreModules(),
+		lvbu.Module(eventstore.Store{}, contentstore.Store{}, nil, lvbu.Service{}),
+		recharge.Module(recharge.Child{ActivityID: eventrecharge.MizhuActivityID}),
+		recharge.Module(recharge.Child{ActivityID: eventrecharge.GoddessActivityID}),
+		skinconsume.Module(skinconsume.Child{}),
+		zhuge.Module(eventstore.Store{}, contentstore.Store{}, zhuge.Service{}),
+	)...)
+	if err != nil {
+		t.Fatalf("production modules: %v", err)
+	}
+	service, err := appevents.NewClaimService(appevents.ClaimService{Modules: modules})
+	if err != nil {
+		t.Fatalf("derived claim service: %v", err)
+	}
+	want := map[int64]bool{1083: true, eventrecharge.MizhuActivityID: true, eventrecharge.GoddessActivityID: true, eventskinconsume.ActivityID: true, zhuge.ActivityID: true}
+	if len(service.Minigames) != len(want) {
+		t.Fatalf("derived claims = %d, want %d", len(service.Minigames), len(want))
+	}
+	for activityID := range want {
+		if service.Minigames[activityID] == nil {
+			t.Fatalf("activity %d has no derived legacy claim handler", activityID)
+		}
 	}
 }

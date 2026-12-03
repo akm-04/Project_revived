@@ -10,9 +10,11 @@ import (
 	"testing"
 	"time"
 
+	"gxb.local/backend/v2/internal/application/activitydirectory"
 	"gxb.local/backend/v2/internal/application/generation"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/playerroot"
+	"gxb.local/backend/v2/internal/domain/character"
 	domainevents "gxb.local/backend/v2/internal/domain/events"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -131,10 +133,11 @@ func (*extensionDetails) DetailsTx(context.Context, tx.Queryer, identity.PlayerI
 
 func TestExtensionRewardCounterDeclarations(t *testing.T) {
 	for name, counters := range map[string][]string{
-		"reserved":  {"lucky_star"},
-		"envelope":  {"awards"},
-		"duplicate": {"gift_times", "gift_times"},
-		"blank":     {""},
+		"reserved":         {"lucky_star"},
+		"envelope":         {"awards"},
+		"refusal envelope": {"error"},
+		"duplicate":        {"gift_times", "gift_times"},
+		"blank":            {""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := NewModules(append(CoreModules(), Module{ActivityID: 5000, Archetype: domainevents.ArchetypeTieredClaim, RewardCounters: counters})...)
@@ -171,6 +174,246 @@ func TestExtensionCompiledDisabledNoAwardKeeps409(t *testing.T) {
 	ordinary := ClaimService{Modules: extensionModules(t, Module{ActivityID: 5001, Archetype: domainevents.ArchetypeTieredClaim})}
 	if ordinary.DailyClaimAvailable(5001) {
 		t.Fatal("an ordinary module must keep the ordinary missing-award 400")
+	}
+}
+
+// extensionCountingStore records the generic claim seams. Embedding Store
+// keeps the fake small: an unguarded call reaches the counting methods and
+// fails the zero-call assertion instead of passing silently.
+type extensionCountingStore struct {
+	Store
+	occurrenceCalls int
+	lockCalls       int
+	definitionCalls int
+	insertCalls     int
+	updateCalls     int
+	existing        *Claim
+	occurrence      *domainevents.Occurrence
+}
+
+func (store *extensionCountingStore) ClaimOccurrenceTx(context.Context, tx.Queryer, int64, int64, time.Time) (*domainevents.Occurrence, error) {
+	store.occurrenceCalls++
+	return store.occurrence, nil
+}
+
+func (store *extensionCountingStore) LockOccurrenceSharedTx(context.Context, tx.Tx, int64) (*domainevents.Occurrence, error) {
+	store.lockCalls++
+	return &domainevents.Occurrence{ID: 11, LogicalServerID: 1, ActivityID: 5001, DefinitionRevision: 1, StartsAt: time.Unix(0, 0)}, nil
+}
+
+func (store *extensionCountingStore) DefinitionTx(context.Context, tx.Queryer, int64, int64) (*DefinitionRecord, error) {
+	store.definitionCalls++
+	return &DefinitionRecord{ActivityID: 5001, Revision: 1, ContentRevision: "rev-a", Body: domainevents.Definition{
+		ActivityID: 5001, Revision: 1, Archetype: domainevents.ArchetypeTieredClaim,
+		Tiers: []domainevents.Tier{{ID: 1, Choices: []domainevents.Choice{{Lines: []domainevents.RewardLine{{Kind: domainevents.RewardKindItem, ItemID: 50001003, Amount: 1}}}}}},
+	}}, nil
+}
+
+func (store *extensionCountingStore) InsertClaimTx(context.Context, tx.Tx, Claim) (Claim, bool, error) {
+	store.insertCalls++
+	if store.existing != nil {
+		return *store.existing, false, nil
+	}
+	return Claim{}, true, nil
+}
+
+func (store *extensionCountingStore) UpdateClaimReplyTx(context.Context, tx.Tx, Claim, json.RawMessage) error {
+	store.updateCalls++
+	return nil
+}
+
+type extensionReadyLevels struct{}
+
+func (extensionReadyLevels) PlayerLevelTx(context.Context, tx.Queryer, identity.PlayerID) (int64, bool, error) {
+	return 99, true, nil
+}
+
+type extensionReadyContent struct{}
+
+func (extensionReadyContent) ActiveRevision(context.Context, tx.Queryer) (string, error) {
+	return "rev-a", nil
+}
+
+type extensionHeroContent struct{}
+
+func (extensionHeroContent) HeroNormalSummonTx(context.Context, tx.Queryer, string, int64) (character.HeroNormalSummonPolicy, error) {
+	return character.HeroNormalSummonPolicy{}, nil
+}
+
+type extensionHeroOwner struct {
+	locks  int
+	awards int
+	owned  bool
+}
+
+func (owner *extensionHeroOwner) LockStoryRosterTx(context.Context, tx.Tx, identity.PlayerID) error {
+	owner.locks++
+	return nil
+}
+func (owner *extensionHeroOwner) OwnsOriginTx(context.Context, tx.Tx, identity.PlayerID, int64) (bool, error) {
+	return owner.owned, nil
+}
+func (owner *extensionHeroOwner) AwardStoryPartnerTx(context.Context, tx.Tx, identity.PlayerID, int64, string, operation.Context) (character.Hero, *character.CollectionAdmissionProof, error) {
+	owner.awards++
+	return character.Hero{}, &character.CollectionAdmissionProof{}, nil
+}
+
+type extensionHeroFragments struct{}
+
+func (extensionHeroFragments) HeroFragmentsTx(context.Context, tx.Queryer, string, int64) ([2]int64, error) {
+	return [2]int64{50001003, 1}, nil
+}
+
+// TestExtensionCompiledDisabledClaimRefusesGenericArms proves the common guard
+// runs before both claim arms: a ready generic service refuses a fresh and an
+// existing stored-row request with the 409 refusal and touches no seam.
+func TestExtensionCompiledDisabledClaimRefusesGenericArms(t *testing.T) {
+	modules, err := NewModules(append(CoreModules(), Module{ActivityID: 5001, Archetype: domainevents.ArchetypeTieredClaim, Disabled: true})...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, version := storedAwardsBody(t, []map[string]any{{"table_id": int64(50001003), "item_num": int64(1)}})
+	existing := &Claim{PlayerID: 7, OccurrenceID: 11, Tier: 1, Period: ClaimPeriodPermanent, Choice: 1, AwardBody: body, PayloadVersion: version}
+	at := time.Date(2026, 12, 2, 4, 0, 0, 0, time.UTC)
+	for name, stored := range map[string]*Claim{"fresh": nil, "existing stored row": existing} {
+		t.Run(name, func(t *testing.T) {
+			store := &extensionCountingStore{existing: stored, occurrence: &domainevents.Occurrence{
+				ID: 11, LogicalServerID: 1, ActivityID: 5001, DefinitionRevision: 1, StartsAt: at.Add(-time.Hour)}}
+			fakes := &extensionFakes{roots: []playerroot.Root{{PlayerID: 7, LogicalServerID: 1}}}
+			settler := &extensionSettler{}
+			service := ClaimService{
+				Runner: tx.Runner{DB: &extensionDB{}}, Store: store, Fence: fakes, Players: extensionPlayers{fakes: fakes},
+				Levels: extensionReadyLevels{}, Content: extensionReadyContent{}, Modules: modules,
+				ChoiceGrant: ChoiceGrant{HeroContent: extensionHeroContent{}, Heroes: &extensionHeroOwner{}, Fragments: extensionHeroFragments{},
+					Grants: settler, HeroWire: func(character.Hero) (map[string]any, error) { return nil, nil }},
+			}
+			if !service.ready() {
+				t.Fatal("the fixture must be a ready generic service so the guard, not readiness, refuses")
+			}
+			op, err := (operation.Factory{Clock: clock.Fixed{T: at}}).New(policy.Set{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := service.Claim(context.Background(), identity.ActorContext{PlayerID: 7, LogicalServerID: 1}, op, 5001, 1, 1); !errors.Is(err, ErrClaimRejected) {
+				t.Fatalf("disabled claim = %v, want the 409 refusal", err)
+			}
+			if store.occurrenceCalls != 0 || store.lockCalls != 0 || store.definitionCalls != 0 || store.insertCalls != 0 || settler.calls != 0 {
+				t.Fatalf("disabled claim touched seams: %+v settler %d", store, settler.calls)
+			}
+		})
+	}
+	t.Run("transactional arm is guarded too", func(t *testing.T) {
+		child := &extensionTransactional{result: ClaimResult{Awards: []map[string]any{}}}
+		transactional, err := NewModules(append(CoreModules(), Module{ActivityID: 5003, Archetype: domainevents.ArchetypeMinigame,
+			Minigame: extensionChild{}, Catalogue: &extensionCatalogue{}, TransactionalClaims: child, Disabled: true})...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		service := ClaimService{Modules: transactional}
+		op, err := (operation.Factory{Clock: clock.Fixed{T: at}}).New(policy.Set{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := service.Claim(context.Background(), identity.ActorContext{PlayerID: 7, LogicalServerID: 1}, op, 5003, 1, 1); !errors.Is(err, ErrClaimRejected) {
+			t.Fatalf("disabled transactional claim = %v, want the 409 refusal", err)
+		}
+		if child.calls != 0 {
+			t.Fatalf("disabled transactional child ran %d times", child.calls)
+		}
+	})
+	t.Run("unregistered id keeps the legacy path", func(t *testing.T) {
+		store := &extensionCountingStore{}
+		fakes := &extensionFakes{roots: []playerroot.Root{{PlayerID: 7, LogicalServerID: 1}}}
+		service := ClaimService{
+			Runner: tx.Runner{DB: &extensionDB{}}, Store: store, Fence: fakes, Players: extensionPlayers{fakes: fakes},
+			Levels: extensionReadyLevels{}, Content: extensionReadyContent{}, Modules: modules,
+			ChoiceGrant: ChoiceGrant{HeroContent: extensionHeroContent{}, Heroes: &extensionHeroOwner{}, Fragments: extensionHeroFragments{},
+				Grants: &extensionSettler{}, HeroWire: func(character.Hero) (map[string]any, error) { return nil, nil }},
+		}
+		op, err := (operation.Factory{Clock: clock.Fixed{T: at}}).New(policy.Set{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		store.occurrence = nil
+		if _, err := service.Claim(context.Background(), identity.ActorContext{PlayerID: 7, LogicalServerID: 1}, op, 5099, 1, 1); !errors.Is(err, ErrClaimRejected) {
+			t.Fatalf("unregistered claim = %v, want the legacy path refusal", err)
+		}
+		if store.occurrenceCalls != 1 {
+			t.Fatalf("unregistered id did not take the legacy path: %+v", store)
+		}
+	})
+}
+
+// TestExtensionCompiledDisabledRefusesReadinessScheduleAndProjection proves a
+// disabled registered module is still a compiled owner: deploy, schedule and
+// MID 229 refuse it before the unowned DISPLAY fallback, while a genuinely
+// unowned DISPLAY id keeps listing.
+func TestExtensionCompiledDisabledRefusesReadinessScheduleAndProjection(t *testing.T) {
+	modules, err := NewModules(append(CoreModules(),
+		Module{ActivityID: 5001, Archetype: domainevents.ArchetypeTieredClaim, Disabled: true},
+		Module{ActivityID: 5002, Archetype: domainevents.ArchetypeMinigame, Minigame: extensionChild{}, Disabled: true},
+	)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 12, 2, 4, 0, 0, 0, time.UTC)
+	tiered := domainevents.Definition{ActivityID: 5001, Revision: 1, Archetype: domainevents.ArchetypeTieredClaim, DefaultDays: 3}
+	if _, err := deployCommands(modules).Deploy(context.Background(), stubTx{}, "unit-disabled", tiered, at); err == nil {
+		t.Fatal("deploy accepted a disabled module definition")
+	} else if refusal := refusalOf(t, err); refusal.Code != CodeDefinitionInvalid {
+		t.Fatalf("deploy refusal = %s", refusal.Code)
+	}
+	for _, archetype := range []domainevents.Archetype{domainevents.ArchetypeTieredClaim, domainevents.ArchetypeRuleModifier, domainevents.ArchetypeExchange} {
+		if refusal := definitionArchetypeGate(domainevents.Definition{ActivityID: 5001, Revision: 1, Archetype: archetype}, modules); refusal == nil {
+			t.Fatalf("disabled %s definition passed the archetype gate", archetype)
+		}
+	}
+	hooks, err := NewHookRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	commands := Commands{Store: readinessStore{record: DefinitionRecord{ActivityID: 5001, Revision: 1, Body: tiered}}, Hooks: hooks, Coverage: syncCoverage{covered: true}, Modules: modules}
+	if _, err := commands.scheduleHandler(context.Background(), handlerScope(at), handlerCommand(t, "events.schedule", `{"activity_id":5001,"logical_server_ids":[1],"duration":"1d"}`)); err == nil {
+		t.Fatal("schedule accepted a disabled module definition")
+	}
+	readiness, err := EvaluateReadiness(context.Background(), tiered, modules, hooks, syncCoverage{covered: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if readiness.Refusal() == nil || readiness.State == ReadinessReady {
+		t.Fatalf("disabled readiness = %+v", readiness)
+	}
+	disabledMinigame := domainevents.Definition{ActivityID: 5002, Revision: 1, Archetype: domainevents.ArchetypeMinigame, DefaultDays: 3}
+	minigameReadiness, err := EvaluateReadiness(context.Background(), disabledMinigame, modules, hooks, syncCoverage{covered: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if minigameReadiness.State != ReadinessMinigameUnbuilt {
+		t.Fatalf("disabled MINIGAME readiness = %+v, want the existing owner-gate state", minigameReadiness)
+	}
+
+	store := &memoStore{definitions: map[[2]int64]DefinitionRecord{}}
+	store.occurrences = []domainevents.Occurrence{
+		{ID: 41, LogicalServerID: 7, ActivityID: 5001, DefinitionRevision: 1, StartsAt: at.Add(-time.Hour)},
+		{ID: 42, LogicalServerID: 7, ActivityID: 1099, DefinitionRevision: 1, StartsAt: at.Add(-time.Hour)},
+	}
+	for _, activityID := range []int64{5001, 1099} {
+		store.definitions[[2]int64{activityID, 1}] = DefinitionRecord{ActivityID: activityID, Revision: 1,
+			Body: domainevents.Definition{ActivityID: activityID, Revision: 1, Archetype: domainevents.ArchetypeDisplay, DefaultDays: 3}}
+	}
+	project := func(activityID int64) bool {
+		provider := ActivityProvider{Store: store, TableID: activityID, Queryer: &memoQueryer{}, Modules: modules}
+		_, present, err := provider.Project(context.Background(), activitydirectory.ProjectionContext{Actor: memoActor(t), DecisionAt: at})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return present
+	}
+	if project(5001) {
+		t.Fatal("a disabled registered module listed through the DISPLAY fallback")
+	}
+	if !project(1099) {
+		t.Fatal("a genuinely unowned DISPLAY id stopped listing")
 	}
 }
 
@@ -252,14 +495,16 @@ func (db *extensionDB) Begin(context.Context, tx.Options) (tx.Tx, error) {
 }
 
 type extensionFakes struct {
-	order       []string
-	fenceErr    error
-	occurrence  *domainevents.Occurrence
-	definition  *DefinitionRecord
-	catalogue   *extensionCatalogue
-	receipts    *extensionReceipts
-	definitions int
-	roots       []playerroot.Root
+	order               []string
+	fenceErr            error
+	occurrence          *domainevents.Occurrence
+	definition          *DefinitionRecord
+	definitionB         *DefinitionRecord
+	definitionRevisions []int64
+	catalogue           *extensionCatalogue
+	receipts            *extensionReceipts
+	definitions         int
+	roots               []playerroot.Root
 }
 
 type extensionReceipts struct {
@@ -330,9 +575,13 @@ func (source extensionEvents) LockOccurrenceSharedTx(context.Context, tx.Tx, int
 	source.fakes.order = append(source.fakes.order, "lock")
 	return source.fakes.occurrence, nil
 }
-func (source extensionEvents) DefinitionTx(context.Context, tx.Queryer, int64, int64) (*DefinitionRecord, error) {
+func (source extensionEvents) DefinitionTx(_ context.Context, _ tx.Queryer, _ int64, revision int64) (*DefinitionRecord, error) {
 	source.fakes.order = append(source.fakes.order, "definition")
 	source.fakes.definitions++
+	source.fakes.definitionRevisions = append(source.fakes.definitionRevisions, revision)
+	if revision == 2 && source.fakes.definitionB != nil {
+		return source.fakes.definitionB, nil
+	}
 	return source.fakes.definition, nil
 }
 
@@ -513,6 +762,148 @@ func (missingReader) Find(context.Context, receipt.Identity) (receipt.Receipt, b
 	return receipt.Receipt{}, false, nil
 }
 
+type errorReader struct{ err error }
+
+func (reader errorReader) Find(context.Context, receipt.Identity) (receipt.Receipt, bool, error) {
+	return receipt.Receipt{}, false, reader.err
+}
+
+// TestExtensionResolverErrorKeepsUnknown proves a resolver failure after an
+// ambiguous commit stays UNKNOWN: the body is never retried, no provisional
+// reply escapes and no compensation runs.
+func TestExtensionResolverErrorKeepsUnknown(t *testing.T) {
+	fixture := newExtensionRunnerFixture(t)
+	fixture.db.commitError = errors.New("commit transport lost")
+	resolverErr := errors.New("receipt store unavailable")
+	runner := fixture.runner
+	runner.ReceiptRead = errorReader{err: resolverErr}
+	bodyCalls := 0
+	out, err := runner.Run(context.Background(), fixture.actor(), fixture.op(), fixture.request(`{"award_id":1,"choice":1}`), func(context.Context, MutationScope) (json.RawMessage, error) {
+		bodyCalls++
+		return json.RawMessage(`{"v":1,"awards":[]}`), nil
+	})
+	var unknown *tx.UnknownCommitError
+	if !errors.As(err, &unknown) {
+		t.Fatalf("resolver error = %v, want the UNKNOWN-COMMIT error", err)
+	}
+	if unknown.ResolutionError != resolverErr {
+		t.Fatalf("resolver error was lost: %v", err)
+	}
+	if out != nil {
+		t.Fatalf("UNKNOWN returned a provisional reply: %s", out)
+	}
+	if bodyCalls != 1 || len(fixture.db.handles) != 1 {
+		t.Fatalf("body reapplied: calls %d attempts %d", bodyCalls, len(fixture.db.handles))
+	}
+}
+
+// TestExtensionReplayValidatesCurrentCounterDeclarations proves the decoded
+// terminal snapshot (receipt replay) is validated against the module's current
+// declarations: removing a declaration refuses the old receipt, and an
+// undeclared/reserved stored counter never reaches the adapter.
+func TestExtensionReplayValidatesCurrentCounterDeclarations(t *testing.T) {
+	fixture := newExtensionRunnerFixture(t)
+	child := &extensionTransactional{result: ClaimResult{Awards: []map[string]any{}, Counters: map[string]int64{"gift_times": 3}}}
+	catalogue := &extensionCatalogue{}
+	declared, err := NewModules(append(CoreModules(), Module{ActivityID: 5000, Archetype: domainevents.ArchetypeMinigame,
+		Minigame: extensionChild{}, Catalogue: catalogue, TransactionalClaims: child, RewardCounters: []string{"gift_times"}})...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runner := fixture.runner
+	runner.Modules = declared
+	service, err := NewClaimService(ClaimService{Modules: declared, Mutations: runner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	op := fixture.op()
+	first, err := service.Claim(context.Background(), fixture.actor(), op, 5000, 1, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.Counters["gift_times"] != 3 {
+		t.Fatalf("declared counter = %v", first.Counters)
+	}
+	var storedKey string
+	var storedBytes json.RawMessage
+	for key, stored := range fixture.fakes.receipts.byKey {
+		storedKey, storedBytes = key, append(json.RawMessage(nil), stored.ResultPayload...)
+	}
+	undeclared, err := NewModules(append(CoreModules(), Module{ActivityID: 5000, Archetype: domainevents.ArchetypeMinigame,
+		Minigame: extensionChild{}, Catalogue: catalogue, TransactionalClaims: child})...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runner.Modules = undeclared
+	service, err = NewClaimService(ClaimService{Modules: undeclared, Mutations: runner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Claim(context.Background(), fixture.actor(), op, 5000, 1, 1); err == nil {
+		t.Fatal("replay after removing the counter declaration returned success")
+	}
+	if current := fixture.fakes.receipts.byKey[storedKey]; !bytes.Equal(current.ResultPayload, storedBytes) {
+		t.Fatal("a refused replay rewrote the stored receipt")
+	}
+	fixture.fakes.receipts.byKey[storedKey] = receipt.Receipt{RequestFingerprint: fixture.fakes.receipts.byKey[storedKey].RequestFingerprint,
+		ResultSchema: claimSnapshotSchema, ResultPayload: json.RawMessage(`{"v":1,"awards":[],"counters":{"error":1}}`)}
+	if _, err := service.Claim(context.Background(), fixture.actor(), op, 5000, 1, 1); err == nil {
+		t.Fatal("a stored reserved counter reached the reply")
+	}
+}
+
+// TestExtensionChoiceGrantRequiresFungibleCapability proves the shared grant
+// helper fails closed without an i5 settler, validates mixed lines before any
+// hero effect and keeps a newly-acquired hero-only line independent of it.
+func TestExtensionChoiceGrantRequiresFungibleCapability(t *testing.T) {
+	at := time.Date(2026, 12, 2, 4, 0, 0, 0, time.UTC)
+	occurrence := &domainevents.Occurrence{ID: 11, ActivityID: 5000}
+	actor := identity.ActorContext{PlayerID: 7, LogicalServerID: 1}
+	transaction := &extensionTx{db: &extensionDB{}}
+	op := operation.Context{StartedAt: at}
+	heroWire := func(character.Hero) (map[string]any, error) { return map[string]any{"table_id": int64(1)}, nil }
+	base := ChoiceGrant{HeroContent: extensionHeroContent{}, Heroes: &extensionHeroOwner{}, Fragments: extensionHeroFragments{}, HeroWire: heroWire}
+	itemLine := domainevents.RewardLine{Kind: domainevents.RewardKindItem, ItemID: 50001003, Amount: 1}
+	heroLine := domainevents.RewardLine{Kind: domainevents.RewardKindHero, ItemID: 50001004}
+
+	t.Run("item line without grants", func(t *testing.T) {
+		if _, err := base.GrantLines(context.Background(), transaction, actor, op, occurrence, []domainevents.RewardLine{itemLine}, "rev-a", "key"); !errors.Is(err, ErrUnavailable) {
+			t.Fatalf("item line without grants = %v, want ErrUnavailable", err)
+		}
+	})
+	t.Run("mixed lines validate before hero effects", func(t *testing.T) {
+		owner := &extensionHeroOwner{}
+		grant := base
+		grant.Heroes = owner
+		if _, err := grant.GrantLines(context.Background(), transaction, actor, op, occurrence, []domainevents.RewardLine{heroLine, itemLine}, "rev-a", "key"); !errors.Is(err, ErrUnavailable) {
+			t.Fatalf("mixed lines without grants = %v, want ErrUnavailable", err)
+		}
+		if owner.locks != 0 || owner.awards != 0 {
+			t.Fatalf("mixed lines reached hero effects: locks %d awards %d", owner.locks, owner.awards)
+		}
+	})
+	t.Run("hero-only line needs no fungible grant", func(t *testing.T) {
+		owner := &extensionHeroOwner{}
+		grant := base
+		grant.Heroes = owner
+		awards, err := grant.GrantLines(context.Background(), transaction, actor, op, occurrence, []domainevents.RewardLine{heroLine}, "rev-a", "key")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(awards) != 1 || owner.awards != 1 {
+			t.Fatalf("hero-only award = %+v owner awards %d", awards, owner.awards)
+		}
+	})
+	t.Run("owned hero conversion without grants refuses", func(t *testing.T) {
+		owner := &extensionHeroOwner{owned: true}
+		grant := base
+		grant.Heroes = owner
+		if _, err := grant.GrantLines(context.Background(), transaction, actor, op, occurrence, []domainevents.RewardLine{heroLine}, "rev-a", "key"); !errors.Is(err, ErrUnavailable) {
+			t.Fatalf("owned hero conversion = %v, want ErrUnavailable", err)
+		}
+	})
+}
+
 func TestExtensionAttemptReplyAndDecisionTimeStayStable(t *testing.T) {
 	fixture := newExtensionRunnerFixture(t)
 	actor, op := fixture.actor(), fixture.op()
@@ -632,7 +1023,9 @@ func TestExtensionCounterReservedUnknownRefusesBeforeCommit(t *testing.T) {
 
 func TestExtensionCounterSnapshotRoundTrip(t *testing.T) {
 	zero, big := int64(0), int64(9007199254740993)
-	result := ClaimResult{Awards: []map[string]any{{"table_id": int64(50001003), "item_num": int64(2)}}, SignTimes: &zero, Counters: map[string]int64{"gift_times": zero, "award_time": big}}
+	result := ClaimResult{Awards: []map[string]any{{"table_id": int64(50001003), "item_num": int64(2)}},
+		BaseInfo: map[string]any{"big": big, "zero": zero, "label": "kept"}, SignTimes: &zero,
+		Counters: map[string]int64{"gift_times": zero, "award_time": big}}
 	raw, err := encodeClaimSnapshot(result)
 	if err != nil {
 		t.Fatal(err)
@@ -650,6 +1043,9 @@ func TestExtensionCounterSnapshotRoundTrip(t *testing.T) {
 	if decoded.SignTimes == nil || *decoded.SignTimes != 0 {
 		t.Fatal("zero sign_times was lost")
 	}
+	if fmt.Sprint(decoded.BaseInfo["big"]) != "9007199254740993" || fmt.Sprint(decoded.BaseInfo["zero"]) != "0" || decoded.BaseInfo["label"] != "kept" {
+		t.Fatalf("base_info numeric round trip = %#v", decoded.BaseInfo)
+	}
 	for _, corrupt := range []json.RawMessage{json.RawMessage(`{"v":2,"awards":[]}`), json.RawMessage(`{"v":1,"awards":[],"extra":1}`), json.RawMessage(`{"v":1}`)} {
 		if _, err := decodeClaimSnapshot(corrupt); err == nil {
 			t.Fatalf("corrupt snapshot %s accepted", corrupt)
@@ -661,9 +1057,9 @@ func TestExtensionCounterSnapshotRoundTrip(t *testing.T) {
 
 type extensionEntitlementStore struct {
 	row      *Claim
+	losing   *Claim
 	choice   int
 	calls    []string
-	lost     bool
 	updated  bool
 	inserted bool
 }
@@ -674,11 +1070,10 @@ func (store *extensionEntitlementStore) ClaimTx(context.Context, tx.Queryer, int
 }
 func (store *extensionEntitlementStore) InsertClaimTx(_ context.Context, _ tx.Tx, claim Claim) (Claim, bool, error) {
 	store.calls = append(store.calls, "insert")
-	claim.Choice = store.choice
-	if store.lost {
-		store.row = &claim
-		return claim, false, nil
+	if store.losing != nil {
+		return *store.losing, false, nil
 	}
+	claim.Choice = store.choice
 	store.inserted = true
 	store.row = &claim
 	return claim, true, nil
@@ -730,8 +1125,12 @@ func TestExtensionEntitlementChoiceConflict(t *testing.T) {
 
 func TestExtensionEntitlementLosingInsertHasNoEffects(t *testing.T) {
 	body, version := storedAwardsBody(t, []map[string]any{{"table_id": int64(50001004), "item_num": int64(2)}})
-	store := &extensionEntitlementStore{lost: true, choice: 1, row: &Claim{Choice: 1, AwardBody: body, PayloadVersion: version}}
-	service := Entitlements{Claims: store}
+	stored := Claim{Choice: 1, AwardBody: body, PayloadVersion: version}
+	// The exact read must miss so the reservation race reaches the !won branch;
+	// the competing row is what InsertClaimTx returns on the lost insert.
+	store := &extensionEntitlementStore{choice: 1, losing: &stored}
+	settler := &extensionSettler{}
+	service := Entitlements{Claims: store, Grant: ChoiceGrant{Grants: settler}}
 	prepared := 0
 	result, err := service.ClaimTx(context.Background(), extensionEntitlementScope(), Entitlement{RowID: 1, Period: "permanent", Choice: 1}, func(context.Context, RewardReadScope) ([]domainevents.RewardLine, error) {
 		prepared++
@@ -740,8 +1139,11 @@ func TestExtensionEntitlementLosingInsertHasNoEffects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if prepared != 0 || store.updated || !result.Duplicate || len(result.Awards) != 1 {
-		t.Fatalf("losing insert ran effects: prepared %d updated %v result %+v", prepared, store.updated, result)
+	if prepared != 0 || settler.calls != 0 || store.updated || !result.Duplicate || len(result.Awards) != 1 {
+		t.Fatalf("losing insert ran effects: prepared %d grants %d updated %v result %+v", prepared, settler.calls, store.updated, result)
+	}
+	if fmt.Sprint(store.calls) != "[read insert]" {
+		t.Fatalf("losing insert calls = %v", store.calls)
 	}
 }
 
@@ -884,11 +1286,18 @@ func TestExtensionContentPinAbsentEqualConflict(t *testing.T) {
 // for A even when the fake active content is B, and the receipt records A.
 func TestExtensionPublicationKeepsDefinitionEconomics(t *testing.T) {
 	fixture := newExtensionRunnerFixture(t)
+	// A newer revision B exists in the store; the runner must still read the
+	// occurrence's exact revision 1 and validate its pin A, never a latest row.
+	fixture.fakes.definitionB = &DefinitionRecord{ActivityID: 5000, Revision: 2, ContentRevision: "rev-b",
+		Body: domainevents.Definition{ActivityID: 5000, Revision: 2, Archetype: domainevents.ArchetypeMinigame}}
 	body := func(context.Context, MutationScope) (json.RawMessage, error) {
 		return json.RawMessage(`{"v":1,"awards":[]}`), nil
 	}
 	if _, err := fixture.runner.Run(context.Background(), fixture.actor(), fixture.op(), fixture.request(`{"award_id":1,"choice":1}`), body); err != nil {
 		t.Fatal(err)
+	}
+	if got := fixture.fakes.definitionRevisions; len(got) != 1 || got[0] != 1 {
+		t.Fatalf("definition revisions read = %v, want the occurrence revision 1 only", got)
 	}
 	if got := fixture.fakes.catalogue.revisions; len(got) != 1 || got[0] != "rev-a" {
 		t.Fatalf("catalogue saw %v, want the definition pin A", got)

@@ -52,6 +52,11 @@ func (g ChoiceGrant) GrantLines(ctx context.Context, transaction tx.Tx, actor id
 	if len(lines) == 0 {
 		return nil, claimRejected("the grant carries no reward lines")
 	}
+	// A mixed or fungible line needs the i5 settler; refuse before any hero
+	// roster lock or award so a missing capability cannot leave a partial effect.
+	if hasFungibleLine(lines) && g.Grants == nil {
+		return nil, ErrUnavailable
+	}
 	if hasHeroLine(lines) {
 		if g.Heroes == nil || g.HeroContent == nil || g.Fragments == nil || g.HeroWire == nil {
 			return nil, ErrUnavailable
@@ -120,6 +125,11 @@ func (g ChoiceGrant) GrantLines(ctx context.Context, transaction tx.Tx, actor id
 	if len(fungible) == 0 {
 		return awards, nil
 	}
+	// A duplicate hero converts to a stone line, so even a hero-only request
+	// reaches the fungible settler here; a missing port fails closed, never panics.
+	if g.Grants == nil {
+		return nil, ErrUnavailable
+	}
 	plan := grant.Plan{
 		PlayerID: actor.PlayerID,
 		Source: grant.SourceIdentity{
@@ -138,6 +148,15 @@ func (g ChoiceGrant) GrantLines(ctx context.Context, transaction tx.Tx, actor id
 func hasHeroLine(lines []events.RewardLine) bool {
 	for _, line := range lines {
 		if line.Kind == events.RewardKindHero {
+			return true
+		}
+	}
+	return false
+}
+
+func hasFungibleLine(lines []events.RewardLine) bool {
+	for _, line := range lines {
+		if line.Kind == events.RewardKindItem || line.Kind == events.RewardKindCurrency {
 			return true
 		}
 	}
