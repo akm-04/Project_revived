@@ -1147,7 +1147,7 @@
    "tables": 2
   },
   {
-   "callees": 9,
+   "callees": 11,
    "callers": 1,
    "mids": 2,
    "name": "events",
@@ -1175,7 +1175,7 @@
   },
   {
    "callees": 5,
-   "callers": 63,
+   "callers": 64,
    "mids": 0,
    "name": "generation",
    "path": "internal/application/generation",

@@ -80,7 +80,7 @@ type Child struct {
 // Module is one activity's EA-17 entry: the same child serves MID 229 details,
 // the MID 231 claim arm and the settlement/purge hooks.
 func Module(child Child) appevents.Module {
-	return appevents.Module{ActivityID: child.ActivityID, Archetype: events.ArchetypeMinigame, Details: child, Minigame: child}
+	return appevents.Module{ActivityID: child.ActivityID, Archetype: events.ArchetypeMinigame, Details: child, Minigame: child, Claims: child}
 }
 
 func (c Child) ready() bool {

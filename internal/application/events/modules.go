@@ -2,18 +2,42 @@ package events
 
 import (
 	"fmt"
+	"reflect"
 	"sort"
+	"strings"
 
 	"gxb.local/backend/v2/internal/domain/events"
 )
 
 // Module is one built event: the client activity id, the archetype MID 229
-// serves for it, and its optional child pieces (EA-17).
+// serves for it, and its optional child pieces (EA-17). The extension runtime
+// adds the claim capabilities and declared reply counters this one registration
+// source derives everything from.
 type Module struct {
 	ActivityID int64
 	Archetype  events.Archetype
 	Details    ActivityDetailBuilder
 	Minigame   MinigameChild
+	// Claims is the legacy MID 231 child arm; TransactionalClaims is the new
+	// caller-transaction arm. They are mutually exclusive.
+	Claims              MinigameClaim
+	TransactionalClaims TransactionalClaims
+	// Catalogue is the explicit pinned-catalogue capability. A transactional
+	// module requires it; legacy modules fall back to the lifecycle child.
+	Catalogue CatalogueReadiness
+	// RewardCounters names the additional top-level success fields the module
+	// may return. Declarations are validated once at startup.
+	RewardCounters []string
+	// Disabled keeps the compiled request shape but stops serving, details,
+	// scheduling and fresh claims.
+	Disabled bool
+}
+
+// reservedRewardCounters are the existing shared success and refusal envelope
+// fields; a module counter may never replace one of them.
+var reservedRewardCounters = map[string]struct{}{
+	"awards": {}, "activity_id": {}, "base_info": {}, "sign_times": {}, "lucky_star": {},
+	"event_type": {}, "error": {}, "error_code": {}, "error_msg": {},
 }
 
 // Modules is the one list of built events the composition root builds.
@@ -21,8 +45,9 @@ type Modules struct {
 	byID map[int64]Module
 }
 
-// NewModules refuses a module no player could ever reach, so the composition
-// root fails at start instead of serving an id no owner answers.
+// NewModules refuses a module no player could ever reach or one whose compiled
+// capabilities contradict each other, so the composition root fails at start
+// instead of serving an inconsistent registry.
 func NewModules(modules ...Module) (Modules, error) {
 	built := Modules{byID: make(map[int64]Module, len(modules))}
 	for _, module := range modules {
@@ -47,16 +72,67 @@ func (module Module) validate(built map[int64]Module) error {
 	if !servedArchetype(module.Archetype) {
 		return fmt.Errorf("events: module activity %d has unknown archetype %q", module.ActivityID, module.Archetype)
 	}
-	if module.Archetype == events.ArchetypeMinigame {
-		if module.Minigame == nil {
-			return fmt.Errorf("events: MINIGAME module activity %d has no child", module.ActivityID)
+	for name, capability := range map[string]any{
+		"details": module.Details, "minigame": module.Minigame, "claims": module.Claims,
+		"transactional claims": module.TransactionalClaims, "catalogue": module.Catalogue,
+	} {
+		if typedNil(capability) {
+			return fmt.Errorf("events: module activity %d has a typed nil %s capability", module.ActivityID, name)
 		}
-		return nil
 	}
-	if module.Minigame != nil {
+	if module.Archetype == events.ArchetypeMinigame && module.Minigame == nil {
+		return fmt.Errorf("events: MINIGAME module activity %d has no child", module.ActivityID)
+	}
+	if module.Archetype != events.ArchetypeMinigame && module.Minigame != nil {
 		return fmt.Errorf("events: module activity %d carries a MINIGAME child on archetype %s", module.ActivityID, module.Archetype)
 	}
+	if module.Claims != nil && module.Archetype != events.ArchetypeMinigame {
+		return fmt.Errorf("events: module activity %d carries a claim handler on archetype %s", module.ActivityID, module.Archetype)
+	}
+	if module.Claims != nil && module.TransactionalClaims != nil {
+		return fmt.Errorf("events: module activity %d carries both a legacy and a transactional claim handler", module.ActivityID)
+	}
+	if module.TransactionalClaims != nil {
+		if module.Minigame == nil {
+			return fmt.Errorf("events: transactional module activity %d has no lifecycle child", module.ActivityID)
+		}
+		if module.Catalogue == nil {
+			return fmt.Errorf("events: transactional module activity %d has no explicit catalogue capability", module.ActivityID)
+		}
+	}
+	if err := module.validateRewardCounters(); err != nil {
+		return err
+	}
 	return nil
+}
+
+func (module Module) validateRewardCounters() error {
+	seen := make(map[string]struct{}, len(module.RewardCounters))
+	for _, name := range module.RewardCounters {
+		if strings.TrimSpace(name) == "" {
+			return fmt.Errorf("events: module activity %d declares a blank reward counter", module.ActivityID)
+		}
+		if _, reserved := reservedRewardCounters[name]; reserved {
+			return fmt.Errorf("events: module activity %d declares the reserved reward counter %q", module.ActivityID, name)
+		}
+		if _, duplicate := seen[name]; duplicate {
+			return fmt.Errorf("events: module activity %d repeats the reward counter %q", module.ActivityID, name)
+		}
+		seen[name] = struct{}{}
+	}
+	return nil
+}
+
+func typedNil(capability any) bool {
+	if capability == nil {
+		return false
+	}
+	reflected := reflect.ValueOf(capability)
+	switch reflected.Kind() {
+	case reflect.Chan, reflect.Func, reflect.Interface, reflect.Map, reflect.Ptr, reflect.Slice:
+		return reflected.IsNil()
+	}
+	return false
 }
 
 func servedArchetype(archetype events.Archetype) bool {
@@ -68,9 +144,30 @@ func servedArchetype(archetype events.Archetype) bool {
 	}
 }
 
+// registeredModule returns the compiled registration, including a disabled one.
+func (modules Modules) registeredModule(activityID int64) Module {
+	return modules.byID[activityID]
+}
+
+// compiledDisabled reports a registered module that keeps its compiled shape
+// but is not served. An unregistered id is not disabled: it keeps the legacy
+// generic/display path.
+func (modules Modules) compiledDisabled(activityID int64) bool {
+	module, found := modules.byID[activityID]
+	return found && module.Disabled
+}
+
+func (modules Modules) serving(activityID int64) (Module, bool) {
+	module, found := modules.byID[activityID]
+	if !found || module.Disabled {
+		return Module{}, false
+	}
+	return module, true
+}
+
 // Served reports the archetype MID 229 serves for one activity id.
 func (modules Modules) Served(activityID int64) (events.Archetype, bool) {
-	module, found := modules.byID[activityID]
+	module, found := modules.serving(activityID)
 	if !found {
 		return "", false
 	}
@@ -78,29 +175,36 @@ func (modules Modules) Served(activityID int64) (events.Archetype, bool) {
 }
 
 // Details returns the module's details builder, nil when it keeps the generic
-// details.
+// details or is disabled.
 func (modules Modules) Details(activityID int64) ActivityDetailBuilder {
-	module, found := modules.byID[activityID]
+	module, found := modules.serving(activityID)
 	if !found {
 		return nil
 	}
 	return module.Details
 }
 
-// Minigame returns the module's MINIGAME child, nil for any other module.
+// Minigame returns the module's lifecycle child, nil for any other module.
 func (modules Modules) Minigame(activityID int64) MinigameChild {
-	module, found := modules.byID[activityID]
+	module, found := modules.serving(activityID)
 	if !found {
 		return nil
 	}
 	return module.Minigame
 }
 
-// Catalogue returns the module's optional pinned-catalogue capability. A
-// module with no MINIGAME child, or a child that does not implement it, keeps
-// the old readiness behaviour (nil).
+// Catalogue returns the module's pinned-catalogue capability. An explicit
+// capability wins; a legacy module falls back to its lifecycle child, and a
+// disabled module never exposes the capability.
 func (modules Modules) Catalogue(activityID int64) CatalogueReadiness {
-	child := modules.Minigame(activityID)
+	module, found := modules.serving(activityID)
+	if !found {
+		return nil
+	}
+	if module.Catalogue != nil {
+		return module.Catalogue
+	}
+	child := module.Minigame
 	if child == nil {
 		return nil
 	}
@@ -111,16 +215,45 @@ func (modules Modules) Catalogue(activityID int64) CatalogueReadiness {
 	return catalogue
 }
 
-// MinigameIDs lists the MINIGAME module ids in ascending order.
+// MinigameIDs lists the served MINIGAME module ids in ascending order.
 func (modules Modules) MinigameIDs() []int64 {
 	ids := make([]int64, 0, len(modules.byID))
 	for activityID, module := range modules.byID {
-		if module.Minigame != nil {
+		if module.Minigame != nil && !module.Disabled {
 			ids = append(ids, activityID)
 		}
 	}
 	sort.Slice(ids, func(left, right int) bool { return ids[left] < ids[right] })
 	return ids
+}
+
+func (modules Modules) rewardCounters(activityID int64) []string {
+	return modules.byID[activityID].RewardCounters
+}
+
+// NewClaimService derives the compiled legacy claim handlers from the one
+// validated module registry. It refuses a competing handwritten map and a
+// transactional module whose runtime was not wired.
+func NewClaimService(service ClaimService) (ClaimService, error) {
+	if len(service.Minigames) != 0 {
+		return ClaimService{}, fmt.Errorf("events: claim service already carries a claim map; derive it from Modules")
+	}
+	claims := make(map[int64]MinigameClaim)
+	transactional := false
+	for activityID, module := range service.Modules.byID {
+		if module.Claims != nil {
+			claims[activityID] = module.Claims
+		}
+		if module.TransactionalClaims != nil {
+			transactional = true
+		}
+	}
+	service.Minigames = claims
+	service.Mutations.Modules = service.Modules
+	if transactional && !service.Mutations.ready() {
+		return ClaimService{}, fmt.Errorf("events: transactional claim modules need a wired mutation runtime")
+	}
+	return service, nil
 }
 
 // CoreModules are the events owner's built-in events: 1008 lives in this

@@ -166,6 +166,7 @@
   "internal/adapters/postgres/eventstore",
   "internal/adapters/postgres/i4store",
   "internal/adapters/postgres/i5store",
+  "internal/adapters/postgres/kernelstore",
   "internal/adapters/postgres/operatorstore"
  ],
  "tables": {
@@ -231,6 +232,8 @@
    "claim_grant_test.go",
    "commands_test.go",
    "display_native_test.go",
+   "extension_registration_external_test.go",
+   "extension_runtime_test.go",
    "foundation_test.go",
    "global_groups_native_test.go",
    "jobs_native_test.go",

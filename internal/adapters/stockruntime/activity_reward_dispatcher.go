@@ -96,6 +96,11 @@ func activityRewardReply(result appevents.ClaimResult, activityID int64) map[str
 	if result.LuckyStar != nil {
 		body["lucky_star"] = *result.LuckyStar
 	}
+	// The application validated every counter name against the module's
+	// declaration before returning it; the adapter only merges the values.
+	for name, value := range result.Counters {
+		body[name] = value
+	}
 	return body
 }
 
