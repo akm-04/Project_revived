@@ -34,6 +34,8 @@ ON CONFLICT(player_id) DO UPDATE SET
   lev=EXCLUDED.lev,
   avatar_id=EXCLUDED.avatar_id,
   avatar_frame_id=EXCLUDED.avatar_frame_id,
+  conquer_lev=0,
+  conquer_loop_id=1,
   state_version=player_directory_profiles.state_version+1,
   updated_at=EXCLUDED.updated_at`
 
