@@ -909,6 +909,76 @@ func TestSettlementRecordsAPermanentGrantRefusalAndStillSettles(t *testing.T) {
 	}
 }
 
+// e4FailingClaims injects one claim-write failure so a hero/overflow tuple must
+// roll its overflow mail, grant and claim back together (D01, D11).
+type e4FailingClaims struct {
+	appevents.Store
+	fail bool
+}
+
+func (store *e4FailingClaims) InsertClaimTx(ctx context.Context, transaction tx.Tx, claim appevents.Claim) (appevents.Claim, bool, error) {
+	if store.fail {
+		return appevents.Claim{}, false, errors.New("injected claim write failure")
+	}
+	return store.Store.InsertClaimTx(ctx, transaction, claim)
+}
+
+// TestSettlementHeroOverflowRollsBackWithTheFailedClaim settles a hero tier whose
+// fragment grant overflows into mail, then fails the claim write: neither the
+// overflow mail nor the fragment/claim row may survive, and the retry settles
+// the tuple exactly once (EVENTS_SETTLEMENT_OVERFLOW_V1 rulings 2 and 4).
+func TestSettlementHeroOverflowRollsBackWithTheFailedClaim(t *testing.T) {
+	pool := e4Pool(t)
+	bus := e4Bus(t, pool)
+	const player = int64(400073)
+	const activityID = int64(2095)
+	const uid = "e4-settle-claim-rollback"
+	e4SettlementCleanup(t, pool, player, uid, activityID)
+	t.Cleanup(func() { e4SettlementCleanup(t, pool, player, uid, activityID) })
+	e4SeedPlayer(t, pool, e4Server, player, 10, uid)
+	e4SeedEconomyOwner(t, pool, player)
+	e4SeedStack(t, pool, player, e4OverflowFragmentItem, 999)
+	e4DeployHeroTiered(t, bus, activityID)
+	now := time.Now().UTC()
+	occurrence := e4Schedule(t, bus, e4Server, activityID, now.Add(-72*time.Hour), "1d")
+	ctx := context.Background()
+
+	failing := e4HeroSettlementJobs(t, pool, now, player)
+	failing.Store = &e4FailingClaims{Store: failing.Store, fail: true}
+	if err := failing.SettleDue(ctx); err == nil {
+		t.Fatal("the injected claim failure must surface")
+	}
+	if count := e4OverflowMailCount(t, pool, player); count != 0 {
+		t.Fatalf("a failed claim must roll the overflow mail back, got %d", count)
+	}
+	if quantity := e4StackQuantity(t, pool, player, e4OverflowFragmentItem); quantity != 999 {
+		t.Fatalf("a failed claim must leave the capped stack alone, got %d", quantity)
+	}
+	if claims := e4PlayerClaimCount(t, pool, occurrence.ID, player); claims != 0 {
+		t.Fatalf("a failed claim must leave no claim row, got %d", claims)
+	}
+	if settled := e4SettledAt(t, pool, occurrence.ID); settled != nil {
+		t.Fatalf("a failed tuple must not archive the occurrence: %s", settled)
+	}
+
+	retry := e4HeroSettlementJobs(t, pool, now, player)
+	if err := retry.SettleDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if count := e4OverflowMailCount(t, pool, player); count != 1 {
+		t.Fatalf("the retry must mail the overflow once, got %d", count)
+	}
+	if want := fmt.Sprintf("event:%d:%d:1", occurrence.ID, player); e4ClaimReceipt(t, pool, occurrence.ID, player, 1) != want {
+		t.Fatalf("grant_receipt = %q, want %q", e4ClaimReceipt(t, pool, occurrence.ID, player, 1), want)
+	}
+	if quantity := e4StackQuantity(t, pool, player, e4OverflowFragmentItem); quantity != 999 {
+		t.Fatalf("the retry must not credit the capped stack, got %d", quantity)
+	}
+	if settled := e4SettledAt(t, pool, occurrence.ID); settled == nil {
+		t.Fatal("the retry must archive the occurrence")
+	}
+}
+
 type e4MinigameChild struct{}
 
 func (e4MinigameChild) SettleMinigameTx(context.Context, tx.Tx, domainevents.Occurrence, time.Time) error {
@@ -1310,7 +1380,6 @@ func TestSettlementHeroTierOverflowRoutesToMail(t *testing.T) {
 	const player = int64(400070)
 	const activityID = int64(2093)
 	const uid = "e4-settle-overflow"
-	e4ResetServer(t, pool, e4Server)
 	e4SettlementCleanup(t, pool, player, uid, activityID)
 	t.Cleanup(func() { e4SettlementCleanup(t, pool, player, uid, activityID) })
 	e4SeedPlayer(t, pool, e4Server, player, 10, uid)
@@ -1373,7 +1442,6 @@ func TestSettlementMixedHeroAndMailPerTupleAtomic(t *testing.T) {
 	const activityID = int64(2094)
 	players := []int64{400071, 400072}
 	uids := []string{"e4-settle-mixed-a", "e4-settle-mixed-b"}
-	e4ResetServer(t, pool, e4Server)
 	for index, player := range players {
 		uid := uids[index]
 		e4SettlementCleanup(t, pool, player, uid, activityID)

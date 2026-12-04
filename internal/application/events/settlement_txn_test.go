@@ -80,6 +80,7 @@ type settlementMailer struct {
 	deliveries []settlementMailDelivery
 	failAt     int
 	calls      int
+	order      *[]string
 }
 
 type settlementMailDelivery struct {
@@ -88,6 +89,9 @@ type settlementMailDelivery struct {
 }
 
 func (mailer *settlementMailer) LockRecipientsTx(context.Context, tx.Tx, []identity.PlayerID) error {
+	if mailer.order != nil {
+		*mailer.order = append(*mailer.order, "mail-lock")
+	}
 	return nil
 }
 
@@ -95,6 +99,9 @@ func (mailer *settlementMailer) DeliverTx(_ context.Context, transaction tx.Tx, 
 	mailer.calls++
 	if mailer.failAt > 0 && mailer.calls == mailer.failAt {
 		return mail.Record{}, false, errors.New("injected transient settlement failure")
+	}
+	if mailer.order != nil {
+		*mailer.order = append(*mailer.order, "mail")
 	}
 	delivery := settlementMailDelivery{player: int64(request.Recipient), source: request.SourceKey}
 	if current, ok := transaction.(*settlementTx); ok {
@@ -121,21 +128,29 @@ func (recorder *settlementGrantRecorder) SettleGrantTx(_ context.Context, transa
 	return appi5.GrantResult{}, nil
 }
 
-// settlementHeroOwner records the HeroRoot lock so the test can prove it
-// precedes the i5 grant (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 3).
-type settlementHeroOwner struct{ order *[]string }
+// settlementHeroOwner records the HeroRoot lock and the hero write so the test
+// can prove both precede the i5 grant and the claim (EVENTS_SETTLEMENT_OVERFLOW_V1
+// ruling 3).
+type settlementHeroOwner struct {
+	order *[]string
+	owned bool
+}
 
 func (owner settlementHeroOwner) LockStoryRosterTx(context.Context, tx.Tx, identity.PlayerID) error {
 	*owner.order = append(*owner.order, "hero-root")
 	return nil
 }
 
-func (settlementHeroOwner) OwnsOriginTx(context.Context, tx.Tx, identity.PlayerID, int64) (bool, error) {
-	return true, nil
+func (owner settlementHeroOwner) OwnsOriginTx(context.Context, tx.Tx, identity.PlayerID, int64) (bool, error) {
+	return owner.owned, nil
 }
 
-func (settlementHeroOwner) AwardStoryPartnerTx(context.Context, tx.Tx, identity.PlayerID, int64, string, operation.Context) (character.Hero, *character.CollectionAdmissionProof, error) {
-	return character.Hero{}, nil, errors.New("an owned hero must convert to its stone")
+func (owner settlementHeroOwner) AwardStoryPartnerTx(context.Context, tx.Tx, identity.PlayerID, int64, string, operation.Context) (character.Hero, *character.CollectionAdmissionProof, error) {
+	if owner.owned {
+		return character.Hero{}, nil, errors.New("an owned hero must convert to its stone")
+	}
+	*owner.order = append(*owner.order, "hero-write")
+	return character.Hero{}, &character.CollectionAdmissionProof{}, nil
 }
 
 type settlementPlayers struct{ players []PlayerRef }
@@ -164,6 +179,9 @@ type settlementStore struct {
 	definition *DefinitionRecord
 	claims     map[string]string
 	archived   bool
+	order      *[]string
+	// racer reports the claim as inserted by a concurrent tuple.
+	racer bool
 }
 
 func claimRowKey(playerID, occurrenceID, tier int64) string {
@@ -201,7 +219,13 @@ func (store *settlementStore) InsertClaimTx(_ context.Context, transaction tx.Tx
 			return Claim{}, false, nil
 		}
 	}
+	if store.racer {
+		return Claim{}, false, nil
+	}
 	current.claims = append(current.claims, key)
+	if store.order != nil {
+		*store.order = append(*store.order, "claim")
+	}
 	current.pending = append(current.pending, func() { store.claims[key] = claim.GrantReceipt })
 	return claim, true, nil
 }
@@ -248,8 +272,9 @@ func settlementItemTier(id int64) domainevents.Tier {
 
 func TestSettlementRunsEachTupleInItsOwnTransaction(t *testing.T) {
 	at := settlementAt()
-	store := &settlementStore{definition: settlementDefinition(settlementItemTier(1), settlementItemTier(2)), claims: map[string]string{}}
-	mailer := &settlementMailer{}
+	order := []string{}
+	store := &settlementStore{definition: settlementDefinition(settlementItemTier(1), settlementItemTier(2)), claims: map[string]string{}, order: &order}
+	mailer := &settlementMailer{order: &order}
 	jobs, beginner := settlementJobs(at, store, []PlayerRef{{PlayerID: 400001, Level: 10}, {PlayerID: 400002, Level: 10}}, mailer, ChoiceGrant{})
 	op, err := jobs.newOperation()
 	if err != nil {
@@ -296,6 +321,11 @@ func TestSettlementRunsEachTupleInItsOwnTransaction(t *testing.T) {
 	if !store.archived {
 		t.Fatal("the occurrence must archive after every tuple committed")
 	}
+	// Each ordinary tuple takes the rank-610 mail namespace before it writes the
+	// claim or the mail (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 3).
+	if want := strings.TrimSuffix(strings.Repeat("mail-lock,claim,mail,", 4), ","); strings.Join(order, ",") != want {
+		t.Fatalf("ordinary tuple order = %v, want %s", order, want)
+	}
 }
 
 func settlementSourceKeyForTest(occurrenceID, playerID, tier int64) string {
@@ -308,14 +338,14 @@ func TestSettlementHeroTierGrantsWithAllowOverflowMail(t *testing.T) {
 		{Kind: domainevents.RewardKindHero, ItemID: 10001034, Amount: 1},
 		{Kind: domainevents.RewardKindItem, ItemID: 50001003, Amount: 2},
 	}}}}
-	store := &settlementStore{definition: settlementDefinition(heroTier), claims: map[string]string{}}
-	mailer := &settlementMailer{}
 	order := []string{}
+	store := &settlementStore{definition: settlementDefinition(heroTier), claims: map[string]string{}, order: &order}
+	mailer := &settlementMailer{}
 	recorder := &settlementGrantRecorder{order: &order}
 	granting := grantLinesFixture(nil)
 	granting.Grants = recorder
 	granting.HeroContent = foundationHeroContent{policy: character.HeroNormalSummonPolicy{Template: character.HeroAcquisitionTemplate{OriginTableID: 10001034}}}
-	granting.Heroes = settlementHeroOwner{order: &order}
+	granting.Heroes = settlementHeroOwner{order: &order, owned: true}
 	granting.Fragments = foundationFragments{stone: [2]int64{9001, 5}}
 	jobs, _ := settlementJobs(at, store, []PlayerRef{{PlayerID: 400001, Level: 10}}, mailer, granting)
 	jobs.Content = settlementContent{revision: strings.Repeat("a", 64)}
@@ -335,8 +365,8 @@ func TestSettlementHeroTierGrantsWithAllowOverflowMail(t *testing.T) {
 	if receipt := store.claims[claimRowKey(400001, 9, 1)]; receipt == settlementRefusedReceipt {
 		t.Fatalf("a delivered hero tier must not record a refusal: %q", receipt)
 	}
-	if len(order) != 2 || order[0] != "hero-root" || order[1] != "i5-grant" {
-		t.Fatalf("lock order = %v, want the HeroRoot lock before the i5 grant", order)
+	if want := "hero-root,i5-grant,claim"; strings.Join(order, ",") != want {
+		t.Fatalf("hero tuple order = %v, want %s", order, want)
 	}
 
 	// MID 231 still settles through the zero options.
@@ -347,6 +377,66 @@ func TestSettlementHeroTierGrantsWithAllowOverflowMail(t *testing.T) {
 	}
 	if recorder.options[len(recorder.options)-1].AllowOverflowMail {
 		t.Fatal("the interactive claim grant must keep the zero options")
+	}
+}
+
+// An unowned hero is written under its own rank-400 lock before i5 takes the
+// 610/700+ grant locks, and the claim row is written last
+// (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 3).
+func TestSettlementUnownedHeroTierLocksBeforeEveryWrite(t *testing.T) {
+	at := settlementAt()
+	heroTier := domainevents.Tier{ID: 1, Requirement: domainevents.Requirement{Kind: domainevents.RequirementPlayerLevel}, Choices: []domainevents.Choice{{Lines: []domainevents.RewardLine{
+		{Kind: domainevents.RewardKindHero, ItemID: 10001034, Amount: 1},
+		{Kind: domainevents.RewardKindItem, ItemID: 50001003, Amount: 2},
+	}}}}
+	order := []string{}
+	store := &settlementStore{definition: settlementDefinition(heroTier), claims: map[string]string{}, order: &order}
+	granting := grantLinesFixture(nil)
+	granting.Grants = &settlementGrantRecorder{order: &order}
+	granting.HeroContent = foundationHeroContent{policy: character.HeroNormalSummonPolicy{Template: character.HeroAcquisitionTemplate{OriginTableID: 10001034}}}
+	granting.Heroes = settlementHeroOwner{order: &order}
+	granting.Fragments = foundationFragments{stone: [2]int64{9001, 5}}
+	jobs, _ := settlementJobs(at, store, []PlayerRef{{PlayerID: 400001, Level: 10}}, &settlementMailer{}, granting)
+	jobs.Content = settlementContent{revision: strings.Repeat("a", 64)}
+	op, err := jobs.newOperation()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := jobs.SettleOccurrence(context.Background(), op, settlementOccurrence(), at); err != nil {
+		t.Fatal(err)
+	}
+	if want := "hero-root,hero-write,i5-grant,claim"; strings.Join(order, ",") != want {
+		t.Fatalf("unowned hero tuple order = %v, want %s", order, want)
+	}
+}
+
+// A claim another tuple committed after the guard came back as a raced insert:
+// the tuple rolls back instead of committing a second grant and the retry budget
+// surfaces a definite abort the page can retry.
+func TestSettlementHeroTierClaimRaceRollsBackTheTuple(t *testing.T) {
+	at := settlementAt()
+	heroTier := domainevents.Tier{ID: 1, Requirement: domainevents.Requirement{Kind: domainevents.RequirementPlayerLevel}, Choices: []domainevents.Choice{{Lines: []domainevents.RewardLine{
+		{Kind: domainevents.RewardKindHero, ItemID: 10001034, Amount: 1},
+	}}}}
+	store := &settlementStore{definition: settlementDefinition(heroTier), claims: map[string]string{}, racer: true}
+	granting := grantLinesFixture(nil)
+	granting.HeroContent = foundationHeroContent{policy: character.HeroNormalSummonPolicy{Template: character.HeroAcquisitionTemplate{OriginTableID: 10001034}}}
+	granting.Heroes = settlementHeroOwner{order: &[]string{}}
+	jobs, _ := settlementJobs(at, store, []PlayerRef{{PlayerID: 400001, Level: 10}}, &settlementMailer{}, granting)
+	jobs.Content = settlementContent{revision: strings.Repeat("a", 64)}
+	op, err := jobs.newOperation()
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = jobs.SettleOccurrence(context.Background(), op, settlementOccurrence(), at)
+	if !tx.IsDefiniteAbortError(err) || !strings.Contains(err.Error(), errSettlementClaimRaced.Error()) {
+		t.Fatalf("raced claim error = %v, want the retryable settlement race", err)
+	}
+	if _, committed := store.claims[claimRowKey(400001, 9, 1)]; committed {
+		t.Fatal("a raced claim must not commit the tuple")
+	}
+	if store.archived {
+		t.Fatal("a raced claim must not archive the occurrence")
 	}
 }
 

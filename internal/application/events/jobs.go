@@ -646,6 +646,12 @@ func (jobs Jobs) deliverTier(ctx context.Context, transaction tx.Tx, occurrence 
 		return tierRefused(occurrence.ID, player.PlayerID, tier.ID, err)
 	}
 	key := settlementSourceKey(occurrence.ID, player.PlayerID, tier.ID)
+	// The rank-610 mail namespace is taken before the claim insert: a tuple never
+	// writes a claim row below a lock it depends on (EVENTS_SETTLEMENT_OVERFLOW_V1
+	// ruling 3; D01 prepare-before-write). DeliverTx re-enters the same lock.
+	if err := jobs.Mail.LockRecipientsTx(ctx, transaction, []identity.PlayerID{player.PlayerID}); err != nil {
+		return err
+	}
 	claim := Claim{PlayerID: int64(player.PlayerID), OccurrenceID: occurrence.ID, Tier: tier.ID, Period: ClaimPeriodPermanent, Choice: 1, ClaimedAt: at.UTC(), GrantReceipt: key}
 	if _, inserted, err := jobs.Store.InsertClaimTx(ctx, transaction, claim); err != nil {
 		return err
@@ -661,19 +667,12 @@ func (jobs Jobs) deliverTier(ctx context.Context, transaction tx.Tx, occurrence 
 }
 
 // deliverHeroTier settles a tier whose choice holds a hero by the MID 231 grant,
-// because system mail cannot carry one (E4c). The claim row is the guard and
-// the grant's business key makes the tier at-most-once.
+// because system mail cannot carry one. Locks close in ruling 3 order before the
+// claim write: HeroRoot (400) -> characterhero hero write -> i5 mail/economy
+// locks (610/700/722, taken inside the grant) -> claim. The grant's business key
+// makes the tier at-most-once, so the claim row follows the grant and a raced
+// claim insert rolls the whole tuple back (D01, D11).
 func (jobs Jobs) deliverHeroTier(ctx context.Context, transaction tx.Tx, occurrence events.Occurrence, player PlayerRef, tier events.Tier, op operation.Context, revision string, at time.Time) error {
-	claim := Claim{
-		PlayerID: int64(player.PlayerID), OccurrenceID: occurrence.ID, Tier: tier.ID,
-		Period: ClaimPeriodPermanent, Choice: 1, ClaimedAt: at.UTC(),
-		GrantReceipt: claimBusinessKey(occurrence.ID, int64(player.PlayerID), tier.ID),
-	}
-	if _, inserted, err := jobs.Store.InsertClaimTx(ctx, transaction, claim); err != nil {
-		return err
-	} else if !inserted {
-		return nil
-	}
 	actor := identity.ActorContext{LogicalServerID: identity.LogicalServerID(occurrence.LogicalServerID), PlayerID: player.PlayerID}
 	// Earned settlement fragments are never forfeited to a full stack: the
 	// excess waits in GRANT_OVERFLOW mail (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 4).
@@ -683,8 +682,25 @@ func (jobs Jobs) deliverHeroTier(ctx context.Context, transaction tx.Tx, occurre
 		}
 		return err
 	}
+	claim := Claim{
+		PlayerID: int64(player.PlayerID), OccurrenceID: occurrence.ID, Tier: tier.ID,
+		Period: ClaimPeriodPermanent, Choice: 1, ClaimedAt: at.UTC(),
+		GrantReceipt: claimBusinessKey(occurrence.ID, int64(player.PlayerID), tier.ID),
+	}
+	if _, inserted, err := jobs.Store.InsertClaimTx(ctx, transaction, claim); err != nil {
+		return err
+	} else if !inserted {
+		// A concurrent tuple committed this claim after the read-only guard at
+		// deliverTier; its grant owns the business key, so this transaction must
+		// not commit a second effect. Retry re-reads the claim and skips.
+		return tx.MarkDefiniteAbort(errSettlementClaimRaced)
+	}
 	return nil
 }
+
+// errSettlementClaimRaced aborts a tuple whose claim row a concurrent tuple
+// already committed; the retry finds the claim and skips it.
+var errSettlementClaimRaced = errors.New("events: settlement claim raced a concurrent tuple")
 
 // tierRefusal is a permanently ungrantable (player, tier) of one occurrence.
 // The page transaction is aborted; settleTiers records the refusal and retries.
