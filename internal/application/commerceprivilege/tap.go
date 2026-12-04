@@ -261,15 +261,14 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 	if e = s.Store.SavePurchaseTx(c, sc.Tx, a.PlayerID, q.ChargeID, now); e != nil {
 		return nil, e
 	}
-	// I11A_EVENT_RECHARGE_V1 section 1: the recharge events read only this
-	// append-only ledger. The amount is the base product diamonds the tap adds
-	// to qualifying_charge; gift and first-buy bonus are excluded.
-	if decided.VIPXP > 0 {
+	// I11A_EVENT_RECHARGE_V1 section 1: the ledger holds base product diamonds,
+	// never the operator-tuned VIP xp; gift and first-buy bonus are excluded.
+	if product.Diamond > 0 {
 		eventID, e := ids.NewUUID()
 		if e != nil {
 			return nil, e
 		}
-		event := d.ChargeEvent{EventID: eventID, PlayerID: a.PlayerID, LogicalServerID: a.LogicalServerID, ChargeID: q.ChargeID, QualifyingDiamonds: decided.VIPXP, At: at, OperationID: sc.Operation.Operation().ID}
+		event := d.ChargeEvent{EventID: eventID, PlayerID: a.PlayerID, LogicalServerID: a.LogicalServerID, ChargeID: q.ChargeID, QualifyingDiamonds: product.Diamond, At: at, OperationID: sc.Operation.Operation().ID}
 		if e = s.Store.InsertChargeEventTx(c, sc.Tx, event); e != nil {
 			return nil, e
 		}
