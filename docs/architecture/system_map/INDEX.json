@@ -832,6 +832,7 @@
    "ranking_girls_periods": "ranking",
    "ranking_girls_roots": "ranking",
    "ranking_girls_snapshots": "ranking",
+   "ranking_refresh_cursors": "bootstrap",
    "realtime_presence_leases": "socialpresence",
    "realtime_presence_owner_state": "socialpresence",
    "request_journal": "clientlog",
@@ -946,7 +947,7 @@
    "name": "bootstrap",
    "path": "internal/application/bootstrap",
    "purpose": "",
-   "tables": 13
+   "tables": 14
   },
   {
    "callees": 0,

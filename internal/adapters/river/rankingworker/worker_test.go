@@ -27,7 +27,7 @@ func (j *recordingJobs) record(name string, o operation.Context) error {
 	j.lastOps[name] = o
 	return nil
 }
-func (j *recordingJobs) RefreshActiveScores(_ context.Context, o operation.Context, _ []playerroot.Root) error {
+func (j *recordingJobs) RefreshActiveScores(_ context.Context, o operation.Context) error {
 	return j.record("refresh", o)
 }
 func (j *recordingJobs) BackfillScores(_ context.Context, o operation.Context, _ []playerroot.Root) error {
@@ -54,7 +54,7 @@ func TestRankingWorkersRegisterAndDispatchToTheirJobs(t *testing.T) {
 	}
 	c := context.Background()
 	factory := operation.Factory{Clock: clock.Fixed{T: time.Now().UTC()}}
-	refresh := &scoreRefreshWorker{jobRunner: jobRunner{Jobs: jobs, Operations: factory, Roots: roots, Run: jobs.RefreshActiveScores}}
+	refresh := &scoreRefreshWorker{jobRunner: jobRunner{Jobs: jobs, Operations: factory}}
 	backfill := &scoreBackfillWorker{jobRunner: jobRunner{Jobs: jobs, Operations: factory, Roots: roots, Run: jobs.BackfillScores}}
 	settle := &boardSettleWorker{jobRunner: jobRunner{Jobs: jobs, Operations: factory, Roots: roots, Run: jobs.SettleBoardBoundaries}}
 	if e := refresh.Work(c, &river.Job[refreshArgs]{}); e != nil {

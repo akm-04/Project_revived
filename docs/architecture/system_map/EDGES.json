@@ -6237,7 +6237,10 @@
     "*ComfortFactTx"
    ],
    "store:i4store": [
+    "*AdvanceRankingRefreshCursorTx",
     "*LastLoginAtTx",
+    "*ListLogicalServersAfterTx",
+    "*ListRankingRefreshBatchTx",
     "*LockPlayerRootsTx",
     "*ProfilesTx",
     "*ServerTx"

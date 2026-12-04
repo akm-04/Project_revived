@@ -6418,6 +6418,33 @@
         "retention": null
       }
     },
+    "ranking_refresh_cursors": {
+      "allowed_query_owners": [
+        "identity/logicalserver/bootstrap"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/i4store/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/i4store/"
+      ],
+      "migration": "migrations/00214_t0057_ranking_refresh_cursor.sql",
+      "owner": "identity/logicalserver/bootstrap",
+      "write_exceptions": [],
+      "data": {
+        "scope": "server",
+        "owner": [
+          "logical_server_id"
+        ],
+        "via": null,
+        "kind": "cache",
+        "backup": false,
+        "references": [
+          "player_id"
+        ],
+        "retention": null
+      }
+    },
     "operator_audit_events": {
       "allowed_query_owners": [
         "operations-audit"

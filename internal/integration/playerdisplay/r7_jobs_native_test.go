@@ -44,6 +44,8 @@ func r7JobService(p *pg.Pool) app.Service {
 	service.BloodAwaken = metrics
 	service.Comfort = dormstore.Store{Queryer: p}
 	service.Occult = occultstore.Store{}
+	service.Servers = i4store.PlayerRootLocker{}
+	service.RefreshPlayers = i4store.PlayerRootLocker{}
 	service.Presence = nil
 	service.Login = nil
 	return service
@@ -113,7 +115,7 @@ func TestR7RefreshActiveScoresPicksVisiblyActivePlayers(t *testing.T) {
 	}
 	t1 := t0.Add(2 * time.Minute)
 	service.Timed.Binder.Time = r7FixedTime{at: t1}
-	if e = service.RefreshActiveScoresServer(ctx, op(), server, r7ServerPlayers(t, p, server)); e != nil {
+	if e = service.RefreshActiveScoresServer(ctx, op(), server); e != nil {
 		t.Fatal(e)
 	}
 	row, ok, e := (rankingstore.Store{}).ReadScoreRowTx(ctx, p, d.GirlsPolicy, player.PlayerID)
@@ -351,7 +353,7 @@ func TestR7RefreshSurvivesAViewerRowStoredAfterTheJobBegan(t *testing.T) {
 		}
 		clock.set(start.Add(time.Minute))
 	}}
-	if e := job.RefreshActiveScoresServer(ctx, op(), server, players); e != nil {
+	if e := job.RefreshActiveScoresServer(ctx, op(), server); e != nil {
 		t.Fatal(e)
 	}
 	row, ok, e := (rankingstore.Store{}).ReadScoreRowTx(ctx, p, d.GirlsPolicy, viewer.PlayerID)

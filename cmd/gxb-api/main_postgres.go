@@ -806,6 +806,8 @@ func main() {
 	boardRanking.Occult = occultstore.Store{}
 	boardRanking.Presence = presencestore.Store{}
 	boardRanking.Login = i4store.PlayerLoginActivity{}
+	boardRanking.Servers = i4store.PlayerRootLocker{}
+	boardRanking.RefreshPlayers = i4store.PlayerRootLocker{}
 	startRankingJobs(ctx, pool, boardRanking)
 	rentalPolicy, err := guildrentalpolicy.LoadBuiltin()
 	if err != nil {
