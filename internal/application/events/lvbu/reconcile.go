@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 
 	gen "gxb.local/backend/v2/internal/application/generation"
 	cd "gxb.local/backend/v2/internal/domain/combat"
@@ -42,6 +43,9 @@ func (r Reconciler) Reconcile(c context.Context, timed gen.TimedOperation, limit
 		return out, err
 	}
 	for _, record := range records {
+		if err = c.Err(); err != nil {
+			return out, err
+		}
 		out.Scanned++
 		settled, err := s.completeClosedRun(c, op, record)
 		if err != nil {
@@ -51,7 +55,10 @@ func (r Reconciler) Reconcile(c context.Context, timed gen.TimedOperation, limit
 				out.Noops++
 				continue
 			}
-			return out, err
+			// A run that cannot complete must not block the oldest-first scan for the runs behind it.
+			log.Printf("lvbu: closed run %s skipped: %v", record.ID, err)
+			out.Noops++
+			continue
 		}
 		if settled {
 			out.Settled++
