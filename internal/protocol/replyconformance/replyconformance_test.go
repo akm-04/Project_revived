@@ -205,6 +205,16 @@ func TestCheckerAcceptsAMemoirFinalAwardWithoutAwards(t *testing.T) {
 	}
 }
 
+// TestCheckerAcceptsAnAddFavorReplyWithoutLegacyDialog covers the waived MID 840
+// chain: FavorWindow.lua:264-267 reads partner_dialog only inside its own nil
+// guard, and I9_LIBRARY_V1 C4_favor_840 forbids adding that singular dialog.
+func TestCheckerAcceptsAnAddFavorReplyWithoutLegacyDialog(t *testing.T) {
+	body := map[string]any{"gift_id": int64(50001113)}
+	if violations := (Checker{}).Check(840, body); len(violations) != 0 {
+		t.Fatalf("absent legacy dialog produced %#v", violations)
+	}
+}
+
 func TestCheckFailsOnAMissingRequiredPath(t *testing.T) {
 	reporter := &recordingReporter{}
 	Check(reporter, 18, map[string]any{"regions": []any{map[string]any{"name": "Server 1"}}})
