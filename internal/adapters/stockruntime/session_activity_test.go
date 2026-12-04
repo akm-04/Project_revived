@@ -2,6 +2,7 @@ package stockruntime
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -84,6 +85,37 @@ func TestSessionActivityTouchesOncePerInterval(t *testing.T) {
 	case <-toucher.touched:
 	case <-time.After(2 * time.Second):
 		t.Fatal("request after the interval did not touch its identity session")
+	}
+}
+
+func notingStringDispatcher(session string) httpedge.Dispatcher {
+	return httpedge.DispatcherFunc(func(ctx context.Context, _ httpedge.DispatchRequest) httpedge.Response {
+		observability.NoteActor(ctx, observability.RequestActor{SessionID: session})
+		return httpedge.Response{HTTPStatus: 200, Body: map[string]any{"ok": true}}
+	})
+}
+
+func TestSessionActivityNormalizesSessionIDStringVariants(t *testing.T) {
+	sessionID := testSessionID(t)
+	toucher := &recordingSessionActivity{touched: make(chan identity.SessionID, 4)}
+	current := time.Unix(1_700_000_000, 0).UTC()
+	activity := &SessionActivity{Touch: toucher, Interval: time.Minute, now: func() time.Time { return current }}
+	canonical := sessionID.UUID().String()
+	ctx, _ := observability.WithRequestNote(context.Background())
+
+	dispatchWithNote(ctx, activity.Wrap(notingStringDispatcher(canonical)))
+	select {
+	case <-toucher.touched:
+	case <-time.After(2 * time.Second):
+		t.Fatal("canonical session id did not touch")
+	}
+	for _, variant := range []string{strings.ToUpper(canonical), strings.ToLower(canonical)} {
+		dispatchWithNote(ctx, activity.Wrap(notingStringDispatcher(variant)))
+		select {
+		case got := <-toucher.touched:
+			t.Fatalf("session id variant %q touched %s inside the interval", variant, got.UUID())
+		case <-time.After(50 * time.Millisecond):
+		}
 	}
 }
 
