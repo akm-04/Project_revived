@@ -261,6 +261,7 @@
    "player_inscription_imports",
    "player_inscription_roots",
    "player_item_stacks",
+   "player_spend_events",
    "players"
   ],
   "written": [
@@ -270,7 +271,8 @@
    "player_inscription_admissions",
    "player_inscription_heroes",
    "player_inscription_imports",
-   "player_inscription_roots"
+   "player_inscription_roots",
+   "player_spend_events"
   ]
  },
  "tests": {

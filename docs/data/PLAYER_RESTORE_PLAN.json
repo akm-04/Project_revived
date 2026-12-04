@@ -696,6 +696,16 @@
      ]
     },
     {
+     "constraint": "player_spend_events_player_id_fkey",
+     "table": "player_spend_events",
+     "columns": [
+      "player_id"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
      "constraint": "player_undelivered_replies_player_id_fkey",
      "table": "player_undelivered_replies",
      "columns": [
@@ -3157,6 +3167,16 @@
      ]
     }
    ]
+  },
+  {
+   "table": "player_spend_events",
+   "action": "keep",
+   "select": "SELECT * FROM \"player_spend_events\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": true,
+    "updated_at": false
+   },
+   "inbound": []
   },
   {
    "table": "player_spirit_roots",
