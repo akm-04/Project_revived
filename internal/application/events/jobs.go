@@ -571,16 +571,7 @@ func (jobs Jobs) settleTiers(ctx context.Context, op operation.Context, occurren
 			return nil
 		}
 		if err := jobs.deliverTierPage(ctx, op, occurrence, definition, players, revision, at); err != nil {
-			var refusal *tierRefusal
-			if !errors.As(err, &refusal) {
-				return err
-			}
-			// The abort rolled the page back; record the refused tier so the
-			// retried page skips it and the occurrence still settles (E4c).
-			if err := jobs.recordRefusal(ctx, op, refusal, at); err != nil {
-				return err
-			}
-			continue
+			return err
 		}
 		after = players[len(players)-1].PlayerID
 		if len(players) < pageSize {
@@ -601,19 +592,41 @@ func (jobs Jobs) playersAfter(ctx context.Context, op operation.Context, server 
 	return page, err
 }
 
+// deliverTierPage settles one player page tuple by tuple. Each
+// (occurrence, player, tier) runs in its own transaction: the page read stays
+// lock-free and no transaction mixes two players or two tiers, so settlement
+// never acquires a rank below a lock it already holds (EVENTS_SETTLEMENT_OVERFLOW_V1
+// ruling 2).
 func (jobs Jobs) deliverTierPage(ctx context.Context, op operation.Context, occurrence events.Occurrence, definition events.Definition, players []PlayerRef, revision string, at time.Time) error {
-	return jobs.write(ctx, op, "events-settlement-mail", func(txCtx context.Context, scope tx.Scope) error {
-		for _, player := range players {
-			for _, tier := range definition.Tiers {
-				if player.Level < tier.Requirement.Value {
-					continue
-				}
-				if err := jobs.deliverTier(txCtx, scope.Tx, occurrence, player, tier, op, revision, at); err != nil {
-					return err
-				}
+	for _, player := range players {
+		for _, tier := range definition.Tiers {
+			if player.Level < tier.Requirement.Value {
+				continue
+			}
+			err := jobs.deliverTierTuple(ctx, op, occurrence, player, tier, revision, at)
+			if err == nil {
+				continue
+			}
+			var refusal *tierRefusal
+			if !errors.As(err, &refusal) {
+				return err
+			}
+			// The refused tuple rolled back on its own, so only its ledger row
+			// is written and the occurrence still settles (E4c).
+			if err := jobs.recordRefusal(ctx, op, refusal, at); err != nil {
+				return err
 			}
 		}
-		return nil
+	}
+	return nil
+}
+
+// deliverTierTuple is the single-tuple transaction: claim-ledger guard, reward
+// delivery and the durable effect commit or roll back together. A retry is
+// safe because the claim row and the mail/grant source identities are unique.
+func (jobs Jobs) deliverTierTuple(ctx context.Context, op operation.Context, occurrence events.Occurrence, player PlayerRef, tier events.Tier, revision string, at time.Time) error {
+	return jobs.write(ctx, op, "events-settlement-tier", func(txCtx context.Context, scope tx.Scope) error {
+		return jobs.deliverTier(txCtx, scope.Tx, occurrence, player, tier, op, revision, at)
 	})
 }
 
@@ -633,6 +646,12 @@ func (jobs Jobs) deliverTier(ctx context.Context, transaction tx.Tx, occurrence 
 		return tierRefused(occurrence.ID, player.PlayerID, tier.ID, err)
 	}
 	key := settlementSourceKey(occurrence.ID, player.PlayerID, tier.ID)
+	// The rank-610 mail namespace is taken before the claim insert: a tuple never
+	// writes a claim row below a lock it depends on (EVENTS_SETTLEMENT_OVERFLOW_V1
+	// ruling 3; D01 prepare-before-write). DeliverTx re-enters the same lock.
+	if err := jobs.Mail.LockRecipientsTx(ctx, transaction, []identity.PlayerID{player.PlayerID}); err != nil {
+		return err
+	}
 	claim := Claim{PlayerID: int64(player.PlayerID), OccurrenceID: occurrence.ID, Tier: tier.ID, Period: ClaimPeriodPermanent, Choice: 1, ClaimedAt: at.UTC(), GrantReceipt: key}
 	if _, inserted, err := jobs.Store.InsertClaimTx(ctx, transaction, claim); err != nil {
 		return err
@@ -648,9 +667,21 @@ func (jobs Jobs) deliverTier(ctx context.Context, transaction tx.Tx, occurrence 
 }
 
 // deliverHeroTier settles a tier whose choice holds a hero by the MID 231 grant,
-// because system mail cannot carry one (E4c). The claim row is the guard and
-// the grant's business key makes the tier at-most-once.
+// because system mail cannot carry one. Locks close in ruling 3 order before the
+// claim write: HeroRoot (400) -> characterhero hero write -> i5 mail/economy
+// locks (610/700/722, taken inside the grant) -> claim. The grant's business key
+// makes the tier at-most-once, so the claim row follows the grant and a raced
+// claim insert rolls the whole tuple back (D01, D11).
 func (jobs Jobs) deliverHeroTier(ctx context.Context, transaction tx.Tx, occurrence events.Occurrence, player PlayerRef, tier events.Tier, op operation.Context, revision string, at time.Time) error {
+	actor := identity.ActorContext{LogicalServerID: identity.LogicalServerID(occurrence.LogicalServerID), PlayerID: player.PlayerID}
+	// Earned settlement fragments are never forfeited to a full stack: the
+	// excess waits in GRANT_OVERFLOW mail (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 4).
+	if _, err := jobs.ClaimGrant.GrantWithOptions(ctx, transaction, actor, op, &occurrence, tier, 1, revision, appi5.GrantTxOptions{AllowOverflowMail: true}); err != nil {
+		if errors.Is(err, ErrClaimRejected) || appi5.IsPermanentGrantRefusal(err) {
+			return tierRefused(occurrence.ID, player.PlayerID, tier.ID, err)
+		}
+		return err
+	}
 	claim := Claim{
 		PlayerID: int64(player.PlayerID), OccurrenceID: occurrence.ID, Tier: tier.ID,
 		Period: ClaimPeriodPermanent, Choice: 1, ClaimedAt: at.UTC(),
@@ -659,17 +690,17 @@ func (jobs Jobs) deliverHeroTier(ctx context.Context, transaction tx.Tx, occurre
 	if _, inserted, err := jobs.Store.InsertClaimTx(ctx, transaction, claim); err != nil {
 		return err
 	} else if !inserted {
-		return nil
-	}
-	actor := identity.ActorContext{LogicalServerID: identity.LogicalServerID(occurrence.LogicalServerID), PlayerID: player.PlayerID}
-	if _, err := jobs.ClaimGrant.Grant(ctx, transaction, actor, op, &occurrence, tier, 1, revision); err != nil {
-		if errors.Is(err, ErrClaimRejected) || appi5.IsPermanentGrantRefusal(err) {
-			return tierRefused(occurrence.ID, player.PlayerID, tier.ID, err)
-		}
-		return err
+		// A concurrent tuple committed this claim after the read-only guard at
+		// deliverTier; its grant owns the business key, so this transaction must
+		// not commit a second effect. Retry re-reads the claim and skips.
+		return tx.MarkDefiniteAbort(errSettlementClaimRaced)
 	}
 	return nil
 }
+
+// errSettlementClaimRaced aborts a tuple whose claim row a concurrent tuple
+// already committed; the retry finds the claim and skips it.
+var errSettlementClaimRaced = errors.New("events: settlement claim raced a concurrent tuple")
 
 // tierRefusal is a permanently ungrantable (player, tier) of one occurrence.
 // The page transaction is aborted; settleTiers records the refusal and retries.
