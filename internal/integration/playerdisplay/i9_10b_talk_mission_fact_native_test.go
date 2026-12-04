@@ -53,7 +53,9 @@ func libraryFactService(p *pg.Pool) app.Service {
 
 func libraryGrantService(p *pg.Pool) app.Service {
 	service := libraryService(p, p)
-	service.Grants = compositeI5(p)
+	owner := compositeI5(p)
+	service.Grants = owner
+	service.Exchange = owner
 	return service
 }
 

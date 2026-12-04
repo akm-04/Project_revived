@@ -286,6 +286,7 @@ type Service struct {
 	Receipts     receipt.Store
 	Roster       RosterProjectionPort
 	Grants       GrantPort
+	Exchange     i5.TxMaterialExchangeGrant
 	Facts        FactsPort
 	Stacks       StackReader
 	Skins        SkinPort

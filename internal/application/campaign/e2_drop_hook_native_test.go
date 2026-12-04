@@ -289,6 +289,31 @@ func (e2Grants) SettleGrantTx(context.Context, tx.Tx, identity.ActorContext, gra
 	return i5.GrantResult{}, nil
 }
 
+// e2TemporalExchange is the fixture TxTemporalGrant: it replays the prepared
+// request through the same energy and grant ports the old separate calls used.
+type e2TemporalExchange struct {
+	energy  i5.TxTemporalDebiter
+	grants  Grants
+	actor   identity.ActorContext
+	request i5.TemporalGrantRequest
+	op      operation.Context
+}
+
+func (exchange *e2TemporalExchange) PrepareTemporalGrantTx(_ context.Context, _ tx.Tx, actor identity.ActorContext, request i5.TemporalGrantRequest, op operation.Context) (*i5.PreparedTemporalGrant, error) {
+	exchange.actor, exchange.request, exchange.op = actor, request, op
+	return &i5.PreparedTemporalGrant{}, nil
+}
+
+func (exchange *e2TemporalExchange) ApplyTemporalGrantTx(ctx context.Context, transaction tx.Tx, _ *i5.PreparedTemporalGrant) (i5.TemporalGrantResult, error) {
+	if exchange.request.TemporalAmount > 0 {
+		if _, err := exchange.energy.DebitTemporalTx(ctx, transaction, exchange.actor.PlayerID, exchange.request.TemporalKey, exchange.request.TemporalAmount, exchange.op); err != nil {
+			return i5.TemporalGrantResult{}, err
+		}
+	}
+	granted, err := exchange.grants.SettleGrantTx(ctx, transaction, exchange.actor, exchange.request.Restoration, exchange.op, exchange.request.Options)
+	return i5.TemporalGrantResult{Grant: granted}, err
+}
+
 type e2Stages struct{}
 
 func (e2Stages) OpenStageFunctionsTx(context.Context, tx.Tx, identity.PlayerID, string, int64, time.Time) ([]int64, error) {
@@ -377,6 +402,7 @@ func e2SweepMode(pool *pg.Pool, content contentstore.Store) Mode {
 		Combat:      &e2Combat{},
 		Energy:      e2Energy{},
 		Grants:      e2Grants{},
+		Exchange:    &e2TemporalExchange{energy: e2Energy{}, grants: e2Grants{}},
 		Stages:      e2Stages{},
 		Facts:       e2Facts{},
 		Receipts:    e2Receipts{},
@@ -686,6 +712,7 @@ func TestCampaignDropMultiplier1008FightResultNative(t *testing.T) {
 		Combat:       &e2FightCombat{seed: [32]byte{7}},
 		Energy:       e2Energy{},
 		Grants:       grants,
+		Exchange:     &e2TemporalExchange{energy: e2Energy{}, grants: grants},
 		Stages:       e2Stages{},
 		Facts:        e2Facts{},
 		Receipts:     e2Receipts{},

@@ -27,30 +27,32 @@ func (s Service) applyGiftBox(ctx context.Context, t tx.Tx, a identity.ActorCont
 	free := d.Command.ItemID == course.DailyGiftBoxItemID && root.GiftBoxDay != today
 	valueOperation := d.Operation
 	valueOperation.StartedAt = at
-	if !free {
-		cost := i5.MaterialCost{Stacks: []i5.StackMaterialCost{{ItemID: d.Command.ItemID, Amount: 1}}}
-		prepared, e := s.Costs.PrepareMaterialDebitTx(ctx, t, a.PlayerID, cost, valueOperation)
-		if e != nil {
-			return nil, e
-		}
-		if _, e = s.Costs.ApplyMaterialDebitTx(ctx, t, prepared); e != nil {
-			return nil, e
-		}
-	}
-	if free {
-		if e = s.Owner.ClaimGiftBoxDayTx(ctx, t, a.PlayerID, today, at); e != nil {
-			return nil, e
-		}
-		root.GiftBoxDay = today
-	}
+	// The roll is pure operation entropy, so it closes the grant plan before
+	// either side writes (D-07: 610 never follows a 700+ debit lock).
 	drop, e := rule.Roll(valueOperation)
 	if e != nil {
 		return nil, e
 	}
 	plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "course", Operation: "gift-box", BusinessKey: "course:gift-box:" + strconv.FormatInt(d.Command.ItemID, 10), Occurrence: d.Operation.ID.String(), PolicyVersion: LifecyclePolicy}, Lines: []grant.Line{{Kind: grant.StackItem, ItemID: drop.ItemID, Amount: drop.ItemNum}}}
-	result, e := s.Grants.SettleGrantTx(ctx, t, a, plan, valueOperation, i5.GrantTxOptions{AllowOverflowMail: true})
-	if e != nil {
-		return nil, e
+	var result i5.GrantResult
+	if free {
+		if e = s.Owner.ClaimGiftBoxDayTx(ctx, t, a.PlayerID, today, at); e != nil {
+			return nil, e
+		}
+		root.GiftBoxDay = today
+		if result, e = s.Grants.SettleGrantTx(ctx, t, a, plan, valueOperation, i5.GrantTxOptions{AllowOverflowMail: true}); e != nil {
+			return nil, e
+		}
+	} else {
+		prepared, e := s.Exchange.PrepareMaterialExchangeGrantTx(ctx, t, a, i5.MaterialExchangeRequest{Cost: i5.MaterialCost{Stacks: []i5.StackMaterialCost{{ItemID: d.Command.ItemID, Amount: 1}}}, Restoration: plan, AllowOverflowMail: true}, valueOperation)
+		if e != nil {
+			return nil, e
+		}
+		exchanged, e := s.Exchange.ApplyMaterialExchangeTx(ctx, t, prepared)
+		if e != nil {
+			return nil, e
+		}
+		result = exchanged.Restoration
 	}
 	return map[string]any{"awards": giftBoxAwards(result.Awards), "is_has_gift": giftBoxFlag(root.GiftBoxDay != today)}, nil
 }

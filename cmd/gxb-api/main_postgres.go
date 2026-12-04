@@ -332,7 +332,7 @@ func main() {
 	// exist; the same list feeds MID 229/231, deploy/schedule and settlement.
 	eventRechargeMizhu := appeventsrecharge.Child{ActivityID: eventrecharge.MizhuActivityID, Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Charges: commerceprivilegestore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Grants: i5svc}
 	eventRechargeGoddess := appeventsrecharge.Child{ActivityID: eventrecharge.GoddessActivityID, Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Charges: commerceprivilegestore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Grants: i5svc}
-	eventSkinconsume := appeventsskinconsume.Child{Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Costs: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB}, Grants: i5svc, Privileges: privileges, Balances: i5db, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}, Runs: eventstore.Store{}}
+	eventSkinconsume := appeventsskinconsume.Child{Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Exchange: i5svc, Privileges: privileges, Balances: i5db, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}, Runs: eventstore.Store{}}
 	eventZhuge := appeventszhuge.Service{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}, Fresh: pool,
 		Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentDB, Fence: i5db, Players: i4store.PlayerRootLocker{},
 		Costs: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB}, Grants: i5svc, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool},
@@ -434,6 +434,7 @@ func main() {
 	// C17/C18: the Library settling commands emit INTIMACY_IMPROVED through the
 	// same objective port as charge/summon, including the Adventure 10002 observer.
 	librarySvc.Grants = i5svc
+	librarySvc.Exchange = i5svc
 	librarySvc.Facts = appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}, Favor: librarystore.Store{}}}
 	rosterProjection := &characterstore.HeroBootstrapProjection{AwakeningPositions: heroSvc.AwakeningPositions, Awakening: heroSvc, Content: contentDB, Library: librarySvc, Dorm: dormSvc, Book: bookSvc, Course: courseSvc, Inscription: inscriptionSvc, Element: elementSvc, Spirit: spiritSvc, Evolution: evolutionSvc}
 	librarySvc.Roster = rosterProjection

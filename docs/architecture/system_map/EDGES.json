@@ -1218,6 +1218,7 @@
     "*SettleGrantTx"
    ],
    "campaign": [
+    "*ApplyTemporalGrantTx",
     "*CompleteAwakeningPetTx",
     "*DebitMaterialCostTx",
     "*DebitTemporalTx",
@@ -1226,6 +1227,7 @@
     "*FreezeAwakeningPetTx",
     "*MaxHeroColorTx",
     "*OpenStageFunctionsTx",
+    "*PrepareTemporalGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*ReadProgressionTx",
@@ -1350,7 +1352,7 @@
     "*ListStacksTx",
     "*LockCoursePlayerStateTx",
     "*PrepareMaterialDebitTx",
-    "*PrepareMaterialExchangeTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*ReadScalarTx",
     "*SettleGrantTx",
     "*SnapshotTx"
@@ -1520,16 +1522,20 @@
     "*FenceActorTx"
    ],
    "librarylocal": [
+    "*ApplyMaterialExchangeTx",
     "*DebitMaterialCostTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadStackTx",
     "*RecordTx",
     "*SettleGrantTx"
    ],
    "march": [
+    "*ApplyMaterialExchangeTx",
     "*DebitMaterialCostTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*RecordTx",
@@ -2991,6 +2997,7 @@
     "Run"
    ],
    "i5": [
+    "*ApplyTemporalGrantTx",
     "*CompleteAwakeningPetTx",
     "*DebitMaterialCostTx",
     "*DebitTemporalTx",
@@ -2999,6 +3006,7 @@
     "*FreezeAwakeningPetTx",
     "*MaxHeroColorTx",
     "*OpenStageFunctionsTx",
+    "*PrepareTemporalGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*ReadProgressionTx",
@@ -3752,7 +3760,7 @@
     "*ListStacksTx",
     "*LockCoursePlayerStateTx",
     "*PrepareMaterialDebitTx",
-    "*PrepareMaterialExchangeTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*ReadScalarTx",
     "*SettleGrantTx",
     "*SnapshotTx"
@@ -5288,8 +5296,10 @@
     "Run"
    ],
    "i5": [
+    "*ApplyMaterialExchangeTx",
     "*DebitMaterialCostTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadStackTx",
     "*RecordTx",
@@ -5383,8 +5393,10 @@
     "Run"
    ],
    "i5": [
+    "*ApplyMaterialExchangeTx",
     "*DebitMaterialCostTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*RecordTx",

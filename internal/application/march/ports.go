@@ -90,6 +90,10 @@ type Mode struct {
 	BattleCounts BattleCountObserver
 
 	PartnerMissions PartnerMissionObserver
+
+	// Exchange closes a paid Extra's crystal debit and reward grant as one
+	// canonical lock union (D-07).
+	Exchange i5.TxMaterialExchangeGrant
 }
 
 // BattleCountObserver records the Girls Log count of one first settled battle.

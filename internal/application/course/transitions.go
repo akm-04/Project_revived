@@ -264,7 +264,7 @@ func (s Service) apply(ctx context.Context, t tx.Tx, a identity.ActorContext, d 
 		}
 		if len(lines) > 0 {
 			plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "course", Operation: "forget-refund", BusinessKey: strconv.FormatInt(int64(a.PlayerID), 10), Occurrence: d.Operation.ID.String(), PolicyVersion: LifecyclePolicy}, Lines: lines}
-			p, e := s.Exchange.PrepareMaterialExchangeTx(ctx, t, a, i5.MaterialExchangeRequest{Cost: cost, Restoration: plan, AllowOverflowMail: true}, valueop)
+			p, e := s.Exchange.PrepareMaterialExchangeGrantTx(ctx, t, a, i5.MaterialExchangeRequest{Cost: cost, Restoration: plan, AllowOverflowMail: true}, valueop)
 			if e != nil {
 				return nil, e
 			}

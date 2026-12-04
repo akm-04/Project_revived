@@ -327,6 +327,8 @@
   "scenarios_naming": [
    "i9_10b_library.json"
   ],
-  "unit": []
+  "unit": [
+   "box_test.go"
+  ]
  }
 }
