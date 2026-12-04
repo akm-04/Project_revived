@@ -1201,7 +1201,7 @@
     },
     {
      "file": "internal/application/characterhero/fumo_service.go",
-     "line": 266,
+     "line": 267,
      "value": "serializable"
     },
     {
@@ -1219,7 +1219,7 @@
     },
     {
      "file": "internal/application/characterhero/fumo_service.go",
-     "line": 266,
+     "line": 267,
      "value": "false"
     },
     {
@@ -1243,7 +1243,7 @@
     },
     {
      "file": "internal/application/characterhero/fumo_service.go",
-     "line": 266,
+     "line": 267,
      "value": "3"
     },
     {
@@ -1297,7 +1297,7 @@
      "file": "internal/application/characterhero/fumo_service.go",
      "function": "Service.QuickFumo",
      "isolation": "serializable",
-     "line": 266,
+     "line": 267,
      "read_only": "false",
      "retry": "3"
     },
@@ -1550,7 +1550,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/fumo_service.go:270",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/fumo_service.go:271",
     "UNRESOLVED apply at internal/application/campaign/sweep.go:278",
     "UNRESOLVED body at internal/application/itemsenergy/service.go:212",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
@@ -4523,7 +4523,7 @@
    "isolation": [
     {
      "file": "internal/application/characterhero/fumo_service.go",
-     "line": 392,
+     "line": 401,
      "value": "serializable"
     },
     {
@@ -4536,7 +4536,7 @@
    "read_only": [
     {
      "file": "internal/application/characterhero/fumo_service.go",
-     "line": 392,
+     "line": 401,
      "value": "false"
     },
     {
@@ -4546,12 +4546,14 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/characterhero/fumo_service.go:240"
+    "internal/application/characterhero/fumo_service.go:241",
+    "internal/application/i5/mission_facts.go:129",
+    "internal/application/i5/service.go:1436"
    ],
    "retry": [
     {
      "file": "internal/application/characterhero/fumo_service.go",
-     "line": 392,
+     "line": 401,
      "value": "3"
     },
     {
@@ -4561,11 +4563,17 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:263",
+    "internal/adapters/postgres/i5store/missions.go:14",
+    "internal/adapters/postgres/i5store/missions.go:45",
+    "internal/adapters/postgres/i5store/missions.go:57",
+    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/store.go:273",
     "internal/adapters/postgres/i5store/store.go:319",
     "internal/adapters/postgres/i5store/store.go:424",
-    "internal/adapters/postgres/i5store/store.go:468"
+    "internal/adapters/postgres/i5store/store.go:468",
+    "internal/adapters/postgres/i5store/store.go:834"
    ],
    "system": "characterhero",
    "transactions": [
@@ -4573,7 +4581,7 @@
      "file": "internal/application/characterhero/fumo_service.go",
      "function": "Service.FeedFumo",
      "isolation": "serializable",
-     "line": 392,
+     "line": 401,
      "read_only": "false",
      "retry": "3"
     },
@@ -4588,9 +4596,24 @@
    ],
    "unbounded_read": [
     {
+     "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
+     "line": 184,
+     "statement": "SELECT payload::text,payload_version FROM commerce_recharge_tuning"
+    },
+    {
      "file": "internal/adapters/postgres/contentstore/awakening.go",
      "line": 25,
      "statement": "SELECT payload::text FROM content_awakening_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/book_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/book_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_book_input_catalogs WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
@@ -4638,6 +4661,36 @@
      "statement": "SELECT kind,origin_table_id,fragment_item_id,initial_star FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=$2"
     },
     {
+     "file": "internal/adapters/postgres/contentstore/missions.go",
+     "line": 19,
+     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/missions.go",
+     "line": 44,
+     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
+     "line": 44,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
+     "line": 44,
+     "statement": "SELECT payload::text FROM"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/privilege.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/privilege.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_privilege_catalogs WHERE revision_id=$1"
+    },
+    {
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 617,
      "statement": "SELECT EXISTS(SELECT 1 FROM a) AS exists, COALESCE((SELECT revision_id FROM a),'') AS revision_id, COALESCE((SELECT activation_version FROM a),0)::bigint AS activation_version, COALESCE((SELECT activated_at FROM a),'epoch'::timestamptz) AS activated_at, COALESCE((SELECT activated_by FROM a),'') AS activated_by"
@@ -4678,6 +4731,11 @@
      "statement": "SELECT class,catalog_status,settlement_activation,COALESCE(resource_key,''),COALESCE(item_id,0), COALESCE(stack_cap,0),COALESCE(overflow_to_mail,false),COALESCE(regen_seconds,0), COALESCE(regen_amount,0),COALESCE(cap_rule,''),COALESCE(static_cap,0),COALESCE(specialized_owner,''),COALESCE(reason,'') FROM gxb_content_resource_definitions WHERE revision_id=$1 AND item_id=$2"
     },
     {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 862,
+     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -4693,6 +4751,16 @@
      "statement": "SELECT EXISTS("
     },
     {
+     "file": "internal/adapters/postgres/i5store/store.go",
+     "line": 762,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
+    },
+    {
+     "file": "internal/adapters/postgres/i5store/store.go",
+     "line": 762,
+     "statement": "WITH locked AS MATERIALIZED ("
+    },
+    {
      "file": "internal/adapters/postgres/kernelstore/store.go",
      "line": 25,
      "statement": "SELECT EXISTS(SELECT 1 FROM ins) AS inserted"
@@ -4704,7 +4772,7 @@
     }
    ],
    "unknown": [
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/fumo_service.go:410",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/fumo_service.go:419",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -14834,7 +14902,7 @@
    "isolation": [
     {
      "file": "internal/application/characterpet/progression.go",
-     "line": 331,
+     "line": 343,
      "value": "serializable"
     }
    ],
@@ -14842,25 +14910,33 @@
    "read_only": [
     {
      "file": "internal/application/characterpet/progression.go",
-     "line": 331,
+     "line": 343,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/characterpet/progression.go:154"
+    "internal/application/characterpet/progression.go:156",
+    "internal/application/i5/mission_facts.go:129",
+    "internal/application/i5/service.go:1436"
    ],
    "retry": [
     {
      "file": "internal/application/characterpet/progression.go",
-     "line": 331,
+     "line": 343,
      "value": "3"
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/pet.go:171",
+    "internal/adapters/postgres/i5store/missions.go:14",
+    "internal/adapters/postgres/i5store/missions.go:45",
+    "internal/adapters/postgres/i5store/missions.go:57",
+    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/store.go:319",
     "internal/adapters/postgres/i5store/store.go:424",
-    "internal/adapters/postgres/i5store/store.go:468"
+    "internal/adapters/postgres/i5store/store.go:468",
+    "internal/adapters/postgres/i5store/store.go:834"
    ],
    "system": "characterpet",
    "transactions": [
@@ -14868,12 +14944,27 @@
      "file": "internal/application/characterpet/progression.go",
      "function": "Service.useExp",
      "isolation": "serializable",
-     "line": 331,
+     "line": 343,
      "read_only": "false",
      "retry": "3"
     }
    ],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
+     "line": 184,
+     "statement": "SELECT payload::text,payload_version FROM commerce_recharge_tuning"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/book_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/book_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_book_input_catalogs WHERE revision_id=$1"
+    },
     {
      "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
      "line": 25,
@@ -14883,6 +14974,26 @@
      "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
      "line": 25,
      "statement": "SELECT payload::text FROM content_dorm_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/missions.go",
+     "line": 19,
+     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/missions.go",
+     "line": 44,
+     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
+     "line": 44,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
+     "line": 44,
+     "statement": "SELECT payload::text FROM"
     },
     {
      "file": "internal/adapters/postgres/contentstore/pet_progression.go",
@@ -14903,6 +15014,16 @@
      "file": "internal/adapters/postgres/contentstore/pet_progression.go",
      "line": 161,
      "statement": "SELECT hero_max_level FROM gxb_content_player_progression WHERE revision_id=$1 AND level=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/privilege.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/privilege.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_privilege_catalogs WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
@@ -14930,6 +15051,11 @@
      "statement": "SELECT class,catalog_status,settlement_activation,COALESCE(resource_key,''),COALESCE(item_id,0), COALESCE(stack_cap,0),COALESCE(overflow_to_mail,false),COALESCE(regen_seconds,0), COALESCE(regen_amount,0),COALESCE(cap_rule,''),COALESCE(static_cap,0),COALESCE(specialized_owner,''),COALESCE(reason,'') FROM gxb_content_resource_definitions WHERE revision_id=$1 AND item_id=$2"
     },
     {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 862,
+     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -14943,6 +15069,16 @@
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 226,
      "statement": "SELECT EXISTS("
+    },
+    {
+     "file": "internal/adapters/postgres/i5store/store.go",
+     "line": 762,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
+    },
+    {
+     "file": "internal/adapters/postgres/i5store/store.go",
+     "line": 762,
+     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -54339,7 +54475,7 @@
    "isolation": [
     {
      "file": "internal/application/characterpet/progression.go",
-     "line": 213,
+     "line": 215,
      "value": "serializable"
     }
    ],
@@ -54347,17 +54483,17 @@
    "read_only": [
     {
      "file": "internal/application/characterpet/progression.go",
-     "line": 213,
+     "line": 215,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/characterpet/progression.go:154"
+    "internal/application/characterpet/progression.go:156"
    ],
    "retry": [
     {
      "file": "internal/application/characterpet/progression.go",
-     "line": 213,
+     "line": 215,
      "value": "3"
     }
    ],
@@ -54375,7 +54511,7 @@
      "file": "internal/application/characterpet/progression.go",
      "function": "Service.Evolve",
      "isolation": "serializable",
-     "line": 213,
+     "line": 215,
      "read_only": "false",
      "retry": "3"
     }
@@ -54487,7 +54623,7 @@
    "isolation": [
     {
      "file": "internal/application/characterpet/progression.go",
-     "line": 331,
+     "line": 343,
      "value": "serializable"
     }
    ],
@@ -54495,25 +54631,33 @@
    "read_only": [
     {
      "file": "internal/application/characterpet/progression.go",
-     "line": 331,
+     "line": 343,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/characterpet/progression.go:154"
+    "internal/application/characterpet/progression.go:156",
+    "internal/application/i5/mission_facts.go:129",
+    "internal/application/i5/service.go:1436"
    ],
    "retry": [
     {
      "file": "internal/application/characterpet/progression.go",
-     "line": 331,
+     "line": 343,
      "value": "3"
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/pet.go:171",
+    "internal/adapters/postgres/i5store/missions.go:14",
+    "internal/adapters/postgres/i5store/missions.go:45",
+    "internal/adapters/postgres/i5store/missions.go:57",
+    "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/store.go:319",
     "internal/adapters/postgres/i5store/store.go:424",
-    "internal/adapters/postgres/i5store/store.go:468"
+    "internal/adapters/postgres/i5store/store.go:468",
+    "internal/adapters/postgres/i5store/store.go:834"
    ],
    "system": "characterpet",
    "transactions": [
@@ -54521,12 +54665,27 @@
      "file": "internal/application/characterpet/progression.go",
      "function": "Service.useExp",
      "isolation": "serializable",
-     "line": 331,
+     "line": 343,
      "read_only": "false",
      "retry": "3"
     }
    ],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
+     "line": 184,
+     "statement": "SELECT payload::text,payload_version FROM commerce_recharge_tuning"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/book_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/book_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_book_input_catalogs WHERE revision_id=$1"
+    },
     {
      "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
      "line": 25,
@@ -54536,6 +54695,26 @@
      "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
      "line": 25,
      "statement": "SELECT payload::text FROM content_dorm_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/missions.go",
+     "line": 19,
+     "statement": "SELECT COALESCE(jsonb_agg(to_jsonb(d)-ARRAY['revision_id','payload_version'] ORDER BY objective_id),'[]'::jsonb)::text FROM gxb_content_objective_definitions d WHERE revision_id=$1 AND definition_revision='I9_MISSIONS_V1'"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/missions.go",
+     "line": 44,
+     "statement": "SELECT COALESCE(a.payload::text,''),COALESCE(r.manifest->'enabled_capabilities' ? 'MISSION_ACTIVITY_I9_4B',false) FROM gxb_content_revisions r LEFT JOIN content_mission_activity_catalogs a USING(revision_id) WHERE r.revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
+     "line": 44,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
+     "line": 44,
+     "statement": "SELECT payload::text FROM"
     },
     {
      "file": "internal/adapters/postgres/contentstore/pet_progression.go",
@@ -54556,6 +54735,16 @@
      "file": "internal/adapters/postgres/contentstore/pet_progression.go",
      "line": 161,
      "statement": "SELECT hero_max_level FROM gxb_content_player_progression WHERE revision_id=$1 AND level=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/privilege.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/privilege.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_privilege_catalogs WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/store.go",
@@ -54583,6 +54772,11 @@
      "statement": "SELECT class,catalog_status,settlement_activation,COALESCE(resource_key,''),COALESCE(item_id,0), COALESCE(stack_cap,0),COALESCE(overflow_to_mail,false),COALESCE(regen_seconds,0), COALESCE(regen_amount,0),COALESCE(cap_rule,''),COALESCE(static_cap,0),COALESCE(specialized_owner,''),COALESCE(reason,'') FROM gxb_content_resource_definitions WHERE revision_id=$1 AND item_id=$2"
     },
     {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 862,
+     "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -54596,6 +54790,16 @@
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 226,
      "statement": "SELECT EXISTS("
+    },
+    {
+     "file": "internal/adapters/postgres/i5store/store.go",
+     "line": 762,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',i.player_id,'program_id',i.program_id,'objective_id',i.objective_id,'generation_id',i.generation_id, 'definition_revision',i.definition_revision,'content_revision',COALESCE(i.content_revision,''),'legacy_definition',(i.content_revision IS NULL), 'progress',i.progress,'completed_at',i.completed_at,'claim_state',i.claim_state,'claimed_at',i.claimed_at,'state_version',i.state_version, 'family',COALESCE(d.stock_family,0),'strategy',COALESCE(d.strategy,''),'fact',COALESCE(d.accepted_fact_kind,''),'target',COALESCE(d.target,0), 'reward_plan',COALESCE(d.reward_plan,'{}'::jsonb),'huoyue',COALESCE(d.huoyue,0)) ORDER BY i.objective_id,i.generation_id),'[]'::jsonb)::text FROM locked i LEFT JOIN objective_definitions d ON i.content_revision IS NULL AND d.program_id=i.program_id AND d.objective_id=i.objective_id AND d.definition_revision=i.definition_revision"
+    },
+    {
+     "file": "internal/adapters/postgres/i5store/store.go",
+     "line": 762,
+     "statement": "WITH locked AS MATERIALIZED ("
     },
     {
      "file": "internal/adapters/postgres/kernelstore/store.go",
@@ -55003,7 +55207,7 @@
    "isolation": [
     {
      "file": "internal/application/characterpet/progression.go",
-     "line": 472,
+     "line": 496,
      "value": "serializable"
     }
    ],
@@ -55011,17 +55215,17 @@
    "read_only": [
     {
      "file": "internal/application/characterpet/progression.go",
-     "line": 472,
+     "line": 496,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/characterpet/progression.go:154"
+    "internal/application/characterpet/progression.go:156"
    ],
    "retry": [
     {
      "file": "internal/application/characterpet/progression.go",
-     "line": 472,
+     "line": 496,
      "value": "3"
     }
    ],
@@ -55039,7 +55243,7 @@
      "file": "internal/application/characterpet/progression.go",
      "function": "Service.UpgradeSkills",
      "isolation": "serializable",
-     "line": 472,
+     "line": 496,
      "read_only": "false",
      "retry": "3"
     }

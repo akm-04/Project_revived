@@ -9,9 +9,11 @@ import (
 	"math"
 	"sort"
 
+	gen "gxb.local/backend/v2/internal/application/generation"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/domain/character"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/objective"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
 	"gxb.local/backend/v2/internal/foundation/receipt"
@@ -292,14 +294,16 @@ func normalizeExpItems(items []appi5.PetExpItemDebit) ([]appi5.PetExpItemDebit, 
 }
 
 func (s Service) Feed(ctx context.Context, actor identity.ActorContext, petID, itemID, count int64, op operation.Context) (ExpResult, error) {
-	return s.useExp(ctx, actor, petID, []appi5.PetExpItemDebit{{ItemID: itemID, Count: count}}, false, "feed", op)
+	return s.useExp(ctx, actor, petID, []appi5.PetExpItemDebit{{ItemID: itemID, Count: count}}, false, true, "feed", op)
 }
 
 func (s Service) UseExpItems(ctx context.Context, actor identity.ActorContext, petID int64, items []appi5.PetExpItemDebit, op operation.Context) (ExpResult, error) {
-	return s.useExp(ctx, actor, petID, items, true, "use-exp-items", op)
+	return s.useExp(ctx, actor, petID, items, true, false, "use-exp-items", op)
 }
 
-func (s Service) useExp(ctx context.Context, actor identity.ActorContext, petID int64, requested []appi5.PetExpItemDebit, oneKey bool, operationName string, op operation.Context) (ExpResult, error) {
+// feed reports the stock MID787 manual-ration path, the only one that feeds a
+// Pet; MID134 spends a submitted ration batch and does not feed.
+func (s Service) useExp(ctx context.Context, actor identity.ActorContext, petID int64, requested []appi5.PetExpItemDebit, oneKey, feed bool, operationName string, op operation.Context) (ExpResult, error) {
 	if err := s.validateProgression(); err != nil {
 		return ExpResult{}, err
 	}
@@ -327,6 +331,14 @@ func (s Service) useExp(ctx context.Context, actor identity.ActorContext, petID 
 	if err != nil {
 		return ExpResult{}, err
 	}
+	factsReady := feed && s.missionFactsReady()
+	var timed gen.TimedOperation
+	if factsReady {
+		timed, err = s.Timed.Binder.Bind(ctx, bound)
+		if err != nil {
+			return ExpResult{}, err
+		}
+	}
 	var out ExpResult
 	res, err := s.Runner.Run(ctx, bound, profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, receipt.Resolver{Reader: s.ReceiptRead, Identity: id, Fingerprint: fp}, func(txctx context.Context, scope tx.Scope) error {
 		if err := s.Fencer.FenceActorTx(txctx, scope.Tx, actor, bound.StartedAt); err != nil {
@@ -353,6 +365,13 @@ func (s Service) useExp(ctx context.Context, actor identity.ActorContext, petID 
 		}
 		if !pet.IsShow {
 			return ErrPetNotShown
+		}
+		factContext := txctx
+		if factsReady {
+			factContext, err = s.Facts.PrepareTx(txctx, scope.Tx, actor.PlayerID, timed)
+			if err != nil {
+				return err
+			}
 		}
 		// Ration semantics are content-owned and must be resolved only after the
 		// Pet owner lock/receipt fence, before preparing any I5 writes.
@@ -413,6 +432,11 @@ func (s Service) useExp(ctx context.Context, actor identity.ActorContext, petID 
 			return err
 		}
 		out = ExpResult{PetID: pet.PetID, Level: pet.Level, Exp: pet.Exp}
+		if factsReady {
+			if err := s.Facts.RecordTx(factContext, scope.Tx, bound, objective.Fact{PlayerID: actor.PlayerID, SourceDomain: "character-pet", SourceBusinessKey: bound.ID.String(), Kind: "PET_FED", Delta: 1}); err != nil {
+				return err
+			}
+		}
 		return putProgressionReceipt(txctx, s, scope.Tx, bound, actor, id, "gxb.ca3.pet-exp.v1", out, fp)
 	})
 	if err != nil {

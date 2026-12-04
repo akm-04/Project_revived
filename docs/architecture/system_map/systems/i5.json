@@ -688,6 +688,7 @@
    "max_hero_color_policy_test.go",
    "mission_bootstrap_test.go",
    "mission_fact_binding_test.go",
+   "mission_producer_activation_test.go",
    "mission_projection_test.go",
    "missions_test.go",
    "objective_facts_test.go",
