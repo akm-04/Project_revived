@@ -44,7 +44,7 @@ func (d GeneralDMDispatcher) Dispatch(c context.Context, r httpedge.DispatchRequ
 	if r.Envelope.Claims.Token == "" {
 		return fail(401, "gameplay_auth_required")
 	}
-	a, e := d.Authority.ResolveGameplayBearer(c, r.Envelope.Claims.Token, r.Envelope.ReceivedAt)
+	a, e := resolveGameplayActor(c, d.Authority, r.Envelope.Claims.Token, r.Envelope.ReceivedAt)
 	if e != nil {
 		return authFailure(e)
 	}

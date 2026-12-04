@@ -22,7 +22,7 @@ type FunctionClickDispatcher struct {
 
 func (d FunctionClickDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchRequest) httpedge.Response {
 	if d.Authority != nil && req.Envelope.Claims.Token != "" {
-		_, _ = d.Authority.ResolveGameplayBearer(ctx, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
+		_, _ = resolveGameplayActor(ctx, d.Authority, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
 	}
 	if _, err := requiredInt64(req.Envelope.Params, "click_id"); err != nil {
 		return failureReply(&classifiedFailure{class: failureMalformed, detail: "invalid_click_id", cause: err})

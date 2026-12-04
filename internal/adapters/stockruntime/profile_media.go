@@ -45,7 +45,7 @@ func (d ProfileMediaDispatcher) Dispatch(c context.Context, r httpedge.DispatchR
 	if token == "" {
 		return fail(401, "unauthorized")
 	}
-	ac, e := d.Authority.ResolveGameplayBearer(c, token, r.Envelope.ReceivedAt)
+	ac, e := resolveGameplayActor(c, d.Authority, token, r.Envelope.ReceivedAt)
 	if e != nil {
 		return fail(401, "unauthorized")
 	}

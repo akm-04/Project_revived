@@ -35,7 +35,7 @@ func (d PublicationDispatcher) Dispatch(c context.Context, r httpedge.DispatchRe
 			return failureReply(sessionFailure())
 		}
 		var e error
-		actor, e = d.Authority.ResolveGameplayBearer(c, r.Envelope.Claims.Token, r.Envelope.ReceivedAt)
+		actor, e = resolveGameplayActor(c, d.Authority, r.Envelope.Claims.Token, r.Envelope.ReceivedAt)
 		if e != nil {
 			return authFailure(e)
 		}

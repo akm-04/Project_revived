@@ -82,7 +82,7 @@ func (d LobbyDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchRequ
 	if req.Envelope.Claims.Token == "" {
 		return failureReply(sessionFailure())
 	}
-	actor, err := d.Authority.ResolveGameplayBearer(ctx, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
+	actor, err := resolveGameplayActor(ctx, d.Authority, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
 	if err != nil {
 		return authFailure(err)
 	}
