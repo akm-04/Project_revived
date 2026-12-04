@@ -89,6 +89,23 @@ func TestCheckerReportsMappedEventConsumers(t *testing.T) {
 	}
 }
 
+// A reply can only be dispatched on one discriminator. Two branch sets made
+// the selected one depend on map iteration order, so load refuses them instead.
+func TestParseRejectsMoreThanOneOuterDiscriminator(t *testing.T) {
+	two := []byte(`{"mids":{"18":{"paths":[],"branches":{"sub_type":{"1":{"status":"CHECKED","paths":[["regions",1]]}},"table_id":{"1":{"status":"CHECKED","paths":[["regions",1]]}}}}}}`)
+	if _, err := parse(two); err == nil || !strings.Contains(err.Error(), "MID 18") {
+		t.Fatalf("two outer discriminators parsed without a deterministic refusal: %v", err)
+	}
+	one := []byte(`{"mids":{"18":{"paths":[],"branches":{"sub_type":{"1":{"status":"CHECKED","paths":[["regions",1]]}}}}}}`)
+	required, err := parse(one)
+	if err != nil {
+		t.Fatalf("one outer discriminator refused: %v", err)
+	}
+	if required[18].discriminator != "sub_type" || len(required[18].branches["1"].paths) != 1 {
+		t.Fatalf("parsed obligations=%+v", required[18])
+	}
+}
+
 func TestCheckerIgnoresMIDsWithoutObligations(t *testing.T) {
 	if violations := (Checker{}).Check(20480, nil); len(violations) != 0 {
 		t.Fatalf("violations %#v", violations)

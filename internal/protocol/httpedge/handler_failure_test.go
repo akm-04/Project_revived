@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"gxb.local/backend/v2/internal/protocol/wire"
 )
@@ -38,6 +39,27 @@ func TestEdgeFailureClasses(t *testing.T) {
 				t.Fatalf("body=%#v", body)
 			}
 		})
+	}
+}
+
+func TestNilAdmissionIsAnInternalConfigurationDefect(t *testing.T) {
+	handler := queueTestHandler(t, nil, nil, time.Second, func(context.Context, DispatchRequest) Response {
+		t.Fatal("an unconfigured admission reached the dispatcher")
+		return Response{}
+	})
+	recorder := post(handler, `{"mid":18}`)
+	if recorder.Code != http.StatusInternalServerError {
+		t.Fatalf("status=%d body=%s want 500", recorder.Code, recorder.Body)
+	}
+	if got := recorder.Header().Get("Retry-After"); got != "" {
+		t.Fatalf("a configuration defect advertised Retry-After=%q", got)
+	}
+	var body map[string]any
+	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body["error_code"] != float64(edgeRefusalCode) || body["error"] != "admission_unconfigured" {
+		t.Fatalf("body=%#v", body)
 	}
 }
 
