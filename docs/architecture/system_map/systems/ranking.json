@@ -174,6 +174,7 @@
    "gxb_content_activation",
    "gxb_content_revisions",
    "gxb_operation_receipts",
+   "logical_servers",
    "occult_players",
    "player_cosmetic_entitlements",
    "player_directory_profiles",
@@ -188,7 +189,8 @@
    "ranking_girls_birth_tracking",
    "ranking_girls_periods",
    "ranking_girls_roots",
-   "ranking_girls_snapshots"
+   "ranking_girls_snapshots",
+   "ranking_refresh_cursors"
   ],
   "written": [
    "gxb_operation_receipts",
@@ -196,7 +198,8 @@
    "ranking_girls_awards",
    "ranking_girls_periods",
    "ranking_girls_roots",
-   "ranking_girls_snapshots"
+   "ranking_girls_snapshots",
+   "ranking_refresh_cursors"
   ]
  },
  "tests": {
@@ -208,6 +211,8 @@
    "i9_8_rank_boards.json",
    "i9_8b_illusion.json"
   ],
-  "unit": []
+  "unit": [
+   "jobs_test.go"
+  ]
  }
 }

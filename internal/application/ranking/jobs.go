@@ -24,6 +24,31 @@ const DefaultRankRefreshPeriod = 60 * time.Second
 const refreshBatchSize = 50
 const maxRefreshBatches = 200
 const maxBackfillBatches = 100000
+const refreshServerPageSize = 50
+
+// nextRefreshCursor returns the durable cursor the next run resumes from: the
+// last player of a full page, or 0 after a short page so the walk wraps around
+// to the start of the server.
+func nextRefreshCursor(page []playerroot.Root, limit int) identity.PlayerID {
+	if len(page) == 0 || len(page) < limit {
+		return 0
+	}
+	return page[len(page)-1].PlayerID
+}
+
+func (s Service) refreshBatchLimit() int {
+	if s.RefreshBatchSize > 0 {
+		return s.RefreshBatchSize
+	}
+	return refreshBatchSize
+}
+
+func (s Service) refreshBatchCount() int {
+	if s.MaxRefreshBatches > 0 {
+		return s.MaxRefreshBatches
+	}
+	return maxRefreshBatches
+}
 
 func (s Service) jobsReady() bool {
 	return s.readReady()
@@ -134,64 +159,109 @@ func (s Service) activityStale(c context.Context, players []identity.PlayerID, u
 }
 
 // RefreshActiveScores refreshes rows whose owner activity is newer than the
-// stored row, for every generic board, in bounded player batches. The caller
-// supplies the I4 enumeration so this package never scans all players.
-func (s Service) RefreshActiveScores(c context.Context, o operation.Context, roots []playerroot.Root) error {
-	if !s.jobsReady() || (s.Presence == nil && s.Login == nil) || o.ID.IsZero() || o.StartedAt.IsZero() {
+// stored row, for every generic board, in bounded player batches. Each server
+// resumes from its durable cursor, so a server larger than one run's batch
+// budget is walked across runs instead of restarting at player id 0.
+func (s Service) RefreshActiveScores(c context.Context, o operation.Context) error {
+	if !s.jobsReady() || (s.Presence == nil && s.Login == nil) || s.Servers == nil || s.RefreshPlayers == nil || o.ID.IsZero() || o.StartedAt.IsZero() {
 		return ErrUnavailable
 	}
-	byServer, e := groupPlayersByServer(roots)
-	if e != nil {
-		return e
-	}
 	var failed []error
-	for server := range byServer {
-		failed = append(failed, s.RefreshActiveScoresServer(c, o, server, byServer[server]))
+	after := identity.LogicalServerID(0)
+	for {
+		servers, e := s.Servers.ListLogicalServersAfterTx(c, s.Fresh, after, refreshServerPageSize)
+		if e != nil {
+			failed = append(failed, fmt.Errorf("ranking refresh servers: %w", e))
+			break
+		}
+		for _, server := range servers {
+			failed = append(failed, s.RefreshActiveScoresServer(c, o, server))
+		}
+		if len(servers) < refreshServerPageSize {
+			break
+		}
+		after = servers[len(servers)-1]
 	}
 	return errors.Join(failed...)
 }
 
 // refreshServer goes on past a failed board or batch, so one player cannot stop
-// the rest of the server (A-030); every failure is returned at the end.
-func (s Service) refreshServer(c context.Context, o operation.Context, players []identity.PlayerID, server identity.LogicalServerID, rev string) error {
+// the rest of the server (A-030); every failure is returned at the end. The
+// cursor advances after each batch even when that batch failed, so a poison
+// batch delays its players one cycle instead of starving the rest of the walk.
+func (s Service) refreshServer(c context.Context, o operation.Context, server identity.LogicalServerID, rev string) error {
 	var failed []error
+	type boardActivity struct {
+		board   d.Board
+		updates map[identity.PlayerID]time.Time
+	}
+	activities := make([]boardActivity, 0, len(d.Boards))
 	for _, board := range d.Boards {
 		updates, e := s.Store.ReadScoreRowUpdatesTx(c, s.Fresh, board.Policy, server)
 		if e != nil {
 			failed = append(failed, fmt.Errorf("ranking refresh %s: %w", board.Name, e))
 			continue
 		}
-		for batch := 0; batch < maxRefreshBatches; batch++ {
-			first := batch * refreshBatchSize
-			if first >= len(players) {
-				break
+		activities = append(activities, boardActivity{board: board, updates: updates})
+	}
+	limit := s.refreshBatchLimit()
+	for batch := 0; batch < s.refreshBatchCount(); batch++ {
+		page, e := s.RefreshPlayers.ListRankingRefreshBatchTx(c, s.Fresh, server, limit)
+		if e != nil {
+			failed = append(failed, fmt.Errorf("ranking refresh enumerate: %w", e))
+			break
+		}
+		players := make([]identity.PlayerID, 0, len(page))
+		for _, root := range page {
+			if root.Validate() != nil || root.LogicalServerID != server {
+				failed = append(failed, fmt.Errorf("ranking refresh enumerate: %w", ErrConflict))
+				return errors.Join(failed...)
 			}
-			last := first + refreshBatchSize
-			if last > len(players) {
-				last = len(players)
-			}
-			stale, e := s.activityStale(c, players[first:last], updates)
+			players = append(players, root.PlayerID)
+		}
+		for _, activity := range activities {
+			stale, e := s.activityStale(c, players, activity.updates)
 			if e == nil && len(stale) > 0 {
-				e = s.runScoreTx(c, o, board, server, stale, nil, rev)
+				e = s.runScoreTx(c, o, activity.board, server, stale, nil, rev)
 			}
 			if e != nil {
-				failed = append(failed, fmt.Errorf("ranking refresh %s: %w", board.Name, e))
+				failed = append(failed, fmt.Errorf("ranking refresh %s: %w", activity.board.Name, e))
 			}
+		}
+		if e := s.advanceRefreshCursor(c, o, server, nextRefreshCursor(page, limit)); e != nil {
+			failed = append(failed, fmt.Errorf("ranking refresh cursor: %w", e))
+			break
+		}
+		if len(page) < limit {
+			break
 		}
 	}
 	return errors.Join(failed...)
 }
 
+func (s Service) advanceRefreshCursor(c context.Context, o operation.Context, server identity.LogicalServerID, next identity.PlayerID) error {
+	_, res, e := s.Timed.Run(c, o, Profile(), tx.Options{Isolation: tx.ReadCommitted}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(c context.Context, sc gen.TimedScope) error {
+		return s.RefreshPlayers.AdvanceRankingRefreshCursorTx(c, sc.Tx, server, next)
+	})
+	if e != nil {
+		return e
+	}
+	if res.Outcome != tx.DefiniteCommit {
+		return ErrUnavailable
+	}
+	return nil
+}
+
 // RefreshActiveScoresServer scopes the activity refresh to one logical server.
-func (s Service) RefreshActiveScoresServer(c context.Context, o operation.Context, server identity.LogicalServerID, players []identity.PlayerID) error {
-	if !s.jobsReady() || (s.Presence == nil && s.Login == nil) || o.ID.IsZero() || o.StartedAt.IsZero() || !server.Valid() {
+func (s Service) RefreshActiveScoresServer(c context.Context, o operation.Context, server identity.LogicalServerID) error {
+	if !s.jobsReady() || (s.Presence == nil && s.Login == nil) || s.RefreshPlayers == nil || o.ID.IsZero() || o.StartedAt.IsZero() || !server.Valid() {
 		return ErrUnavailable
 	}
 	rev, e := s.activeRevision(c)
 	if e != nil {
 		return e
 	}
-	return s.refreshServer(c, o, players, server, rev)
+	return s.refreshServer(c, o, server, rev)
 }
 
 // BackfillScores seeds every player of every server for every board. A legacy
