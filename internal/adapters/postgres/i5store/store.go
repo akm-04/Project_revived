@@ -383,10 +383,17 @@ func (Store) SaveTemporalTx(ctx context.Context, t tx.Tx, s economy.TemporalStat
 	return nil
 }
 
-// StaleTemporalPlayersTx lists the players holding an immutable temporal row pinned to a revision other than target (D98).
-func (Store) StaleTemporalPlayersTx(ctx context.Context, q tx.Queryer, target string) ([]identity.PlayerID, error) {
+// StaleTemporalPlayersPageTx returns one ascending player_id page above after, for players holding an immutable temporal
+// row pinned to a revision other than target (D98).
+func (Store) StaleTemporalPlayersPageTx(ctx context.Context, q tx.Queryer, target string, after identity.PlayerID, limit int) ([]identity.PlayerID, error) {
+	if q == nil || limit <= 0 {
+		return nil, errors.New("invalid stale temporal page")
+	}
 	var ids []int64
-	if err := q.QueryRow(ctx, `SELECT COALESCE(array_agg(DISTINCT player_id ORDER BY player_id),'{}') FROM player_temporal_resources WHERE content_revision IS NOT NULL AND content_revision<>$1`, target).Scan(&ids); err != nil {
+	if err := q.QueryRow(ctx, `SELECT COALESCE(array_agg(player_id ORDER BY player_id),'{}') FROM (
+SELECT DISTINCT player_id FROM player_temporal_resources
+WHERE content_revision IS NOT NULL AND content_revision<>$1 AND player_id>$2
+ORDER BY player_id LIMIT $3) stale`, target, int64(after), limit).Scan(&ids); err != nil {
 		return nil, err
 	}
 	out := make([]identity.PlayerID, 0, len(ids))
