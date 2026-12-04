@@ -22,15 +22,21 @@ const clientLogPurgeInterval = time.Hour
 
 // startClientLog wires the ClientLog owner (I8.5-3): the per-session log_url
 // issuer, the request journal writer, the log URL route (when
-// GXB_CLIENT_LOG_URL is set) and the hourly retention purge (D43).
-func startClientLog(ctx context.Context, pool *pg.Pool, authority i4store.RealtimeAuthority, baseURL string, retentionDays int, metrics observability.Metrics, mux *http.ServeMux, bound int) (*appclientlog.Service, *appclientlog.Journal) {
+// GXB_CLIENT_LOG_URL is set) and the hourly retention purge (D43). The journal
+// runs on its own context so shutdown can stop it after HTTP handlers finish;
+// journalDone closes once its final drain is written.
+func startClientLog(ctx context.Context, journalCtx context.Context, pool *pg.Pool, authority i4store.RealtimeAuthority, baseURL string, retentionDays int, metrics observability.Metrics, mux *http.ServeMux, bound int) (*appclientlog.Service, *appclientlog.Journal, <-chan struct{}) {
 	store := clientlogstore.Store{Pool: pool.Raw()}
 	service := &appclientlog.Service{Store: store, Bearers: authority, Clock: clock.System{}, BaseURL: baseURL, RetentionDays: retentionDays}
 	journal := appclientlog.NewJournal(store, metrics)
-	go journal.Run(ctx)
+	journalDone := make(chan struct{})
+	go func() {
+		defer close(journalDone)
+		journal.Run(journalCtx)
+	}()
 	go purgeClientLogs(ctx, service)
 	if baseURL == "" {
-		return service, journal
+		return service, journal, journalDone
 	}
 	basePath, err := stockruntime.ClientLogBasePath(baseURL)
 	if err != nil {
@@ -43,7 +49,7 @@ func startClientLog(ctx context.Context, pool *pg.Pool, authority i4store.Realti
 	handler := stockruntime.ClientLogHandler{Ingest: service, BasePath: basePath, Bound: uploadBound}
 	mux.Handle(basePath, handler)
 	mux.Handle(basePath+"/", handler)
-	return service, journal
+	return service, journal, journalDone
 }
 
 func purgeClientLogs(ctx context.Context, service *appclientlog.Service) {
