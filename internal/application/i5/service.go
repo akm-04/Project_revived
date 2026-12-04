@@ -135,9 +135,11 @@ type RedeemResult struct {
 	Replayed   bool                 `json:"-"`
 }
 
-func decodeOuterObjectReceipt(r receipt.Receipt, v1Schema, v2Schema string, out any) error {
+func decodeOuterObjectReceipt[T any](r receipt.Receipt, v1Schema, v2Schema string, out *T) error {
 	switch r.ResultSchema {
 	case v1Schema, v2Schema:
+		var zero T
+		*out = zero
 		return json.Unmarshal(r.ResultPayload, out)
 	default:
 		return fmt.Errorf("unsupported outer receipt schema %q", r.ResultSchema)
@@ -942,6 +944,7 @@ func (s Service) ClaimMail(ctx context.Context, actor identity.ActorContext, add
 	boundOp := op
 	recognizedReplay := false
 	res, err := s.Runner.Run(ctx, op, s.profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true, AllowReplayAfterAuthoritativeNegative: true}, receipt.Resolver{Reader: s.ReceiptRead, Identity: id, Fingerprint: fp}, func(txctx context.Context, scope tx.Scope) error {
+		out = MID369Result{}
 		if err := s.Store.FenceActorTx(txctx, scope.Tx, actor, op.StartedAt); err != nil {
 			return err
 		}
@@ -1060,6 +1063,7 @@ func (s Service) ClaimMailBatch(ctx context.Context, actor identity.ActorContext
 	boundOp := op
 	recognizedReplay := false
 	res, err := s.Runner.Run(ctx, op, s.profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true, AllowReplayAfterAuthoritativeNegative: true}, receipt.Resolver{Reader: s.ReceiptRead, Identity: id, Fingerprint: fp}, func(txctx context.Context, scope tx.Scope) error {
+		out = MID370Result{}
 		if err := s.Store.FenceActorTx(txctx, scope.Tx, actor, op.StartedAt); err != nil {
 			return err
 		}
@@ -1185,6 +1189,7 @@ func (s Service) ClaimObjective(ctx context.Context, actor identity.ActorContext
 	boundOp := op
 	recognizedReplay := false
 	res, err := s.Runner.Run(ctx, op, s.profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true, AllowReplayAfterAuthoritativeNegative: true}, receipt.Resolver{Reader: s.ReceiptRead, Identity: id, Fingerprint: fp}, func(txctx context.Context, scope tx.Scope) error {
+		out = ObjectiveClaimResult{}
 		if err := s.Store.FenceActorTx(txctx, scope.Tx, actor, op.StartedAt); err != nil {
 			return err
 		}
@@ -1284,6 +1289,7 @@ func (s Service) ClaimObjectiveByID(ctx context.Context, actor identity.ActorCon
 	boundOp := op
 	recognizedReplay := false
 	res, err := s.Runner.Run(ctx, op, s.profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true, AllowReplayAfterAuthoritativeNegative: true}, receipt.Resolver{Reader: s.ReceiptRead, Identity: id, Fingerprint: fp}, func(txctx context.Context, scope tx.Scope) error {
+		out = ObjectiveClaimResult{}
 		if err := s.Store.FenceActorTx(txctx, scope.Tx, actor, op.StartedAt); err != nil {
 			return err
 		}
