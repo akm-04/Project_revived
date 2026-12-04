@@ -70,6 +70,10 @@
   {"mid": 8193, "function": "Service.Read", "file": "internal/application/publication/service.go"},
   {"mid": 1432, "function": "Service.RecordList", "file": "internal/application/events/lvbu/tournament.go"},
   {"mid": 1433, "function": "Service.BattleReport", "file": "internal/application/events/lvbu/tournament.go"},
-  {"mid": 1436, "function": "Service.RankInfo", "file": "internal/application/events/lvbu/tournament.go"}
+  {"mid": 1436, "function": "Service.RankInfo", "file": "internal/application/events/lvbu/tournament.go"},
+  {"mid": 1290, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"},
+  {"mid": 1314, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"},
+  {"mid": 1874, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"},
+  {"mid": 1877, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"}
  ]
 }

@@ -212,6 +212,38 @@ func (s Service) activeRows(c context.Context) error {
 	}
 }
 
+// TestC1MixedMIDReadOnlyPathsStayRepeatableReadOnly covers read paths on MIDs
+// whose other dispatch routes still write. Those MIDs cannot enter the ledger,
+// which requires every traced transaction of a MID to be read-only.
+func TestC1MixedMIDReadOnlyPathsStayRepeatableReadOnly(t *testing.T) {
+	root := repoRoot(t)
+	entries := []readOnlyMID{
+		{MID: 160, Function: "Service.ReadAwakening", File: "internal/application/i5/awakening.go"},
+		{MID: 2736, Function: "Service.ReadAwakening", File: "internal/application/i5/awakening.go"},
+		{MID: 2561, Function: "Service.ReadAwakening", File: "internal/application/i5/awakening.go"},
+		{MID: 119, Function: "Service.Read", File: "internal/application/playerdisplay/reads.go"},
+		{MID: 2490, Function: "Service.Read", File: "internal/application/playerdisplay/reads.go"},
+		{MID: 2493, Function: "Service.Read", File: "internal/application/playerdisplay/reads.go"},
+		{MID: 2130, Function: "Service.Read", File: "internal/application/course/projection.go"},
+		{MID: 2137, Function: "Service.Read", File: "internal/application/course/projection.go"},
+		{MID: 2139, Function: "Service.Read", File: "internal/application/course/projection.go"},
+	}
+	files := map[string][]byte{}
+	for _, entry := range entries {
+		if _, ok := files[entry.File]; ok {
+			continue
+		}
+		content, err := os.ReadFile(filepath.Join(root, entry.File))
+		if err != nil {
+			t.Fatalf("MID %d names %s: %v", entry.MID, entry.File, err)
+		}
+		files[entry.File] = content
+	}
+	for _, problem := range readOnlyMIDProblems(files, entries) {
+		t.Error(problem)
+	}
+}
+
 // readOnlyMIDProblems is pure so the guard can be tested with synthetic source.
 func readOnlyMIDProblems(files map[string][]byte, entries []readOnlyMID) []string {
 	problems := []string{}
