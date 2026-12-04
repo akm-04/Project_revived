@@ -19,7 +19,12 @@ type displayRetryAborts struct {
 	serializable int
 	mutations    int
 	abortedAt    time.Time
-	gaps         []time.Duration
+	gaps         []displayRetryGap
+}
+
+type displayRetryGap struct {
+	abortedAt time.Time
+	retriedAt time.Time
 }
 
 func (database *displayRetryAborts) Begin(executionContext context.Context, options tx.Options) (tx.Tx, error) {
@@ -31,7 +36,7 @@ func (database *displayRetryAborts) Begin(executionContext context.Context, opti
 	if database.serializable > 1 {
 		database.mutations++
 		if !database.abortedAt.IsZero() {
-			database.gaps = append(database.gaps, time.Since(database.abortedAt))
+			database.gaps = append(database.gaps, displayRetryGap{abortedAt: database.abortedAt, retriedAt: time.Now()})
 			database.abortedAt = time.Time{}
 		}
 		fault = database.mutations <= 3
@@ -84,12 +89,13 @@ func TestDisplaySerializationRetrySurvivesDefiniteAborts(test *testing.T) {
 		test.Fatalf("operation/decision identity %+v", result.Operation)
 	}
 	if len(faults.gaps) != 3 {
-		test.Fatalf("observed backoff gaps %v", faults.gaps)
+		test.Fatalf("observed %d backoff gaps, want 3", len(faults.gaps))
 	}
 	// The jitter floors are base/2, base and 2*base; upper deadlines would make this load-sensitive.
 	for index, floor := range []time.Duration{10 * time.Millisecond, 20 * time.Millisecond, 40 * time.Millisecond} {
-		if faults.gaps[index] < floor {
-			test.Fatalf("backoff gap %d = %v, below %v", index, faults.gaps[index], floor)
+		gap := faults.gaps[index]
+		if gap.retriedAt.Before(gap.abortedAt.Add(floor)) {
+			test.Fatalf("backoff gap %d = %v, below %v", index, gap.retriedAt.Sub(gap.abortedAt), floor)
 		}
 	}
 	var amount int64
