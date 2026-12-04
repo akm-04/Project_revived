@@ -66,3 +66,8 @@ func (Store) EnsureRootTx(c context.Context, t tx.Tx, p identity.PlayerID, rev s
 	_, e = t.Exec(c, `INSERT INTO player_book_roots(player_id,state_version,creation_revision,facts,payload_version,created_at,updated_at)VALUES($1,1,$2,$3::jsonb,$4,$5,$5)ON CONFLICT(player_id)DO NOTHING`, int64(p), rev, string(raw), version, at)
 	return e
 }
+
+// ForPlayerTx reads the player's Book root once for a whole roster projection.
+func (Store) ForPlayerTx(c context.Context, q tx.Queryer, p identity.PlayerID) (Root, error) {
+	return (Store{}).ReadRootTx(c, q, p)
+}

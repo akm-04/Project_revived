@@ -69,7 +69,7 @@ type HeroSkillLevelPort interface {
 	SkillLevelView(context.Context, identity.ActorContext, int64, operation.Context) (apphero.HeroSkillLevelView, error)
 }
 type HeroRosterBodyPort interface {
-	Read(context.Context, identity.ActorContext, operation.Context, uint16, int64) (map[string]any, error)
+	ReadPartners(context.Context, identity.ActorContext, operation.Context) (map[string]any, error)
 }
 type HeroDispatcher struct {
 	Roster      HeroRosterBodyPort
@@ -324,7 +324,7 @@ func (d HeroDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchReque
 			}
 		}
 		if d.Roster != nil {
-			body, err := d.Roster.Read(ctx, actor, req.Envelope.Operation, 49, 0)
+			body, err := d.Roster.ReadPartners(ctx, actor, req.Envelope.Operation)
 			if err != nil {
 				return failHero(err)
 			}

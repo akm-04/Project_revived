@@ -135,6 +135,7 @@ type HeroPort interface {
 	ListHeroesTx(context.Context, tx.Queryer, identity.PlayerID) ([]character.Hero, error)
 }
 type OwnerPort interface {
+	ForPlayerTx(context.Context, tx.Queryer, identity.PlayerID) (elementequipment.Root, map[int64]elementequipment.HeroRoot, error)
 	ReadHeroTx(context.Context, tx.Queryer, identity.PlayerID, int64) (elementequipment.HeroRoot, error)
 	LockHeroTx(context.Context, tx.Tx, identity.PlayerID, int64) (elementequipment.HeroRoot, error)
 	SaveHeroTx(context.Context, tx.Tx, elementequipment.HeroRoot, int64) error
@@ -147,6 +148,7 @@ type OwnerPort interface {
 type ContentPort interface {
 	apphero.EquipmentStateContent
 	HeroKindTx(context.Context, tx.Queryer, string, int64) (character.HeroKind, error)
+	HeroKindsTx(context.Context, tx.Queryer, string, []int64) (map[int64]character.HeroKind, error)
 	ElementCatalogTx(context.Context, tx.Queryer, string) (elementequipment.Catalog, error)
 	ElementInputsActive(context.Context) (string, bool, error)
 	ElementInputsRevisionTx(context.Context, tx.Queryer, string) (bool, error)

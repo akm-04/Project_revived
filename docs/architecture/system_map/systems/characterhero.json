@@ -565,6 +565,7 @@
  },
  "tests": {
   "integration": [
+   "logincapacity",
    "missions",
    "playerdisplay",
    "publicshowcase"
@@ -611,6 +612,7 @@
    "promotion_restoration_test.go",
    "promotion_service_test.go",
    "raw_skill_receipt_test.go",
+   "roster_projection_tx_test.go",
    "service_test.go",
    "skill_level_test.go"
   ]

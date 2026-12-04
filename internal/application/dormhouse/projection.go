@@ -418,6 +418,10 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.A
 	if !ok {
 		return dorm.ErrUnqualified
 	}
+	roster, e := s.DormHouseInputsForRosterTx(ctx, q, InputScope{a.PlayerID, rev, at})
+	if e != nil {
+		return e
+	}
 	for key, raw := range rows {
 		p, e := strconv.ParseInt(key, 10, 64)
 		if e != nil {
@@ -427,9 +431,11 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.A
 		if !ok {
 			return dorm.ErrUnqualified
 		}
-		v, e := s.DormHouseInputsTx(ctx, q, InputScope{a.PlayerID, rev, at}, character.HeroRef{PlayerID: a.PlayerID, PartnerID: p})
-		if e != nil {
-			return e
+		v, ok := roster[p]
+		if !ok {
+			if v, e = s.DormHouseInputsTx(ctx, q, InputScope{a.PlayerID, rev, at}, character.HeroRef{PlayerID: a.PlayerID, PartnerID: p}); e != nil {
+				return e
+			}
 		}
 		rooms := map[int64]dorm.Room{}
 		if v.Room != nil {

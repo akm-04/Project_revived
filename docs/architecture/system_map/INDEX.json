@@ -994,7 +994,7 @@
    "tables": 0
   },
   {
-   "callees": 27,
+   "callees": 28,
    "callers": 17,
    "mids": 24,
    "name": "characterhero",

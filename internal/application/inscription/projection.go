@@ -176,6 +176,74 @@ func (s Service) HeroInscriptionInputsTx(ctx context.Context, q tx.Queryer, scop
 	}
 	return out, nil
 }
+
+// HeroInscriptionInputsForRosterTx derives every roster Hero's inscription
+// inputs from one root, catalog, roster and facet read. Validation is the same
+// as HeroInscriptionInputsTx.
+func (s Service) HeroInscriptionInputsForRosterTx(ctx context.Context, q tx.Queryer, scope InputScope) (map[int64]HeroInputs, error) {
+	out := map[int64]HeroInputs{}
+	if q == nil || !scope.Player.Valid() || len(scope.ContentRevision) != 64 || scope.ObservedAt.IsZero() {
+		return out, ins.ErrUnqualified
+	}
+	root, byPartner, e := s.Owner.ForPlayerTx(ctx, q, scope.Player)
+	if e != nil {
+		return nil, e
+	}
+	catalog, e := s.Content.InscriptionCatalogTx(ctx, q, scope.ContentRevision)
+	if e != nil {
+		return nil, e
+	}
+	if e = root.Facts.Validate(catalog); e != nil {
+		return nil, e
+	}
+	pop, e := s.Heroes.ReadRootTx(ctx, q, scope.Player)
+	if e != nil {
+		return nil, e
+	}
+	roster, e := s.Heroes.ListHeroesTx(ctx, q, scope.Player)
+	if e != nil {
+		return nil, e
+	}
+	v := Inputs{root, catalog, pop.StateVersion, map[int64]bool{}, scope.ObservedAt, scope.ContentRevision}
+	tableIDs := make([]int64, 0, len(roster))
+	for _, h := range roster {
+		tableIDs = append(tableIDs, h.TableID)
+	}
+	kinds, e := s.Content.HeroKindsTx(ctx, q, scope.ContentRevision, tableIDs)
+	if e != nil {
+		return nil, e
+	}
+	for _, h := range roster {
+		f, ok := byPartner[h.PartnerID]
+		if !ok {
+			return nil, ErrUnavailable
+		}
+		if e = f.Facts.Validate(v.Catalog); e != nil {
+			return nil, e
+		}
+		kind, ok := kinds[h.TableID]
+		if !ok {
+			if kind, e = s.Content.HeroKindTx(ctx, q, scope.ContentRevision, h.TableID); e != nil {
+				return nil, e
+			}
+		}
+		if kind != character.NormalHero && kind != character.SuperHero {
+			return nil, ins.ErrUnqualified
+		}
+		h.Kind = kind
+		heroInputs := HeroInputs{Inputs: v, Hero: h, FacetVersion: f.Version, Applied: f.Facts, Items: []ins.Item{}, CompleteSuits: f.Facts.Suits(v.Catalog)}
+		for _, id := range f.Facts.Wire() {
+			item, ok := v.Catalog.Item(id)
+			if !ok {
+				return nil, ins.ErrUnqualified
+			}
+			heroInputs.Items = append(heroInputs.Items, item)
+		}
+		out[h.PartnerID] = heroInputs
+	}
+	return out, nil
+}
+
 func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.ActorContext, rev string, at time.Time, body map[string]any) error {
 	on, e := s.Content.InscriptionInputsRevisionTx(ctx, q, rev)
 	if e != nil || !on {
@@ -184,6 +252,10 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.A
 	rows, ok := body["heros"].(map[string]any)
 	if !ok {
 		return ins.ErrUnqualified
+	}
+	roster, e := s.HeroInscriptionInputsForRosterTx(ctx, q, InputScope{a.PlayerID, rev, at})
+	if e != nil {
+		return e
 	}
 	for key, raw := range rows {
 		row, ok := raw.(map[string]any)
@@ -194,9 +266,9 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.A
 		if e != nil {
 			return e
 		}
-		v, e := s.HeroInscriptionInputsTx(ctx, q, InputScope{a.PlayerID, rev, at}, id)
-		if e != nil {
-			return e
+		v, ok := roster[id]
+		if !ok {
+			return ErrRetired
 		}
 		row["inscript_items"] = v.Applied.Wire()
 	}

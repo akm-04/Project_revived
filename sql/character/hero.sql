@@ -100,6 +100,13 @@ SELECT COALESCE(jsonb_agg(jsonb_build_object(
 FROM player_hero_skin_entitlements
 WHERE player_id=$1 AND partner_id=$2;
 
+-- name: ListHeroSkinEntitlementsForPlayer :one
+SELECT COALESCE(jsonb_agg(jsonb_build_object(
+  'partner_id',partner_id,'model_id',model_id,'expires_at',expires_at
+) ORDER BY partner_id,model_id),'[]'::jsonb)::text
+FROM player_hero_skin_entitlements
+WHERE player_id=$1;
+
 -- name: UpsertHeroSkinEntitlement :execrows
 INSERT INTO player_hero_skin_entitlements(player_id,partner_id,model_id,expires_at)
 VALUES ($1,$2,$3,$4)
@@ -112,6 +119,13 @@ SELECT COALESCE(jsonb_agg(jsonb_build_object(
 ) ORDER BY model_id),'[]'::jsonb)::text
 FROM player_hero_live_entitlements
 WHERE player_id=$1 AND partner_id=$2;
+
+-- name: ListHeroLIVEEntitlementsForPlayer :one
+SELECT COALESCE(jsonb_agg(jsonb_build_object(
+  'partner_id',partner_id,'model_id',model_id,'is_show',is_show
+) ORDER BY partner_id,model_id),'[]'::jsonb)::text
+FROM player_hero_live_entitlements
+WHERE player_id=$1;
 
 -- name: UpsertHeroLIVEEntitlement :execrows
 INSERT INTO player_hero_live_entitlements(player_id,partner_id,model_id,is_show)

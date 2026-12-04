@@ -103,7 +103,7 @@ func (q *heroBootstrapQueryer) QueryRow(_ context.Context, query string, _ ...an
 			*(dest[0].(*string)) = string(b)
 			return nil
 		}}
-	case characterqueries.ListHeroSkinEntitlements, characterqueries.ListHeroLIVEEntitlements:
+	case characterqueries.ListHeroSkinEntitlements, characterqueries.ListHeroLIVEEntitlements, characterqueries.ListHeroSkinEntitlementsForPlayer, characterqueries.ListHeroLIVEEntitlementsForPlayer:
 		return heroBootstrapRow{scan: func(dest ...any) error {
 			*(dest[0].(*string)) = "[]"
 			return nil
