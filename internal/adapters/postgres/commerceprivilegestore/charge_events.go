@@ -53,6 +53,33 @@ func (Store) ServerChargeTx(c context.Context, q tx.Queryer, server identity.Log
 	return total, nil
 }
 
+// PlayerChargedTx reports whether the player has any paid row in [from, to).
+// EXISTS stops at the first index tuple instead of aggregating the range.
+func (Store) PlayerChargedTx(c context.Context, q tx.Queryer, player identity.PlayerID, from, to time.Time) (bool, error) {
+	if q == nil || !player.Valid() || !validChargeWindow(from, to) {
+		return false, d.ErrUnavailable
+	}
+	var charged bool
+	if e := q.QueryRow(c, `SELECT EXISTS(SELECT 1 FROM commerce_charge_events WHERE player_id=$1 AND at>=$2 AND at<$3)`, int64(player), from.UTC(), to.UTC()).Scan(&charged); e != nil {
+		return false, e
+	}
+	return charged, nil
+}
+
+// LifetimeChargeTx reads the canonical privilege root without creating it: an
+// absent root stays unknown as (0, false) (I9_COMMERCE_CHARGE_V1 D502).
+func (Store) LifetimeChargeTx(c context.Context, q tx.Queryer, player identity.PlayerID) (int64, bool, error) {
+	if q == nil || !player.Valid() {
+		return 0, false, d.ErrUnavailable
+	}
+	var charge int64
+	var rooted bool
+	if e := q.QueryRow(c, `SELECT COALESCE((SELECT qualifying_charge FROM commerce_privilege_roots WHERE player_id=$1),0),EXISTS(SELECT 1 FROM commerce_privilege_roots WHERE player_id=$1)`, int64(player)).Scan(&charge, &rooted); e != nil {
+		return 0, false, e
+	}
+	return charge, rooted, nil
+}
+
 func validChargeWindow(from, to time.Time) bool {
 	return !from.IsZero() && !to.IsZero() && to.After(from)
 }

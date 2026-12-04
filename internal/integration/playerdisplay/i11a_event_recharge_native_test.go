@@ -258,6 +258,27 @@ func TestEventRechargeChargeLedger(t *testing.T) {
 	if got := ledgerRowCount(t, p, a.PlayerID); got != before+1 {
 		t.Fatalf("a non-tap crystal grant wrote a ledger row: %d", got)
 	}
+	// The lock-free charge reads see the same ledger: charged inside the tap's
+	// own instant, not after it (the operator grant above wrote no row).
+	store := commerceprivilegestore.Store{}
+	var chargedAt time.Time
+	if err := p.QueryRow(ctx, `SELECT at FROM commerce_charge_events WHERE player_id=$1 ORDER BY at DESC LIMIT 1`, int64(a.PlayerID)).Scan(&chargedAt); err != nil {
+		t.Fatal(err)
+	}
+	if charged, err := store.PlayerChargedTx(ctx, p, a.PlayerID, chargedAt, chargedAt.Add(time.Microsecond)); err != nil || !charged {
+		t.Fatalf("PlayerChargedTx inside the tap instant = %v, %v", charged, err)
+	}
+	if charged, err := store.PlayerChargedTx(ctx, p, a.PlayerID, chargedAt.Add(time.Microsecond), time.Now().UTC().Add(time.Hour)); err != nil || charged {
+		t.Fatalf("a non-tap grant must leave PlayerChargedTx false: %v, %v", charged, err)
+	}
+	detail := map[string]any{"17": map[string]any{}}
+	if err := (cp.BootstrapProjection{Provider: privilegeProvider(p)}).OverlayMID1(ctx, p, a, false, time.Now().UTC(), detail); err != nil {
+		t.Fatal(err)
+	}
+	lifetime, rooted, err := store.LifetimeChargeTx(ctx, p, a.PlayerID)
+	if err != nil || !rooted || lifetime != detail["17"].(map[string]any)["charge"] {
+		t.Fatalf("LifetimeChargeTx = (%d, %v, %v), MID 1 player.charge = %v", lifetime, rooted, err, detail["17"])
+	}
 }
 
 func TestEventMizhuDetailsAndClaims(t *testing.T) {
