@@ -344,6 +344,7 @@
    "balance_test.go",
    "e2_drop_hook_native_test.go",
    "reads_test.go",
+   "settle_grant_test.go",
    "start_choice_conformance_test.go"
   ]
  }

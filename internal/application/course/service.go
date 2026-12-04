@@ -189,7 +189,7 @@ type Service struct {
 	Costs      CostPort
 	Values     ValuePort
 	Grants     GrantPort
-	Exchange   i5.TxMaterialExchange
+	Exchange   i5.TxMaterialExchangeGrant
 	Receipts   receipt.Store
 }
 

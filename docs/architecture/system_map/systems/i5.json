@@ -701,6 +701,7 @@
    "settlement_projection_changes_test.go",
    "startup_test.go",
    "stock_awards_test.go",
+   "temporal_grant_test.go",
    "temporal_repin_test.go",
    "workplace_sp_test.go"
   ]

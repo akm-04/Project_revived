@@ -70,6 +70,10 @@ type Mode struct {
 	ReceiptRead  receipt.Reader
 	BattleCounts BattleCountObserver
 	Drops        DropModifiers
+
+	// Exchange closes a result's energy debit and reward grant as one canonical
+	// lock union (D-07).
+	Exchange i5.TxTemporalGrant
 }
 
 // BattleCountObserver records the Girls Log count of one first settled battle.
@@ -217,7 +221,7 @@ func retry() tx.RetryPolicy {
 
 func (s Mode) ready() bool {
 	return s.Timed.Runner.DB != nil && s.Timed.Binder.Time != nil && s.Fresh != nil && s.Store != nil && s.Content != nil && s.Fence != nil && s.Functions != nil &&
-		s.Directory != nil && s.Heroes != nil && s.HeroExp != nil && s.Combat != nil && s.Energy != nil && s.Grants != nil && s.Stages != nil && s.Facts != nil &&
+		s.Directory != nil && s.Heroes != nil && s.HeroExp != nil && s.Combat != nil && s.Energy != nil && s.Grants != nil && s.Exchange != nil && s.Stages != nil && s.Facts != nil &&
 		s.Receipts != nil && s.ReceiptRead != nil && s.Drops != nil
 }
 
@@ -750,12 +754,16 @@ func (s Mode) settle(c context.Context, sc gen.TimedScope, a identity.ActorConte
 	if err != nil {
 		return Settled{}, false, err
 	}
-	if err = s.debit(c, sc, a.PlayerID, outcome.Energy); err != nil {
-		return Settled{}, false, err
-	}
 	body := map[string]any{"is_win": 0, "result": 0, "items": []any{}}
 	for key, value := range awakeChanges {
 		body[key] = value
+	}
+	// A defeat settles only its defeat cost; a win settles energy with the grant
+	// inside settleWin so the overflow-mail lock never follows the debit (D-07).
+	if !outcome.Win {
+		if err = s.debit(c, sc, a.PlayerID, outcome.Energy); err != nil {
+			return Settled{}, false, err
+		}
 	}
 	if outcome.Win {
 		body["is_win"], body["result"] = 1, 1
@@ -878,6 +886,24 @@ func (s Mode) debit(c context.Context, sc gen.TimedScope, pid identity.PlayerID,
 	return err
 }
 
+// settleWin spends the win's energy and settles its grant under one canonical
+// 610 -> 700+ union, so the reward's overflow-mail lock never follows the energy
+// debit (D-07). A zero energy cost leaves only the grant to settle.
+func (s Mode) settleWin(c context.Context, sc gen.TimedScope, a identity.ActorContext, energy int64, plan grant.Plan, current operation.Context, options i5.GrantTxOptions) (i5.GrantResult, error) {
+	if energy <= 0 {
+		return s.Grants.SettleGrantTx(c, sc.Tx, a, plan, current, options)
+	}
+	prepared, err := s.Exchange.PrepareTemporalGrantTx(c, sc.Tx, a, i5.TemporalGrantRequest{TemporalKey: campaignEnergy, TemporalAmount: energy, Restoration: plan, Options: options}, current)
+	if err != nil {
+		return i5.GrantResult{}, err
+	}
+	result, err := s.Exchange.ApplyTemporalGrantTx(c, sc.Tx, prepared)
+	if err != nil {
+		return i5.GrantResult{}, err
+	}
+	return result.Grant, nil
+}
+
 // reward grants a win's value (mana, player exp, star_gift, frozen drops),
 // then hero exp at the player level after that exp, the kind-2 openings of a
 // first Normal clear and the objective fact.
@@ -915,9 +941,13 @@ func (s Mode) reward(c context.Context, sc gen.TimedScope, a identity.ActorConte
 		return errors.Join(err, d.ErrUnavailable)
 	}
 	level := profile.Level
-	if len(lines) > 0 {
+	if len(lines) == 0 {
+		if err := s.debit(c, sc, a.PlayerID, outcome.Energy); err != nil {
+			return err
+		}
+	} else {
 		plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "campaign", Operation: "result", BusinessKey: "campaign:attempt:" + attempt, Occurrence: current.ID.String(), PolicyVersion: d.ContractID}, Lines: lines}
-		granted, err := s.Grants.SettleGrantTx(c, sc.Tx, a, plan, current, i5.GrantTxOptions{AllowOverflowMail: true, CommittedCampaignFirstClears: campaignFirstClears(node, outcome)})
+		granted, err := s.settleWin(c, sc, a, outcome.Energy, plan, current, i5.GrantTxOptions{AllowOverflowMail: true, CommittedCampaignFirstClears: campaignFirstClears(node, outcome)})
 		if err != nil {
 			return err
 		}
