@@ -345,24 +345,19 @@ func TestT0089LvbuTournamentClientBattleNative(t *testing.T) {
 	}
 
 	// Bench sample source: the production reader asks for the logical server,
-	// and the LVBU family's frozen occurrence scope is accepted as a sample.
+	// and the LVBU family's frozen occurrence scope is admitted through the
+	// logical server that owns the run's player, never through the numeric
+	// scope itself (Sol A-263).
 	samples, err := (combatstore.Store{}).BenchSettledAttemptsTx(ctx, p, "LVBU_TOURNAMENT", fmt.Sprintf("server:%d", actor.LogicalServerID), 16)
 	if err != nil || len(samples) == 0 {
 		t.Fatalf("bench samples %d err=%v", len(samples), err)
 	}
-	legacy := t0089InsertLegacyLvbuSample(t, p, samples[0].AttemptID)
-	withLegacy, err := (combatstore.Store{}).BenchSettledAttemptsTx(ctx, p, "LVBU_TOURNAMENT", fmt.Sprintf("server:%d", actor.LogicalServerID), 32)
+	numeric, err := (combatstore.Store{}).BenchSettledAttemptsTx(ctx, p, "LVBU_TOURNAMENT", scopes[0], 32)
 	if err != nil {
 		t.Fatal(err)
 	}
-	found := false
-	for _, sample := range withLegacy {
-		if sample.AttemptID == legacy {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatal("the bench does not accept the legacy bare LVBU scope")
+	if len(numeric) != 0 {
+		t.Fatalf("a bare LVBU occurrence scope admitted %d samples", len(numeric))
 	}
 }
 
@@ -410,22 +405,6 @@ func TestT0089LvbuTournamentStopsWithoutLaterRounds(t *testing.T) {
 	if err != nil || len(records) != 1 {
 		t.Fatalf("record list %d err=%v", len(records), err)
 	}
-}
-
-// t0089InsertLegacyLvbuSample clones one terminal LVBU attempt under another
-// bare numeric authority scope, the shape the family freezes.
-func t0089InsertLegacyLvbuSample(t *testing.T, p *pg.Pool, source ids.UUID) ids.UUID {
-	t.Helper()
-	legacy, err := ids.NewUUID()
-	if err != nil {
-		t.Fatal(err)
-	}
-	receipt := "legacy-lvbu-" + legacy.String()
-	locator := "legacy/" + legacy.String()
-	exec(t, p, "INSERT INTO combat_locator_roots(domain_kind,authority_scope,domain_locator)VALUES($1,$2,$3)", "LVBU_TOURNAMENT", "987654", locator)
-	exec(t, p, "INSERT INTO combat_attempts(attempt_id,domain_kind,authority_scope,domain_locator,actor_player_id,gameplay_context_id,generation_ref,start_fingerprint,snapshot_hash,rules_corpus_version,entropy_policy_version,entropy_key_version,resolver_status,state,started_at,result_deadline,state_version,resolution_hash,terminal_kind,terminal_at,semantic_receipt_id,trust_profile_id,trust_profile_version) SELECT $1,'LVBU_TOURNAMENT','987654',$2,actor_player_id,gameplay_context_id,generation_ref,start_fingerprint,snapshot_hash,rules_corpus_version,entropy_policy_version,entropy_key_version,'READY','TERMINAL',started_at,result_deadline,state_version+1,resolution_hash,'LVBU_TOURNAMENT_SETTLED',clock_timestamp(),$3,trust_profile_id,trust_profile_version FROM combat_attempts WHERE attempt_id=$4",
-		legacy.String(), locator, receipt, source.String())
-	return legacy
 }
 
 // lvbuAuthorityScopes lists the distinct authority scopes the player's LVBU

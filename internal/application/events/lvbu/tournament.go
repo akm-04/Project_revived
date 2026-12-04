@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -173,9 +174,8 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 		locators := make([]cd.Locator, 0, len(opponents))
 		for index, opponent := range opponents {
 			// I11A_EVENT_LVBU_L3_V1 section 1 freezes the occurrence id as the
-			// authority scope, so that stays the family's real scope; the combat
-			// bench reader accepts it as an LVBU sample (CLIENT_BATTLE_ROUTE_V3
-			// amendment 2026-12-01).
+			// authority scope; the bench samples the run through the owning player
+			// (A-263), never through this numeric scope.
 			locator := cd.Locator{DomainKind: d.TournamentFamily, AuthorityScope: strconv.FormatInt(scope.occurrence.ID, 10), DomainLocator: fmt.Sprintf("%s:%d", recordID, index+1)}
 			// START_REPLAY_IDENTITY_V1 ruling 1: the stage holds the opponent,
 			// never the player's chosen team, so a changed team replays the frozen
@@ -247,68 +247,21 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 			}
 			return json.Unmarshal(stored.ResultPayload, &out)
 		}
-		balances := map[string]int64{}
-		at := sc.Operation.DecisionAt()
-		rounds := make([]d.Round, 0, len(played))
-		wins, losses := int64(0), int64(0)
-		for index, round := range played {
-			settled, err := s.Combat.TerminalTx(c, sc.Tx, combat.TerminalRequest{Locator: round.locator, GenerationRef: tournamentGeneration(scope.occurrence.ID), TerminalKind: tournamentTerminalKind,
-				SemanticReceiptID: fmt.Sprintf("lvbu-tournament:%s:%d", recordID, index+1), At: at})
-			if err != nil {
-				return err
+		out, err = s.settleTournamentRun(c, sc, a, scope, recordID, played)
+		if errors.Is(err, errTournamentSettled) {
+			record, found, readErr := s.Store.ReadLvbuRecordTx(c, sc.Tx, a.PlayerID, recordID)
+			if readErr != nil {
+				return readErr
 			}
-			star := settled.Resolution.Outcome.Star
-			if star > 0 {
-				wins++
-			} else {
-				losses++
+			if !found {
+				return d.ErrUnavailable
 			}
-			round.row.Star = star
-			rounds = append(rounds, round.row)
-			if d.TournamentOver(wins, losses) {
-				break
-			}
+			out = tournamentReply(record)
+			err = nil
 		}
-		reward, err := d.MatchRewardFor(scope.catalog, wins)
 		if err != nil {
 			return err
 		}
-		upStar, err := s.upHeroStar(c, sc, scope.catalog, a.PlayerID)
-		if err != nil {
-			return err
-		}
-		rate, err := d.UpRateForStar(scope.catalog, upStar)
-		if err != nil {
-			return err
-		}
-		dollars := d.RewardDollars(reward.Dollars, rate)
-		grants := []d.Grant{}
-		if dollars > 0 {
-			grants = append(grants, d.Grant{ResourceKey: "lvbu_coin", Amount: dollars})
-		}
-		if err := s.settle(c, sc, a, scope.occurrence, "1431", grants); err != nil {
-			return err
-		}
-		score := scope.score + reward.Point
-		if err := s.Store.SaveLvbuStateTx(c, sc.Tx, a.PlayerID, scope.occurrence.ID, scope.state, score, at); err != nil {
-			return err
-		}
-		// Settlement completes the pending row staging inserted: one durable
-		// record per run, never a second row.
-		record := d.Record{ID: recordID, OccurrenceID: scope.occurrence.ID, PlayerID: a.PlayerID, CreatedAt: at, Wins: wins, Losses: losses, Dollars: dollars, Rounds: rounds}
-		if err := s.Store.UpdateLvbuRecordTx(c, sc.Tx, record); err != nil {
-			return err
-		}
-		rows := make([]any, 0, len(rounds))
-		for _, round := range rounds {
-			rows = append(rows, round.Reply())
-		}
-		out = map[string]any{"battle_result": rows, "dollars": dollars, "wins": wins}
-		recorded, _ := changes.Recorded(c)
-		for key, amount := range recorded {
-			balances[key] = amount
-		}
-		changes.WriteEconomy(out, balances)
 		raw, err := json.Marshal(out)
 		if err != nil {
 			return err
@@ -377,6 +330,89 @@ func (s Service) resolveTournament(c context.Context, op operation.Context, stag
 		next += width
 	}
 	return played, nil
+}
+
+// errTournamentSettled reports a run that another operation already settled.
+// The guarded record update is the exactly-once fence, so the loser of a race
+// writes no reward and no score.
+var errTournamentSettled = errors.New("lvbu: the run is already settled")
+
+// settleTournamentRun terminals the played rounds and settles the run inside
+// sc.Tx: the record, the lvbu_coin reward and the ladder score commit together.
+func (s Service) settleTournamentRun(c context.Context, sc gen.TimedScope, a identity.ActorContext, scope tournamentScope, recordID ids.UUID, played []tournamentRound) (map[string]any, error) {
+	balances := map[string]int64{}
+	at := sc.Operation.DecisionAt()
+	rounds := make([]d.Round, 0, len(played))
+	wins, losses := int64(0), int64(0)
+	for index, round := range played {
+		settled, err := s.Combat.TerminalTx(c, sc.Tx, combat.TerminalRequest{Locator: round.locator, GenerationRef: tournamentGeneration(scope.occurrence.ID), TerminalKind: tournamentTerminalKind,
+			SemanticReceiptID: fmt.Sprintf("lvbu-tournament:%s:%d", recordID, index+1), At: at})
+		if err != nil {
+			return nil, err
+		}
+		star := settled.Resolution.Outcome.Star
+		if star > 0 {
+			wins++
+		} else {
+			losses++
+		}
+		round.row.Star = star
+		rounds = append(rounds, round.row)
+		if d.TournamentOver(wins, losses) {
+			break
+		}
+	}
+	reward, err := d.MatchRewardFor(scope.catalog, wins)
+	if err != nil {
+		return nil, err
+	}
+	upStar, err := s.upHeroStar(c, sc, scope.catalog, a.PlayerID)
+	if err != nil {
+		return nil, err
+	}
+	rate, err := d.UpRateForStar(scope.catalog, upStar)
+	if err != nil {
+		return nil, err
+	}
+	dollars := d.RewardDollars(reward.Dollars, rate)
+	// Settlement completes the pending row staging inserted: one durable record
+	// per run, never a second row. A run another caller already settled matches
+	// no row, so its reward and score are not written a second time.
+	record := d.Record{ID: recordID, OccurrenceID: scope.occurrence.ID, PlayerID: a.PlayerID, CreatedAt: at, Wins: wins, Losses: losses, Dollars: dollars, Rounds: rounds}
+	settledNow, err := s.Store.SettleLvbuRecordTx(c, sc.Tx, record)
+	if err != nil {
+		return nil, err
+	}
+	if !settledNow {
+		return nil, errTournamentSettled
+	}
+	grants := []d.Grant{}
+	if dollars > 0 {
+		grants = append(grants, d.Grant{ResourceKey: "lvbu_coin", Amount: dollars})
+	}
+	if err := s.settle(c, sc, a, scope.occurrence, "1431", grants); err != nil {
+		return nil, err
+	}
+	score := scope.score + reward.Point
+	if err := s.Store.SaveLvbuStateTx(c, sc.Tx, a.PlayerID, scope.occurrence.ID, scope.state, score, at); err != nil {
+		return nil, err
+	}
+	out := tournamentReply(record)
+	recorded, _ := changes.Recorded(c)
+	for key, amount := range recorded {
+		balances[key] = amount
+	}
+	changes.WriteEconomy(out, balances)
+	return out, nil
+}
+
+// tournamentReply renders a stored run as the stock 1431 reply.
+func tournamentReply(record d.Record) map[string]any {
+	rows := make([]any, 0, len(record.Rounds))
+	for _, round := range record.Rounds {
+		rows = append(rows, round.Reply())
+	}
+	return map[string]any{"battle_result": rows, "dollars": record.Dollars, "wins": record.Wins}
 }
 
 // roundHoldsResult reports whether a staged round already has a resolution to
@@ -458,12 +494,19 @@ func (s Service) tournamentScope(c context.Context, sc gen.TimedScope, a identit
 	if locked == nil || locked.State(at) != events.PhaseRunning {
 		return tournamentScope{}, fmt.Errorf("%w: the activity is not running", d.ErrRefused)
 	}
-	definition, err := s.Events.DefinitionTx(c, sc.Tx, locked.ActivityID, locked.DefinitionRevision)
+	return s.tournamentCatalogScope(c, sc, locked, a.PlayerID)
+}
+
+// tournamentCatalogScope is the shared read side after the occurrence row is
+// locked: the definition, the pinned catalogue and the locked progress row.
+func (s Service) tournamentCatalogScope(c context.Context, sc gen.TimedScope, occurrence *events.Occurrence, player identity.PlayerID) (tournamentScope, error) {
+	at := sc.Operation.DecisionAt()
+	definition, err := s.Events.DefinitionTx(c, sc.Tx, occurrence.ActivityID, occurrence.DefinitionRevision)
 	if err != nil {
 		return tournamentScope{}, err
 	}
 	if definition == nil || definition.Body.Archetype != events.ArchetypeMinigame {
-		return tournamentScope{}, d.ErrUnavailable
+		return tournamentScope{}, fmt.Errorf("%w: occurrence %d definition", d.ErrUnavailable, occurrence.ID)
 	}
 	revision, _ := sc.Operation.Operation().Policies.Get("content")
 	catalog, err := s.Content.EventLvbuCatalogTx(c, sc.Tx, revision)
@@ -474,7 +517,7 @@ func (s Service) tournamentScope(c context.Context, sc gen.TimedScope, a identit
 	if err != nil {
 		return tournamentScope{}, err
 	}
-	state, score, err := s.Store.LockLvbuStateTx(c, sc.Tx, a.PlayerID, locked.ID, initial, at)
+	state, score, err := s.Store.LockLvbuStateTx(c, sc.Tx, player, occurrence.ID, initial, at)
 	if err != nil {
 		return tournamentScope{}, err
 	}
@@ -482,7 +525,7 @@ func (s Service) tournamentScope(c context.Context, sc gen.TimedScope, a identit
 	if err := state.Validate(); err != nil {
 		return tournamentScope{}, err
 	}
-	return tournamentScope{occurrence: locked, state: state, score: score, catalog: catalog, revision: revision}, nil
+	return tournamentScope{occurrence: occurrence, state: state, score: score, catalog: catalog, revision: revision}, nil
 }
 
 func (s Service) robotOpponent(c context.Context, sc gen.TimedScope, catalog d.Catalog, revision string, playerLevel int64, stream *cd.Stream) (d.Opponent, error) {

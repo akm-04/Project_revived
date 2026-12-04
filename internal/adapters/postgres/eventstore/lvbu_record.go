@@ -83,29 +83,46 @@ func (Store) ReadPendingLvbuRecordTx(ctx context.Context, q tx.Queryer, playerID
 	return records[0], true, nil
 }
 
-// UpdateLvbuRecordTx writes the settled run over the row staging inserted: the
+// SettleLvbuRecordTx writes the settled run over the row staging inserted: the
 // played rounds replace the frozen opponent rows and the counters become the
-// run's outcome.
-func (Store) UpdateLvbuRecordTx(ctx context.Context, t tx.Tx, record d.Record) error {
+// run's outcome. The update only matches the still-pending row, so one run is
+// settled exactly once even when a request and the closed-run reconciler race.
+// false reports a run another transaction already settled.
+func (Store) SettleLvbuRecordTx(ctx context.Context, t tx.Tx, record d.Record) (bool, error) {
 	if t == nil || record.ID.IsZero() || !record.PlayerID.Valid() {
-		return errInvalid
+		return false, errInvalid
 	}
 	if record.Wins < 0 || record.Wins > d.TournamentWins || record.Losses < 0 || record.Losses > d.TournamentLosses || record.Dollars < 0 || len(record.Rounds) > d.TournamentRounds {
-		return errInvalid
+		return false, errInvalid
 	}
 	rounds, err := json.Marshal(record.Rounds)
 	if err != nil {
-		return err
+		return false, err
 	}
-	tag, err := t.Exec(ctx, `UPDATE player_event_lvbu_record SET wins=$2,losses=$3,dollars=$4,rounds=$5::jsonb WHERE record_id=$1`,
+	tag, err := t.Exec(ctx, `UPDATE player_event_lvbu_record SET wins=$2,losses=$3,dollars=$4,rounds=$5::jsonb WHERE record_id=$1 AND `+lvbuPendingRecord,
 		record.ID.String(), int16(record.Wins), int16(record.Losses), record.Dollars, string(rounds))
 	if err != nil {
-		return err
+		return false, err
 	}
-	if tag.RowsAffected() != 1 {
-		return d.ErrUnavailable
+	return tag.RowsAffected() == 1, nil
+}
+
+// ListPendingLvbuRunsTx lists one bounded page of paid runs whose occurrence
+// already closed at at, oldest first, so the reconciler can complete them on
+// the server. The occurrence join stays inside the events owner.
+// shortcut: the pending scan has no partial index on the pending predicate;
+// add one when LVBU record volume makes the oldest-first scan measurable.
+func (Store) ListPendingLvbuRunsTx(ctx context.Context, q tx.Queryer, at time.Time, limit int) ([]d.Record, error) {
+	if q == nil || at.IsZero() || limit < 1 || limit > 1000 {
+		return nil, errInvalid
 	}
-	return nil
+	var raw string
+	err := q.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(row_to_json(record) ORDER BY record.created_at, record.record_id),'[]'::jsonb)::text FROM (SELECT record.record_id::text AS record_id,record.occurrence_id,record.player_id,record.created_at,record.wins,record.losses,record.dollars,record.rounds FROM player_event_lvbu_record record JOIN event_occurrences occurrence ON occurrence.id=record.occurrence_id WHERE record.wins=0 AND record.losses=0 AND (occurrence.cancelled_at IS NOT NULL OR occurrence.settled_at IS NOT NULL OR (occurrence.ends_at IS NOT NULL AND occurrence.ends_at <= $1)) ORDER BY record.created_at, record.record_id LIMIT $2) record`,
+		at.UTC(), limit).Scan(&raw)
+	if err != nil {
+		return nil, err
+	}
+	return decodeLvbuRecords(raw)
 }
 
 // ReadLvbuRecordTx reads one record the player owns; another player's record is
