@@ -86,3 +86,25 @@ func TestLockRequestRejectsSelfAndPropagatesUnexpectedErrors(t *testing.T) {
 		t.Fatalf("err=%v", err)
 	}
 }
+
+func TestCountInboundPendingUsesTargetAndBoundedLimit(t *testing.T) {
+	fake := &relationTestTx{row: func(query string, arguments ...any) tx.Row {
+		if !strings.Contains(query, "FROM (SELECT 1 FROM social_friend_requests WHERE target_player_id=$1 AND status='PENDING' LIMIT $2)") || len(arguments) != 2 || arguments[0] != int64(200001) || arguments[1] != int64(100) {
+			t.Fatalf("query=%q arguments=%v", query, arguments)
+		}
+		return relationTestRow{scan: func(destinations ...any) error {
+			*(destinations[0].(*int64)) = 100
+			return nil
+		}}
+	}}
+	count, err := (Store{}).CountInboundPendingTx(context.Background(), fake, 200001)
+	if err != nil || count != 100 {
+		t.Fatalf("count=%d err=%v", count, err)
+	}
+}
+
+func TestInboundPendingSQLOrdersBeforeLimit(t *testing.T) {
+	if !strings.Contains(inboundPendingSQL, "ORDER BY requested_at DESC,requester_player_id LIMIT 100") || !strings.Contains(inboundPendingSQL, "jsonb_agg(to_jsonb(r) ORDER BY r.requested_at DESC,r.requester_player_id)") {
+		t.Fatalf("inbound query is not bounded and deterministic: %s", inboundPendingSQL)
+	}
+}

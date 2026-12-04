@@ -111,6 +111,32 @@ func (f *fixture) player(pid identity.PlayerID) {
 	}
 	f.sql(`UPDATE player_profiles SET display_name=$2 WHERE player_id=$1`, int64(pid), fmt.Sprint(pid))
 }
+func (f *fixture) createPlayers(firstPlayerID, lastPlayerID identity.PlayerID) {
+	f.t.Helper()
+	roots, err := nativebirth.NewRoots(firstPlayerID, lastPlayerID)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	accountIDs, playerIDs := make([]string, len(roots)), make([]int64, len(roots))
+	for index, root := range roots {
+		accountIDs[index], playerIDs[index] = root.Account.String(), int64(root.Player)
+	}
+	f.sql(`WITH server_ids AS (
+SELECT DISTINCT (player_id/100000)::int AS logical_server_id
+FROM unnest($1::bigint[]) AS player_rows(player_id)
+)
+INSERT INTO logical_servers(logical_server_id,name,directory_visible,existing_login_allowed,new_character_allowed,next_player_id,max_player_id,created_at)
+SELECT logical_server_id,'fixture',true,true,true,logical_server_id::bigint*100000+25001,(logical_server_id::bigint+1)*100000-1,$2 FROM server_ids
+ON CONFLICT DO NOTHING`, playerIDs, f.at)
+	f.sql(`INSERT INTO accounts(account_id,account_uid,status,created_at) SELECT accountID,playerID::text,'ACTIVE',$3 FROM unnest($1::uuid[],$2::bigint[]) AS rootRows(accountID,playerID)`, accountIDs, playerIDs, f.at)
+	f.sql(`INSERT INTO players(player_id,account_id,logical_server_id,created_at,bootstrap_profile_version) SELECT account_uid::bigint,account_id,(account_uid::bigint/100000)::int,$3,'fixture' FROM accounts WHERE account_uid::bigint BETWEEN $1 AND $2`, int64(firstPlayerID), int64(lastPlayerID), f.at)
+	f.sql(`INSERT INTO player_directory_profiles(player_id,name,created_at,updated_at) SELECT player_id,player_id::text,$3,$3 FROM players WHERE player_id BETWEEN $1 AND $2`, int64(firstPlayerID), int64(lastPlayerID), f.at)
+	if err := nativebirth.PersistAll(ctx, f.p, roots); err != nil {
+		f.t.Fatalf("fixture birth: %v", err)
+	}
+	f.sql(`UPDATE player_profiles SET display_name=player_id::text WHERE player_id BETWEEN $1 AND $2`, int64(firstPlayerID), int64(lastPlayerID))
+	f.sql(`INSERT INTO player_social_roots(player_id,created_at,updated_at) SELECT player_id,$3,$3 FROM players WHERE player_id BETWEEN $1 AND $2`, int64(firstPlayerID), int64(lastPlayerID), f.at)
+}
 func actor(pid identity.PlayerID) identity.ActorContext {
 	u, _ := ids.NewUUID()
 	a, _ := identity.AccountIDFrom(u)
@@ -1060,6 +1086,53 @@ func TestRequestBlocksAndBothCapacityErrors(t *testing.T) {
 				t.Fatal("rejected cap charged request")
 			}
 		})
+	}
+}
+
+func TestInboundPendingCapacityRejectsNewSenderWithoutDeletingAndKeepsDuplicateRefusal(t *testing.T) {
+	f := fresh(t)
+	f.player(100001)
+	f.root(100001)
+	f.createPlayers(200001, 200102)
+	f.sql(`INSERT INTO social_friend_requests(requester_player_id,target_player_id,generation,status,requested_at,updated_at) SELECT player_id,100001,1,'PENDING',$1,$1 FROM players WHERE player_id BETWEEN 200001 AND 200099`, f.at)
+	start := make(chan struct{})
+	results := make(chan error, 2)
+	for _, sender := range []identity.PlayerID{200100, 200101} {
+		go func(sender identity.PlayerID) {
+			<-start
+			_, err := f.runAs(sender, sr.RequestFriend, 100001)
+			results <- err
+		}(sender)
+	}
+	close(start)
+	firstError, secondError := <-results, <-results
+	successes, capacityRefusals := 0, 0
+	for _, err := range []error{firstError, secondError} {
+		if err == nil {
+			successes++
+			continue
+		}
+		if errors.Is(err, sr.ErrNotEligible) {
+			capacityRefusals++
+			continue
+		}
+		t.Fatalf("concurrent request returned unexpected error: %v", err)
+	}
+	if successes != 1 || capacityRefusals != 1 {
+		t.Fatalf("successes=%d capacityRefusals=%d", successes, capacityRefusals)
+	}
+	if pending := f.number(`SELECT count(*) FROM social_friend_requests WHERE target_player_id=100001 AND status='PENDING'`); pending != sr.InboundPendingCapacity {
+		t.Fatalf("pending=%d", pending)
+	}
+	before := f.snapshot()
+	_, err := f.runAs(200102, sr.RequestFriend, 100001)
+	if !errors.Is(err, sr.ErrNotEligible) || f.snapshot() != before || f.number(`SELECT count(*) FROM social_friend_requests WHERE target_player_id=100001 AND status='PENDING'`) != sr.InboundPendingCapacity {
+		t.Fatalf("cap refusal changed requests: err=%v", err)
+	}
+	_, err = f.runAs(200001, sr.RequestFriend, 100001)
+	stock(t, err, 20009)
+	if f.snapshot() != before {
+		t.Fatal("duplicate request changed canonical state at capacity")
 	}
 }
 

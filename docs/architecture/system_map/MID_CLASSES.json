@@ -18574,11 +18574,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -18976,7 +18976,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -19213,11 +19213,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -19615,7 +19615,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -19852,11 +19852,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -20254,7 +20254,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -20491,11 +20491,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -20893,7 +20893,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -21130,11 +21130,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -21532,7 +21532,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -21769,11 +21769,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -22171,7 +22171,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -22408,11 +22408,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -22810,7 +22810,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -23047,11 +23047,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -23449,7 +23449,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -23686,11 +23686,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -24088,7 +24088,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -24325,11 +24325,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -24727,7 +24727,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -24964,11 +24964,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -25366,7 +25366,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -25603,11 +25603,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -26005,7 +26005,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -26242,11 +26242,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -26644,7 +26644,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -26881,11 +26881,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -27283,7 +27283,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -27520,11 +27520,11 @@
     "internal/adapters/postgres/socialinboxstore/gift.go:31",
     "internal/adapters/postgres/socialinboxstore/guild_invite.go:61",
     "internal/adapters/postgres/socialinboxstore/relation_notices.go:45",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:118",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:139",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:97",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:111",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:132",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:153",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47",
     "internal/adapters/postgres/spiritstore/store.go:43"
    ],
@@ -27922,7 +27922,7 @@
     },
     {
      "file": "internal/adapters/postgres/socialrelationstore/mutations.go",
-     "line": 28,
+     "line": 42,
      "statement": "SELECT COALESCE(jsonb_agg(blocked_player_id ORDER BY blocked_player_id),'[]'::jsonb)::text FROM social_blocks WHERE blocker_player_id=$1 AND active"
     },
     {
@@ -87364,7 +87364,7 @@
     "internal/adapters/postgres/socialinboxstore/room_invite.go:12",
     "internal/adapters/postgres/socialinboxstore/room_invite.go:32",
     "internal/adapters/postgres/socialinboxstore/room_invite.go:53",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
     "internal/adapters/postgres/socialrelationstore/prepared_root.go:12"
    ],
    "system": "illusion",
@@ -100897,8 +100897,8 @@
     "internal/adapters/postgres/mentorstore/missions.go:68",
     "internal/adapters/postgres/mentorstore/relationships.go:106",
     "internal/adapters/postgres/mentorstore/states.go:15",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:76",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:90",
     "internal/adapters/postgres/socialrelationstore/store.go:47"
    ],
    "system": "mentor",
@@ -119680,7 +119680,7 @@
     "internal/adapters/postgres/socialinboxstore/room_invite.go:12",
     "internal/adapters/postgres/socialinboxstore/room_invite.go:32",
     "internal/adapters/postgres/socialinboxstore/room_invite.go:53",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
     "internal/adapters/postgres/socialrelationstore/prepared_root.go:12"
    ],
    "system": "occult",
@@ -119992,7 +119992,7 @@
     "internal/adapters/postgres/socialinboxstore/room_invite.go:12",
     "internal/adapters/postgres/socialinboxstore/room_invite.go:32",
     "internal/adapters/postgres/socialinboxstore/room_invite.go:53",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
     "internal/adapters/postgres/socialrelationstore/prepared_root.go:12"
    ],
    "system": "occult",
@@ -130549,7 +130549,7 @@
     "internal/adapters/postgres/socialinboxstore/room_invite.go:12",
     "internal/adapters/postgres/socialinboxstore/room_invite.go:32",
     "internal/adapters/postgres/socialinboxstore/room_invite.go:53",
-    "internal/adapters/postgres/socialrelationstore/mutations.go:64",
+    "internal/adapters/postgres/socialrelationstore/mutations.go:78",
     "internal/adapters/postgres/socialrelationstore/prepared_root.go:12"
    ],
    "system": "adventure",

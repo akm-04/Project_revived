@@ -316,7 +316,7 @@ func TestC04CanonicalListsDirectionTombstonesCoexistence(t *testing.T) {
 		}
 	}
 }
-func TestC05FullListsBeyond512StableOrder(t *testing.T) {
+func TestC05InboundRequestsBoundedAndBlocksStableOrder(t *testing.T) {
 	f := fresh(t)
 	f.player(100001)
 	f.root(100001)
@@ -324,18 +324,23 @@ func TestC05FullListsBeyond512StableOrder(t *testing.T) {
 	f.sql(`INSERT INTO social_friend_requests(requester_player_id,target_player_id,generation,status,requested_at,updated_at)SELECT player_id,100001,1,'PENDING',$1,$1 FROM players WHERE player_id>=200001`, f.at)
 	f.sql(`INSERT INTO social_blocks(blocker_player_id,blocked_player_id,generation,active,activated_at,updated_at)SELECT 100001,player_id,1,true,$1,$1 FROM players WHERE player_id>=200001`, f.at)
 	v := f.base()
-	if len(v.Requests) != 520 || len(v.Blocks) != 520 {
+	if len(v.Requests) != 100 || len(v.Blocks) != 520 {
 		t.Fatalf("truncated %d %d", len(v.Requests), len(v.Blocks))
 	}
+	for i := 1; i < 100; i++ {
+		if v.Requests[i].Relation.RequesterPlayerID <= v.Requests[i-1].Relation.RequesterPlayerID {
+			t.Fatal("unstable request order")
+		}
+	}
 	for i := 1; i < 520; i++ {
-		if v.Requests[i].Relation.RequesterPlayerID <= v.Requests[i-1].Relation.RequesterPlayerID || playerIDs(v.Blocks)[i] <= playerIDs(v.Blocks)[i-1] {
+		if playerIDs(v.Blocks)[i] <= playerIDs(v.Blocks)[i-1] {
 			t.Fatal("unstable order")
 		}
 	}
 	f.sql(`UPDATE social_friend_requests SET requested_at=$1,updated_at=$1 WHERE requester_player_id=200520`, f.at.Add(time.Second))
 	v = f.base()
-	if v.Requests[0].Relation.RequesterPlayerID != 200520 {
-		t.Fatal("newest not first")
+	if len(v.Requests) != 100 || v.Requests[0].Relation.RequesterPlayerID != 200520 || v.Requests[1].Relation.RequesterPlayerID != 200001 || v.Requests[99].Relation.RequesterPlayerID != 200099 {
+		t.Fatalf("unexpected bounded newest-first requests: %+v", v.Requests)
 	}
 }
 func TestC06RelationWindowFiltersBeforeLimitNoAuthority(t *testing.T) {
