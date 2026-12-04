@@ -2523,6 +2523,31 @@
         "retention": null
       }
     },
+    "player_spend_events": {
+      "allowed_query_owners": [
+        "typed-economy"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/i5store/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/i5store/"
+      ],
+      "migration": "migrations/00213_i11a_player_spend_events.sql",
+      "owner": "typed-economy",
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "ledger",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "player_daily_reset_marks": {
       "owner": "player-core",
       "allowed_query_owners": [

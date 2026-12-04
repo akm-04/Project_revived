@@ -21,6 +21,24 @@ type FactObserver interface {
 	ObserveTx(context.Context, tx.Tx, operation.Context, ...objective.Fact) error
 }
 
+// FactObservers fans one prepared batch to each observer in order and aborts on
+// the first error. A member runs after the caller's owner locks and may only
+// append rows at or above rank 745: never FOR SHARE or FOR UPDATE an event
+// occurrence (rank 355), an objective, a character or an i5 row.
+type FactObservers []FactObserver
+
+func (observers FactObservers) ObserveTx(ctx context.Context, t tx.Tx, op operation.Context, facts ...objective.Fact) error {
+	for _, observer := range observers {
+		if observer == nil {
+			continue
+		}
+		if err := observer.ObserveTx(ctx, t, op, facts...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // ObjectiveFacts is the objective fact port (I9_MODE_FRAMEWORK_V1 F11, I9_MODE_FOUNDATION_V1 MF3): a mode owner reports what
 // it settled inside its own transaction, and every open objective accepting the fact kind advances once per fact identity.
 type ObjectiveFacts struct {
