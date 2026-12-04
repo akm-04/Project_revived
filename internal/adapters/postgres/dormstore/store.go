@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"gxb.local/backend/v2/internal/domain/character"
 	dorm "gxb.local/backend/v2/internal/domain/dormhouse"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -283,6 +284,10 @@ func (Store) ForPlayerTx(ctx context.Context, q tx.Queryer, pid identity.PlayerI
 		}
 		room.Residents = append(room.Residents, hero.PartnerID)
 		rooms[hero.HouseID] = room
+	}
+	for id, room := range rooms {
+		slices.Sort(room.Residents)
+		rooms[id] = room
 	}
 	return root, heroes, rooms, nil
 }
