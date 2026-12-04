@@ -909,6 +909,15 @@ func (s Service) ListBackpack(ctx context.Context, actor identity.ActorContext) 
 	return s.Backpack.ListStacks(ctx, actor.PlayerID)
 }
 
+// ListStacksTx is the read-only in-transaction stack seam shared by event jobs.
+// It stays inside the I5 owner boundary by delegating to the same BackpackReader.
+func (s Service) ListStacksTx(ctx context.Context, q tx.Queryer, pid identity.PlayerID) ([]economy.StackState, error) {
+	if s.Backpack == nil || q == nil || !pid.Valid() {
+		return nil, errors.New("stack list input invalid")
+	}
+	return s.Backpack.ListStacksTx(ctx, q, pid)
+}
+
 func (s Service) ListMail(ctx context.Context, actor identity.ActorContext, now time.Time, limit int) (MailListResult, error) {
 	if s.Store == nil || !actor.PlayerID.Valid() || now.IsZero() {
 		return MailListResult{}, errors.New("mail list input invalid")
