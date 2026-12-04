@@ -13,9 +13,11 @@ import (
 type openObjectives struct {
 	instances   []objective.Instance
 	definitions []ObjectiveDefinition
+	lockCalls   int
 }
 
 func (o *openObjectives) LockOpenObjectivesTx(context.Context, tx.Tx, identity.PlayerID) ([]objective.Instance, []ObjectiveDefinition, error) {
+	o.lockCalls++
 	return o.instances, o.definitions, nil
 }
 
@@ -67,5 +69,32 @@ func TestObjectiveFactsAdvanceMatchingKindOncePerFact(t *testing.T) {
 	}
 	if store.saveObjectiveCalls != 1 || store.objectiveInst.ObjectiveID != 10006 || store.objectiveInst.Progress != 1 {
 		t.Fatalf("saves %d last %+v", store.saveObjectiveCalls, store.objectiveInst)
+	}
+}
+
+// Wave-I L-01: one RecordTx batch locks the player's open objectives once, then applies every fact against the same
+// snapshot with the old per-fact completion boundary.
+func TestObjectiveFactsLockOpenObjectivesOncePerBatch(t *testing.T) {
+	actor := testActor(t)
+	store := &testStore{}
+	receipts := newMemoryReceipts()
+	definition := ObjectiveDefinition{Family: objective.Daily, Definition: objective.Definition{ProgramID: "daily", ObjectiveID: 10006, DefinitionRevision: "r1", Strategy: objective.CommittedDeltaFact, AcceptedFactKind: objective.CampaignSweepKind, Target: 2}}
+	instance := objective.Instance{PlayerID: actor.PlayerID, ProgramID: "daily", ObjectiveID: 10006, GenerationID: "day", DefinitionRevision: "r1", ClaimState: objective.Unclaimed, StateVersion: 1}
+	open := &openObjectives{instances: []objective.Instance{instance}, definitions: []ObjectiveDefinition{definition}}
+	port := ObjectiveFacts{Owner: Service{Store: store, Receipts: receipts, ReceiptRead: receipts}, Open: open}
+	fact := func(key string) objective.Fact {
+		return objective.Fact{PlayerID: actor.PlayerID, SourceDomain: "campaign", SourceBusinessKey: key, Kind: objective.CampaignSweepKind, Delta: 1}
+	}
+	if err := port.RecordTx(context.Background(), &testTx{}, testOperation(91), fact("sweep-a"), fact("sweep-b"), fact("sweep-c")); err != nil {
+		t.Fatal(err)
+	}
+	if open.lockCalls != 1 {
+		t.Fatalf("LockOpenObjectivesTx calls = %d, want 1", open.lockCalls)
+	}
+	if store.saveObjectiveCalls != 2 {
+		t.Fatalf("objective saves = %d, want 2 (the third fact sees the completed row)", store.saveObjectiveCalls)
+	}
+	if store.objectiveInst.Progress != 2 || store.objectiveInst.CompletedAt == nil {
+		t.Fatalf("final objective = %+v", store.objectiveInst)
 	}
 }
