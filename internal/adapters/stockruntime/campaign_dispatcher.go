@@ -2,6 +2,7 @@ package stockruntime
 
 import (
 	"context"
+	"strconv"
 
 	app "gxb.local/backend/v2/internal/application/campaign"
 	rt "gxb.local/backend/v2/internal/application/realtimeauth"
@@ -167,8 +168,54 @@ func (o CampaignDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchR
 	return bad
 }
 
+// normalizeAnniversaryRentalAliases maps the 4th-anniversary pair onto the
+// canonical rent fields before any of the ordinary FIGHT validation runs.
+// SelectTeamNewWindow.lua sends rent_hero_id as a number where rent_formation is a string.
+func normalizeAnniversaryRentalAliases(params map[string]any) (map[string]any, bool) {
+	_, aliasPlayerPresent := params["rent_hero_player"]
+	_, aliasIDPresent := params["rent_hero_id"]
+	if aliasPlayerPresent != aliasIDPresent {
+		return nil, false
+	}
+	if !aliasPlayerPresent {
+		return params, true
+	}
+
+	aliasPlayer, playerOK := topFloorInteger(params, "rent_hero_player", false)
+	aliasID, idOK := topFloorIdentifier(params["rent_hero_id"], false)
+	if !playerOK || !idOK {
+		return nil, false
+	}
+	if _, present := params["rent_player_id"]; present {
+		canonical, valid := topFloorInteger(params, "rent_player_id", false)
+		if !valid || canonical != aliasPlayer {
+			return nil, false
+		}
+	}
+	if raw, present := params["rent_formation"]; present {
+		canonical, valid := topFloorIdentifier(raw, false)
+		if !valid || canonical != aliasID {
+			return nil, false
+		}
+	}
+
+	normalized := make(map[string]any, len(params))
+	for key, value := range params {
+		normalized[key] = value
+	}
+	delete(normalized, "rent_hero_player")
+	delete(normalized, "rent_hero_id")
+	normalized["rent_player_id"] = aliasPlayer
+	normalized["rent_formation"] = strconv.FormatInt(aliasID, 10)
+	return normalized, true
+}
+
 // campaignFight reads SelectTeamWindow's 113.
-func campaignFight(p map[string]any) (app.Fight, bool) {
+func campaignFight(params map[string]any) (app.Fight, bool) {
+	p, aliasOK := normalizeAnniversaryRentalAliases(params)
+	if !aliasOK {
+		return app.Fight{}, false
+	}
 	id, idOK := topFloorInteger(p, "campaign_id", true)
 	kind, kindOK := topFloorInteger(p, "campaign_type", true)
 	pet, petOK := topFloorInteger(p, "pet_id", false)
