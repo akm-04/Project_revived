@@ -297,7 +297,7 @@ func (d PetDispatcher) petActor(ctx context.Context, req httpedge.DispatchReques
 		r := failureReply(sessionFailure())
 		return identity.ActorContext{}, &r
 	}
-	a, err := d.Authority.ResolveGameplayBearer(ctx, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
+	a, err := resolveGameplayActor(ctx, d.Authority, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
 	if err != nil {
 		r := authFailure(err)
 		return identity.ActorContext{}, &r
