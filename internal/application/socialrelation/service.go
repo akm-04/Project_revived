@@ -370,20 +370,15 @@ func (s Service) load(ctx context.Context, t tx.Tx, actor identity.ActorContext,
 			st.counts[pid] = count
 		}
 	}
-	if c.Kind == RequestFriend {
-		for _, targetPlayerID := range st.order {
-			if !st.present[targetPlayerID] {
-				continue
-			}
-			count, err := s.Store.CountInboundPendingTx(ctx, t, targetPlayerID)
-			if err != nil {
-				return st, err
-			}
-			if count < 0 {
-				return st, ErrInvalidState
-			}
-			st.inboundPendingCount = count
+	if c.Kind == RequestFriend && len(c.Targets) > 0 && st.present[c.Targets[0]] {
+		count, err := s.Store.CountInboundPendingTx(ctx, t, c.Targets[0])
+		if err != nil {
+			return st, err
 		}
+		if count < 0 {
+			return st, ErrInvalidState
+		}
+		st.inboundPendingCount = count
 	}
 	return st, nil
 }
