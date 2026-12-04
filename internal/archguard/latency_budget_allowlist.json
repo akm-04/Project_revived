@@ -43,5 +43,15 @@
   "file": "internal/adapters/postgres/i4store/bootstrap_runtime_test.go",
   "line": 182,
   "reason": "range check of a computed jitter delay (mid1WriteRetryDelay), not a measured duration; load cannot change it"
+ },
+ {
+  "file": "internal/application/championsleague/client_battle_test.go",
+  "line": 118,
+  "reason": "design constant check (route job window vs league ResultSeconds), not a measured wall-clock duration; the detector follows ClientJobWindow's arithmetic"
+ },
+ {
+  "file": "internal/integration/playerdisplay/t0098_league_client_battle_native_test.go",
+  "line": 590,
+  "reason": "design constant check (route job window vs league ResultSeconds), not a measured wall-clock duration; the detector follows ClientJobWindow's arithmetic"
  }
 ]
