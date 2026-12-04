@@ -2,14 +2,13 @@ package adventure
 
 import (
 	"context"
-	"errors"
-	"fmt"
 
 	cb "gxb.local/backend/v2/internal/application/combat"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	d "gxb.local/backend/v2/internal/domain/adventure"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/sharedroom"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -42,9 +41,10 @@ func (r Reconciler) Reconcile(c context.Context, timed gen.TimedOperation, limit
 		return out, err
 	}
 	out.Scanned, out.Settled = int(purged), int(purged)
-	scanned, settled, err := s.completeRoomAttempts(c, timed.Operation(), max(limit-out.Scanned, 0))
+	scanned, settled, skipped, err := s.completeRoomAttempts(c, timed.Operation(), max(limit-out.Scanned, 0))
 	out.Scanned += scanned
 	out.Settled += settled
+	out.Noops += skipped
 	return out, err
 }
 
@@ -52,33 +52,21 @@ func (r Reconciler) Reconcile(c context.Context, timed gen.TimedOperation, limit
 // attempts outside room membership (A-270): a closed room has no request path
 // left, so the reconciler owns the terminal SERVER fallback and the frozen
 // roster's settlement and mail.
-func (s Mode) completeRoomAttempts(c context.Context, op operation.Context, limit int) (scanned, settled int, err error) {
+func (s Mode) completeRoomAttempts(c context.Context, op operation.Context, limit int) (scanned, settled, skipped int, err error) {
 	if limit < 1 {
-		return 0, 0, nil
+		return 0, 0, 0, nil
 	}
 	now, err := s.Timed.Binder.Time.Now(c)
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, 0, err
 	}
-	attempts, err := s.Combat.PendingRoomAttempts(c, s.Fresh, "ADVENTURE_ILLUSION", now, min(limit, cb.MaxPendingRoomAttempts))
-	if err != nil {
-		return 0, 0, err
-	}
-	for _, attempt := range attempts {
-		scanned++
-		if err = s.completeRoomAttempt(c, op, attempt); err != nil {
-			if errors.Is(err, cd.ErrNotReady) || errors.Is(err, cd.ErrResolverRetryable) {
-				continue
-			}
-			return scanned, settled, err
-		}
-		settled++
-	}
-	return scanned, settled, nil
+	return s.Combat.CompleteRoomAttempts(c, "ADVENTURE_ILLUSION", now, limit, func(attempt cd.Attempt) error {
+		return s.completeRoomAttempt(c, op, attempt)
+	})
 }
 
 func (s Mode) completeRoomAttempt(c context.Context, op operation.Context, attempt cd.Attempt) error {
-	roomID, err := coopRoomIDOf(attempt.Locator)
+	server, roomID, err := cb.RoomRef(attempt.Locator)
 	if err != nil {
 		return err
 	}
@@ -86,8 +74,11 @@ func (s Mode) completeRoomAttempt(c context.Context, op operation.Context, attem
 		return err
 	}
 	room, found, err := s.RoomStore.ReadRoomTx(c, s.Fresh, roomID)
-	if err != nil || !found {
+	if err != nil {
 		return err
+	}
+	if !found {
+		return s.settleDetachedCoopAttempt(c, op, attempt, server, roomID)
 	}
 	actor := identity.ActorContext{PlayerID: identity.PlayerID(attempt.ActorPlayer), LogicalServerID: room.LogicalServerID}
 	_, _, err = s.Timed.Run(c, op, profile(), tx.Options{Isolation: tx.Serializable}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
@@ -110,11 +101,24 @@ func (s Mode) completeRoomAttempt(c context.Context, op operation.Context, attem
 	return err
 }
 
-// coopRoomIDOf reads the room id a co-op locator froze.
-func coopRoomIDOf(locator cd.Locator) (int64, error) {
-	var roomID int64
-	if _, err := fmt.Sscanf(locator.DomainLocator, "room:%d", &roomID); err != nil || roomID <= 0 {
-		return 0, cd.ErrInvalid
-	}
-	return roomID, nil
+// settleDetachedCoopAttempt finishes a due attempt whose room row was purged.
+// The frozen locator and roster are enough: the room contributes only its id
+// and server, and the TerminalTx receipt keeps each member's fan-out once.
+func (s Mode) settleDetachedCoopAttempt(c context.Context, op operation.Context, attempt cd.Attempt, server identity.LogicalServerID, roomID int64) error {
+	room := sharedroom.Room{ID: roomID, LogicalServerID: server}
+	actor := identity.ActorContext{PlayerID: identity.PlayerID(attempt.ActorPlayer), LogicalServerID: server}
+	_, _, err := s.Timed.Run(c, op, profile(), tx.Options{Isolation: tx.Serializable}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
+		members, err := s.Combat.AttemptMembersTx(c, sc.Tx, attempt.ID)
+		if err != nil {
+			return err
+		}
+		if s.Rooms.Players != nil {
+			if _, err = s.Rooms.Players.LockPlayerRootsTx(c, sc.Tx, server, members); err != nil {
+				return err
+			}
+		}
+		_, err = s.settleCoopAttempt(c, sc, &room, attempt.ID, actor, sc.Operation.DecisionAt(), nil)
+		return err
+	})
+	return err
 }

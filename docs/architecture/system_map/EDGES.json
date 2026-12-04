@@ -385,9 +385,9 @@
     "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
+    "*CompleteRoomAttempts",
     "*CurrentAttemptTx",
     "*MonsterWaves",
-    "*PendingRoomAttempts",
     "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
@@ -395,7 +395,8 @@
     "*StartTx",
     "*TerminalTx",
     "IsClientBattleRequired",
-    "RequestClientBattle"
+    "RequestClientBattle",
+    "RoomRef"
    ],
    "arena": [
     "*AttemptTx",
@@ -466,9 +467,9 @@
     "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
+    "*CompleteRoomAttempts",
     "*CurrentAttemptTx",
     "*MonsterWaves",
-    "*PendingRoomAttempts",
     "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
@@ -476,7 +477,8 @@
     "*StartTx",
     "*TerminalTx",
     "IsClientBattleRequired",
-    "RequestClientBattle"
+    "RequestClientBattle",
+    "RoomRef"
    ],
    "march": [
     "*AttestReportTx",
@@ -496,8 +498,8 @@
     "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
+    "*CompleteRoomAttempts",
     "*MonsterWaves",
-    "*PendingRoomAttempts",
     "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
@@ -505,7 +507,8 @@
     "*StartTx",
     "*TerminalTx",
     "IsClientBattleRequired",
-    "RequestClientBattle"
+    "RequestClientBattle",
+    "RoomRef"
    ],
    "oneonone": [
     "*AttemptTx",
@@ -2704,9 +2707,9 @@
     "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
+    "*CompleteRoomAttempts",
     "*CurrentAttemptTx",
     "*MonsterWaves",
-    "*PendingRoomAttempts",
     "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
@@ -2714,7 +2717,8 @@
     "*StartTx",
     "*TerminalTx",
     "IsClientBattleRequired",
-    "RequestClientBattle"
+    "RequestClientBattle",
+    "RoomRef"
    ],
    "generation": [
     "DecisionAt",
@@ -5055,9 +5059,9 @@
     "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
+    "*CompleteRoomAttempts",
     "*CurrentAttemptTx",
     "*MonsterWaves",
-    "*PendingRoomAttempts",
     "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
@@ -5065,7 +5069,8 @@
     "*StartTx",
     "*TerminalTx",
     "IsClientBattleRequired",
-    "RequestClientBattle"
+    "RequestClientBattle",
+    "RoomRef"
    ],
    "commerceprivilege": [
     "*SnapshotTx"
@@ -5542,8 +5547,8 @@
     "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
+    "*CompleteRoomAttempts",
     "*MonsterWaves",
-    "*PendingRoomAttempts",
     "*Resolve",
     "*ResolveForClientBattle",
     "*SettleMemberTx",
@@ -5551,7 +5556,8 @@
     "*StartTx",
     "*TerminalTx",
     "IsClientBattleRequired",
-    "RequestClientBattle"
+    "RequestClientBattle",
+    "RoomRef"
    ],
    "generation": [
     "DecisionAt",

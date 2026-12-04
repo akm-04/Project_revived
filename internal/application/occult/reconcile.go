@@ -2,8 +2,7 @@ package occult
 
 import (
 	"context"
-	"errors"
-	"fmt"
+	"log"
 	"time"
 
 	cb "gxb.local/backend/v2/internal/application/combat"
@@ -38,9 +37,10 @@ func (r Reconciler) Reconcile(c context.Context, timed gen.TimedOperation, limit
 		return out, err
 	}
 	out.Scanned, out.Settled = int(purged), int(purged)
-	scanned, settled, err := s.completeRoomAttempts(c, timed.Operation(), max(limit-out.Scanned, 0))
+	scanned, settled, skipped, err := s.completeRoomAttempts(c, timed.Operation(), max(limit-out.Scanned, 0))
 	out.Scanned += scanned
 	out.Settled += settled
+	out.Noops += skipped
 	return out, err
 }
 
@@ -48,33 +48,21 @@ func (r Reconciler) Reconcile(c context.Context, timed gen.TimedOperation, limit
 // attempts outside room membership (A-270): the start player's departure
 // leaves no request path, so the reconciler owns the terminal SERVER fallback
 // and the frozen roster's settlement.
-func (s Mode) completeRoomAttempts(c context.Context, op operation.Context, limit int) (scanned, settled int, err error) {
+func (s Mode) completeRoomAttempts(c context.Context, op operation.Context, limit int) (scanned, settled, skipped int, err error) {
 	if limit < 1 {
-		return 0, 0, nil
+		return 0, 0, 0, nil
 	}
 	now, err := s.Timed.Binder.Time.Now(c)
 	if err != nil {
-		return 0, 0, err
+		return 0, 0, 0, err
 	}
-	attempts, err := s.Combat.PendingRoomAttempts(c, s.Fresh, "OCCULT", now, min(limit, cb.MaxPendingRoomAttempts))
-	if err != nil {
-		return 0, 0, err
-	}
-	for _, attempt := range attempts {
-		scanned++
-		if err = s.completeRoomAttempt(c, op, attempt); err != nil {
-			if errors.Is(err, cd.ErrNotReady) || errors.Is(err, cd.ErrResolverRetryable) {
-				continue
-			}
-			return scanned, settled, err
-		}
-		settled++
-	}
-	return scanned, settled, nil
+	return s.Combat.CompleteRoomAttempts(c, "OCCULT", now, limit, func(attempt cd.Attempt) error {
+		return s.completeRoomAttempt(c, op, attempt)
+	})
 }
 
 func (s Mode) completeRoomAttempt(c context.Context, op operation.Context, attempt cd.Attempt) error {
-	roomID, err := occultRoomIDOf(attempt.Locator)
+	_, roomID, err := cb.RoomRef(attempt.Locator)
 	if err != nil {
 		return err
 	}
@@ -82,8 +70,11 @@ func (s Mode) completeRoomAttempt(c context.Context, op operation.Context, attem
 		return err
 	}
 	room, found, err := s.RoomStore.ReadRoomTx(c, s.Fresh, roomID)
-	if err != nil || !found {
+	if err != nil {
 		return err
+	}
+	if !found {
+		return s.terminatePurgedTeamAttempt(c, op, attempt)
 	}
 	op, err = s.pin(c, op)
 	if err != nil {
@@ -141,11 +132,24 @@ func (s Mode) lockRosterScores(c context.Context, t tx.Tx, server int64, members
 	return actorScores, nil
 }
 
-// occultRoomIDOf reads the room id an occult locator froze.
-func occultRoomIDOf(locator cd.Locator) (int64, error) {
-	var roomID int64
-	if _, err := fmt.Sscanf(locator.DomainLocator, "room:%d", &roomID); err != nil || roomID <= 0 {
-		return 0, cd.ErrInvalid
+// teamPurgedKind ends a team attempt whose room row was purged: the room state
+// that defines the roster, campaign and clear result is gone, so no member
+// settlement can be derived.
+const teamPurgedKind = "OCCULT_TEAM_ROOM_PURGED"
+
+// terminatePurgedTeamAttempt records the terminal of a due attempt whose room
+// row was purged. Unlike co-op and Fantasy, the occult settlement reads its
+// team, catalog and scores from the room payload, so without the room only the
+// terminal is durable and members are left unsettled.
+func (s Mode) terminatePurgedTeamAttempt(c context.Context, op operation.Context, attempt cd.Attempt) error {
+	_, _, err := s.Timed.Run(c, op, profile(), tx.Options{Isolation: tx.Serializable}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
+		_, err := s.Combat.TerminalTx(c, sc.Tx, cb.TerminalRequest{Locator: attempt.Locator, GenerationRef: attempt.GenerationRef,
+			TerminalKind: teamPurgedKind, SemanticReceiptID: "occult-team-room-purged:" + attempt.ID.String(), At: sc.Operation.DecisionAt()})
+		return err
+	})
+	if err != nil {
+		return err
 	}
-	return roomID, nil
+	log.Printf("occult: team attempt %s ended %s: the room row is gone, so no member settlement is derivable", attempt.ID, teamPurgedKind)
+	return nil
 }
