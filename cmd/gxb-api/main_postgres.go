@@ -736,7 +736,15 @@ func main() {
 	if err != nil {
 		log.Fatalf("events default cycle: %v", err)
 	}
-	eventJobs := appevents.Jobs{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Coverage: otaServing, Hooks: eventHooks, Clock: clock.System{}, DefaultCycle: defaultCycle, Servers: i4store.PlayerRootLocker{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5db}, Content: contentDB, ClaimGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero}, Modules: eventModules, Directory: i4store.ServerDirectoryReader{}}
+	recycleCatalog, err := eventscontent.RecycleCatalog()
+	if err != nil {
+		log.Fatalf("events recycle catalogue: %v", err)
+	}
+	recycles, err := appevents.ParseRecycleCatalog(recycleCatalog)
+	if err != nil {
+		log.Fatalf("events recycle rules: %v", err)
+	}
+	eventJobs := appevents.Jobs{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Coverage: otaServing, Hooks: eventHooks, Clock: clock.System{}, DefaultCycle: defaultCycle, Servers: i4store.PlayerRootLocker{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5db}, Content: contentDB, ClaimGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero}, Modules: eventModules, Directory: i4store.ServerDirectoryReader{}, Recycles: recycles, Stacks: i5svc, Debits: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB}, Receipts: receipts}
 	startEventsJobs(ctx, pool, eventJobs)
 	startOperator(ctx, runner, registry.Handlers(), registry.Reads(), registry.Modules(), operatorVersionReply, otaAfterCommit{Root: cfg.OTARoot, RecordSettings: otaState.SettingsSync.Record, Serving: otaServing})
 	dailyCounterReset := dailyconsume.Service{Store: dailyconsumestore.Store{}, Runner: runner, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}

@@ -16,6 +16,7 @@ import (
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
+	"gxb.local/backend/v2/internal/foundation/receipt"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -68,8 +69,10 @@ type PlayerSource interface {
 	PlayersOfServerAfterTx(context.Context, tx.Queryer, identity.LogicalServerID, identity.PlayerID, int) ([]PlayerRef, error)
 }
 
-// Mailer is the i5 settlement mail seam.
+// Mailer is the i5 settlement mail seam. The recycle step reserves the
+// rank-610 mail namespace before its i5 debit in the same player transaction.
 type Mailer interface {
+	LockRecipientsTx(context.Context, tx.Tx, []identity.PlayerID) error
 	DeliverTx(context.Context, tx.Tx, appi5.SettlementMailRequest) (mail.Record, bool, error)
 }
 
@@ -94,6 +97,14 @@ type Jobs struct {
 	// Directory enumerates every registered logical server for the global
 	// group join (EA-15 item 4), not only servers that already hold players.
 	Directory ServerDirectory
+	// Recycles is the generated post-end item redemption catalogue (T0058).
+	// Its zero value has no rules, so existing Jobs literals stay unchanged.
+	Recycles RecycleCatalog
+	// Stacks, Debits and Receipts are the shared i5/receipt seams the recycle
+	// step uses inside the caller's transaction.
+	Stacks   StackReader
+	Debits   StackDebiter
+	Receipts receipt.Store
 
 	OccurrenceBatch int
 	PlayerPage      int
@@ -504,12 +515,13 @@ func (jobs Jobs) SettleOccurrence(ctx context.Context, op operation.Context, occ
 	if definition == nil {
 		return fmt.Errorf("events: settlement occurrence %d has no definition %d/%d", occurrence.ID, occurrence.ActivityID, occurrence.DefinitionRevision)
 	}
+	recycleRule, hasRecycle := jobs.Recycles.Rule(occurrence.ActivityID)
+	op, revision, err := jobs.settlementRevision(ctx, op, definition.Body, hasRecycle)
+	if err != nil {
+		return err
+	}
 	switch definition.Body.Archetype {
 	case events.ArchetypeTieredClaim:
-		op, revision, err := jobs.settlementRevision(ctx, op, definition.Body)
-		if err != nil {
-			return err
-		}
 		if err := jobs.settleTiers(ctx, op, occurrence, definition.Body, revision, at); err != nil {
 			return err
 		}
@@ -518,16 +530,23 @@ func (jobs Jobs) SettleOccurrence(ctx context.Context, op operation.Context, occ
 			return err
 		}
 	}
+	if hasRecycle {
+		if err := jobs.recycleLeftovers(ctx, op, occurrence, recycleRule, at); err != nil {
+			return err
+		}
+	}
 	return jobs.settleMark(ctx, op, occurrence.ID, at)
 }
 
 // settlementRevision pins the active content revision once for the occurrence
-// when a tier holds a hero, the same rule MID 231 follows (D02).
-func (jobs Jobs) settlementRevision(ctx context.Context, op operation.Context, definition events.Definition) (operation.Context, string, error) {
-	if !definitionHasHeroTier(definition) {
+// when a tier holds a hero or a recycle rule applies, the same rule MID 231
+// follows (D02). The recycle debit also requires a pinned revision.
+func (jobs Jobs) settlementRevision(ctx context.Context, op operation.Context, definition events.Definition, recycle bool) (operation.Context, string, error) {
+	heroTier := definitionHasHeroTier(definition)
+	if !heroTier && !recycle {
 		return op, "", nil
 	}
-	if jobs.Content == nil || !jobs.ClaimGrant.ready() {
+	if jobs.Content == nil || heroTier && !jobs.ClaimGrant.ready() {
 		return op, "", ErrUnavailable
 	}
 	revision := ""

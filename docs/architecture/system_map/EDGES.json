@@ -1395,9 +1395,13 @@
     "*SettleGrantTx"
    ],
    "events": [
+    "*ApplyMaterialDebitTx",
     "*ApplyMaterialExchangeTx",
     "*DeliverTx",
     "*FenceActorTx",
+    "*ListStacksTx",
+    "*LockRecipientsTx",
+    "*PrepareMaterialDebitTx",
     "*PrepareMaterialExchangeGrantTx",
     "*SettleGrantTx",
     "IsPermanentGrantRefusal"
@@ -4090,9 +4094,13 @@
     "Run"
    ],
    "i5": [
+    "*ApplyMaterialDebitTx",
     "*ApplyMaterialExchangeTx",
     "*DeliverTx",
     "*FenceActorTx",
+    "*ListStacksTx",
+    "*LockRecipientsTx",
+    "*PrepareMaterialDebitTx",
     "*PrepareMaterialExchangeGrantTx",
     "*SettleGrantTx",
     "IsPermanentGrantRefusal"

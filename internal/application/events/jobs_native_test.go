@@ -14,9 +14,11 @@ import (
 	"time"
 
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
+	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/eventstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
 	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
+	"gxb.local/backend/v2/internal/adapters/postgres/kernelstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
@@ -33,6 +35,7 @@ import (
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
+	"gxb.local/backend/v2/internal/foundation/receipt"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -42,9 +45,12 @@ var e4Anchor = time.Date(2025, 12, 31, 21, 0, 0, 0, time.UTC)
 
 func e4Pool(t *testing.T) *pg.Pool {
 	t.Helper()
-	dsn := os.Getenv("GXB_I11A_E4_DSN")
+	dsn := os.Getenv("GXB_TEST_DATABASE_URL")
 	if dsn == "" {
-		t.Skip("GXB_I11A_E4_DSN required (ops/testing/fresh_db.sh e4)")
+		dsn = os.Getenv("GXB_I11A_E4_DSN")
+	}
+	if dsn == "" {
+		t.Skip("GXB_TEST_DATABASE_URL or GXB_I11A_E4_DSN required (ops/testing/fresh_db.sh)")
 	}
 	pool, err := pg.Open(context.Background(), dsn, pg.PoolSettings{MaxConns: 8, MaxConnLifetime: time.Hour, MaxConnIdleTime: time.Minute, HealthCheckPeriod: time.Minute})
 	if err != nil {
@@ -569,6 +575,10 @@ type e4CountingMailer struct {
 	calls  int
 }
 
+func (m *e4CountingMailer) LockRecipientsTx(ctx context.Context, transaction tx.Tx, recipients []identity.PlayerID) error {
+	return m.next.LockRecipientsTx(ctx, transaction, recipients)
+}
+
 func (m *e4CountingMailer) DeliverTx(ctx context.Context, transaction tx.Tx, request appi5.SettlementMailRequest) (mail.Record, bool, error) {
 	m.calls++
 	if m.failAt > 0 && m.calls == m.failAt {
@@ -931,5 +941,219 @@ func TestSettlementMarksMinigameOccurrenceWithoutModuleSettled(t *testing.T) {
 	}
 	if settled := e4SettledAt(t, pool, occurrence.ID); settled == nil {
 		t.Fatal("the occurrence must settle once nothing is left to settle")
+	}
+}
+
+const e4RecycleActivity = 1177
+
+func e4RecycleCleanup(t *testing.T, pool *pg.Pool, player int64, uid string) {
+	t.Helper()
+	ctx := context.Background()
+	for _, statement := range []struct {
+		sql  string
+		args []any
+	}{
+		{`DELETE FROM player_event_claims WHERE occurrence_id IN (SELECT id FROM event_occurrences WHERE logical_server_id=$1 AND activity_id=$2)`, []any{e4Server, int64(e4RecycleActivity)}},
+		{`DELETE FROM event_occurrences WHERE logical_server_id=$1 AND activity_id=$2`, []any{e4Server, int64(e4RecycleActivity)}},
+		{`DELETE FROM event_definition_sync_conflicts WHERE activity_id=$1`, []any{int64(e4RecycleActivity)}},
+		{`DELETE FROM event_definitions WHERE activity_id=$1`, []any{int64(e4RecycleActivity)}},
+		{`DELETE FROM mail_records WHERE recipient_player_id=$1`, []any{player}},
+		{`DELETE FROM player_item_stacks WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM player_spend_events WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM gxb_operation_receipts WHERE owner_kind='player' AND owner_key=$1 AND domain='events' AND operation='recycle'`, []any{fmt.Sprintf("%d", player)}},
+		{`DELETE FROM player_economy_owners WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM player_event_claims WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM player_directory_profiles WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM players WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM accounts WHERE account_uid=$1`, []any{uid}},
+	} {
+		if _, err := pool.Raw().Exec(ctx, statement.sql, statement.args...); err != nil {
+			t.Fatalf("clean recycle fixtures %q: %v", statement.sql, err)
+		}
+	}
+}
+
+func e4RecycleJobs(t *testing.T, pool *pg.Pool, player int64, uid string) (appevents.Jobs, appevents.OccurrenceView) {
+	t.Helper()
+	bus := e4Bus(t, pool)
+	e4ResetServer(t, pool, e4Server)
+	e4RecycleCleanup(t, pool, player, uid)
+	t.Cleanup(func() { e4RecycleCleanup(t, pool, player, uid) })
+	ctx := context.Background()
+	e4SeedPlayer(t, pool, e4Server, player, 10, uid)
+	if _, err := pool.Raw().Exec(ctx, `INSERT INTO player_economy_owners(player_id,state_version,created_at)
+		VALUES($1,1,$2) ON CONFLICT (player_id) DO NOTHING`, player, time.Now().UTC()); err != nil {
+		t.Fatalf("seed economy owner: %v", err)
+	}
+	e4DeployDisplay(t, bus, e4RecycleActivity)
+	now := time.Now().UTC()
+	occurrence := e4Schedule(t, bus, e4Server, e4RecycleActivity, now.Add(-72*time.Hour), "1d")
+	if _, err := pool.Raw().Exec(ctx, `INSERT INTO player_item_stacks(player_id,item_id,quantity,state_version,acquired_at,updated_at)
+		VALUES($1,50001692,2,1,$2,$2)`, player, now); err != nil {
+		t.Fatalf("seed leftover stack: %v", err)
+	}
+	raw, err := eventscontent.RecycleCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := appevents.ParseRecycleCatalog(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobs := e4SettlementJobs(t, pool, now, 10)
+	jobs.Content = contentstore.Store{}
+	jobs.Recycles = catalog
+	jobs.Stacks = i5store.Store{}
+	jobs.Debits = appi5.MaterialCostDebiter{Store: i5store.Store{}, Content: contentstore.Store{}}
+	jobs.Receipts = kernelstore.Store{}
+	return jobs, occurrence
+}
+
+// TestSettlementRecyclesLeftoverItemsOnce covers T0058 on real PostgreSQL:
+// activity 1177 carries need_recycle=1 and five 8000-mana redemption rows, so
+// two leftover 50001692 stacks become a 16000-mana mail attachment and the
+// stack is deleted in the same transaction. A forced re-settlement must not
+// deliver or debit twice.
+func TestSettlementRecyclesLeftoverItemsOnce(t *testing.T) {
+	pool := e4Pool(t)
+	const player = 400060
+	jobs, occurrence := e4RecycleJobs(t, pool, player, "e4-recycle")
+	ctx := context.Background()
+	if err := jobs.SettleDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var stackCount int
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM player_item_stacks WHERE player_id=$1 AND item_id=50001692 AND quantity>0`, player).Scan(&stackCount); err != nil {
+		t.Fatal(err)
+	}
+	if stackCount != 0 {
+		t.Fatalf("leftover stack rows = %d, want 0", stackCount)
+	}
+	var title, sender, body string
+	if err := pool.Raw().QueryRow(ctx, `SELECT title,sender,body FROM mail_records WHERE recipient_player_id=$1 AND source_kind=$2`,
+		player, appevents.RecycleMailSourceKind).Scan(&title, &sender, &body); err != nil {
+		t.Fatalf("read redemption mail: %v", err)
+	}
+	if title != "Items Unused Redeem" || sender != "Headmaster" || !strings.Contains(body, "Frost Adventure") || !strings.Contains(body, "16000 mana") {
+		t.Fatalf("redemption mail = %q/%q/%q", title, sender, body)
+	}
+	var kind, resource string
+	var amount int64
+	if err := pool.Raw().QueryRow(ctx, `SELECT a.grant_line_kind, COALESCE(a.resource_key,''), a.amount
+		FROM mail_attachments a JOIN mail_records m ON m.mail_uuid=a.mail_uuid
+		WHERE m.recipient_player_id=$1 AND m.source_kind=$2`, player, appevents.RecycleMailSourceKind).Scan(&kind, &resource, &amount); err != nil {
+		t.Fatalf("read redemption attachment: %v", err)
+	}
+	if kind != "SCALAR_CURRENCY" || resource != "mana" || amount != 16000 {
+		t.Fatalf("redemption attachment = %s/%s/%d", kind, resource, amount)
+	}
+	var receiptCount int
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM gxb_operation_receipts
+		WHERE owner_kind='player' AND owner_key=$1 AND domain='events' AND operation='recycle' AND semantic_key=$2`,
+		fmt.Sprintf("%d", player), fmt.Sprintf("%d", occurrence.ID)).Scan(&receiptCount); err != nil {
+		t.Fatal(err)
+	}
+	if receiptCount != 1 {
+		t.Fatalf("recycle receipts = %d, want 1", receiptCount)
+	}
+	if settled := e4SettledAt(t, pool, occurrence.ID); settled == nil {
+		t.Fatal("the recycled occurrence must archive")
+	}
+	if _, err := pool.Raw().Exec(ctx, `UPDATE event_occurrences SET settled_at=NULL WHERE id=$1`, occurrence.ID); err != nil {
+		t.Fatalf("force the occurrence due again: %v", err)
+	}
+	if err := jobs.SettleDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM mail_records WHERE recipient_player_id=$1 AND source_kind=$2`,
+		player, appevents.RecycleMailSourceKind).Scan(&stackCount); err != nil {
+		t.Fatal(err)
+	}
+	if stackCount != 1 {
+		t.Fatalf("redemption mails after replay = %d, want 1", stackCount)
+	}
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM gxb_operation_receipts
+		WHERE owner_kind='player' AND owner_key=$1 AND domain='events' AND operation='recycle' AND semantic_key=$2`,
+		fmt.Sprintf("%d", player), fmt.Sprintf("%d", occurrence.ID)).Scan(&receiptCount); err != nil {
+		t.Fatal(err)
+	}
+	if receiptCount != 1 {
+		t.Fatalf("recycle receipts after replay = %d, want 1", receiptCount)
+	}
+}
+
+type e4FailingReceipts struct {
+	Store receipt.Store
+	Fail  bool
+}
+
+func (store *e4FailingReceipts) PutTx(ctx context.Context, transaction tx.Tx, record receipt.Receipt) (receipt.PutResult, error) {
+	if store.Fail {
+		return receipt.PutResult{}, errors.New("injected recycle receipt failure")
+	}
+	return store.Store.PutTx(ctx, transaction, record)
+}
+
+func (store *e4FailingReceipts) FindTx(ctx context.Context, transaction tx.Queryer, id receipt.Identity) (receipt.Receipt, bool, error) {
+	return store.Store.FindTx(ctx, transaction, id)
+}
+
+// TestSettlementRecycleRollsBackAfterMailFailure proves D01 rollback on real
+// PostgreSQL: a failure after mail delivery and stack debit leaves no mail,
+// no debit, no spend-ledger row and no receipt, and a later retry succeeds.
+func TestSettlementRecycleRollsBackAfterMailFailure(t *testing.T) {
+	pool := e4Pool(t)
+	const player = 400061
+	jobs, occurrence := e4RecycleJobs(t, pool, player, "e4-recycle-rollback")
+	receipts := &e4FailingReceipts{Store: kernelstore.Store{}, Fail: true}
+	jobs.Receipts = receipts
+	ctx := context.Background()
+	if err := jobs.SettleDue(ctx); err == nil {
+		t.Fatal("the injected receipt failure must fail settlement")
+	}
+	var stackQuantity int64
+	if err := pool.Raw().QueryRow(ctx, `SELECT quantity FROM player_item_stacks WHERE player_id=$1 AND item_id=50001692`, player).Scan(&stackQuantity); err != nil {
+		t.Fatalf("read rolled-back stack: %v", err)
+	}
+	if stackQuantity != 2 {
+		t.Fatalf("rolled-back stack quantity = %d, want 2", stackQuantity)
+	}
+	var mailCount, receiptCount, spendCount int
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM mail_records WHERE recipient_player_id=$1 AND source_kind=$2`,
+		player, appevents.RecycleMailSourceKind).Scan(&mailCount); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM gxb_operation_receipts
+		WHERE owner_kind='player' AND owner_key=$1 AND domain='events' AND operation='recycle' AND semantic_key=$2`,
+		fmt.Sprintf("%d", player), fmt.Sprintf("%d", occurrence.ID)).Scan(&receiptCount); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM player_spend_events WHERE player_id=$1 AND resource=$2`,
+		player, "item:50001692").Scan(&spendCount); err != nil {
+		t.Fatal(err)
+	}
+	if mailCount != 0 || receiptCount != 0 || spendCount != 0 {
+		t.Fatalf("rolled-back effects: mail=%d receipt=%d spend=%d, want 0/0/0", mailCount, receiptCount, spendCount)
+	}
+	if settled := e4SettledAt(t, pool, occurrence.ID); settled != nil {
+		t.Fatalf("a failed recycle must not archive the occurrence: settled=%v", settled)
+	}
+	receipts.Fail = false
+	if err := jobs.SettleDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var stackCount int
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM player_item_stacks WHERE player_id=$1 AND item_id=50001692`, player).Scan(&stackCount); err != nil {
+		t.Fatal(err)
+	}
+	if stackCount != 0 {
+		t.Fatalf("retry left stack rows = %d, want 0", stackCount)
+	}
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM mail_records WHERE recipient_player_id=$1 AND source_kind=$2`,
+		player, appevents.RecycleMailSourceKind).Scan(&mailCount); err != nil {
+		t.Fatal(err)
+	}
+	if mailCount != 1 {
+		t.Fatalf("retry mails = %d, want 1", mailCount)
 	}
 }
