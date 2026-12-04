@@ -22,6 +22,16 @@ type ChoiceGrant struct {
 	Fragments   HeroFragments
 	Grants      GrantSettler
 	HeroWire    HeroWire
+	// Exchange is the optional i5 full-plan settler SettlePurchaseTx requires
+	// when a choice carries a price. Item-only and free claims never need it.
+	Exchange MaterialSettler
+}
+
+// MaterialSettler is the i5 Prepare/Apply seam that closes debit and grant
+// locks in one canonical union before either side writes.
+type MaterialSettler interface {
+	PrepareMaterialExchangeGrantTx(context.Context, tx.Tx, identity.ActorContext, appi5.MaterialExchangeRequest, operation.Context) (*appi5.PreparedMaterialExchange, error)
+	ApplyMaterialExchangeTx(context.Context, tx.Tx, *appi5.PreparedMaterialExchange) (appi5.MaterialExchangeResult, error)
 }
 
 func (g ChoiceGrant) ready() bool {
@@ -46,23 +56,96 @@ func (g ChoiceGrant) Grant(ctx context.Context, transaction tx.Tx, actor identit
 // identity. Daily callers pass their persisted claim receipt (period included),
 // so one day's fungible grant can never collide with another's.
 func (g ChoiceGrant) GrantLines(ctx context.Context, transaction tx.Tx, actor identity.ActorContext, op operation.Context, occurrence *events.Occurrence, lines []events.RewardLine, revision string, businessKey string) ([]map[string]any, error) {
-	if transaction == nil || occurrence == nil || !actor.PlayerID.Valid() || businessKey == "" {
-		return nil, ErrUnavailable
-	}
-	if len(lines) == 0 {
-		return nil, claimRejected("the grant carries no reward lines")
+	if err := validateGrantArguments(transaction, occurrence, actor, businessKey, lines); err != nil {
+		return nil, err
 	}
 	// A mixed or fungible line needs the i5 settler; refuse before any hero
 	// roster lock or award so a missing capability cannot leave a partial effect.
 	if hasFungibleLine(lines) && g.Grants == nil {
 		return nil, ErrUnavailable
 	}
+	awards, fungible, err := g.resolveGrantLines(ctx, transaction, actor, op, lines, revision)
+	if err != nil {
+		return nil, err
+	}
+	if len(fungible) == 0 {
+		return awards, nil
+	}
+	// A duplicate hero converts to a stone line, so even a hero-only request
+	// reaches the fungible settler here; a missing port fails closed, never panics.
+	if g.Grants == nil {
+		return nil, ErrUnavailable
+	}
+	if _, err := g.Grants.SettleGrantTx(ctx, transaction, actor, eventGrantPlan(actor.PlayerID, occurrence.ID, fungible, businessKey), op, appi5.GrantTxOptions{}); err != nil {
+		return nil, err
+	}
+	return awards, nil
+}
+
+// SettlePurchaseTx settles one priced choice inside the caller's transaction.
+// The i5 union closes the debit and grant locks before Apply writes either side,
+// so a debit never precedes a lower-ranked grant lock (722 -> 610). Free costs
+// keep the existing GrantLines path and its five required seams.
+func (g ChoiceGrant) SettlePurchaseTx(ctx context.Context, transaction tx.Tx, actor identity.ActorContext, op operation.Context, occurrence *events.Occurrence, lines []events.RewardLine, cost appi5.MaterialCost, revision string, businessKey string, allowOverflowMail bool) ([]map[string]any, error) {
+	if len(cost.Scalars) == 0 && len(cost.Stacks) == 0 {
+		return g.GrantLines(ctx, transaction, actor, op, occurrence, lines, revision, businessKey)
+	}
+	if g.Exchange == nil {
+		return nil, ErrUnavailable
+	}
+	if err := validateGrantArguments(transaction, occurrence, actor, businessKey, lines); err != nil {
+		return nil, err
+	}
+	awards, fungible, err := g.resolveGrantLines(ctx, transaction, actor, op, lines, revision)
+	if err != nil {
+		return nil, err
+	}
+	if len(fungible) == 0 {
+		return nil, claimRejected("the priced choice has no fungible reward")
+	}
+	prepared, err := g.Exchange.PrepareMaterialExchangeGrantTx(ctx, transaction, actor, appi5.MaterialExchangeRequest{
+		Cost: cost, Restoration: eventGrantPlan(actor.PlayerID, occurrence.ID, fungible, businessKey), AllowOverflowMail: allowOverflowMail,
+	}, op)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := g.Exchange.ApplyMaterialExchangeTx(ctx, transaction, prepared); err != nil {
+		return nil, err
+	}
+	return awards, nil
+}
+
+func validateGrantArguments(transaction tx.Tx, occurrence *events.Occurrence, actor identity.ActorContext, businessKey string, lines []events.RewardLine) error {
+	if transaction == nil || occurrence == nil || !actor.PlayerID.Valid() || businessKey == "" {
+		return ErrUnavailable
+	}
+	if len(lines) == 0 {
+		return claimRejected("the grant carries no reward lines")
+	}
+	return nil
+}
+
+func eventGrantPlan(playerID identity.PlayerID, occurrenceID int64, lines []grant.Line, businessKey string) grant.Plan {
+	return grant.Plan{
+		PlayerID: playerID,
+		Source: grant.SourceIdentity{
+			Domain: "events", Operation: "claim",
+			BusinessKey: businessKey,
+			Occurrence:  strconv.FormatInt(occurrenceID, 10), PolicyVersion: ClaimPolicyVersion,
+		},
+		Lines: lines,
+	}
+}
+
+// resolveGrantLines awards hero entities and returns the fungible lines the
+// caller's settler grants. Hero locks and writes stay below every i5 rank.
+func (g ChoiceGrant) resolveGrantLines(ctx context.Context, transaction tx.Tx, actor identity.ActorContext, op operation.Context, lines []events.RewardLine, revision string) ([]map[string]any, []grant.Line, error) {
 	if hasHeroLine(lines) {
 		if g.Heroes == nil || g.HeroContent == nil || g.Fragments == nil || g.HeroWire == nil {
-			return nil, ErrUnavailable
+			return nil, nil, ErrUnavailable
 		}
 		if err := g.Heroes.LockStoryRosterTx(ctx, transaction, actor.PlayerID); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	awards := make([]map[string]any, len(lines))
@@ -83,11 +166,11 @@ func (g ChoiceGrant) GrantLines(ctx context.Context, transaction tx.Tx, actor id
 		case events.RewardKindHero:
 			policy, err := g.HeroContent.HeroNormalSummonTx(ctx, transaction, revision, line.ItemID)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			owned, err := g.Heroes.OwnsOriginTx(ctx, transaction, actor.PlayerID, policy.Template.OriginTableID)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			if !owned {
 				pending = append(pending, pendingHero{index: index, itemID: line.ItemID})
@@ -95,25 +178,25 @@ func (g ChoiceGrant) GrantLines(ctx context.Context, transaction tx.Tx, actor id
 			}
 			stone, err := g.Fragments.HeroFragmentsTx(ctx, transaction, revision, policy.Template.OriginTableID)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			awards[index] = stoneAward(stone[0], stone[1])
 			fungible = append(fungible, grant.Line{Kind: grant.StackItem, ItemID: stone[0], Amount: stone[1]})
 		default:
-			return nil, claimRejected("the tier choice has an unknown reward kind")
+			return nil, nil, claimRejected("the tier choice has an unknown reward kind")
 		}
 	}
 	for _, hero := range pending {
 		granted, admission, err := g.Heroes.AwardStoryPartnerTx(ctx, transaction, actor.PlayerID, hero.itemID, revision, op)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if admission == nil {
-			return nil, ErrUnavailable
+			return nil, nil, ErrUnavailable
 		}
 		wire, err := g.HeroWire(granted)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		wire["is_partner"] = true
 		wire["to_stone"] = false
@@ -122,27 +205,7 @@ func (g ChoiceGrant) GrantLines(ctx context.Context, transaction tx.Tx, actor id
 		wire["item_num"] = int64(1)
 		awards[hero.index] = wire
 	}
-	if len(fungible) == 0 {
-		return awards, nil
-	}
-	// A duplicate hero converts to a stone line, so even a hero-only request
-	// reaches the fungible settler here; a missing port fails closed, never panics.
-	if g.Grants == nil {
-		return nil, ErrUnavailable
-	}
-	plan := grant.Plan{
-		PlayerID: actor.PlayerID,
-		Source: grant.SourceIdentity{
-			Domain: "events", Operation: "claim",
-			BusinessKey: businessKey,
-			Occurrence:  strconv.FormatInt(occurrence.ID, 10), PolicyVersion: ClaimPolicyVersion,
-		},
-		Lines: fungible,
-	}
-	if _, err := g.Grants.SettleGrantTx(ctx, transaction, actor, plan, op, appi5.GrantTxOptions{}); err != nil {
-		return nil, err
-	}
-	return awards, nil
+	return awards, fungible, nil
 }
 
 func hasHeroLine(lines []events.RewardLine) bool {

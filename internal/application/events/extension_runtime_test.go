@@ -294,7 +294,7 @@ func TestExtensionCompiledDisabledClaimRefusesGenericArms(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := service.Claim(context.Background(), identity.ActorContext{PlayerID: 7, LogicalServerID: 1}, op, 5001, 1, 1); !errors.Is(err, ErrClaimRejected) {
+			if _, err := service.Claim(context.Background(), identity.ActorContext{PlayerID: 7, LogicalServerID: 1}, op, RewardRequest{ActivityID: 5001, AwardID: 1, Choice: 1, HasAward: true}); !errors.Is(err, ErrClaimRejected) {
 				t.Fatalf("disabled claim = %v, want the 409 refusal", err)
 			}
 			if store.occurrenceCalls != 0 || store.lockCalls != 0 || store.definitionCalls != 0 || store.insertCalls != 0 || settler.calls != 0 {
@@ -314,7 +314,7 @@ func TestExtensionCompiledDisabledClaimRefusesGenericArms(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := service.Claim(context.Background(), identity.ActorContext{PlayerID: 7, LogicalServerID: 1}, op, 5003, 1, 1); !errors.Is(err, ErrClaimRejected) {
+		if _, err := service.Claim(context.Background(), identity.ActorContext{PlayerID: 7, LogicalServerID: 1}, op, RewardRequest{ActivityID: 5003, AwardID: 1, Choice: 1, HasAward: true}); !errors.Is(err, ErrClaimRejected) {
 			t.Fatalf("disabled transactional claim = %v, want the 409 refusal", err)
 		}
 		if child.calls != 0 {
@@ -335,7 +335,7 @@ func TestExtensionCompiledDisabledClaimRefusesGenericArms(t *testing.T) {
 			t.Fatal(err)
 		}
 		store.occurrence = nil
-		if _, err := service.Claim(context.Background(), identity.ActorContext{PlayerID: 7, LogicalServerID: 1}, op, 5099, 1, 1); !errors.Is(err, ErrClaimRejected) {
+		if _, err := service.Claim(context.Background(), identity.ActorContext{PlayerID: 7, LogicalServerID: 1}, op, RewardRequest{ActivityID: 5099, AwardID: 1, Choice: 1, HasAward: true}); !errors.Is(err, ErrClaimRejected) {
 			t.Fatalf("unregistered claim = %v, want the legacy path refusal", err)
 		}
 		if store.occurrenceCalls != 1 {
@@ -817,7 +817,7 @@ func TestExtensionReplayValidatesCurrentCounterDeclarations(t *testing.T) {
 		t.Fatal(err)
 	}
 	op := fixture.op()
-	first, err := service.Claim(context.Background(), fixture.actor(), op, 5000, 1, 1)
+	first, err := service.Claim(context.Background(), fixture.actor(), op, RewardRequest{ActivityID: 5000, AwardID: 1, Choice: 1, HasAward: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -839,7 +839,7 @@ func TestExtensionReplayValidatesCurrentCounterDeclarations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.Claim(context.Background(), fixture.actor(), op, 5000, 1, 1); err == nil {
+	if _, err := service.Claim(context.Background(), fixture.actor(), op, RewardRequest{ActivityID: 5000, AwardID: 1, Choice: 1, HasAward: true}); err == nil {
 		t.Fatal("replay after removing the counter declaration returned success")
 	}
 	if current := fixture.fakes.receipts.byKey[storedKey]; !bytes.Equal(current.ResultPayload, storedBytes) {
@@ -847,7 +847,7 @@ func TestExtensionReplayValidatesCurrentCounterDeclarations(t *testing.T) {
 	}
 	fixture.fakes.receipts.byKey[storedKey] = receipt.Receipt{RequestFingerprint: fixture.fakes.receipts.byKey[storedKey].RequestFingerprint,
 		ResultSchema: claimSnapshotSchema, ResultPayload: json.RawMessage(`{"v":1,"awards":[],"counters":{"error":1}}`)}
-	if _, err := service.Claim(context.Background(), fixture.actor(), op, 5000, 1, 1); err == nil {
+	if _, err := service.Claim(context.Background(), fixture.actor(), op, RewardRequest{ActivityID: 5000, AwardID: 1, Choice: 1, HasAward: true}); err == nil {
 		t.Fatal("a stored reserved counter reached the reply")
 	}
 }
@@ -991,7 +991,7 @@ func TestExtensionItemOnlyChildNeedsNoLegacyHeroPorts(t *testing.T) {
 	}
 	// Levels, Content and ChoiceGrant are deliberately nil: the item-only
 	// transactional arm must not depend on the legacy hero/level seams.
-	result, err := service.Claim(context.Background(), fixture.actor(), fixture.op(), 5000, 1, 1)
+	result, err := service.Claim(context.Background(), fixture.actor(), fixture.op(), RewardRequest{ActivityID: 5000, AwardID: 1, Choice: 1, HasAward: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1013,7 +1013,7 @@ func TestExtensionCounterReservedUnknownRefusesBeforeCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := service.Claim(context.Background(), fixture.actor(), fixture.op(), 5000, 1, 1); err == nil {
+	if _, err := service.Claim(context.Background(), fixture.actor(), fixture.op(), RewardRequest{ActivityID: 5000, AwardID: 1, Choice: 1, HasAward: true}); err == nil {
 		t.Fatal("an undeclared counter reached the reply")
 	}
 	if len(fixture.fakes.receipts.byKey) != 0 {

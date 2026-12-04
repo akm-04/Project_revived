@@ -2,7 +2,9 @@ package stockruntime
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
+	"reflect"
 	"testing"
 	"time"
 
@@ -22,11 +24,14 @@ type foundationRewardPort struct {
 	lastActivity int64
 	lastTier     int64
 	lastChoice   int
+	lastChoices  []int64
+	choicesSeen  bool
 }
 
-func (port *foundationRewardPort) Claim(_ context.Context, _ identity.ActorContext, _ operation.Context, activityID, tierID int64, choice int) (appevents.ClaimResult, error) {
+func (port *foundationRewardPort) Claim(_ context.Context, _ identity.ActorContext, _ operation.Context, request appevents.RewardRequest) (appevents.ClaimResult, error) {
 	port.claimCalls++
-	port.lastActivity, port.lastTier, port.lastChoice = activityID, tierID, choice
+	port.lastActivity, port.lastTier, port.lastChoice = request.ActivityID, request.AwardID, request.Choice
+	port.lastChoices, port.choicesSeen = request.ChoiceIDs, request.ChoiceIDs != nil
 	return port.claimResult, port.err
 }
 
@@ -131,6 +136,64 @@ func TestActivityRewardMID231DailyBranchUsesTheOwnerCapability(t *testing.T) {
 			t.Fatalf("daily calls = %d", port.dailyCalls)
 		}
 	})
+}
+
+func TestActivityRewardMID231ParsesChoiceIDs(t *testing.T) {
+	tests := []struct {
+		name    string
+		value   any
+		present bool
+		want    []int64
+	}{
+		{name: "absent"},
+		{name: "array", value: []any{json.Number("101"), json.Number("102")}, present: true, want: []int64{101, 102}},
+		{name: "scalar", value: json.Number("5"), present: true, want: []int64{5}},
+		{name: "empty array", value: []any{}, present: true, want: []int64{}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			params := map[string]any{"activity_id": int64(1044), "award_id": int64(1)}
+			if test.present {
+				params["choice_ids"] = test.value
+			}
+			port := &foundationRewardPort{}
+			response := foundationRewardDispatcher(t, port).Dispatch(context.Background(), activityReq(231, params, time.Unix(500, 0).UTC()))
+			if response.HTTPStatus != http.StatusOK || port.claimCalls != 1 {
+				t.Fatalf("status=%d calls=%d body=%#v", response.HTTPStatus, port.claimCalls, response.Body)
+			}
+			if !reflect.DeepEqual(port.lastChoices, test.want) || port.choicesSeen != (test.want != nil) {
+				t.Fatalf("choice_ids=%v seen=%v want=%v", port.lastChoices, port.choicesSeen, test.want)
+			}
+		})
+	}
+}
+
+func TestActivityRewardMID231RejectsMalformedChoiceIDs(t *testing.T) {
+	tests := []struct {
+		name  string
+		value any
+	}{
+		{name: "bool", value: true},
+		{name: "object", value: map[string]any{"id": int64(1)}},
+		{name: "fractional", value: json.Number("1.5")},
+		{name: "nested array", value: []any{[]any{int64(1)}}},
+		{name: "numeric string", value: "5"},
+		{name: "array numeric string", value: []any{"5"}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			port := &foundationRewardPort{}
+			response := foundationRewardDispatcher(t, port).Dispatch(context.Background(), activityReq(231, map[string]any{
+				"activity_id": int64(1044), "award_id": int64(1), "choice_ids": test.value,
+			}, time.Unix(500, 0).UTC()))
+			if response.HTTPStatus != http.StatusBadRequest || response.Body["error"] != "invalid_activity_reward_parameter" {
+				t.Fatalf("status=%d body=%#v", response.HTTPStatus, response.Body)
+			}
+			if port.claimCalls != 0 {
+				t.Fatalf("malformed choice_ids reached the owner: %d", port.claimCalls)
+			}
+		})
+	}
 }
 
 func TestActivityRewardMID231KeepsBaseInfo(t *testing.T) {

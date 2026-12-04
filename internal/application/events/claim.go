@@ -104,6 +104,10 @@ type RewardRequest struct {
 	AwardID    int64
 	Choice     int
 	HasAward   bool
+	// ChoiceIDs is the client's optional selection list (MID 231 choice_ids).
+	// An absent list omits the field, keeping the stored receipt fingerprint
+	// byte-identical to a request recorded before this seam.
+	ChoiceIDs []int64 `json:"choice_ids,omitempty"`
 }
 
 // TransactionalClaims is the opt-in MID 231 capability: the child owns its
@@ -182,7 +186,8 @@ func ClaimRetry() tx.RetryPolicy {
 // order is actor fence, player root 315, occurrence FOR SHARE 355, the
 // character roster (only when the choice names a hero) and the i5 grant ranks
 // 610+ (EA-9, EA-10). A repeat of the same command re-reads the stored reply.
-func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op operation.Context, activityID, tierID int64, choiceIndex int) (ClaimResult, error) {
+func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op operation.Context, request RewardRequest) (ClaimResult, error) {
+	activityID, tierID, choiceIndex := request.ActivityID, request.AwardID, request.Choice
 	// A compiled module that is not served refuses every arm, fresh or replay,
 	// before the transactional or legacy path reads anything.
 	if s.Modules.compiledDisabled(activityID) {
@@ -196,7 +201,12 @@ func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op
 		if !actor.PlayerID.Valid() || op.ID.IsZero() || op.StartedAt.IsZero() || activityID <= 0 || tierID <= 0 {
 			return ClaimResult{}, ErrUnavailable
 		}
-		return s.claimTransactional(ctx, actor, op, module, RewardRequest{ActivityID: activityID, AwardID: tierID, Choice: choiceIndex, HasAward: true})
+		return s.claimTransactional(ctx, actor, op, module, request)
+	}
+	// Only an opt-in child can interpret the client's selection list; silently
+	// ignoring it on the legacy path would award the wrong choice.
+	if len(request.ChoiceIDs) > 0 {
+		return ClaimResult{}, ErrClaimMalformed
 	}
 	if !s.ready() || !actor.PlayerID.Valid() || op.ID.IsZero() || op.StartedAt.IsZero() || activityID <= 0 || tierID <= 0 {
 		return ClaimResult{}, ErrUnavailable

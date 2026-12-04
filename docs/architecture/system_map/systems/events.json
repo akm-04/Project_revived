@@ -145,7 +145,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
-    "line": 36
+    "line": 37
    },
    "mid": 231,
    "name": "GET_ACTIVITY_REWARD"
@@ -153,7 +153,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
-    "line": 36
+    "line": 37
    },
    "mid": 3106,
    "name": "ACTIVITY_1149_AWARD"
@@ -230,6 +230,7 @@
    "claim_daily_test.go",
    "claim_grant_seams_test.go",
    "claim_grant_test.go",
+   "claim_purchase_test.go",
    "commands_test.go",
    "display_native_test.go",
    "exact_definition_test.go",

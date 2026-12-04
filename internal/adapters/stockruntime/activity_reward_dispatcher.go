@@ -2,6 +2,7 @@ package stockruntime
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	appevents "gxb.local/backend/v2/internal/application/events"
@@ -18,7 +19,7 @@ var ActivityRewardMIDs = []uint16{231, 3106}
 
 // ActivityRewardPort is the events owner's MID 231 claim.
 type ActivityRewardPort interface {
-	Claim(context.Context, identity.ActorContext, operation.Context, int64, int64, int) (appevents.ClaimResult, error)
+	Claim(context.Context, identity.ActorContext, operation.Context, appevents.RewardRequest) (appevents.ClaimResult, error)
 	ClaimDaily(context.Context, identity.ActorContext, operation.Context, int64) (appevents.ClaimResult, error)
 	// DailyClaimAvailable is the owner's capability answer for a request with
 	// no award_id; the dispatcher keeps no activity-id list of its own.
@@ -69,11 +70,48 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 		}
 		choice = parsed
 	}
-	result, err := d.Service.Claim(c, actor, req.Envelope.Operation, activityID, tierID, int(choice))
+	choiceIDs, _, listErr := optionalInt64List(req.Envelope.Params, "choice_ids")
+	if listErr != nil {
+		return failureReply(malformed("invalid_activity_reward_parameter"))
+	}
+	result, err := d.Service.Claim(c, actor, req.Envelope.Operation, appevents.RewardRequest{
+		ActivityID: activityID, AwardID: tierID, Choice: int(choice), HasAward: true, ChoiceIDs: choiceIDs,
+	})
 	if err != nil {
 		return failureFromRows(activityRewardFailureRows, err)
 	}
 	return httpedge.Response{HTTPStatus: http.StatusOK, Body: activityRewardReply(result, activityID)}
+}
+
+// optionalInt64List parses the stock MID 231 choice_ids: absent, one scalar
+// number, or an array of numbers. A malformed element refuses the whole request.
+func optionalInt64List(m map[string]any, key string) ([]int64, bool, error) {
+	value, present := m[key]
+	if !present {
+		return nil, false, nil
+	}
+	if list, ok := value.([]any); ok {
+		out := make([]int64, 0, len(list))
+		for _, element := range list {
+			if _, isString := element.(string); isString {
+				return nil, false, fmt.Errorf("invalid %s", key)
+			}
+			number, err := scalarInt64(element, key)
+			if err != nil {
+				return nil, false, err
+			}
+			out = append(out, number)
+		}
+		return out, true, nil
+	}
+	if _, isString := value.(string); isString {
+		return nil, false, fmt.Errorf("invalid %s", key)
+	}
+	number, err := scalarInt64(value, key)
+	if err != nil {
+		return nil, false, err
+	}
+	return []int64{number}, true, nil
 }
 
 // activityRewardReply is the one MID 231 success mapping, shared by the tier

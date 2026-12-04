@@ -65,6 +65,7 @@ type extensionModule struct {
 	entitlements  appevents.Entitlements
 	catalogue     *extensionCatalogue
 	lines         []domainevents.RewardLine
+	cost          *appi5.MaterialCost
 	activity      int64
 	rows          int64
 	permanent     bool
@@ -107,7 +108,7 @@ func (module *extensionModule) ClaimRewardTx(ctx context.Context, scope appevent
 	module.mu.Lock()
 	module.prepares = 0
 	module.mu.Unlock()
-	result, err := module.entitlements.ClaimTx(ctx, scope, entitlement, func(ctx context.Context, read appevents.RewardReadScope) ([]domainevents.RewardLine, error) {
+	prepare := func(ctx context.Context, read appevents.RewardReadScope) ([]domainevents.RewardLine, error) {
 		module.mu.Lock()
 		module.prepares++
 		module.mu.Unlock()
@@ -123,7 +124,14 @@ func (module *extensionModule) ClaimRewardTx(ctx context.Context, scope appevent
 		module.reservedSeen = existing == 1
 		module.mu.Unlock()
 		return module.lines, nil
-	})
+	}
+	var result appevents.EntitlementResult
+	var err error
+	if module.cost != nil {
+		result, err = module.entitlements.ClaimPurchaseTx(ctx, scope, entitlement, *module.cost, prepare)
+	} else {
+		result, err = module.entitlements.ClaimTx(ctx, scope, entitlement, prepare)
+	}
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
@@ -224,7 +232,7 @@ func extensionClaims(t *testing.T, p *postgres.Pool, modules appevents.Modules) 
 		CollectionAdmission: apphero.CatalogCollectionAdmission{Content: content},
 		FreshFacets:         characterbirth.FreshHeroFacets(), Content: content, Progression: content,
 		ProgressionStore: heroDB, Economy: appi5.HeroProgressionDebiter{Store: values, Content: content}}
-	choiceGrant := appevents.ChoiceGrant{HeroContent: content, Heroes: heroSvc, Fragments: content, Grants: i5svc, HeroWire: hero.StockAwardHero}
+	choiceGrant := appevents.ChoiceGrant{HeroContent: content, Heroes: heroSvc, Fragments: content, Grants: i5svc, HeroWire: hero.StockAwardHero, Exchange: i5svc}
 	timed := appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: p}}, Runner: runner}
 	service, err := appevents.NewClaimService(appevents.ClaimService{
 		Runner: runner, Store: eventstore.Store{}, Fence: values, Players: i4store.PlayerRootLocker{},
@@ -254,7 +262,7 @@ func extensionEntitlements(p *postgres.Pool) appevents.Entitlements {
 		CollectionAdmission: apphero.CatalogCollectionAdmission{Content: content},
 		FreshFacets:         characterbirth.FreshHeroFacets(), Content: content, Progression: content,
 		ProgressionStore: heroDB, Economy: appi5.HeroProgressionDebiter{Store: values, Content: content}}
-	return appevents.Entitlements{Claims: eventstore.Store{}, Grant: appevents.ChoiceGrant{HeroContent: content, Heroes: heroSvc, Fragments: content, Grants: i5svc, HeroWire: hero.StockAwardHero}}
+	return appevents.Entitlements{Claims: eventstore.Store{}, Grant: appevents.ChoiceGrant{HeroContent: content, Heroes: heroSvc, Fragments: content, Grants: i5svc, HeroWire: hero.StockAwardHero, Exchange: i5svc}}
 }
 
 func extensionOperation(t *testing.T) operation.Context {
@@ -288,7 +296,7 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 	service := extensionClaims(t, p, modules)
 
 	firstOp := extensionOperation(t)
-	first, err := service.Claim(ctx, a, firstOp, extensionActivityID, 1, 1)
+	first, err := service.Claim(ctx, a, firstOp, appevents.RewardRequest{ActivityID: extensionActivityID, AwardID: 1, Choice: 1, HasAward: true})
 	if err != nil {
 		t.Fatalf("first claim: %v", err)
 	}
@@ -306,7 +314,7 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 		t.Fatalf("stack = %d after one grant", stack)
 	}
 
-	replay, err := service.Claim(ctx, a, firstOp, extensionActivityID, 1, 1)
+	replay, err := service.Claim(ctx, a, firstOp, appevents.RewardRequest{ActivityID: extensionActivityID, AwardID: 1, Choice: 1, HasAward: true})
 	if err != nil {
 		t.Fatalf("exact replay: %v", err)
 	}
@@ -326,7 +334,7 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 		t.Fatalf("exact replay granted again: stack = %d", stack)
 	}
 
-	second, err := service.Claim(ctx, a, extensionOperation(t), extensionActivityID, 2, 1)
+	second, err := service.Claim(ctx, a, extensionOperation(t), appevents.RewardRequest{ActivityID: extensionActivityID, AwardID: 2, Choice: 1, HasAward: true})
 	if err != nil {
 		t.Fatalf("second row claim: %v", err)
 	}
@@ -336,7 +344,7 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 	if stack := stackQuantity(t, p, a.PlayerID, 50001003); stack != 4 {
 		t.Fatalf("second row grant: stack = %d, want 4", stack)
 	}
-	frozen, err := service.Claim(ctx, a, firstOp, extensionActivityID, 1, 1)
+	frozen, err := service.Claim(ctx, a, firstOp, appevents.RewardRequest{ActivityID: extensionActivityID, AwardID: 1, Choice: 1, HasAward: true})
 	if err != nil {
 		t.Fatalf("exact replay after later state change: %v", err)
 	}
@@ -344,7 +352,7 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 		t.Fatalf("exact replay after later state change = %v, want the frozen %v", frozen.Counters, first.Counters)
 	}
 
-	duplicate, err := service.Claim(ctx, a, extensionOperation(t), extensionActivityID, 1, 1)
+	duplicate, err := service.Claim(ctx, a, extensionOperation(t), appevents.RewardRequest{ActivityID: extensionActivityID, AwardID: 1, Choice: 1, HasAward: true})
 	if err != nil {
 		t.Fatalf("fresh duplicate claim: %v", err)
 	}
@@ -375,7 +383,7 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 	}
 
 	module.catalogue.refused = true
-	afterSwitch, err := service.Claim(ctx, a, firstOp, extensionActivityID, 1, 1)
+	afterSwitch, err := service.Claim(ctx, a, firstOp, appevents.RewardRequest{ActivityID: extensionActivityID, AwardID: 1, Choice: 1, HasAward: true})
 	if err != nil {
 		t.Fatalf("post-switch exact replay: %v", err)
 	}
@@ -383,13 +391,13 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 	if !bytes.Equal(firstRaw, afterSwitchRaw) || !reflect.DeepEqual(first.Counters, afterSwitch.Counters) {
 		t.Fatalf("post-switch replay refreshed the reply or counters")
 	}
-	if _, err := service.Claim(ctx, a, extensionOperation(t), extensionActivityID, 1, 1); !errors.Is(err, appevents.ErrClaimRejected) {
+	if _, err := service.Claim(ctx, a, extensionOperation(t), appevents.RewardRequest{ActivityID: extensionActivityID, AwardID: 1, Choice: 1, HasAward: true}); !errors.Is(err, appevents.ErrClaimRejected) {
 		t.Fatalf("fresh claim under a switched catalogue = %v, want the typed refusal", err)
 	}
 
 	module.catalogue.refused = false
 	exec(t, p, "UPDATE event_occurrences SET ends_at=now()-interval '2 minutes', claim_until=now()-interval '1 minute' WHERE activity_id=$1", extensionActivityID)
-	postEnd, err := service.Claim(ctx, a, firstOp, extensionActivityID, 1, 1)
+	postEnd, err := service.Claim(ctx, a, firstOp, appevents.RewardRequest{ActivityID: extensionActivityID, AwardID: 1, Choice: 1, HasAward: true})
 	if err != nil {
 		t.Fatalf("post-end exact replay: %v", err)
 	}
@@ -397,7 +405,7 @@ func TestExtensionDuplicateProjectionVersusExactReplay(t *testing.T) {
 	if !bytes.Equal(firstRaw, postEndRaw) || !reflect.DeepEqual(first.Counters, postEnd.Counters) {
 		t.Fatalf("post-end replay refreshed the reply or counters")
 	}
-	if _, err := service.Claim(ctx, a, extensionOperation(t), extensionActivityID, 3, 1); !errors.Is(err, appevents.ErrClaimRejected) {
+	if _, err := service.Claim(ctx, a, extensionOperation(t), appevents.RewardRequest{ActivityID: extensionActivityID, AwardID: 3, Choice: 1, HasAward: true}); !errors.Is(err, appevents.ErrClaimRejected) {
 		t.Fatalf("fresh claim after the occurrence ended = %v, want the typed refusal", err)
 	}
 }
@@ -447,14 +455,14 @@ func TestExtensionClaimRuntimeNatives(t *testing.T) {
 	heroModules := extensionModules(t, heroModule)
 	extensionDeployAndSchedule(t, p, heroActivity, heroModules)
 	heroService := extensionClaims(t, p, heroModules)
-	first, err := heroService.Claim(ctx, heroPlayer, extensionOperation(t), heroActivity, 1, 1)
+	first, err := heroService.Claim(ctx, heroPlayer, extensionOperation(t), appevents.RewardRequest{ActivityID: heroActivity, AwardID: 1, Choice: 1, HasAward: true})
 	if err != nil {
 		t.Fatalf("hero claim: %v", err)
 	}
 	if len(first.Awards) != 1 || first.Awards[0]["to_stone"] == true {
 		t.Fatalf("hero award = %+v", first.Awards)
 	}
-	duplicate, err := heroService.Claim(ctx, heroPlayer, extensionOperation(t), heroActivity, 2, 1)
+	duplicate, err := heroService.Claim(ctx, heroPlayer, extensionOperation(t), appevents.RewardRequest{ActivityID: heroActivity, AwardID: 2, Choice: 1, HasAward: true})
 	if err != nil {
 		t.Fatalf("duplicate hero claim: %v", err)
 	}
@@ -477,10 +485,10 @@ func TestExtensionClaimRuntimeNatives(t *testing.T) {
 	choiceModules := extensionModules(t, choiceModule)
 	extensionDeployAndSchedule(t, p, choiceActivity, choiceModules)
 	choiceService := extensionClaims(t, p, choiceModules)
-	if _, err := choiceService.Claim(ctx, choicePlayer, extensionOperation(t), choiceActivity, 3, 10); err != nil {
+	if _, err := choiceService.Claim(ctx, choicePlayer, extensionOperation(t), appevents.RewardRequest{ActivityID: choiceActivity, AwardID: 3, Choice: 10, HasAward: true}); err != nil {
 		t.Fatalf("choice 10 claim: %v", err)
 	}
-	if _, err := choiceService.Claim(ctx, choicePlayer, extensionOperation(t), choiceActivity, 4, 11); !errors.Is(err, appevents.ErrClaimMalformed) {
+	if _, err := choiceService.Claim(ctx, choicePlayer, extensionOperation(t), appevents.RewardRequest{ActivityID: choiceActivity, AwardID: 4, Choice: 11, HasAward: true}); !errors.Is(err, appevents.ErrClaimMalformed) {
 		t.Fatalf("choice 11 = %v, want the malformed request refusal", err)
 	}
 }
@@ -497,7 +505,7 @@ func TestExtensionEntitlementReserveBeforePrepare(t *testing.T) {
 	modules := extensionModules(t, module)
 	extensionDeployAndSchedule(t, p, activityID, modules)
 	service := extensionClaims(t, p, modules)
-	if _, err := service.Claim(ctx, player, extensionOperation(t), activityID, 1, 1); err != nil {
+	if _, err := service.Claim(ctx, player, extensionOperation(t), appevents.RewardRequest{ActivityID: activityID, AwardID: 1, Choice: 1, HasAward: true}); err != nil {
 		t.Fatalf("claim: %v", err)
 	}
 	if !module.reservedSeen || module.prepares != 1 {
@@ -517,7 +525,7 @@ func TestExtensionEntitlementFailureRollsBack(t *testing.T) {
 	modules := extensionModules(t, module)
 	extensionDeployAndSchedule(t, p, activityID, modules)
 	service := extensionClaims(t, p, modules)
-	if _, err := service.Claim(ctx, player, extensionOperation(t), activityID, 1, 1); err == nil {
+	if _, err := service.Claim(ctx, player, extensionOperation(t), appevents.RewardRequest{ActivityID: activityID, AwardID: 1, Choice: 1, HasAward: true}); err == nil {
 		t.Fatal("a failed preparation returned success")
 	}
 	var claims int
@@ -601,7 +609,7 @@ func TestExtensionConcurrentSameOperationClaimsOnce(t *testing.T) {
 	results := make(chan outcome, 2)
 	for index := 0; index < 2; index++ {
 		go func() {
-			result, err := service.Claim(ctx, player, op, activityID, 1, 1)
+			result, err := service.Claim(ctx, player, op, appevents.RewardRequest{ActivityID: activityID, AwardID: 1, Choice: 1, HasAward: true})
 			results <- outcome{result: result, err: err}
 		}()
 	}
@@ -642,10 +650,10 @@ func TestExtensionClaimArityAndChoiceZero(t *testing.T) {
 	modules := extensionModules(t, module)
 	extensionDeployAndSchedule(t, p, activityID, modules)
 	service := extensionClaims(t, p, modules)
-	if _, err := service.Claim(ctx, player, extensionOperation(t), activityID, 2, 1); !errors.Is(err, appevents.ErrClaimMalformed) {
+	if _, err := service.Claim(ctx, player, extensionOperation(t), appevents.RewardRequest{ActivityID: activityID, AwardID: 2, Choice: 1, HasAward: true}); !errors.Is(err, appevents.ErrClaimMalformed) {
 		t.Fatalf("row arity = %v, want the malformed refusal", err)
 	}
-	if _, err := service.Claim(ctx, player, extensionOperation(t), activityID, 1, 0); !errors.Is(err, appevents.ErrClaimMalformed) {
+	if _, err := service.Claim(ctx, player, extensionOperation(t), appevents.RewardRequest{ActivityID: activityID, AwardID: 1, Choice: 0, HasAward: true}); !errors.Is(err, appevents.ErrClaimMalformed) {
 		t.Fatalf("choice zero = %v, want the malformed refusal", err)
 	}
 	var claims int
