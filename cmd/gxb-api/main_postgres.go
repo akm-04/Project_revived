@@ -746,6 +746,9 @@ func main() {
 	}
 	eventJobs := appevents.Jobs{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Coverage: otaServing, Hooks: eventHooks, Clock: clock.System{}, DefaultCycle: defaultCycle, Servers: i4store.PlayerRootLocker{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5db}, Content: contentDB, ClaimGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero}, Modules: eventModules, Directory: i4store.ServerDirectoryReader{}, Recycles: recycles, Stacks: i5svc, Debits: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB}, Receipts: receipts}
 	startEventsJobs(ctx, pool, eventJobs)
+	// A closed event must still play out and settle the runs it left pending
+	// (CLIENT_BATTLE_ROUTE_V3 wave 2a; lead policy 2026-12-04).
+	go runReconcile(ctx, pool, appeventslvbu.Reconciler{Service: eventLvbu})
 	startOperator(ctx, runner, registry.Handlers(), registry.Reads(), registry.Modules(), operatorVersionReply, otaAfterCommit{Root: cfg.OTARoot, RecordSettings: otaState.SettingsSync.Record, Serving: otaServing})
 	dailyCounterReset := dailyconsume.Service{Store: dailyconsumestore.Store{}, Runner: runner, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}
 	campaignCounterReset := appcampaign.Mode{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}, Store: campaignstore.Store{}, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}

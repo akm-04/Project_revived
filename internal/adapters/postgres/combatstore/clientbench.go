@@ -3,6 +3,8 @@ package combatstore
 import (
 	"context"
 	"encoding/json"
+	"strconv"
+	"strings"
 
 	app "gxb.local/backend/v2/internal/application/combat"
 	d "gxb.local/backend/v2/internal/domain/combat"
@@ -24,20 +26,17 @@ var _ app.BenchSampleStore = Store{}
 //
 // LVBU_TOURNAMENT is the one sampled family whose frozen authority scope is not
 // a logical server: I11A_EVENT_LVBU_L3_V1 section 1 pins the event occurrence
-// id, so its rows are the only bare numeric scopes the bench accepts
-// (CLIENT_BATTLE_ROUTE_V3 amendment 2026-12-01). ZHUGE_ENEMY freezes a bare
-// occurrence id too but is outside the sampled set.
-//
-// shortcut: an LVBU sample is not filtered by logical server, because the
-// attempt row carries only the occurrence and joining the event owner's table
-// is forbidden across owners; replay is deterministic and reads no player
-// state. Upgrade when an occurrence-to-server projection is exposed to combat.
+// id, and an occurrence belongs to one logical server. Its samples are admitted
+// only through the run's player, whose player_id/100000 is the registered
+// logical-server encoding, so a foreign server's run is never sampled and a
+// bare numeric scope is not admitted globally (lead ruling A-263).
 const benchSettledAttemptsSQL = `
 SELECT COALESCE(json_agg(row_to_json(sample)),'[]'::json) FROM (
   SELECT attempt_id::text AS attempt_id,snapshot_hash,rules_corpus_version
   FROM combat_attempts
   WHERE domain_kind=$1
-    AND (authority_scope IN ($2,'GLOBAL') OR (domain_kind='LVBU_TOURNAMENT' AND authority_scope ~ '^[0-9]+$'))
+    AND ((domain_kind<>'LVBU_TOURNAMENT' AND authority_scope IN ($2,'GLOBAL'))
+      OR (domain_kind='LVBU_TOURNAMENT' AND $4>0 AND actor_player_id/100000=$4))
     AND state='TERMINAL' AND resolver_status='READY'
     AND resolution_hash IS NOT NULL
     AND trust_profile_id IN ('SERVER_REPORT_AUTHORITATIVE_V1','SERVER_ISSUED_CLIENT_OR_SERVER_V1')
@@ -45,13 +44,27 @@ SELECT COALESCE(json_agg(row_to_json(sample)),'[]'::json) FROM (
   LIMIT $3
 ) sample`
 
+// benchScopeServer reads the logical server a "server:<id>" bench scope names,
+// zero for any other scope, so the LVBU ownership branch never matches.
+func benchScopeServer(scope string) int64 {
+	raw, found := strings.CutPrefix(scope, "server:")
+	if !found {
+		return 0
+	}
+	server, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || server <= 0 {
+		return 0
+	}
+	return server
+}
+
 // BenchSettledAttemptsTx reads at most perMode settled attempts of one family.
 func (Store) BenchSettledAttemptsTx(c context.Context, q tx.Queryer, family, authorityScope string, perMode int) ([]app.BenchSample, error) {
 	if q == nil || family == "" || authorityScope == "" || perMode < 1 || perMode > d.BenchMaxPerMode {
 		return nil, d.ErrInvalid
 	}
 	var raw string
-	if err := q.QueryRow(c, benchSettledAttemptsSQL, family, authorityScope, perMode).Scan(&raw); err != nil {
+	if err := q.QueryRow(c, benchSettledAttemptsSQL, family, authorityScope, perMode, benchScopeServer(authorityScope)).Scan(&raw); err != nil {
 		return nil, err
 	}
 	var rows []struct {

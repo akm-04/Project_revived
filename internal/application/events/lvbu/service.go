@@ -69,9 +69,10 @@ type Store interface {
 	LvbuLadderTx(context.Context, tx.Queryer, int64, int) ([]d.LadderRow, error)
 	LvbuSelfRankTx(context.Context, tx.Queryer, int64, identity.PlayerID, int64) (int64, error)
 	InsertLvbuRecordTx(context.Context, tx.Tx, d.Record) error
-	UpdateLvbuRecordTx(context.Context, tx.Tx, d.Record) error
+	SettleLvbuRecordTx(context.Context, tx.Tx, d.Record) (bool, error)
 	ReadLvbuRecordsTx(context.Context, tx.Queryer, identity.PlayerID, int64, int) ([]d.Record, error)
 	ReadPendingLvbuRecordTx(context.Context, tx.Queryer, identity.PlayerID, int64) (d.Record, bool, error)
+	ListPendingLvbuRunsTx(context.Context, tx.Queryer, time.Time, int) ([]d.Record, error)
 	ReadLvbuRecordTx(context.Context, tx.Queryer, identity.PlayerID, ids.UUID) (d.Record, bool, error)
 	PurgeLvbuRecordsSettledTx(context.Context, tx.Tx, time.Time, int) (int64, error)
 }
