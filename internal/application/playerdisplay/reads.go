@@ -23,7 +23,7 @@ func (s Service) Read(c context.Context, a identity.ActorContext, kind string, o
 		return nil, e
 	}
 	var out map[string]any
-	res, e := s.Runner.Run(c, o, i5.DefaultProfile(), tx.Options{Isolation: tx.RepeatableRead}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(c context.Context, sc tx.Scope) error {
+	res, e := s.Runner.Run(c, o, i5.DefaultProfile(), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(c context.Context, sc tx.Scope) error {
 		if e := s.Fence.FenceActorTx(c, sc.Tx, a, at); e != nil {
 			return e
 		}

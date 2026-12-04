@@ -42,7 +42,7 @@ func (service Service) TournamentReport(requestContext context.Context, actor id
 	if !service.ready() || identifier.IsZero() || round < 1 || round > d.SelectionTeamCount {
 		return view, d.ErrInvalid
 	}
-	_, _, err := service.Timed.Run(requestContext, operationContext, Profile(), tx.Options{Isolation: tx.RepeatableRead}, retry(), nil, func(requestContext context.Context, scope gen.TimedScope) error {
+	_, _, err := service.Timed.Run(requestContext, operationContext, Profile(), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, retry(), nil, func(requestContext context.Context, scope gen.TimedScope) error {
 		if err := service.Fence.FenceActorTx(requestContext, scope.Tx, actor, scope.Operation.DecisionAt()); err != nil {
 			return err
 		}

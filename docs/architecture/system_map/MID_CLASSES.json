@@ -515,7 +515,7 @@
     {
      "file": "internal/application/playerdisplay/reads.go",
      "line": 26,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [
@@ -599,7 +599,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 26,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     }
    ],
@@ -8898,7 +8898,7 @@
     {
      "file": "internal/application/playerdisplay/reads.go",
      "line": 26,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [
@@ -8982,7 +8982,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 26,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     }
    ],
@@ -9467,7 +9467,7 @@
     {
      "file": "internal/application/playerdisplay/reads.go",
      "line": 26,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [
@@ -9551,7 +9551,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 26,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     }
    ],
@@ -11401,7 +11401,7 @@
     {
      "file": "internal/application/playerdisplay/reads.go",
      "line": 26,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [
@@ -11485,7 +11485,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 26,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     }
    ],
@@ -15101,7 +15101,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "serializable"
+     "value": "repeatable_read"
     },
     {
      "file": "internal/application/i5/mission_runtime.go",
@@ -15114,7 +15114,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/i5/mission_runtime.go",
@@ -15147,9 +15147,9 @@
     {
      "file": "internal/application/i5/awakening.go",
      "function": "Service.ReadAwakening",
-     "isolation": "serializable",
+     "isolation": "repeatable_read",
      "line": 121,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "3"
     },
     {
@@ -15654,7 +15654,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "serializable"
+     "value": "repeatable_read"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -15672,7 +15672,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -15735,9 +15735,9 @@
     {
      "file": "internal/application/i5/awakening.go",
      "function": "Service.ReadAwakening",
-     "isolation": "serializable",
+     "isolation": "repeatable_read",
      "line": 121,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "3"
     },
     {
@@ -15969,7 +15969,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "serializable"
+     "value": "repeatable_read"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -15987,7 +15987,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -16050,9 +16050,9 @@
     {
      "file": "internal/application/i5/awakening.go",
      "function": "Service.ReadAwakening",
-     "isolation": "serializable",
+     "isolation": "repeatable_read",
      "line": 121,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "3"
     },
     {
@@ -16284,7 +16284,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "serializable"
+     "value": "repeatable_read"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -16302,7 +16302,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -16365,9 +16365,9 @@
     {
      "file": "internal/application/i5/awakening.go",
      "function": "Service.ReadAwakening",
-     "isolation": "serializable",
+     "isolation": "repeatable_read",
      "line": 121,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "3"
     },
     {
@@ -16599,7 +16599,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "serializable"
+     "value": "repeatable_read"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -16617,7 +16617,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -16680,9 +16680,9 @@
     {
      "file": "internal/application/i5/awakening.go",
      "function": "Service.ReadAwakening",
-     "isolation": "serializable",
+     "isolation": "repeatable_read",
      "line": 121,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "3"
     },
     {
@@ -16914,7 +16914,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "serializable"
+     "value": "repeatable_read"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -16932,7 +16932,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -16995,9 +16995,9 @@
     {
      "file": "internal/application/i5/awakening.go",
      "function": "Service.ReadAwakening",
-     "isolation": "serializable",
+     "isolation": "repeatable_read",
      "line": 121,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "3"
     },
     {
@@ -17229,7 +17229,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "serializable"
+     "value": "repeatable_read"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -17247,7 +17247,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -17310,9 +17310,9 @@
     {
      "file": "internal/application/i5/awakening.go",
      "function": "Service.ReadAwakening",
-     "isolation": "serializable",
+     "isolation": "repeatable_read",
      "line": 121,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "3"
     },
     {
@@ -18102,7 +18102,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "serializable"
+     "value": "repeatable_read"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -18120,7 +18120,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -18183,9 +18183,9 @@
     {
      "file": "internal/application/i5/awakening.go",
      "function": "Service.ReadAwakening",
-     "isolation": "serializable",
+     "isolation": "repeatable_read",
      "line": 121,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "3"
     },
     {
@@ -50474,7 +50474,7 @@
     {
      "file": "internal/application/playerdisplay/reads.go",
      "line": 26,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [
@@ -50558,7 +50558,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 26,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     }
    ],
@@ -84025,7 +84025,7 @@
     {
      "file": "internal/application/arena/tournament_reads.go",
      "line": 45,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [],
@@ -84044,7 +84044,7 @@
      "function": "Service.TournamentReport",
      "isolation": "repeatable_read",
      "line": 45,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "6"
     }
    ],
@@ -85217,7 +85217,7 @@
     {
      "file": "internal/application/arena/tournament_reads.go",
      "line": 45,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [],
@@ -85236,7 +85236,7 @@
      "function": "Service.TournamentReport",
      "isolation": "repeatable_read",
      "line": 45,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "6"
     }
    ],
@@ -102656,7 +102656,7 @@
     {
      "file": "internal/application/arena/tournament_reads.go",
      "line": 45,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [],
@@ -102675,7 +102675,7 @@
      "function": "Service.TournamentReport",
      "isolation": "repeatable_read",
      "line": 45,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "6"
     }
    ],
@@ -102958,7 +102958,7 @@
     {
      "file": "internal/application/arena/tournament_reads.go",
      "line": 45,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [],
@@ -102977,7 +102977,7 @@
      "function": "Service.TournamentReport",
      "isolation": "repeatable_read",
      "line": 45,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "6"
     }
    ],
@@ -104022,7 +104022,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -104128,7 +104128,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -104425,7 +104425,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -104531,7 +104531,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -104828,7 +104828,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -104934,7 +104934,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -105231,7 +105231,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -105337,7 +105337,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -105634,7 +105634,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -105740,7 +105740,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -106037,7 +106037,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -106143,7 +106143,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -106440,7 +106440,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -106546,7 +106546,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -106843,7 +106843,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -106949,7 +106949,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -107246,7 +107246,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -107352,7 +107352,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -107649,7 +107649,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -107755,7 +107755,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -108052,7 +108052,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -108158,7 +108158,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -108455,7 +108455,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -108561,7 +108561,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -108858,7 +108858,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -108964,7 +108964,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -109261,7 +109261,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -109367,7 +109367,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -109664,7 +109664,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -109770,7 +109770,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -134968,7 +134968,7 @@
     {
      "file": "internal/application/playerdisplay/reads.go",
      "line": 26,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [
@@ -135052,7 +135052,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 26,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     }
    ],
@@ -135309,7 +135309,7 @@
     {
      "file": "internal/application/playerdisplay/reads.go",
      "line": 26,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [
@@ -135393,7 +135393,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 26,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     }
    ],
@@ -135650,7 +135650,7 @@
     {
      "file": "internal/application/playerdisplay/reads.go",
      "line": 26,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [
@@ -135734,7 +135734,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 26,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     }
    ],
@@ -135991,7 +135991,7 @@
     {
      "file": "internal/application/playerdisplay/reads.go",
      "line": 26,
-     "value": "false"
+     "value": "true"
     }
    ],
    "receipt_writes": [
@@ -136075,7 +136075,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 26,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     }
    ],
@@ -137992,7 +137992,7 @@
     {
      "file": "internal/application/course/projection.go",
      "line": 255,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/course/recommend.go",
@@ -138098,7 +138098,7 @@
      "function": "Service.Read",
      "isolation": "repeatable_read",
      "line": 255,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "1"
     },
     {
@@ -144642,7 +144642,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "serializable"
+     "value": "repeatable_read"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -144660,7 +144660,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -144723,9 +144723,9 @@
     {
      "file": "internal/application/i5/awakening.go",
      "function": "Service.ReadAwakening",
-     "isolation": "serializable",
+     "isolation": "repeatable_read",
      "line": 121,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "3"
     },
     {
@@ -148648,7 +148648,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "serializable"
+     "value": "repeatable_read"
     },
     {
      "file": "internal/application/i5/mission_runtime.go",
@@ -148661,7 +148661,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/i5/mission_runtime.go",
@@ -148694,9 +148694,9 @@
     {
      "file": "internal/application/i5/awakening.go",
      "function": "Service.ReadAwakening",
-     "isolation": "serializable",
+     "isolation": "repeatable_read",
      "line": 121,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "3"
     },
     {
@@ -148816,7 +148816,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "serializable"
+     "value": "repeatable_read"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -148834,7 +148834,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -148897,9 +148897,9 @@
     {
      "file": "internal/application/i5/awakening.go",
      "function": "Service.ReadAwakening",
-     "isolation": "serializable",
+     "isolation": "repeatable_read",
      "line": 121,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "3"
     },
     {
@@ -149131,7 +149131,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "serializable"
+     "value": "repeatable_read"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -149149,7 +149149,7 @@
     {
      "file": "internal/application/i5/awakening.go",
      "line": 121,
-     "value": "false"
+     "value": "true"
     },
     {
      "file": "internal/application/i5/awakening.go",
@@ -149212,9 +149212,9 @@
     {
      "file": "internal/application/i5/awakening.go",
      "function": "Service.ReadAwakening",
-     "isolation": "serializable",
+     "isolation": "repeatable_read",
      "line": 121,
-     "read_only": "false",
+     "read_only": "true",
      "retry": "3"
     },
     {
