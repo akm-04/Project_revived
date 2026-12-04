@@ -40,10 +40,15 @@ func markerPlayer(t *testing.T, pool *pg.Pool, player identity.PlayerID) identit
 
 func resetReply(t *testing.T, service dailyreset.Service, player identity.PlayerID, at time.Time, body map[string]any, status int) httpedge.Response {
 	t.Helper()
+	return resetReplyForMID(t, service, 1856, player, at, body, status)
+}
+
+func resetReplyForMID(t *testing.T, service dailyreset.Service, mid uint16, player identity.PlayerID, at time.Time, body map[string]any, status int) httpedge.Response {
+	t.Helper()
 	dispatcher := Decorated{DailyReset: service, Next: httpedge.DispatcherFunc(func(context.Context, httpedge.DispatchRequest) httpedge.Response {
 		return httpedge.Response{HTTPStatus: status, Body: body}
 	})}
-	return dispatcher.Dispatch(resetContext(player), httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{ReceivedAt: at, MID: 1856}})
+	return dispatcher.Dispatch(resetContext(player), httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{ReceivedAt: at, MID: mid}})
 }
 
 func carriedReset(response httpedge.Response) bool {
@@ -69,6 +74,39 @@ func TestDailyResetSignalAtTheGameDayBoundary(t *testing.T) {
 	}
 	if carriedReset(resetReply(t, service, player, gameDayAfter.Add(time.Minute), map[string]any{}, 200)) {
 		t.Fatal("later reply of the new game day carried the signal again")
+	}
+}
+
+// D-09: a read MID (not covered by R6 undelivered replay) repeats the signal without writing the marker, so a
+// reply lost in transit costs nothing; the first state reply consumes the day and later replies stay silent.
+func TestDailyResetReadMIDRepeatsUntilAStateReplyConsumesIt(t *testing.T) {
+	service, pool := dailyResetService(t)
+	player := markerPlayer(t, pool, identity.PlayerID(99000006))
+	for read := range 2 {
+		if !carriedReset(resetReplyForMID(t, service, 56, player, gameDayAfter, map[string]any{}, 200)) {
+			t.Fatalf("read %d did not carry the pending reset signal", read)
+		}
+	}
+	var stored int
+	if err := pool.Raw().QueryRow(broadcastContext, `SELECT count(*) FROM player_daily_reset_marks WHERE player_id=$1`, int64(player)).Scan(&stored); err != nil {
+		t.Fatal(err)
+	}
+	if stored != 0 {
+		t.Fatalf("a read MID wrote %d marker rows", stored)
+	}
+	if !carriedReset(resetReplyForMID(t, service, 1856, player, gameDayAfter, map[string]any{}, 200)) {
+		t.Fatal("the first state reply did not carry the pending reset signal")
+	}
+	for name, mid := range map[string]uint16{"state": 1856, "read": 56} {
+		if carriedReset(resetReplyForMID(t, service, mid, player, gameDayAfter.Add(time.Minute), map[string]any{}, 200)) {
+			t.Fatalf("%s reply after the state reply repeated the signal", name)
+		}
+	}
+	if carriedReset(resetReplyForMID(t, service, 56, player, gameDayAfter.Add(-time.Second), map[string]any{}, 200)) {
+		t.Fatal("a read before 05:00 GMT+8 repeated a consumed game day")
+	}
+	if !carriedReset(resetReplyForMID(t, service, 56, player, gameDayAfter.Add(24*time.Hour), map[string]any{}, 200)) {
+		t.Fatal("the first read of the next game day did not carry the signal")
 	}
 }
 
