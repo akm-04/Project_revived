@@ -301,26 +301,38 @@ func member(container any, key string) (any, bool) {
 	if reflected.Kind() != reflect.Struct {
 		return nil, false
 	}
-	index, present := jsonFieldIndex(reflected.Type(), key)
+	field, present := jsonFieldIndex(reflected.Type(), key)
 	if !present {
 		return nil, false
 	}
-	return reflected.FieldByIndex(index).Interface(), true
+	value, err := reflected.FieldByIndexErr(field.index)
+	if err != nil {
+		return nil, false
+	}
+	if field.omitEmpty && isEmptyValue(value) {
+		return nil, false
+	}
+	return value.Interface(), true
+}
+
+type jsonField struct {
+	index     []int
+	omitEmpty bool
 }
 
 // jsonFieldIndex maps a JSON key to its field path, so the walker reads a
 // typed reply exactly as encoding/json emits it.
-func jsonFieldIndex(structType reflect.Type, key string) ([]int, bool) {
+func jsonFieldIndex(structType reflect.Type, key string) (jsonField, bool) {
 	if cached, ok := fieldIndexes.Load(structType); ok {
-		index, present := cached.(map[string][]int)[key]
-		return index, present
+		field, present := cached.(map[string]jsonField)[key]
+		return field, present
 	}
-	fields := map[string][]int{}
+	fields := map[string]jsonField{}
 	for _, field := range reflect.VisibleFields(structType) {
 		if field.PkgPath != "" {
 			continue
 		}
-		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		name, options, _ := strings.Cut(field.Tag.Get("json"), ",")
 		if name == "-" {
 			continue
 		}
@@ -331,12 +343,37 @@ func jsonFieldIndex(structType reflect.Type, key string) ([]int, bool) {
 			name = field.Name
 		}
 		if _, present := fields[name]; !present {
-			fields[name] = field.Index
+			fields[name] = jsonField{index: field.Index, omitEmpty: hasOption(options, "omitempty")}
 		}
 	}
 	fieldIndexes.Store(structType, fields)
-	index, present := fields[key]
-	return index, present
+	field, present := fields[key]
+	return field, present
+}
+
+func hasOption(options, want string) bool {
+	for option := range strings.SplitSeq(options, ",") {
+		if option == want {
+			return true
+		}
+	}
+	return false
+}
+
+// isEmptyValue mirrors encoding/json's omitempty rule, so a field the encoder
+// omits is reported absent instead of present.
+func isEmptyValue(value reflect.Value) bool {
+	switch value.Kind() {
+	case reflect.Array, reflect.Map, reflect.Slice, reflect.String:
+		return value.Len() == 0
+	case reflect.Bool,
+		reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr,
+		reflect.Float32, reflect.Float64,
+		reflect.Interface, reflect.Pointer:
+		return value.IsZero()
+	}
+	return false
 }
 
 func elements(value any) []any {
