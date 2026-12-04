@@ -717,7 +717,8 @@ func main() {
 		map[string]operator.ReadHandler{"operator.audit.list": operatorapi.AuditList(operatorAudit), operatorgrant.BulkShowRead: operatorapi.BulkShow(bulkReads)})
 	redeemModule := bindModule(redeemCommands.Module(), nil,
 		map[string]operator.ReadHandler{"redeem.list": operatorapi.RedeemList(appi5.OperatorRedeemRead{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: i5db})})
-	clientLogs, journal := startClientLog(ctx, pool, authority, cfg.ClientLogURL, retentionPolicies.RetentionDays, txMetrics, mux, handlerConcurrency("GXB_CLIENT_LOG_MAX_CONCURRENT", 4, poolConnections))
+	journalCtx, journalCancel := context.WithCancel(context.Background())
+	clientLogs, journal, journalDone := startClientLog(ctx, journalCtx, pool, authority, cfg.ClientLogURL, retentionPolicies.RetentionDays, txMetrics, mux, handlerConcurrency("GXB_CLIENT_LOG_MAX_CONCURRENT", 4, poolConnections))
 	journalStore := clientlogstore.Store{Pool: pool.Raw()}
 	logsReads := appclientlog.LogsReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Reader: journalStore}
 	logsCommands := appclientlog.LogsCommands{Clearer: journalStore, Flusher: journal}
@@ -1355,21 +1356,27 @@ func main() {
 		startSDKListener(ctx, sdkListen, appidentity.SDKService{Runner: runner, Store: identitystore.Store{}, DigestSecret: digestSecret, Operations: operation.Factory{Clock: clock.System{}}})
 	}
 	srv := &http.Server{Addr: cfg.HTTPAddr, Handler: mux, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: limits.StockMultipartHTTPTimeout + 5*time.Second, WriteTimeout: limits.StockMultipartHTTPTimeout + 5*time.Second, IdleTimeout: 60 * time.Second}
+	shutdownDone := make(chan struct{})
 	go func() {
+		defer close(shutdownDone)
 		<-ctx.Done()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(shutdownCtx)
+		journalCancel()
+		<-journalDone
 	}()
 	if !gameListenerOpen {
 		log.Printf("game listener closed by GXB_GAME_LISTENER=closed; the operator listener and workers keep running")
 		<-ctx.Done()
+		<-shutdownDone
 		return
 	}
 	log.Printf("gxb-api listening on %s; advertised realtime=%s:%d", cfg.HTTPAddr, host, port)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatal(err)
 	}
+	<-shutdownDone
 }
 
 // startSDKListener binds the product SDK login port on its own listener (G51F
