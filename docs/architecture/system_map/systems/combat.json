@@ -132,6 +132,7 @@
   ],
   "scenarios_naming": [],
   "unit": [
+   "clientbatch_test.go",
    "clientbattle_test.go",
    "clientbench_probe_test.go",
    "clientbench_test.go",

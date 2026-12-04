@@ -17,6 +17,13 @@ const LvbuRecordTable = "player_event_lvbu_record"
 
 const lvbuRecordColumns = `record_id::text AS record_id,occurrence_id,player_id,created_at,wins,losses,dollars,rounds`
 
+// lvbuPendingRecord is the run still in progress. Staging inserts the record
+// row before the first round can be issued so a stock re-send (a new operation
+// id) resumes the same run; only settlement writes wins or losses, and a run
+// always plays at least one round, so wins=0 AND losses=0 never names a
+// finished record.
+const lvbuPendingRecord = `wins=0 AND losses=0`
+
 // InsertLvbuRecordTx writes one tournament run inside the caller transaction.
 func (Store) InsertLvbuRecordTx(ctx context.Context, t tx.Tx, record d.Record) error {
 	if t == nil || record.ID.IsZero() || record.OccurrenceID <= 0 || !record.PlayerID.Valid() || record.CreatedAt.IsZero() {
@@ -46,12 +53,59 @@ func (Store) ReadLvbuRecordsTx(ctx context.Context, q tx.Queryer, playerID ident
 		return nil, errInvalid
 	}
 	var raw string
-	err := q.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(row_to_json(record) ORDER BY record.created_at DESC, record.record_id DESC),'[]'::jsonb)::text FROM (SELECT `+lvbuRecordColumns+` FROM player_event_lvbu_record WHERE occurrence_id=$1 AND player_id=$2 ORDER BY created_at DESC, record_id DESC LIMIT $3) record`,
+	err := q.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(row_to_json(record) ORDER BY record.created_at DESC, record.record_id DESC),'[]'::jsonb)::text FROM (SELECT `+lvbuRecordColumns+` FROM player_event_lvbu_record WHERE occurrence_id=$1 AND player_id=$2 AND NOT (`+lvbuPendingRecord+`) ORDER BY created_at DESC, record_id DESC LIMIT $3) record`,
 		occurrenceID, int64(playerID), limit).Scan(&raw)
 	if err != nil {
 		return nil, err
 	}
 	return decodeLvbuRecords(raw)
+}
+
+// ReadPendingLvbuRecordTx finds the run still in progress for one player and
+// occurrence, the resume point of a stock re-send after a client-battle
+// deferral. It runs under the caller's occurrence/state locks.
+func (Store) ReadPendingLvbuRecordTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64) (d.Record, bool, error) {
+	if q == nil || !playerID.Valid() || occurrenceID <= 0 {
+		return d.Record{}, false, errInvalid
+	}
+	var raw string
+	err := q.QueryRow(ctx, `SELECT COALESCE((SELECT row_to_json(record)::text FROM (SELECT `+lvbuRecordColumns+` FROM player_event_lvbu_record WHERE occurrence_id=$1 AND player_id=$2 AND `+lvbuPendingRecord+` ORDER BY created_at DESC, record_id DESC LIMIT 1) record),'null')`, occurrenceID, int64(playerID)).Scan(&raw)
+	if err != nil {
+		return d.Record{}, false, err
+	}
+	records, err := decodeLvbuRecords("[" + raw + "]")
+	if err != nil {
+		return d.Record{}, false, err
+	}
+	if len(records) == 0 || records[0].ID.IsZero() {
+		return d.Record{}, false, nil
+	}
+	return records[0], true, nil
+}
+
+// UpdateLvbuRecordTx writes the settled run over the row staging inserted: the
+// played rounds replace the frozen opponent rows and the counters become the
+// run's outcome.
+func (Store) UpdateLvbuRecordTx(ctx context.Context, t tx.Tx, record d.Record) error {
+	if t == nil || record.ID.IsZero() || !record.PlayerID.Valid() {
+		return errInvalid
+	}
+	if record.Wins < 0 || record.Wins > d.TournamentWins || record.Losses < 0 || record.Losses > d.TournamentLosses || record.Dollars < 0 || len(record.Rounds) > d.TournamentRounds {
+		return errInvalid
+	}
+	rounds, err := json.Marshal(record.Rounds)
+	if err != nil {
+		return err
+	}
+	tag, err := t.Exec(ctx, `UPDATE player_event_lvbu_record SET wins=$2,losses=$3,dollars=$4,rounds=$5::jsonb WHERE record_id=$1`,
+		record.ID.String(), int16(record.Wins), int16(record.Losses), record.Dollars, string(rounds))
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return d.ErrUnavailable
+	}
+	return nil
 }
 
 // ReadLvbuRecordTx reads one record the player owns; another player's record is

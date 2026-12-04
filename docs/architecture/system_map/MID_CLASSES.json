@@ -29309,7 +29309,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     },
     {
@@ -29337,7 +29337,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     },
     {
@@ -29357,7 +29357,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/events/skinconsume/service.go:310",
     "internal/application/events/zhuge/service.go:1079",
     "internal/application/i5/service.go:729"
@@ -29370,7 +29370,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     },
     {
@@ -29431,7 +29431,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     },
@@ -29650,7 +29650,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
@@ -68954,6 +68954,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -68975,33 +68980,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1072,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -69023,35 +69033,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -69074,27 +69089,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -69140,6 +69155,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -69175,7 +69198,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -69183,7 +69206,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -69191,7 +69214,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -69199,7 +69222,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -69207,7 +69230,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -69632,6 +69655,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -69653,33 +69681,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1073,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -69701,35 +69734,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -69752,27 +69790,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -69818,6 +69856,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -69853,7 +69899,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -69861,7 +69907,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -69869,7 +69915,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -69877,7 +69923,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -69885,7 +69931,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -70310,6 +70356,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -70331,33 +70382,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1074,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -70379,35 +70435,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -70430,27 +70491,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -70496,6 +70557,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -70531,7 +70600,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -70539,7 +70608,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -70547,7 +70616,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -70555,7 +70624,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -70563,7 +70632,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -70988,6 +71057,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -71009,33 +71083,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1075,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -71057,35 +71136,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -71108,27 +71192,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -71174,6 +71258,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -71209,7 +71301,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -71217,7 +71309,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -71225,7 +71317,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -71233,7 +71325,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -71241,7 +71333,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -71666,6 +71758,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -71687,33 +71784,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1076,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -71735,35 +71837,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -71786,27 +71893,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -71852,6 +71959,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -71887,7 +72002,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -71895,7 +72010,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -71903,7 +72018,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -71911,7 +72026,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -71919,7 +72034,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -73768,6 +73883,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -73789,33 +73909,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1081,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -73837,35 +73962,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -73888,27 +74018,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -73954,6 +74084,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -73989,7 +74127,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -73997,7 +74135,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -74005,7 +74143,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -74013,7 +74151,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -74021,7 +74159,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -74446,6 +74584,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -74467,33 +74610,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1082,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -74515,35 +74663,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -74566,27 +74719,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -74632,6 +74785,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -74667,7 +74828,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -74675,7 +74836,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -74683,7 +74844,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -74691,7 +74852,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -74699,7 +74860,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -75124,6 +75285,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -75145,33 +75311,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1083,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -75193,35 +75364,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -75244,27 +75420,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -75310,6 +75486,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -75345,7 +75529,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -75353,7 +75537,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -75361,7 +75545,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -75369,7 +75553,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -75377,7 +75561,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -75802,6 +75986,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -75823,33 +76012,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1084,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -75871,35 +76065,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -75922,27 +76121,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -75988,6 +76187,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -76023,7 +76230,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -76031,7 +76238,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -76039,7 +76246,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -76047,7 +76254,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -76055,7 +76262,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -76480,6 +76687,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -76501,33 +76713,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1085,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -76549,35 +76766,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -76600,27 +76822,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -76666,6 +76888,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -76701,7 +76931,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -76709,7 +76939,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -76717,7 +76947,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -76725,7 +76955,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -76733,7 +76963,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -77158,6 +77388,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -77179,33 +77414,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1086,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -77227,35 +77467,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -77278,27 +77523,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -77344,6 +77589,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -77379,7 +77632,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -77387,7 +77640,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -77395,7 +77648,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -77403,7 +77656,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -77411,7 +77664,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -77836,6 +78089,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -77857,33 +78115,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1087,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -77905,35 +78168,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -77956,27 +78224,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -78022,6 +78290,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -78057,7 +78333,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -78065,7 +78341,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -78073,7 +78349,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -78081,7 +78357,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -78089,7 +78365,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -78514,6 +78790,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -78535,33 +78816,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1088,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -78583,35 +78869,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -78634,27 +78925,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -78700,6 +78991,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -78735,7 +79034,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -78743,7 +79042,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -78751,7 +79050,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -78759,7 +79058,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -78767,7 +79066,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -79192,6 +79491,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -79213,33 +79517,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1089,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -79261,35 +79570,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -79312,27 +79626,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -79378,6 +79692,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -79413,7 +79735,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -79421,7 +79743,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -79429,7 +79751,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -79437,7 +79759,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -79445,7 +79767,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -79870,6 +80192,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -79891,33 +80218,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1090,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -79939,35 +80271,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -79990,27 +80327,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -80056,6 +80393,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -80091,7 +80436,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -80099,7 +80444,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -80107,7 +80452,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -80115,7 +80460,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -80123,7 +80468,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -80548,6 +80893,11 @@
    "handler": "internal/adapters/stockruntime/eventcentre_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -80569,33 +80919,38 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "serializable"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "repeatable_read"
     }
    ],
    "mid": 1091,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -80617,35 +80972,40 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "false"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/eventcentre/service.go:265",
+    "internal/application/eventcentre/service.go:269",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -80668,27 +81028,27 @@
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 383,
+     "line": 393,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/board.go",
-     "line": 607,
+     "line": 617,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 300,
+     "line": 304,
      "value": "1"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 354,
+     "line": 358,
      "value": "8"
     },
     {
      "file": "internal/application/eventcentre/service.go",
-     "line": 407,
+     "line": 411,
      "value": "1"
     }
    ],
@@ -80734,6 +81094,14 @@
    "system": "eventcentre",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -80769,7 +81137,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardInfo",
      "isolation": "serializable",
-     "line": 383,
+     "line": 393,
      "read_only": "false",
      "retry": "8"
     },
@@ -80777,7 +81145,7 @@
      "file": "internal/application/eventcentre/board.go",
      "function": "Service.BoardReport",
      "isolation": "repeatable_read",
-     "line": 607,
+     "line": 617,
      "read_only": "false",
      "retry": "1"
     },
@@ -80785,7 +81153,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "repeatable_read",
-     "line": 300,
+     "line": 304,
      "read_only": "false",
      "retry": "1"
     },
@@ -80793,7 +81161,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Command",
      "isolation": "serializable",
-     "line": 354,
+     "line": 358,
      "read_only": "false",
      "retry": "8"
     },
@@ -80801,7 +81169,7 @@
      "file": "internal/application/eventcentre/service.go",
      "function": "Service.Read",
      "isolation": "repeatable_read",
-     "line": 407,
+     "line": 411,
      "read_only": "false",
      "retry": "1"
     }
@@ -90227,7 +90595,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -90235,18 +90603,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -90278,7 +90646,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -90448,7 +90816,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:306",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:315"
@@ -90460,7 +90828,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -90468,18 +90836,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -90511,7 +90879,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -90681,7 +91049,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -90691,7 +91059,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -90699,18 +91067,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -90742,7 +91110,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -90912,7 +91280,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:306",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:315"
@@ -90924,7 +91292,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -90932,18 +91300,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -90975,7 +91343,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -91145,7 +91513,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -91155,7 +91523,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -91163,18 +91531,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -91206,7 +91574,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -91376,7 +91744,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:306",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:315"
@@ -91388,7 +91756,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -91396,18 +91764,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -91439,7 +91807,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -91609,7 +91977,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -91619,7 +91987,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -91627,18 +91995,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -91670,7 +92038,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -91850,7 +92218,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -91859,6 +92227,11 @@
    "handler": "internal/adapters/stockruntime/lvbu_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -91875,18 +92248,23 @@
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 95,
+     "line": 93,
      "value": "serializable"
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 202,
+     "line": 235,
      "value": "serializable"
     }
    ],
    "mid": 1431,
    "read_only": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "false"
@@ -91903,20 +92281,25 @@
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 95,
+     "line": 93,
      "value": "false"
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 202,
+     "line": 235,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/tournament.go:299",
+    "internal/application/events/lvbu/tournament.go:321",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -91934,12 +92317,12 @@
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 95,
+     "line": 93,
      "value": "6"
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 202,
+     "line": 235,
      "value": "6"
     }
    ],
@@ -91955,7 +92338,8 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
-    "internal/adapters/postgres/eventstore/lvbu_record.go:21",
+    "internal/adapters/postgres/eventstore/lvbu_record.go:28",
+    "internal/adapters/postgres/eventstore/lvbu_record.go:89",
     "internal/adapters/postgres/eventstore/lvbu_state.go:30",
     "internal/adapters/postgres/eventstore/lvbu_state.go:55",
     "internal/adapters/postgres/guildstore/rental.go:113",
@@ -91982,6 +92366,14 @@
    ],
    "system": "events/lvbu",
    "transactions": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
@@ -92010,7 +92402,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.Battle",
      "isolation": "serializable",
-     "line": 95,
+     "line": 93,
      "read_only": "false",
      "retry": "6"
     },
@@ -92018,7 +92410,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.Battle",
      "isolation": "serializable",
-     "line": 202,
+     "line": 235,
      "read_only": "false",
      "retry": "6"
     }
@@ -92449,7 +92841,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 540,
+     "line": 558,
      "value": "repeatable_read"
     }
    ],
@@ -92457,7 +92849,7 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 540,
+     "line": 558,
      "value": "true"
     }
    ],
@@ -92465,7 +92857,7 @@
    "retry": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 540,
+     "line": 558,
      "value": "6"
     }
    ],
@@ -92476,7 +92868,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.RecordList",
      "isolation": "repeatable_read",
-     "line": 540,
+     "line": 558,
      "read_only": "true",
      "retry": "6"
     }
@@ -92505,7 +92897,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 581,
+     "line": 599,
      "value": "repeatable_read"
     }
    ],
@@ -92513,7 +92905,7 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 581,
+     "line": 599,
      "value": "true"
     }
    ],
@@ -92521,7 +92913,7 @@
    "retry": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 581,
+     "line": 599,
      "value": "6"
     }
    ],
@@ -92532,7 +92924,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.BattleReport",
      "isolation": "repeatable_read",
-     "line": 581,
+     "line": 599,
      "read_only": "true",
      "retry": "6"
     }
@@ -92576,7 +92968,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -92584,18 +92976,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -92627,7 +93019,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -92797,7 +93189,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -92807,7 +93199,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -92815,18 +93207,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -92858,7 +93250,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -93028,7 +93420,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -93038,7 +93430,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 621,
+     "line": 639,
      "value": "repeatable_read"
     }
    ],
@@ -93046,7 +93438,7 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 621,
+     "line": 639,
      "value": "true"
     }
    ],
@@ -93054,7 +93446,7 @@
    "retry": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 621,
+     "line": 639,
      "value": "6"
     }
    ],
@@ -93065,7 +93457,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.RankInfo",
      "isolation": "repeatable_read",
-     "line": 621,
+     "line": 639,
      "read_only": "true",
      "retry": "6"
     }
@@ -93094,7 +93486,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -93102,18 +93494,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -93145,7 +93537,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -93325,7 +93717,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -93335,7 +93727,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -93343,18 +93735,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -93386,7 +93778,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -93556,7 +93948,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -93566,7 +93958,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -93574,18 +93966,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -93617,7 +94009,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -93787,7 +94179,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"
@@ -132237,6 +132629,11 @@
    "handler": "internal/adapters/stockruntime/oneonone_dispatcher.go",
    "isolation": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "repeatable_read"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "repeatable_read"
@@ -132258,22 +132655,27 @@
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 111,
+     "line": 115,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 389,
+     "line": 430,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 528,
+     "line": 569,
      "value": "repeatable_read"
     }
    ],
    "mid": 2484,
    "read_only": [
+    {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "false"
+    },
     {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
@@ -132296,17 +132698,17 @@
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 111,
+     "line": 115,
      "value": "false"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 389,
+     "line": 430,
      "value": "false"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 528,
+     "line": 569,
      "value": "false"
     }
    ],
@@ -132316,6 +132718,11 @@
    ],
    "retry": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "line": 64,
+     "value": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "line": 88,
      "value": "3"
@@ -132337,17 +132744,17 @@
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 111,
+     "line": 115,
      "value": "6"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 389,
+     "line": 430,
      "value": "6"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 528,
+     "line": 569,
      "value": "6"
     }
    ],
@@ -132394,6 +132801,14 @@
    "system": "oneonone",
    "transactions": [
     {
+     "file": "internal/application/combat/clientbatch.go",
+     "function": "Service.issueClientBatch",
+     "isolation": "repeatable_read",
+     "line": 64,
+     "read_only": "false",
+     "retry": "3"
+    },
+    {
      "file": "internal/application/combat/clientissue.go",
      "function": "Service.issueClientJob",
      "isolation": "repeatable_read",
@@ -132429,7 +132844,7 @@
      "file": "internal/application/oneonone/match.go",
      "function": "Service.Start",
      "isolation": "repeatable_read",
-     "line": 111,
+     "line": 115,
      "read_only": "false",
      "retry": "6"
     },
@@ -132437,7 +132852,7 @@
      "file": "internal/application/oneonone/match.go",
      "function": "Service.settle",
      "isolation": "repeatable_read",
-     "line": 389,
+     "line": 430,
      "read_only": "false",
      "retry": "6"
     },
@@ -132445,7 +132860,7 @@
      "file": "internal/application/oneonone/match.go",
      "function": "Service.close",
      "isolation": "repeatable_read",
-     "line": 528,
+     "line": 569,
      "read_only": "false",
      "retry": "6"
     }
@@ -162885,7 +163300,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     },
     {
@@ -162913,7 +163328,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     },
     {
@@ -162933,7 +163348,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/events/skinconsume/service.go:310",
     "internal/application/events/zhuge/service.go:1079",
     "internal/application/i5/service.go:729"
@@ -162946,7 +163361,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     },
     {
@@ -163007,7 +163422,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     },
@@ -163226,7 +163641,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
@@ -164218,7 +164633,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "serializable"
     }
    ],
@@ -164226,18 +164641,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:539",
+    "internal/application/events/lvbu/service.go:545",
     "internal/application/i5/service.go:729"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 436,
+     "line": 442,
      "value": "6"
     }
    ],
@@ -164269,7 +164684,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 436,
+     "line": 442,
      "read_only": "false",
      "retry": "6"
     }
@@ -164449,7 +164864,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:502",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:508",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:70"
    ],
    "writes": "state"

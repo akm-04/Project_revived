@@ -69,7 +69,9 @@ type Store interface {
 	LvbuLadderTx(context.Context, tx.Queryer, int64, int) ([]d.LadderRow, error)
 	LvbuSelfRankTx(context.Context, tx.Queryer, int64, identity.PlayerID, int64) (int64, error)
 	InsertLvbuRecordTx(context.Context, tx.Tx, d.Record) error
+	UpdateLvbuRecordTx(context.Context, tx.Tx, d.Record) error
 	ReadLvbuRecordsTx(context.Context, tx.Queryer, identity.PlayerID, int64, int) ([]d.Record, error)
+	ReadPendingLvbuRecordTx(context.Context, tx.Queryer, identity.PlayerID, int64) (d.Record, bool, error)
 	ReadLvbuRecordTx(context.Context, tx.Queryer, identity.PlayerID, ids.UUID) (d.Record, bool, error)
 	PurgeLvbuRecordsSettledTx(context.Context, tx.Tx, time.Time, int) (int64, error)
 }
@@ -146,8 +148,12 @@ type Balances interface {
 type CombatPort interface {
 	StartManyTx(context.Context, tx.Tx, ca.CoherentReadScope, []combat.StartRequest) ([]combat.Started, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error)
+	// ResolveBatchForClientBattle is the 1431 request's wave issue and resolution
+	// (CLIENT_BATTLE_ROUTE_V3 wave 2a); the stock re-send continues its waves.
+	ResolveBatchForClientBattle(context.Context, operation.Context, []ids.UUID, combat.ClientBattleDecision) ([]combat.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error)
 	CurrentAttemptTx(context.Context, tx.Queryer, cd.Locator) (combat.CurrentAttempt, bool, error)
+	AttemptTx(context.Context, tx.Queryer, ids.UUID) (cd.Attempt, bool, error)
 	ReplayTx(context.Context, tx.Queryer, ids.UUID, cd.Retention, time.Time) (combat.Resolved, bool, error)
 }
 

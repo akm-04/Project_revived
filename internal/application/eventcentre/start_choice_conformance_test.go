@@ -116,6 +116,16 @@ func (c *startChoiceCombat) Resolve(context.Context, operation.Context, ids.UUID
 	return appcombat.Resolved{}, nil
 }
 
+// ResolveBatchForClientBattle settles the due wave through the same seam the
+// production service uses: no job is issued and every attempt answers.
+func (c *startChoiceCombat) ResolveBatchForClientBattle(_ context.Context, _ operation.Context, attempts []ids.UUID, _ appcombat.ClientBattleDecision) ([]appcombat.Resolved, error) {
+	resolved := make([]appcombat.Resolved, len(attempts))
+	for index, attempt := range attempts {
+		resolved[index] = appcombat.Resolved{Attempt: cd.Attempt{ID: attempt}}
+	}
+	return resolved, nil
+}
+
 func (c *startChoiceCombat) TerminalTx(context.Context, tx.Tx, appcombat.TerminalRequest) (appcombat.Settled, error) {
 	return appcombat.Settled{Resolved: appcombat.Resolved{Report: []byte(`{}`)}}, nil
 }

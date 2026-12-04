@@ -666,7 +666,7 @@
             ]
           },
           "min_items": 0,
-          "max_items": 16
+          "max_items": 4096
         },
         "rootID_": {
           "type": "int",

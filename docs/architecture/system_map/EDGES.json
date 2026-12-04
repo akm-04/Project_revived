@@ -446,10 +446,12 @@
    ],
    "eventcentre": [
     "*CloseTx",
-    "*Resolve",
+    "*ResolveBatchForClientBattle",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "AttemptResolveErrors",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "godstrial": [
     "*AttestSummaryTx",
@@ -509,10 +511,12 @@
     "*AttemptTx",
     "*CloseTx",
     "*ReplayTx",
+    "*ResolveBatchForClientBattle",
     "*ResolveDetached",
     "*StartManyTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "petcampaign": [
     "*AttestSummaryTx",
@@ -4033,10 +4037,12 @@
    ],
    "combat": [
     "*CloseTx",
-    "*Resolve",
+    "*ResolveBatchForClientBattle",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "AttemptResolveErrors",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "generation": [
     "Bind",
@@ -5594,10 +5600,12 @@
     "*AttemptTx",
     "*CloseTx",
     "*ReplayTx",
+    "*ResolveBatchForClientBattle",
     "*ResolveDetached",
     "*StartManyTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "commerceprivilege": [
     "*SnapshotTx"

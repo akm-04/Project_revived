@@ -21,11 +21,24 @@ var _ app.BenchSampleStore = Store{}
 // competition scope, so that scope is always eligible too. Only
 // server-resolved trusts qualify: a client-attested terminal attempt never
 // carries a server resolution the harness could replay as a reference.
+//
+// LVBU_TOURNAMENT is the one sampled family whose frozen authority scope is not
+// a logical server: I11A_EVENT_LVBU_L3_V1 section 1 pins the event occurrence
+// id, so its rows are the only bare numeric scopes the bench accepts
+// (CLIENT_BATTLE_ROUTE_V3 amendment 2026-12-01). ZHUGE_ENEMY freezes a bare
+// occurrence id too but is outside the sampled set.
+//
+// shortcut: an LVBU sample is not filtered by logical server, because the
+// attempt row carries only the occurrence and joining the event owner's table
+// is forbidden across owners; replay is deterministic and reads no player
+// state. Upgrade when an occurrence-to-server projection is exposed to combat.
 const benchSettledAttemptsSQL = `
 SELECT COALESCE(json_agg(row_to_json(sample)),'[]'::json) FROM (
   SELECT attempt_id::text AS attempt_id,snapshot_hash,rules_corpus_version
   FROM combat_attempts
-  WHERE domain_kind=$1 AND authority_scope IN ($2,'GLOBAL') AND state='TERMINAL' AND resolver_status='READY'
+  WHERE domain_kind=$1
+    AND (authority_scope IN ($2,'GLOBAL') OR (domain_kind='LVBU_TOURNAMENT' AND authority_scope ~ '^[0-9]+$'))
+    AND state='TERMINAL' AND resolver_status='READY'
     AND resolution_hash IS NOT NULL
     AND trust_profile_id IN ('SERVER_REPORT_AUTHORITATIVE_V1','SERVER_ISSUED_CLIENT_OR_SERVER_V1')
   ORDER BY started_at DESC,attempt_id

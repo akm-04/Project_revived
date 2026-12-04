@@ -36,6 +36,7 @@ type deferredOneOnOneCombat struct {
 	err     error
 	closes  int
 	flights int
+	batches int
 }
 
 func (c *deferredOneOnOneCombat) ResolveDetached(context.Context, operation.Context, ids.UUID) *combat.Flight {
@@ -43,6 +44,11 @@ func (c *deferredOneOnOneCombat) ResolveDetached(context.Context, operation.Cont
 	f := &combat.Flight{Done: make(chan struct{}), Err: c.err}
 	close(f.Done)
 	return f
+}
+
+func (c *deferredOneOnOneCombat) ResolveBatchForClientBattle(context.Context, operation.Context, []ids.UUID, combat.ClientBattleDecision) ([]combat.Resolved, error) {
+	c.batches++
+	return nil, c.err
 }
 
 func (c *deferredOneOnOneCombat) CloseTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Closed, error) {
@@ -80,10 +86,25 @@ func TestConcludePreservesClientBattleDeferral(t *testing.T) {
 	fake := &deferredOneOnOneCombat{err: fmt.Errorf("oneonone: %w", &cd.ClientBattleRequiredError{Jobs: []cd.ClientJob{deferredOneOnOneJob()}})}
 	service := Service{Combat: fake}
 	match := d.Match{ID: ids.UUID{2}, Status: d.StatusStarted, Rounds: []d.Round{{AttemptID: ids.UUID{1}}}}
-	_, err := service.conclude(context.Background(), match, operation.Context{}, time.Time{})
+	_, err := service.conclude(context.Background(), match, operation.Context{}, time.Time{}, nil)
 	assertOneOnOneDeferral(t, err)
 	if fake.closes != 0 || fake.flights != 1 {
 		t.Fatalf("closes %d flights %d", fake.closes, fake.flights)
+	}
+}
+
+// TestConcludeRequestWaveDefersBeforeAnyFlight proves the authenticated START
+// path asks the batch API for the wave and launches no flight when the wave is
+// deferred (CLIENT_BATTLE_ROUTE_V3 wave 2a).
+func TestConcludeRequestWaveDefersBeforeAnyFlight(t *testing.T) {
+	fake := &deferredOneOnOneCombat{err: fmt.Errorf("oneonone: %w", &cd.ClientBattleRequiredError{Jobs: []cd.ClientJob{deferredOneOnOneJob()}})}
+	service := Service{Combat: fake}
+	match := d.Match{ID: ids.UUID{2}, Status: d.StatusStarted, Rounds: []d.Round{{AttemptID: ids.UUID{1}}, {AttemptID: ids.UUID{3}}}}
+	decision := combat.ClientBattleDecision{Mode: cd.ModeOneOnOne}
+	_, err := service.conclude(context.Background(), match, operation.Context{}, time.Time{}, &decision)
+	assertOneOnOneDeferral(t, err)
+	if fake.batches != 1 || fake.flights != 0 || fake.closes != 0 {
+		t.Fatalf("batches %d flights %d closes %d", fake.batches, fake.flights, fake.closes)
 	}
 }
 

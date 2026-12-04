@@ -84,6 +84,10 @@ func (s Service) Start(c context.Context, a identity.ActorContext, r StartComman
 		return d.MatchView{}, err
 	}
 	fp := fingerprint(a.PlayerID, r)
+	// CLIENT_BATTLE_ROUTE_V3 ruling 3: this authenticated request is the only
+	// place a one-on-one round may be issued to the client engine. The check
+	// runs before any detached flight, and the reconciler never builds one.
+	decision := combat.RequestClientBattle(c, a, cd.ModeOneOnOne)
 	// The stock client waits 30 s for this form-data request (Backend.lua).
 	deadline := time.Now().Add(startBudget)
 	now, err := s.Timed.Binder.Time.Now(c)
@@ -97,11 +101,11 @@ func (s Service) Start(c context.Context, a identity.ActorContext, r StartComman
 	openReplay := found && latest.Fingerprint == fp && latest.Status == d.StatusStarted
 	settledReplay := found && latest.Fingerprint == fp && reflect.DeepEqual(latest.AttackTeams, r.Formations) && now.Sub(latest.StartedAt) < replayWindow
 	if openReplay || settledReplay {
-		return s.finish(c, a, latest, op, deadline)
+		return s.finish(c, a, latest, op, deadline, &decision)
 	}
 	// Server-authoritative results always apply: an abandoned match settles first.
 	if found && latest.Status == d.StatusStarted {
-		if _, err = s.finish(c, a, latest, op, deadline); err != nil {
+		if _, err = s.finish(c, a, latest, op, deadline, &decision); err != nil {
 			return d.MatchView{}, fmt.Errorf("%w: previous match unresolved", errors.Join(err, d.ErrRefused))
 		}
 	}
@@ -121,7 +125,7 @@ func (s Service) Start(c context.Context, a identity.ActorContext, r StartComman
 	if err != nil {
 		return d.MatchView{}, err
 	}
-	return s.finish(c, a, m, op, deadline)
+	return s.finish(c, a, m, op, deadline, &decision)
 }
 
 type startEvidence struct {
@@ -271,8 +275,9 @@ func participants(origin cd.Origin, owner identity.PlayerID, members []int64, ki
 }
 
 // finish concludes the match within the START budget and builds the result view.
-func (s Service) finish(c context.Context, a identity.ActorContext, m d.Match, op operation.Context, deadline time.Time) (d.MatchView, error) {
-	m, err := s.conclude(c, m, op, deadline)
+// decision is non-nil only on the authenticated START request.
+func (s Service) finish(c context.Context, a identity.ActorContext, m d.Match, op operation.Context, deadline time.Time, decision *combat.ClientBattleDecision) (d.MatchView, error) {
+	m, err := s.conclude(c, m, op, deadline, decision)
 	if err != nil {
 		return d.MatchView{}, err
 	}
@@ -289,10 +294,12 @@ var ErrUnresolved = errors.New("oneonone: match rounds still resolving")
 
 // conclude resolves a started match's rounds outside locks, on a context
 // detached from the caller so work survives the request, and settles it once.
-// Each wave resolves in parallel the fewest rounds that could decide the
-// match, so no round after the decision is simulated; a permanently failed
-// round closes the match. A zero deadline waits.
-func (s Service) conclude(c context.Context, m d.Match, op operation.Context, deadline time.Time) (d.Match, error) {
+// Each wave resolves the fewest rounds that could decide the match, so no round
+// after the decision is simulated; a permanently failed round closes the
+// match. On the authenticated request (decision non-nil) the wave goes to the
+// batch issue API before any flight and a deferral returns at once; the
+// reconciler keeps the detached SERVER path. A zero deadline waits.
+func (s Service) conclude(c context.Context, m d.Match, op operation.Context, deadline time.Time, decision *combat.ClientBattleDecision) (d.Match, error) {
 	if m.Status != d.StatusStarted {
 		return m, nil
 	}
@@ -303,6 +310,12 @@ func (s Service) conclude(c context.Context, m d.Match, op operation.Context, de
 		budget = timer.C
 	}
 	for wave := d.Pending(m.Rounds); len(wave) > 0; wave = d.Pending(m.Rounds) {
+		if decision != nil {
+			if m, err := s.concludeWaveForRequest(c, m, op, wave, *decision); err != nil {
+				return m, err
+			}
+			continue
+		}
 		flights := make([]*combat.Flight, len(wave))
 		for i, round := range wave {
 			flights[i] = s.Combat.ResolveDetached(c, op, m.Rounds[round].AttemptID)
@@ -331,6 +344,34 @@ func (s Service) conclude(c context.Context, m d.Match, op operation.Context, de
 		}
 	}
 	return s.settle(c, m, op)
+}
+
+// concludeWaveForRequest resolves one pending wave through the batch issue API
+// on the authenticated request. The batch decides which attempts need a client
+// job; a deferral ends the request before any flight, and only a wave with no
+// outstanding job returns the round stars.
+func (s Service) concludeWaveForRequest(c context.Context, m d.Match, op operation.Context, wave []int, decision combat.ClientBattleDecision) (d.Match, error) {
+	attempts := make([]ids.UUID, len(wave))
+	for i, round := range wave {
+		attempts[i] = m.Rounds[round].AttemptID
+	}
+	resolved, err := s.Combat.ResolveBatchForClientBattle(c, op, attempts, decision)
+	if err != nil {
+		if combat.IsClientBattleRequired(err) {
+			return m, err
+		}
+		if errors.Is(err, cd.ErrResolverPermanent) {
+			return m, errors.Join(err, s.close(c, m, op))
+		}
+		return m, err
+	}
+	if len(resolved) != len(wave) {
+		return m, fmt.Errorf("%w: batch resolved %d of %d rounds", cd.ErrIntegrity, len(resolved), len(wave))
+	}
+	for i, round := range wave {
+		m.Rounds[round].Star, m.Rounds[round].Resolved = resolved[i].Resolution.Outcome.Star, true
+	}
+	return m, nil
 }
 
 func (s Service) matchView(c context.Context, a identity.ActorContext, m d.Match) (d.MatchView, error) {

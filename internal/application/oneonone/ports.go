@@ -82,6 +82,9 @@ type Combat interface {
 	StartManyTx(context.Context, tx.Tx, ca.CoherentReadScope, []combat.StartRequest) ([]combat.Started, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error)
 	ResolveDetached(context.Context, operation.Context, ids.UUID) *combat.Flight
+	// ResolveBatchForClientBattle is the START request path's wave issue and
+	// resolution (CLIENT_BATTLE_ROUTE_V3 wave 2a); the reconciler never calls it.
+	ResolveBatchForClientBattle(context.Context, operation.Context, []ids.UUID, combat.ClientBattleDecision) ([]combat.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error)
 	CloseTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Closed, error)
 	ResultTx(context.Context, tx.Queryer, ids.UUID) (combat.Resolved, error)

@@ -195,6 +195,19 @@ func engineFixtures(t *testing.T, corpus *combatcorpus.Corpus) []engineFixture {
 	league := templateSnapshot(t, []combat.Actor{hero(10001001), hero(10001040)}, []combat.Actor{hero(10001002)})
 	league.Battle.CampaignType, league.Battle.BattleID = 3, 111001
 	league.EntropyPolicy = combat.ClientEntropyPolicyVersion
+	// CLIENT_BATTLE_ROUTE_V3 wave 2a: the three modes the client route now
+	// serves, each with its registered transform (EVENT_CENTRE_BOARD has none).
+	oneOnOne := templateSnapshot(t, []combat.Actor{hero(10001001), hero(10001040)}, []combat.Actor{hero(10001002)})
+	oneOnOne.EntropyPolicy = combat.ClientEntropyPolicyVersion
+	oneOnOne.Battle.CampaignType, oneOnOne.Battle.BattleID = 65, 114001
+	oneOnOne.Battle.Context = &combat.BattleContext{Transform: "SUPER_ARENA_ROUND_V1"}
+	lvbu := templateSnapshot(t, []combat.Actor{hero(10001001), hero(10001040), hero(10001002)}, []combat.Actor{hero(10001004), hero(10001070), hero(10001122)})
+	lvbu.EntropyPolicy = combat.ClientEntropyPolicyVersion
+	lvbu.Battle.CampaignType, lvbu.Battle.BattleID = 3, 114001
+	lvbu.Battle.Context = &combat.BattleContext{Transform: "LVBU_TOURNAMENT_TEMPLATE_V1"}
+	board := templateSnapshot(t, []combat.Actor{hero(10001001), hero(10001040)}, []combat.Actor{hero(10001002), hero(10001070), hero(10001122)})
+	board.EntropyPolicy = combat.ClientEntropyPolicyVersion
+	board.Battle.CampaignType, board.Battle.BattleID = 96, 9001
 	return []engineFixture{
 		{name: "H-18 basic fight", snapshot: basic, root: sha256.Sum256([]byte("t0067-basic"))},
 		{name: "TOP_FLOOR recorded battle", snapshot: topFloor, root: sha256.Sum256([]byte("t0067-top-floor"))},
@@ -203,6 +216,9 @@ func engineFixtures(t *testing.T, corpus *combatcorpus.Corpus) []engineFixture {
 		{name: "mirror match sort ties", snapshot: mirror, root: sha256.Sum256([]byte("t0067-mirror"))},
 		{name: "ARENA season awards", snapshot: arena, root: sha256.Sum256([]byte("t0096-arena"))},
 		{name: "CHAMPIONS_LEAGUE no transform", snapshot: league, root: sha256.Sum256([]byte("t0098-league"))},
+		{name: "ONE_ON_ONE SUPER_ARENA round", snapshot: oneOnOne, root: sha256.Sum256([]byte("t0089-one-on-one"))},
+		{name: "LVBU_TOURNAMENT template", snapshot: lvbu, root: sha256.Sum256([]byte("t0089-lvbu"))},
+		{name: "EVENT_CENTRE_BOARD battle", snapshot: board, root: sha256.Sum256([]byte("t0089-board"))},
 	}
 }
 

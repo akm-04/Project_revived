@@ -17,10 +17,11 @@ func withClientCapable(t *testing.T, key ModeKey) {
 	t.Cleanup(func() { modes[key] = registration })
 }
 
-// qualifiedClientCapableModes is CLIENT_BATTLE_ROUTE_V3 ruling 9's qualified
-// set: a mode is flagged only after its section-4 route conformance (T0075,
-// T0096 ARENA, T0098 CHAMPIONS_LEAGUE).
-var qualifiedClientCapableModes = []ModeKey{ModeAdventureCoop, ModeAdventurePVP, ModeArena, ModeChampionsLeague, ModeIllusionTeam, ModeMemoirPlayer, ModeOccultTeam, ModeTopFloor, ModeTopFloorTask, ModeWorkplace}
+// qualifiedClientCapableModes is CLIENT_BATTLE_ROUTE_V3 ruling 9's conformant
+// set: a mode is flagged only after its section-4 route conformance. Wave 1
+// (T0075) TOP_FLOOR, TOP_FLOOR_TASK, WORKPLACE, MEMOIR_PLAYER, ADVENTURE_PVP;
+// wave 2a (T0089) ONE_ON_ONE, LVBU_TOURNAMENT, EVENT_CENTRE_BOARD.
+var qualifiedClientCapableModes = []ModeKey{ModeAdventureCoop, ModeAdventurePVP, ModeArena, ModeChampionsLeague, ModeEventCentreBoard, ModeIllusionTeam, ModeLvbuTournament, ModeMemoirPlayer, ModeOccultTeam, ModeOneOnOne, ModeTopFloor, ModeTopFloorTask, ModeWorkplace}
 
 func qualifiedClientCapable() map[ModeKey]bool {
 	qualified := make(map[ModeKey]bool, len(qualifiedClientCapableModes))
