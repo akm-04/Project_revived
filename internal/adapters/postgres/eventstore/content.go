@@ -20,17 +20,25 @@ import (
 // not expandable rather than silently losing part of the award.
 type ContentGifts struct{}
 
-// GiftTx reads one gift row and turns it into item, hero and currency lines.
+// GiftTx reads one gift row from the active content revision.
 func (ContentGifts) GiftTx(ctx context.Context, query tx.Queryer, giftID int64) ([]events.RewardLine, bool, error) {
 	if query == nil || giftID <= 0 {
 		return nil, false, errInvalid
 	}
-	store := contentstore.Store{}
-	revision, err := store.ActiveRevision(ctx, query)
+	revision, err := (contentstore.Store{}).ActiveRevision(ctx, query)
 	if err != nil {
 		return nil, false, err
 	}
-	catalog, err := store.DailyBuyInputsTx(ctx, query, revision)
+	return (ContentGifts{}).GiftTxAtRevision(ctx, query, revision, giftID)
+}
+
+// GiftTxAtRevision reads one gift row from the caller's pinned content
+// revision and never falls back to the active one (X3).
+func (ContentGifts) GiftTxAtRevision(ctx context.Context, query tx.Queryer, revision string, giftID int64) ([]events.RewardLine, bool, error) {
+	if query == nil || revision == "" || giftID <= 0 {
+		return nil, false, errInvalid
+	}
+	catalog, err := (contentstore.Store{}).DailyBuyInputsTx(ctx, query, revision)
 	if err != nil {
 		return nil, false, err
 	}

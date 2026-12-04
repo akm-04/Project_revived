@@ -10,6 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	appi5 "gxb.local/backend/v2/internal/application/i5"
 	domainevents "gxb.local/backend/v2/internal/domain/events"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/modes"
@@ -117,6 +118,18 @@ func (service Entitlements) ready() bool {
 // awards-only body in the caller's transaction. An existing or losing row
 // answers its stored awards and never runs the callback.
 func (service Entitlements) ClaimTx(ctx context.Context, scope MutationScope, entitlement Entitlement, prepare PrepareReward) (EntitlementResult, error) {
+	return service.claim(ctx, scope, entitlement, nil, prepare)
+}
+
+// ClaimPurchaseTx keeps reservation, debit, grant and the stored awards-only
+// reply in one transaction. The winning reservation settles through i5's union
+// prepare before either the debit or the grant writes; a duplicate reservation
+// answers its stored awards and never debits.
+func (service Entitlements) ClaimPurchaseTx(ctx context.Context, scope MutationScope, entitlement Entitlement, cost appi5.MaterialCost, prepare PrepareReward) (EntitlementResult, error) {
+	return service.claim(ctx, scope, entitlement, &cost, prepare)
+}
+
+func (service Entitlements) claim(ctx context.Context, scope MutationScope, entitlement Entitlement, cost *appi5.MaterialCost, prepare PrepareReward) (EntitlementResult, error) {
 	if !service.ready() || scope.Tx == nil || prepare == nil || !scope.Actor.PlayerID.Valid() || scope.Occurrence.ID <= 0 ||
 		scope.ContentRevision == "" {
 		return EntitlementResult{}, ErrUnavailable
@@ -149,7 +162,12 @@ func (service Entitlements) ClaimTx(ctx context.Context, scope MutationScope, en
 	if err != nil {
 		return EntitlementResult{}, err
 	}
-	awards, err := service.Grant.GrantLines(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence, lines, scope.ContentRevision, grantReceipt)
+	var awards []map[string]any
+	if cost == nil {
+		awards, err = service.Grant.GrantLines(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence, lines, scope.ContentRevision, grantReceipt)
+	} else {
+		awards, err = service.Grant.SettlePurchaseTx(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence, lines, *cost, scope.ContentRevision, grantReceipt, false)
+	}
 	if err != nil {
 		return EntitlementResult{}, err
 	}

@@ -680,6 +680,7 @@
    "level_function_announcement_test.go",
    "level_stack_test.go",
    "march_binding_test.go",
+   "material_exchange_grant_test.go",
    "material_exchange_test.go",
    "max_hero_color_policy_test.go",
    "mission_bootstrap_test.go",
