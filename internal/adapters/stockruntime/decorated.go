@@ -10,6 +10,7 @@ import (
 	"gxb.local/backend/v2/internal/foundation/changes"
 	"gxb.local/backend/v2/internal/foundation/observability"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
+	"gxb.local/backend/v2/internal/protocol/mids"
 )
 
 // PendingFunctionAnnouncements reads the I5 player-core unlock rows whose stock
@@ -20,7 +21,9 @@ type PendingFunctionAnnouncements interface {
 
 // Decorated adds the stock common hook keys economy_ and new_funcs_ (I9_MODE_FRAMEWORK_V1 F17, D93) from the state its
 // owners committed during the request. Keys the dispatcher wrote itself win; refusals and failures stay untouched.
-// When DailyReset is set, the first successful reply of a new game day also carries economy_.daily_updates.
+// When DailyReset is set, a successful reply of a new game day also carries economy_.daily_updates: a state-changing
+// reply advances the marker once, while a read reply only peeks and repeats the signal until a state reply consumes it
+// (a read reply is not replay-protected, so consuming it there would lose the day on a dropped reply).
 // PendingFunctions replays an announcement whose reply was lost until the client acknowledges it; the login reply never
 // carries it because the client's playFuncGuide listener does not exist yet.
 type Decorated struct {
@@ -64,8 +67,9 @@ func (d Decorated) Dispatch(ctx context.Context, req httpedge.DispatchRequest) h
 	return response
 }
 
-// mergeDailyReset advances the player's marker and adds the reset signal when this is the first successful reply of
-// the game day. A marker or counter failure keeps the reply; the next successful reply retries the signal.
+// mergeDailyReset adds the reset signal for the player's first successful reply of the game day. A state-changing
+// reply advances the durable marker; a read reply only peeks, so a reply lost in transit is repeated by the next read
+// instead of losing the day. A marker or counter failure keeps the reply; the next successful reply retries it.
 func (d Decorated) mergeDailyReset(ctx context.Context, req httpedge.DispatchRequest, body map[string]any) {
 	if d.DailyReset.Markers == nil {
 		return
@@ -78,8 +82,16 @@ func (d Decorated) mergeDailyReset(ctx context.Context, req httpedge.DispatchReq
 	if actor.PlayerID <= 0 {
 		return
 	}
-	counters, advanced, err := d.DailyReset.Advance(ctx, identity.PlayerID(actor.PlayerID), req.Envelope.ReceivedAt)
-	if err != nil || !advanced {
+	player := identity.PlayerID(actor.PlayerID)
+	var counters dailyreset.Counters
+	var carries bool
+	var err error
+	if mids.StateChanging(req.Envelope.MID) {
+		counters, carries, err = d.DailyReset.Advance(ctx, player, req.Envelope.ReceivedAt)
+	} else {
+		counters, carries, err = d.DailyReset.Pending(ctx, player, req.Envelope.ReceivedAt)
+	}
+	if err != nil || !carries {
 		return
 	}
 	if _, written := economy["daily_updates"]; !written {

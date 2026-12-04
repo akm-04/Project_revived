@@ -64,6 +64,12 @@ func (m *memoryMarkers) Advance(_ context.Context, player identity.PlayerID, day
 	return true, nil
 }
 
+func (m *memoryMarkers) Pending(_ context.Context, player identity.PlayerID, day int64) (bool, error) {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	return m.days[player] < day, nil
+}
+
 func (m *memoryMarkers) Set(_ context.Context, player identity.PlayerID, day int64) error {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
@@ -82,11 +88,16 @@ func resetContext(player identity.PlayerID) context.Context {
 
 func dispatchReset(t *testing.T, markers *memoryMarkers, at time.Time, ctx context.Context, status int, body map[string]any) httpedge.Response {
 	t.Helper()
+	return dispatchResetForMID(t, markers, 1856, at, ctx, status, body)
+}
+
+func dispatchResetForMID(t *testing.T, markers *memoryMarkers, mid uint16, at time.Time, ctx context.Context, status int, body map[string]any) httpedge.Response {
+	t.Helper()
 	service := dailyreset.Service{Markers: markers, Counters: dailyreset.ZeroCounters{}}
 	dispatcher := Decorated{DailyReset: service, Next: httpedge.DispatcherFunc(func(context.Context, httpedge.DispatchRequest) httpedge.Response {
 		return httpedge.Response{HTTPStatus: status, Body: body}
 	})}
-	return dispatcher.Dispatch(ctx, httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{ReceivedAt: at, MID: 1856}})
+	return dispatcher.Dispatch(ctx, httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{ReceivedAt: at, MID: mid}})
 }
 
 func dailyUpdates(t *testing.T, response httpedge.Response) map[string]any {
@@ -146,6 +157,36 @@ func TestDecoratedDailyResetKeepsDispatcherWrittenKeys(t *testing.T) {
 	economy := response.Body["economy_"].(map[string]any)
 	if economy["daily_updates"] != int64(5) || economy["updates"].(map[string]any)["custom"] != int64(1) {
 		t.Fatalf("dispatcher-written reset keys were overwritten: %#v", economy)
+	}
+}
+
+// D-09: a read MID is not covered by R6 undelivered replay, so it must repeat the reset signal without consuming
+// the marker. A dropped read reply then leaves the marker pending for the next read or state reply.
+func TestDecoratedReadMIDRepeatsTheResetWithoutConsumingIt(t *testing.T) {
+	markers := &memoryMarkers{}
+	player := identity.PlayerID(1000005)
+	at := time.Date(2026, 11, 11, 21, 0, 0, 0, time.UTC)
+	for read := range 2 {
+		response := dispatchResetForMID(t, markers, 56, at, resetContext(player), 200, map[string]any{})
+		economy, ok := response.Body["economy_"].(map[string]any)
+		if !ok || economy["daily_updates"] != int64(1) {
+			t.Fatalf("read %d economy_ %#v", read, response.Body["economy_"])
+		}
+	}
+	if markers.days[player] != 0 {
+		t.Fatalf("a read MID advanced the marker to day %d", markers.days[player])
+	}
+	state := dispatchResetForMID(t, markers, 1856, at.Add(time.Minute), resetContext(player), 200, map[string]any{})
+	if state.Body["economy_"].(map[string]any)["daily_updates"] != int64(1) {
+		t.Fatalf("the first state reply did not carry the pending reset: %#v", state.Body["economy_"])
+	}
+	if markers.days[player] == 0 {
+		t.Fatal("a state MID did not advance the marker")
+	}
+	for name, mid := range map[string]uint16{"state": 1856, "read": 56} {
+		if _, present := dispatchResetForMID(t, markers, mid, at.Add(2*time.Minute), resetContext(player), 200, map[string]any{}).Body["economy_"]; present {
+			t.Fatalf("%s reply after consumption repeated the reset", name)
+		}
 	}
 }
 
