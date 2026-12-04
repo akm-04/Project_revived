@@ -16,7 +16,9 @@ import (
 	"time"
 
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
+	"gxb.local/backend/v2/internal/adapters/postgres/conquerstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
+	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
 	"gxb.local/backend/v2/internal/adapters/postgres/identitystore"
 	"gxb.local/backend/v2/internal/adapters/postgres/playerdatastore"
 	appidentity "gxb.local/backend/v2/internal/application/identitylifecycle"
@@ -164,7 +166,13 @@ func restore(planPath, inputPath string, playerID int64, stdout, stderr io.Write
 	if root := os.Getenv("GXB_PROFILE_MEDIA_ROOT"); root != "" {
 		blobs = localMediaBlobs{root: root}
 	}
-	service := playerdata.RestoreService{Database: pool, Store: playerdatastore.Store{}, Roots: i4store.PlayerRootLocker{}, Blobs: blobs}
+	service := playerdata.RestoreService{
+		Database:  pool,
+		Store:     playerdatastore.Store{},
+		Roots:     i4store.PlayerRootLocker{},
+		Blobs:     blobs,
+		Directory: i4store.RestoredDirectoryRebuilder{Canonical: i5store.Store{}, Conquer: conquerstore.Store{}},
+	}
 	result, err := service.Restore(ctx, plan, planDigest, playerID, document, time.Now().UTC())
 	if err != nil {
 		if errors.Is(err, playerdata.ErrRestoreRefused) || errors.Is(err, playerdata.ErrInvalidExport) || errors.Is(err, playerdata.ErrInvalidPlan) {

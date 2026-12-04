@@ -40,6 +40,12 @@ type RestoreStore interface {
 	LiveSessionIDsForPlayerTx(context.Context, tx.Queryer, int64) ([]identity.SessionID, error)
 }
 
+// DirectoryRebuilder refreshes the I4 player_directory_profiles row from the
+// canonical rows the restore just wrote, inside the restore transaction.
+type DirectoryRebuilder interface {
+	RebuildPlayerDirectoryTx(context.Context, tx.Tx, int64, time.Time) error
+}
+
 // PlayerRoots is the shared player root lock seam every player command takes.
 type PlayerRoots interface {
 	LockPlayerRootsTx(context.Context, tx.Tx, identity.LogicalServerID, []identity.PlayerID) ([]playerroot.Root, error)
@@ -51,10 +57,11 @@ type MediaBlobs interface {
 }
 
 type RestoreService struct {
-	Database tx.Beginner
-	Store    RestoreStore
-	Roots    PlayerRoots
-	Blobs    MediaBlobs
+	Database  tx.Beginner
+	Store     RestoreStore
+	Roots     PlayerRoots
+	Directory DirectoryRebuilder
+	Blobs     MediaBlobs
 }
 
 type RestoreResult struct {
@@ -95,11 +102,12 @@ func Decode(reader io.Reader) (Document, error) {
 // Restore replaces the target player's restorable rows with the export, in one
 // transaction: refusals first, the player's sessions end, the player root lock,
 // deletes in reverse plan order, verbatim inserts in plan order, the version
-// bump, then a live-session recheck. Sessions end before the root so the order
-// matches gameplay (identity fence, then root) and cannot deadlock with it.
+// bump, the directory projection rebuild, then a live-session recheck. Sessions
+// end before the root so the order matches gameplay (identity fence, then root)
+// and cannot deadlock with it.
 func (service RestoreService) Restore(ctx context.Context, plan Plan, planDigest string, targetPlayerID int64, document Document, at time.Time) (RestoreResult, error) {
-	if service.Database == nil || service.Store == nil || service.Roots == nil {
-		return RestoreResult{}, errors.New("player restore requires a database, store and root locker")
+	if service.Database == nil || service.Store == nil || service.Roots == nil || service.Directory == nil {
+		return RestoreResult{}, errors.New("player restore requires a database, store, root locker and directory rebuilder")
 	}
 	exportedServer, err := service.validate(plan, planDigest, targetPlayerID, document)
 	if err != nil {
@@ -163,6 +171,9 @@ func (service RestoreService) Restore(ctx context.Context, plan Plan, planDigest
 	}
 	if err := service.verifyExportedOwnership(ctx, transaction, exported, tables, targetPlayerID); err != nil {
 		return RestoreResult{}, err
+	}
+	if err := service.Directory.RebuildPlayerDirectoryTx(ctx, transaction, targetPlayerID, at); err != nil {
+		return RestoreResult{}, fmt.Errorf("rebuild player directory: %w", err)
 	}
 	liveSessions, err := service.Store.LiveSessionIDsForPlayerTx(ctx, transaction, targetPlayerID)
 	if err != nil {

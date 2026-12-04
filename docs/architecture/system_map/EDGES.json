@@ -5860,7 +5860,8 @@
   },
   "playerdata": {
    "store:i4store": [
-    "*LockPlayerRootsTx"
+    "*LockPlayerRootsTx",
+    "*RebuildPlayerDirectoryTx"
    ]
   },
   "playerdirectory": {},

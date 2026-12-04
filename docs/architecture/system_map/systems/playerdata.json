@@ -80,13 +80,17 @@
   "read": [
    "account_sessions",
    "gameplay_contexts",
+   "player_conquer_facts",
+   "player_profiles",
+   "player_progression",
    "players"
   ],
   "written": [
    "account_session_credentials",
    "account_sessions",
    "gameplay_context_credentials",
-   "gameplay_contexts"
+   "gameplay_contexts",
+   "player_directory_profiles"
   ]
  },
  "tests": {

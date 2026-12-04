@@ -26,7 +26,7 @@ func TestAuditA071RestoreRefusesAnotherPlayersStackRow(t *testing.T) {
 	}}
 	transaction := &auditRestoreTransaction{}
 	store := &auditRestoreStore{}
-	service := RestoreService{Database: auditRestoreDatabase{transaction}, Store: store, Roots: auditRestoreRoots{}}
+	service := RestoreService{Database: auditRestoreDatabase{transaction}, Store: store, Roots: auditRestoreRoots{}, Directory: auditRestoreDirectory{}}
 	_, err := service.Restore(context.Background(), plan, "current-plan", 100001, document, time.Unix(100, 0))
 	if !errors.Is(err, ErrRestoreRefused) || transaction.committed {
 		t.Fatalf("cross-player restore err=%v committed=%v foreign row passed to InsertRow=%s", err, transaction.committed, store.stack)
@@ -54,6 +54,12 @@ type auditRestoreRoots struct{}
 
 func (auditRestoreRoots) LockPlayerRootsTx(context.Context, tx.Tx, identity.LogicalServerID, []identity.PlayerID) ([]playerroot.Root, error) {
 	return []playerroot.Root{{PlayerID: 100001, LogicalServerID: 1}}, nil
+}
+
+type auditRestoreDirectory struct{}
+
+func (auditRestoreDirectory) RebuildPlayerDirectoryTx(context.Context, tx.Tx, int64, time.Time) error {
+	return nil
 }
 
 type auditRestoreStore struct {
