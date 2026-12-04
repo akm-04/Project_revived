@@ -2,6 +2,7 @@ package characterstore
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"gxb.local/backend/v2/internal/adapters/postgres/kernelstore"
 	app "gxb.local/backend/v2/internal/application/heroevolution"
@@ -98,4 +99,39 @@ func (EvolutionStore) InitFreshHeroTx(c context.Context, t tx.Tx, ref character.
 		return evo.ErrUnqualified
 	}
 	return nil
+}
+
+// ForPlayerTx reads every Hero evolution facet of one player in one owner read.
+func (EvolutionStore) ForPlayerTx(c context.Context, q tx.Queryer, p identity.PlayerID) (map[int64]evo.Facet, error) {
+	if q == nil || !p.Valid() {
+		return nil, evo.ErrUnqualified
+	}
+	var raw string
+	if e := q.QueryRow(c, `SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY partner_id),'[]'::jsonb)::text FROM player_hero_evolution t WHERE player_id=$1`, int64(p)).Scan(&raw); e != nil {
+		return nil, e
+	}
+	var rows []struct {
+		PartnerID      int64           `json:"partner_id"`
+		StateVersion   int64           `json:"state_version"`
+		PolicyID       string          `json:"policy_id"`
+		Facts          json.RawMessage `json:"facts"`
+		PayloadVersion int16           `json:"payload_version"`
+		CreatedAt      time.Time       `json:"created_at"`
+		UpdatedAt      time.Time       `json:"updated_at"`
+	}
+	if e := json.Unmarshal([]byte(raw), &rows); e != nil {
+		return nil, e
+	}
+	out := make(map[int64]evo.Facet, len(rows))
+	for _, row := range rows {
+		f := evo.Facet{Player: p, PartnerID: row.PartnerID, Version: row.StateVersion, PolicyID: row.PolicyID, CreatedAt: row.CreatedAt.UTC(), UpdatedAt: row.UpdatedAt.UTC()}
+		if e := payload.Decode("player_hero_evolution", row.PayloadVersion, row.Facts, &f.Facts); e != nil {
+			return nil, e
+		}
+		if !f.Player.Valid() || f.PartnerID <= 0 || f.Version < 1 || f.PolicyID != evo.LifecyclePolicy || f.CreatedAt.IsZero() || f.UpdatedAt.Before(f.CreatedAt) {
+			return nil, evo.ErrUnqualified
+		}
+		out[f.PartnerID] = f
+	}
+	return out, nil
 }

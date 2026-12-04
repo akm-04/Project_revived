@@ -34,6 +34,9 @@ func (o *clockOwner) ReadRootTx(context.Context, tx.Queryer, identity.PlayerID) 
 func (o *clockOwner) ReadHeroTx(context.Context, tx.Queryer, identity.PlayerID, int64) (elem.HeroRoot, error) {
 	return o.hero, nil
 }
+func (o *clockOwner) ForPlayerTx(context.Context, tx.Queryer, identity.PlayerID) (elem.Root, map[int64]elem.HeroRoot, error) {
+	return o.root, map[int64]elem.HeroRoot{o.hero.PartnerID: o.hero}, nil
+}
 func (*clockOwner) LockHeroTx(context.Context, tx.Tx, identity.PlayerID, int64) (elem.HeroRoot, error) {
 	return elem.HeroRoot{}, errors.New("clock fixture does not lock")
 }
@@ -80,6 +83,13 @@ type clockContent struct {
 
 func (clockContent) HeroKindTx(context.Context, tx.Queryer, string, int64) (character.HeroKind, error) {
 	return character.NormalHero, nil
+}
+func (clockContent) HeroKindsTx(_ context.Context, _ tx.Queryer, _ string, tableIDs []int64) (map[int64]character.HeroKind, error) {
+	out := make(map[int64]character.HeroKind, len(tableIDs))
+	for _, id := range tableIDs {
+		out[id] = character.NormalHero
+	}
+	return out, nil
 }
 func (clockContent) ElementCatalogTx(context.Context, tx.Queryer, string) (elem.Catalog, error) {
 	return elem.Catalog{}, nil

@@ -146,6 +146,10 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.A
 	if !ok {
 		return d.ErrUnqualified
 	}
+	roster, e := s.HeroSpiritInputsForRosterTx(ctx, q, InputScope{a.PlayerID, rev, at})
+	if e != nil {
+		return e
+	}
 	for key, raw := range rows {
 		row, ok := raw.(map[string]any)
 		if !ok {
@@ -155,9 +159,11 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.A
 		if e != nil {
 			return e
 		}
-		v, e := s.HeroSpiritInputsTx(ctx, q, InputScope{a.PlayerID, rev, at}, id)
-		if e != nil {
-			return e
+		v, ok := roster[id]
+		if !ok {
+			if v, e = s.HeroSpiritInputsTx(ctx, q, InputScope{a.PlayerID, rev, at}, id); e != nil {
+				return e
+			}
 		}
 		row["spirit_equip"] = v.Facet.Facts.Slots
 		row["spirit_item"] = v.Items

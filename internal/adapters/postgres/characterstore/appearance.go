@@ -254,3 +254,65 @@ func (Store) SavePetStyleEntitlementTx(ctx context.Context, t tx.Tx, p character
 	}
 	return nil
 }
+
+// ListHeroSkinEntitlementsForPlayerTx returns every durable Hero skin
+// entitlement of one player in one owner read, grouped by partner.
+func (Store) ListHeroSkinEntitlementsForPlayerTx(ctx context.Context, q tx.Queryer, pid identity.PlayerID) (map[int64][]character.HeroSkinEntitlement, error) {
+	if q == nil || !pid.Valid() {
+		return nil, errors.New("character store: invalid Hero skin entitlement roster list")
+	}
+	var raw string
+	if err := q.QueryRow(ctx, characterqueries.ListHeroSkinEntitlementsForPlayer, int64(pid)).Scan(&raw); err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		PartnerID int64      `json:"partner_id"`
+		ModelID   int64      `json:"model_id"`
+		ExpiresAt *time.Time `json:"expires_at"`
+	}
+	if err := json.Unmarshal([]byte(raw), &rows); err != nil {
+		return nil, err
+	}
+	out := make(map[int64][]character.HeroSkinEntitlement, len(rows))
+	for _, row := range rows {
+		if row.ExpiresAt != nil {
+			t := row.ExpiresAt.UTC()
+			row.ExpiresAt = &t
+		}
+		e := character.HeroSkinEntitlement{PlayerID: pid, PartnerID: row.PartnerID, ModelID: row.ModelID, ExpiresAt: row.ExpiresAt}
+		if err := e.Validate(); err != nil {
+			return nil, err
+		}
+		out[row.PartnerID] = append(out[row.PartnerID], e)
+	}
+	return out, nil
+}
+
+// ListHeroLIVEEntitlementsForPlayerTx returns every durable LIVE entitlement
+// of one player in one owner read, grouped by partner.
+func (Store) ListHeroLIVEEntitlementsForPlayerTx(ctx context.Context, q tx.Queryer, pid identity.PlayerID) (map[int64][]character.HeroLIVEEntitlement, error) {
+	if q == nil || !pid.Valid() {
+		return nil, errors.New("character store: invalid Hero LIVE entitlement roster list")
+	}
+	var raw string
+	if err := q.QueryRow(ctx, characterqueries.ListHeroLIVEEntitlementsForPlayer, int64(pid)).Scan(&raw); err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		PartnerID int64 `json:"partner_id"`
+		ModelID   int64 `json:"model_id"`
+		IsShow    bool  `json:"is_show"`
+	}
+	if err := json.Unmarshal([]byte(raw), &rows); err != nil {
+		return nil, err
+	}
+	out := make(map[int64][]character.HeroLIVEEntitlement, len(rows))
+	for _, row := range rows {
+		e := character.HeroLIVEEntitlement{PlayerID: pid, PartnerID: row.PartnerID, ModelID: row.ModelID, IsShow: row.IsShow}
+		if err := e.Validate(); err != nil {
+			return nil, err
+		}
+		out[row.PartnerID] = append(out[row.PartnerID], e)
+	}
+	return out, nil
+}

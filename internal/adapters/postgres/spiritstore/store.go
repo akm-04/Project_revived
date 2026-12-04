@@ -171,3 +171,21 @@ func (Store) ListHeroFacetsTx(c context.Context, q tx.Queryer, p identity.Player
 	}
 	return out, nil
 }
+
+// ForPlayerTx reads the player's Spirit root and every Hero facet in two owner
+// reads for one roster projection.
+func (Store) ForPlayerTx(c context.Context, q tx.Queryer, p identity.PlayerID) (Root, map[int64]spirit.HeroRoot, error) {
+	root, e := (Store{}).ReadRootTx(c, q, p)
+	if e != nil {
+		return root, nil, e
+	}
+	rows, e := (Store{}).ListHeroFacetsTx(c, q, p)
+	if e != nil {
+		return root, nil, e
+	}
+	out := make(map[int64]spirit.HeroRoot, len(rows))
+	for _, row := range rows {
+		out[row.PartnerID] = row
+	}
+	return root, out, nil
+}

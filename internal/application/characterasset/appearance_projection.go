@@ -126,6 +126,18 @@ func BuildEffectiveHeroAppearance(ctx context.Context, revision string, h charac
 	)
 }
 
+// SkinDefinitionLookup and LIVEDefinitionLookup resolve pre-batched content
+// definitions. They let a roster read qualify every Hero through
+// buildEffectiveHeroAppearance without one content query per entitlement.
+type SkinDefinitionLookup func(int64) (AppearanceSkinDefinition, bool, error)
+type LIVEDefinitionLookup func(int64) (AppearanceLIVEDefinition, bool, error)
+
+// BuildEffectiveHeroAppearanceFromLookups is the caller-batched form of
+// BuildEffectiveHeroAppearanceTx; the qualification rules are the same function.
+func BuildEffectiveHeroAppearanceFromLookups(h character.Hero, skins []character.HeroSkinEntitlement, lives []character.HeroLIVEEntitlement, observedAt time.Time, skinDef SkinDefinitionLookup, liveDef LIVEDefinitionLookup) (EffectiveHeroAppearance, error) {
+	return buildEffectiveHeroAppearance(h, skins, lives, observedAt, skinLookup(skinDef), liveLookup(liveDef))
+}
+
 func BuildEffectiveHeroAppearanceTx(ctx context.Context, q tx.Queryer, revision string, h character.Hero, skins []character.HeroSkinEntitlement, lives []character.HeroLIVEEntitlement, observedAt time.Time, content AppearanceTxContent) (EffectiveHeroAppearance, error) {
 	if q == nil || content == nil {
 		return EffectiveHeroAppearance{}, errors.New("character asset: invalid appearance transaction content")

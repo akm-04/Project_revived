@@ -218,6 +218,7 @@ type HeroPort interface {
 	ListHeroesTx(context.Context, tx.Queryer, identity.PlayerID) ([]character.Hero, error)
 }
 type LibraryPort interface {
+	ForPlayerTx(context.Context, tx.Queryer, identity.PlayerID) (lib.PlayerFacts, map[int64]lib.HeroFacts, error)
 	ReadRootTx(context.Context, tx.Queryer, identity.PlayerID) (lib.PlayerFacts, error)
 	LockRootTx(context.Context, tx.Tx, identity.PlayerID) (lib.PlayerFacts, error)
 	ReadHeroTx(context.Context, tx.Queryer, character.HeroRef) (lib.HeroFacts, error)

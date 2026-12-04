@@ -31,6 +31,9 @@ type a44Owner struct {
 func (o *a44Owner) ReadRootTx(context.Context, tx.Queryer, identity.PlayerID) (book.Root, error) {
 	return o.root, nil
 }
+func (o *a44Owner) ForPlayerTx(context.Context, tx.Queryer, identity.PlayerID) (book.Root, error) {
+	return o.root, nil
+}
 func (o *a44Owner) LockRootTx(context.Context, tx.Tx, identity.PlayerID) (book.Root, error) {
 	return book.Root{}, errors.New("a44 fixture does not lock")
 }

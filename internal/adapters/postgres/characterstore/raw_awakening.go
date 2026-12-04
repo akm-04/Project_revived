@@ -108,17 +108,14 @@ func (s RawAwakeningStore) FindRawAwakeningTx(c context.Context, q tx.Queryer, r
 	return f, e == nil, e
 }
 
-// ListRawAwakeningsTx returns the requested Hero facets of one player in one read.
-func (RawAwakeningStore) ListRawAwakeningsTx(c context.Context, q tx.Queryer, player identity.PlayerID, partnerIDs []int64) (map[int64]character.RawAwakeningBirth, error) {
+// ForPlayerTx returns every raw-awakening facet of one player in one read.
+func (RawAwakeningStore) ForPlayerTx(c context.Context, q tx.Queryer, player identity.PlayerID) (map[int64]character.RawAwakeningBirth, error) {
+	out := map[int64]character.RawAwakeningBirth{}
 	if q == nil || !player.Valid() {
 		return nil, character.ErrRawAwakeningUnavailable
 	}
-	out := make(map[int64]character.RawAwakeningBirth, len(partnerIDs))
-	if len(partnerIDs) == 0 {
-		return out, nil
-	}
 	var raw string
-	if e := q.QueryRow(c, `SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY partner_id),'[]'::jsonb)::text FROM player_hero_raw_awakening t WHERE player_id=$1 AND partner_id=ANY($2)`, int64(player), partnerIDs).Scan(&raw); e != nil {
+	if e := q.QueryRow(c, `SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY partner_id),'[]'::jsonb)::text FROM player_hero_raw_awakening t WHERE player_id=$1`, int64(player)).Scan(&raw); e != nil {
 		return nil, e
 	}
 	var rows []struct {
@@ -152,6 +149,25 @@ func (RawAwakeningStore) ListRawAwakeningsTx(c context.Context, q tx.Queryer, pl
 			return nil, character.ErrRawAwakeningUnavailable
 		}
 		out[f.Ref.PartnerID] = f
+	}
+	return out, nil
+}
+
+// ListRawAwakeningsTx returns the requested partners of the player's raw facets
+// from the same player-scoped read.
+func (s RawAwakeningStore) ListRawAwakeningsTx(c context.Context, q tx.Queryer, player identity.PlayerID, partnerIDs []int64) (map[int64]character.RawAwakeningBirth, error) {
+	out := make(map[int64]character.RawAwakeningBirth, len(partnerIDs))
+	if len(partnerIDs) == 0 {
+		return out, nil
+	}
+	all, e := s.ForPlayerTx(c, q, player)
+	if e != nil {
+		return nil, e
+	}
+	for _, partnerID := range partnerIDs {
+		if f, ok := all[partnerID]; ok {
+			out[partnerID] = f
+		}
 	}
 	return out, nil
 }

@@ -127,6 +127,7 @@ type HeroPort interface {
 	ListHeroesTx(context.Context, tx.Queryer, identity.PlayerID) ([]character.Hero, error)
 }
 type OwnerPort interface {
+	ForPlayerTx(context.Context, tx.Queryer, identity.PlayerID) (book.Root, error)
 	ReadRootTx(context.Context, tx.Queryer, identity.PlayerID) (book.Root, error)
 	LockRootTx(context.Context, tx.Tx, identity.PlayerID) (book.Root, error)
 	SaveRootTx(context.Context, tx.Tx, book.Root, int64) error

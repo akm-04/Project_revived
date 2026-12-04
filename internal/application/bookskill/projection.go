@@ -267,6 +267,54 @@ func (s Service) readBody(ctx context.Context, q tx.Queryer, player identity.Pla
 	}
 	return body, nil
 }
+
+// HeroBookInputsForRosterTx derives every roster Hero's learned Book skills
+// from one owner root read and one roster read. The per-Hero projection is the
+// same filter HeroBookInputsTx applies.
+func (s Service) HeroBookInputsForRosterTx(ctx context.Context, q tx.Queryer, scope InputScope) (map[int64]HeroInputs, error) {
+	out := map[int64]HeroInputs{}
+	if q == nil || s.Heroes == nil || !scope.Player.Valid() || len(scope.ContentRevision) != 64 || scope.ObservedAt.IsZero() {
+		return out, book.ErrUnqualified
+	}
+	root, e := s.Heroes.ReadRootTx(ctx, q, scope.Player)
+	if e != nil {
+		return nil, e
+	}
+	bookRoot, e := s.Owner.ForPlayerTx(ctx, q, scope.Player)
+	if e != nil {
+		return nil, e
+	}
+	heroes, e := s.Heroes.ListHeroesTx(ctx, q, scope.Player)
+	if e != nil {
+		return nil, e
+	}
+	catalog, e := s.Content.BookCatalogTx(ctx, q, scope.ContentRevision)
+	if e != nil {
+		return nil, e
+	}
+	if e = s.validateFacts(ctx, q, bookRoot.Facts, catalog, scope.ContentRevision); e != nil {
+		return nil, e
+	}
+	applied := bookRoot.Facts.Clone()
+	due, e := applied.Settle(scope.ObservedAt)
+	if e != nil {
+		return nil, e
+	}
+	inputs := Inputs{Root: bookRoot, Stored: bookRoot.Facts.Clone(), Applied: applied, MaterializationDue: due, OwnerVersion: bookRoot.Version, ContentRevision: scope.ContentRevision, ObservedAt: scope.ObservedAt, Catalog: catalog}
+	for _, h := range heroes {
+		heroInputs := HeroInputs{Inputs: inputs, Hero: h, PopulationVersion: root.StateVersion, Skills: map[int64]int64{}, SkillRules: map[int64]book.BookSkillRule{}, Bookshelf: inputs.Catalog.Buildings[[2]int64{4, inputs.Applied.Buildings[4].Level}]}
+		for id, level := range inputs.Applied.Skills {
+			rule := inputs.Catalog.Skills[id]
+			if rule.Partner == h.OriginTableID {
+				heroInputs.Skills[id] = level
+				heroInputs.SkillRules[id] = rule
+			}
+		}
+		out[h.PartnerID] = heroInputs
+	}
+	return out, nil
+}
+
 func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.ActorContext, rev string, at time.Time, body map[string]any) error {
 	on, e := s.Content.BookInputsRevisionTx(ctx, q, rev)
 	if e != nil || !on {
@@ -275,6 +323,10 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.A
 	rows, ok := body["heros"].(map[string]any)
 	if !ok {
 		return book.ErrUnqualified
+	}
+	roster, e := s.HeroBookInputsForRosterTx(ctx, q, InputScope{a.PlayerID, rev, at})
+	if e != nil {
+		return e
 	}
 	for key, raw := range rows {
 		row, ok := raw.(map[string]any)
@@ -285,9 +337,9 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.A
 		if parseErr != nil {
 			return book.ErrUnqualified
 		}
-		v, e := s.HeroBookInputsTx(ctx, q, InputScope{a.PlayerID, rev, at}, character.HeroRef{PlayerID: a.PlayerID, PartnerID: id})
-		if e != nil {
-			return e
+		v, ok := roster[id]
+		if !ok {
+			return book.ErrUnqualified
 		}
 		skills := map[string]int64{}
 		for sid, lev := range v.Skills {
