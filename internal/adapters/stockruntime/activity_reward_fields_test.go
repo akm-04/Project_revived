@@ -177,6 +177,8 @@ func TestActivityRewardMID231RejectsMalformedChoiceIDs(t *testing.T) {
 		{name: "object", value: map[string]any{"id": int64(1)}},
 		{name: "fractional", value: json.Number("1.5")},
 		{name: "nested array", value: []any{[]any{int64(1)}}},
+		{name: "numeric string", value: "5"},
+		{name: "array numeric string", value: []any{"5"}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

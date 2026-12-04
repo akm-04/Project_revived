@@ -2,6 +2,7 @@ package stockruntime
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	appevents "gxb.local/backend/v2/internal/application/events"
@@ -92,6 +93,9 @@ func optionalInt64List(m map[string]any, key string) ([]int64, bool, error) {
 	if list, ok := value.([]any); ok {
 		out := make([]int64, 0, len(list))
 		for _, element := range list {
+			if _, isString := element.(string); isString {
+				return nil, false, fmt.Errorf("invalid %s", key)
+			}
 			number, err := scalarInt64(element, key)
 			if err != nil {
 				return nil, false, err
@@ -99,6 +103,9 @@ func optionalInt64List(m map[string]any, key string) ([]int64, bool, error) {
 			out = append(out, number)
 		}
 		return out, true, nil
+	}
+	if _, isString := value.(string); isString {
+		return nil, false, fmt.Errorf("invalid %s", key)
 	}
 	number, err := scalarInt64(value, key)
 	if err != nil {
