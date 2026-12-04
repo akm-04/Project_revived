@@ -64,6 +64,9 @@ func TestRouteStatusCoversEveryModeOnceWithItsSimulationClass(t *testing.T) {
 		d.ModeMemoirPlayer: true, d.ModeOccultTeam: true, d.ModeOneOnOne: true,
 		d.ModeTopFloor: true, d.ModeTopFloorTask: true, d.ModeWorkplace: true, d.ModeZhugeEnemy: true,
 	}
+	// The two tournament-room modes are server-only because no request waits on
+	// their battle, not because qualification is pending.
+	scheduled := map[d.ModeKey]bool{d.ModeArenaPlayoffs: true, d.ModeArenaFriendFight: true}
 	status := buildRouteStatus(factoryRevision(), NewRouteSamples(routeTestBase), routeTestBase)
 	if len(d.RegisteredModeKeys()) != 31 || len(status.Modes) != 31 {
 		t.Fatalf("modes=%d registered=%d want 31", len(status.Modes), len(d.RegisteredModeKeys()))
@@ -88,12 +91,39 @@ func TestRouteStatusCoversEveryModeOnceWithItsSimulationClass(t *testing.T) {
 		if want == d.SimulationServer && !mode.ClientCapable {
 			wantReason = reasonClientEngineNotQualified
 		}
+		if scheduled[mode.Mode] {
+			wantReason = reasonServerScheduledByDesign
+		}
 		if mode.Reason != wantReason {
 			t.Fatalf("mode %s reason=%q want %q", mode.Mode, mode.Reason, wantReason)
 		}
 	}
 	if len(seen) != 31 {
 		t.Fatalf("distinct modes=%d", len(seen))
+	}
+}
+
+// TestRouteStatusScheduledTournamentModesSayServerOnly pins the reason of the
+// two modes the arena reconciler stages and resolves: an operator must read why
+// they never switch to CLIENT, while an unqualified mode keeps the pending text
+// (CLIENT_BATTLE_ROUTE_V3 ruling 9).
+func TestRouteStatusScheduledTournamentModesSayServerOnly(t *testing.T) {
+	status := buildRouteStatus(factoryRevision(), NewRouteSamples(routeTestBase), routeTestBase)
+	rows := make(map[d.ModeKey]RouteModeStatus, len(status.Modes))
+	for _, row := range status.Modes {
+		rows[row.Mode] = row
+	}
+	for _, key := range []d.ModeKey{d.ModeArenaPlayoffs, d.ModeArenaFriendFight} {
+		row := rows[key]
+		if row.ClientCapable || row.Reason != reasonServerScheduledByDesign || !strings.Contains(row.Reason, "server-only by design") {
+			t.Fatalf("mode %s row=%+v", key, row)
+		}
+	}
+	if row := rows[d.ModeZhugeEnemy]; row.ClientCapable || row.Reason != reasonClientEngineNotQualified {
+		t.Fatalf("unqualified mode row=%+v", row)
+	}
+	if row := rows[d.ModeArena]; !row.ClientCapable || row.Reason != "" {
+		t.Fatalf("qualified mode row=%+v", row)
 	}
 }
 

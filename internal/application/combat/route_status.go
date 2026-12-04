@@ -23,6 +23,12 @@ const jobTableNotInstalled = "job table not yet installed"
 // whose client route is not qualified yet (CLIENT_BATTLE_ROUTE_V3 ruling 9).
 const reasonClientEngineNotQualified = "client engine not qualified for this mode yet"
 
+// reasonServerScheduledByDesign is the status reason of a mode that can never
+// join the client route: its attempts are staged and resolved by the tournament
+// scheduler, whose actor is fixed to side 0, so no player request waits on the
+// battle (CLIENT_BATTLE_ROUTE_V3 ruling 9).
+const reasonServerScheduledByDesign = "server-only by design: the tournament scheduler stages and resolves the battle with no requesting device"
+
 // RouteModeStatus is one status row: the mode's player-facing name, who runs
 // its battle, the document's route for the mode, the route ruling 4 gives it
 // now, and whether the mode can ever take CLIENT.
@@ -212,10 +218,21 @@ func buildRouteStatus(stored RouteTuningRevision, samples *RouteSamples, now tim
 		}
 		if row.Simulation == d.SimulationServer && !row.ClientCapable {
 			row.Reason = reasonClientEngineNotQualified
+			if serverScheduledMode(key) {
+				row.Reason = reasonServerScheduledByDesign
+			}
 		}
 		status.Modes = append(status.Modes, row)
 	}
 	return status
+}
+
+// serverScheduledMode reports the tournament-room modes whose attempts the
+// arena reconciler starts and resolves at schedule time
+// (arena/tournament_reconcile.go:76,83); the room freezes side 0 as the attempt
+// actor, so only a background caller could ever run them.
+func serverScheduledMode(key d.ModeKey) bool {
+	return key == d.ModeArenaPlayoffs || key == d.ModeArenaFriendFight
 }
 
 // routeJobStatus renders the aggregate in ruling 4's five states, each with the
