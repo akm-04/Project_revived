@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"sync"
 	"time"
 
 	"github.com/riverqueue/river"
@@ -39,14 +40,17 @@ type Rule struct {
 	Delete func(context.Context, tx.Tx) (int64, error)
 }
 
-// Sweeper runs the rules in order. It is separated from River so the loop and
-// its budget are unit-testable without a database.
+// Sweeper runs the rules, rotating the starting rule each run. It is separated
+// from River so the loop and its budget are unit-testable without a database.
 type Sweeper struct {
 	Begin  func(context.Context, tx.Options) (tx.Tx, error)
 	Rules  func(time.Time) []Rule
 	Budget time.Duration
 	Now    func() time.Time
 	Logf   func(string, ...any)
+
+	mu         sync.Mutex
+	startIndex int
 }
 
 // NewRules builds the production rule order at run time: receipts, the R5D
@@ -91,6 +95,18 @@ func NewRules(policies retentionstore.Policies) func(time.Time) []Rule {
 	}
 }
 
+// nextStart rotates the starting rule so a budget-saturating rule cannot starve later rules.
+func (s *Sweeper) nextStart(ruleCount int) int {
+	if ruleCount <= 0 {
+		return 0
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	start := s.startIndex % ruleCount
+	s.startIndex = start + 1
+	return start
+}
+
 // Run repeats batches per rule until the rule finds no rows or the budget is
 // spent. A failing rule logs and the run continues with the next rule.
 func (s *Sweeper) Run(c context.Context) {
@@ -100,7 +116,10 @@ func (s *Sweeper) Run(c context.Context) {
 	now := s.now()
 	budget := s.budget()
 	deadline := now.Add(budget)
-	for _, rule := range s.Rules(now) {
+	rules := s.Rules(now)
+	start := s.nextStart(len(rules))
+	for offset := 0; offset < len(rules); offset++ {
+		rule := rules[(start+offset)%len(rules)]
 		if c.Err() != nil || !s.now().Before(deadline) {
 			return
 		}

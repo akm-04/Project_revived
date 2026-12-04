@@ -89,6 +89,51 @@ func TestSweepStopsAtBudget(t *testing.T) {
 	}
 }
 
+// A rule 0 that spends the entire shared budget every run must not starve the
+// other eight rules across successive runs of the same sweeper.
+func TestSweepRotatesStartRuleAcrossRuns(t *testing.T) {
+	const (
+		ruleCount = 9
+		budget    = 20 * time.Second
+	)
+	start := time.Unix(0, 0)
+	current := start
+	calls := make([]int, ruleCount)
+	sweeper := Sweeper{
+		Begin:  fakeBegin,
+		Budget: budget,
+		Now:    func() time.Time { return current },
+		Logf:   func(string, ...any) {},
+		Rules: func(time.Time) []Rule {
+			rules := make([]Rule, ruleCount)
+			for position := range rules {
+				index := position
+				rules[index] = Rule{
+					Name: fmt.Sprintf("rule-%d", index),
+					Delete: func(context.Context, tx.Tx) (int64, error) {
+						calls[index]++
+						if index == 0 {
+							current = current.Add(budget)
+							return 1, nil
+						}
+						return 0, nil
+					},
+				}
+			}
+			return rules
+		},
+	}
+	for run := 0; run < ruleCount; run++ {
+		current = start
+		sweeper.Run(context.Background())
+	}
+	for index, count := range calls {
+		if count == 0 {
+			t.Fatalf("rule %d never ran across %d runs: calls=%v", index, ruleCount, calls)
+		}
+	}
+}
+
 func TestSweepWorkerRegistersAndRuns(t *testing.T) {
 	sweeper := &Sweeper{
 		Begin:  fakeBegin,
