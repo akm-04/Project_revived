@@ -49,6 +49,9 @@ func TestHookQueryActiveHookTxAgainstOpenIndex(t *testing.T) {
 	if _, err := pool.Raw().Exec(ctx, `DELETE FROM event_occurrences WHERE activity_id BETWEEN 1991 AND 1995`); err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		_, _ = pool.Raw().Exec(context.Background(), `DELETE FROM event_occurrences WHERE activity_id BETWEEN 1991 AND 1995`)
+	})
 	var commandKey string
 	if err := pool.Raw().QueryRow(ctx, `SELECT semantic_key FROM operator_commands LIMIT 1`).Scan(&commandKey); err != nil {
 		t.Fatal(err)
