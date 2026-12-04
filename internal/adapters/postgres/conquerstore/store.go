@@ -39,6 +39,21 @@ func (Store) ReadFactsTx(c context.Context, q tx.Queryer, p identity.PlayerID) (
 	return scan(q.QueryRow(c, `SELECT `+cols+` FROM player_conquer_facts WHERE player_id=$1`, int64(p)))
 }
 
+// ReadConquerDirectoryTx returns the canonical progress the I4 directory mirrors.
+func (Store) ReadConquerDirectoryTx(c context.Context, q tx.Queryer, p identity.PlayerID) (int64, int64, bool, error) {
+	facts, err := (Store{}).ReadFactsTx(c, q, p)
+	if errors.Is(err, d.ErrUnavailable) {
+		return 0, 0, false, nil
+	}
+	if err != nil {
+		return 0, 0, false, err
+	}
+	if facts.Payload.Progress == nil {
+		return 0, 0, false, nil
+	}
+	return facts.Payload.Progress.Level, facts.Payload.Progress.Loop, true, nil
+}
+
 // Caller has acquired I4 Player315 before this owner row and all later roots.
 func (Store) LockFactsTx(c context.Context, t tx.Tx, p identity.PlayerID) (d.Facts, error) {
 	return scan(t.QueryRow(c, `SELECT `+cols+` FROM player_conquer_facts WHERE player_id=$1 FOR UPDATE`, int64(p)))

@@ -94551,7 +94551,7 @@
    "state_writes": [
     "internal/adapters/postgres/conquerstore/mode.go:35",
     "internal/adapters/postgres/conquerstore/mode.go:45",
-    "internal/adapters/postgres/conquerstore/store.go:46"
+    "internal/adapters/postgres/conquerstore/store.go:61"
    ],
    "system": "conquerschool",
    "transactions": [
@@ -94656,7 +94656,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/conquerstore/mode.go:35",
     "internal/adapters/postgres/conquerstore/mode.go:45",
-    "internal/adapters/postgres/conquerstore/store.go:46",
+    "internal/adapters/postgres/conquerstore/store.go:61",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -95053,7 +95053,7 @@
     "internal/adapters/postgres/conquerstore/mode.go:35",
     "internal/adapters/postgres/conquerstore/mode.go:45",
     "internal/adapters/postgres/conquerstore/mode.go:62",
-    "internal/adapters/postgres/conquerstore/store.go:46",
+    "internal/adapters/postgres/conquerstore/store.go:61",
     "internal/adapters/postgres/i4store/conquer_projection.go:14",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
@@ -95489,7 +95489,7 @@
     "internal/adapters/postgres/combatstore/store.go:27",
     "internal/adapters/postgres/conquerstore/mode.go:35",
     "internal/adapters/postgres/conquerstore/mode.go:45",
-    "internal/adapters/postgres/conquerstore/store.go:46"
+    "internal/adapters/postgres/conquerstore/store.go:61"
    ],
    "system": "conquerschool",
    "transactions": [
@@ -149677,7 +149677,7 @@
    "state_writes": [
     "internal/adapters/postgres/conquerstore/mode.go:35",
     "internal/adapters/postgres/conquerstore/mode.go:45",
-    "internal/adapters/postgres/conquerstore/store.go:46",
+    "internal/adapters/postgres/conquerstore/store.go:61",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:273",
     "internal/adapters/postgres/i5store/store.go:319",
