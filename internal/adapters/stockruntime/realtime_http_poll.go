@@ -40,6 +40,13 @@ type ActivityToucher interface {
 	TouchActivity(context.Context, identity.SessionID) error
 }
 
+// activityThrottle is the optional pre-spawn gate the shared SessionActivity
+// offers. When the configured toucher implements it, a throttled poll never
+// allocates the touch goroutine.
+type activityThrottle interface {
+	activityDue(identity.SessionID) bool
+}
+
 var (
 	ErrHTTPPollSessionFull  = errors.New("realtime HTTP poll session limit reached")
 	ErrHTTPPollUnknown      = errors.New("unknown realtime HTTP poll session")
@@ -558,6 +565,9 @@ func (s *HTTPPollServer) touchActivity(session *httpPollSession) {
 	}
 	sessionID, ok := session.admittedSession()
 	if !ok {
+		return
+	}
+	if throttle, ok := s.Activity.(activityThrottle); ok && !throttle.activityDue(sessionID) {
 		return
 	}
 	go func() {
