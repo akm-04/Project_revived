@@ -215,9 +215,24 @@ func (d HeroDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchReque
 			}
 			skins[strconv.FormatInt(skin.ModelID, 10)] = value
 		}
-		body := map[string]any{"current_skin_id": got.CurrentSkinID, "skin_ids": skins}
+		hasSkin, isSkinOn, removeItem := int64(0), int64(0), int64(0)
+		if len(got.Skins) > 0 {
+			hasSkin = 1
+		}
+		if got.CurrentSkinID != 0 {
+			isSkinOn = 1
+		}
 		if got.RemoveItem {
-			body["remove_item"] = int64(1)
+			removeItem = 1
+		}
+		// The stock callback assigns has_skin/is_skin_on/skin_id and reads remove_item unconditionally (PetAttributeWindow0.lua:1620-1629).
+		body := map[string]any{
+			"current_skin_id": got.CurrentSkinID,
+			"has_skin":        hasSkin,
+			"is_skin_on":      isSkinOn,
+			"remove_item":     removeItem,
+			"skin_id":         got.CurrentSkinID,
+			"skin_ids":        skins,
 		}
 		return httpedge.Response{HTTPStatus: http.StatusOK, Body: body}
 	case 68: // UNLOCK_DYNAMIC_CARD — CA7-4 paid type-2 LIVE convergence

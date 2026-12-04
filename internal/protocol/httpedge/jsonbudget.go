@@ -63,11 +63,3 @@ func numericMID(v any) (uint16, bool) {
 	}
 	return uint16(i), true
 }
-func intClaim(v any) (int64, bool) {
-	n, ok := v.(json.Number)
-	if !ok {
-		return 0, false
-	}
-	i, e := n.Int64()
-	return i, e == nil
-}

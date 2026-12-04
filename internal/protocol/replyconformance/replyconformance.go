@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -142,6 +143,14 @@ type branchRecord struct {
 }
 
 func load() {
+	required, err := parse(generated)
+	if err != nil {
+		panic("replyconformance: embedded obligations: " + err.Error())
+	}
+	requiredByMID = required
+}
+
+func parse(source []byte) (map[uint16]midObligations, error) {
 	var document struct {
 		MIDs map[string]struct {
 			Paths         []json.RawMessage                  `json:"paths"`
@@ -149,14 +158,23 @@ func load() {
 			Branches      map[string]map[string]branchRecord `json:"branches"`
 		} `json:"mids"`
 	}
-	if err := json.Unmarshal(generated, &document); err != nil {
-		panic("replyconformance: embedded obligations: " + err.Error())
+	if err := json.Unmarshal(source, &document); err != nil {
+		return nil, err
 	}
-	requiredByMID = make(map[uint16]midObligations)
-	for text, record := range document.MIDs {
+	texts := make([]string, 0, len(document.MIDs))
+	for text := range document.MIDs {
+		texts = append(texts, text)
+	}
+	sort.Strings(texts)
+	required := make(map[uint16]midObligations)
+	for _, text := range texts {
+		record := document.MIDs[text]
 		number, err := strconv.ParseUint(text, 10, 16)
 		if err != nil {
 			continue
+		}
+		if len(record.Branches) > 1 {
+			return nil, fmt.Errorf("MID %d declares %d outer discriminators", number, len(record.Branches))
 		}
 		entry := midObligations{unconditional: parseObligation(record.Paths)}
 		for discriminator, values := range record.Branches {
@@ -171,9 +189,10 @@ func load() {
 			}
 		}
 		if len(entry.unconditional.paths) > 0 || len(entry.branches) > 0 {
-			requiredByMID[uint16(number)] = entry
+			required[uint16(number)] = entry
 		}
 	}
+	return required, nil
 }
 
 func parseObligation(rawPaths []json.RawMessage) obligation {

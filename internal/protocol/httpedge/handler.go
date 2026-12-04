@@ -264,7 +264,12 @@ func (h Handler) serve(w http.ResponseWriter, r *http.Request, record *observabi
 		h.writeSaturated(w, record, "queue budget exhausted")
 		return
 	}
-	if h.Admission == nil || !h.Admission.TryAcquire() {
+	if h.Admission == nil {
+		record.Cause = wire.NewError(wire.ErrInternal, http.StatusInternalServerError, "admission_unconfigured", "nil admission limiter")
+		edgeFailure(w, wire.ErrInternal, "admission_unconfigured")
+		return
+	}
+	if !h.Admission.TryAcquire() {
 		h.writeSaturated(w, record, "in-flight limit saturated")
 		return
 	}
@@ -299,7 +304,13 @@ func (h Handler) serve(w http.ResponseWriter, r *http.Request, record *observabi
 		return
 	}
 	record.Disposition = observability.RequestDispatched
-	claims := credentialClaims(decoded.Params)
+	claims, claimsErr := credentialClaims(decoded.Params)
+	if claimsErr != nil {
+		record.Disposition = observability.RequestUndecodable
+		record.Cause = claimsErr
+		edgeFailure(w, claimsErr.Class, claimsErr.PublicCode)
+		return
+	}
 	env := wire.RequestEnvelope{
 		Operation:       op,
 		MID:             decoded.MID,
@@ -583,20 +594,32 @@ func (r *responseRecorder) Write(p []byte) (int, error) {
 // Unwrap lets http.NewResponseController reach the real writer's Flush.
 func (r *responseRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
 
-func credentialClaims(params map[string]any) wire.CredentialClaims {
+func credentialClaims(params map[string]any) (wire.CredentialClaims, *wire.EdgeError) {
 	var out wire.CredentialClaims
 	if s, ok := params["token"].(string); ok {
 		out.Token = s
 	}
-	switch v := params["region"].(type) {
-	case json.Number:
-		out.Region, _ = v.Int64()
-	case string:
-		out.Region, _ = strconv.ParseInt(v, 10, 64)
-	case float64:
-		out.Region = int64(v)
+	value, present := params["region"]
+	if !present || value == nil {
+		return out, nil
 	}
-	return out
+	switch typed := value.(type) {
+	case json.Number:
+		region, err := typed.Int64()
+		if err != nil {
+			return out, bad("invalid region claim")
+		}
+		out.Region = region
+	case string:
+		region, err := strconv.ParseInt(typed, 10, 64)
+		if err != nil {
+			return out, bad("invalid region claim")
+		}
+		out.Region = region
+	default:
+		return out, bad("invalid region claim")
+	}
+	return out, nil
 }
 
 func remoteLabel(addr string) string {
