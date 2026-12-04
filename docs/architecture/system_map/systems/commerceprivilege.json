@@ -206,7 +206,8 @@
    "i9_10g_charge.json"
   ],
   "unit": [
-   "observation_test.go"
+   "observation_test.go",
+   "tap_test.go"
   ]
  }
 }
