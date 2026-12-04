@@ -47,12 +47,10 @@ type Content interface {
 	EventRechargeCatalogTx(context.Context, tx.Queryer, string) (eventrecharge.Catalog, error)
 }
 
-// ChargeLedger is commerceprivilege's typed read port: two bounded SUMs over
-// the paid-recharge ledger, no lock (I11A_EVENT_RECHARGE_V1 section 1).
-type ChargeLedger interface {
-	PlayerChargeTx(context.Context, tx.Queryer, identity.PlayerID, time.Time, time.Time) (int64, error)
-	ServerChargeTx(context.Context, tx.Queryer, identity.LogicalServerID, time.Time, time.Time) (int64, error)
-}
+// ChargeLedger is the shared commerceprivilege charge read port; the boards
+// keep their own name for it so existing call sites read unchanged
+// (I11A_EVENT_RECHARGE_V1 section 1, I11A_EVENTS_SHARED_SEAMS_V1 S1).
+type ChargeLedger = appevents.ChargeReads
 
 // Fence is the I5 actor fence (rank 315 before the player root).
 type Fence interface {
