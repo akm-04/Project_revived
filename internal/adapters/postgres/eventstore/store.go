@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gxb.local/backend/v2/internal/adapters/postgres/kernelstore"
 	appevents "gxb.local/backend/v2/internal/application/events"
@@ -103,7 +104,7 @@ func mapWriteError(err error) error {
 	return err
 }
 
-const selectDefinition = `SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2`
+const selectDefinition = `SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2`
 
 type definitionRow struct {
 	ActivityID         int64     `json:"activity_id"`
@@ -113,6 +114,7 @@ type definitionRow struct {
 	DeployedByCommand  string    `json:"deployed_by_command"`
 	DeployedAt         time.Time `json:"deployed_at"`
 	SyncConflictSHA256 string    `json:"sync_conflict_sha256"`
+	ContentRevision    string    `json:"content_revision"`
 }
 
 func scanDefinition(row *definitionRow) (*appevents.DefinitionRecord, error) {
@@ -120,7 +122,7 @@ func scanDefinition(row *definitionRow) (*appevents.DefinitionRecord, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &appevents.DefinitionRecord{ActivityID: row.ActivityID, Revision: row.Revision, Body: definition, SHA256: row.SHA256, DeployedByCommand: row.DeployedByCommand, DeployedAt: row.DeployedAt.UTC(), SyncConflictSHA256: row.SyncConflictSHA256}, nil
+	return &appevents.DefinitionRecord{ActivityID: row.ActivityID, Revision: row.Revision, Body: definition, SHA256: row.SHA256, DeployedByCommand: row.DeployedByCommand, DeployedAt: row.DeployedAt.UTC(), SyncConflictSHA256: row.SyncConflictSHA256, ContentRevision: row.ContentRevision}, nil
 }
 
 // DefinitionTx reads one immutable revision.
@@ -129,7 +131,7 @@ func (Store) DefinitionTx(ctx context.Context, query tx.Queryer, activityID, rev
 		return nil, errInvalid
 	}
 	var row definitionRow
-	if err := query.QueryRow(ctx, selectDefinition, activityID, revision).Scan(&row.ActivityID, &row.Revision, &row.Body, &row.SHA256, &row.DeployedByCommand, &row.DeployedAt); err != nil {
+	if err := query.QueryRow(ctx, selectDefinition, activityID, revision).Scan(&row.ActivityID, &row.Revision, &row.Body, &row.SHA256, &row.DeployedByCommand, &row.DeployedAt, &row.ContentRevision); err != nil {
 		if errors.Is(err, kernelstore.ErrNoRows) {
 			return nil, nil
 		}
@@ -138,7 +140,7 @@ func (Store) DefinitionTx(ctx context.Context, query tx.Queryer, activityID, rev
 	return scanDefinition(&row)
 }
 
-const selectLatestDefinition = `SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 ORDER BY revision DESC LIMIT 1`
+const selectLatestDefinition = `SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 ORDER BY revision DESC LIMIT 1`
 
 // LatestDefinitionTx reads the newest deployed revision of an activity.
 func (Store) LatestDefinitionTx(ctx context.Context, query tx.Queryer, activityID int64) (*appevents.DefinitionRecord, error) {
@@ -146,7 +148,7 @@ func (Store) LatestDefinitionTx(ctx context.Context, query tx.Queryer, activityI
 		return nil, errInvalid
 	}
 	var row definitionRow
-	if err := query.QueryRow(ctx, selectLatestDefinition, activityID).Scan(&row.ActivityID, &row.Revision, &row.Body, &row.SHA256, &row.DeployedByCommand, &row.DeployedAt); err != nil {
+	if err := query.QueryRow(ctx, selectLatestDefinition, activityID).Scan(&row.ActivityID, &row.Revision, &row.Body, &row.SHA256, &row.DeployedByCommand, &row.DeployedAt, &row.ContentRevision); err != nil {
 		if errors.Is(err, kernelstore.ErrNoRows) {
 			return nil, nil
 		}
@@ -158,9 +160,10 @@ func (Store) LatestDefinitionTx(ctx context.Context, query tx.Queryer, activityI
 const listDefinitions = `SELECT COALESCE(jsonb_agg(jsonb_build_object(
 	'activity_id',activity_id,'revision',revision,'body',body::text,'sha256',sha256,
 	'deployed_by_command',deployed_by_command,'deployed_at',deployed_at,
-	'sync_conflict_sha256',COALESCE(sync_conflict_sha256,'')) ORDER BY activity_id,revision DESC),'[]'::jsonb)::text
+	'sync_conflict_sha256',COALESCE(sync_conflict_sha256,''),
+	'content_revision',COALESCE(content_revision,'')) ORDER BY activity_id,revision DESC),'[]'::jsonb)::text
 FROM (
-	SELECT d.activity_id,d.revision,d.body,d.sha256,d.deployed_by_command,d.deployed_at,c.shipped_sha256 AS sync_conflict_sha256
+	SELECT d.activity_id,d.revision,d.body,d.sha256,d.deployed_by_command,d.deployed_at,d.content_revision,c.shipped_sha256 AS sync_conflict_sha256
 	FROM event_definitions d
 	LEFT JOIN event_definition_sync_conflicts c ON c.activity_id=d.activity_id AND c.revision=d.revision
 	WHERE ($1=0 OR d.activity_id=$1)
@@ -193,11 +196,11 @@ func (Store) ListDefinitionsTx(ctx context.Context, query tx.Queryer, activityID
 	return out, nil
 }
 
-const insertDefinition = `INSERT INTO event_definitions(activity_id,revision,body,sha256,deployed_by_command,deployed_at)
-VALUES($1,$2,$3::jsonb,$4,$5,$6)`
+const insertDefinition = `INSERT INTO event_definitions(activity_id,revision,body,sha256,deployed_by_command,deployed_at,content_revision)
+VALUES($1,$2,$3::jsonb,$4,$5,$6,$7)`
 
 // InsertDefinitionTx stores one immutable revision; a duplicate revision is
-// appevents.ErrRevisionExists.
+// appevents.ErrRevisionExists. An empty ContentRevision stores SQL NULL.
 func (Store) InsertDefinitionTx(ctx context.Context, transaction tx.Tx, record appevents.DefinitionRecord, commandKey string, at time.Time) error {
 	if transaction == nil || commandKey == "" || at.IsZero() || record.ActivityID <= 0 || record.Revision <= 0 || record.SHA256 == "" {
 		return errInvalid
@@ -206,7 +209,7 @@ func (Store) InsertDefinitionTx(ctx context.Context, transaction tx.Tx, record a
 	if err != nil {
 		return err
 	}
-	effect, err := transaction.Exec(ctx, insertDefinition, record.ActivityID, record.Revision, string(body), record.SHA256, commandKey, at.UTC())
+	effect, err := transaction.Exec(ctx, insertDefinition, record.ActivityID, record.Revision, string(body), record.SHA256, commandKey, at.UTC(), nullableText(record.ContentRevision))
 	if err != nil {
 		return mapWriteError(err)
 	}
@@ -758,10 +761,28 @@ func (Store) ActiveHooksTx(ctx context.Context, query tx.Queryer, server int64, 
 const selectClaim = `SELECT player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt,COALESCE(award_body::text,''),payload_version
 FROM player_event_claims WHERE player_id=$1 AND occurrence_id=$2 AND tier=$3 AND period=$4`
 
+// ClaimTx reads one exact claim row by its full primary key. A missing row is
+// nil; every other failure propagates, and the read never inserts.
+func (Store) ClaimTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID, tier int64, period string) (*appevents.Claim, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 || tier <= 0 || !utf8.ValidString(period) || utf8.RuneCountInString(period) < 1 || utf8.RuneCountInString(period) > 32 {
+		return nil, errInvalid
+	}
+	var row claimRow
+	if err := query.QueryRow(ctx, selectClaim, playerID, occurrenceID, tier, period).
+		Scan(&row.PlayerID, &row.OccurrenceID, &row.Tier, &row.Period, &row.Choice, &row.ClaimedAt, &row.GrantReceipt, &row.AwardBody, &row.PayloadVersion); err != nil {
+		if errors.Is(err, kernelstore.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	claim := row.domain()
+	return &claim, nil
+}
+
 // InsertClaimTx inserts a claim; on the unique (player, occurrence, tier,
 // period) key it returns the existing row with inserted false.
 func (Store) InsertClaimTx(ctx context.Context, transaction tx.Tx, claim appevents.Claim) (appevents.Claim, bool, error) {
-	if transaction == nil || claim.PlayerID <= 0 || claim.OccurrenceID <= 0 || claim.Tier <= 0 || claim.Period == "" || claim.Choice < 1 || claim.Choice > 3 || claim.ClaimedAt.IsZero() || claim.GrantReceipt == "" {
+	if transaction == nil || claim.PlayerID <= 0 || claim.OccurrenceID <= 0 || claim.Tier <= 0 || claim.Period == "" || claim.Choice < 1 || claim.Choice > 10 || claim.ClaimedAt.IsZero() || claim.GrantReceipt == "" {
 		return appevents.Claim{}, false, errInvalid
 	}
 	if len(claim.AwardBody) != 0 && !json.Valid(claim.AwardBody) {
@@ -798,7 +819,7 @@ WHERE player_id=$1 AND occurrence_id=$2 AND tier=$3 AND period=$4 AND choice=$5`
 // UpdateClaimReplyTx stores the granted MID 231 reply on the claim row, so the
 // same command re-answers it without a second grant (EA-7).
 func (Store) UpdateClaimReplyTx(ctx context.Context, transaction tx.Tx, claim appevents.Claim, body json.RawMessage) error {
-	if transaction == nil || claim.PlayerID <= 0 || claim.OccurrenceID <= 0 || claim.Tier <= 0 || claim.Period == "" || claim.Choice < 1 || claim.Choice > 3 || claim.PayloadVersion < 0 || !json.Valid(body) {
+	if transaction == nil || claim.PlayerID <= 0 || claim.OccurrenceID <= 0 || claim.Tier <= 0 || claim.Period == "" || claim.Choice < 1 || claim.Choice > 10 || claim.PayloadVersion < 0 || !json.Valid(body) {
 		return errInvalid
 	}
 	effect, err := transaction.Exec(ctx, updateClaimReply, claim.PlayerID, claim.OccurrenceID, claim.Tier, claim.Period, claim.Choice, string(body), claim.PayloadVersion)

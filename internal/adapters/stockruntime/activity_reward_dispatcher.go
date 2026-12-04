@@ -2,6 +2,7 @@ package stockruntime
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	appevents "gxb.local/backend/v2/internal/application/events"
@@ -18,8 +19,11 @@ var ActivityRewardMIDs = []uint16{231, 3106}
 
 // ActivityRewardPort is the events owner's MID 231 claim.
 type ActivityRewardPort interface {
-	Claim(context.Context, identity.ActorContext, operation.Context, int64, int64, int) (appevents.ClaimResult, error)
+	Claim(context.Context, identity.ActorContext, operation.Context, appevents.RewardRequest) (appevents.ClaimResult, error)
 	ClaimDaily(context.Context, identity.ActorContext, operation.Context, int64) (appevents.ClaimResult, error)
+	// DailyClaimAvailable is the owner's capability answer for a request with
+	// no award_id; the dispatcher keeps no activity-id list of its own.
+	DailyClaimAvailable(int64) bool
 }
 
 // ActivityRewardDispatcher serves MID 231. The client request carries
@@ -43,20 +47,16 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 		return failureReply(malformed("invalid_activity_reward_parameter"))
 	}
 	if _, present := req.Envelope.Params["award_id"]; !present {
-		// 1109's notebook claim is the one client request with no award_id
-		// (Activities.lua:132-143; ZR R18). Every other activity still needs it.
-		if activityID != 1109 {
+		// The owner decides which MINIGAME child serves a no-award request;
+		// every other activity still needs award_id (ZR R18).
+		if !d.Service.DailyClaimAvailable(activityID) {
 			return failureReply(malformed("invalid_activity_reward_parameter"))
 		}
 		result, err := d.Service.ClaimDaily(c, actor, req.Envelope.Operation, activityID)
 		if err != nil {
 			return failureFromRows(activityRewardFailureRows, err)
 		}
-		awards := result.Awards
-		if awards == nil {
-			awards = []map[string]any{}
-		}
-		return httpedge.Response{HTTPStatus: http.StatusOK, Body: map[string]any{"awards": awards, "activity_id": activityID}}
+		return httpedge.Response{HTTPStatus: http.StatusOK, Body: activityRewardReply(result, activityID)}
 	}
 	tierID, secondErr := requiredInt64(req.Envelope.Params, "award_id")
 	if secondErr != nil || tierID <= 0 {
@@ -70,10 +70,54 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 		}
 		choice = parsed
 	}
-	result, err := d.Service.Claim(c, actor, req.Envelope.Operation, activityID, tierID, int(choice))
+	choiceIDs, _, listErr := optionalInt64List(req.Envelope.Params, "choice_ids")
+	if listErr != nil {
+		return failureReply(malformed("invalid_activity_reward_parameter"))
+	}
+	result, err := d.Service.Claim(c, actor, req.Envelope.Operation, appevents.RewardRequest{
+		ActivityID: activityID, AwardID: tierID, Choice: int(choice), HasAward: true, ChoiceIDs: choiceIDs,
+	})
 	if err != nil {
 		return failureFromRows(activityRewardFailureRows, err)
 	}
+	return httpedge.Response{HTTPStatus: http.StatusOK, Body: activityRewardReply(result, activityID)}
+}
+
+// optionalInt64List parses the stock MID 231 choice_ids: absent, one scalar
+// number, or an array of numbers. A malformed element refuses the whole request.
+func optionalInt64List(m map[string]any, key string) ([]int64, bool, error) {
+	value, present := m[key]
+	if !present {
+		return nil, false, nil
+	}
+	if list, ok := value.([]any); ok {
+		out := make([]int64, 0, len(list))
+		for _, element := range list {
+			if _, isString := element.(string); isString {
+				return nil, false, fmt.Errorf("invalid %s", key)
+			}
+			number, err := scalarInt64(element, key)
+			if err != nil {
+				return nil, false, err
+			}
+			out = append(out, number)
+		}
+		return out, true, nil
+	}
+	if _, isString := value.(string); isString {
+		return nil, false, fmt.Errorf("invalid %s", key)
+	}
+	number, err := scalarInt64(value, key)
+	if err != nil {
+		return nil, false, err
+	}
+	return []int64{number}, true, nil
+}
+
+// activityRewardReply is the one MID 231 success mapping, shared by the tier
+// and daily branches. Optional transport counters map when non-nil, including
+// zero, and are never emitted when absent.
+func activityRewardReply(result appevents.ClaimResult, activityID int64) map[string]any {
 	awards := result.Awards
 	if awards == nil {
 		awards = []map[string]any{}
@@ -84,7 +128,18 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 	if result.BaseInfo != nil {
 		body["base_info"] = result.BaseInfo
 	}
-	return httpedge.Response{HTTPStatus: http.StatusOK, Body: body}
+	if result.SignTimes != nil {
+		body["sign_times"] = *result.SignTimes
+	}
+	if result.LuckyStar != nil {
+		body["lucky_star"] = *result.LuckyStar
+	}
+	// The application validated every counter name against the module's
+	// declaration before returning it; the adapter only merges the values.
+	for name, value := range result.Counters {
+		body[name] = value
+	}
+	return body
 }
 
 // EA-7: every MID 231 refusal is 409 with the D5 unproven code; only an absent

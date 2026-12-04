@@ -298,11 +298,33 @@ func (Store) SaveScalarTx(ctx context.Context, t tx.Tx, b economy.ScalarBalance,
 			return err
 		}
 	}
+	if before > b.Amount {
+		if err := appendSpendTx(ctx, t, b.PlayerID, scalarSpendResource(b.ResourceKey), b.UpdatedAt, before-b.Amount, b.StateVersion); err != nil {
+			return err
+		}
+	}
 	changes.Balance(ctx, b.ResourceKey, b.Amount)
 	return nil
 }
 
 const crystalKey = "crystal"
+
+func scalarSpendResource(key string) string { return "scalar:" + key }
+
+func itemSpendResource(itemID int64) string { return "item:" + strconv.FormatInt(itemID, 10) }
+
+// appendSpendTx records one positive decrease in the spend ledger. The ledger
+// version is monotonic per (player, resource), not the balance version: an item
+// row restarts at version 1 after a full delete, so the balance version repeats.
+func appendSpendTx(ctx context.Context, t tx.Tx, pid identity.PlayerID, resource string, at time.Time, amount, stateVersion int64) error {
+	if amount <= 0 {
+		return nil
+	}
+	_, err := t.Exec(ctx, `INSERT INTO player_spend_events(player_id,resource,at,amount,state_version)
+		VALUES($1,$2,$3,$4,GREATEST($5,(SELECT COALESCE(MAX(state_version),0)+1 FROM player_spend_events WHERE player_id=$1 AND resource=$2)))`,
+		int64(pid), resource, at.UTC(), amount, stateVersion)
+	return err
+}
 
 func (Store) AppendGuildActivityDayTx(ctx context.Context, t tx.Tx, pid identity.PlayerID, at time.Time, amount int64) error {
 	_, err := t.Exec(ctx, `INSERT INTO player_guild_activity_days(player_id,game_day,amount) VALUES($1,$2,$3)
@@ -319,6 +341,21 @@ func (Store) CrystalSpentOnDayTx(ctx context.Context, t tx.Queryer, pid identity
 	}
 	return spent, err
 }
+
+// SpendWindowTx sums one player's decreases of one resource in [from, to). It is
+// a lock-free indexed read; an empty or inverted window is zero.
+func (Store) SpendWindowTx(ctx context.Context, q tx.Queryer, pid identity.PlayerID, resource string, from, to time.Time) (int64, error) {
+	if q == nil || !pid.Valid() || resource == "" {
+		return 0, errors.New("invalid spend window query")
+	}
+	if !to.After(from) {
+		return 0, nil
+	}
+	var spent int64
+	err := q.QueryRow(ctx, `SELECT COALESCE(SUM(amount),0) FROM player_spend_events WHERE player_id=$1 AND resource=$2 AND at>=$3 AND at<$4`, int64(pid), resource, from.UTC(), to.UTC()).Scan(&spent)
+	return spent, err
+}
+
 func (Store) LockTemporalTx(ctx context.Context, t tx.Tx, pid identity.PlayerID, key string) (economy.TemporalState, bool, error) {
 	var s economy.TemporalState
 	err := t.QueryRow(ctx, `SELECT player_id,resource_key,stored_amount,regen_anchor_at,policy_version,COALESCE(content_revision,''),state_version,updated_at FROM player_temporal_resources WHERE player_id=$1 AND resource_key=$2 FOR UPDATE`, int64(pid), key).Scan((*int64)(&s.PlayerID), &s.ResourceKey, &s.StoredAmount, &s.RegenAnchorAt, &s.PolicyVersion, &s.ContentRevision, &s.StateVersion, &s.UpdatedAt)
@@ -395,11 +432,15 @@ func (store Store) SaveStackTx(ctx context.Context, t tx.Tx, s economy.StackStat
 		if !exists {
 			return nil // An absent zero balance must not manufacture a row.
 		}
-		tag, err := t.Exec(ctx, `DELETE FROM player_item_stacks WHERE player_id=$1 AND item_id=$2 AND state_version=$3`, int64(s.PlayerID), s.ItemID, s.StateVersion-1)
+		var before int64
+		err := t.QueryRow(ctx, `DELETE FROM player_item_stacks WHERE player_id=$1 AND item_id=$2 AND state_version=$3 RETURNING quantity`, int64(s.PlayerID), s.ItemID, s.StateVersion-1).Scan(&before)
+		if noRows(err) {
+			return fmt.Errorf("stack delete optimistic write affected 0 rows")
+		}
 		if err != nil {
 			return err
 		}
-		return rowsOne(tag, "stack delete")
+		return appendSpendTx(ctx, t, s.PlayerID, itemSpendResource(s.ItemID), s.UpdatedAt, before, s.StateVersion)
 	}
 	if !exists {
 		tag, err := t.Exec(ctx, `INSERT INTO player_item_stacks(player_id,item_id,quantity,state_version,acquired_at,updated_at) VALUES($1,$2,$3,$4,$5,$6)`, int64(s.PlayerID), s.ItemID, s.Quantity, s.StateVersion, s.AcquiredAt.UTC(), s.UpdatedAt.UTC())
@@ -408,22 +449,35 @@ func (store Store) SaveStackTx(ctx context.Context, t tx.Tx, s economy.StackStat
 		}
 		return rowsOne(tag, "stack insert")
 	}
-	tag, err := t.Exec(ctx, `UPDATE player_item_stacks SET quantity=$3,state_version=$4,updated_at=$5 WHERE player_id=$1 AND item_id=$2 AND state_version=$6`, int64(s.PlayerID), s.ItemID, s.Quantity, s.StateVersion, s.UpdatedAt.UTC(), s.StateVersion-1)
+	var before int64
+	err := t.QueryRow(ctx, `UPDATE player_item_stacks c SET quantity=$3,state_version=$4,updated_at=$5
+		FROM (SELECT quantity FROM player_item_stacks WHERE player_id=$1 AND item_id=$2) o
+		WHERE c.player_id=$1 AND c.item_id=$2 AND c.state_version=$6 RETURNING o.quantity`, int64(s.PlayerID), s.ItemID, s.Quantity, s.StateVersion, s.UpdatedAt.UTC(), s.StateVersion-1).Scan(&before)
+	if noRows(err) {
+		return fmt.Errorf("stack update optimistic write affected 0 rows")
+	}
 	if err != nil {
 		return err
 	}
-	return rowsOne(tag, "stack update")
+	if before > s.Quantity {
+		return appendSpendTx(ctx, t, s.PlayerID, itemSpendResource(s.ItemID), s.UpdatedAt, before-s.Quantity, s.StateVersion)
+	}
+	return nil
 }
 
 func (store Store) DeleteStackTx(ctx context.Context, t tx.Tx, s economy.StackState) error {
 	if err := store.requireRetainedStackTx(ctx, t, s.PlayerID, s.ItemID, 0); err != nil {
 		return err
 	}
-	tag, err := t.Exec(ctx, `DELETE FROM player_item_stacks WHERE player_id=$1 AND item_id=$2 AND state_version=$3`, int64(s.PlayerID), s.ItemID, s.StateVersion-1)
+	var before int64
+	err := t.QueryRow(ctx, `DELETE FROM player_item_stacks WHERE player_id=$1 AND item_id=$2 AND state_version=$3 RETURNING quantity`, int64(s.PlayerID), s.ItemID, s.StateVersion-1).Scan(&before)
+	if noRows(err) {
+		return fmt.Errorf("stack delete optimistic write affected 0 rows")
+	}
 	if err != nil {
 		return err
 	}
-	return rowsOne(tag, "stack delete")
+	return appendSpendTx(ctx, t, s.PlayerID, itemSpendResource(s.ItemID), s.UpdatedAt, before, s.StateVersion)
 }
 
 func (Store) LockProgressionTx(ctx context.Context, t tx.Tx, pid identity.PlayerID) (player.Progression, error) {

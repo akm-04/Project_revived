@@ -858,6 +858,25 @@
    "batch": 20
   },
   {
+   "table": "content_event_rechargeboard_catalogs",
+   "column": "payload",
+   "scope": "content",
+   "decode": "struct",
+   "decode_type": "eventrechargeboard.Catalog",
+   "decode_sites": [
+    "internal/adapters/postgres/contentstore/rechargeboard.go:24 readModeCatalog strict struct; generic map for artifact hash"
+   ],
+   "writers": [
+    "internal/adapters/postgres/contentstore/rechargeboard.go:38 b.EventRechargeboardJSON()"
+   ],
+   "sql_paths": [],
+   "digest": true,
+   "digest_sites": [
+    "internal/adapters/postgres/contentstore/mode_catalog.go:44-48 sha256 of canonicalized decoded payload compared with the manifest artifact hash"
+   ],
+   "batch": 20
+  },
+  {
    "table": "content_event_skinconsume_catalogs",
    "column": "payload",
    "scope": "content",

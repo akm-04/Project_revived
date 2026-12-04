@@ -87,7 +87,7 @@ func lvbuL3Services(t *testing.T, p *pg.Pool) lvbuL3Fixture {
 		Awakenings: characterstore.RawAwakeningStore{}, Privileges: privileges, Stacks: values, Balances: values,
 		Combat: lvbuL3Combat(t, p), Directory: i4store.PlayerDirectoryReader{},
 	}
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, content, appi5.SettlementMail{Store: values}))...)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, content, appi5.SettlementMail{Store: values}, appeventslvbu.Service{}))...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,7 +108,7 @@ func setLvbuScore(t *testing.T, p *pg.Pool, a identity.ActorContext, occurrenceI
 // scheduleLvbuOn schedules event 1083 on one server for a fixed duration.
 func scheduleLvbuOn(t *testing.T, p *pg.Pool, server int64, start time.Time, duration string) appevents.OccurrenceView {
 	t.Helper()
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: p}, appi5.SettlementMail{Store: i5store.Store{Queryer: p}}))...)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: p}, appi5.SettlementMail{Store: i5store.Store{Queryer: p}}, appeventslvbu.Service{}))...)
 	if err != nil {
 		t.Fatal(err)
 	}

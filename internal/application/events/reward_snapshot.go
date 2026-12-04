@@ -1,0 +1,88 @@
+package events
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+)
+
+// claimSnapshotSchema is the versioned application snapshot stored in the
+// operation receipt for a shared MID 231 transactional claim. It is separate
+// from the strict awards-only player_event_claims.award_body payload.
+const claimSnapshotSchema = "gxb.events.claim.v1"
+
+const claimSnapshotVersion = 1
+
+type claimSnapshot struct {
+	Version   int              `json:"v"`
+	Awards    []map[string]any `json:"awards"`
+	BaseInfo  map[string]any   `json:"base_info,omitempty"`
+	SignTimes *int64           `json:"sign_times,omitempty"`
+	LuckyStar *int64           `json:"lucky_star,omitempty"`
+	Counters  map[string]int64 `json:"counters,omitempty"`
+}
+
+// encodeClaimSnapshot validates and encodes the terminal 231 application data.
+// Counters keep their int64 values and their zero values; awards are unchanged
+// application entries, never reinterpreted.
+func encodeClaimSnapshot(result ClaimResult) (json.RawMessage, error) {
+	if result.Awards == nil {
+		result.Awards = []map[string]any{}
+	}
+	for name := range result.Counters {
+		if name == "" {
+			return nil, errors.New("events: empty reward counter name")
+		}
+	}
+	raw, err := json.Marshal(claimSnapshot{
+		Version: claimSnapshotVersion, Awards: result.Awards, BaseInfo: result.BaseInfo,
+		SignTimes: result.SignTimes, LuckyStar: result.LuckyStar, Counters: result.Counters,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("events: claim snapshot: %w", err)
+	}
+	return raw, nil
+}
+
+// decodeClaimSnapshot reads a stored snapshot strictly. Numbers inside awards
+// stay exact json.Number literals so a replay never rounds an int64.
+func decodeClaimSnapshot(raw json.RawMessage) (ClaimResult, error) {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	decoder.UseNumber()
+	var snapshot claimSnapshot
+	if err := decoder.Decode(&snapshot); err != nil {
+		return ClaimResult{}, fmt.Errorf("events: claim snapshot: %w", err)
+	}
+	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
+		return ClaimResult{}, errors.New("events: claim snapshot has trailing data")
+	}
+	if snapshot.Version != claimSnapshotVersion {
+		return ClaimResult{}, fmt.Errorf("events: claim snapshot version %d is not %d", snapshot.Version, claimSnapshotVersion)
+	}
+	if snapshot.Awards == nil {
+		return ClaimResult{}, errors.New("events: claim snapshot has no awards array")
+	}
+	return ClaimResult{Awards: snapshot.Awards, BaseInfo: snapshot.BaseInfo, SignTimes: snapshot.SignTimes,
+		LuckyStar: snapshot.LuckyStar, Counters: snapshot.Counters}, nil
+}
+
+// validateRewardCounters refuses any counter the compiled module did not
+// declare, before a receipt is written or a child result is returned.
+func validateRewardCounters(result ClaimResult, declared []string) error {
+	if len(result.Counters) == 0 {
+		return nil
+	}
+	allowed := make(map[string]struct{}, len(declared))
+	for _, name := range declared {
+		allowed[name] = struct{}{}
+	}
+	for name := range result.Counters {
+		if _, ok := allowed[name]; !ok {
+			return fmt.Errorf("events: reward counter %q is not declared by the module", name)
+		}
+	}
+	return nil
+}

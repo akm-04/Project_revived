@@ -824,6 +824,11 @@
     "DecisionAt",
     "EffectiveObservation"
    ],
+   "events": [
+    "DecisionAt",
+    "Operation",
+    "Run"
+   ],
    "frienddm": [
     "DecisionAt",
     "Operation",
@@ -1396,8 +1401,14 @@
     "*SettleGrantTx"
    ],
    "events": [
+    "*ApplyMaterialDebitTx",
+    "*ApplyMaterialExchangeTx",
     "*DeliverTx",
     "*FenceActorTx",
+    "*ListStacksTx",
+    "*LockRecipientsTx",
+    "*PrepareMaterialDebitTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*SettleGrantTx",
     "IsPermanentGrantRefusal"
    ],
@@ -4089,9 +4100,20 @@
     "*LockStoryRosterTx",
     "*OwnsOriginTx"
    ],
+   "generation": [
+    "DecisionAt",
+    "Operation",
+    "Run"
+   ],
    "i5": [
+    "*ApplyMaterialDebitTx",
+    "*ApplyMaterialExchangeTx",
     "*DeliverTx",
     "*FenceActorTx",
+    "*ListStacksTx",
+    "*LockRecipientsTx",
+    "*PrepareMaterialDebitTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*SettleGrantTx",
     "IsPermanentGrantRefusal"
    ],
@@ -4122,6 +4144,7 @@
     "*ActiveOccurrencesTx",
     "*CheckRewardsTx",
     "*ClaimOccurrenceTx",
+    "*ClaimTx",
     "*ClaimsForPlayerTx",
     "*ClearDefinitionConflictTx",
     "*CountOccurrenceClaimsTx",
@@ -4165,6 +4188,11 @@
     "*OperatorServersTx",
     "*PlayerLevelTx",
     "*PlayersOfServerAfterTx"
+   ],
+   "store:kernelstore": [
+    "*Find",
+    "*FindTx",
+    "*PutTx"
    ]
   },
   "frienddm": {
@@ -7040,7 +7068,7 @@
    "cmd/gxb-api/main_postgres.go"
   ],
   "events": [
-   "cmd/gxb-api/main_postgres.go"
+   "internal/application/events/modules.go"
   ],
   "frienddm": [
    "cmd/gxb-api/main_postgres.go"

@@ -86,7 +86,9 @@ func exchangeService(t *testing.T) (Service, *exchangeStore, *memoryReceipts, id
 		100: exchangeStack(actor.PlayerID, 100, 5, now),
 		200: exchangeStack(actor.PlayerID, 200, 1, now),
 	}}
-	content := &exchangeContent{testContent: &testContent{policies: map[grant.LineKind]ResourcePolicy{}}, stackDefs: map[int64]economy.StackDefinition{
+	content := &exchangeContent{testContent: &testContent{policies: map[grant.LineKind]ResourcePolicy{
+		grant.ScalarCurrency: {Kind: grant.ScalarCurrency, PolicyVersion: testContentRevisionA},
+	}}, stackDefs: map[int64]economy.StackDefinition{
 		100: {ItemID: 100, StackCap: 99, OverflowToMail: true},
 		200: {ItemID: 200, StackCap: 99, OverflowToMail: true},
 	}}

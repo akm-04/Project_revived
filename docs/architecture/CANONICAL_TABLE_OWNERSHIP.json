@@ -2523,6 +2523,31 @@
         "retention": null
       }
     },
+    "player_spend_events": {
+      "allowed_query_owners": [
+        "typed-economy"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/i5store/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/i5store/"
+      ],
+      "migration": "migrations/00213_i11a_player_spend_events.sql",
+      "owner": "typed-economy",
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "ledger",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "player_daily_reset_marks": {
       "owner": "player-core",
       "allowed_query_owners": [
@@ -8404,6 +8429,29 @@
       ],
       "write_exceptions": [],
       "migration": "migrations/00201_i11a_event_recharge_catalog.sql",
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
+    "content_event_rechargeboard_catalogs": {
+      "owner": "content-registry",
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00211_i11a_event_rechargeboard_catalog.sql",
       "data": {
         "scope": "content",
         "owner": [],

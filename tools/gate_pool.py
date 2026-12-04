@@ -14,7 +14,11 @@ import subprocess
 import threading
 from pathlib import Path
 
-TEST_VARIABLE = re.compile(r'os\.(?:Getenv|LookupEnv)\("([A-Z0-9_]+)"\)')
+ENVIRONMENT_NAME = re.compile(r'[A-Z0-9_]+')
+ENVIRONMENT_CALL = re.compile(r'(?<![\w.])os\.(?:Getenv|LookupEnv)\s*\(')
+PACKAGE_CLAUSE = re.compile(r'^package\s+([A-Za-z_]\w*)', re.M)
+SINGLE_CONSTANT = re.compile(r'^const\b')
+CONSTANT_SPECIFICATION = re.compile(r'^\s*(?:const\s+)?([A-Za-z_]\w*)(?:\s+string)?\s*=\s*(.+?)\s*$')
 # go test -list prints Example and Fuzz functions as well; the serial suite runs them too.
 TEST_NAME = re.compile(r'^(Test|Example|Fuzz)\w*$')
 EMPTY_PARALLEL = {'serial': [], 'shards': {}, 'serial_tests': [], 'known_flaky': []}
@@ -52,14 +56,103 @@ def parse_go_test_json(stream, module):
     return outcomes, failed_packages
 
 
+def package_name(masked):
+    match = PACKAGE_CLAUSE.search(masked)
+    return match.group(1) if match else None
+
+
+def remember_constant(constants, name, value):
+    """A package constant bound to one string literal; a second declaration with another value stays unresolved."""
+    known = constants.get(name, value)
+    constants[name] = value if known == value else None
+
+
+def add_literal_constants(constants, text, masked):
+    """Package-level constants of one file bound to one string literal (single declaration or const block)."""
+    grouped = False
+    for original_line, masked_line in zip(text.split('\n'), masked.split('\n')):
+        stripped = masked_line.strip()
+        if grouped:
+            if stripped.startswith(')'):
+                grouped = False
+                continue
+            remember_constant_from_line(constants, original_line, masked_line)
+            continue
+        if masked_line[:1] in (' ', '\t'):
+            continue
+        if stripped.startswith('const ('):
+            grouped = True
+        elif SINGLE_CONSTANT.match(masked_line):
+            remember_constant_from_line(constants, original_line, masked_line)
+
+
+def remember_constant_from_line(constants, original_line, masked_line):
+    match = CONSTANT_SPECIFICATION.match(masked_line)
+    if not match:
+        return
+    value = go_string_literal(original_line[match.start(2):match.end(2)].strip())
+    if value is not None:
+        remember_constant(constants, match.group(1), value)
+
+
+def environment_call_arguments(text):
+    for match in ENVIRONMENT_CALL.finditer(text):
+        open_index = match.end() - 1
+        close_index = matching_parenthesis(text, open_index)
+        if close_index is None:
+            continue
+        body = text[open_index + 1:close_index]
+        yield split_arguments(body, body)
+
+
+def environment_name(arguments, constants):
+    if len(arguments) != 1:
+        return None
+    expression = arguments[0].strip()
+    name = constants.get(expression) if IDENTIFIER.fullmatch(expression) else go_string_literal(expression)
+    if name is None or not ENVIRONMENT_NAME.fullmatch(name):
+        return None
+    return name
+
+
+def test_environment_reads(source):
+    """Environment variables *_test.go files read, keyed to the files that read them.
+
+    A read is os.Getenv/os.LookupEnv with one argument: a string literal, or a package-level constant bound to
+    one string literal and declared in the same directory and Go package (single or const block, with or without
+    a string type). A variable, a computed expression, a qualified name, a function-local constant or a constant
+    from another directory or package clause is left unresolved, never guessed. Comments are ignored; a call
+    inside a string literal (a child program's source) is still a read. Only names shaped like an environment
+    variable are returned.
+    """
+    root = Path(source)
+    constants = collections.defaultdict(dict)
+    for path in root.rglob('*.go'):
+        text = path.read_text()
+        masked = mask_go_source(text)
+        name = package_name(masked)
+        if name is not None:
+            add_literal_constants(constants[(str(path.parent), name)], text, masked)
+    reads = collections.defaultdict(set)
+    for path in root.rglob('*_test.go'):
+        text = path.read_text()
+        code = mask_go_source(text, blank_strings=False)
+        known = constants.get((str(path.parent), package_name(code)), {})
+        for arguments in environment_call_arguments(code):
+            variable = environment_name(arguments, known)
+            if variable is not None:
+                reads[variable].add(str(path.relative_to(root)))
+    return {variable: frozenset(paths) for variable, paths in reads.items()}
+
+
 def dsn_variables_by_package(source):
     """Each DSN variable read by a *_test.go, keyed by the directory of the package that reads it."""
     variables = collections.defaultdict(set)
-    for path in source.rglob('*_test.go'):
-        directory = str(path.parent.relative_to(source))
-        for variable in TEST_VARIABLE.findall(path.read_text()):
-            if variable.endswith('_DSN'):
-                variables[directory].add(variable)
+    for variable, paths in test_environment_reads(source).items():
+        if not variable.endswith('_DSN'):
+            continue
+        for path in paths:
+            variables[str(Path(path).parent)].add(variable)
     return {directory: frozenset(names) for directory, names in variables.items()}
 
 
@@ -392,8 +485,11 @@ def code_inputs(go_list_stdout, source, cache=None):
     return records
 
 
-def mask_go_source(text):
-    """Blank comments and string contents so call sites can be found without parsing them; offsets and newlines stay."""
+def mask_go_source(text, blank_strings=True):
+    """Blank comments and string contents so call sites can be found without parsing them; offsets and newlines stay.
+
+    With blank_strings=False a string literal, including a raw string that holds a child program's source, keeps its
+    text and is only skipped, so reads written inside it stay visible."""
     characters = list(text)
     index, length = 0, len(text)
     while index < length:
@@ -419,9 +515,10 @@ def mask_go_source(text):
             index += 1
             while index < length and text[index] != quote:
                 if text[index] == '\\' and index + 1 < length:
-                    characters[index] = ' '
+                    if blank_strings:
+                        characters[index] = ' '
                     index += 1
-                if text[index] != '\n':
+                if blank_strings and text[index] != '\n':
                     characters[index] = ' '
                 index += 1
             index += 1
@@ -429,7 +526,7 @@ def mask_go_source(text):
         if character == '`':
             index += 1
             while index < length and text[index] != '`':
-                if text[index] != '\n':
+                if blank_strings and text[index] != '\n':
                     characters[index] = ' '
                 index += 1
             index += 1

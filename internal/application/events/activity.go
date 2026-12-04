@@ -38,6 +38,12 @@ type ActivityDetailBuilder interface {
 	DetailsTx(context.Context, tx.Queryer, identity.PlayerID, events.Occurrence, time.Time) (map[string]any, error)
 }
 
+// ExactActivityDetailBuilder is the optional details builder that also has to
+// see the occurrence's exact pinned definition revision and content pin.
+type ExactActivityDetailBuilder interface {
+	ExactDetailsTx(context.Context, tx.Queryer, identity.PlayerID, events.Occurrence, DefinitionRecord, time.Time) (map[string]any, error)
+}
+
 // occurrenceMemoLimit bounds the recent (queryer, server, decision time) keys a
 // registration set remembers; one entry per MID 229 list collapses its 233
 // provider reads into one occurrence query (login path).
@@ -127,6 +133,9 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 		return activity.Projection{}, false, ErrUnavailable
 	}
 	activityID := p.activityID()
+	if p.Modules.compiledDisabled(activityID) {
+		return activity.Projection{}, false, nil
+	}
 	occurrences, err := p.activeOccurrences(c, queryer, int64(pc.Actor.LogicalServerID), pc.DecisionAt)
 	if err != nil {
 		return activity.Projection{}, false, err
@@ -176,9 +185,21 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 		details["end_time"] = end
 	}
 	if builder := p.Modules.Details(activityID); builder != nil {
-		built, err := builder.DetailsTx(c, queryer, pc.Actor.PlayerID, *occurrence, pc.DecisionAt)
-		if err != nil {
-			return activity.Projection{}, false, err
+		var built map[string]any
+		if exact, ok := builder.(ExactActivityDetailBuilder); ok {
+			exactDefinition, err := ExactDefinitionTx(c, queryer, p.Store, p.Modules, occurrence.ActivityID, occurrence.DefinitionRevision)
+			if err != nil {
+				return activity.Projection{}, false, err
+			}
+			built, err = exact.ExactDetailsTx(c, queryer, pc.Actor.PlayerID, *occurrence, *exactDefinition, pc.DecisionAt)
+			if err != nil {
+				return activity.Projection{}, false, err
+			}
+		} else {
+			built, err = builder.DetailsTx(c, queryer, pc.Actor.PlayerID, *occurrence, pc.DecisionAt)
+			if err != nil {
+				return activity.Projection{}, false, err
+			}
 		}
 		details = built
 	}

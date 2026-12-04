@@ -696,14 +696,23 @@
       "revision_id": "5c93fbd269a807cac78d8ed4768a02696dbd7672708431d08d72f5ca166fc6d9",
       "scope": "Merge of the two parallel event catalogues: event_skinconsume_catalog.json (event 1149 rows from activity_skin_consume_set.lua and gift.lua) and event_zhuge_catalog.json (event 1109 rows from the twelve zhuge_*.lua tables); both capabilities EVENT_SKINCONSUME_I11A and EVENT_ZHUGE_I11A enabled; 13 source records added over ordinal 84; every other artifact byte-identical. Revision recomputed over both artifact sets (main/T0043 merge of i11a 97afdadd).",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 88,
+      "stage": "I11A Rechargeboard Content (I11A_RECHARGEBOARD_CONTENT_V1)",
+      "compiler_version": "i11a-event-rechargeboard-content-v1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "04af449be97822d8d3416ae81849802592a93ae3b3409c24cd3d199730867bfd",
+      "scope": "Independent event 1058/1072/1073 recharge-board catalogue: event_rechargeboard_catalog.json from activity_petday.lua, activity_new_daycharge.lua and activity_new_charge.lua plus gift.lua/item.lua expansion; capability EVENT_RECHARGEBOARD_I11A enabled; three source records added over ordinal 87; every other artifact byte-identical. Revision recomputed over the new artifact set (events/T0022 branch).",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A Event 1149 Skin Consume + 1109 Zhuge (I11A_EVENT_SKINCONSUME_V1, I11A_EVENT_ZHUGE_V1)",
-    "compiler_version": "i11a-event-skinconsume-zhuge-l1",
+    "stage": "I11A Rechargeboard Content (I11A_RECHARGEBOARD_CONTENT_V1)",
+    "compiler_version": "i11a-event-rechargeboard-content-v1",
     "parser_version": "lua-generated-v18-guild-invite",
-    "revision_id": "5c93fbd269a807cac78d8ed4768a02696dbd7672708431d08d72f5ca166fc6d9",
-    "scope": "Merge of the two parallel event catalogues: event_skinconsume_catalog.json (event 1149 rows from activity_skin_consume_set.lua and gift.lua) and event_zhuge_catalog.json (event 1109 rows from the twelve zhuge_*.lua tables); both capabilities EVENT_SKINCONSUME_I11A and EVENT_ZHUGE_I11A enabled; 13 source records added over ordinal 84; every other artifact byte-identical. Revision recomputed over both artifact sets (main/T0043 merge of i11a 97afdadd).",
+    "revision_id": "04af449be97822d8d3416ae81849802592a93ae3b3409c24cd3d199730867bfd",
+    "scope": "Independent event 1058/1072/1073 recharge-board catalogue: event_rechargeboard_catalog.json from activity_petday.lua, activity_new_daycharge.lua and activity_new_charge.lua plus gift.lua/item.lua expansion; capability EVENT_RECHARGEBOARD_I11A enabled; three source records added over ordinal 87; every other artifact byte-identical. Revision recomputed over the new artifact set (events/T0022 branch).",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }
