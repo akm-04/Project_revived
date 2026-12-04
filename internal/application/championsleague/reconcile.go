@@ -49,13 +49,13 @@ func (r Reconciler) Reconcile(c context.Context, timed gen.TimedOperation, limit
 		if a.State == cd.Staged && a.Closable(timed.DecisionAt()) {
 			e = s.terminal(c, m.ID, op, true)
 		} else {
-			_, e = s.finish(c, m, op, time.Millisecond)
+			_, e = s.finish(c, m, op, nil, time.Millisecond)
 		}
 		if combat.IsClientBattleRequired(e) {
 			log.Printf("championsleague: reconciler received client battle deferral for match %s: programming error", m.ID)
 			return out, e
 		}
-		if e != nil && !errors.Is(e, d.ErrPending) && !errors.Is(e, d.ErrRefused) {
+		if e != nil && !errors.Is(e, d.ErrPending) && !errors.Is(e, d.ErrRefused) && !errors.Is(e, d.ErrClosed) {
 			return out, e
 		}
 		next, found, e := s.Store.MatchTx(c, s.Fresh, m.ID)

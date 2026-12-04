@@ -190,6 +190,11 @@ func engineFixtures(t *testing.T, corpus *combatcorpus.Corpus) []engineFixture {
 	arena.Battle.PetsA, arena.Battle.PetsB = []combat.Actor{templatePet(t, 10010001)}, []combat.Actor{templatePet(t, 10020001)}
 	arena.Battle.Context = &combat.BattleContext{Transform: "REGION_ARENA_SEASON_AWARDS_V1"}
 	arena.EntropyPolicy = combat.ClientEntropyPolicyVersion
+	// CHAMPIONS_LEAGUE (C5F, campaign 3 battle 111001) has no battle transform, so
+	// the prepared input is the frozen snapshot the league resolver runs.
+	league := templateSnapshot(t, []combat.Actor{hero(10001001), hero(10001040)}, []combat.Actor{hero(10001002)})
+	league.Battle.CampaignType, league.Battle.BattleID = 3, 111001
+	league.EntropyPolicy = combat.ClientEntropyPolicyVersion
 	return []engineFixture{
 		{name: "H-18 basic fight", snapshot: basic, root: sha256.Sum256([]byte("t0067-basic"))},
 		{name: "TOP_FLOOR recorded battle", snapshot: topFloor, root: sha256.Sum256([]byte("t0067-top-floor"))},
@@ -197,6 +202,7 @@ func engineFixtures(t *testing.T, corpus *combatcorpus.Corpus) []engineFixture {
 		{name: "I8-3B owned fight", snapshot: owned, root: sha256.Sum256([]byte("t0067-owned"))},
 		{name: "mirror match sort ties", snapshot: mirror, root: sha256.Sum256([]byte("t0067-mirror"))},
 		{name: "ARENA season awards", snapshot: arena, root: sha256.Sum256([]byte("t0096-arena"))},
+		{name: "CHAMPIONS_LEAGUE no transform", snapshot: league, root: sha256.Sum256([]byte("t0098-league"))},
 	}
 }
 

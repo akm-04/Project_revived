@@ -32,10 +32,11 @@ func deferredLeagueJob() cd.ClientJob {
 
 type deferredLeagueCombat struct {
 	Combat
-	err       error
-	closes    int
-	terminals int
-	flights   int
+	err                 error
+	closes              int
+	terminals           int
+	flights             int
+	clientBattleFlights int
 }
 
 func (c *deferredLeagueCombat) ResolveDetached(context.Context, operation.Context, ids.UUID) *combat.Flight {
@@ -43,6 +44,14 @@ func (c *deferredLeagueCombat) ResolveDetached(context.Context, operation.Contex
 	f := &combat.Flight{Done: make(chan struct{}), Err: c.err}
 	close(f.Done)
 	return f
+}
+
+func (c *deferredLeagueCombat) ResolveDetachedForClientBattle(context.Context, operation.Context, ids.UUID, combat.ClientBattleDecision) (*combat.Flight, error) {
+	c.clientBattleFlights++
+	if c.err != nil {
+		return nil, c.err
+	}
+	return &combat.Flight{Done: make(chan struct{}), Err: nil}, nil
 }
 
 func (c *deferredLeagueCombat) CloseTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Closed, error) {
@@ -65,13 +74,15 @@ func (s *deferredLeagueStore) MatchTx(context.Context, tx.Queryer, ids.UUID) (d.
 }
 
 // TestFinishPreservesClientBattleDeferral proves the CHAMPIONS_LEAGUE finish
-// used by the player-started fight returns the deferral unchanged and never
-// closes or settles the attempt.
+// used by the player-started fight runs the request-scoped issue gate and
+// returns the deferral unchanged: it never waits the budget out, closes or
+// settles the attempt, and starts no background settle.
 func TestFinishPreservesClientBattleDeferral(t *testing.T) {
 	fake := &deferredLeagueCombat{err: fmt.Errorf("league: %w", &cd.ClientBattleRequiredError{Jobs: []cd.ClientJob{deferredLeagueJob()}})}
 	match := d.Match{ID: ids.UUID{2}, Status: "FIGHTING", Attempt: ids.UUID{1}}
 	service := Service{Combat: fake, Store: &deferredLeagueStore{match: match}}
-	_, err := service.finish(context.Background(), match, operation.Context{}, time.Second)
+	decision := combat.ClientBattleDecision{Mode: cd.ModeChampionsLeague}
+	_, err := service.finish(context.Background(), match, operation.Context{}, &decision, time.Minute)
 	if !errors.Is(err, cd.ErrClientBattleRequired) {
 		t.Fatalf("deferral lost: %v", err)
 	}
@@ -79,7 +90,32 @@ func TestFinishPreservesClientBattleDeferral(t *testing.T) {
 	if !errors.As(err, &carried) || len(carried.Jobs) != 1 || carried.Jobs[0] != deferredLeagueJob() {
 		t.Fatalf("deferral jobs lost: %+v", carried)
 	}
-	if fake.closes != 0 || fake.terminals != 0 || fake.flights != 1 {
-		t.Fatalf("closes %d terminals %d flights %d", fake.closes, fake.terminals, fake.flights)
+	if fake.closes != 0 || fake.terminals != 0 || fake.flights != 0 || fake.clientBattleFlights != 1 {
+		t.Fatalf("closes %d terminals %d flights %d request gates %d", fake.closes, fake.terminals, fake.flights, fake.clientBattleFlights)
+	}
+}
+
+// TestFinishWithoutDecisionStaysServer proves a nil decision (the season
+// reconciler) enters the plain detached flight and never the request gate.
+func TestFinishWithoutDecisionStaysServer(t *testing.T) {
+	fake := &deferredLeagueCombat{err: cd.ErrResolverRetryable}
+	match := d.Match{ID: ids.UUID{2}, Status: "FIGHTING", Attempt: ids.UUID{1}}
+	service := Service{Combat: fake, Store: &deferredLeagueStore{match: match}}
+	if _, err := service.finish(context.Background(), match, operation.Context{}, nil, time.Second); !errors.Is(err, cd.ErrResolverRetryable) {
+		t.Fatalf("background finish: %v", err)
+	}
+	if fake.flights != 1 || fake.clientBattleFlights != 0 {
+		t.Fatalf("background finish flights %d request gates %d", fake.flights, fake.clientBattleFlights)
+	}
+}
+
+// TestChampionsLeagueJobDeadlineFitsTheResultDeadline is the design's deadline
+// rule: even the widest route tuning job window (plus its safety margin) ends
+// before the league match's own result deadline, so an issued job can never
+// outlive the fight it belongs to.
+func TestChampionsLeagueJobDeadlineFitsTheResultDeadline(t *testing.T) {
+	result := time.Duration(d.ResultSeconds) * time.Second
+	if window := cd.ClientJobWindow(cd.MaxJobDeadlineSeconds); window >= result {
+		t.Fatalf("job window %s leaves nothing of the %s league result deadline", window, result)
 	}
 }

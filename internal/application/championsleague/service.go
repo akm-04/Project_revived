@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gxb.local/backend/v2/internal/application/combat"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	"gxb.local/backend/v2/internal/application/i5"
 	d "gxb.local/backend/v2/internal/domain/championsleague"
@@ -232,6 +233,15 @@ func (s Service) Execute(c context.Context, a identity.ActorContext, cmd Command
 			return e
 		}
 		p, present := find(players, a.PlayerID)
+		// A FIGHT request resumes the player's own unresolved match before fresh
+		// admission or a new intent, including one a season or group rollover
+		// orphaned (Sol T53 A-265, design note amendment a).
+		pending, resuming := d.Match{}, false
+		if present && cmd.Kind == "FIGHT" {
+			if pending, resuming, e = s.Store.FightingMatchForAttackerTx(c, sc.Tx, p.ID); e != nil {
+				return e
+			}
+		}
 		_, e = s.face(c, sc.Tx, a.PlayerID)
 		if e != nil {
 			return e
@@ -270,13 +280,13 @@ func (s Service) Execute(c context.Context, a identity.ActorContext, cmd Command
 			if group > p.Group {
 				if m, ok, e := s.Store.IntentTx(c, sc.Tx, p.ID, p.Intent); e != nil {
 					return e
-				} else if ok && m.Status == "FIGHTING" {
+				} else if ok && m.Status == "FIGHTING" && !resuming {
 					return d.ErrPending
 				}
 			}
 			p = cat.Promote(p, group, d.Rank(d.Order(players, p.Season, p.Group), p.ID), at)
 		}
-		if !cat.SeasonNumbered(root.Season).Open(at) && (cmd.Kind == "FIGHT" || cmd.Kind == "DEFENSE" || cmd.Kind == "CHOOSE" || cmd.Kind == "ENEMY") {
+		if !cat.SeasonNumbered(root.Season).Open(at) && !resuming && (cmd.Kind == "FIGHT" || cmd.Kind == "DEFENSE" || cmd.Kind == "CHOOSE" || cmd.Kind == "ENEMY") {
 			return d.ErrRefused
 		}
 		out = Reply{Kind: cmd.Kind}
@@ -371,6 +381,16 @@ func (s Service) Execute(c context.Context, a identity.ActorContext, cmd Command
 			}
 		case "FIGHT":
 			players = set(players, p)
+			if resuming {
+				// The stock re-send replays the frozen battle, so a changed intent
+				// (rollover, promotion) still resumes while the lineup is the same.
+				sameRequest := pending.Intent == p.Intent || sameLineup(pending.Attack, cmd.Lineup)
+				if pending.Defender != cmd.Enemy || !sameRequest {
+					return d.ErrRefused
+				}
+				out.Match = pending
+				break
+			}
 			out.Match, e = s.admit(c, sc, a, op, cat, rev, &p, &players, cmd)
 			if e != nil {
 				return e
@@ -454,7 +474,11 @@ func (s Service) Execute(c context.Context, a identity.ActorContext, cmd Command
 		}
 	}
 	if cmd.Kind == "FIGHT" {
-		return s.finish(c, out.Match, op, 15*time.Second)
+		// The authenticated FIGHT request is the only league caller that builds
+		// the client-battle decision (CLIENT_BATTLE_ROUTE_V3 ruling 3); the
+		// reconciler keeps a nil decision and stays SERVER by construction.
+		decision := combat.RequestClientBattle(c, a, cd.ModeChampionsLeague)
+		return s.finish(c, out.Match, op, &decision, 15*time.Second)
 	}
 	return out, nil
 }

@@ -428,10 +428,12 @@
     "*CloseTx",
     "*ReplayTx",
     "*ResolveDetached",
+    "*ResolveDetachedForClientBattle",
     "*ResultTx",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "conquerschool": [
     "*AttestSummaryTx",
@@ -3029,10 +3031,12 @@
     "*CloseTx",
     "*ReplayTx",
     "*ResolveDetached",
+    "*ResolveDetachedForClientBattle",
     "*ResultTx",
     "*StartTx",
     "*TerminalTx",
-    "IsClientBattleRequired"
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "generation": [
     "DecisionAt",
@@ -3083,6 +3087,8 @@
     "*PutTx"
    ],
    "store:leaguestore": [
+    "*FightingMatchForAttackerTx",
+    "*FightingMatchForDefenderTx",
     "*IntentTx",
     "*MatchTx",
     "*OpenTx",
