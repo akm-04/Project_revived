@@ -87,9 +87,21 @@ func (f *fakeGrants) SettleGrantTx(_ context.Context, _ tx.Tx, _ identity.ActorC
 	return appi5.GrantResult{}, nil
 }
 
+type fakePrivileges struct {
+	active bool
+	err    error
+}
+
+func (f fakePrivileges) SnapshotTx(context.Context, tx.Queryer, identity.PlayerID, time.Time) (appi5.PrivilegeSnapshot, error) {
+	if f.err != nil {
+		return appi5.PrivilegeSnapshot{}, f.err
+	}
+	return appi5.PrivilegeSnapshot{MonthCardActive: f.active}, nil
+}
+
 func newChild(ledger *fakeLedger) (Child, *fakeGrants) {
 	grants := &fakeGrants{}
-	return Child{Claims: ledger, Gifts: fakeGifts{},
+	return Child{Claims: ledger, Gifts: fakeGifts{}, Privileges: fakePrivileges{active: true},
 		Entitlements: appevents.Entitlements{Claims: ledger, Grant: appevents.ChoiceGrant{Grants: grants}}}, grants
 }
 
@@ -162,6 +174,19 @@ func TestClaimGrantsTheGiftOncePerWindow(t *testing.T) {
 	}
 	if len(again.Awards) != 1 || len(grants.plans) != 1 {
 		t.Fatalf("duplicate granted again: %#v %d", again.Awards, len(grants.plans))
+	}
+}
+
+func TestClaimRefusesWithoutActiveMonthCard(t *testing.T) {
+	at := assetTime()
+	ledger := &fakeLedger{}
+	child, grants := newChild(ledger)
+	child.Privileges = fakePrivileges{active: false}
+	if _, err := child.ClaimRewardTx(context.Background(), scopeAt(t, at), appevents.RewardRequest{ActivityID: d.ActivityID}); !errors.Is(err, appevents.ErrClaimRejected) {
+		t.Fatalf("inactive card err = %v", err)
+	}
+	if len(ledger.rows) != 0 || len(grants.plans) != 0 {
+		t.Fatalf("inactive card mutated state: rows=%d plans=%d", len(ledger.rows), len(grants.plans))
 	}
 }
 

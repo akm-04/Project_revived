@@ -7,18 +7,37 @@ import (
 )
 
 func TestRowsMatchActivityVipoff(t *testing.T) {
-	if len(Rows()) != RowCount || RowCount != 13 {
-		t.Fatalf("rows = %d", len(Rows()))
+	wantRows := []Row{
+		{ID: 1, GiftID: 91990170, DiscountPrice: 100, BuyLimit: 1, Week: 1, VIPReq: 1},
+		{ID: 2, GiftID: 91990171, DiscountPrice: 200, BuyLimit: 1, Week: 1, VIPReq: 2},
+		{ID: 3, GiftID: 91990172, DiscountPrice: 300, BuyLimit: 1, Week: 1, VIPReq: 3},
+		{ID: 4, GiftID: 91990173, DiscountPrice: 600, BuyLimit: 1, Week: 1, VIPReq: 4},
+		{ID: 5, GiftID: 91990174, DiscountPrice: 700, BuyLimit: 2, Week: 1, VIPReq: 5},
+		{ID: 6, GiftID: 91990175, DiscountPrice: 1000, BuyLimit: 2, Week: 1, VIPReq: 6},
+		{ID: 7, GiftID: 91990176, DiscountPrice: 1200, BuyLimit: 4, Week: 1, VIPReq: 7},
+		{ID: 8, GiftID: 91990180, DiscountPrice: 2500, BuyLimit: 1, Week: 2, VIPReq: 6},
+		{ID: 9, GiftID: 91990181, DiscountPrice: 1500, BuyLimit: 1, Week: 2, VIPReq: 7},
+		{ID: 10, GiftID: 91990182, DiscountPrice: 1000, BuyLimit: 1, Week: 2, VIPReq: 8},
+		{ID: 11, GiftID: 91990183, DiscountPrice: 1500, BuyLimit: 1, Week: 2, VIPReq: 9},
+		{ID: 12, GiftID: 91990184, DiscountPrice: 2000, BuyLimit: 1, Week: 2, VIPReq: 10},
+		{ID: 13, GiftID: 91990185, DiscountPrice: 3000, BuyLimit: 1, Week: 2, VIPReq: 13},
 	}
-	wantGifts := []int64{91990170, 91990171, 91990172, 91990173, 91990174, 91990175, 91990176, 91990180, 91990181, 91990182, 91990183, 91990184, 91990185}
-	for index, gift := range GiftIDs() {
-		if gift != wantGifts[index] {
-			t.Fatalf("gift %d = %d", index+1, gift)
+	gotRows := Rows()
+	if len(gotRows) != RowCount || RowCount != len(wantRows) {
+		t.Fatalf("rows = %d", len(gotRows))
+	}
+	gifts := GiftIDs()
+	for index, want := range wantRows {
+		if gotRows[index] != want {
+			t.Fatalf("row %d = %+v, want %+v", index+1, gotRows[index], want)
 		}
-	}
-	last, found := RowOf(13)
-	if !found || last.GiftID != 91990185 || last.DiscountPrice != 3000 || last.BuyLimit != 1 || last.Week != 2 || last.VIPReq != 13 {
-		t.Fatalf("row 13 = %+v %v", last, found)
+		got, found := RowOf(want.ID)
+		if !found || got != want {
+			t.Fatalf("RowOf(%d) = %+v %v, want %+v", want.ID, got, found, want)
+		}
+		if gifts[index] != want.GiftID {
+			t.Fatalf("gift %d = %d, want %d", index+1, gifts[index], want.GiftID)
+		}
 	}
 	if _, found := RowOf(14); found {
 		t.Fatal("row 14 exists")

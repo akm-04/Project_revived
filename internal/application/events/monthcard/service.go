@@ -11,6 +11,7 @@ import (
 	"time"
 
 	appevents "gxb.local/backend/v2/internal/application/events"
+	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/monthcard"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -27,11 +28,17 @@ type Gifts interface {
 	GiftTxAtRevision(context.Context, tx.Queryer, string, int64) ([]events.RewardLine, bool, error)
 }
 
+// Privileges reads the Commerce month-card status for a player.
+type Privileges interface {
+	SnapshotTx(context.Context, tx.Queryer, identity.PlayerID, time.Time) (appi5.PrivilegeSnapshot, error)
+}
+
 // Child is event 1173's module: MID 229 details and the no-award MID 231 gift
 // claim.
 type Child struct {
 	Claims       Claims
 	Gifts        Gifts
+	Privileges   Privileges
 	Entitlements appevents.Entitlements
 }
 
@@ -40,7 +47,7 @@ func (c Child) detailsReady() bool {
 }
 
 func (c Child) claimReady() bool {
-	return c.detailsReady() && c.Entitlements.Claims != nil && c.Entitlements.Grant.Grants != nil
+	return c.detailsReady() && c.Privileges != nil && c.Entitlements.Claims != nil && c.Entitlements.Grant.Grants != nil
 }
 
 // DetailsTx builds created_time and is_awarded from indexed reads only.
@@ -77,6 +84,13 @@ func (c Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope,
 	if at.IsZero() || scope.Occurrence.ID <= 0 || scope.Occurrence.ActivityID != d.ActivityID ||
 		scope.Occurrence.State(at) != events.PhaseRunning || scope.Definition.Body.Archetype != events.ArchetypeMinigame {
 		return appevents.ClaimResult{}, refused("the activity is not running")
+	}
+	snapshot, err := c.Privileges.SnapshotTx(ctx, scope.Tx, scope.Actor.PlayerID, at)
+	if err != nil {
+		return appevents.ClaimResult{}, err
+	}
+	if !snapshot.MonthCardActive {
+		return appevents.ClaimResult{}, refused("month card is not active")
 	}
 	result, err := c.Entitlements.ClaimTx(ctx, scope,
 		appevents.Entitlement{RowID: 1, Period: d.WindowPeriod(at), Choice: 1},
