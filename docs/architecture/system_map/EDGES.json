@@ -716,6 +716,9 @@
   "events": {
    "activitydirectory": [
     "*Project"
+   ],
+   "i5": [
+    "*ObserveTx"
    ]
   },
   "frienddm": {
@@ -4168,12 +4171,14 @@
     "*EnsureSettingsTx",
     "*GiftTx",
     "*HasClaimTx",
+    "*HasRunningOccurrenceTx",
     "*InsertClaimTx",
     "*InsertCycleOccurrenceTx",
     "*InsertDefinitionTx",
     "*InsertGlobalGroupTx",
     "*InsertGroupOccurrenceTx",
     "*InsertOccurrenceTx",
+    "*InsertPlayerFactTx",
     "*LatestDefinitionTx",
     "*ListDefinitionsTx",
     "*ListGlobalGroupsTx",
@@ -4188,6 +4193,7 @@
     "*OccurrenceTx",
     "*OccurrencesTx",
     "*OverlapsTx",
+    "*PurgeEventPlayerFactsBeforeTx",
     "*RecordDefinitionConflictTx",
     "*SaveGlobalGroupTx",
     "*SaveOccurrenceTx",
@@ -4201,7 +4207,8 @@
     "*LockPlayerRootsTx",
     "*OperatorServersTx",
     "*PlayerLevelTx",
-    "*PlayersOfServerAfterTx"
+    "*PlayersOfServerAfterTx",
+    "*ServerTx"
    ],
    "store:kernelstore": [
     "*Find",
@@ -4956,6 +4963,9 @@
    ],
    "commerceprivilege": [
     "*SnapshotTx"
+   ],
+   "events": [
+    "*ObserveTx"
    ],
    "generation": [
     "Bind",

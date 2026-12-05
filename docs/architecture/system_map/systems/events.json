@@ -87,6 +87,14 @@
   ],
   "ranks": [
    {
+    "name": "adventure.OccurrenceLockRank",
+    "rank": 750
+   },
+   {
+    "name": "events.EventPlayerFactsLockRank",
+    "rank": 755
+   },
+   {
     "name": "events.LvbuStateLockRank",
     "rank": 358
    },
@@ -176,6 +184,7 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_player_facts",
    "event_skin_runs",
    "player_event_claims",
    "player_event_lvbu_record",
@@ -192,6 +201,7 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_player_facts",
    "event_skin_runs",
    "gameplay_contexts",
    "gxb_content_activation",
@@ -214,6 +224,7 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_player_facts",
    "event_skin_runs",
    "gxb_operation_receipts",
    "operator_commands",
@@ -238,6 +249,7 @@
    "exact_definition_test.go",
    "extension_registration_external_test.go",
    "extension_runtime_test.go",
+   "facts_test.go",
    "foundation_hardening_test.go",
    "foundation_test.go",
    "global_groups_native_test.go",

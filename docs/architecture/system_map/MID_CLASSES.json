@@ -1260,6 +1260,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/dailyconsumestore/store.go:38",
     "internal/adapters/postgres/dailyconsumestore/store.go:44",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -1490,6 +1491,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -1768,6 +1779,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -1949,6 +1961,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildcampaignstore/mode.go",
@@ -2469,6 +2491,7 @@
    "state_writes": [
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:314",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
     "internal/adapters/postgres/i5store/missions.go:57",
@@ -2595,6 +2618,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -2815,6 +2848,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -2998,6 +3032,16 @@
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -3098,6 +3142,7 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:263",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -3321,6 +3366,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -3593,6 +3648,7 @@
    "state_writes": [
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:314",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
     "internal/adapters/postgres/i5store/missions.go:57",
@@ -3711,6 +3767,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -4211,6 +4277,7 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:263",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -4460,6 +4527,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -5954,6 +6031,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -6125,6 +6203,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -6442,6 +6530,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -6684,6 +6773,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -8392,6 +8491,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/dailyconsumestore/store.go:38",
     "internal/adapters/postgres/dailyconsumestore/store.go:44",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -8561,6 +8661,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -10293,6 +10403,7 @@
     "internal/adapters/postgres/combatstore/store.go:193",
     "internal/adapters/postgres/combatstore/store.go:27",
     "internal/adapters/postgres/combatstore/store.go:311",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/awakening.go:18",
     "internal/adapters/postgres/i5store/awakening.go:61",
@@ -10505,6 +10616,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -10869,6 +10990,7 @@
     "internal/adapters/postgres/campaignstore/store.go:61",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -11044,6 +11166,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -31757,6 +31889,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -32225,6 +32358,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/store.go",
@@ -33703,6 +33846,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -34171,6 +34315,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/store.go",
@@ -38756,6 +38910,7 @@
     "internal/adapters/postgres/combatstore/store.go:193",
     "internal/adapters/postgres/combatstore/store.go:27",
     "internal/adapters/postgres/combatstore/store.go:311",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
     "internal/adapters/postgres/i5store/missions.go:57",
@@ -39084,6 +39239,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/store.go",
@@ -40653,6 +40818,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -41018,6 +41184,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/store.go",
@@ -43362,6 +43538,7 @@
     "internal/adapters/postgres/combatstore/store.go:27",
     "internal/adapters/postgres/combatstore/store.go:282",
     "internal/adapters/postgres/combatstore/store.go:336",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -43704,6 +43881,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/rental.go",
@@ -47764,6 +47951,7 @@
     "internal/adapters/postgres/combatstore/store.go:193",
     "internal/adapters/postgres/combatstore/store.go:27",
     "internal/adapters/postgres/combatstore/store.go:311",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildcampaignstore/mode.go:122",
     "internal/adapters/postgres/guildcampaignstore/mode.go:134",
     "internal/adapters/postgres/guildcampaignstore/mode.go:140",
@@ -47957,6 +48145,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildcampaignstore/mode.go",
@@ -51123,6 +51321,7 @@
     "internal/adapters/postgres/combatstore/store.go:27",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -51439,6 +51638,16 @@
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -51656,6 +51865,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -52144,6 +52354,16 @@
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -52511,6 +52731,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/combatstore/store.go:193",
     "internal/adapters/postgres/combatstore/store.go:27",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -52755,6 +52976,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -54860,6 +55091,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -55021,6 +55253,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -55644,6 +55886,7 @@
     "internal/adapters/postgres/combatstore/store.go:193",
     "internal/adapters/postgres/combatstore/store.go:27",
     "internal/adapters/postgres/combatstore/store.go:311",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -55830,6 +56073,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -56157,6 +56410,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -56325,6 +56579,16 @@
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -56418,6 +56682,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -56579,6 +56844,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -57699,6 +57974,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -57941,6 +58217,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -58100,6 +58386,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -58342,6 +58629,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -58501,6 +58798,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -58743,6 +59041,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -58902,6 +59210,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -59144,6 +59453,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -59303,6 +59622,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -59545,6 +59865,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -59704,6 +60034,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -59946,6 +60277,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -60105,6 +60446,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -60347,6 +60689,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -60506,6 +60858,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -60748,6 +61101,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -60907,6 +61270,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -61149,6 +61513,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -61308,6 +61682,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -61550,6 +61925,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -61709,6 +62094,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -61951,6 +62337,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -62110,6 +62506,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -62352,6 +62749,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -62511,6 +62918,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -62753,6 +63161,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -63337,6 +63755,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -63579,6 +63998,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -63738,6 +64167,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -63980,6 +64410,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -64139,6 +64579,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -64381,6 +64822,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -64540,6 +64991,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -64782,6 +65234,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -64941,6 +65403,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -65183,6 +65646,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -65342,6 +65815,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -65584,6 +66058,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -65743,6 +66227,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -65985,6 +66470,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -85377,6 +85872,7 @@
     "internal/adapters/postgres/combatstore/store.go:193",
     "internal/adapters/postgres/combatstore/store.go:27",
     "internal/adapters/postgres/combatstore/store.go:311",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
     "internal/adapters/postgres/i5store/missions.go:57",
@@ -85492,6 +85988,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -86826,6 +87332,7 @@
     "internal/adapters/postgres/combatstore/store.go:367",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -87227,6 +87734,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -95905,6 +96422,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/tea.go:167",
     "internal/adapters/postgres/guildstore/tea.go:178",
     "internal/adapters/postgres/guildstore/tea.go:60",
@@ -96095,6 +96613,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/tea.go",
@@ -120345,6 +120873,7 @@
     "internal/adapters/postgres/combatstore/store.go:367",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -120783,6 +121312,16 @@
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -120913,6 +121452,7 @@
     "internal/adapters/postgres/combatstore/store.go:282",
     "internal/adapters/postgres/combatstore/store.go:311",
     "internal/adapters/postgres/combatstore/store.go:336",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -121294,6 +121834,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -121469,6 +122019,7 @@
     "internal/adapters/postgres/combatstore/store.go:367",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -121905,6 +122456,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -122085,6 +122646,7 @@
     "internal/adapters/postgres/combatstore/store.go:367",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -122521,6 +123083,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -122804,6 +123376,7 @@
     "internal/adapters/postgres/combatstore/store.go:367",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -123240,6 +123813,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -123420,6 +124003,7 @@
     "internal/adapters/postgres/combatstore/store.go:367",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -123856,6 +124440,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -124036,6 +124630,7 @@
     "internal/adapters/postgres/combatstore/store.go:367",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -124472,6 +125067,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -124652,6 +125257,7 @@
     "internal/adapters/postgres/combatstore/store.go:367",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -125088,6 +125694,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -125658,6 +126274,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -125822,6 +126439,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -133069,6 +133696,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -133509,6 +134137,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -148942,6 +149580,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -149184,6 +149823,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -149343,6 +149992,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -149585,6 +150235,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -149923,6 +150583,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -150399,6 +151060,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/store.go",
@@ -150638,6 +151309,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -151114,6 +151786,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/store.go",
@@ -151353,6 +152035,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -151829,6 +152512,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/store.go",
@@ -152068,6 +152761,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -152544,6 +153238,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/store.go",
@@ -152783,6 +153487,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -153259,6 +153964,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/store.go",
@@ -153498,6 +154213,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -153974,6 +154690,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/store.go",
@@ -154213,6 +154939,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -154689,6 +155416,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/store.go",
@@ -154928,6 +155665,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:534",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/guildstore/rental.go:113",
     "internal/adapters/postgres/guildstore/rental.go:131",
     "internal/adapters/postgres/guildstore/rental.go:141",
@@ -155404,6 +156142,16 @@
      "file": "internal/adapters/postgres/contentstore/super_equipment.go",
      "line": 36,
      "statement": "SELECT item_id FROM gxb_content_super_equipment_positions WHERE revision_id=$1 AND hero_table_id=$2 AND slot=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildstore/store.go",
@@ -159872,6 +160620,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -160053,6 +160802,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/guildcampaignstore/mode.go",
@@ -162245,6 +163004,7 @@
     "internal/adapters/postgres/combatstore/store.go:193",
     "internal/adapters/postgres/combatstore/store.go:27",
     "internal/adapters/postgres/combatstore/store.go:311",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/godstrialstore/store.go:32",
     "internal/adapters/postgres/godstrialstore/store.go:39",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -162432,6 +163192,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -163298,6 +164068,7 @@
     "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/godstrialstore/store.go:32",
     "internal/adapters/postgres/godstrialstore/store.go:39",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -163458,6 +164229,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 862,
      "statement": "SELECT stock_family,strategy,accepted_fact_kind,target,reward_plan::text,huoyue FROM gxb_content_objective_definitions WHERE revision_id=$1 AND program_id=$2 AND objective_id=$3 AND definition_revision=$4"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",

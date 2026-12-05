@@ -132,6 +132,16 @@
      ]
     },
     {
+     "constraint": "event_player_facts_player_id_fkey",
+     "table": "event_player_facts",
+     "columns": [
+      "player_id"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
      "constraint": "friend_dm_occurrences_sender_id_fkey",
      "table": "friend_dm_occurrences",
      "columns": [
@@ -1484,6 +1494,16 @@
    "versioned": {
     "state_version": false,
     "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_player_facts",
+   "action": "keep",
+   "select": "SELECT * FROM \"event_player_facts\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
    },
    "inbound": []
   },
