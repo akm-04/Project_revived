@@ -6,10 +6,8 @@ package monthgift
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"time"
 
 	appevents "gxb.local/backend/v2/internal/application/events"
@@ -137,7 +135,7 @@ func (c *Child) claim(ctx context.Context, scope appevents.MutationScope) (json.
 	}
 	result, err := c.Entitlements.ClaimTx(ctx, scope, appevents.Entitlement{RowID: row.ID, Period: appevents.PermanentPeriod(), Choice: 1},
 		func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
-			stream := combat.NewStream(giftSeed(read.Occurrence.ID, int64(read.Actor.PlayerID), row.ID))
+			stream := combat.NewStream(scope.GrantOperation.Derive("events.monthgift.gift/v1", uint64(row.ID)))
 			lines, found, err := c.Gifts.GiftLinesTxAtRevision(ctx, read.Query, read.ContentRevision, row.GiftID, stream)
 			if err != nil {
 				return nil, err
@@ -207,11 +205,6 @@ func claimedTiers(claims []appevents.Claim) []int64 {
 		out = append(out, claim.Tier)
 	}
 	return out
-}
-
-func giftSeed(occurrenceID, playerID, tier int64) [32]byte {
-	return sha256.Sum256([]byte("events.monthgift.gift/v1:" + strconv.FormatInt(occurrenceID, 10) + ":" +
-		strconv.FormatInt(playerID, 10) + ":" + strconv.FormatInt(tier, 10)))
 }
 
 func refused(reason string) error {

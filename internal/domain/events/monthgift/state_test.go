@@ -47,14 +47,20 @@ func TestTierAtBucketsWeeklyAndRefusesOutsideWindow(t *testing.T) {
 	for _, test := range cases {
 		tier, err := TierAt(test.at, start, &end)
 		if test.err != nil {
-			if !errors.Is(err, ErrInvalid) && !errors.Is(err, ErrRefused) {
-				t.Fatalf("%s: err = %v", test.name, err)
+			if !errors.Is(err, test.err) {
+				t.Fatalf("%s: err = %v, want %v", test.name, err, test.err)
 			}
 			continue
 		}
 		if err != nil || tier != test.want {
 			t.Fatalf("%s: tier = %d err = %v, want %d", test.name, tier, err, test.want)
 		}
+	}
+	if _, err := TierAt(time.Time{}, start, &end); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("zero at err = %v, want %v", err, ErrInvalid)
+	}
+	if _, err := TierAt(start, time.Time{}, &end); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("zero start err = %v, want %v", err, ErrInvalid)
 	}
 	if _, err := TierAt(start, start, nil); err != nil {
 		t.Fatalf("permanent occurrence: %v", err)

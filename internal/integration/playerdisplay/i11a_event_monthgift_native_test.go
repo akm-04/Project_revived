@@ -193,6 +193,7 @@ func TestEventMonthGiftNative(t *testing.T) {
 	deployMonthGiftDefinition(t, p)
 	scheduleMonthGift(t, p, time.Now().UTC().Add(-time.Hour))
 	a := actor(t, p)
+	exec(t, p, `INSERT INTO player_hero_roots(player_id,next_partner_id,sort_type,state_version,created_at,updated_at)VALUES($1,1,0,1,clock_timestamp(),clock_timestamp()) ON CONFLICT(player_id) DO NOTHING`, int64(a.PlayerID))
 	fixture := monthGiftServices(t, p).forActor(a)
 	occurrenceID := monthGiftOccurrence(t, p, a.LogicalServerID)
 
@@ -230,8 +231,10 @@ func TestEventMonthGiftNative(t *testing.T) {
 		t.Fatalf("week 1 did not grant gift 90001768: %#v", awards)
 	}
 	replay := waveE1BReply(t, fixture.claim.Dispatch(ctx, playtestRequestOp(a, 3032, map[string]any{}, firstOp)))
-	if len(waveE1BAwards(t, replay["awards"])) != len(awards) {
-		t.Fatalf("replay mismatch: first=%#v replay=%#v", first, replay)
+	firstAwardsJSON, _ := json.Marshal(first["awards"])
+	replayAwardsJSON, _ := json.Marshal(replay["awards"])
+	if string(replayAwardsJSON) != string(firstAwardsJSON) {
+		t.Fatalf("replay mismatch: first=%s replay=%s", firstAwardsJSON, replayAwardsJSON)
 	}
 	if refused := fixture.claim.Dispatch(ctx, playtestRequestOp(a, 3032, map[string]any{}, op())); refused.HTTPStatus != http.StatusConflict {
 		t.Fatalf("duplicate week 1 = %d %#v", refused.HTTPStatus, refused.Body)
@@ -262,5 +265,29 @@ func TestEventMonthGiftNative(t *testing.T) {
 	monthGiftWeek(t, p, occurrenceID, 2)
 	if refused := fixture.claim.Dispatch(ctx, playtestRequestOp(a, 3032, map[string]any{}, op())); refused.HTTPStatus != http.StatusConflict {
 		t.Fatalf("claim without item in week 3 = %d %#v", refused.HTTPStatus, refused.Body)
+	}
+
+	// Week 5 exercises dropbox 470009 (gift 90001772, hero or currency drop) and exact replay stability.
+	setMonthGiftItem(t, p, a, 1)
+	monthGiftWeek(t, p, occurrenceID, 4)
+	weekFiveOp := op()
+	weekFive := waveE1BReply(t, fixture.claim.Dispatch(ctx, playtestRequestOp(a, 3032, map[string]any{}, weekFiveOp)))
+	weekFiveAwards := waveE1BAwards(t, weekFive["awards"])
+	if len(weekFiveAwards) == 0 {
+		t.Fatalf("week 5 awards = %#v", weekFive["awards"])
+	}
+	replyconformance.Check(t, 3032, weekFive)
+	weekFiveReplay := waveE1BReply(t, fixture.claim.Dispatch(ctx, playtestRequestOp(a, 3032, map[string]any{}, weekFiveOp)))
+	w5JSON, _ := json.Marshal(weekFive["awards"])
+	w5ReplayJSON, _ := json.Marshal(weekFiveReplay["awards"])
+	if string(w5ReplayJSON) != string(w5JSON) {
+		t.Fatalf("week 5 replay mismatch: first=%s replay=%s", w5JSON, w5ReplayJSON)
+	}
+	if refused := fixture.claim.Dispatch(ctx, playtestRequestOp(a, 3032, map[string]any{}, op())); refused.HTTPStatus != http.StatusConflict {
+		t.Fatalf("duplicate week 5 = %d %#v", refused.HTTPStatus, refused.Body)
+	}
+	details = monthGiftDetails(t, fixture, a)
+	if flags := monthGiftFlags(t, details); flags[4] != 1 {
+		t.Fatalf("flags after week 5 = %v", flags)
 	}
 }
