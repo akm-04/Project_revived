@@ -672,6 +672,7 @@
    "ca1_test.go",
    "character_functions_test.go",
    "composite_functions_test.go",
+   "daily_medal_fact_test.go",
    "equipment_resources_test.go",
    "fact_observers_test.go",
    "glue_purchase_test.go",

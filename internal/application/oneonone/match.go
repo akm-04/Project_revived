@@ -439,6 +439,16 @@ func (s Service) settle(c context.Context, m d.Match, parent operation.Context) 
 	return out, err
 }
 
+// recordSettlementFacts reports one finished match, plus a win fact when the
+// attacker won, in the same transaction and lock as the settlement itself.
+func (s Service) recordSettlementFacts(c context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, match string, won bool) error {
+	facts := []objective.Fact{{PlayerID: player, SourceDomain: "one-on-one", SourceBusinessKey: match, Kind: objective.PVPFightKind, Delta: 1}}
+	if won {
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "one-on-one", SourceBusinessKey: match, Kind: objective.PVPWinKind, Delta: 1})
+	}
+	return s.Facts.RecordTx(c, t, op, facts...)
+}
+
 // settleMatchTx applies a resolved match once: competition root, both players,
 // Combat terminal/close per round (609), history facts and Achievement 100028 (620).
 func (s Service) settleMatchTx(c context.Context, sc gen.TimedScope, id ids.UUID) error {
@@ -530,8 +540,7 @@ func (s Service) settleMatchTx(c context.Context, sc gen.TimedScope, id ids.UUID
 	if err = s.Achievements.ObserveOneOnOneWinStreakTx(c, sc.Tx, m.Attacker, revision, attacker.WinStreak, at); err != nil {
 		return err
 	}
-	fact := objective.Fact{PlayerID: m.Attacker, SourceDomain: "one-on-one", SourceBusinessKey: m.ID.String(), Kind: objective.PVPFightKind, Delta: 1}
-	if err = s.Facts.RecordTx(c, sc.Tx, sc.Operation.Operation(), fact); err != nil {
+	if err = s.recordSettlementFacts(c, sc.Tx, sc.Operation.Operation(), m.Attacker, m.ID.String(), win); err != nil {
 		return err
 	}
 	done2 := m

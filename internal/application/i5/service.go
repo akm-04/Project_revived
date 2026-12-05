@@ -192,6 +192,7 @@ type Service struct {
 	ReceiptRead        receipt.Reader
 	RedeemSecret       []byte
 	Audit              audit.Emitter
+	FactObserver       FactObserver
 	Profile            tx.Profile
 }
 
