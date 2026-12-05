@@ -588,6 +588,7 @@
    "player_directory_profiles",
    "player_economy_owners",
    "player_function_state_owners",
+   "player_gain_events",
    "player_guide_return_state",
    "player_hero_raw_awakening",
    "player_hero_roots",
@@ -620,6 +621,7 @@
    "player_function_eligibility",
    "player_function_state_owners",
    "player_function_unlocks",
+   "player_gain_events",
    "player_guide_return_state",
    "player_guild_activity_days",
    "player_item_stacks",
@@ -702,6 +704,7 @@
    "settlement_projection_changes_test.go",
    "startup_test.go",
    "stock_awards_test.go",
+   "temporal_gain_test.go",
    "temporal_repin_test.go",
    "temporal_spend_test.go",
    "workplace_sp_test.go"

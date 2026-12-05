@@ -459,6 +459,11 @@ func (s Service) applyPreparedGrantTx(ctx context.Context, t tx.Tx, actor identi
 				if err := s.Store.SaveTemporalTx(ctx, t, st); err != nil {
 					return GrantResult{}, err
 				}
+				// Same 721-locked transaction: only the explicit grant amount is a
+				// gain; any regen Credit materialized stays out of the ledger.
+				if err := s.Store.AppendTemporalGainTx(ctx, t, plan.PlayerID, line.ResourceKey, now, line.Amount, st.StateVersion); err != nil {
+					return GrantResult{}, err
+				}
 			}
 			effects.Temporal = append(effects.Temporal, temporalEffect(line.ResourceKey, before, st))
 			if providerRevision != "" && providerRevision != policy.PolicyVersion {
@@ -657,6 +662,11 @@ func (s Service) applyPreparedGrantTx(ctx context.Context, t tx.Tx, actor identi
 			}
 			if energy.StateVersion != energyBefore.StateVersion {
 				if err := s.Store.SaveTemporalTx(ctx, t, energy); err != nil {
+					return GrantResult{}, err
+				}
+				// The level-up award is explicit; regen folded in by the transition
+				// must not become a gain row.
+				if err := s.Store.AppendTemporalGainTx(ctx, t, plan.PlayerID, "energy", now, transition.AwardEnergy, energy.StateVersion); err != nil {
 					return GrantResult{}, err
 				}
 			}
