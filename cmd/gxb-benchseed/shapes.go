@@ -7,11 +7,8 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
-	"time"
 
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
-	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
-	"gxb.local/backend/v2/internal/adapters/postgres/topfloorstore"
 	appadventure "gxb.local/backend/v2/internal/application/adventure"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appoccult "gxb.local/backend/v2/internal/application/occult"
@@ -74,15 +71,10 @@ func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, 
 		return appcombat.BattleRequest{CampaignType: catalog.Policy.CampaignType, BattleID: catalog.Policy.BattleID,
 			TeamA: templateHeroes(catalog.Policy.MaxCombatCrew), WavesB: [][]appcombat.Participant{enemies}}, nil
 	case d.ModeMemoirPlayer:
-		// memoir/battle.go:40-48 and player.go:121-164: BattleID is the
-		// encounter id carried on the board, the formation has TeamLimit
-		// heroes and one optional pet, and the carry transform gets both
-		// carried status maps from the run state.
-		catalog, err := content.MemoirCatalogTx(ctx, query, revision)
-		if err != nil {
-			return appcombat.BattleRequest{}, err
-		}
-		encounter, enemies, err := memoirFight(ctx, query, service, content, revision, actor, catalog)
+		// memoir/battle.go:40-48 and player.go:121-159: one wave of
+		// renumbered TEMPLATE heroes, no enemy pet, and both carried status
+		// maps from the run state. BattleID is the renumbered opponent id.
+		encounter, enemies, err := memoirFight(service)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
@@ -359,55 +351,25 @@ func positiveEnemyIDs(ids []int64) []int64 {
 	return out
 }
 
-// memoirFight freezes the largest encounter PlayerFight can resolve: each
-// floor slices its opponent range and renumbers candidates from 1, and the
-// board enemy id is looked up in that floor's renumbered map
-// (memoir/commands.go:70-90, memoir/player.go:121-134, memoir/battle.go:40-48).
-func memoirFight(ctx context.Context, query tx.Queryer, service appcombat.Service, content contentstore.Store, revision string, actor identity.ActorContext, catalog dmemoir.Catalog) (int64, [][]appcombat.Participant, error) {
-	if len(catalog.Floors) == 0 {
-		return 0, nil, fmt.Errorf("memoir catalog has no floor")
-	}
-	for _, floor := range catalog.Floors {
-		if len(floor.Opponents) != 2 {
-			return 0, nil, fmt.Errorf("memoir catalog has no floor opponent range")
-		}
-	}
-	candidates, err := (topfloor.Service{Store: topfloorstore.Store{}, Content: content,
-		Directory: i4store.PlayerDirectoryReader{Queryer: query}}).MarchCandidatesTx(ctx, query, actor, time.Now().UTC(), 1000, true)
+// memoirFight freezes the largest opponent PlayerFight can resolve without
+// reading a player: a full top-floor defense team renumbered from 1, exactly
+// as START freezes it (application/memoir/player.go:127-153, domain/topfloor/catalog.go:18).
+// MarchCandidatesTx is deliberately not called: a real candidate would need
+// player-display ports this headless tool does not compose.
+func memoirFight(service appcombat.Service) (int64, [][]appcombat.Participant, error) {
+	defenders, err := templateDefenders(service, dtopfloor.DefenseSlots, nil)
 	if err != nil {
 		return 0, nil, err
 	}
-	if len(candidates) == 0 {
-		return 0, nil, fmt.Errorf("memoir has no opponent candidates")
+	enemy := dmarch.Enemy{Heroes: map[string]map[string]any{}}
+	for index, defender := range defenders {
+		enemy.Heroes[strconv.Itoa(index+1)] = defender.TemplateParams
 	}
-	bestHeroes, bestFloor, bestIndex := -1, -1, -1
-	var bestEnemy dmarch.Enemy
-	for floorIndex, floor := range catalog.Floors {
-		first := min(max(floor.Opponents[0]-1, 0), len(candidates)-1)
-		last := min(max(floor.Opponents[1], 1), len(candidates))
-		if last <= first {
-			last = first + 1
-		}
-		slice := candidates[first:last]
-		floorHeroes, floorBest := -1, -1
-		for index, candidate := range slice {
-			if len(candidate.Heroes) > floorHeroes {
-				floorHeroes, floorBest = len(candidate.Heroes), index
-			}
-		}
-		if floorHeroes > bestHeroes || (floorHeroes == bestHeroes && floorIndex >= bestFloor) {
-			bestHeroes, bestFloor, bestIndex = floorHeroes, floorIndex, floorBest
-			bestEnemy = slice[floorBest]
-		}
-	}
-	if bestHeroes <= 0 || bestIndex < 0 {
-		return 0, nil, fmt.Errorf("memoir floors have no opponent heroes")
-	}
-	waves, err := opponentWaves(bestEnemy)
+	waves, err := opponentWaves(enemy)
 	if err != nil {
 		return 0, nil, err
 	}
-	return int64(bestIndex + 1), waves, nil
+	return 1, waves, nil
 }
 
 // opponentWaves freezes one candidate exactly as PlayerFight freezes it:

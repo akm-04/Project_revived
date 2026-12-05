@@ -18,22 +18,19 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
-	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
-	"gxb.local/backend/v2/internal/adapters/postgres/topfloorstore"
 	appadventure "gxb.local/backend/v2/internal/application/adventure"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appoccult "gxb.local/backend/v2/internal/application/occult"
-	"gxb.local/backend/v2/internal/application/topfloor"
 	"gxb.local/backend/v2/internal/composition/combatcore"
 	dadv "gxb.local/backend/v2/internal/domain/adventure"
 	darena "gxb.local/backend/v2/internal/domain/arena"
 	dchamp "gxb.local/backend/v2/internal/domain/championsleague"
 	d "gxb.local/backend/v2/internal/domain/combat"
 	dec "gxb.local/backend/v2/internal/domain/eventcentre"
-	"gxb.local/backend/v2/internal/domain/identity"
 	dillusion "gxb.local/backend/v2/internal/domain/illusion"
 	dmemoir "gxb.local/backend/v2/internal/domain/memoir"
 	doccult "gxb.local/backend/v2/internal/domain/occult"
+	dtopfloor "gxb.local/backend/v2/internal/domain/topfloor"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -129,7 +126,7 @@ type statusCoverageExpectation struct {
 	memberKey bool
 }
 
-func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcombat.Service, content contentstore.Store, revision string, key d.ModeKey, server int64, viewer identity.PlayerID) (frozenShapeExpectation, error) {
+func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcombat.Service, content contentstore.Store, revision string, key d.ModeKey) (frozenShapeExpectation, error) {
 	out := frozenShapeExpectation{mode: string(key), transform: d.MustMode(key).Transform}
 	switch key {
 	case d.ModeChampionsLeague:
@@ -168,18 +165,15 @@ func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcom
 		out.attackerHeroes, out.waveSizes, out.enemyCount = catalog.Policy.MaxCombatCrew, []int{len(tops.Robots[chosen].Heroes)}, len(tops.Robots[chosen].Heroes)
 		out.campaignType, out.battleID = catalog.Policy.CampaignType, catalog.Policy.BattleID
 	case d.ModeMemoirPlayer:
-		catalog, err := content.MemoirCatalogTx(ctx, queryer, revision)
-		if err != nil {
-			return out, err
-		}
-		battleID, waveIDs, err := oracleMemoirFight(ctx, queryer, content, revision, identity.ActorContext{
-			LogicalServerID: identity.LogicalServerID(server), PlayerID: viewer}, catalog)
-		if err != nil {
-			return out, err
+		// START renumbered candidates from 1 and never freezes an enemy pet;
+		// the largest legal defense has topfloor.DefenseSlots heroes.
+		waveIDs := make([]int64, 0, dtopfloor.DefenseSlots)
+		for slot := 1; slot <= dtopfloor.DefenseSlots; slot++ {
+			waveIDs = append(waveIDs, int64(slot))
 		}
 		out.attackerHeroes, out.attackerPets = dmemoir.TeamLimit, 1
 		out.waveSizes, out.enemyCount, out.waveIDs = []int{len(waveIDs)}, len(waveIDs), [][]int64{waveIDs}
-		out.campaignType, out.battleID = dmemoir.PlayerCampaignType, battleID
+		out.campaignType, out.battleID = dmemoir.PlayerCampaignType, 1
 		out.parameterKeys = []string{"heroes_status", "enemy_status"}
 		out.coverage = []statusCoverageExpectation{{parameter: "heroes_status"}, {parameter: "enemy_status"}}
 	case d.ModeEventCentreBoard:
@@ -233,59 +227,6 @@ func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcom
 		return out, fmt.Errorf("no expected shape for mode %s", key)
 	}
 	return out, nil
-}
-
-// oracleMemoirFight reimplements START's per-floor opponent slicing and
-// renumbering on the active march projection, then brute-forces the largest
-// legal encounter across every floor. It is independent of the seeder's
-// builder (memoir/commands.go:70-90, memoir/player.go:121-134).
-func oracleMemoirFight(ctx context.Context, queryer tx.Queryer, content contentstore.Store, revision string, actor identity.ActorContext, catalog dmemoir.Catalog) (int64, []int64, error) {
-	candidates, err := (topfloor.Service{Store: topfloorstore.Store{}, Content: content,
-		Directory: i4store.PlayerDirectoryReader{Queryer: queryer}}).MarchCandidatesTx(ctx, queryer, actor, time.Now().UTC(), 1000, true)
-	if err != nil {
-		return 0, nil, err
-	}
-	if len(catalog.Floors) == 0 {
-		return 0, nil, fmt.Errorf("memoir catalog has no floor")
-	}
-	if len(candidates) == 0 {
-		return 0, nil, fmt.Errorf("memoir has no opponent candidates")
-	}
-	bestID, bestSize, bestFloor := int64(0), -1, -1
-	bestKeys := []int64{}
-	for floorIndex, floor := range catalog.Floors {
-		if len(floor.Opponents) != 2 {
-			return 0, nil, fmt.Errorf("memoir catalog has no floor opponent range")
-		}
-		first := min(max(floor.Opponents[0]-1, 0), len(candidates)-1)
-		last := min(max(floor.Opponents[1], 1), len(candidates))
-		if last <= first {
-			last = first + 1
-		}
-		floorSize, floorIndexBest := -1, -1
-		floorKeys := []int64{}
-		for index := first; index < last; index++ {
-			keys := make([]int64, 0, len(candidates[index].Heroes))
-			for key := range candidates[index].Heroes {
-				identifier, err := strconv.ParseInt(key, 10, 64)
-				if err != nil {
-					return 0, nil, err
-				}
-				keys = append(keys, identifier)
-			}
-			sort.Slice(keys, func(left, right int) bool { return keys[left] < keys[right] })
-			if len(keys) > floorSize {
-				floorSize, floorIndexBest, floorKeys = len(keys), index, keys
-			}
-		}
-		if floorSize > bestSize || (floorSize == bestSize && floorIndex >= bestFloor) {
-			bestID, bestSize, bestFloor, bestKeys = int64(floorIndexBest-first+1), floorSize, floorIndex, floorKeys
-		}
-	}
-	if bestSize <= 0 {
-		return 0, nil, fmt.Errorf("memoir floors have no opponent heroes")
-	}
-	return bestID, bestKeys, nil
 }
 
 // oracleIllusionFight scans every active illusion campaign's real battle row
@@ -392,6 +333,36 @@ func positiveActors(waves [][]appcombat.Participant) int {
 	return count
 }
 
+// seedRealDefender puts a non-robot player with a saved top-floor defense on
+// the server before the seeder runs. The old memoir scan froze such a
+// candidate through displayTeam, whose unwired ports panic in this tool.
+func seedRealDefender(t *testing.T, ctx context.Context, pool *postgres.Pool, server int64, revision string) {
+	t.Helper()
+	defender, err := createActor(ctx, pool, server, 999)
+	if err != nil {
+		t.Fatalf("real defender: %v", err)
+	}
+	player := int64(defender.PlayerID)
+	var rank int64
+	if err = pool.Raw().QueryRow(ctx, `SELECT COALESCE(MAX(rank),0)+1 FROM top_floor_ranks WHERE logical_server_id=$1`, server).Scan(&rank); err != nil {
+		t.Fatalf("real defender rank: %v", err)
+	}
+	statements := []struct {
+		statement string
+		arguments []any
+	}{
+		{`INSERT INTO player_directory_profiles(player_id,name,lev,avatar_id,avatar_frame_id,conquer_lev,conquer_loop_id,state_version,created_at,updated_at)VALUES($1,'Benchseed Real Defender',10,110001001,0,0,1,1,clock_timestamp(),clock_timestamp()) ON CONFLICT(player_id) DO NOTHING`, []any{player}},
+		{`INSERT INTO top_floor_ladders(logical_server_id,content_revision,policy_id,size,settled_day,state_version,created_at,updated_at)VALUES($1,$2,'C5B_TOP_FLOOR_PRIVATE_POLICY_V1',10325,0,1,clock_timestamp(),clock_timestamp()) ON CONFLICT(logical_server_id) DO NOTHING`, []any{server, revision}},
+		{`INSERT INTO top_floor_players(player_id,logical_server_id,content_revision,best_rank,ticket_day,tickets_left,purchases,refresh_count,offered_day,offered,defense,defense_pet,fights,wins,state_version,created_at,updated_at)VALUES($1,$2,$3,$4,0,5,0,0,0,'[]'::jsonb,$5::jsonb,0,0,0,1,clock_timestamp(),clock_timestamp())`, []any{player, server, revision, rank, `[10001001,10001002,10001003,10001004,10001005]`}},
+		{`INSERT INTO top_floor_ranks(logical_server_id,rank,player_id)VALUES($1,$2,$3)`, []any{server, rank, player}},
+	}
+	for _, row := range statements {
+		if _, err = pool.Raw().Exec(ctx, row.statement, row.arguments...); err != nil {
+			t.Fatalf("real defender: %v", err)
+		}
+	}
+}
+
 // TestBenchseedSeedsEveryModeNative runs the built gxb-benchseed on a fresh,
 // content-deployed database against server 1 (the phone-bench target) and
 // proves each sample is the largest settled, server-resolved battle its mode
@@ -407,6 +378,11 @@ func TestBenchseedSeedsEveryModeNative(t *testing.T) {
 	seeder := benchseedBuild(t, dir, "gxb.local/backend/v2/cmd/gxb-benchseed", "gxb-benchseed")
 
 	const server int64 = 1
+	revision, err := activeRevision(ctx, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	seedRealDefender(t, ctx, pool, server, revision)
 	before := playerCursor(t, ctx, pool, server)
 	command := exec.Command(seeder, "--server", strconv.FormatInt(server, 10), "--count", "1", "--modes", strings.Join(DefaultModes, ","))
 	command.Env = append(os.Environ(), "GXB_COMBAT_WORKER_BINARY="+worker)
@@ -434,10 +410,6 @@ func TestBenchseedSeedsEveryModeNative(t *testing.T) {
 	}
 	service := appcombat.Service{Rules: corpus}
 	content := contentstore.Store{Queryer: pool}
-	revision, err := activeRevision(ctx, pool)
-	if err != nil {
-		t.Fatal(err)
-	}
 	scope := "server:" + strconv.FormatInt(server, 10)
 	for index, line := range lines {
 		fields := strings.Fields(line)
@@ -462,8 +434,7 @@ func TestBenchseedSeedsEveryModeNative(t *testing.T) {
 				continue
 			}
 			found = true
-			viewer := before + int64(index) + 1
-			expected, shapeErr := expectedFrozenShape(ctx, pool, service, content, revision, key, server, identity.PlayerID(viewer))
+			expected, shapeErr := expectedFrozenShape(ctx, pool, service, content, revision, key)
 			if shapeErr != nil {
 				t.Fatalf("%s expected shape: %v", fields[0], shapeErr)
 			}
