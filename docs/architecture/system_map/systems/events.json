@@ -103,6 +103,10 @@
     "rank": 755
    },
    {
+    "name": "events.FlipGiftStateLockRank",
+    "rank": 373
+   },
+   {
     "name": "events.GrowthFundStateLockRank",
     "rank": 367
    },

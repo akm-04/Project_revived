@@ -8147,6 +8147,12 @@
    ]
   },
   {
+   "table": "event_flip_gift_state",
+   "migrations": [
+    "migrations/00224_i11a_event_flipgift.sql"
+   ]
+  },
+  {
    "table": "event_moonwheel_state",
    "migrations": [
     "migrations/00223_i11a_event_moonwheel.sql"
