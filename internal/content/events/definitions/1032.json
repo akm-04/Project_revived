@@ -1,0 +1,14 @@
+{
+  "activity_id": 1032,
+  "revision": 1,
+  "archetype": "RULE_MODIFIER",
+  "hooks": [
+    {
+      "hook": "hero.skill_discount",
+      "scope": "skill_upgrade",
+      "basis_points": 5000
+    }
+  ],
+  "client_requirements": {},
+  "default_days": 7
+}

@@ -5615,6 +5615,9 @@
    ],
    "interface:missioninputs.Heroes": [
     "*ListHeroesTx"
+   ],
+   "store:i4store": [
+    "*ServerTx"
    ]
   },
   "occult": {

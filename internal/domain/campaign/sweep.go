@@ -12,6 +12,12 @@ import (
 // pay for every run and leave cards alone (SweepWindow, D106). A trial group
 // sweep spends `count` of the group's daily uses (T2).
 func (c Catalog) Sweep(p Progress, n Node, count, kind, day, buys, vip int64, monthly bool) (Progress, error) {
+	return c.SweepWithModifier(p, n, count, kind, day, buys, vip, monthly, TrialModifier{})
+}
+
+// SweepWithModifier is Sweep with the active event attempts multiplier applied
+// to a trial group's daily uses.
+func (c Catalog) SweepWithModifier(p Progress, n Node, count, kind, day, buys, vip int64, monthly bool, modifier TrialModifier) (Progress, error) {
 	if kind != 1 && kind != 2 || count < 1 || count > c.NormalSweepMax {
 		return p, ErrInvalid
 	}
@@ -19,7 +25,7 @@ func (c Catalog) Sweep(p Progress, n Node, count, kind, day, buys, vip int64, mo
 	limit := c.NormalSweepMax
 	switch {
 	case trial:
-		limit = c.TrialRemaining(p, g, day, buys)
+		limit = c.TrialRemaining(p, g.WithAttempts(modifier.AttemptsMultiplier), day, buys)
 	case n.Type == Super:
 		limit = c.Remaining(p, n, day)
 	case n.Type != Normal:

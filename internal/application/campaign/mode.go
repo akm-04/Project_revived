@@ -70,6 +70,7 @@ type Mode struct {
 	ReceiptRead  receipt.Reader
 	BattleCounts BattleCountObserver
 	Drops        DropModifiers
+	TrialHooks   TrialModifiers
 
 	// Exchange closes a result's energy debit and reward grant as one canonical
 	// lock union (D-07).
@@ -243,15 +244,16 @@ func (s Mode) pin(c context.Context, op operation.Context) (operation.Context, e
 
 // view is what every campaign request reads before it decides.
 type view struct {
-	catalog   d.Catalog
-	revision  string
-	superOpen bool
-	trialOpen bool
-	cloudOpen bool
-	day       int64
+	catalog        d.Catalog
+	revision       string
+	superOpen      bool
+	trialOpen      bool
+	cloudOpen      bool
+	day            int64
+	trialModifiers map[string]d.TrialModifier
 }
 
-func (s Mode) read(c context.Context, q tx.Queryer, pid identity.PlayerID, revision string, at time.Time) (view, error) {
+func (s Mode) read(c context.Context, q tx.Queryer, pid identity.PlayerID, server identity.LogicalServerID, revision string, at time.Time) (view, error) {
 	catalog, err := s.Content.CampaignCatalogTx(c, q, revision)
 	if err != nil {
 		return view{}, err
@@ -269,12 +271,16 @@ func (s Mode) read(c context.Context, q tx.Queryer, pid identity.PlayerID, revis
 	if err != nil {
 		return view{}, err
 	}
-	return view{catalog: catalog, revision: revision, superOpen: superOpen, trialOpen: trialOpen, cloudOpen: cloudOpen, day: modes.Day(at)}, nil
+	modifiers, err := s.trialModifiersTx(c, q, server, at)
+	if err != nil {
+		return view{}, err
+	}
+	return view{catalog: catalog, revision: revision, superOpen: superOpen, trialOpen: trialOpen, cloudOpen: cloudOpen, day: modes.Day(at), trialModifiers: modifiers}, nil
 }
 
 // World is the one projection of 112 and MID1 detail["112"] (F13, C2).
-func (s Mode) World(c context.Context, q tx.Queryer, pid identity.PlayerID, revision string, at time.Time) (map[string]any, error) {
-	v, err := s.read(c, q, pid, revision, at)
+func (s Mode) World(c context.Context, q tx.Queryer, pid identity.PlayerID, server identity.LogicalServerID, revision string, at time.Time) (map[string]any, error) {
+	v, err := s.read(c, q, pid, server, revision, at)
 	if err != nil {
 		return nil, err
 	}
@@ -294,7 +300,7 @@ func (s Mode) Load(c context.Context, a identity.ActorContext, op operation.Cont
 	}
 	revision, _ := op.Policies.Get("content")
 	_, _, err = s.Timed.Run(c, op, ModeProfile(), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
-		out, err = s.World(c, sc.Tx, a.PlayerID, revision, sc.Operation.DecisionAt())
+		out, err = s.World(c, sc.Tx, a.PlayerID, a.LogicalServerID, revision, sc.Operation.DecisionAt())
 		return err
 	})
 	return out, err
@@ -406,7 +412,7 @@ func (s Mode) Fight(c context.Context, a identity.ActorContext, request Fight, o
 			return err
 		}
 		revision, _ := current.Policies.Get("content")
-		v, err := s.read(c, sc.Tx, a.PlayerID, revision, at)
+		v, err := s.read(c, sc.Tx, a.PlayerID, a.LogicalServerID, revision, at)
 		if err != nil {
 			return err
 		}
@@ -665,7 +671,7 @@ func (s Mode) settle(c context.Context, sc gen.TimedScope, a identity.ActorConte
 		return Settled{}, false, err
 	}
 	revision, _ := current.Policies.Get("content")
-	v, err := s.read(c, sc.Tx, a.PlayerID, revision, at)
+	v, err := s.read(c, sc.Tx, a.PlayerID, a.LogicalServerID, revision, at)
 	if err != nil {
 		return Settled{}, false, err
 	}
@@ -790,7 +796,7 @@ func (s Mode) settle(c context.Context, sc gen.TimedScope, a identity.ActorConte
 		if g.NextID != 0 {
 			key = "challenge"
 		}
-		body[key] = v.catalog.TrialRow(outcome.Progress, g, v.day, buys[g.ConsumeID], v.groupOpen(g))
+		body[key] = v.catalog.TrialRowWithModifier(outcome.Progress, g, v.day, buys[g.ConsumeID], v.groupOpen(g), v.trialModifier(g))
 	}
 	balances, functions := changes.Recorded(c)
 	stored := map[string]any{}
@@ -1000,12 +1006,12 @@ func (s Mode) OverlayMID1(c context.Context, q tx.Queryer, a identity.ActorConte
 	if err != nil {
 		return err
 	}
-	world, err := s.World(c, q, a.PlayerID, revision, at)
+	world, err := s.World(c, q, a.PlayerID, a.LogicalServerID, revision, at)
 	if err != nil {
 		return err
 	}
 	detail["112"] = world
-	trials, err := s.TrialWorld(c, q, a.PlayerID, revision, at)
+	trials, err := s.TrialWorld(c, q, a.PlayerID, a.LogicalServerID, revision, at)
 	if err != nil {
 		return err
 	}
