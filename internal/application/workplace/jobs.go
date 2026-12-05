@@ -69,22 +69,27 @@ func (s Mode) Dispatch(c context.Context, a identity.ActorContext, q Dispatch, o
 		if quote.SP != q.SP {
 			return nil, d.ErrInvalid
 		}
+		salaryMultiplier, err := s.salaryQuantityMultiplier(c, sc.Tx, a.LogicalServerID, sc.Operation.DecisionAt())
+		if err != nil {
+			return nil, err
+		}
+		quantity := quote.Quantity * salaryMultiplier
 		if r.Sequence >= 9007199254740991 {
 			return nil, d.ErrUnavailable
 		}
 		r.Sequence++
 		o := &d.Occurrence{ID: fmt.Sprintf("%d:%d:%d", a.PlayerID, q.Team, r.Sequence), Team: q.Team, Job: q.Job, Revision: v.revision, PolicySHA: v.catalog.PolicySHA, Start: sc.Operation.DecisionAt().Unix(), Quote: quote, Workers: workers, Fingerprint: fingerprint, PartnersInfo: []map[string]any{}}
 		rng := cd.NewStream(sc.Operation.Operation().Derive("workplace.job-reward/v1", uint64(r.Sequence)))
-		normal := map[string]any{"award_type": job.Product, "item_num": quote.Quantity, "award_time": o.Start + quote.Seconds}
+		normal := map[string]any{"award_type": job.Product, "item_num": quantity, "award_time": o.Start + quote.Seconds}
 		o.Award = map[string]any{"normal_award": normal, "externa_crystal_award": int64(0), "chest_award": map[string]any{}, "battle_award": map[string]any{}}
-		if quote.Quantity > 0 {
+		if quantity > 0 {
 			switch job.Product {
 			case 1, 4, 5:
 				key := map[int64]string{1: "mana", 4: "magic_dust", 5: "magic_liquid"}[job.Product]
-				o.Lines = append(o.Lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: key, Amount: quote.Quantity})
+				o.Lines = append(o.Lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: key, Amount: quantity})
 			case 3:
 				counts := map[int64]int64{}
-				for i := int64(0); i < quote.Quantity; i++ {
+				for i := int64(0); i < quantity; i++ {
 					counts[v.catalog.Scrolls[rng.Uniform(uint64(len(v.catalog.Scrolls)))]]++
 				}
 				items := []map[string]any{}
@@ -104,7 +109,7 @@ func (s Mode) Dispatch(c context.Context, a identity.ActorContext, q Dispatch, o
 					return nil, d.ErrUnavailable
 				}
 				normal["item_id"] = id
-				o.Lines = append(o.Lines, grant.Line{Kind: grant.StackItem, ItemID: id, Amount: quote.Quantity})
+				o.Lines = append(o.Lines, grant.Line{Kind: grant.StackItem, ItemID: id, Amount: quantity})
 			}
 		}
 		if !r.BonusUsed && r.BonusLocation == q.Team {

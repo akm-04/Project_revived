@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"gxb.local/backend/v2/internal/domain/character"
 	"gxb.local/backend/v2/internal/domain/grant"
@@ -53,6 +54,13 @@ func (o RestorationOwner) Validate() error {
 // already-qualified lines without taking Character ownership.
 type RestorationModifier interface {
 	ModifyRestoration(context.Context, tx.Queryer, RestorationOwner, []grant.Line, operation.Context) ([]grant.Line, error)
+}
+
+// ScopedRestorationModifier is the optional extension of RestorationModifier for
+// modifiers that need the logical server and authoritative decision time to read
+// server-scoped activity policy. Families without one keep the portable seam.
+type ScopedRestorationModifier interface {
+	ModifyRestorationScoped(context.Context, tx.Queryer, identity.LogicalServerID, time.Time, RestorationOwner, []grant.Line, operation.Context) ([]grant.Line, error)
 }
 
 // IdentityRestorationModifier is the no-Activity/default implementation.

@@ -179,6 +179,7 @@
   ],
   "unit": [
    "client_battle_test.go",
+   "salary_hooks_test.go",
    "start_choice_conformance_test.go"
   ]
  }

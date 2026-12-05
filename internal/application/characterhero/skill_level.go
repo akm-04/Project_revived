@@ -141,6 +141,8 @@ type HeroSkillLevelService struct {
 	Points              HeroSkillPointReader
 	Facts               appi5.ObjectiveFacts
 	DiscountBasisPoints int64
+	// SkillDiscountHooks is the optional Wave E3 skill discount reader.
+	SkillDiscountHooks SkillDiscountHooks
 }
 
 // heroSkillLevelLatestReceipts is the optional read the kernel receipt store
@@ -469,7 +471,11 @@ func (s HeroSkillLevelService) change(ctx context.Context, actor identity.ActorC
 		if maximumLevel > maxHeroSkillLevel {
 			maximumLevel = maxHeroSkillLevel
 		}
-		manaCost, pointCost, planValid := heroSkillLevelCost(hero, kind, resolvedSkillIDs, changes, maximumLevel, s.DiscountBasisPoints)
+		discountBasisPoints, err := s.skillDiscountBasisPointsTx(ctx, scope.Tx, actor, at)
+		if err != nil {
+			return err
+		}
+		manaCost, pointCost, planValid := heroSkillLevelCost(hero, kind, resolvedSkillIDs, changes, maximumLevel, discountBasisPoints)
 		if !planValid {
 			manaCost = 1
 			pointCost = math.MaxInt64

@@ -101,6 +101,9 @@ type Mode struct {
 	Rental         RentalOffers
 	Broadcast      broadcast.Emitter
 	BattleObserver BattleObserver
+
+	// SalaryHooks is the optional Wave E3 owner-side salary hook reader.
+	SalaryHooks SalaryModifiers
 }
 
 // RentalOffers is the guild rental admission read (I9_GUILD_RENTAL_V1 C14).

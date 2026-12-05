@@ -767,10 +767,22 @@ func main() {
 	grantCommands := operatorgrant.Commands{Catalogue: operatorCatalogue, Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}, Grants: i5svc, LineCap: grantLineCap}
 	mailCommands := operatorgrant.MailCommands{Catalogue: operatorCatalogue, Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}, Mail: i5svc, LineCap: grantLineCap}
 	redeemCommands := operatorgrant.RedeemCommands{Catalogue: operatorCatalogue, Redeem: i5svc, LineCap: grantLineCap}
-	eventHooks, err := appevents.NewHookRegistry(domainevents.HookCampaignDropMultiplier)
+	eventHooks, err := appevents.NewHookRegistry(
+		domainevents.HookCampaignDropMultiplier,
+		domainevents.HookMarchRewardMultiplier,
+		domainevents.HookTopFloorDailyMultiplier,
+		domainevents.HookWorkplaceSalaryMultiplier,
+		domainevents.HookHeroPromotionRefundMultiplier,
+		domainevents.HookMissionMealAllDay,
+		domainevents.HookHeroSkillDiscount,
+		domainevents.HookTrialAttemptsMultiplier,
+		domainevents.HookTrialAllOpen,
+	)
 	if err != nil {
 		log.Fatalf("events hook registry: %v", err)
 	}
+	eventHookQuery := appevents.HookQuery{Registry: eventHooks, Reader: eventstore.Store{}}
+	heroSvc.RestorationModifier = apphero.PromotionRefundModifier{Hooks: heroPromotionRefundHooks{Hooks: eventHookQuery}}
 	shippedDefinitions, err := eventscontent.Definitions()
 	if err != nil {
 		log.Printf("events shipped definitions: %v", err)
@@ -1040,6 +1052,7 @@ func main() {
 			log.Fatal("I9-11G2 Occult battle observer is not composed")
 		}
 		topFloor := canonicalTopFloor(pool, runner, contentDB, i5db, i5svc, privileges, fight, publicStats, owners, broadcastEmitter, displayService)
+		topFloor.DailyHooks = topFloorDailyHooks{Hooks: eventHookQuery}
 		memoir := canonicalMemoir(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, topFloor, librarySvc)
 		for _, mid := range stockruntime.MemoirMIDs {
 			memoirD := stockruntime.MemoirDispatcher{Authority: authority, Service: memoir}
@@ -1068,6 +1081,7 @@ func main() {
 			mustRegister(mid, petD)
 		}
 		workplace := canonicalWorkplace(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, topFloor, rentalReads, broadcastEmitter, librarySvc)
+		workplace.SalaryHooks = workplaceSalaryHooks{Hooks: eventHookQuery}
 		if workplace.BattleObserver == nil {
 			log.Fatal("I9-11G2 Workplace battle observer is not composed")
 		}
@@ -1076,6 +1090,7 @@ func main() {
 		}
 
 		march := canonicalMarch(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, topFloor, librarySvc, librarySvc)
+		march.Rewards = marchRewardHooks{Hooks: eventHookQuery}
 		for _, mid := range stockruntime.MarchMIDs {
 			mustRegister(mid, observing(authority, achievements, "Hero", stockruntime.MarchDispatcher{Authority: authority, Service: march}))
 		}
@@ -1373,6 +1388,7 @@ func main() {
 	bookmarkSvc := apphero.BookmarkService{Timed: heroSvc.Timed, Reads: runner, Store: heroDB, Players: i4store.PlayerRootLocker{}, Fence: i5db, Receipts: receipts}
 	skillSvc := apphero.SkillChoiceService{Timed: heroSvc.Timed, Reads: runner, Store: heroDB, Players: i4store.PlayerRootLocker{}, Fence: i5db, Receipts: receipts, Inventory: i5db, Content: contentDB}
 	skillLevelSvc := apphero.HeroSkillLevelService{Timed: heroSvc.Timed, Reads: runner, Store: heroDB, Books: bookSvc, Content: contentDB, Players: i4store.PlayerRootLocker{}, Fence: i5db, Receipts: receipts, Resources: i5svc, Points: i5db, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: newEventFactObserver()}, DiscountBasisPoints: 10000}
+	skillLevelSvc.SkillDiscountHooks = heroSkillDiscountHooks{Hooks: eventHookQuery}
 	heroD := observing(authority, achievements, "Hero", stockruntime.HeroDispatcher{Roster: librarySvc, Skills: skillSvc, SkillLevels: skillLevelSvc, Bookmark: bookmarkSvc, Authority: authority, Service: heroSvc, Appearance: heroSvc, LIVE: heroSvc, Economy: heroEconomyProjection})
 	for _, mid := range []uint16{39, 53, 2144, 3116, 49, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 67, 68, 69, 88, 89, 304, 305, 2979} {
 		mustRegister(mid, heroD)

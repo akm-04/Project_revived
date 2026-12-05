@@ -364,7 +364,12 @@ func (s Service) buildPromotionRestorationPlanTx(ctx context.Context, q tx.Query
 		return nil, nil
 	}
 	owner := characterasset.RestorationOwner{Family: "HERO", InstanceID: h.PartnerID, FromColor: h.Color, ToColor: h.Color + 1}
-	lines, err := s.RestorationModifier.ModifyRestoration(ctx, q, owner, base, op)
+	var lines []grant.Line
+	if scoped, ok := s.RestorationModifier.(characterasset.ScopedRestorationModifier); ok {
+		lines, err = scoped.ModifyRestorationScoped(ctx, q, actor.LogicalServerID, op.StartedAt.UTC(), owner, base, op)
+	} else {
+		lines, err = s.RestorationModifier.ModifyRestoration(ctx, q, owner, base, op)
+	}
 	if err != nil {
 		return nil, err
 	}

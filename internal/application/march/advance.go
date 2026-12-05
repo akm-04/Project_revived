@@ -55,7 +55,10 @@ func (s Mode) Advance(c context.Context, a identity.ActorContext, q Fight, op op
 		all, drinks := []any{}, []int64{}
 		for stage := int64(1); stage <= count; stage++ {
 			r.Won = true
-			pending := s.freezeReward(v, *r, sc, stage)
+			pending, err := s.freezeReward(c, v, *r, sc, a.LogicalServerID, stage)
+			if err != nil {
+				return nil, err
+			}
 			awards, plan, err := s.awardPlan(c, sc, a, v, "advance/"+strconv.FormatInt(stage, 10), pending)
 			if err != nil {
 				return nil, err

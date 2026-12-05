@@ -2439,17 +2439,17 @@
    "isolation": [
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 312,
+     "line": 314,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 368,
+     "line": 370,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 416,
+     "line": 418,
      "value": "serializable"
     }
    ],
@@ -2457,39 +2457,39 @@
    "read_only": [
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 312,
+     "line": 314,
      "value": "false"
     },
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 368,
+     "line": 370,
      "value": "false"
     },
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 416,
+     "line": 418,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/characterhero/skill_level.go:563",
+    "internal/application/characterhero/skill_level.go:569",
     "internal/application/i5/mission_facts.go:129",
     "internal/application/i5/service.go:1447"
    ],
    "retry": [
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 312,
+     "line": 314,
      "value": "1"
     },
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 368,
+     "line": 370,
      "value": "1"
     },
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 416,
+     "line": 418,
      "value": "3"
     }
    ],
@@ -2513,7 +2513,7 @@
      "file": "internal/application/characterhero/skill_level.go",
      "function": "HeroSkillLevelService.SkillLevelView",
      "isolation": "repeatable_read",
-     "line": 312,
+     "line": 314,
      "read_only": "false",
      "retry": "1"
     },
@@ -2521,7 +2521,7 @@
      "file": "internal/application/characterhero/skill_level.go",
      "function": "HeroSkillLevelService.change",
      "isolation": "repeatable_read",
-     "line": 368,
+     "line": 370,
      "read_only": "false",
      "retry": "1"
     },
@@ -2529,7 +2529,7 @@
      "file": "internal/application/characterhero/skill_level.go",
      "function": "HeroSkillLevelService.change",
      "isolation": "serializable",
-     "line": 416,
+     "line": 418,
      "read_only": "false",
      "retry": "3"
     }
@@ -2672,7 +2672,7 @@
     }
    ],
    "unknown": [
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/skill_level.go:436",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/skill_level.go:438",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -3117,7 +3117,7 @@
    "isolation": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 521,
+     "line": 526,
      "value": "serializable"
     }
    ],
@@ -3125,7 +3125,7 @@
    "read_only": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 521,
+     "line": 526,
      "value": "false"
     }
    ],
@@ -3138,7 +3138,7 @@
    "retry": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 521,
+     "line": 526,
      "value": "3"
     }
    ],
@@ -3177,7 +3177,7 @@
      "file": "internal/application/characterhero/promotion_service.go",
      "function": "Service.PowerUpHero",
      "isolation": "serializable",
-     "line": 521,
+     "line": 526,
      "read_only": "false",
      "retry": "3"
     }
@@ -3437,7 +3437,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/promotion_service.go:541",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/promotion_service.go:546",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -3613,12 +3613,12 @@
    "isolation": [
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 368,
+     "line": 370,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 416,
+     "line": 418,
      "value": "serializable"
     }
    ],
@@ -3626,29 +3626,29 @@
    "read_only": [
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 368,
+     "line": 370,
      "value": "false"
     },
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 416,
+     "line": 418,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/characterhero/skill_level.go:563",
+    "internal/application/characterhero/skill_level.go:569",
     "internal/application/i5/mission_facts.go:129",
     "internal/application/i5/service.go:1447"
    ],
    "retry": [
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 368,
+     "line": 370,
      "value": "1"
     },
     {
      "file": "internal/application/characterhero/skill_level.go",
-     "line": 416,
+     "line": 418,
      "value": "3"
     }
    ],
@@ -3672,7 +3672,7 @@
      "file": "internal/application/characterhero/skill_level.go",
      "function": "HeroSkillLevelService.change",
      "isolation": "repeatable_read",
-     "line": 368,
+     "line": 370,
      "read_only": "false",
      "retry": "1"
     },
@@ -3680,7 +3680,7 @@
      "file": "internal/application/characterhero/skill_level.go",
      "function": "HeroSkillLevelService.change",
      "isolation": "serializable",
-     "line": 416,
+     "line": 418,
      "read_only": "false",
      "retry": "3"
     }
@@ -3823,7 +3823,7 @@
     }
    ],
    "unknown": [
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/skill_level.go:436",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/skill_level.go:438",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -4257,7 +4257,7 @@
    "isolation": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 629,
+     "line": 634,
      "value": "serializable"
     }
    ],
@@ -4265,7 +4265,7 @@
    "read_only": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 629,
+     "line": 634,
      "value": "false"
     }
    ],
@@ -4278,7 +4278,7 @@
    "retry": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 629,
+     "line": 634,
      "value": "3"
     }
    ],
@@ -4318,7 +4318,7 @@
      "file": "internal/application/characterhero/promotion_service.go",
      "function": "Service.OneClickJinjie",
      "isolation": "serializable",
-     "line": 629,
+     "line": 634,
      "read_only": "false",
      "retry": "3"
     }
@@ -4603,7 +4603,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/promotion_service.go:649",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/promotion_service.go:654",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
