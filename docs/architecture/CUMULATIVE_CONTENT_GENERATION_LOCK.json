@@ -705,14 +705,23 @@
       "revision_id": "04af449be97822d8d3416ae81849802592a93ae3b3409c24cd3d199730867bfd",
       "scope": "Independent event 1058/1072/1073 recharge-board catalogue: event_rechargeboard_catalog.json from activity_petday.lua, activity_new_daycharge.lua and activity_new_charge.lua plus gift.lua/item.lua expansion; capability EVENT_RECHARGEBOARD_I11A enabled; three source records added over ordinal 87; every other artifact byte-identical. Revision recomputed over the new artifact set (events/T0022 branch).",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 89,
+      "stage": "I11A Event 1057 Pet Gift (I11A_EVENTS_X33_FAMILIES_V1)",
+      "compiler_version": "i11a-event-petgift-l1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "32e9a986661c2ad25e27ff2759ae2f141cabba377b406a31c6ed876d439944e8",
+      "scope": "Independent event 1057 pet-gift catalogue: event_petgift_catalog.json from activity_petgift.lua plus gift.lua/dropbox.lua expansion (18 offers, fixed gifts, mana, groups 9999122/9999128); capability EVENT_PETGIFT_I11A enabled; one source record added over ordinal 88; every other artifact byte-identical. Revision recomputed over the new artifact set (events/T0066-1057 branch).",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A Rechargeboard Content (I11A_RECHARGEBOARD_CONTENT_V1)",
-    "compiler_version": "i11a-event-rechargeboard-content-v1",
+    "stage": "I11A Event 1057 Pet Gift (I11A_EVENTS_X33_FAMILIES_V1)",
+    "compiler_version": "i11a-event-petgift-l1",
     "parser_version": "lua-generated-v18-guild-invite",
-    "revision_id": "04af449be97822d8d3416ae81849802592a93ae3b3409c24cd3d199730867bfd",
-    "scope": "Independent event 1058/1072/1073 recharge-board catalogue: event_rechargeboard_catalog.json from activity_petday.lua, activity_new_daycharge.lua and activity_new_charge.lua plus gift.lua/item.lua expansion; capability EVENT_RECHARGEBOARD_I11A enabled; three source records added over ordinal 87; every other artifact byte-identical. Revision recomputed over the new artifact set (events/T0022 branch).",
+    "revision_id": "32e9a986661c2ad25e27ff2759ae2f141cabba377b406a31c6ed876d439944e8",
+    "scope": "Independent event 1057 pet-gift catalogue: event_petgift_catalog.json from activity_petgift.lua plus gift.lua/dropbox.lua expansion (18 offers, fixed gifts, mana, groups 9999122/9999128); capability EVENT_PETGIFT_I11A enabled; one source record added over ordinal 88; every other artifact byte-identical. Revision recomputed over the new artifact set (events/T0066-1057 branch).",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

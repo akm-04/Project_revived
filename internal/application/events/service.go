@@ -71,6 +71,11 @@ const ZhugeStateLockRank uint16 = 357
 // 358, not 360: 360 is the social root (TestI911BLockRanksAreUnique).
 const LvbuStateLockRank uint16 = 358
 
+// PetGiftStateLockRank is the 1057 child state row (I11A_EVENTS_X33_FAMILIES_V1
+// section 1): after the occurrence 355 and the earlier child states, before
+// Character 400 and i5 610+.
+const PetGiftStateLockRank uint16 = 365
+
 // DefinitionRecord is one stored immutable revision. SyncConflictSHA256 is the
 // shipped file sha that last conflicted with it (EA-13), empty when none.
 // ContentRevision pins the catalogue revision a catalogue-aware module

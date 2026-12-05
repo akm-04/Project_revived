@@ -111,6 +111,10 @@
     "rank": 355
    },
    {
+    "name": "events.PetGiftStateLockRank",
+    "rank": 365
+   },
+   {
     "name": "events.SkinconsumeStateLockRank",
     "rank": 356
    },
@@ -192,6 +196,7 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_petgift_state",
    "event_player_facts",
    "event_skin_runs",
    "player_event_claims",
@@ -209,6 +214,7 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_petgift_state",
    "event_player_facts",
    "event_skin_runs",
    "gameplay_contexts",
@@ -220,6 +226,7 @@
    "gxb_operation_receipts",
    "logical_servers",
    "operator_commands",
+   "player_currency_balances",
    "player_directory_profiles",
    "player_event_claims",
    "player_event_lvbu_record",
@@ -237,6 +244,7 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_petgift_state",
    "event_player_facts",
    "event_skin_runs",
    "gxb_operation_receipts",
