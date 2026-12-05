@@ -1967,13 +1967,13 @@
    "payload_columns": []
   },
   {
-   "table": "player_gm_questions",
+   "table": "player_gain_events",
    "scope": "player",
    "owner": [
     "player_id"
    ],
    "via": null,
-   "kind": "state",
+   "kind": "ledger",
    "backup": true,
    "references": [],
    "retention": null,
@@ -1981,7 +1981,7 @@
    "payload_columns": []
   },
   {
-   "table": "player_guide_return_state",
+   "table": "player_gm_questions",
    "scope": "player",
    "owner": [
     "player_id"
@@ -1995,6 +1995,20 @@
    "payload_columns": []
   },
   {
+   "table": "player_guide_return_state",
+   "scope": "player",
+   "owner": [
+    "player_id"
+   ],
+   "via": null,
+   "kind": "state",
+   "backup": true,
+   "references": [],
+   "retention": null,
+   "restore_order": 298,
+   "payload_columns": []
+  },
+  {
    "table": "player_hero_roots",
    "scope": "player",
    "owner": [
@@ -2005,7 +2019,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 300,
+   "restore_order": 301,
    "payload_columns": []
   },
   {
@@ -2019,7 +2033,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 301,
+   "restore_order": 302,
    "payload_columns": [
     "facts"
    ]
@@ -2035,7 +2049,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 302,
+   "restore_order": 303,
    "payload_columns": [
     "operation_context"
    ]
@@ -2051,7 +2065,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 303,
+   "restore_order": 304,
    "payload_columns": []
   },
   {
@@ -2065,7 +2079,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 304,
+   "restore_order": 305,
    "payload_columns": []
   },
   {
@@ -2079,7 +2093,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 305,
+   "restore_order": 306,
    "payload_columns": []
   },
   {
@@ -2093,7 +2107,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 306,
+   "restore_order": 307,
    "payload_columns": [
     "generation_policy_refs"
    ]
@@ -2109,7 +2123,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 307,
+   "restore_order": 308,
    "payload_columns": []
   },
   {
@@ -2123,7 +2137,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 308,
+   "restore_order": 309,
    "payload_columns": []
   },
   {
@@ -2137,7 +2151,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 309,
+   "restore_order": 310,
    "payload_columns": [
     "facts"
    ]
@@ -2153,7 +2167,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 310,
+   "restore_order": 311,
    "payload_columns": [
     "operation_context"
    ]
@@ -2169,7 +2183,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 311,
+   "restore_order": 312,
    "payload_columns": [
     "facts"
    ]
@@ -2185,7 +2199,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 312,
+   "restore_order": 313,
    "payload_columns": []
   },
   {
@@ -2199,7 +2213,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 313,
+   "restore_order": 314,
    "payload_columns": []
   },
   {
@@ -2213,7 +2227,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 314,
+   "restore_order": 315,
    "payload_columns": [
     "special_claims"
    ]
@@ -2229,7 +2243,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 315,
+   "restore_order": 316,
    "payload_columns": [
     "feed_attrs",
     "pending_candidate"
@@ -2246,7 +2260,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 316,
+   "restore_order": 317,
    "payload_columns": []
   },
   {
@@ -2260,7 +2274,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 317,
+   "restore_order": 318,
    "payload_columns": [
     "operation_context",
     "result"
@@ -2277,7 +2291,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 318,
+   "restore_order": 319,
    "payload_columns": []
   },
   {
@@ -2291,7 +2305,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 319,
+   "restore_order": 320,
    "payload_columns": []
   },
   {
@@ -2305,7 +2319,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 320,
+   "restore_order": 321,
    "payload_columns": []
   },
   {
@@ -2319,7 +2333,7 @@
    "backup": false,
    "references": [],
    "retention": null,
-   "restore_order": 321,
+   "restore_order": 322,
    "payload_columns": []
   },
   {
@@ -2333,7 +2347,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 322,
+   "restore_order": 323,
    "payload_columns": []
   },
   {
@@ -2347,7 +2361,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 323,
+   "restore_order": 324,
    "payload_columns": []
   },
   {
@@ -2361,7 +2375,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 324,
+   "restore_order": 325,
    "payload_columns": []
   },
   {
@@ -2375,7 +2389,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 325,
+   "restore_order": 326,
    "payload_columns": []
   },
   {
@@ -2389,7 +2403,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 326,
+   "restore_order": 327,
    "payload_columns": []
   },
   {
@@ -2403,7 +2417,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 327,
+   "restore_order": 328,
    "payload_columns": [
     "generation_policy_refs"
    ]
@@ -2419,7 +2433,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 328,
+   "restore_order": 329,
    "payload_columns": []
   },
   {
@@ -2433,7 +2447,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 329,
+   "restore_order": 330,
    "payload_columns": []
   },
   {
@@ -2447,7 +2461,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 330,
+   "restore_order": 331,
    "payload_columns": []
   },
   {
@@ -2461,7 +2475,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 331,
+   "restore_order": 332,
    "payload_columns": []
   },
   {
@@ -2477,7 +2491,7 @@
     "actor_player_id"
    ],
    "retention": null,
-   "restore_order": 332,
+   "restore_order": 333,
    "payload_columns": [
     "admission_payload"
    ]
@@ -2495,7 +2509,7 @@
     "author_player_id"
    ],
    "retention": null,
-   "restore_order": 333,
+   "restore_order": 334,
    "payload_columns": []
   },
   {
@@ -2509,7 +2523,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 334,
+   "restore_order": 335,
    "payload_columns": []
   },
   {
@@ -2525,7 +2539,7 @@
     "actor_player_id"
    ],
    "retention": null,
-   "restore_order": 335,
+   "restore_order": 336,
    "payload_columns": []
   },
   {
@@ -2539,7 +2553,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 336,
+   "restore_order": 337,
    "payload_columns": []
   },
   {
@@ -2553,7 +2567,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 337,
+   "restore_order": 338,
    "payload_columns": []
   },
   {
@@ -2567,7 +2581,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 338,
+   "restore_order": 339,
    "payload_columns": [
     "reference"
    ]
@@ -2583,7 +2597,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 339,
+   "restore_order": 340,
    "payload_columns": []
   },
   {
@@ -2597,7 +2611,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 340,
+   "restore_order": 341,
    "payload_columns": []
   },
   {
@@ -2611,7 +2625,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 341,
+   "restore_order": 342,
    "payload_columns": []
   },
   {
@@ -2625,7 +2639,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 342,
+   "restore_order": 343,
    "payload_columns": []
   },
   {
@@ -2639,7 +2653,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 343,
+   "restore_order": 344,
    "payload_columns": []
   },
   {
@@ -2653,7 +2667,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 344,
+   "restore_order": 345,
    "payload_columns": []
   },
   {
@@ -2667,7 +2681,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 345,
+   "restore_order": 346,
    "payload_columns": []
   },
   {
@@ -2681,7 +2695,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 346,
+   "restore_order": 347,
    "payload_columns": []
   },
   {
@@ -2695,7 +2709,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 347,
+   "restore_order": 348,
    "payload_columns": []
   },
   {
@@ -2709,7 +2723,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 348,
+   "restore_order": 349,
    "payload_columns": []
   },
   {
@@ -2723,7 +2737,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 349,
+   "restore_order": 350,
    "payload_columns": [
     "facts"
    ]
@@ -2739,7 +2753,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 350,
+   "restore_order": 351,
    "payload_columns": [
     "operation_context"
    ]
@@ -2755,7 +2769,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 351,
+   "restore_order": 352,
    "payload_columns": [
     "facts"
    ]
@@ -2771,7 +2785,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 352,
+   "restore_order": 353,
    "payload_columns": []
   },
   {
@@ -2785,7 +2799,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 353,
+   "restore_order": 354,
    "payload_columns": []
   },
   {
@@ -2799,7 +2813,7 @@
    "backup": false,
    "references": [],
    "retention": null,
-   "restore_order": 354,
+   "restore_order": 355,
    "payload_columns": []
   },
   {
@@ -2813,7 +2827,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 357,
+   "restore_order": 358,
    "payload_columns": []
   },
   {
@@ -2827,7 +2841,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 358,
+   "restore_order": 359,
    "payload_columns": [
     "metric"
    ]
@@ -2843,7 +2857,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 362,
+   "restore_order": 363,
    "payload_columns": []
   },
   {
@@ -2857,7 +2871,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 363,
+   "restore_order": 364,
    "payload_columns": []
   },
   {
@@ -2871,7 +2885,7 @@
    "backup": false,
    "references": [],
    "retention": null,
-   "restore_order": 364,
+   "restore_order": 365,
    "payload_columns": []
   },
   {
@@ -2887,7 +2901,7 @@
     "subject_id"
    ],
    "retention": null,
-   "restore_order": 369,
+   "restore_order": 370,
    "payload_columns": []
   },
   {
@@ -2901,7 +2915,7 @@
    "backup": false,
    "references": [],
    "retention": null,
-   "restore_order": 370,
+   "restore_order": 371,
    "payload_columns": []
   },
   {
@@ -2915,7 +2929,7 @@
    "backup": false,
    "references": [],
    "retention": null,
-   "restore_order": 374,
+   "restore_order": 375,
    "payload_columns": [
     "payload"
    ]
@@ -2931,7 +2945,7 @@
    "backup": false,
    "references": [],
    "retention": null,
-   "restore_order": 375,
+   "restore_order": 376,
    "payload_columns": []
   },
   {
@@ -2947,7 +2961,7 @@
     "player_id"
    ],
    "retention": null,
-   "restore_order": 376,
+   "restore_order": 377,
    "payload_columns": [
     "stock"
    ]
@@ -2964,7 +2978,7 @@
     "blocker_player_id"
    ],
    "retention": null,
-   "restore_order": 378,
+   "restore_order": 379,
    "payload_columns": []
   },
   {
@@ -2979,7 +2993,7 @@
     "target_player_id"
    ],
    "retention": null,
-   "restore_order": 380,
+   "restore_order": 381,
    "payload_columns": []
   },
   {
@@ -2994,7 +3008,7 @@
     "player_low_id"
    ],
    "retention": null,
-   "restore_order": 381,
+   "restore_order": 382,
    "payload_columns": []
   },
   {
@@ -3008,7 +3022,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 382,
+   "restore_order": 383,
    "payload_columns": []
   },
   {
@@ -3022,7 +3036,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 383,
+   "restore_order": 384,
    "payload_columns": [
     "semantic_result"
    ]
@@ -3040,7 +3054,7 @@
     "related_player_id"
    ],
    "retention": null,
-   "restore_order": 384,
+   "restore_order": 385,
    "payload_columns": []
   },
   {
@@ -3056,7 +3070,7 @@
     "sender_player_id"
    ],
    "retention": null,
-   "restore_order": 385,
+   "restore_order": 386,
    "payload_columns": []
   },
   {
@@ -3070,7 +3084,7 @@
    "backup": false,
    "references": [],
    "retention": null,
-   "restore_order": 386,
+   "restore_order": 387,
    "payload_columns": [
     "target_payload"
    ]
@@ -3086,7 +3100,7 @@
    "backup": false,
    "references": [],
    "retention": null,
-   "restore_order": 387,
+   "restore_order": 388,
    "payload_columns": [
     "target_payload"
    ]
@@ -3103,7 +3117,7 @@
     "inviter_player_id"
    ],
    "retention": null,
-   "restore_order": 388,
+   "restore_order": 389,
    "payload_columns": []
   },
   {
@@ -3117,7 +3131,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 389,
+   "restore_order": 390,
    "payload_columns": []
   },
   {
@@ -3131,7 +3145,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 391,
+   "restore_order": 392,
    "payload_columns": []
   },
   {
@@ -3147,7 +3161,7 @@
     "target_player_id"
    ],
    "retention": null,
-   "restore_order": 392,
+   "restore_order": 393,
    "payload_columns": []
   },
   {
@@ -3161,7 +3175,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 393,
+   "restore_order": 394,
    "payload_columns": []
   },
   {
@@ -3175,7 +3189,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 394,
+   "restore_order": 395,
    "payload_columns": [
     "counters"
    ]
@@ -3191,7 +3205,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 398,
+   "restore_order": 399,
    "payload_columns": []
   },
   {
@@ -3205,7 +3219,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 399,
+   "restore_order": 400,
    "payload_columns": [
     "offered",
     "defense"
@@ -3224,7 +3238,7 @@
     "defender_player"
    ],
    "retention": null,
-   "restore_order": 400,
+   "restore_order": 401,
    "payload_columns": [
     "formation",
     "outcome"
@@ -3241,7 +3255,7 @@
    "backup": false,
    "references": [],
    "retention": null,
-   "restore_order": 401,
+   "restore_order": 402,
    "payload_columns": [
     "offers"
    ]
@@ -3257,7 +3271,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 402,
+   "restore_order": 403,
    "payload_columns": []
   },
   {
@@ -3271,7 +3285,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 403,
+   "restore_order": 404,
    "payload_columns": []
   },
   {
@@ -3287,7 +3301,7 @@
     "opponent_player"
    ],
    "retention": null,
-   "restore_order": 404,
+   "restore_order": 405,
    "payload_columns": []
   },
   {
@@ -3301,7 +3315,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 408,
+   "restore_order": 409,
    "payload_columns": [
     "payload"
    ]
@@ -3317,7 +3331,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 409,
+   "restore_order": 410,
    "payload_columns": [
     "payload"
    ]
@@ -3333,7 +3347,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 410,
+   "restore_order": 411,
    "payload_columns": [
     "payload"
    ]
@@ -3349,7 +3363,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 411,
+   "restore_order": 412,
    "payload_columns": []
   },
   {
@@ -3363,7 +3377,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 412,
+   "restore_order": 413,
    "payload_columns": [
     "payload"
    ]
@@ -3379,7 +3393,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 413,
+   "restore_order": 414,
    "payload_columns": [
     "payload"
    ]
@@ -3395,7 +3409,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 414,
+   "restore_order": 415,
    "payload_columns": []
   },
   {
@@ -3409,7 +3423,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 416,
+   "restore_order": 417,
    "payload_columns": []
   },
   {
@@ -3423,7 +3437,7 @@
    "backup": true,
    "references": [],
    "retention": null,
-   "restore_order": 417,
+   "restore_order": 418,
    "payload_columns": []
   }
  ]

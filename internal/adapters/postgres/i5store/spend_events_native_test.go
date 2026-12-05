@@ -20,6 +20,7 @@ import (
 var spendCtx = context.Background()
 
 var _ appevents.SpendReads = i5store.Store{}
+var _ appevents.GainReads = i5store.Store{}
 
 func spendPool(t *testing.T) *pg.Pool {
 	t.Helper()
@@ -258,5 +259,115 @@ func TestAppendTemporalSpendTxAndTemporalWindow(t *testing.T) {
 	})
 	if count, amount := spendRows(t, p, pid, resource); count != 1 || amount != 35 {
 		t.Fatalf("non-positive temporal debit appended: %d rows %d amount", count, amount)
+	}
+}
+func gainTotal(t *testing.T, store i5store.Store, q tx.Queryer, pid identity.PlayerID, resource string, from, to time.Time) int64 {
+	t.Helper()
+	total, err := store.GainWindowTx(spendCtx, q, pid, resource, from, to)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return total
+}
+
+func gainRows(t *testing.T, p *pg.Pool, pid identity.PlayerID, resource string) (count, amount int64) {
+	t.Helper()
+	if err := p.QueryRow(spendCtx, `SELECT count(*),COALESCE(SUM(amount),0) FROM player_gain_events WHERE player_id=$1 AND resource=$2`, int64(pid), resource).Scan(&count, &amount); err != nil {
+		t.Fatal(err)
+	}
+	return count, amount
+}
+
+func TestGainLedgerScalarInsertIncreaseAndDebit(t *testing.T) {
+	p := spendPool(t)
+	pid := spendPlayer(t, p)
+	store := i5store.Store{}
+	at := time.Now().UTC().Truncate(time.Microsecond)
+
+	spendCommit(t, p, tx.ReadCommitted, func(transaction tx.Tx) error {
+		return store.SaveScalarTx(spendCtx, transaction, economy.ScalarBalance{PlayerID: pid, ResourceKey: "coin", Amount: 70, StateVersion: 1, UpdatedAt: at}, false)
+	})
+	if count, amount := gainRows(t, p, pid, "scalar:coin"); count != 1 || amount != 70 {
+		t.Fatalf("insert gain ledger = %d rows %d amount", count, amount)
+	}
+
+	spendCommit(t, p, tx.ReadCommitted, func(transaction tx.Tx) error {
+		return store.SaveScalarTx(spendCtx, transaction, economy.ScalarBalance{PlayerID: pid, ResourceKey: "coin", Amount: 100, StateVersion: 2, UpdatedAt: at.Add(time.Minute)}, true)
+	})
+	if count, amount := gainRows(t, p, pid, "scalar:coin"); count != 2 || amount != 100 {
+		t.Fatalf("increase gain ledger = %d rows %d amount", count, amount)
+	}
+
+	spendCommit(t, p, tx.ReadCommitted, func(transaction tx.Tx) error {
+		return store.SaveScalarTx(spendCtx, transaction, economy.ScalarBalance{PlayerID: pid, ResourceKey: "coin", Amount: 90, StateVersion: 3, UpdatedAt: at.Add(2 * time.Minute)}, true)
+	})
+	if count, amount := gainRows(t, p, pid, "scalar:coin"); count != 2 || amount != 100 {
+		t.Fatalf("scalar debit appended a gain: %d rows %d amount", count, amount)
+	}
+	if total := gainTotal(t, store, p, pid, "scalar:coin", at.Add(-time.Hour), at.Add(time.Hour)); total != 100 {
+		t.Fatalf("gain window total = %d, want 100", total)
+	}
+}
+
+func TestGainLedgerStackInsertIncreaseAndDebit(t *testing.T) {
+	p := spendPool(t)
+	pid := spendPlayer(t, p)
+	store := i5store.Store{}
+	at := time.Now().UTC().Truncate(time.Microsecond)
+	const itemID int64 = 50001317
+	resource := appevents.ItemGainResource(itemID)
+
+	saveStack := func(quantity, version int64, exists bool, when time.Time) {
+		t.Helper()
+		spendCommit(t, p, tx.ReadCommitted, func(transaction tx.Tx) error {
+			return store.SaveStackTx(spendCtx, transaction, economy.StackState{PlayerID: pid, ItemID: itemID, Quantity: quantity, StateVersion: version, AcquiredAt: at, UpdatedAt: when}, exists)
+		})
+	}
+	saveStack(5, 1, false, at)
+	if count, amount := gainRows(t, p, pid, resource); count != 1 || amount != 5 {
+		t.Fatalf("stack insert gain ledger = %d rows %d amount", count, amount)
+	}
+	saveStack(9, 2, true, at.Add(time.Minute))
+	if count, amount := gainRows(t, p, pid, resource); count != 2 || amount != 9 {
+		t.Fatalf("stack increase gain ledger = %d rows %d amount", count, amount)
+	}
+	saveStack(7, 3, true, at.Add(2*time.Minute))
+	if count, amount := gainRows(t, p, pid, resource); count != 2 || amount != 9 {
+		t.Fatalf("stack debit appended a gain: %d rows %d amount", count, amount)
+	}
+	if total := gainTotal(t, store, p, pid, resource, at.Add(-time.Hour), at.Add(time.Hour)); total != 9 {
+		t.Fatalf("stack gain window total = %d, want 9", total)
+	}
+}
+
+func TestGainResourcesWindowIsHalfOpenAcrossSet(t *testing.T) {
+	p := spendPool(t)
+	pid := spendPlayer(t, p)
+	store := i5store.Store{}
+	from := time.Now().UTC().Truncate(time.Microsecond)
+	to := from.Add(time.Minute)
+	for _, step := range []struct {
+		key     string
+		amount  int64
+		version int64
+		at      time.Time
+	}{
+		{"50001317", 7, 1, from},
+		{"50001318", 5, 2, to},
+	} {
+		spendCommit(t, p, tx.ReadCommitted, func(transaction tx.Tx) error {
+			return store.AppendTemporalGainTx(spendCtx, transaction, pid, step.key, step.at, step.amount, step.version)
+		})
+	}
+	resources := []string{"temporal:50001317", "temporal:50001318"}
+	total, err := store.GainResourcesWindowTx(spendCtx, p, pid, resources, from, to)
+	if err != nil || total != 7 {
+		t.Fatalf("half-open set total = %d err=%v, want 7 (at == from included, at == to excluded)", total, err)
+	}
+	if total, err := store.GainResourcesWindowTx(spendCtx, p, pid, nil, from, to); err != nil || total != 0 {
+		t.Fatalf("empty set total = %d err=%v", total, err)
+	}
+	if total, err := store.GainResourcesWindowTx(spendCtx, p, pid, resources, to, from); err != nil || total != 0 {
+		t.Fatalf("inverted set total = %d err=%v", total, err)
 	}
 }

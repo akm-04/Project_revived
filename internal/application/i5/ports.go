@@ -225,6 +225,7 @@ type Store interface {
 	LockTemporalTx(context.Context, tx.Tx, identity.PlayerID, string) (economy.TemporalState, bool, error)
 	SaveTemporalTx(context.Context, tx.Tx, economy.TemporalState) error
 	AppendTemporalSpendTx(context.Context, tx.Tx, identity.PlayerID, string, time.Time, int64, int64) error
+	AppendTemporalGainTx(context.Context, tx.Tx, identity.PlayerID, string, time.Time, int64, int64) error
 	AppendGuildActivityDayTx(context.Context, tx.Tx, identity.PlayerID, time.Time, int64) error
 	RebindTemporalTx(context.Context, tx.Tx, economy.TemporalState, int64) error
 	LockStackTx(context.Context, tx.Tx, identity.PlayerID, int64, time.Time) (economy.StackState, bool, error)

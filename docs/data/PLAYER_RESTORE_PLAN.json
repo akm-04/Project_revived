@@ -626,6 +626,16 @@
      ]
     },
     {
+     "constraint": "player_gain_events_player_id_fkey",
+     "table": "player_gain_events",
+     "columns": [
+      "player_id"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
      "constraint": "player_guild_activity_days_player_id_fkey",
      "table": "player_guild_activity_days",
      "columns": [
@@ -2520,6 +2530,16 @@
    "table": "player_function_unlocks",
    "action": "restore",
    "select": "SELECT * FROM \"player_function_unlocks\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": true,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
+   "table": "player_gain_events",
+   "action": "keep",
+   "select": "SELECT * FROM \"player_gain_events\" WHERE \"player_id\" = $1::bigint",
    "versioned": {
     "state_version": true,
     "updated_at": false
