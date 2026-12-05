@@ -34,6 +34,7 @@ import (
 
 	"gxb.local/backend/v2/internal/adapters/benchchannel"
 	"gxb.local/backend/v2/internal/adapters/combatreference"
+	"gxb.local/backend/v2/internal/adapters/combatresolver"
 	"gxb.local/backend/v2/internal/adapters/generaldmbindings"
 	"gxb.local/backend/v2/internal/adapters/guildcampaigncontent"
 	"gxb.local/backend/v2/internal/adapters/guildpolicybridge"
@@ -175,6 +176,7 @@ import (
 	"gxb.local/backend/v2/internal/content/guildrentalpolicy"
 	"gxb.local/backend/v2/internal/content/guildteapolicy"
 	"gxb.local/backend/v2/internal/content/registry"
+	dcombat "gxb.local/backend/v2/internal/domain/combat"
 	domainevents "gxb.local/backend/v2/internal/domain/events"
 	"gxb.local/backend/v2/internal/domain/identity"
 	domainspirit "gxb.local/backend/v2/internal/domain/spirit"
@@ -616,6 +618,9 @@ func main() {
 	// history stay in PostgreSQL (CLIENT_BATTLE_ROUTE_V3 ruling 4).
 	routeSamples := appcombat.NewRouteSamples(time.Now().UTC())
 	deviceFailures := appcombat.NewDeviceFailureCache(clock.System{})
+	// One process-local bench run store feeds both the harness and the route
+	// status evidence the operator page reads.
+	benchRuns := appcombat.NewClientBenchRuns(time.Now().UTC())
 	otaCommands := appotarelease.Commands{Store: otaReleaseState, Root: cfg.OTARoot, Pins: eventstore.Store{}}
 	otaStatus := appotarelease.StatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: otaReleaseState, Ledger: otastore.Store{}, Live: otaSettingsValue}
 	otaReleaseLookup := appotarelease.ReleaseLookup{Store: otaReleaseState}
@@ -672,7 +677,10 @@ func main() {
 	eventService := appevents.Service{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Clock: clock.System{}, Servers: i4store.ServerDirectoryReader{}}
 	tuningCommands := appcombat.RouteCommands{Store: combatstore.Store{}}
 	tuningModule := bindModule(tuningCommands.Module(), tuningCommands.Handlers(),
-		map[string]operator.ReadHandler{appcombat.ReadRouteStatus: operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures})})
+		map[string]operator.ReadHandler{
+			appcombat.ReadRouteStatus:    operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures, Bench: benchRuns}),
+			appcombat.ReadRouteRevisions: operatorapi.CombatRouteRevisions(appcombat.RouteRevisionsService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}}),
+		})
 	// The L2 phase-timing harness: the run store is process-local (lost on
 	// restart), the reference engine is the shared corpus, and delivery goes to
 	// the realtime process's loopback bench channel (MID 9902). Absent
@@ -682,7 +690,6 @@ func main() {
 		log.Fatalf("combat bench corpus: %v", err)
 	}
 	benchReferences := combatreference.Factory{Corpus: benchCorpus}
-	benchRuns := appcombat.NewClientBenchRuns(time.Now().UTC())
 	// A configured channel URL must be loopback http before the process serves:
 	// the synthetic bench token never leaves this host.
 	benchURL := os.Getenv("GXB_REALTIME_BENCH_URL")
@@ -726,6 +733,12 @@ func main() {
 			"logs.timeline": operatorapi.LogsTimeline(logsReads),
 			"logs.tail":     operatorapi.LogsTail(logsReads),
 		})
+	// Composition end: every mode owner has registered its rows, so the combat
+	// registry is validated and frozen before any request can look a mode up
+	// (EVENT_BATTLE_BRIDGE_V1 B1/B2).
+	if err := dcombat.FreezeModes(combatresolver.RegisteredTransformIDs()); err != nil {
+		log.Fatalf("combat mode registry: %v", err)
+	}
 	modules := []operator.Module{otaModule, tuningModule, benchModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule}
 	modules = append(modules, operator.PlannedModules()...)
 	registry, err := operator.NewRegistry(modules...)

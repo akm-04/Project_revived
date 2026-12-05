@@ -67,6 +67,18 @@ func transformRegistry() (string, map[string]bool) {
 	return chunk.String(), ids
 }
 
+// RegisteredTransformIDs is the embedded transform set the composition root
+// passes to combat.FreezeModes, so domain mode validation checks a mode's
+// transform against the same modules the resolver runs (EVENT_BATTLE_BRIDGE_V1
+// B2/B6).
+func RegisteredTransformIDs() map[string]bool {
+	ids := make(map[string]bool, len(transformIDs))
+	for id := range transformIDs {
+		ids[id] = true
+	}
+	return ids
+}
+
 // SparseArrayLimit is the qualified VM profile for sparse numeric source IDs.
 const SparseArrayLimit = 65536
 

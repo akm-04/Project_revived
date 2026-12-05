@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -192,6 +193,41 @@ func (runs *ClientBenchRuns) Get(id string) (BenchRun, bool) {
 	return copyBenchRun(run), true
 }
 
+// LatestPerMode answers, per mode, the newest process-local run that recorded
+// at least one result for it. It is evidence for the operator page, never a
+// qualification gate.
+// shortcut: the last bench result per mode is process-local and resets at restart, upgrade to a durable bench history when an operator needs it across restarts.
+func (runs *ClientBenchRuns) LatestPerMode() []RouteBenchModeResult {
+	if runs == nil {
+		return []RouteBenchModeResult{}
+	}
+	runs.mutex.Lock()
+	order := append([]string(nil), runs.order...)
+	runs.mutex.Unlock()
+	results := make([]RouteBenchModeResult, 0, len(order))
+	seen := make(map[d.ModeKey]bool, len(order))
+	for index := len(order) - 1; index >= 0; index-- {
+		run, found := runs.Get(order[index])
+		if !found {
+			continue
+		}
+		status := buildClientBenchStatus(run, runs.StartedAt())
+		for _, mode := range status.Modes {
+			if seen[mode.Mode] || mode.Done == 0 {
+				continue
+			}
+			seen[mode.Mode] = true
+			results = append(results, RouteBenchModeResult{
+				Mode: mode.Mode, BenchID: status.BenchID,
+				ClientMedianMS: mode.ClientEngine.MedianMS, ServerMedianMS: mode.Server.MedianMS,
+				Matches: mode.Matches, Mismatches: mode.Mismatches, Samples: mode.Done, At: status.StartedAt,
+			})
+		}
+	}
+	sort.Slice(results, func(left, right int) bool { return results[left].Mode < results[right].Mode })
+	return results
+}
+
 // Update mutates one run under the store lock.
 func (runs *ClientBenchRuns) Update(id string, change func(*BenchRun)) bool {
 	if runs == nil {
@@ -295,13 +331,14 @@ type ClientBenchService struct {
 	NewSeed  func() ([6]uint32, error)
 }
 
-// DefaultBenchModeKeys is every server-resolved mode except ZHUGE_ENEMY, which
-// the owner holds back.
+// DefaultBenchModeKeys is every server-resolved mode whose registration admits
+// the bench. A mode an owner holds back carries Bench.Excluded with its reason
+// (EVENT_BATTLE_BRIDGE_V1 B3), not a name hard-coded here.
 func DefaultBenchModeKeys() []d.ModeKey {
 	keys := make([]d.ModeKey, 0, len(d.RegisteredModeKeys()))
 	for _, key := range d.RegisteredModeKeys() {
 		registration, ok := d.LookupMode(key)
-		if !ok || !registration.Trust.ServerResolution() || key == d.ModeZhugeEnemy {
+		if !ok || !registration.Trust.ServerResolution() || registration.Bench.Excluded {
 			continue
 		}
 		keys = append(keys, key)

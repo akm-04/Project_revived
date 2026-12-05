@@ -8,13 +8,13 @@ import (
 
 func withClientCapable(t *testing.T, key ModeKey) {
 	t.Helper()
-	registration, found := modes[key]
+	registration, found := registryIndex()[key]
 	if !found {
 		t.Fatalf("mode %s is not registered", key)
 	}
 	registration.ClientCapable = true
-	modes[key] = registration
-	t.Cleanup(func() { modes[key] = registration })
+	registryIndex()[key] = registration
+	t.Cleanup(func() { registryIndex()[key] = registration })
 }
 
 // qualifiedClientCapableModes is CLIENT_BATTLE_ROUTE_V3 ruling 9's conformant

@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
+	"time"
 
 	"gxb.local/backend/v2/internal/adapters/postgres/kernelstore"
 	app "gxb.local/backend/v2/internal/application/combat"
@@ -56,6 +58,56 @@ func (Store) RouteTuningRevisionTx(c context.Context, q tx.Queryer, revision int
 		return app.RouteTuningRevision{}, false, d.ErrInvalid
 	}
 	return scanRouteTuning(q.QueryRow(c, `SELECT `+routeTuningColumns+` FROM combat_route_tuning WHERE revision=$1`, revision))
+}
+
+// routeTuningHistorySQL reads the newest revisions as one JSON array, matching
+// the bounded-read pattern the bench sample query uses. Newest first.
+const routeTuningHistorySQL = `
+SELECT COALESCE(json_agg(row_to_json(entry)),'[]'::json) FROM (
+  SELECT revision,payload::text AS payload,payload_version,payload_sha256,command_key,applied_command,COALESCE(restored_from,0) AS restored_from,applied_at
+  FROM combat_route_tuning
+  ORDER BY revision DESC
+  LIMIT $1
+) entry`
+
+// RouteTuningHistoryTx reads at most limit history revisions, newest first.
+func (Store) RouteTuningHistoryTx(c context.Context, q tx.Queryer, limit int) ([]app.RouteTuningRevision, error) {
+	if q == nil || limit < 1 || limit > app.MaxRouteRevisionLimit {
+		return nil, d.ErrInvalid
+	}
+	var raw string
+	if err := q.QueryRow(c, routeTuningHistorySQL, limit).Scan(&raw); err != nil {
+		return nil, err
+	}
+	var rows []struct {
+		Revision     int64     `json:"revision"`
+		Payload      string    `json:"payload"`
+		Version      int16     `json:"payload_version"`
+		Digest       string    `json:"payload_sha256"`
+		CommandKey   string    `json:"command_key"`
+		Command      string    `json:"applied_command"`
+		RestoredFrom int64     `json:"restored_from"`
+		AppliedAt    time.Time `json:"applied_at"`
+	}
+	if err := json.Unmarshal([]byte(raw), &rows); err != nil {
+		return nil, err
+	}
+	history := make([]app.RouteTuningRevision, 0, len(rows))
+	for _, row := range rows {
+		var tuning d.RouteTuning
+		if err := payload.Decode("combat_route_tuning", row.Version, []byte(row.Payload), &tuning); err != nil {
+			return nil, err
+		}
+		sum := sha256.Sum256([]byte(row.Payload))
+		if hex.EncodeToString(sum[:]) != row.Digest {
+			return nil, d.ErrIntegrity
+		}
+		history = append(history, app.RouteTuningRevision{
+			Revision: row.Revision, Tuning: tuning, Digest: row.Digest, CommandKey: row.CommandKey,
+			Command: row.Command, RestoredFrom: row.RestoredFrom, AppliedAt: row.AppliedAt.UTC(),
+		})
+	}
+	return history, nil
 }
 
 // InsertRouteTuningTx appends one revision in the command's transaction; the

@@ -3,6 +3,7 @@ package combat
 import (
 	"context"
 	"fmt"
+	"sort"
 	"time"
 
 	"gxb.local/backend/v2/internal/application/operator"
@@ -23,24 +24,48 @@ const jobTableNotInstalled = "job table not yet installed"
 // whose client route is not qualified yet (CLIENT_BATTLE_ROUTE_V3 ruling 9).
 const reasonClientEngineNotQualified = "client engine not qualified for this mode yet"
 
-// reasonServerScheduledByDesign is the status reason of a mode that can never
-// join the client route: its attempts are staged and resolved by the tournament
-// scheduler, whose actor is fixed to side 0, so no player request waits on the
-// battle (CLIENT_BATTLE_ROUTE_V3 ruling 9).
-const reasonServerScheduledByDesign = "server-only by design: the tournament scheduler stages and resolves the battle with no requesting device"
-
 // RouteModeStatus is one status row: the mode's player-facing name, who runs
-// its battle, the document's route for the mode, the route ruling 4 gives it
-// now, and whether the mode can ever take CLIENT.
+// its battle, where its registration came from, the document's route for the
+// mode, the route ruling 4 gives it now, and whether the mode can ever take
+// CLIENT.
 type RouteModeStatus struct {
 	Mode       d.ModeKey `json:"mode"`
 	Name       string    `json:"name"`
 	Simulation string    `json:"simulation"`
-	// Reason explains why a server-resolved mode cannot be switched to CLIENT.
-	Reason        string  `json:"reason,omitempty"`
-	ClientCapable bool    `json:"client_capable"`
-	Configured    d.Route `json:"configured"`
-	Effective     d.Route `json:"effective"`
+	// Source is "builtin" for the compiled table or "event:<activity id>" for a
+	// runtime registration (EVENT_BATTLE_BRIDGE_V1 B7).
+	Source string `json:"source"`
+	// Bench says whether the server-resolver bench admits this mode and, when it
+	// does not, why.
+	Bench d.BenchPolicy `json:"bench"`
+	// ServerOnlyReason explains why a mode can never be switched to CLIENT.
+	// Reason says why a server-resolved mode cannot take CLIENT yet.
+	ServerOnlyReason string  `json:"server_only_reason,omitempty"`
+	Reason           string  `json:"reason,omitempty"`
+	ClientCapable    bool    `json:"client_capable"`
+	Configured       d.Route `json:"configured"`
+	Effective        d.Route `json:"effective"`
+}
+
+// RouteUnregisteredMode is one stored document entry whose mode is no longer
+// registered. The entry is ignored for routing and reported here, never treated
+// as a startup failure (EVENT_BATTLE_BRIDGE_V1 B5).
+type RouteUnregisteredMode struct {
+	Mode  d.ModeKey `json:"mode"`
+	Route d.Route   `json:"route"`
+}
+
+// RouteBenchModeResult is the newest process-local bench result for one mode.
+// The GUI shows it beside the route switch; it is evidence, not a gate.
+type RouteBenchModeResult struct {
+	Mode           d.ModeKey `json:"mode"`
+	BenchID        string    `json:"bench_id"`
+	ClientMedianMS int64     `json:"client_median_ms"`
+	ServerMedianMS int64     `json:"server_median_ms"`
+	Matches        int       `json:"matches"`
+	Mismatches     int       `json:"mismatches"`
+	Samples        int       `json:"samples"`
+	At             time.Time `json:"at"`
 }
 
 // RouteAutoStatus is the process-local AUTO evidence. It resets on every
@@ -103,8 +128,14 @@ type RouteStatus struct {
 	AppliedAt      time.Time         `json:"applied_at"`
 	RestoredFrom   int64             `json:"restored_from,omitempty"`
 	Modes          []RouteModeStatus `json:"modes"`
-	Auto           RouteAutoStatus   `json:"auto"`
-	Jobs           RouteJobStatus    `json:"jobs"`
+	// Unregistered lists stored document entries this process no longer
+	// registers; they are ignored for routing (EVENT_BATTLE_BRIDGE_V1 B5).
+	Unregistered []RouteUnregisteredMode `json:"unregistered"`
+	// Bench is the newest process-local bench result per mode; it resets at
+	// restart like the AUTO samples.
+	Bench []RouteBenchModeResult `json:"bench"`
+	Auto  RouteAutoStatus        `json:"auto"`
+	Jobs  RouteJobStatus         `json:"jobs"`
 	// Devices is ruling 6's process-local failure cache view; it is labelled
 	// process-local and resets on every process start.
 	Devices DeviceFailureSnapshot `json:"devices"`
@@ -123,6 +154,9 @@ type RouteStatusService struct {
 	// Devices is the same process-local ruling-6 cache the issue gate reads;
 	// nil reports the labelled empty view.
 	Devices *DeviceFailureCache
+	// Bench is the same process-local run store the harness writes; nil reports
+	// no bench evidence.
+	Bench *ClientBenchRuns
 	// Now is the process clock; nil means time.Now.
 	Now func() time.Time
 }
@@ -164,6 +198,7 @@ func (service RouteStatusService) Status(ctx context.Context) (RouteStatus, erro
 		now = service.Now().UTC()
 	}
 	status := buildRouteStatus(stored, service.Samples, now)
+	status.Bench = service.Bench.LatestPerMode()
 	status.Devices = service.Devices.Snapshot()
 	if jobCounts {
 		status.Jobs = routeJobStatus(counts)
@@ -187,6 +222,8 @@ func buildRouteStatus(stored RouteTuningRevision, samples *RouteSamples, now tim
 		AppliedAt:      stored.AppliedAt,
 		RestoredFrom:   stored.RestoredFrom,
 		Modes:          make([]RouteModeStatus, 0, len(d.RegisteredModeKeys())),
+		Unregistered:   unregisteredModes(stored.Tuning),
+		Bench:          []RouteBenchModeResult{},
 		Auto: RouteAutoStatus{
 			ProcessLocal:           true,
 			ResolveSamples:         len(snapshot.ResolveDurations),
@@ -209,17 +246,23 @@ func buildRouteStatus(stored RouteTuningRevision, samples *RouteSamples, now tim
 	for _, key := range d.RegisteredModeKeys() {
 		registration, _ := d.LookupMode(key)
 		row := RouteModeStatus{
-			Mode:          key,
-			Name:          d.ModeDisplayName(key),
-			Simulation:    registration.Simulation(),
-			ClientCapable: registration.ClientCapable,
-			Configured:    d.DocumentRoute(stored.Tuning, key),
-			Effective:     d.EffectiveRoute(stored.Tuning, key, snapshot),
+			Mode:             key,
+			Name:             d.ModeDisplayName(key),
+			Simulation:       registration.Simulation(),
+			Source:           registration.Source,
+			Bench:            registration.Bench,
+			ServerOnlyReason: registration.ServerOnlyReason,
+			ClientCapable:    registration.ClientCapable,
+			Configured:       d.DocumentRoute(stored.Tuning, key),
+			Effective:        d.EffectiveRoute(stored.Tuning, key, snapshot),
 		}
 		if row.Simulation == d.SimulationServer && !row.ClientCapable {
 			row.Reason = reasonClientEngineNotQualified
-			if serverScheduledMode(key) {
-				row.Reason = reasonServerScheduledByDesign
+			if row.ServerOnlyReason != "" {
+				row.Reason = row.ServerOnlyReason
+			}
+			if row.Bench.Excluded && row.Bench.Reason != "" {
+				row.Reason = row.Bench.Reason
 			}
 		}
 		status.Modes = append(status.Modes, row)
@@ -227,12 +270,19 @@ func buildRouteStatus(stored RouteTuningRevision, samples *RouteSamples, now tim
 	return status
 }
 
-// serverScheduledMode reports the tournament-room modes whose attempts the
-// arena reconciler starts and resolves at schedule time
-// (arena/tournament_reconcile.go:76,83); the room freezes side 0 as the attempt
-// actor, so only a background caller could ever run them.
-func serverScheduledMode(key d.ModeKey) bool {
-	return key == d.ModeArenaPlayoffs || key == d.ModeArenaFriendFight
+// unregisteredModes reports stored document entries whose mode left the
+// registry. Sorted so the status answer is deterministic; the entries never
+// affect a route decision (EVENT_BATTLE_BRIDGE_V1 B5).
+func unregisteredModes(tuning d.RouteTuning) []RouteUnregisteredMode {
+	rows := make([]RouteUnregisteredMode, 0)
+	for key, route := range tuning.Modes {
+		if _, found := d.LookupMode(key); found {
+			continue
+		}
+		rows = append(rows, RouteUnregisteredMode{Mode: key, Route: route})
+	}
+	sort.Slice(rows, func(left, right int) bool { return rows[left].Mode < rows[right].Mode })
+	return rows
 }
 
 // routeJobStatus renders the aggregate in ruling 4's five states, each with the

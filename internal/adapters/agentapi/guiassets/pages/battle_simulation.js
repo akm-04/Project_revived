@@ -5,23 +5,29 @@ import { pageHeader, setStatus } from "../components/format.js";
 import { describeReply, request } from "../transport.js";
 
 const routeStatusRead = "/agent/v1/reads/tuning.combat_route.status";
+const routeRevisionsRead = "/agent/v1/reads/tuning.combat_route.revisions";
 const routeSetCommand = "/agent/v1/commands/tuning.combat_route.set";
+const routeRestoreCommand = "/agent/v1/commands/tuning.combat_route.restore";
 const routeResetCommand = "/agent/v1/commands/tuning.combat_route.reset";
+const benchStartCommand = "/agent/v1/commands/combat.client_bench.start";
+const benchStatusRead = "/agent/v1/reads/combat.client_bench.status";
 const staleRevisionCode = "OPERATOR_REVISION_STALE";
 const serverSimulation = "SERVER";
 const autoRoute = "AUTO";
+const revisionLimit = 20;
 
 // renderPage is the Battle simulation engine page (CLIENT_BATTLE_ROUTE_V3
 // ruling 4, CPO-41): per bench-qualified mode the operator picks whether the
-// server or the player's phone runs the battle. The page renders the shared
-// route status read and stages every click; one Apply writes the whole
-// document against the revision it was read at.
+// server, the player's phone or AUTO runs the battle. The page renders the
+// shared route status read, the append-only revision list and the bench
+// evidence, and stages every route click until one Apply writes the document
+// against the revision it was read at.
 export function renderPage(container, context) {
   container.replaceChildren();
   const heading = pageHeader(context.page.label);
   const help = document.createElement("p");
   help.className = "module-help";
-  help.textContent = "Choose, for each bench-qualified mode, whether the server or the player's phone simulates the battle. Changes affect new battles only.";
+  help.textContent = "Choose, for each bench-qualified mode, whether the server, the player's phone or AUTO simulates the battle. Changes affect new battles only.";
   const status = document.createElement("p");
   status.className = "status";
   status.id = "battle-simulation-status";
@@ -43,7 +49,7 @@ export function renderPage(container, context) {
   table.id = "battle-simulation-table";
   const head = document.createElement("thead");
   const headRow = document.createElement("tr");
-  for (const label of ["Mode", "Key", "Configured", "Effective now", "Runs on"]) {
+  for (const label of ["Mode", "Key", "Configured", "Effective now", "Runs on", "Bench"]) {
     const cell = document.createElement("th");
     cell.textContent = label;
     headRow.append(cell);
@@ -80,21 +86,103 @@ export function renderPage(container, context) {
   actions.append(pending, discard, reset, apply);
   tableCard.append(actions);
 
+  const jobsCard = document.createElement("div");
+  jobsCard.className = "card card-body mb-3";
+  const jobsTitle = document.createElement("h2");
+  jobsTitle.className = "card-title";
+  jobsTitle.textContent = "Client job health";
+  const jobsLine = document.createElement("p");
+  jobsLine.className = "mb-1";
+  jobsLine.id = "battle-simulation-jobs";
+  const refusalsLine = document.createElement("p");
+  refusalsLine.className = "module-help mb-0";
+  refusalsLine.id = "battle-simulation-refusals";
+  jobsCard.append(jobsTitle, jobsLine, refusalsLine);
+
+  const revisionsCard = document.createElement("div");
+  revisionsCard.className = "card card-body mb-3";
+  const revisionsTitle = document.createElement("h2");
+  revisionsTitle.className = "card-title";
+  revisionsTitle.textContent = "Revision history";
+  const revisionsNote = document.createElement("p");
+  revisionsNote.className = "module-help";
+  revisionsNote.textContent = "Restoring writes a past revision as the next revision; the history is append-only.";
+  const revisionsTable = document.createElement("table");
+  revisionsTable.className = "table table-sm";
+  revisionsTable.id = "battle-simulation-revisions";
+  const revisionsHead = document.createElement("thead");
+  const revisionsHeadRow = document.createElement("tr");
+  for (const label of ["Revision", "Command", "Applied", "Restored from", ""]) {
+    const cell = document.createElement("th");
+    cell.textContent = label;
+    revisionsHeadRow.append(cell);
+  }
+  revisionsHead.append(revisionsHeadRow);
+  const revisionsBody = document.createElement("tbody");
+  revisionsBody.id = "battle-simulation-revision-rows";
+  revisionsTable.append(revisionsHead, revisionsBody);
+  const revisionsStatus = document.createElement("p");
+  revisionsStatus.className = "status";
+  revisionsStatus.id = "battle-simulation-revisions-status";
+  revisionsStatus.setAttribute("role", "status");
+  revisionsCard.append(revisionsTitle, revisionsNote, revisionsTable, revisionsStatus);
+
   const benchCard = document.createElement("div");
   benchCard.className = "card card-body mb-3";
   const benchTitle = document.createElement("h2");
   benchTitle.className = "card-title";
-  benchTitle.textContent = "Qualification";
+  benchTitle.textContent = "Client bench";
   const benchNote = document.createElement("p");
-  benchNote.className = "module-help mb-0";
-  benchNote.append(document.createTextNode("Only modes qualified on the bench can be switched. Measure a phone with "));
-  const benchStart = document.createElement("code");
-  benchStart.textContent = "gxb-operator combat bench start --account <uuid> --reason <text>";
-  benchNote.append(benchStart, document.createTextNode(", then read "));
-  const benchStatus = document.createElement("code");
-  benchStatus.textContent = "gxb-operator combat bench status <bench_id>";
-  benchNote.append(benchStatus, document.createTextNode(" and compare the phone with the server."));
-  benchCard.append(benchTitle, benchNote);
+  benchNote.className = "module-help";
+  benchNote.textContent = "Bench one idle phone against the server: the run pushes settled jobs to its live realtime session, compares the results and never starts, resolves or settles an attempt.";
+  const benchForm = document.createElement("div");
+  benchForm.className = "action-row mb-2";
+  const benchAccount = document.createElement("input");
+  benchAccount.type = "text";
+  benchAccount.className = "form-control form-control-sm";
+  benchAccount.id = "battle-simulation-bench-account";
+  benchAccount.placeholder = "account UUID";
+  benchAccount.autocomplete = "off";
+  const benchPerMode = document.createElement("input");
+  benchPerMode.type = "number";
+  benchPerMode.className = "form-control form-control-sm";
+  benchPerMode.id = "battle-simulation-bench-per-mode";
+  benchPerMode.min = "1";
+  benchPerMode.max = "32";
+  benchPerMode.value = "1";
+  const benchStart = document.createElement("button");
+  benchStart.type = "button";
+  benchStart.className = "btn btn-primary btn-sm";
+  benchStart.id = "battle-simulation-bench-start";
+  benchStart.textContent = "Start bench";
+  const benchRefresh = document.createElement("button");
+  benchRefresh.type = "button";
+  benchRefresh.className = "btn btn-outline-secondary btn-sm";
+  benchRefresh.id = "battle-simulation-bench-refresh";
+  benchRefresh.textContent = "Refresh status";
+  benchForm.append(benchAccount, benchPerMode, benchStart, benchRefresh);
+  const benchStatusLine = document.createElement("p");
+  benchStatusLine.className = "status";
+  benchStatusLine.id = "battle-simulation-bench-status";
+  benchStatusLine.setAttribute("role", "status");
+  const benchLastNote = document.createElement("p");
+  benchLastNote.className = "module-help";
+  benchLastNote.textContent = "Last completed bench result per mode (process-local: resets when the backend restarts).";
+  const benchLastTable = document.createElement("table");
+  benchLastTable.className = "table table-sm";
+  benchLastTable.id = "battle-simulation-bench-results";
+  const benchLastHead = document.createElement("thead");
+  const benchLastHeadRow = document.createElement("tr");
+  for (const label of ["Mode", "Client median ms", "Server median ms", "Matched", "Mismatch", "Samples", "Time"]) {
+    const cell = document.createElement("th");
+    cell.textContent = label;
+    benchLastHeadRow.append(cell);
+  }
+  benchLastHead.append(benchLastHeadRow);
+  const benchLastBody = document.createElement("tbody");
+  benchLastBody.id = "battle-simulation-bench-result-rows";
+  benchLastTable.append(benchLastHead, benchLastBody);
+  benchCard.append(benchTitle, benchNote, benchForm, benchStatusLine, benchLastNote, benchLastTable);
 
   const clientCard = document.createElement("div");
   clientCard.className = "card card-body";
@@ -106,9 +194,9 @@ export function renderPage(container, context) {
   clientNote.id = "battle-simulation-client-modes";
   clientCard.append(clientTitle, clientNote);
 
-  container.append(heading, help, status, summary, tableCard, benchCard, clientCard);
+  container.append(heading, help, status, summary, tableCard, jobsCard, revisionsCard, benchCard, clientCard);
 
-  const state = { status: null, staged: new Map() };
+  const state = { status: null, staged: new Map(), revisions: [], benchID: "" };
 
   body.addEventListener("change", (event) => {
     const input = event.target;
@@ -125,6 +213,12 @@ export function renderPage(container, context) {
   });
   discard.addEventListener("click", () => {
     void load();
+  });
+  benchStart.addEventListener("click", () => {
+    void startBench();
+  });
+  benchRefresh.addEventListener("click", () => {
+    void refreshBench();
   });
 
   function modeRow(key) {
@@ -149,9 +243,19 @@ export function renderPage(container, context) {
 
   function configuredLabel(row) {
     if (row.configured === autoRoute) {
-      return "Auto (set from CLI) - effective " + row.effective;
+      return "Auto - effective " + row.effective;
     }
     return row.configured;
+  }
+
+  function benchPolicyLabel(row) {
+    if (row.server_only_reason) {
+      return row.server_only_reason;
+    }
+    if (row.bench && row.bench.excluded) {
+      return "Bench excluded: " + (row.bench.reason || "owner hold");
+    }
+    return "Benchable";
   }
 
   function updatePending() {
@@ -179,14 +283,16 @@ export function renderPage(container, context) {
       const effective = document.createElement("td");
       effective.textContent = row.effective;
       const choose = document.createElement("td");
-      choose.append(routeChoice(row, "SERVER", "Server"), document.createTextNode(" "), routeChoice(row, "CLIENT", "Client"));
+      choose.append(routeChoice(row, "SERVER", "Server"), document.createTextNode(" "), routeChoice(row, "CLIENT", "Client"), document.createTextNode(" "), routeChoice(row, "AUTO", "Auto"));
       if (row.reason) {
         const reason = document.createElement("div");
         reason.className = "hint";
         reason.textContent = row.reason;
         choose.append(reason);
       }
-      line.append(name, key, configured, effective, choose);
+      const bench = document.createElement("td");
+      bench.textContent = benchPolicyLabel(row);
+      line.append(name, key, configured, effective, choose, bench);
       body.append(line);
     }
     const clientNames = state.status.modes
@@ -221,6 +327,48 @@ export function renderPage(container, context) {
     const autoState = typeof auto.state === "string" ? auto.state : "unknown";
     summary.textContent = "Tuning revision " + state.status.revision + " · default route " + present(document.default) +
       " · AUTO " + autoState + " (process-local, " + (auto.reset || "resets at restart") + ")";
+    fillJobs();
+    fillBenchLast();
+  }
+
+  function fillJobs() {
+    const jobs = state.status.jobs && typeof state.status.jobs === "object" ? state.status.jobs : {};
+    if (jobs.available && Array.isArray(jobs.counts)) {
+      jobsLine.textContent = (jobs.note ? jobs.note + ": " : "") + jobs.counts
+        .map((count) => count.state + " " + count.producer + " " + count.count)
+        .join(" · ");
+    } else {
+      jobsLine.textContent = typeof jobs.note === "string" ? jobs.note : "Job counts are not available.";
+    }
+    const auto = state.status.auto && typeof state.status.auto === "object" ? state.status.auto : {};
+    const refusals = Array.isArray(auto.last_refusals) ? auto.last_refusals : [];
+    refusalsLine.textContent = refusals.length === 0 ? "Last admission refusals: none in this process." :
+      "Last admission refusals (newest first): " + refusals.join(", ");
+  }
+
+  function fillBenchLast() {
+    benchLastBody.replaceChildren();
+    const rows = Array.isArray(state.status.bench) ? state.status.bench : [];
+    if (rows.length === 0) {
+      const line = document.createElement("tr");
+      const cell = document.createElement("td");
+      cell.colSpan = 7;
+      cell.className = "hint";
+      cell.textContent = "No completed bench sample in this process yet.";
+      line.append(cell);
+      benchLastBody.append(line);
+      return;
+    }
+    for (const row of rows) {
+      const line = document.createElement("tr");
+      const values = [row.mode, row.client_median_ms, row.server_median_ms, row.matches, row.mismatches, row.samples, row.at];
+      for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        line.append(cell);
+      }
+      benchLastBody.append(line);
+    }
   }
 
   async function load() {
@@ -241,7 +389,45 @@ export function renderPage(container, context) {
     }
     fillSummary();
     fillTable();
+    await loadRevisions();
     setStatus(status, "Loaded " + state.status.modes.length + " registered modes.", "");
+  }
+
+  async function loadRevisions() {
+    const reply = await request(routeRevisionsRead + "?limit=" + revisionLimit);
+    if (reply.unauthorized) {
+      return;
+    }
+    if (!reply.ok) {
+      setStatus(revisionsStatus, describeReply(reply), "error");
+      return;
+    }
+    const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+    state.revisions = Array.isArray(body.revisions) ? body.revisions : [];
+    revisionsBody.replaceChildren();
+    for (const revision of state.revisions) {
+      const line = document.createElement("tr");
+      const values = [revision.revision, revision.command, revision.applied_at, revision.restored_from || ""];
+      for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = String(value);
+        line.append(cell);
+      }
+      const action = document.createElement("td");
+      const restore = document.createElement("button");
+      restore.type = "button";
+      restore.className = "btn btn-outline-secondary btn-sm";
+      restore.textContent = "Restore";
+      restore.disabled = state.status !== null && revision.revision === state.status.revision;
+      restore.dataset.revision = revision.revision;
+      restore.addEventListener("click", () => {
+        void restoreRevision(revision.revision);
+      });
+      action.append(restore);
+      line.append(action);
+      revisionsBody.append(line);
+    }
+    revisionsStatus.textContent = state.revisions.length === 0 ? "No route revision history yet." : "";
   }
 
   function changeSummary(changes) {
@@ -275,6 +461,22 @@ export function renderPage(container, context) {
     await settle(reply, "Applied: " + changeSummary(changes));
   }
 
+  async function restoreRevision(revision) {
+    if (state.status === null) {
+      return;
+    }
+    const confirmation = await confirmAction({
+      title: "Restore route revision " + revision,
+      summary: "Write revision " + revision + " as the next revision. The history keeps both rows.",
+      confirmLabel: "Restore",
+    });
+    if (confirmation === null) {
+      return;
+    }
+    const reply = await request(routeRestoreCommand, commandBody({ revision }, confirmation, state.status.revision));
+    await settle(reply, "Restored revision " + revision + " as the next revision.");
+  }
+
   async function resetToFactory() {
     if (state.status === null) {
       return;
@@ -290,6 +492,81 @@ export function renderPage(container, context) {
     reset.disabled = true;
     const reply = await request(routeResetCommand, commandBody({}, confirmation, state.status.revision));
     await settle(reply, "Reset to the factory document.");
+  }
+
+  async function startBench() {
+    if (state.status === null) {
+      return;
+    }
+    const account = benchAccount.value.trim();
+    if (account === "") {
+      setStatus(benchStatusLine, "Type the account UUID whose live session receives the bench.", "error");
+      return;
+    }
+    const perMode = Number.parseInt(benchPerMode.value, 10);
+    if (!Number.isInteger(perMode) || perMode < 1 || perMode > 32) {
+      setStatus(benchStatusLine, "Samples per mode must be between 1 and 32.", "error");
+      return;
+    }
+    const confirmation = await confirmAction({
+      title: "Start client bench",
+      summary: "Push bench jobs to the live session of account " + account + " and compare its results with the server (" + perMode + " sample(s) per mode).",
+      confirmLabel: "Start bench",
+    });
+    if (confirmation === null) {
+      return;
+    }
+    const reply = await request(benchStartCommand, {
+      method: "POST",
+      body: { reason: confirmation.reason, semantic_key: confirmation.semantic_key, payload: { account_id: account, per_mode: perMode } },
+    });
+    if (reply.unauthorized) {
+      return;
+    }
+    if (!reply.ok) {
+      setStatus(benchStatusLine, describeReply(reply), "error");
+      return;
+    }
+    const result = reply.body && typeof reply.body === "object" ? reply.body : {};
+    state.benchID = typeof result.bench_id === "string" ? result.bench_id : "";
+    setStatus(benchStatusLine, "Bench started: " + state.benchID, "success");
+    await refreshBench();
+  }
+
+  async function refreshBench() {
+    await loadBenchStatus();
+    await refreshBenchEvidence();
+  }
+
+  // refreshBenchEvidence re-reads only the bench evidence of the route status,
+  // so a refresh never discards the operator's staged route changes.
+  async function refreshBenchEvidence() {
+    const reply = await request(routeStatusRead);
+    if (reply.unauthorized || !reply.ok || !reply.body || typeof reply.body !== "object") {
+      return;
+    }
+    state.status.bench = Array.isArray(reply.body.bench) ? reply.body.bench : [];
+    fillBenchLast();
+  }
+
+  async function loadBenchStatus() {
+    const benchID = state.benchID;
+    if (benchID === "") {
+      setStatus(benchStatusLine, "Start a bench first.", "error");
+      return;
+    }
+    const reply = await request(benchStatusRead + "?bench_id=" + encodeURIComponent(benchID));
+    if (reply.unauthorized) {
+      return;
+    }
+    if (!reply.ok) {
+      setStatus(benchStatusLine, describeReply(reply), "error");
+      return;
+    }
+    const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+    const modes = Array.isArray(body.modes) ? body.modes.map((mode) => mode.mode + " " + mode.done + "/" + mode.jobs).join(" · ") : "";
+    setStatus(benchStatusLine, "Bench " + present(body.bench_id) + " · " + present(body.state) + " · done " + body.done +
+      " · declined " + body.declined + " · pending " + body.pending + (modes === "" ? "" : " · " + modes), "");
   }
 
   // settle reports one command's answer and reloads on every path, so a stale

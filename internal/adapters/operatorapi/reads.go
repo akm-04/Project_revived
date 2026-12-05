@@ -33,6 +33,27 @@ func CombatRouteStatus(service CombatRouteStatusService) Read {
 	}
 }
 
+// CombatRouteRevisionsService is the tuning.combat_route.revisions read.
+type CombatRouteRevisionsService interface {
+	List(context.Context, int) (appcombat.RouteRevisionsResult, error)
+}
+
+// CombatRouteRevisions adapts the bounded route history read for the CLI and
+// the GUI restore list (CPO-41 operator gap I.3 item 2).
+func CombatRouteRevisions(service CombatRouteRevisionsService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		limit := appcombat.DefaultRouteRevisionLimit
+		if rawLimit := values.Get("limit"); rawLimit != "" {
+			parsed, err := strconv.Atoi(rawLimit)
+			if err != nil || parsed < 1 || parsed > appcombat.MaxRouteRevisionLimit {
+				return nil, operator.Refuse(operator.CodeReadInvalid, fmt.Sprintf("limit must be between 1 and %d", appcombat.MaxRouteRevisionLimit), nil)
+			}
+			limit = parsed
+		}
+		return service.List(ctx, limit)
+	}
+}
+
 // OTAStatusService is the ota.status read.
 type OTAStatusService interface {
 	Status(context.Context) (appota.Status, error)
