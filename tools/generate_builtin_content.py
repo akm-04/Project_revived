@@ -446,7 +446,7 @@ ENABLED_CAPABILITIES = [
     "SUMMON_GACHA_I9_3E",
     "COMMERCE_CHARGE_I9_10G",
     "CAMPAIGN_MODE_I9_3A",
-    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_SEVENLOGIN_I11A", "EVENT_PETGIFT_I11A", "EVENT_SOLARWHEEL_I11A", "EVENT_OPENSERVICE_I11A",
+    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_SEVENLOGIN_I11A", "EVENT_PETGIFT_I11A", "EVENT_SOLARWHEEL_I11A", "EVENT_OPENSERVICE_I11A", "EVENT_NEWDATE_I11A", "EVENT_NEWSEVENLOGIN_I11A",
     "COSMETIC_TITLE_CONDITION_I7C6",
     "ACHIEVEMENT_CATALOG_I7C4FA",
     "CHAMPIONS_LEAGUE_I7C5F",
@@ -758,6 +758,8 @@ from openservice_content import build_openservice
 from skinconsume_content import build_skinconsume
 from solarwheel_content import build_solarwheel
 from petgift_content import build_petgift
+from newdate_content import build_newdate
+from newsevenlogin_content import build_newsevenlogin
 from zhuge_content import build_zhuge
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_campaign.lua', '8a912f4ee43f4fdc9f275c0a2ba8a5f4ef7d6b337e080fc0e10c2c744906ef65', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_event.lua', 'c30f8f627dc6b033a4ce82ccdc6fc3a8fb0e4b70b994dd28d52f844789bea72a', 'I11A_EVENT_LVBU_V1'))
@@ -782,6 +784,9 @@ SOURCE_MANIFEST.append(('app/windows/activities/Activity1100.lua', 'e326117e0e94
 SOURCE_MANIFEST.append(('app/windows/ActivitySunRaffleShopWindow.lua', 'd6b5de738bb8751a46aac841c1b7c3bb489d57d664ecda6a0db1c03d93208757', 'I11A_EVENTS_X33_FAMILIES_V1'))
 SOURCE_MANIFEST.append(('app/common/tables/ActivitySunRaffleShopTable.lua', 'fca627547deb6dba95af527f80fc4eac755eff5c3af8eedafc687fcd9b33417e', 'I11A_EVENTS_X33_FAMILIES_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_petgift.lua', 'b0132c5ebd43b9cba300f6fc034578dbdeb3a3f87f7ce3c8ce3d277d1ee7bad1', 'I11A_EVENT_PETGIFT_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_seven_day.lua', 'd72a3f0c1636cdb60e8c65ce7eb111b885d5a5eb0b425d7310af3169197a8d48', 'I11A_EVENTS_WAVE_E1_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_week_new.lua', '4b4958418672b8c2e79ab59e8079fe7abc8d481bf06dd585b2cd3f19238bc295', 'I11A_EVENTS_WAVE_E1_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_week_new2.lua', 'ed9a1833aa481eb6fd71c1314d7b065a87ca61944ff77e0966e630c5fc0bea00', 'I11A_EVENTS_WAVE_E1_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_hero.lua', '136cd3e78f379f8a69671c2b7ee8df066e9365a469b1010aac8dac3d9ea575d2', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_select.lua', '4c23691828e4fee812ba05e56cf1a2ceba984f41308b981ce1cb39c0818cdb41', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/zhuge_partner.lua', '49a0f407a1f484ce7b980b79a225313ddc91ce1919b1f27f5fd580301fe7a981', 'I11A_EVENT_ZHUGE_V1'))
@@ -2876,6 +2881,8 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         "event_skinconsume_catalog.json":build_skinconsume(blobs,parse_generated_lua_table),
         "event_solarwheel_catalog.json":build_solarwheel(blobs,parse_generated_lua_table),
         "event_petgift_catalog.json":build_petgift(blobs,parse_generated_lua_table,parse_encoded_item_table),
+        "event_newdate_catalog.json":build_newdate(blobs,parse_generated_lua_table,parse_encoded_item_table),
+        "event_newsevenlogin_catalog.json":build_newsevenlogin(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_zhuge_catalog.json":build_zhuge(blobs,parse_generated_lua_table,parse_base64_indexed_lua_table,indexed_field),
         "illusion_catalog.json":build_illusion(blobs,parse_generated_lua_table),
         "occult_catalog.json":build_occult(blobs,parse_generated_lua_table),

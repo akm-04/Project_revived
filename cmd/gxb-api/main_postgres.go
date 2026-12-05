@@ -124,6 +124,8 @@ import (
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appeventsgrowthfund "gxb.local/backend/v2/internal/application/events/growthfund"
 	appeventslvbu "gxb.local/backend/v2/internal/application/events/lvbu"
+	appeventsnewdate "gxb.local/backend/v2/internal/application/events/newdate"
+	appeventsnewsevenlogin "gxb.local/backend/v2/internal/application/events/newsevenlogin"
 	appeventsonlinegift "gxb.local/backend/v2/internal/application/events/onlinegift"
 	appeventsopenservice "gxb.local/backend/v2/internal/application/events/openservice"
 	appeventspetgift "gxb.local/backend/v2/internal/application/events/petgift"
@@ -190,6 +192,7 @@ import (
 	domainspirit "gxb.local/backend/v2/internal/domain/spirit"
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/config"
+	foundationnewdate "gxb.local/backend/v2/internal/foundation/eventnewdate"
 	"gxb.local/backend/v2/internal/foundation/eventrecharge"
 	"gxb.local/backend/v2/internal/foundation/eventrechargeboard"
 	"gxb.local/backend/v2/internal/foundation/observability"
@@ -407,6 +410,21 @@ func main() {
 		Levels: i4store.PlayerDirectoryReader{}, Campaigns: campaignstore.TutorialMilestones{},
 		Stars: campaignWorld, Trophies: appachievement.Service{Store: achievementstore.Store{Metrics: txMetrics}, Content: contentDB},
 	}
+	eventNewSevenLogin := appeventsnewsevenlogin.Child{
+		Store: eventSevenLoginOwner, Events: eventSevenLoginOwner, Claims: eventSevenLoginOwner, Content: contentDB,
+		Entitlements: appevents.Entitlements{Claims: eventSevenLoginOwner, Grant: eventChoiceGrant},
+	}
+	eventNewDateEntitlements := appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant}
+	eventNewDate1107 := &appeventsnewdate.Child{
+		ActivityID: foundationnewdate.FirstActivityID, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentDB,
+		Entitlements: eventNewDateEntitlements,
+		Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+	}
+	eventNewDate1126 := &appeventsnewdate.Child{
+		ActivityID: foundationnewdate.SecondActivityID, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentDB,
+		Entitlements: eventNewDateEntitlements,
+		Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+	}
 	eventSolarwheel.Grant = appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero, Exchange: i5svc}
 	// 1058/1072/1073 reuse the claim ledger and the commerceprivilege charge
 	// ledger; their only extra port is the generated board catalogue.
@@ -446,7 +464,7 @@ func main() {
 	// EA-17: the module list and its dependent activity registry are built
 	// after the completed lvbu/zhuge service values exist, so one validated
 	// registration source feeds MID 229/231, deploy/schedule and settlement.
-	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.FirstRechargeActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.SevenDayGoalActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.MondayPackActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.BeginnerAssistActivityID)), appeventssevenlogin.Module(eventSevenLogin), appeventsopenservice.Module(eventOpenService), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventsgrowthfund.Module(eventGrowthFund), appeventsonlinegift.Module(eventOnlineGift), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.FirstRechargeActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.SevenDayGoalActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.MondayPackActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.BeginnerAssistActivityID)), appeventssevenlogin.Module(eventSevenLogin), appeventsnewsevenlogin.Module(eventNewSevenLogin), appeventsnewdate.Module(eventNewDate1107), appeventsnewdate.Module(eventNewDate1126), appeventsopenservice.Module(eventOpenService), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventsgrowthfund.Module(eventGrowthFund), appeventsonlinegift.Module(eventOnlineGift), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}
@@ -457,6 +475,8 @@ func main() {
 	}
 	eventSolarwheel.Mutations = &eventMutations
 	eventGrowthFund.Mutations = &eventMutations
+	eventNewDate1107.Mutations = &eventMutations
+	eventNewDate1126.Mutations = &eventMutations
 	if err := eventModules.RegisterBattleModes(); err != nil {
 		log.Fatalf("events battle modes: %v", err)
 	}
@@ -1315,6 +1335,10 @@ func main() {
 	growthFundD := stockruntime.GrowthFundDispatcher{Authority: authority, Service: eventGrowthFund}
 	for _, mid := range stockruntime.GrowthFundMIDs {
 		mustRegister(mid, growthFundD)
+	}
+	newDateD := stockruntime.NewDateDispatcher{Authority: authority, Service: eventNewDate1107, Second: eventNewDate1126}
+	for _, mid := range stockruntime.NewDateMIDs {
+		mustRegister(mid, newDateD)
 	}
 	savedPresetD := stockruntime.SavedPresetDispatcher{Authority: authority, Service: savedPresetSvc}
 	mustRegister(1793, savedPresetD)

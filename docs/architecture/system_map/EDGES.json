@@ -4171,9 +4171,18 @@
    "interface:events.ActivityDetailBuilder": [
     "*DetailsTx"
    ],
+   "interface:events.CatalogueReadiness": [
+    "*CheckCatalogueTx"
+   ],
+   "interface:events.ExactActivityDetailBuilder": [
+    "*ExactDetailsTx"
+   ],
    "interface:events.MinigameChild": [
     "*PurgeMinigameTx",
     "*SettleMinigameTx"
+   ],
+   "interface:events.TransactionalClaims": [
+    "*ClaimRewardTx"
    ],
    "operator": [
     "*ClaimTx",

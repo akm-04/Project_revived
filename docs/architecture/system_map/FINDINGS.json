@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 504,
-  "window_sender_mid_count": 133,
+  "count": 501,
+  "window_sender_mid_count": 130,
   "non_window_sender_mid_count": 371,
   "registration_status_counts": {
-   "inactive_fallback": 501,
+   "inactive_fallback": 498,
    "no_registration": 1,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
@@ -2236,45 +2236,6 @@
     ],
     "window_sender_files": [
      "app/windows/activities/Activity1128.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2065,
-    "name": "SELECT_DATE_HERO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1107.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1107.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2066,
-    "name": "CHANGE_DATE_HERO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1107.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1107.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2067,
-    "name": "SELECT_DATE_HERO_2",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1126.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1126.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
@@ -6960,7 +6921,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 576,
+  "count": 573,
   "mids": [
    6,
    17,
@@ -7167,9 +7128,6 @@
    2050,
    2051,
    2052,
-   2065,
-   2066,
-   2067,
    2080,
    2081,
    2082,

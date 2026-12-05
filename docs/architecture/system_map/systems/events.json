@@ -5,10 +5,6 @@
  ],
  "contracts": [
   {
-   "count": 1,
-   "file": "docs/architecture/CUMULATIVE_CONTENT_GENERATION_LOCK.json"
-  },
-  {
    "count": 2,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
@@ -115,6 +111,10 @@
     "rank": 358
    },
    {
+    "name": "events.NewDateStateLockRank",
+    "rank": 369
+   },
+   {
     "name": "events.OccurrenceLockRank",
     "rank": 355
    },
@@ -218,6 +218,7 @@
    "event_definitions",
    "event_global_groups",
    "event_growthfund_state",
+   "event_newdate_state",
    "event_occurrences",
    "event_onlinegift_state",
    "event_petgift_state",

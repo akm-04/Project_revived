@@ -735,20 +735,20 @@
     },
     {
       "ordinal": 92,
-      "stage": "I11A Event 1042 Launch Carnival (I11A_EVENTS_WAVE_E1_V1)",
-      "compiler_version": "i11a-event-openservice-l1",
+      "stage": "I11A Wave E1 New-Player & Retention Events Complete (I11A_EVENTS_WAVE_E1_V1)",
+      "compiler_version": "i11a-event-wave-e1-complete-v1",
       "schema_version": "r4a-v1",
-      "revision_id": "b69e8549720fb61f578a127df15bb2ffb9564b5ed004e1b5dfc66c4f34fcec04",
-      "scope": "Independent event 1042 Open Service catalogue: event_openservice_catalog.json from activity_openserver.lua plus gift.lua/item.lua expansion; capability EVENT_OPENSERVICE_I11A enabled; one source record added over ordinal 91; every other artifact byte-identical. Revision recomputed over the new artifact set (events/T0067-D branch).",
+      "revision_id": "47b4ee770c19e5b2abfb3d15140257ea5ef572b3691ab87cd0738fbd1f77852a",
+      "scope": "Combined Wave E1 catalogues (1001/1020/1096/1099/1004/1029 daily-buy gift rows + 1042 openservice + 1200 newsevenlogin + 1107/1126 newdate): 640 sources, 73 artifacts on events/integration.",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A Event 1042 Launch Carnival (I11A_EVENTS_WAVE_E1_V1)",
-    "compiler_version": "i11a-event-openservice-l1",
+    "stage": "I11A Wave E1 New-Player & Retention Events Complete (I11A_EVENTS_WAVE_E1_V1)",
+    "compiler_version": "i11a-event-wave-e1-complete-v1",
     "schema_version": "r4a-v1",
-    "revision_id": "b69e8549720fb61f578a127df15bb2ffb9564b5ed004e1b5dfc66c4f34fcec04",
-    "scope": "Independent event 1042 Open Service catalogue: event_openservice_catalog.json from activity_openserver.lua plus gift.lua/item.lua expansion; capability EVENT_OPENSERVICE_I11A enabled; one source record added over ordinal 91; every other artifact byte-identical. Revision recomputed over the new artifact set (events/T0067-D branch).",
+    "revision_id": "47b4ee770c19e5b2abfb3d15140257ea5ef572b3691ab87cd0738fbd1f77852a",
+    "scope": "Combined Wave E1 catalogues (1001/1020/1096/1099/1004/1029 daily-buy gift rows + 1042 openservice + 1200 newsevenlogin + 1107/1126 newdate): 640 sources, 73 artifacts on events/integration.",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

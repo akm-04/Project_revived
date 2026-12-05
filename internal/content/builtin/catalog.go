@@ -649,6 +649,8 @@ type Catalog struct {
 	EventSkinconsume         EventSkinconsumeCatalog
 	EventSolarwheel          EventSolarwheelCatalog
 	EventPetgift             EventPetgiftCatalog
+	EventNewDate             EventNewDateCatalog
+	EventNewSevenLogin       EventNewSevenLoginCatalog
 	EventZhuge               EventZhugeCatalog
 	Manifest                 Manifest
 	Resources                ResourceCatalog
@@ -948,6 +950,14 @@ func Load() (*Catalog, error) {
 	if err := decodeAndVerify("event_petgift_catalog.json", manifest.ArtifactSHA256s, &eventPetgift); err != nil {
 		return nil, err
 	}
+	var eventNewDate EventNewDateCatalog
+	if err := decodeAndVerify("event_newdate_catalog.json", manifest.ArtifactSHA256s, &eventNewDate); err != nil {
+		return nil, err
+	}
+	var eventNewSevenLogin EventNewSevenLoginCatalog
+	if err := decodeAndVerify("event_newsevenlogin_catalog.json", manifest.ArtifactSHA256s, &eventNewSevenLogin); err != nil {
+		return nil, err
+	}
 	var eventZhuge EventZhugeCatalog
 	if err := decodeAndVerify("event_zhuge_catalog.json", manifest.ArtifactSHA256s, &eventZhuge); err != nil {
 		return nil, err
@@ -998,6 +1008,8 @@ func Load() (*Catalog, error) {
 		EventSkinconsume:         eventSkinconsume,
 		EventSolarwheel:          eventSolarwheel,
 		EventPetgift:             eventPetgift,
+		EventNewDate:             eventNewDate,
+		EventNewSevenLogin:       eventNewSevenLogin,
 		EventZhuge:               eventZhuge,
 		Manifest:                 manifest,
 		Resources:                resources,
@@ -1247,11 +1259,8 @@ func validateManifest(raw []byte, manifest *Manifest) error {
 	if manifest.CompilerVersion == "i11a-event-x33-complete-v1" {
 		expectedSources, expectedArtifacts = 636, 70
 	}
-	if manifest.CompilerVersion == "i11a-event-openservice-l1" {
-		expectedSources, expectedArtifacts = 637, 71
-	}
-	if manifest.CompilerVersion == "i11a-event-wave-e1b" {
-		expectedSources, expectedArtifacts = 636, 70
+	if manifest.CompilerVersion == "i11a-event-wave-e1-complete-v1" {
+		expectedSources, expectedArtifacts = 640, 73
 	}
 	if len(manifest.Sources) != expectedSources {
 		return fmt.Errorf("builtin content: expected %d source records, got %d", expectedSources, len(manifest.Sources))
@@ -1410,6 +1419,12 @@ func validateCatalog(c *Catalog) error {
 		return err
 	}
 	if err := c.EventPetgift.Validate(); err != nil {
+		return err
+	}
+	if err := c.EventNewDate.Validate(); err != nil {
+		return err
+	}
+	if err := c.EventNewSevenLogin.Validate(); err != nil {
 		return err
 	}
 	if err := c.EventZhuge.Validate(); err != nil {
@@ -2072,7 +2087,7 @@ func validateCatalog(c *Catalog) error {
 
 	caps := append([]string(nil), c.Manifest.EnabledCapabilities...)
 	sort.Strings(caps)
-	wantCaps := []string{"MEMOIR_I9_6C", "DODGEBALL_I9_6B", "GODS_TRIAL_I9_6A", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "PET_CAMPAIGN_I9_5C", "WORKPLACE_I9_5B", "CHAMPION_MARCH_I9_5A", "AWAKENING_MISSIONS_I9_4D", "MONTHLY_SIGNIN_I9_4C", "MISSION_CATALOG_I9_4A", "SCALAR_MARCH_COIN_I9_4A", "MISSION_ACTIVITY_I9_4B", "SCALAR_GUILD_COIN_I9_4B", "DODGE_TICKET_STACK_I9_4B", "SUMMON_GACHA_I9_3E", "COMMERCE_CHARGE_I9_10G", "CAMPAIGN_MODE_I9_3A", "COSMETIC_TITLE_CONDITION_I7C6", "ACHIEVEMENT_CATALOG_I7C4FA", "CHAMPIONS_LEAGUE_I7C5F", "CONQUER_MODE_I7C5E", "ARENA_MODE_I7C5D", "ONE_ON_ONE_MODE_I7C5C", "TOP_FLOOR_MODE_I7C5B", "ACHIEVEMENT_TIER_FACTS_I7C4B", "COSMETIC_PRIVILEGE_I7C4A", "STAT_INPUTS_I7C3B", "STAT_RULES_I7C3A", "CONQUER_INPUTS_I7C2J", "EVOLUTION_INPUTS_I7C2I", "SPIRIT_INPUTS_I7C2H", "ELEMENT_INPUTS_I7C2G", "INSCRIPTION_INPUTS_I7C2F", "COURSE_INPUTS_I7C2E", "BOOK_INPUTS_I7C2D", "DORM_INPUTS_I7C2C", "LIBRARY_INPUTS_I7C2B", "CHARACTER_APPEARANCE_CA7", "EQUIPMENT_PRIMITIVES_CA4", "FRIEND_DM_EMOTICON_I7A6A", "FUNCTION_LEVEL_ELIGIBILITY_R5", "GUILD_BROADCAST_I7A8A", "GUILD_INVITE_PRESENTATION_I7A8B", "HERO_CORE_CA2", "HERO_EQUIPMENT_CA4_2", "HERO_FUMO_CA4_3A", "HERO_PROGRESSION_CA2", "HERO_PROMOTION_RESTORATION_CA4_3B", "HERO_RAW_SKILLS_I7C2A", "PET_ACQUISITION_CA3", "PET_CORE_CA3", "PET_EQUIPMENT_CA4_4A", "PET_PROGRESSION_CA3", "PET_PROMOTION_RESTORATION_CA4_4B", "PLAYER_DISPLAY_I7B6A", "PLAYER_EXP_R5", "PRACTICE_CA6", "PUBLIC_PROFILE_PREFERENCES_I7B2B", "PUBLIC_PROFILE_SHOWCASE_SELECTION_I7B3A", "QUALIFIED_ORDINARY_STACK_ITEM_DEFINITIONS", "SCALAR_CRYSTAL", "SCALAR_MANA", "SOCIAL_GIFT_I7A7A", "SOCIAL_CONTENT_I9_10E", "COMPAT_MESSAGE_PUSH_I9_11D", "SUPER_EQUIPMENT_CA4_5", "TEMPORAL_ENERGY_R5", "TEMPORAL_SKILL_POINT_R5", "TEMPORAL_SPIRIT_ENERGY_R5", "DAILY_BUY_INPUTS_I9_11B", "CORE_SHOPS_I9_11C", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_SEVENLOGIN_I11A", "EVENT_PETGIFT_I11A", "EVENT_SOLARWHEEL_I11A", "EVENT_OPENSERVICE_I11A"}
+	wantCaps := []string{"MEMOIR_I9_6C", "DODGEBALL_I9_6B", "GODS_TRIAL_I9_6A", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "PET_CAMPAIGN_I9_5C", "WORKPLACE_I9_5B", "CHAMPION_MARCH_I9_5A", "AWAKENING_MISSIONS_I9_4D", "MONTHLY_SIGNIN_I9_4C", "MISSION_CATALOG_I9_4A", "SCALAR_MARCH_COIN_I9_4A", "MISSION_ACTIVITY_I9_4B", "SCALAR_GUILD_COIN_I9_4B", "DODGE_TICKET_STACK_I9_4B", "SUMMON_GACHA_I9_3E", "COMMERCE_CHARGE_I9_10G", "CAMPAIGN_MODE_I9_3A", "COSMETIC_TITLE_CONDITION_I7C6", "ACHIEVEMENT_CATALOG_I7C4FA", "CHAMPIONS_LEAGUE_I7C5F", "CONQUER_MODE_I7C5E", "ARENA_MODE_I7C5D", "ONE_ON_ONE_MODE_I7C5C", "TOP_FLOOR_MODE_I7C5B", "ACHIEVEMENT_TIER_FACTS_I7C4B", "COSMETIC_PRIVILEGE_I7C4A", "STAT_INPUTS_I7C3B", "STAT_RULES_I7C3A", "CONQUER_INPUTS_I7C2J", "EVOLUTION_INPUTS_I7C2I", "SPIRIT_INPUTS_I7C2H", "ELEMENT_INPUTS_I7C2G", "INSCRIPTION_INPUTS_I7C2F", "COURSE_INPUTS_I7C2E", "BOOK_INPUTS_I7C2D", "DORM_INPUTS_I7C2C", "LIBRARY_INPUTS_I7C2B", "CHARACTER_APPEARANCE_CA7", "EQUIPMENT_PRIMITIVES_CA4", "FRIEND_DM_EMOTICON_I7A6A", "FUNCTION_LEVEL_ELIGIBILITY_R5", "GUILD_BROADCAST_I7A8A", "GUILD_INVITE_PRESENTATION_I7A8B", "HERO_CORE_CA2", "HERO_EQUIPMENT_CA4_2", "HERO_FUMO_CA4_3A", "HERO_PROGRESSION_CA2", "HERO_PROMOTION_RESTORATION_CA4_3B", "HERO_RAW_SKILLS_I7C2A", "PET_ACQUISITION_CA3", "PET_CORE_CA3", "PET_EQUIPMENT_CA4_4A", "PET_PROGRESSION_CA3", "PET_PROMOTION_RESTORATION_CA4_4B", "PLAYER_DISPLAY_I7B6A", "PLAYER_EXP_R5", "PRACTICE_CA6", "PUBLIC_PROFILE_PREFERENCES_I7B2B", "PUBLIC_PROFILE_SHOWCASE_SELECTION_I7B3A", "QUALIFIED_ORDINARY_STACK_ITEM_DEFINITIONS", "SCALAR_CRYSTAL", "SCALAR_MANA", "SOCIAL_GIFT_I7A7A", "SOCIAL_CONTENT_I9_10E", "COMPAT_MESSAGE_PUSH_I9_11D", "SUPER_EQUIPMENT_CA4_5", "TEMPORAL_ENERGY_R5", "TEMPORAL_SKILL_POINT_R5", "TEMPORAL_SPIRIT_ENERGY_R5", "DAILY_BUY_INPUTS_I9_11B", "CORE_SHOPS_I9_11C", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_SEVENLOGIN_I11A", "EVENT_PETGIFT_I11A", "EVENT_SOLARWHEEL_I11A", "EVENT_OPENSERVICE_I11A", "EVENT_NEWDATE_I11A", "EVENT_NEWSEVENLOGIN_I11A"}
 	sort.Strings(wantCaps)
 	if len(caps) != len(wantCaps) {
 		return fmt.Errorf("builtin content: enabled capability count drift: %v", caps)
