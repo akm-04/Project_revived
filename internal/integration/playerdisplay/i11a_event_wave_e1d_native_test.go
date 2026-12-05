@@ -28,6 +28,7 @@ import (
 	appgeneration "gxb.local/backend/v2/internal/application/generation"
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/foundation/eventopenservice"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/observability"
@@ -217,7 +218,8 @@ func TestEventOpenServiceNative(t *testing.T) {
 	a := bornActorOn(t, p, 2)
 	fixture := openserviceServices(t, p, a)
 	deployOpenServiceDefinition(t, p, fixture.modules)
-	scheduleOpenServiceOccurrence(t, p, fixture.modules, int64(a.LogicalServerID), time.Now().UTC().Add(-time.Hour))
+	// Start at the current game day so day_count is 1 at any hour, even within an hour after 05:00 GMT+8.
+	scheduleOpenServiceOccurrence(t, p, fixture.modules, int64(a.LogicalServerID), modes.DayBegins(modes.Day(time.Now().UTC())))
 
 	catalog, err := (contentstore.Store{Queryer: p}).EventOpenServiceCatalogTx(ctx, p, revision)
 	if err != nil {
