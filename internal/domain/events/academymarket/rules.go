@@ -8,6 +8,7 @@ package academymarket
 import (
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 
@@ -67,9 +68,14 @@ func Items() []eventwavee5.MarketItem {
 	return append([]eventwavee5.MarketItem(nil), itemRows...)
 }
 
-// Item returns one slot row.
+// Item returns one slot row of the shipped catalogue.
 func Item(slotID int64) (eventwavee5.MarketItem, bool) {
-	for _, item := range itemRows {
+	return ItemIn(itemRows, slotID)
+}
+
+// ItemIn returns one slot row of the supplied catalogue.
+func ItemIn(items []eventwavee5.MarketItem, slotID int64) (eventwavee5.MarketItem, bool) {
+	for _, item := range items {
 		if item.ID == slotID {
 			return item, true
 		}
@@ -77,10 +83,16 @@ func Item(slotID int64) (eventwavee5.MarketItem, bool) {
 	return eventwavee5.MarketItem{}, false
 }
 
-// AddToCart applies one MID 2763 increment and enforces both caps. selfBuy and
-// allBuy are the slot's counters before this cart line.
+// AddToCart applies one MID 2763 increment against the shipped catalogue.
 func AddToCart(cart Cart, slotID, num, selfBuy, allBuy int64) (Cart, error) {
-	item, found := Item(slotID)
+	return AddToCartWith(itemRows, cart, slotID, num, selfBuy, allBuy)
+}
+
+// AddToCartWith applies one MID 2763 increment against the supplied catalogue
+// and enforces both caps. selfBuy and allBuy are the slot's counters before
+// this cart line.
+func AddToCartWith(items []eventwavee5.MarketItem, cart Cart, slotID, num, selfBuy, allBuy int64) (Cart, error) {
+	item, found := ItemIn(items, slotID)
 	if !found || num <= 0 {
 		return nil, fmt.Errorf("%w: slot %d", ErrInvalid, slotID)
 	}
@@ -123,9 +135,15 @@ func RemoveFromCart(cart Cart, slotID, num int64) (Cart, error) {
 // ClearCart empties the cart (MID 2764).
 func ClearCart() Cart { return Cart{} }
 
-// QuoteBill validates every cap and coupon rule and returns the net crystal
-// cost and the lines to grant. couponNum zero is a bill without a coupon.
+// QuoteBill validates every cap and coupon rule against the shipped catalogue.
 func QuoteBill(cart Cart, selfBuys, allBuys map[int64]int64, couponNum int64) (Quote, error) {
+	return QuoteBillWith(itemRows, cart, selfBuys, allBuys, couponNum)
+}
+
+// QuoteBillWith validates every cap and coupon rule against the supplied
+// catalogue and returns the net crystal cost and the lines to grant. couponNum
+// zero is a bill without a coupon.
+func QuoteBillWith(items []eventwavee5.MarketItem, cart Cart, selfBuys, allBuys map[int64]int64, couponNum int64) (Quote, error) {
 	if len(cart) == 0 {
 		return Quote{}, fmt.Errorf("%w: the cart is empty", ErrRefused)
 	}
@@ -137,7 +155,7 @@ func QuoteBill(cart Cart, selfBuys, allBuys map[int64]int64, couponNum int64) (Q
 		if quantity <= 0 {
 			return Quote{}, fmt.Errorf("%w: slot %d quantity", ErrInvalid, slotID)
 		}
-		if _, found := Item(slotID); !found {
+		if _, found := ItemIn(items, slotID); !found {
 			return Quote{}, fmt.Errorf("%w: slot %d", ErrInvalid, slotID)
 		}
 		slots = append(slots, slotID)
@@ -145,7 +163,7 @@ func QuoteBill(cart Cart, selfBuys, allBuys map[int64]int64, couponNum int64) (Q
 	sort.Slice(slots, func(left, right int) bool { return slots[left] < slots[right] })
 	quote := Quote{Lines: make([]Line, 0, len(slots))}
 	for _, slotID := range slots {
-		item, _ := Item(slotID)
+		item, _ := ItemIn(items, slotID)
 		quantity := cart[slotID]
 		if err := checkLimit(item.PersonalLimit, selfBuys[slotID], quantity); err != nil {
 			return Quote{}, err
@@ -153,8 +171,20 @@ func QuoteBill(cart Cart, selfBuys, allBuys map[int64]int64, couponNum int64) (Q
 		if err := checkLimit(item.AllserverLimit, allBuys[slotID], quantity); err != nil {
 			return Quote{}, err
 		}
-		quote.Gross += item.Price * quantity
-		quote.Lines = append(quote.Lines, Line{ItemID: item.ItemID, Num: item.Num * quantity, Hero: item.Hero})
+		lineCost, ok := multiplyWithinInt64(item.Price, quantity)
+		if !ok {
+			return Quote{}, fmt.Errorf("%w: slot %d price overflows the bill", ErrRefused, slotID)
+		}
+		gross, ok := addWithinInt64(quote.Gross, lineCost)
+		if !ok {
+			return Quote{}, fmt.Errorf("%w: the basket total overflows", ErrRefused)
+		}
+		quote.Gross = gross
+		lineNum, ok := multiplyWithinInt64(item.Num, quantity)
+		if !ok {
+			return Quote{}, fmt.Errorf("%w: slot %d item count overflows", ErrRefused, slotID)
+		}
+		quote.Lines = append(quote.Lines, Line{ItemID: item.ItemID, Num: lineNum, Hero: item.Hero})
 	}
 	quote.TierDiscount = TierDiscount(quote.Gross)
 	if couponNum > 0 {
@@ -182,13 +212,18 @@ func TierDiscount(gross int64) int64 {
 	return discount
 }
 
-// ItemStates is the MID 229/2762 item_states object, indexed by slot id. The
-// client reads both arrays with the 1-based slot id (Activity1185.lua:27-28,
-// MarketShoppingCartWindow.lua:264-265).
+// ItemStates is the MID 229/2762 item_states object of the shipped catalogue.
 func ItemStates(selfBuys, allBuys map[int64]int64) map[string]any {
+	return ItemStatesWith(itemRows, selfBuys, allBuys)
+}
+
+// ItemStatesWith is the item_states object of the supplied catalogue, indexed
+// by slot id. The client reads both arrays with the 1-based slot id
+// (Activity1185.lua:27-28, MarketShoppingCartWindow.lua:264-265).
+func ItemStatesWith(items []eventwavee5.MarketItem, selfBuys, allBuys map[int64]int64) map[string]any {
 	return map[string]any{
-		"all_buy_times":  slotVector(allBuys),
-		"self_buy_times": slotVector(selfBuys),
+		"all_buy_times":  slotVectorOf(items, allBuys),
+		"self_buy_times": slotVectorOf(items, selfBuys),
 	}
 }
 
@@ -201,10 +236,15 @@ func CartInfo(cart Cart) map[string]int64 {
 	return out
 }
 
-// Reply is the shared cart reply: cart_info plus item_states, which the cart
-// and bill windows both index after every cart MID.
+// Reply is the shared cart reply of the shipped catalogue.
 func Reply(cart Cart, selfBuys, allBuys map[int64]int64) map[string]any {
-	return map[string]any{"cart_info": CartInfo(cart), "item_states": ItemStates(selfBuys, allBuys)}
+	return ReplyWith(itemRows, cart, selfBuys, allBuys)
+}
+
+// ReplyWith is the shared cart reply of the supplied catalogue: cart_info plus
+// item_states, which the cart and bill windows both index after every cart MID.
+func ReplyWith(items []eventwavee5.MarketItem, cart Cart, selfBuys, allBuys map[int64]int64) map[string]any {
+	return map[string]any{"cart_info": CartInfo(cart), "item_states": ItemStatesWith(items, selfBuys, allBuys)}
 }
 
 // Copy returns a defensive copy of a cart.
@@ -216,6 +256,29 @@ func copyCart(cart Cart) Cart {
 		out[slotID] = quantity
 	}
 	return out
+}
+
+func multiplyWithinInt64(left, right int64) (int64, bool) {
+	if left == 0 || right == 0 {
+		return 0, true
+	}
+	if left < 0 || right < 0 {
+		return 0, false
+	}
+	if left > math.MaxInt64/right {
+		return 0, false
+	}
+	return left * right, true
+}
+
+func addWithinInt64(left, right int64) (int64, bool) {
+	if right > 0 && left > math.MaxInt64-right {
+		return 0, false
+	}
+	if right < 0 && left < math.MinInt64-right {
+		return 0, false
+	}
+	return left + right, true
 }
 
 func checkLimit(limit, current, added int64) error {
@@ -231,10 +294,10 @@ func checkLimit(limit, current, added int64) error {
 	return nil
 }
 
-func slotVector(values map[int64]int64) []int64 {
-	out := make([]int64, Slots)
+func slotVectorOf(items []eventwavee5.MarketItem, values map[int64]int64) []int64 {
+	out := make([]int64, len(items))
 	for slotID, value := range values {
-		if slotID >= 1 && slotID <= Slots {
+		if slotID >= 1 && slotID <= int64(len(out)) {
 			out[slotID-1] = value
 		}
 	}

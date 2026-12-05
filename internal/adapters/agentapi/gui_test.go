@@ -785,6 +785,38 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 	}
 }
 
+// TestGUIEventsConfigurableOffersAcademyMarket proves the composer exposes the
+// 1185 academy_market template, its shipped goods table and its code-only
+// validate/stage flow beside the existing 1149 skin template.
+func TestGUIEventsConfigurableOffersAcademyMarket(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/pages/events_configurable.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(contents)
+	for _, fragment := range []string{
+		"const academyTemplateID = \"academy_market\";",
+		"\"1185 · Academy Supermarket\"",
+		"templateSelect.id = \"events-run-template\";",
+		"rowsHost.id = \"events-market-rows\";",
+		"template: academyTemplateID,",
+		"activity_id: academyActivityID,",
+		"market_rows: market.rows.map",
+		"openResourcePicker({ title: \"Pick a market item\"",
+		"heroToggle.type = \"checkbox\";",
+		"heroToggle.checked = row.hero === true;",
+		"row.hero = heroToggle.checked;",
+		"Reset to shipped defaults",
+		"Add slot",
+		"Build and publish a code OTA release carrying this run, then schedule 1185 with run_id ",
+		"options.onRunStaged()",
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("events_configurable.js lost the academy market wiring %q", fragment)
+		}
+	}
+}
+
 // scriptDirective returns the script-src directive of a policy string.
 func scriptDirective(policy string) string {
 	start := strings.Index(policy, "script-src")

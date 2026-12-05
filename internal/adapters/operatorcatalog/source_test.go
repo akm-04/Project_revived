@@ -5,6 +5,7 @@ import (
 	"time"
 
 	appcatalog "gxb.local/backend/v2/internal/application/operatorcatalog"
+	"gxb.local/backend/v2/internal/domain/events/academymarket"
 )
 
 // The generated catalogue already carries the client item type and the stack
@@ -86,6 +87,26 @@ func TestLoadCarriesSkinSubtypeAndGirlName(t *testing.T) {
 	}
 	if !skinBucket {
 		t.Fatalf("skin bucket = %+v", page.Categories)
+	}
+}
+
+// TestLoadHeroNamesCarriesGrantableHeroes proves the run builder's hero map
+// names a real normal hero and omits an id no hero template carries.
+func TestLoadHeroNamesCarriesGrantableHeroes(t *testing.T) {
+	names, err := LoadHeroNames()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if names[10001035] != "Sonya" {
+		t.Fatalf("hero 10001035 name = %q", names[10001035])
+	}
+	for _, item := range academymarket.Items() {
+		if item.Hero && names[item.ItemID] == "" {
+			t.Fatalf("shipped hero %d has no name", item.ItemID)
+		}
+	}
+	if _, found := names[99999999]; found {
+		t.Fatal("hero map carries an id no hero template has")
 	}
 }
 

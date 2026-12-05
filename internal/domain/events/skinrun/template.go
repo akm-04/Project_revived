@@ -18,6 +18,31 @@ const (
 	// ActivitySkinConsume is the client activity id of that template.
 	ActivitySkinConsume int64 = 1149
 
+	// TemplateAcademyMarket builds activity 1185's Academy Supermarket goods
+	// page (activity_market_item.lua). It is code-only: no art slot exists.
+	TemplateAcademyMarket = "academy_market"
+
+	// ActivityAcademyMarket is the client activity id of that template.
+	ActivityAcademyMarket int64 = 1185
+
+	// MaxMarketSlots bounds one Academy Supermarket run's goods rows.
+	MaxMarketSlots = 100
+
+	// MaxMarketRowNameRunes bounds one goods row's name.
+	MaxMarketRowNameRunes = 64
+
+	// MaxMarketPrice bounds one goods row's price (1 billion crystals), so a
+	// bill's price times quantity stays inside int64.
+	MaxMarketPrice int64 = 1_000_000_000
+
+	// MaxMarketNum bounds one goods row's quantity per purchase, so a bill's
+	// item count times quantity stays inside int64.
+	MaxMarketNum int64 = 1_000_000
+
+	// DefaultAcademyMarketName is the run name the GUI and CLI fill when the
+	// operator leaves it empty.
+	DefaultAcademyMarketName = "Academy Supermarket"
+
 	// SkinItemSubType is item.lua's consumable subtype for a skin.
 	SkinItemSubType = 8
 
@@ -111,6 +136,9 @@ type Template struct {
 	TableKeys []string
 	// GiftKeys is gift.lua's key order, needed to render the patched rows.
 	GiftKeys []string
+	// CodeOnly marks a template that ships a client table and no art or assets
+	// overlay (academy_market).
+	CodeOnly bool
 }
 
 // DefaultRowName returns the default row name: the left and right rows use the
@@ -141,6 +169,7 @@ func (template Template) PersonFrameNames() [2]string {
 
 var templates = map[string]Template{
 	TemplateSkinConsumePair: skinConsumePair,
+	TemplateAcademyMarket:   academyMarket,
 }
 
 // TemplateOf returns one registered template.
@@ -154,7 +183,17 @@ func TemplateOf(id string) (Template, error) {
 
 // TemplateIDs lists the registered template ids in a stable order.
 func TemplateIDs() []string {
-	return []string{TemplateSkinConsumePair}
+	return []string{TemplateSkinConsumePair, TemplateAcademyMarket}
+}
+
+// academyMarket is activity 1185's goods page. The operator picks the rows;
+// the client table is the only shipped file, so every art field stays zero.
+var academyMarket = Template{
+	ID:              TemplateAcademyMarket,
+	ActivityID:      ActivityAcademyMarket,
+	ClientTablePath: "data/tables/activity_market_item.lua",
+	TableKeys:       []string{"id", "item_id", "name", "num", "price", "personal_limit_num", "allserver_limit_num"},
+	CodeOnly:        true,
 }
 
 // skinConsumePair is the official 1.631 activity 1149 page. Gift and

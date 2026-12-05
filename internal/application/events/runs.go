@@ -136,12 +136,16 @@ func (commands Commands) runRequest(payload json.RawMessage) (skinrun.Definition
 	if len(request.Definition) == 0 {
 		return skinrun.Definition{}, skinrun.Environment{}, operator.Refuse(CodePayloadInvalid, "definition is required", nil)
 	}
-	if request.ArtProbe == nil {
-		return skinrun.Definition{}, skinrun.Environment{}, operator.Refuse(CodePayloadInvalid, "art_probe is required", nil)
-	}
 	definition, err := skinrun.ParseDefinition(request.Definition)
 	if err != nil {
 		return skinrun.Definition{}, skinrun.Environment{}, operator.Refuse(CodeRunInvalid, err.Error(), nil)
+	}
+	template, err := skinrun.TemplateOf(definition.Template)
+	if err != nil {
+		return skinrun.Definition{}, skinrun.Environment{}, operator.Refuse(CodeRunInvalid, err.Error(), nil)
+	}
+	if request.ArtProbe == nil && !template.CodeOnly {
+		return skinrun.Definition{}, skinrun.Environment{}, operator.Refuse(CodePayloadInvalid, "art_probe is required", nil)
 	}
 	probes := make(map[string]skinrun.ArtProbe, len(request.ArtProbe))
 	for role, probe := range request.ArtProbe {
@@ -158,6 +162,7 @@ func (commands Commands) runRequest(payload json.RawMessage) (skinrun.Definition
 		probes[role] = skinrun.ArtProbe{Role: role, SHA256: probe.SHA256, Width: probe.Width, Height: probe.Height, Decoded: probe.Decoded}
 	}
 	environment := runbuilder.EnvironmentFromCatalogue(commands.OperatorCatalogue, runbuilder.ItemIDs(definition), probes)
+	environment.Heroes = commands.Heroes
 	return definition, environment, nil
 }
 

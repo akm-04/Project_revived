@@ -6,6 +6,7 @@ import (
 	"reflect"
 
 	"gxb.local/backend/v2/internal/foundation/eventskinconsume"
+	"gxb.local/backend/v2/internal/foundation/eventwavee5"
 )
 
 // Patch kinds the builder emits. They are the otabuild patch kinds
@@ -34,10 +35,11 @@ func (patch Patch) OverlayMember() string { return overlayMember }
 // Compiled is the validated run's three outputs: the whole client table, the
 // six stock-row patches and the backend catalogue; Atlas is the 1149 layout.
 type Compiled struct {
-	ClientTable []byte
-	Patches     []Patch
-	Catalogue   eventskinconsume.Catalog
-	Atlas       AtlasPlan
+	ClientTable     []byte
+	Patches         []Patch
+	Catalogue       eventskinconsume.Catalog
+	MarketCatalogue []eventwavee5.MarketItem
+	Atlas           AtlasPlan
 }
 
 // Compile validates the run (rule 4) and produces every output. It then
@@ -57,6 +59,9 @@ func CompileStored(definition Definition) (Compiled, error) {
 	template, err := ValidateCatalogue(definition)
 	if err != nil {
 		return Compiled{}, err
+	}
+	if template.CodeOnly {
+		return compileMarketStored(template, definition)
 	}
 	table := renderClientTable(template, definition.Rows)
 	patches := make([]Patch, 0, len(template.Rows)*2)
@@ -111,6 +116,117 @@ func CompileStored(definition Definition) (Compiled, error) {
 	}
 	compiled.Catalogue = recomputed
 	return compiled, nil
+}
+
+// compileMarketStored emits the activity_market_item table and proves the
+// emitted bytes parse back into the same catalogue the definition names.
+func compileMarketStored(template Template, definition Definition) (Compiled, error) {
+	table := renderMarketClientTable(template, definition.MarketRows)
+	parsed, err := ParseClientTable(table)
+	if err != nil {
+		return Compiled{}, refuse(ErrConsistency, "RUN_CONSISTENCY", "the emitted client table is unreadable: %v", err)
+	}
+	recomputed, err := marketRowsFromTable(parsed, definition)
+	if err != nil {
+		return Compiled{}, refuse(ErrConsistency, "RUN_CONSISTENCY", "the emitted client table is unreadable: %v", err)
+	}
+	intended, err := MarketCatalogueOf(definition)
+	if err != nil {
+		return Compiled{}, err
+	}
+	if !reflect.DeepEqual(intended, recomputed) {
+		return Compiled{}, refuse(ErrConsistency, "RUN_CONSISTENCY", "the emitted client table and the backend catalogue disagree")
+	}
+	return Compiled{ClientTable: table, MarketCatalogue: recomputed}, nil
+}
+
+// MarketCatalogueOf builds the backend catalogue of an academy_market run
+// directly from its definition. The runtime 1185 child uses it to serve a
+// pinned occurrence without a content revision lookup.
+func MarketCatalogueOf(definition Definition) ([]eventwavee5.MarketItem, error) {
+	template, err := ValidateCatalogue(definition)
+	if err != nil {
+		return nil, err
+	}
+	if !template.CodeOnly {
+		return nil, refuse(ErrTemplate, "RUN_TEMPLATE_UNKNOWN", "template %s is not a market template", template.ID)
+	}
+	items := make([]eventwavee5.MarketItem, 0, len(definition.MarketRows))
+	for _, row := range definition.MarketRows {
+		items = append(items, eventwavee5.MarketItem{
+			ID: row.ID, ItemID: row.ItemID, Name: row.Name, Num: row.Num, Price: row.Price,
+			PersonalLimit: row.PersonalLimit, AllserverLimit: row.AllserverLimit, Hero: row.Hero,
+		})
+	}
+	return items, nil
+}
+
+// CheckMarketCatalogue agrees with MarketCatalogueOf; it is the read-path guard
+// used after decoding a stored definition.
+func CheckMarketCatalogue(definition Definition, items []eventwavee5.MarketItem) error {
+	intended, err := MarketCatalogueOf(definition)
+	if err != nil {
+		return err
+	}
+	if !reflect.DeepEqual(intended, items) {
+		return refuse(ErrConsistency, "RUN_CONSISTENCY", "the stored market catalogue differs from the stored definition")
+	}
+	return nil
+}
+
+// marketRowsFromTable parses the emitted activity_market_item bytes back into
+// the catalogue rows. Hero is not a client column, so it is taken from the
+// definition slot of the same id.
+func marketRowsFromTable(table ClientTable, definition Definition) ([]eventwavee5.MarketItem, error) {
+	column := make(map[string]int, len(table.Keys))
+	for index, key := range table.Keys {
+		column[key] = index
+	}
+	needed := []string{"id", "item_id", "name", "num", "price", "personal_limit_num", "allserver_limit_num"}
+	for _, key := range needed {
+		if _, found := column[key]; !found {
+			return nil, fmt.Errorf("%w: the table has no %s column", errLuaTable, key)
+		}
+	}
+	rows := make([]eventwavee5.MarketItem, 0, len(table.Rows))
+	for index, values := range table.Rows {
+		if len(values) != len(table.Keys) {
+			return nil, fmt.Errorf("%w: a row has %d cells for %d keys", errLuaTable, len(values), len(table.Keys))
+		}
+		id, err := parseInt(values[column["id"]])
+		if err != nil {
+			return nil, err
+		}
+		itemID, err := parseInt(values[column["item_id"]])
+		if err != nil {
+			return nil, err
+		}
+		num, err := parseInt(values[column["num"]])
+		if err != nil {
+			return nil, err
+		}
+		price, err := parseInt(values[column["price"]])
+		if err != nil {
+			return nil, err
+		}
+		personal, err := parseInt(values[column["personal_limit_num"]])
+		if err != nil {
+			return nil, err
+		}
+		allserver, err := parseInt(values[column["allserver_limit_num"]])
+		if err != nil {
+			return nil, err
+		}
+		hero := false
+		if index < len(definition.MarketRows) && definition.MarketRows[index].ID == id {
+			hero = definition.MarketRows[index].Hero
+		}
+		rows = append(rows, eventwavee5.MarketItem{
+			ID: id, ItemID: itemID, Name: values[column["name"]], Num: num, Price: price,
+			PersonalLimit: personal, AllserverLimit: allserver, Hero: hero,
+		})
+	}
+	return rows, nil
 }
 
 // ValidateCompiled validates a run with its environment and returns its

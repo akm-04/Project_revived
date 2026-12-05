@@ -16,6 +16,7 @@ import (
 	"gxb.local/backend/v2/internal/application/operatorcatalog"
 	"gxb.local/backend/v2/internal/domain/events/skinrun"
 	"gxb.local/backend/v2/internal/foundation/eventskinconsume"
+	"gxb.local/backend/v2/internal/foundation/eventwavee5"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -49,6 +50,7 @@ type RunView struct {
 	StagedBy          string                   `json:"staged_by,omitempty"`
 	Definition        skinrun.Definition       `json:"definition"`
 	Catalogue         eventskinconsume.Catalog `json:"catalogue"`
+	MarketCatalogue   []eventwavee5.MarketItem `json:"market_catalogue,omitempty"`
 	ClientTableSHA256 string                   `json:"client_table_sha256,omitempty"`
 }
 
@@ -109,14 +111,38 @@ func (service Service) Show(ctx context.Context, query tx.Queryer, runID int64) 
 	if stored == nil {
 		return RunView{}, ErrRunNotFound
 	}
-	catalogue, err := skinrun.CatalogueOf(stored.Definition)
+	compiled, err := compiledCatalogue(stored.Definition)
 	if err != nil {
 		return RunView{}, err
 	}
-	if err := skinrun.CheckCatalogue(stored.Definition, catalogue); err != nil {
-		return RunView{}, err
+	return viewOf(*stored, compiled), nil
+}
+
+// compiledCatalogue reads one stored definition through the template's own
+// catalogue and read-path guard.
+func compiledCatalogue(definition skinrun.Definition) (skinrun.Compiled, error) {
+	template, err := skinrun.TemplateOf(definition.Template)
+	if err != nil {
+		return skinrun.Compiled{}, err
 	}
-	return viewOf(*stored, skinrun.Compiled{Catalogue: catalogue}), nil
+	if template.CodeOnly {
+		items, err := skinrun.MarketCatalogueOf(definition)
+		if err != nil {
+			return skinrun.Compiled{}, err
+		}
+		if err := skinrun.CheckMarketCatalogue(definition, items); err != nil {
+			return skinrun.Compiled{}, err
+		}
+		return skinrun.Compiled{MarketCatalogue: items}, nil
+	}
+	catalogue, err := skinrun.CatalogueOf(definition)
+	if err != nil {
+		return skinrun.Compiled{}, err
+	}
+	if err := skinrun.CheckCatalogue(definition, catalogue); err != nil {
+		return skinrun.Compiled{}, err
+	}
+	return skinrun.Compiled{Catalogue: catalogue}, nil
 }
 
 // List returns one page of staged runs, newest first.
@@ -133,14 +159,11 @@ func (service Service) List(ctx context.Context, query tx.Queryer, limit int, af
 	}
 	views := make([]RunView, 0, len(stored))
 	for _, run := range stored {
-		catalogue, err := skinrun.CatalogueOf(run.Definition)
+		compiled, err := compiledCatalogue(run.Definition)
 		if err != nil {
 			return ListView{}, err
 		}
-		if err := skinrun.CheckCatalogue(run.Definition, catalogue); err != nil {
-			return ListView{}, err
-		}
-		views = append(views, viewOf(run, skinrun.Compiled{Catalogue: catalogue}))
+		views = append(views, viewOf(run, compiled))
 	}
 	page := ListView{Runs: views, Limit: limit}
 	if len(views) == limit {
@@ -163,7 +186,7 @@ func viewOf(stored skinrun.Stored, compiled skinrun.Compiled) RunView {
 	view := RunView{
 		RunID: stored.RunID, Template: stored.Definition.Template, ActivityID: stored.Definition.ActivityID,
 		Name: stored.Definition.Name, SHA256: stored.SHA256, Definition: stored.Definition,
-		Catalogue: compiled.Catalogue, StagedBy: stored.StagedBy,
+		Catalogue: compiled.Catalogue, MarketCatalogue: compiled.MarketCatalogue, StagedBy: stored.StagedBy,
 	}
 	if !stored.CreatedAt.IsZero() {
 		created := stored.CreatedAt.UTC()
@@ -202,7 +225,11 @@ func EnvironmentFromCatalogue(document operatorcatalog.Document, ids []int64, pr
 		if entry.SubType != nil {
 			subType = *entry.SubType
 		}
-		items[*entry.ItemID] = skinrun.ItemFacts{ID: *entry.ItemID, Name: entry.Name, SubType: subType, Exists: true}
+		itemType := int64(0)
+		if entry.ItemType != nil {
+			itemType = *entry.ItemType
+		}
+		items[*entry.ItemID] = skinrun.ItemFacts{ID: *entry.ItemID, Name: entry.Name, SubType: subType, ItemType: itemType, Exists: true}
 	}
 	return skinrun.Environment{Items: items, Art: probes}
 }
@@ -226,6 +253,9 @@ func ItemIDs(definition skinrun.Definition) []int64 {
 		for _, item := range row.GiftItems {
 			add(item.ItemID)
 		}
+	}
+	for _, row := range definition.MarketRows {
+		add(row.ItemID)
 	}
 	return out
 }

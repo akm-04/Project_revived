@@ -104,6 +104,14 @@ func (handler Handler) probeRunPayload(name string, payload json.RawMessage) (js
 	if request.Definition.Template == "" {
 		return payload, nil
 	}
+	template, err := skinrun.TemplateOf(request.Definition.Template)
+	if err != nil {
+		// The backend's strict decoder owns the diagnostic.
+		return payload, nil
+	}
+	if template.CodeOnly {
+		return payload, nil
+	}
 	probes := make(map[string]runArtProbe, len(skinrun.Roles))
 	for _, role := range skinrun.Roles {
 		ref, _ := request.Definition.Art.RefOf(role)

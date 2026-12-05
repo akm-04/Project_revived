@@ -429,6 +429,9 @@ type Commands struct {
 	Modules Modules
 	// Runs stages configurable skin-event runs (I11A_SKIN_EVENT_BUILDER_V1).
 	Runs RunService
+	// Heroes maps every hero table id to its client name. The operator item
+	// catalogue has no PARTNER_ENTITY rows, so a hero goods slot is proved here.
+	Heroes map[int64]string
 	// RunCoverage is the rule 6a gate both active OTA lanes answer.
 	RunCoverage RunCoverage
 }

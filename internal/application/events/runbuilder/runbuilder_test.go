@@ -2,6 +2,7 @@ package runbuilder
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -10,9 +11,12 @@ import (
 	"image/png"
 	"os"
 	"testing"
+	"time"
 
 	"gxb.local/backend/v2/internal/application/operatorcatalog"
+	"gxb.local/backend/v2/internal/domain/events/academymarket"
 	"gxb.local/backend/v2/internal/domain/events/skinrun"
+	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
 func artwork(width, height int, base uint8) []byte {
@@ -221,6 +225,151 @@ func TestMaterializeWritesBothOverlays(t *testing.T) {
 	}
 	if _, found := overlay.Assets["web/images/activities/1149_0.png"]; !found {
 		t.Fatal("the selected tab was not written")
+	}
+}
+
+type fakeRunTx struct{}
+
+func (fakeRunTx) QueryRow(context.Context, string, ...any) tx.Row             { return nil }
+func (fakeRunTx) Exec(context.Context, string, ...any) (tx.CommandTag, error) { return nil, nil }
+func (fakeRunTx) Commit(context.Context) error                                { return nil }
+func (fakeRunTx) Rollback(context.Context) error                              { return nil }
+
+type fakeRunStore struct {
+	runs map[int64]skinrun.Stored
+	next int64
+}
+
+func (store *fakeRunStore) InsertSkinRunTx(_ context.Context, _ tx.Tx, stored skinrun.Stored) (int64, error) {
+	store.next++
+	stored.RunID = store.next
+	if store.runs == nil {
+		store.runs = map[int64]skinrun.Stored{}
+	}
+	store.runs[stored.RunID] = stored
+	return stored.RunID, nil
+}
+
+func (store *fakeRunStore) SkinRunTx(_ context.Context, _ tx.Queryer, runID int64) (*skinrun.Stored, error) {
+	stored, found := store.runs[runID]
+	if !found {
+		return nil, nil
+	}
+	return &stored, nil
+}
+
+func (store *fakeRunStore) ListSkinRunsTx(_ context.Context, _ tx.Queryer, limit int, afterRunID int64) ([]skinrun.Stored, error) {
+	out := make([]skinrun.Stored, 0, len(store.runs))
+	for runID := store.next; runID > 0 && len(out) < limit; runID-- {
+		if afterRunID > 0 && runID >= afterRunID {
+			continue
+		}
+		if stored, found := store.runs[runID]; found {
+			out = append(out, stored)
+		}
+	}
+	return out, nil
+}
+
+func academyDefinitionFromShipped() skinrun.Definition {
+	items := academymarket.Items()
+	rows := make([]skinrun.MarketRow, 0, len(items))
+	for _, item := range items {
+		rows = append(rows, skinrun.MarketRow{
+			ID: item.ID, ItemID: item.ItemID, Name: item.Name, Num: item.Num, Price: item.Price,
+			PersonalLimit: item.PersonalLimit, AllserverLimit: item.AllserverLimit, Hero: item.Hero,
+		})
+	}
+	return skinrun.Definition{Template: skinrun.TemplateAcademyMarket, ActivityID: skinrun.ActivityAcademyMarket, Name: skinrun.DefaultAcademyMarketName, MarketRows: rows}
+}
+
+func academyCatalogueDocument() operatorcatalog.Document {
+	items := academymarket.Items()
+	entries := make([]operatorcatalog.Entry, 0, len(items))
+	for _, item := range items {
+		itemID := item.ItemID
+		itemType := int64(0)
+		if item.Hero {
+			itemType = -1
+		}
+		entries = append(entries, operatorcatalog.Entry{ID: "item:" + item.Name, ItemID: &itemID, ItemType: &itemType, Name: item.Name})
+	}
+	return operatorcatalog.Document{ContentRevision: "rev", Entries: entries}
+}
+
+func TestAcademyMarketValidateStageShowListAndMaterialize(t *testing.T) {
+	definition := academyDefinitionFromShipped()
+	environment := EnvironmentFromCatalogue(academyCatalogueDocument(), ItemIDs(definition), nil)
+	if len(environment.Items) != len(academymarket.Items()) {
+		t.Fatalf("environment items = %d", len(environment.Items))
+	}
+	store := &fakeRunStore{}
+	service := Service{Store: store}
+	view, err := service.Validate(definition, environment)
+	if err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	if view.Template != skinrun.TemplateAcademyMarket || view.ActivityID != skinrun.ActivityAcademyMarket {
+		t.Fatalf("view = %+v", view)
+	}
+	if len(view.MarketCatalogue) != len(academymarket.Items()) || len(view.Catalogue.Rows) != 0 {
+		t.Fatalf("market catalogue = %d, skin catalogue rows = %d", len(view.MarketCatalogue), len(view.Catalogue.Rows))
+	}
+	staged, err := service.Stage(context.Background(), fakeRunTx{}, definition, environment, "root", time.Unix(1_700_000_000, 0))
+	if err != nil {
+		t.Fatalf("stage: %v", err)
+	}
+	if staged.RunID == 0 || staged.SHA256 == "" {
+		t.Fatalf("staged = %+v", staged)
+	}
+	shown, err := service.Show(context.Background(), fakeRunTx{}, staged.RunID)
+	if err != nil {
+		t.Fatalf("show: %v", err)
+	}
+	if shown.RunID != staged.RunID || len(shown.MarketCatalogue) != len(academymarket.Items()) {
+		t.Fatalf("shown = %+v", shown)
+	}
+	page, err := service.List(context.Background(), fakeRunTx{}, 20, 0)
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if len(page.Runs) != 1 || page.Runs[0].RunID != staged.RunID {
+		t.Fatalf("page = %+v", page)
+	}
+	template, err := skinrun.TemplateOf(skinrun.TemplateAcademyMarket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	compiled, err := skinrun.Compile(staged.Definition, environment)
+	if err != nil {
+		t.Fatalf("compile: %v", err)
+	}
+	overlay, err := Materialize(OverlayInput{Template: template, Definition: staged.Definition, Compiled: compiled})
+	if err != nil {
+		t.Fatalf("materialize: %v", err)
+	}
+	if len(overlay.Assets) != 0 {
+		t.Fatalf("assets = %d", len(overlay.Assets))
+	}
+	if len(overlay.Code) != 1 {
+		t.Fatalf("code files = %d", len(overlay.Code))
+	}
+	if !bytes.Equal(overlay.Code["src/data/tables/activity_market_item.lua"], compiled.ClientTable) {
+		t.Fatal("the code overlay does not carry the compiled market table")
+	}
+}
+
+func TestMaterializeAcademyMarketRefusesAStaleCatalogue(t *testing.T) {
+	definition := academyDefinitionFromShipped()
+	environment := EnvironmentFromCatalogue(academyCatalogueDocument(), ItemIDs(definition), nil)
+	compiled, err := skinrun.Compile(definition, environment)
+	if err != nil {
+		t.Fatalf("compile: %v", err)
+	}
+	compiled.MarketCatalogue = compiled.MarketCatalogue[:len(compiled.MarketCatalogue)-1]
+	template, _ := skinrun.TemplateOf(skinrun.TemplateAcademyMarket)
+	if _, err := Materialize(OverlayInput{Template: template, Definition: definition, Compiled: compiled}); err == nil {
+		t.Fatal("materialize accepted a stale catalogue")
 	}
 }
 

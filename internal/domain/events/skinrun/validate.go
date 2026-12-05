@@ -24,6 +24,15 @@ func ValidateCatalogue(definition Definition) (Template, error) {
 	if definition.ActivityID != template.ActivityID {
 		return Template{}, refuse(ErrTemplate, "RUN_TEMPLATE_UNKNOWN", "activity %d is not template %s's activity %d", definition.ActivityID, template.ID, template.ActivityID)
 	}
+	if template.CodeOnly {
+		if err := validateMarketShape(definition); err != nil {
+			return Template{}, err
+		}
+		if !validText(definition.Name, MaxNameRunes) {
+			return Template{}, refuse(ErrName, "RUN_NAME", "the run name is empty or longer than %d characters", MaxNameRunes)
+		}
+		return template, nil
+	}
 	if err := validateRowsShape(definition, template); err != nil {
 		return Template{}, err
 	}
@@ -43,6 +52,9 @@ func ValidateWithEnvironment(definition Definition, environment Environment) err
 	if err != nil {
 		return err
 	}
+	if template.CodeOnly {
+		return validateMarketItems(definition, environment)
+	}
 	if err := validateSkins(definition, environment); err != nil {
 		return err
 	}
@@ -55,6 +67,75 @@ func ValidateWithEnvironment(definition Definition, environment Environment) err
 		}
 	}
 	return validateArt(definition, template, environment)
+}
+
+func validateMarketShape(definition Definition) error {
+	if len(definition.Rows) != 0 {
+		return refuse(ErrRowIDs, "RUN_ROW_IDS", "the academy_market template takes no skin rows, got %d", len(definition.Rows))
+	}
+	if definition.Art != (Art{}) {
+		return refuse(ErrArt, "RUN_ART", "the academy_market template takes no art")
+	}
+	if definition.Labels != (Labels{}) {
+		return refuse(ErrName, "RUN_LABEL", "the academy_market template takes no labels")
+	}
+	if len(definition.MarketRows) < 1 || len(definition.MarketRows) > MaxMarketSlots {
+		return refuse(ErrRowIDs, "RUN_ROW_IDS", "the run needs 1..%d market slots, got %d", MaxMarketSlots, len(definition.MarketRows))
+	}
+	for index, row := range definition.MarketRows {
+		expected := int64(index + 1)
+		if row.ID != expected {
+			return refuse(ErrRowIDs, "RUN_ROW_IDS", "market slot %d is id %d, the slot order must be contiguous from 1", index+1, row.ID)
+		}
+		if row.ItemID <= 0 {
+			return refuse(ErrGiftItem, "RUN_GIFT_ITEM", "market slot %d has no item", row.ID)
+		}
+		if !validText(row.Name, MaxMarketRowNameRunes) {
+			return refuse(ErrName, "RUN_ROW_NAME", "market slot %d name is empty or invalid", row.ID)
+		}
+		if row.Num <= 0 || row.Num > MaxMarketNum {
+			return refuse(ErrRowIDs, "RUN_ROW_NUM", "market slot %d num %d is not in 1..%d", row.ID, row.Num, MaxMarketNum)
+		}
+		if row.Price <= 0 || row.Price > MaxMarketPrice {
+			return refuse(ErrRowIDs, "RUN_ROW_PRICE", "market slot %d price %d is not in 1..%d", row.ID, row.Price, MaxMarketPrice)
+		}
+		if row.PersonalLimit != -1 && row.PersonalLimit <= 0 {
+			return refuse(ErrRowIDs, "RUN_ROW_LIMIT", "market slot %d personal_limit %d is neither -1 nor positive", row.ID, row.PersonalLimit)
+		}
+		if row.AllserverLimit != -1 && row.AllserverLimit <= 0 {
+			return refuse(ErrRowIDs, "RUN_ROW_LIMIT", "market slot %d allserver_limit %d is neither -1 nor positive", row.ID, row.AllserverLimit)
+		}
+		if row.PersonalLimit > 0 && row.AllserverLimit > 0 && row.PersonalLimit > row.AllserverLimit {
+			return refuse(ErrRowIDs, "RUN_ROW_LIMIT", "market slot %d personal_limit %d exceeds allserver_limit %d", row.ID, row.PersonalLimit, row.AllserverLimit)
+		}
+	}
+	return nil
+}
+
+func validateMarketItems(definition Definition, environment Environment) error {
+	for _, row := range definition.MarketRows {
+		facts, found := environment.Item(row.ItemID)
+		if row.Hero {
+			// The operator catalogue intentionally has no PARTNER_ENTITY rows
+			// (internal/application/i5/grant_lock_plan.go), so a hero slot is
+			// present in the run but absent from the item lookup. Its item id is
+			// the client hero id the runtime grant resolves.
+			if found && facts.ItemType == -1 {
+				continue
+			}
+			if _, known := environment.Heroes[row.ItemID]; known {
+				continue
+			}
+			return refuse(ErrGiftItem, "RUN_GIFT_ITEM", "hero item id %d is unknown", row.ItemID)
+		}
+		if !found {
+			return refuse(ErrGiftItem, "RUN_GIFT_ITEM", "market slot %d item %d is not in the item catalogue", row.ID, row.ItemID)
+		}
+		if facts.ItemType == -1 {
+			return refuse(ErrGiftItem, "RUN_GIFT_ITEM", "market slot %d item %d hero flag %v does not match the catalogue", row.ID, row.ItemID, row.Hero)
+		}
+	}
+	return nil
 }
 
 func validateRowsShape(definition Definition, template Template) error {

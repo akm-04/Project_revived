@@ -2,7 +2,10 @@ package academymarket
 
 import (
 	"errors"
+	"math"
 	"testing"
+
+	"gxb.local/backend/v2/internal/foundation/eventwavee5"
 )
 
 func TestAcademyMarketCartLimits(t *testing.T) {
@@ -96,6 +99,33 @@ func TestAcademyMarketCouponRules(t *testing.T) {
 	}
 }
 
+// TestAcademyMarketQuoteRefusesOverflow proves an extreme price or quantity
+// cannot wrap int64 into an undercharged bill.
+func TestAcademyMarketQuoteRefusesOverflow(t *testing.T) {
+	items := []eventwavee5.MarketItem{
+		{ID: 1, ItemID: 50000001, Name: "Price Wrap", Num: 1, Price: math.MaxInt64, PersonalLimit: -1, AllserverLimit: -1},
+		{ID: 2, ItemID: 50000002, Name: "Count Wrap", Num: math.MaxInt64, Price: 1, PersonalLimit: -1, AllserverLimit: -1},
+		{ID: 3, ItemID: 50000003, Name: "Half A", Num: 1, Price: math.MaxInt64/2 + 1, PersonalLimit: -1, AllserverLimit: -1},
+		{ID: 4, ItemID: 50000004, Name: "Half B", Num: 1, Price: math.MaxInt64/2 + 1, PersonalLimit: -1, AllserverLimit: -1},
+	}
+	cases := []struct {
+		name string
+		cart Cart
+	}{
+		{"price times quantity", Cart{1: 2}},
+		{"item count times quantity", Cart{2: 2}},
+		{"basket total", Cart{3: 1, 4: 1}},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			quote, err := QuoteBillWith(items, testCase.cart, map[int64]int64{}, map[int64]int64{}, 0)
+			if !errors.Is(err, ErrRefused) {
+				t.Fatalf("quote = %+v err = %v", quote, err)
+			}
+		})
+	}
+}
+
 func TestAcademyMarketHeroLineIsHero(t *testing.T) {
 	for _, slotID := range []int64{2, 4, 6, 8} {
 		item, found := Item(slotID)
@@ -109,5 +139,57 @@ func TestAcademyMarketHeroLineIsHero(t *testing.T) {
 		if len(quote.Lines) != 1 || !quote.Lines[0].Hero || quote.Lines[0].ItemID != item.ItemID {
 			t.Fatalf("slot %d hero line = %+v", slotID, quote.Lines)
 		}
+	}
+}
+
+func TestAcademyMarketCustomThreeSlotCatalogue(t *testing.T) {
+	items := []eventwavee5.MarketItem{
+		{ID: 1, ItemID: 50000001, Name: "Pack", Num: 5, Price: 1200, PersonalLimit: 2, AllserverLimit: 4},
+		{ID: 2, ItemID: 10001035, Name: "Sonya", Num: 1, Price: 500, PersonalLimit: 1, AllserverLimit: -1, Hero: true},
+		{ID: 3, ItemID: 40001023, Name: "Fanny", Num: 10, Price: 300, PersonalLimit: -1, AllserverLimit: -1},
+	}
+	states := ItemStatesWith(items, map[int64]int64{2: 1}, map[int64]int64{2: 3, 3: 1})
+	self, ok := states["self_buy_times"].([]int64)
+	if !ok || len(self) != 3 || self[0] != 0 || self[1] != 1 || self[2] != 0 {
+		t.Fatalf("self_buy_times = %#v", states["self_buy_times"])
+	}
+	all, ok := states["all_buy_times"].([]int64)
+	if !ok || len(all) != 3 || all[0] != 0 || all[1] != 3 || all[2] != 1 {
+		t.Fatalf("all_buy_times = %#v", states["all_buy_times"])
+	}
+	cart, err := AddToCartWith(items, Cart{}, 1, 2, 0, 0)
+	if err != nil || cart[1] != 2 {
+		t.Fatalf("add = %+v %v", cart, err)
+	}
+	if _, err := AddToCartWith(items, Cart{}, 1, 3, 0, 0); !errors.Is(err, ErrRefused) {
+		t.Fatalf("personal limit = %v", err)
+	}
+	if _, err := AddToCartWith(items, Cart{}, 4, 1, 0, 0); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("unknown slot = %v", err)
+	}
+	quote, err := QuoteBillWith(items, Cart{1: 2, 2: 1}, map[int64]int64{}, map[int64]int64{}, 0)
+	if err != nil {
+		t.Fatalf("quote: %v", err)
+	}
+	if quote.Gross != 2900 || quote.TierDiscount != 100 || quote.Net != 2800 {
+		t.Fatalf("quote = %+v", quote)
+	}
+	if len(quote.Lines) != 2 || quote.Lines[0].ItemID != 50000001 || quote.Lines[0].Num != 10 || quote.Lines[0].Hero {
+		t.Fatalf("line 1 = %+v", quote.Lines)
+	}
+	if quote.Lines[1].ItemID != 10001035 || quote.Lines[1].Num != 1 || !quote.Lines[1].Hero {
+		t.Fatalf("line 2 = %+v", quote.Lines)
+	}
+	reply := ReplyWith(items, Cart{3: 1}, map[int64]int64{}, map[int64]int64{})
+	cartInfo, ok := reply["cart_info"].(map[string]int64)
+	if !ok || cartInfo["3"] != 1 {
+		t.Fatalf("cart_info = %#v", reply["cart_info"])
+	}
+	replyStates, ok := reply["item_states"].(map[string]any)
+	if !ok {
+		t.Fatalf("item_states = %#v", reply["item_states"])
+	}
+	if _, ok := replyStates["self_buy_times"].([]int64); !ok {
+		t.Fatalf("reply item_states = %#v", replyStates)
 	}
 }

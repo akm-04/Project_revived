@@ -57,3 +57,27 @@ func Load(generatedAt time.Time) (appcatalog.Document, error) {
 	}
 	return appcatalog.Build(resources, items, generatedAt)
 }
+
+// LoadHeroNames maps every normal hero's table id to its client name. The
+// operator item catalogue omits PARTNER_ENTITY rows, so the run builder proves
+// a hero goods slot against this map.
+func LoadHeroNames() (map[int64]string, error) {
+	catalog, err := builtin.Load()
+	if err != nil {
+		return nil, err
+	}
+	presentations := make(map[int64]string, len(catalog.ItemPresentation.Items))
+	for _, item := range catalog.ItemPresentation.Items {
+		presentations[item.ID] = item.Name
+	}
+	names := make(map[int64]string, len(catalog.HeroCore.Templates))
+	for _, template := range catalog.HeroCore.Templates {
+		if template.TableID <= 0 || template.TableID != template.OriginTableID {
+			continue
+		}
+		if name, found := presentations[template.TableID]; found {
+			names[template.TableID] = name
+		}
+	}
+	return names, nil
+}

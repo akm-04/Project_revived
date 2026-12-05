@@ -113,6 +113,99 @@ func TestRunValidateHandlerCompilesTheSnowElfRun(t *testing.T) {
 	}
 }
 
+func academyOperatorCatalogue() operatorcatalog.Document {
+	entry := func(itemID int64, name string, itemType int64) operatorcatalog.Entry {
+		item, kind := itemID, itemType
+		return operatorcatalog.Entry{ID: "item:" + name, ItemID: &item, ItemType: &kind, Name: name}
+	}
+	// The production catalogue has no PARTNER_ENTITY rows, so the hero is
+	// absent here and proved by Commands.Heroes instead.
+	return operatorcatalog.Document{Entries: []operatorcatalog.Entry{
+		entry(50005021, "Snow Shoveler", 4),
+	}}
+}
+
+func academyMarketPayload(t *testing.T) []byte {
+	t.Helper()
+	payload, err := json.Marshal(map[string]any{"definition": map[string]any{
+		"template": "academy_market", "activity_id": 1185, "name": "Academy Supermarket",
+		"market_rows": []map[string]any{
+			{"id": 1, "item_id": 50005021, "name": "Snow Shoveler", "num": 1, "price": 4388, "personal_limit": 1, "allserver_limit": -1},
+			{"id": 2, "item_id": 10001035, "name": "Sonya", "num": 1, "price": 4388, "personal_limit": 1, "allserver_limit": -1, "hero": true},
+		},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return payload
+}
+
+func TestRunValidateHandlerAcceptsAcademyMarketWithoutArtProbe(t *testing.T) {
+	service := &fakeRunService{}
+	commands := Commands{OperatorCatalogue: academyOperatorCatalogue(), Heroes: map[int64]string{10001035: "Sonya"}, Runs: service}
+	if _, err := commands.runValidateHandler(context.Background(), tx.Scope{}, operator.Command{ModuleCommand: "events.run.validate", Payload: academyMarketPayload(t)}); err != nil {
+		t.Fatalf("validate: %v", err)
+	}
+	if service.validated.Template != skinrun.TemplateAcademyMarket || service.validated.ActivityID != skinrun.ActivityAcademyMarket {
+		t.Fatalf("definition = %+v", service.validated)
+	}
+	if facts, found := service.environment.Item(10001035); found {
+		t.Fatalf("hero still has an item fact: %+v", facts)
+	}
+	if service.environment.Heroes[10001035] != "Sonya" {
+		t.Fatalf("hero names = %v", service.environment.Heroes)
+	}
+	if len(service.environment.Art) != 0 {
+		t.Fatalf("art facts = %d", len(service.environment.Art))
+	}
+}
+
+// TestRunValidateHandlerProvesHeroIDs proves the real service accepts a hero
+// the hero catalogue names and refuses an id it does not, through the command
+// handler the GUI and CLI call.
+func TestRunValidateHandlerProvesHeroIDs(t *testing.T) {
+	commands := Commands{OperatorCatalogue: academyOperatorCatalogue(), Heroes: map[int64]string{10001035: "Sonya"}, Runs: runbuilder.Service{}}
+	if _, err := commands.runValidateHandler(context.Background(), tx.Scope{}, operator.Command{ModuleCommand: "events.run.validate", Payload: academyMarketPayload(t)}); err != nil {
+		t.Fatalf("known hero refused: %v", err)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(academyMarketPayload(t), &payload); err != nil {
+		t.Fatal(err)
+	}
+	rows := payload["definition"].(map[string]any)["market_rows"].([]any)
+	rows[1].(map[string]any)["item_id"] = 99999999
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, refusalErr := commands.runValidateHandler(context.Background(), tx.Scope{}, operator.Command{ModuleCommand: "events.run.validate", Payload: encoded})
+	var refusal *operator.Refusal
+	if !errors.As(refusalErr, &refusal) || refusal.Code != CodeRunInvalid {
+		t.Fatalf("unknown hero error = %v", refusalErr)
+	}
+	detail, ok := refusal.Detail.(map[string]any)
+	if !ok || detail["rule"] != "RUN_GIFT_ITEM" {
+		t.Fatalf("unknown hero detail = %#v", refusal.Detail)
+	}
+}
+
+func TestRunPinAcceptsACodeOnlyRunCoveredByCode(t *testing.T) {
+	sha := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	runID := int64(12)
+	commands := &Commands{
+		Runs:        &fakeRunService{view: runbuilder.RunView{RunID: 12, Template: skinrun.TemplateAcademyMarket, ActivityID: 1185, SHA256: sha}},
+		RunCoverage: &fakeRunCoverage{result: otadomain.RunCoversResult{Status: otadomain.CoversMissing, MissingAssets: true}},
+	}
+	pin, refusal, err := commands.runPin(context.Background(), nil, 1185, &runID, time.Now())
+	if err != nil || refusal != nil || pin == nil || pin.RunID != 12 {
+		t.Fatalf("pin = %+v refusal = %+v err = %v", pin, refusal, err)
+	}
+	commands.RunCoverage = &fakeRunCoverage{result: otadomain.RunCoversResult{Status: otadomain.CoversMissing, MissingCode: true}}
+	if _, refusal, _ = commands.runPin(context.Background(), nil, 1185, &runID, time.Now()); refusal == nil || refusal.Code != CodeClientContentMissed {
+		t.Fatalf("missing code refusal = %+v", refusal)
+	}
+}
+
 func TestRunValidateHandlerRefusesAnUnknownProbeRole(t *testing.T) {
 	commands := Commands{OperatorCatalogue: catalogueWithItems(), Runs: &fakeRunService{}}
 	var payload map[string]any
@@ -135,7 +228,7 @@ func TestRunPinAppliesRuleSix(t *testing.T) {
 	stamp := skinrun.Stamp{RunID: 12, SHA256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"}
 	newCommands := func(showErr error, covered otadomain.RunCoversResult) (*Commands, *fakeRunCoverage) {
 		coverage := &fakeRunCoverage{result: covered}
-		return &Commands{Runs: &fakeRunService{view: runbuilder.RunView{RunID: 12, ActivityID: 1149, SHA256: stamp.SHA256}, showErr: showErr}, RunCoverage: coverage}, coverage
+		return &Commands{Runs: &fakeRunService{view: runbuilder.RunView{RunID: 12, Template: skinrun.TemplateSkinConsumePair, ActivityID: 1149, SHA256: stamp.SHA256}, showErr: showErr}, RunCoverage: coverage}, coverage
 	}
 	runID := int64(12)
 	if pin, refusal, err := (Commands{}).runPin(context.Background(), nil, 1149, nil, time.Now()); pin != nil || refusal != nil || err != nil {

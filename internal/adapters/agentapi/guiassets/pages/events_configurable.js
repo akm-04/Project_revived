@@ -20,6 +20,35 @@ const selectedTabWidth = 229;
 const selectedTabHeight = 125;
 const backgroundPath = "windows/activities/1149/1149_bg.png";
 const defaultMIDLabel = "Bundle";
+const academyTemplateID = "academy_market";
+const academyActivityID = 1185;
+const academyDefaultName = "Academy Supermarket";
+const academyMaxSlots = 100;
+const academyDefaultRows = [
+  { id: 1, item_id: 50005021, name: "Snow Shoveler", num: 1, price: 4388, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 2, item_id: 10001035, name: "Sonya", num: 1, price: 4388, personal_limit: 1, allserver_limit: -1, hero: true },
+  { id: 3, item_id: 50001472, name: "Sweet Devil", num: 1, price: 4268, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 4, item_id: 10001039, name: "Succuba", num: 1, price: 2188, personal_limit: 1, allserver_limit: -1, hero: true },
+  { id: 5, item_id: 50001662, name: "Freehand Girl", num: 1, price: 4288, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 6, item_id: 10001183, name: "Puny", num: 1, price: 3388, personal_limit: 1, allserver_limit: -1, hero: true },
+  { id: 7, item_id: 50001802, name: "Mech Shield", num: 1, price: 4188, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 8, item_id: 10001138, name: "Yasuna", num: 1, price: 2288, personal_limit: 1, allserver_limit: -1, hero: true },
+  { id: 9, item_id: 50001608, name: "Mercury Pilot", num: 1, price: 2688, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 10, item_id: 40001023, name: "Fanny", num: 40, price: 1888, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 11, item_id: 50001894, name: "Night Dragon", num: 1, price: 6388, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 12, item_id: 40001169, name: "Yonky", num: 40, price: 3488, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 13, item_id: 50002164, name: "Def Horcrux Pack", num: 1, price: 700, personal_limit: 30, allserver_limit: 1000, hero: false },
+  { id: 14, item_id: 50002165, name: "Atk Horcrux Pack", num: 1, price: 600, personal_limit: 30, allserver_limit: 1000, hero: false },
+  { id: 15, item_id: 50001016, name: "Tonkatsu", num: 5, price: 1300, personal_limit: 10, allserver_limit: -1, hero: false },
+  { id: 16, item_id: 50035016, name: "Dorm Key", num: 1, price: 2300, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 17, item_id: 50005163, name: "Extend Permit I", num: 1, price: 6888, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 18, item_id: 50005164, name: "Extend Permit II", num: 1, price: 8888, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 19, item_id: 50005165, name: "Extend Permit III", num: 1, price: 10888, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 20, item_id: 50009128, name: "Frame Bag", num: 1, price: 2888, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 21, item_id: 50009148, name: "Frame Bag Ⅱ", num: 1, price: 2888, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 22, item_id: 50009160, name: "Frame Bag Ⅲ", num: 1, price: 2888, personal_limit: 1, allserver_limit: -1, hero: false },
+  { id: 23, item_id: 50001407, name: "Random Application", num: 1, price: 888, personal_limit: 10, allserver_limit: -1, hero: false },
+];
 
 export function renderPage(container, context) {
   container.replaceChildren();
@@ -52,10 +81,37 @@ export function mountConfigurableEvents(container, context, options = {}) {
   card.append(header, body);
   container.append(card);
 
+  const templateRow = document.createElement("div");
+  templateRow.className = "row g-2 align-items-end mb-2";
+  const templateColumn = document.createElement("div");
+  templateColumn.className = "col-md-6";
+  const templateLabel = document.createElement("label");
+  templateLabel.className = "form-label";
+  templateLabel.textContent = "Template";
+  const templateSelect = document.createElement("select");
+  templateSelect.className = "form-select";
+  templateSelect.id = "events-run-template";
+  for (const option of [
+    { value: templateID, label: "1149 · Double Skin Consume" },
+    { value: academyTemplateID, label: "1185 · Academy Supermarket" },
+  ]) {
+    const element = document.createElement("option");
+    element.value = option.value;
+    element.textContent = option.label;
+    templateSelect.append(element);
+  }
+  templateColumn.append(templateLabel, templateSelect);
+  templateRow.append(templateColumn);
+  body.append(templateRow);
+
+  const skinPanel = document.createElement("div");
+  skinPanel.id = "events-run-skin-panel";
+  body.append(skinPanel);
+
   const intro = document.createElement("p");
   intro.className = "module-help";
   intro.textContent = "Build one skin_consume_pair run: pick two skins, compose the 832x661 cutouts on the two canvases, choose the background and name, then validate and stage it. Every price, gift and picture is written into one immutable run.";
-  body.append(intro);
+  skinPanel.append(intro);
 
   const skinRow = document.createElement("div");
   skinRow.className = "row g-2 align-items-end";
@@ -90,7 +146,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
   });
   nameColumn.append(nameLabel, nameInput);
   skinRow.append(nameColumn);
-  body.append(skinRow);
+  skinPanel.append(skinRow);
 
   const backgroundRow = document.createElement("div");
   backgroundRow.className = "row g-2 align-items-end mt-1";
@@ -116,7 +172,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
   backgroundStatusColumn.className = "col-md-4";
   backgroundStatusColumn.append(backgroundStatus);
   backgroundRow.append(backgroundFileColumn, keepCurrentColumn, backgroundStatusColumn);
-  body.append(backgroundRow);
+  skinPanel.append(backgroundRow);
 
   const canvasRow = document.createElement("div");
   canvasRow.className = "row g-3 mt-1";
@@ -148,7 +204,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
     canvasRow.append(column);
     canvases[side] = canvas;
   }
-  body.append(canvasRow);
+  skinPanel.append(canvasRow);
 
   const tabRow = document.createElement("div");
   tabRow.className = "row g-3 mt-1";
@@ -175,12 +231,12 @@ export function mountConfigurableEvents(container, context, options = {}) {
   selectedCanvas.id = "events-run-selected-tab";
   selectedHost.append(selectedCaption, selectedCanvas);
   tabRow.append(tabHost, selectedHost);
-  body.append(tabRow);
+  skinPanel.append(tabRow);
 
   const rowsHost = document.createElement("div");
   rowsHost.className = "mt-2";
   rowsHost.id = "events-run-rows";
-  body.append(rowsHost);
+  skinPanel.append(rowsHost);
 
   const bundleLabel = document.createElement("div");
   bundleLabel.className = "form-check mt-2";
@@ -201,7 +257,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
     renderRows();
   });
   bundleLabel.append(bundleBox, bundleText);
-  body.append(bundleLabel);
+  skinPanel.append(bundleLabel);
 
   const actions = document.createElement("div");
   actions.className = "action-row mt-2";
@@ -221,16 +277,25 @@ export function mountConfigurableEvents(container, context, options = {}) {
   const buildCode = actionButton("Build code with this run", false);
   buildCode.addEventListener("click", () => buildLane("code"));
   actions.append(validateButton, stageButton, buildAssets, buildCode);
-  body.append(actions);
+  skinPanel.append(actions);
 
   const status = paragraph("hint", "Pick two skins to begin.");
   status.id = "events-run-status";
-  body.append(status);
+  skinPanel.append(status);
 
   const catalogueHost = document.createElement("div");
   catalogueHost.className = "mt-2";
   catalogueHost.id = "events-run-catalogue";
-  body.append(catalogueHost);
+  skinPanel.append(catalogueHost);
+
+  const market = { name: academyDefaultName, rows: academyDefaultRows(), lastView: null };
+  const marketPanel = buildAcademyMarketPanel();
+  body.append(marketPanel);
+  templateSelect.addEventListener("change", () => {
+    const academy = templateSelect.value === academyTemplateID;
+    skinPanel.hidden = academy;
+    marketPanel.hidden = !academy;
+  });
 
   const runsHost = document.createElement("div");
   runsHost.className = "mt-3";
@@ -681,7 +746,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
     const table = document.createElement("table");
     table.className = "table table-sm";
     const head = document.createElement("tr");
-    for (const label of ["Run", "Name", "SHA", "Created"]) {
+    for (const label of ["Run", "Template", "Name", "SHA", "Created"]) {
       const cell = document.createElement("th");
       cell.textContent = label;
       head.append(cell);
@@ -689,7 +754,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
     table.append(head);
     for (const run of runs) {
       const line = document.createElement("tr");
-      line.append(cellOf(String(run.run_id)), cellOf(run.name), cellOf(String(run.sha256 || "").slice(0, 12)), cellOf(run.created_at || ""));
+      line.append(cellOf(String(run.run_id)), cellOf(run.template + " · " + run.activity_id), cellOf(run.name), cellOf(String(run.sha256 || "").slice(0, 12)), cellOf(run.created_at || ""));
       table.append(line);
     }
     runsHost.append(table);
@@ -738,6 +803,256 @@ export function mountConfigurableEvents(container, context, options = {}) {
 
   function plainSkinName(name) {
     return String(name || "").replace(/\s*\([^)]*skin\)\s*$/i, "").trim();
+  }
+
+  function academyRows() {
+    return academyDefaultRows.map((row) => ({ ...row }));
+  }
+
+  function buildAcademyMarketPanel() {
+    const panel = document.createElement("div");
+    panel.id = "events-run-market-panel";
+    panel.hidden = true;
+
+    const intro = paragraph("module-help", "Build one academy_market run: start from the 23 shipped goods, pick any slot's item or hero, edit the name, quantity, price and both limits, then validate and stage it. It ships one code-only client table.");
+    const nameRow = document.createElement("div");
+    nameRow.className = "row g-2 align-items-end mt-1";
+    const nameColumn = document.createElement("div");
+    nameColumn.className = "col-md-6";
+    const nameLabel = document.createElement("label");
+    nameLabel.className = "form-label";
+    nameLabel.textContent = "Run name";
+    const nameInput = document.createElement("input");
+    nameInput.className = "form-control";
+    nameInput.id = "events-market-name";
+    nameInput.maxLength = 32;
+    nameInput.value = market.name;
+    nameInput.addEventListener("input", () => {
+      market.name = nameInput.value.trim();
+    });
+    nameColumn.append(nameLabel, nameInput);
+    nameRow.append(nameColumn);
+
+    const rowsHost = document.createElement("div");
+    rowsHost.className = "mt-2";
+    rowsHost.id = "events-market-rows";
+
+    const actions = document.createElement("div");
+    actions.className = "action-row mt-2";
+    const resetButton = actionButton("Reset to shipped defaults", false);
+    resetButton.addEventListener("click", () => {
+      market.rows = academyRows();
+      market.lastView = null;
+      stageButton.disabled = true;
+      renderMarketRows();
+      setStatus(status, "Reset to the 23 shipped goods. Validate again before staging.", false);
+    });
+    const addButton = actionButton("Add slot", false);
+    addButton.addEventListener("click", () => {
+      if (market.rows.length >= academyMaxSlots) {
+        setStatus(status, "The market takes at most " + academyMaxSlots + " slots.", true);
+        return;
+      }
+      market.rows.push({ id: market.rows.length + 1, item_id: 0, name: "", num: 1, price: 1, personal_limit: 1, allserver_limit: -1, hero: false });
+      renderMarketRows();
+    });
+    const validateButton = actionButton("Validate", true);
+    validateButton.addEventListener("click", () => validateMarketRun());
+    const stageButton = actionButton("Stage", true);
+    stageButton.disabled = true;
+    stageButton.addEventListener("click", () => stageMarketRun());
+    actions.append(resetButton, addButton, validateButton, stageButton);
+
+    const status = paragraph("hint", "Start from the shipped goods, or reset them after editing. Validate, then stage.");
+    status.id = "events-market-status";
+    const catalogueHost = document.createElement("div");
+    catalogueHost.className = "mt-2";
+    catalogueHost.id = "events-market-catalogue";
+
+    panel.append(intro, nameRow, rowsHost, actions, status, catalogueHost);
+    renderMarketRows();
+    return panel;
+
+    function renderMarketRows() {
+      rowsHost.replaceChildren();
+      const table = document.createElement("table");
+      table.className = "table table-sm align-middle";
+      const head = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      for (const title of ["Slot", "Item", "Hero", "Name", "Num", "Price", "Personal limit", "All-server limit", "Actions"]) {
+        const cell = document.createElement("th");
+        cell.textContent = title;
+        headRow.append(cell);
+      }
+      head.append(headRow);
+      const tbody = document.createElement("tbody");
+      market.rows.forEach((row, index) => {
+        row.id = index + 1;
+        const line = document.createElement("tr");
+        line.append(cellOf(String(row.id)));
+        const itemCell = document.createElement("td");
+        if (row.hero) {
+          itemCell.append(numberInput(row.item_id, 1, 100000000, (value) => {
+            row.item_id = value;
+            stageButton.disabled = true;
+          }));
+        } else {
+          const itemButton = actionButton(row.item_id > 0 ? String(row.item_id) : "Pick item", false);
+          itemButton.addEventListener("click", () => pickMarketItem(row));
+          itemCell.append(itemButton);
+        }
+        line.append(itemCell);
+        const heroCell = document.createElement("td");
+        const heroToggle = document.createElement("input");
+        heroToggle.type = "checkbox";
+        heroToggle.className = "form-check-input";
+        heroToggle.checked = row.hero === true;
+        heroToggle.addEventListener("change", () => {
+          row.hero = heroToggle.checked;
+          stageButton.disabled = true;
+          renderMarketRows();
+        });
+        heroCell.append(heroToggle);
+        line.append(heroCell);
+        const nameCell = document.createElement("td");
+        const rowName = document.createElement("input");
+        rowName.className = "form-control form-control-sm";
+        rowName.maxLength = 64;
+        rowName.value = row.name;
+        rowName.addEventListener("input", () => {
+          row.name = rowName.value;
+        });
+        nameCell.append(rowName);
+        line.append(nameCell);
+        const numCell = document.createElement("td");
+        numCell.append(numberInput(row.num, 1, 1000000, (value) => { row.num = value; }));
+        line.append(numCell);
+        const priceCell = document.createElement("td");
+        priceCell.append(numberInput(row.price, 1, 100000000, (value) => { row.price = value; }));
+        line.append(priceCell);
+        const personalCell = document.createElement("td");
+        personalCell.append(numberInput(row.personal_limit, -1, 1000000, (value) => { row.personal_limit = value; }));
+        line.append(personalCell);
+        const allserverCell = document.createElement("td");
+        allserverCell.append(numberInput(row.allserver_limit, -1, 1000000, (value) => { row.allserver_limit = value; }));
+        line.append(allserverCell);
+        const actionCell = document.createElement("td");
+        const removeButton = actionButton("Remove", false);
+        removeButton.addEventListener("click", () => {
+          market.rows.splice(index, 1);
+          renderMarketRows();
+          stageButton.disabled = true;
+        });
+        actionCell.append(removeButton);
+        line.append(actionCell);
+        tbody.append(line);
+      });
+      table.append(head, tbody);
+      rowsHost.append(table);
+    }
+
+    async function pickMarketItem(row) {
+      const lines = await openResourcePicker({ title: "Pick a market item", withEntries: true });
+      if (lines === null || lines.length !== 1) {
+        return;
+      }
+      const entry = lines[0].entry;
+      if (entry === undefined || !Number.isInteger(entry.item_id)) {
+        setStatus(status, "The catalogue row has no numeric item id.", true);
+        return;
+      }
+      row.item_id = entry.item_id;
+      row.name = entry.name;
+      row.hero = entry.item_type === -1;
+      renderMarketRows();
+      stageButton.disabled = true;
+    }
+
+    function marketDefinition() {
+      return {
+        template: academyTemplateID,
+        activity_id: academyActivityID,
+        name: market.name || academyDefaultName,
+        market_rows: market.rows.map((row, index) => ({
+          id: index + 1,
+          item_id: row.item_id,
+          name: row.name,
+          num: row.num,
+          price: row.price,
+          personal_limit: row.personal_limit,
+          allserver_limit: row.allserver_limit,
+          hero: row.hero === true,
+        })),
+      };
+    }
+
+    async function validateMarketRun() {
+      try {
+        const reply = await request("/agent/v1/commands/events.run.validate", {
+          method: "POST",
+          body: { reason: "validate academy market run", semantic_key: "events-run-validate-" + Date.now(), payload: { definition: marketDefinition() } },
+        });
+        if (!reply.ok) {
+          stageButton.disabled = true;
+          setStatus(status, describeReply(reply), true);
+          return;
+        }
+        market.lastView = reply.body && reply.body.result !== undefined ? reply.body.result : reply.body;
+        stageButton.disabled = false;
+        setStatus(status, "Valid run. Stage it to make it immutable.", false);
+        renderMarketCatalogue(market.lastView);
+      } catch (error) {
+        setStatus(status, String(error), true);
+      }
+    }
+
+    async function stageMarketRun() {
+      if (market.lastView === null) {
+        return;
+      }
+      try {
+        const reply = await request("/agent/v1/commands/events.run.stage", {
+          method: "POST",
+          body: { reason: "stage academy market run", semantic_key: "events-run-stage-" + Date.now(), payload: { definition: marketDefinition() } },
+        });
+        if (!reply.ok) {
+          setStatus(status, describeReply(reply), true);
+          return;
+        }
+        market.lastView = reply.body && reply.body.result !== undefined ? reply.body.result : reply.body;
+        setStatus(status, "Staged run " + market.lastView.run_id + " (" + market.lastView.sha256 + "). Build and publish a code OTA release carrying this run, then schedule 1185 with run_id " + market.lastView.run_id + " on the Events tab.", false);
+        stageButton.disabled = true;
+        await refreshRuns();
+        if (typeof options.onRunStaged === "function") {
+          options.onRunStaged();
+        }
+      } catch (error) {
+        setStatus(status, String(error), true);
+      }
+    }
+
+    function renderMarketCatalogue(view) {
+      catalogueHost.replaceChildren();
+      const items = view && Array.isArray(view.market_catalogue) ? view.market_catalogue : [];
+      if (items.length === 0) {
+        return;
+      }
+      const table = document.createElement("table");
+      table.className = "table table-sm";
+      const head = document.createElement("tr");
+      for (const label of ["Slot", "Item", "Name", "Num", "Price", "Personal limit", "All-server limit", "Hero"]) {
+        const cell = document.createElement("th");
+        cell.textContent = label;
+        head.append(cell);
+      }
+      table.append(head);
+      for (const item of items) {
+        const line = document.createElement("tr");
+        line.append(cellOf(String(item.id)), cellOf(String(item.item_id)), cellOf(item.name), cellOf(String(item.num)), cellOf(String(item.price)), cellOf(String(item.personal_limit)), cellOf(String(item.allserver_limit)), cellOf(item.hero ? "Hero" : ""));
+        table.append(line);
+      }
+      catalogueHost.append(table);
+    }
   }
 }
 

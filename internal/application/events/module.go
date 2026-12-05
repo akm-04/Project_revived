@@ -45,13 +45,13 @@ func (commands Commands) Module() operator.Module {
 				occurrenceField(),
 				operator.NewField("limit", operator.FieldInt, false, "claim page size").Bounded(1, MaxClaimsLimit),
 			}, Handler: commands.occurrenceShowHandler},
-			{Name: "events.run.validate", Class: operator.ClassLive, Help: "Validate and compile one configurable skin-event run without staging it.", Fields: runDefinitionFields(), Handler: commands.runValidateHandler},
-			{Name: "events.run.stage", Class: operator.ClassLive, Help: "Validate and store one immutable configurable skin-event run.", Fields: runDefinitionFields(), Handler: commands.runStageHandler},
-			{Name: "events.run.list", Class: operator.ClassLive, Help: "List staged skin-event runs, newest first.", Fields: []operator.Field{
+			{Name: "events.run.validate", Class: operator.ClassLive, Help: "Validate and compile one configurable event run without staging it.", Fields: runDefinitionFields(), Handler: commands.runValidateHandler},
+			{Name: "events.run.stage", Class: operator.ClassLive, Help: "Validate and store one immutable configurable event run.", Fields: runDefinitionFields(), Handler: commands.runStageHandler},
+			{Name: "events.run.list", Class: operator.ClassLive, Help: "List staged configurable event runs, newest first.", Fields: []operator.Field{
 				operator.NewField("limit", operator.FieldInt, false, "page size").Bounded(1, 100),
 				operator.NewField("after", operator.FieldInt, false, "run_id of the previous page's last row"),
 			}, Handler: commands.runListHandler},
-			{Name: "events.run.show", Class: operator.ClassLive, Help: "Show one staged skin-event run, its definition and its catalogue.", Fields: []operator.Field{
+			{Name: "events.run.show", Class: operator.ClassLive, Help: "Show one staged configurable event run, its definition and its catalogue.", Fields: []operator.Field{
 				operator.NewField("run_id", operator.FieldInt, true, "staged run id from events.run.list"),
 			}, Handler: commands.runShowHandler},
 		},
@@ -70,8 +70,8 @@ func (commands Commands) Module() operator.Module {
 
 func runDefinitionFields() []operator.Field {
 	return []operator.Field{
-		operator.NewField("definition", operator.FieldObject, true, "the skin_consume_pair run definition (rule 3)"),
-		operator.NewField("art_probe", operator.FieldObject, true, "agent-probed art bytes: role -> {sha256,width,height,decoded}"),
+		operator.NewField("definition", operator.FieldObject, true, "the configurable run definition: skin_consume_pair or academy_market (rule 3)"),
+		operator.NewField("art_probe", operator.FieldObject, false, "agent-probed art bytes: role -> {sha256,width,height,decoded}; omit for a code-only template"),
 	}
 }
 

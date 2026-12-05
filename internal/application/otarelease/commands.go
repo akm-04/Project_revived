@@ -35,14 +35,18 @@ const (
 	// assets release: a cleared client would install the code release before the
 	// asset bootstrap the plan needs (OA-10 clause 3).
 	CodeRollbackBelowAssets = "OTA_ROLLBACK_BELOW_ASSETS"
-	// CodeRunPinned refuses publishing a skin-event run while a 1149
-	// occurrence pinned to another run is RUNNING or in its claim window
-	// (I11A_SKIN_EVENT_BUILDER_V1 rule 6b).
+	// CodeRunPinned refuses publishing a configurable-event run while an
+	// occurrence of the same activity pinned to another run is RUNNING or in
+	// its claim window (I11A_SKIN_EVENT_BUILDER_V1 rule 6b).
 	CodeRunPinned = "OTA_RUN_PINNED"
 )
 
-// skinEventActivityID is the configurable skin-event page the run guard names.
-const skinEventActivityID int64 = 1149
+// configurableRunActivityIDs are every activity the run builder can pin.
+var configurableRunActivityIDs = []int64{1149, 1185}
+
+// assetsRunActivityIDs are the pinned activities whose run ships assets: only
+// 1149 has a page overlay, while 1185 ships a single code table.
+var assetsRunActivityIDs = []int64{1149}
 
 // RunPinReader reads the active 1149 run pins; eventstore implements it.
 type RunPinReader interface {
@@ -100,8 +104,9 @@ type commandTransactor interface {
 type Commands struct {
 	Store CommandStore
 	Root  string
-	// Pins is the events owner's active 1149 run pins; nil refuses a run
-	// release on the rule 6b guard rather than publishing blind.
+	// Pins is the events owner's active run pins. A run-stamped release needs
+	// it (nil refuses rather than publishing blind); a release without a run
+	// stamp keeps working when it is nil, as the unit tests wire no reader.
 	Pins RunPinReader
 }
 
@@ -423,33 +428,75 @@ func (commands Commands) Publish(ctx context.Context, transaction tx.Tx, command
 }
 
 // checkRunPins is rule 6b: a release that carries a skin-event run refuses to
-// publish while a 1149 occurrence is RUNNING or in its claim window under
-// another run. The operator ends that occurrence first.
+// publish while an occurrence is RUNNING or in its claim window under another
+// run; a release without a run stamp refuses while any occurrence is pinned,
+// because activating it would replace that run's client table with the stock
+// one. The operator ends that occurrence first.
 func (commands Commands) checkRunPins(ctx context.Context, transaction tx.Tx, release domain.RawRelease, at time.Time) error {
 	stamp, err := domain.ParseRunStamp(release.Manifest)
 	if err != nil {
 		return err
 	}
 	if stamp == nil {
-		return nil
+		return commands.checkUnstampedRunPins(ctx, transaction, release.Lane, at)
 	}
 	if commands.Pins == nil {
 		return operator.ErrUnavailable
 	}
-	pins, err := commands.Pins.ActiveRunPinsTx(ctx, transaction, skinEventActivityID, at)
-	if err != nil {
-		return err
-	}
-	for _, occurrence := range pins {
-		runID, sha256, pinned := occurrence.RunPin()
-		if !pinned || (runID == stamp.RunID && sha256 == stamp.SHA256) {
-			continue
+	for _, activityID := range configurableRunActivityIDs {
+		pins, err := commands.Pins.ActiveRunPinsTx(ctx, transaction, activityID, at)
+		if err != nil {
+			return err
 		}
-		return operator.Refuse(CodeRunPinned,
-			fmt.Sprintf("occurrence %d on server %d is running run %d (%s); end it before publishing run %d (%s)", occurrence.ID, occurrence.LogicalServerID, runID, sha256, stamp.RunID, stamp.SHA256),
-			map[string]any{"occurrence_id": occurrence.ID, "logical_server_id": occurrence.LogicalServerID, "run_id": runID, "sha256": sha256})
+		for _, occurrence := range pins {
+			runID, sha256, pinned := occurrence.RunPin()
+			if !pinned || (runID == stamp.RunID && sha256 == stamp.SHA256) {
+				continue
+			}
+			return pinnedRunRefusal(occurrence, fmt.Sprintf("end it before publishing run %d (%s)", stamp.RunID, stamp.SHA256))
+		}
 	}
 	return nil
+}
+
+// checkUnstampedRunPins refuses a release without a run stamp while a live
+// occurrence is pinned to a run: activating it would replace that run's client
+// table with the stock one while the backend still serves the pinned run. A
+// nil Pins reader keeps a non-run publish working (the unit tests wire no
+// reader), and only the lanes that ship run content are checked.
+func (commands Commands) checkUnstampedRunPins(ctx context.Context, transaction tx.Tx, lane string, at time.Time) error {
+	if commands.Pins == nil {
+		return nil
+	}
+	activityIDs := configurableRunActivityIDs
+	switch domain.Lane(lane) {
+	case domain.LaneCode:
+		// Both configurable activities can be pinned by a code release.
+	case domain.LaneAssets:
+		activityIDs = assetsRunActivityIDs
+	default:
+		return nil
+	}
+	for _, activityID := range activityIDs {
+		pins, err := commands.Pins.ActiveRunPinsTx(ctx, transaction, activityID, at)
+		if err != nil {
+			return err
+		}
+		for _, occurrence := range pins {
+			if _, _, pinned := occurrence.RunPin(); !pinned {
+				continue
+			}
+			return pinnedRunRefusal(occurrence, "end it or include its run in the code release")
+		}
+	}
+	return nil
+}
+
+func pinnedRunRefusal(occurrence events.Occurrence, advice string) error {
+	runID, sha256, _ := occurrence.RunPin()
+	return operator.Refuse(CodeRunPinned,
+		fmt.Sprintf("occurrence %d on server %d is running run %d (%s); %s", occurrence.ID, occurrence.LogicalServerID, runID, sha256, advice),
+		map[string]any{"occurrence_id": occurrence.ID, "logical_server_id": occurrence.LogicalServerID, "run_id": runID, "sha256": sha256})
 }
 
 // checkBootstrapOrder refuses a publication whose resulting active set would

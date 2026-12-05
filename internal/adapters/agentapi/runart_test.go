@@ -181,3 +181,15 @@ func TestRunProbeLeavesOtherCommandsAlone(t *testing.T) {
 		t.Fatal("a non-run command gained an art probe")
 	}
 }
+
+func TestProbeRunPayloadLeavesCodeOnlyMarketUntouched(t *testing.T) {
+	handler := Handler{}
+	input := json.RawMessage(`{"definition":{"template":"academy_market","activity_id":1185,"name":"Academy Supermarket","market_rows":[{"id":1,"item_id":50005021,"name":"Snow Shoveler","num":1,"price":4388,"personal_limit":1,"allserver_limit":-1}]}}`)
+	output, err := handler.probeRunPayload("events.run.validate", input)
+	if err != nil {
+		t.Fatalf("probe: %v", err)
+	}
+	if string(output) != string(input) {
+		t.Fatalf("code-only payload changed:\n got %s\nwant %s", output, input)
+	}
+}

@@ -47,6 +47,18 @@ func Materialize(input OverlayInput) (Overlay, error) {
 	if input.Template.ID == "" || input.Definition.Template != input.Template.ID {
 		return Overlay{}, fmt.Errorf("%w: the definition does not match the template", ErrUnavailable)
 	}
+	if input.Template.CodeOnly {
+		if err := skinrun.CheckMarketCatalogue(input.Definition, input.Compiled.MarketCatalogue); err != nil {
+			return Overlay{}, err
+		}
+		if len(input.Compiled.ClientTable) == 0 {
+			return Overlay{}, fmt.Errorf("%w: the compiled client table is empty", ErrUnavailable)
+		}
+		return Overlay{
+			Code:   map[string][]byte{path.Join("src", input.Template.ClientTablePath): input.Compiled.ClientTable},
+			Assets: map[string][]byte{},
+		}, nil
+	}
 	if err := verifyArt(input.Definition, input.Template, input.Art); err != nil {
 		return Overlay{}, err
 	}

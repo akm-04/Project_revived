@@ -119,6 +119,18 @@ func (labels Labels) LabelOf(rowID int64) (string, bool) {
 	}
 }
 
+// MarketRow is one activity_market_item slot of an academy_market run.
+type MarketRow struct {
+	ID             int64  `json:"id"`
+	ItemID         int64  `json:"item_id"`
+	Name           string `json:"name"`
+	Num            int64  `json:"num"`
+	Price          int64  `json:"price"`
+	PersonalLimit  int64  `json:"personal_limit"`
+	AllserverLimit int64  `json:"allserver_limit"`
+	Hero           bool   `json:"hero,omitempty"`
+}
+
 // Row is one activity_skin_consume_set row of the run.
 type Row struct {
 	ID         int64      `json:"id"`
@@ -132,13 +144,14 @@ type Row struct {
 // Definition is the one immutable run document (rule 3). Edits create a new
 // run id; a staged definition is never rewritten.
 type Definition struct {
-	RunID      int64  `json:"run_id,omitempty"`
-	Template   string `json:"template"`
-	ActivityID int64  `json:"activity_id"`
-	Name       string `json:"name"`
-	Rows       []Row  `json:"rows"`
-	Labels     Labels `json:"labels"`
-	Art        Art    `json:"art"`
+	RunID      int64       `json:"run_id,omitempty"`
+	Template   string      `json:"template"`
+	ActivityID int64       `json:"activity_id"`
+	Name       string      `json:"name"`
+	Rows       []Row       `json:"rows"`
+	MarketRows []MarketRow `json:"market_rows,omitempty"`
+	Labels     Labels      `json:"labels"`
+	Art        Art         `json:"art"`
 	// BundleEqualsBoth is rule 3's default. nil and true require the bundle
 	// gift to be the union of rows 1 and 3; false means the operator unticked
 	// it and a different bundle gift is allowed.
@@ -163,10 +176,11 @@ func (definition Definition) RowOf(rowID int64) (Row, bool) {
 // ItemFacts is the item catalogue knowledge validation needs: existence, the
 // client item name and the consumable sub_type.
 type ItemFacts struct {
-	ID      int64
-	Name    string
-	SubType int64
-	Exists  bool
+	ID       int64
+	Name     string
+	SubType  int64
+	ItemType int64
+	Exists   bool
 }
 
 // ArtProbe is the decoded fact of one art reference, produced by the caller
@@ -180,10 +194,14 @@ type ArtProbe struct {
 }
 
 // Environment is the pure lookup validation takes. The application fills it
-// from the operator catalogue and a PNG decode; tests fill it with a map.
+// from the operator catalogue, the hero catalogue and a PNG decode; tests fill
+// it with a map.
 type Environment struct {
 	Items map[int64]ItemFacts
-	Art   map[string]ArtProbe
+	// Heroes maps a hero table id to its client name. The operator catalogue
+	// has no PARTNER_ENTITY rows, so a goods slot's hero id is proved here.
+	Heroes map[int64]string
+	Art    map[string]ArtProbe
 }
 
 // Item returns one item fact.
@@ -220,6 +238,9 @@ func Defaults(definition Definition, environment Environment) Definition {
 	template, err := TemplateOf(definition.Template)
 	if err != nil {
 		return definition
+	}
+	if template.CodeOnly {
+		return marketDefaults(definition, environment)
 	}
 	out := definition
 	out.Rows = make([]Row, len(definition.Rows))
@@ -265,6 +286,9 @@ func Defaults(definition Definition, environment Environment) Definition {
 // definition, so a staged run carries the exact bytes it was validated with.
 // A missing probe leaves the slot unresolved and validation refuses it.
 func ResolveArt(definition Definition, environment Environment) Definition {
+	if template, err := TemplateOf(definition.Template); err == nil && template.CodeOnly {
+		return definition
+	}
 	out := definition
 	set := func(ref *ArtRef, role string) {
 		probe, found := environment.ArtProbe(role)
@@ -280,6 +304,34 @@ func ResolveArt(definition Definition, environment Environment) Definition {
 	set(&out.Art.Right, RoleRight)
 	set(&out.Art.Tab, RoleTab)
 	set(&out.Art.SelectedTab, RoleSelectedTab)
+	return out
+}
+
+// marketDefaults fills the market run name and each row's item name and hero
+// flag. It never overwrites an explicit operator value.
+func marketDefaults(definition Definition, environment Environment) Definition {
+	out := definition
+	if out.Name == "" {
+		out.Name = DefaultAcademyMarketName
+	}
+	out.MarketRows = append([]MarketRow(nil), definition.MarketRows...)
+	for index := range out.MarketRows {
+		row := &out.MarketRows[index]
+		if facts, found := environment.Item(row.ItemID); found {
+			if row.Name == "" {
+				row.Name = facts.Name
+			}
+			if facts.ItemType == -1 {
+				row.Hero = true
+			}
+			continue
+		}
+		if row.Hero && row.Name == "" {
+			if heroName, found := environment.Heroes[row.ItemID]; found {
+				row.Name = heroName
+			}
+		}
+	}
 	return out
 }
 

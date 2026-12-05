@@ -533,7 +533,7 @@ func main() {
 		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
 	}
 	eventAcademyMarket := &appeventsacademymarket.Child{
-		Store: eventstore.Store{}, Grant: eventExchangeGrant,
+		Store: eventstore.Store{}, Grant: eventExchangeGrant, Runs: eventstore.Store{},
 	}
 	// Wave E6 (I11A_EVENTS_WAVE_E6_V1): 1090 Lucky Wheel-Moon (MID 1554),
 	// 1121 Consume Gift (MID 2464), and 1122 Charge Gift (MID 2465).
@@ -821,6 +821,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("operator catalogue: %v", err)
 	}
+	heroNames, err := opcatalogsource.LoadHeroNames()
+	if err != nil {
+		log.Fatalf("hero catalogue: %v", err)
+	}
 	grantLineCap, err := operatorgrant.LineCapFromEnvironment(os.Getenv("GXB_OPERATOR_GRANT_LINE_CAP"))
 	if err != nil {
 		log.Fatalf("operator grant cap: %v", err)
@@ -860,7 +864,7 @@ func main() {
 	if err != nil {
 		log.Printf("events shipped definitions: %v", err)
 	}
-	eventCommands := appevents.Commands{Store: eventstore.Store{}, Coverage: otaServing, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: eventHooks, OperatorCatalogue: operatorCatalogue, Audit: operatorstore.Store{}, DisplayUnsafe: appevents.DisplayUnsafeActivities(displayUnsafeActivities), Content: contentDB, Servers: i4store.ServerDirectoryReader{}, Modules: eventModules, Runs: appeventsrunbuilder.Service{Store: eventstore.Store{}}, RunCoverage: otaServing}
+	eventCommands := appevents.Commands{Store: eventstore.Store{}, Coverage: otaServing, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: eventHooks, OperatorCatalogue: operatorCatalogue, Heroes: heroNames, Audit: operatorstore.Store{}, DisplayUnsafe: appevents.DisplayUnsafeActivities(displayUnsafeActivities), Content: contentDB, Servers: i4store.ServerDirectoryReader{}, Modules: eventModules, Runs: appeventsrunbuilder.Service{Store: eventstore.Store{}}, RunCoverage: otaServing}
 	for _, file := range shippedDefinitions {
 		eventCommands.Shipped = append(eventCommands.Shipped, appevents.DefinitionFile{Name: file.Name, Body: file.Body})
 	}

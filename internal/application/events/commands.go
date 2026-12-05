@@ -15,6 +15,7 @@ import (
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
+	"gxb.local/backend/v2/internal/domain/events/skinrun"
 	otadomain "gxb.local/backend/v2/internal/domain/otarelease"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -406,10 +407,22 @@ func (commands Commands) runPin(ctx context.Context, transaction tx.Tx, activity
 	if view.ActivityID != activityID {
 		return nil, operator.Refuse(CodePayloadInvalid, fmt.Sprintf("run %d belongs to activity %d, not %d", view.RunID, view.ActivityID, activityID), nil), nil
 	}
+	template, err := skinrun.TemplateOf(view.Template)
+	if err != nil {
+		return nil, operator.Refuse(CodeRunInvalid, err.Error(), nil), nil
+	}
 	stamp := otadomain.RunStamp{RunID: view.RunID, SHA256: view.SHA256}
 	covered, err := commands.RunCoverage.CoversRun(ctx, stamp)
 	if err != nil {
 		return nil, nil, err
+	}
+	if template.CodeOnly {
+		if covered.MissingCode {
+			return nil, operator.Refuse(CodeClientContentMissed, fmt.Sprintf("the active code release does not carry run %d (%s)", stamp.RunID, stamp.SHA256), map[string]any{
+				"run_id": stamp.RunID, "sha256": stamp.SHA256, "missing_code": covered.MissingCode,
+			}), nil
+		}
+		return &events.RunPin{RunID: stamp.RunID, SHA256: stamp.SHA256}, nil, nil
 	}
 	if covered.Status != otadomain.CoversCovered {
 		return nil, operator.Refuse(CodeClientContentMissed, fmt.Sprintf("the active code and assets releases do not both carry run %d (%s)", stamp.RunID, stamp.SHA256), map[string]any{

@@ -152771,7 +152771,7 @@
    "isolation": [
     {
      "file": "internal/application/events/academymarket/service.go",
-     "line": 103,
+     "line": 138,
      "value": "repeatable_read"
     }
    ],
@@ -152779,7 +152779,7 @@
    "read_only": [
     {
      "file": "internal/application/events/academymarket/service.go",
-     "line": 103,
+     "line": 138,
      "value": "true"
     }
    ],
@@ -152787,7 +152787,7 @@
    "retry": [
     {
      "file": "internal/application/events/academymarket/service.go",
-     "line": 103,
+     "line": 138,
      "value": "1"
     }
    ],
@@ -152798,12 +152798,17 @@
      "file": "internal/application/events/academymarket/service.go",
      "function": "Child.GetCart",
      "isolation": "repeatable_read",
-     "line": 103,
+     "line": 138,
      "read_only": "true",
      "retry": "1"
     }
    ],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/eventstore/runs.go",
+     "line": 59,
+     "statement": "SELECT run_id,template,activity_id,name,definition::text,sha256,created_at,staged_by FROM event_skin_runs WHERE run_id=$1"
+    },
     {
      "file": "internal/adapters/postgres/eventstore/wave_e5_shops.go",
      "line": 224,
@@ -152871,6 +152876,11 @@
    ],
    "unbounded_read": [
     {
+     "file": "internal/adapters/postgres/eventstore/runs.go",
+     "line": 59,
+     "statement": "SELECT run_id,template,activity_id,name,definition::text,sha256,created_at,staged_by FROM event_skin_runs WHERE run_id=$1"
+    },
+    {
      "file": "internal/adapters/postgres/eventstore/store.go",
      "line": 129,
      "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
@@ -152913,7 +152923,7 @@
    ],
    "unknown": [
     "FANOUT CheckCatalogueTx has 21 implementers, not followed: academymarket.Child.CheckCatalogueTx, flipgift.Child.CheckCatalogueTx, growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, moonwheel.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, secretshop.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
-    "UNRESOLVED apply at internal/application/events/academymarket/service.go:207",
+    "UNRESOLVED apply at internal/application/events/academymarket/service.go:250",
     "UNRESOLVED body at internal/application/events/mutation.go:162"
    ],
    "writes": "state"
@@ -152962,6 +152972,11 @@
    ],
    "unbounded_read": [
     {
+     "file": "internal/adapters/postgres/eventstore/runs.go",
+     "line": 59,
+     "statement": "SELECT run_id,template,activity_id,name,definition::text,sha256,created_at,staged_by FROM event_skin_runs WHERE run_id=$1"
+    },
+    {
      "file": "internal/adapters/postgres/eventstore/store.go",
      "line": 129,
      "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
@@ -153004,7 +153019,7 @@
    ],
    "unknown": [
     "FANOUT CheckCatalogueTx has 21 implementers, not followed: academymarket.Child.CheckCatalogueTx, flipgift.Child.CheckCatalogueTx, growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, moonwheel.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, secretshop.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
-    "UNRESOLVED apply at internal/application/events/academymarket/service.go:207",
+    "UNRESOLVED apply at internal/application/events/academymarket/service.go:250",
     "UNRESOLVED body at internal/application/events/mutation.go:162"
    ],
    "writes": "state"
@@ -153188,6 +153203,11 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/runs.go",
+     "line": 59,
+     "statement": "SELECT run_id,template,activity_id,name,definition::text,sha256,created_at,staged_by FROM event_skin_runs WHERE run_id=$1"
+    },
+    {
      "file": "internal/adapters/postgres/eventstore/store.go",
      "line": 129,
      "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
@@ -153297,6 +153317,11 @@
    ],
    "unbounded_read": [
     {
+     "file": "internal/adapters/postgres/eventstore/runs.go",
+     "line": 59,
+     "statement": "SELECT run_id,template,activity_id,name,definition::text,sha256,created_at,staged_by FROM event_skin_runs WHERE run_id=$1"
+    },
+    {
      "file": "internal/adapters/postgres/eventstore/store.go",
      "line": 129,
      "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
@@ -153339,7 +153364,7 @@
    ],
    "unknown": [
     "FANOUT CheckCatalogueTx has 21 implementers, not followed: academymarket.Child.CheckCatalogueTx, flipgift.Child.CheckCatalogueTx, growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, moonwheel.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, secretshop.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
-    "UNRESOLVED apply at internal/application/events/academymarket/service.go:207",
+    "UNRESOLVED apply at internal/application/events/academymarket/service.go:250",
     "UNRESOLVED body at internal/application/events/mutation.go:162"
    ],
    "writes": "state"

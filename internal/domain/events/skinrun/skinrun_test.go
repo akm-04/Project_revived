@@ -5,8 +5,12 @@ import (
 	"encoding/hex"
 	"errors"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
+
+	"gxb.local/backend/v2/internal/domain/events/academymarket"
+	"gxb.local/backend/v2/internal/foundation/eventwavee5"
 )
 
 const (
@@ -322,5 +326,197 @@ func TestParseStockPlistShape(t *testing.T) {
 	frame := plist.Frames[0]
 	if frame.Rect != (Rect{X: 391, Y: 806, Width: 187, Height: 60}) || !frame.Rotated || frame.SourceSize != (Size{Width: 187, Height: 60}) {
 		t.Fatalf("frame = %+v", frame)
+	}
+}
+
+func academyEnvironment(items []eventwavee5.MarketItem) Environment {
+	environment := Environment{Items: make(map[int64]ItemFacts, len(items)), Heroes: make(map[int64]string)}
+	for _, item := range items {
+		itemType := int64(0)
+		if item.Hero {
+			itemType = -1
+			environment.Heroes[item.ItemID] = item.Name
+		}
+		environment.Items[item.ItemID] = ItemFacts{ID: item.ItemID, Name: item.Name, ItemType: itemType, Exists: true}
+	}
+	return environment
+}
+
+func academyDefinition(items []eventwavee5.MarketItem) Definition {
+	rows := make([]MarketRow, 0, len(items))
+	for _, item := range items {
+		rows = append(rows, MarketRow{
+			ID: item.ID, ItemID: item.ItemID, Name: item.Name, Num: item.Num, Price: item.Price,
+			PersonalLimit: item.PersonalLimit, AllserverLimit: item.AllserverLimit, Hero: item.Hero,
+		})
+	}
+	return Definition{Template: TemplateAcademyMarket, ActivityID: ActivityAcademyMarket, Name: DefaultAcademyMarketName, MarketRows: rows}
+}
+
+func TestAcademyMarketShippedRowsCompile(t *testing.T) {
+	shipped := academymarket.Items()
+	definition := academyDefinition(shipped)
+	environment := academyEnvironment(shipped)
+	compiled, err := Compile(definition, environment)
+	if err != nil {
+		t.Fatalf("compile: %v", err)
+	}
+	if len(compiled.MarketCatalogue) != len(shipped) {
+		t.Fatalf("catalogue rows = %d, want %d", len(compiled.MarketCatalogue), len(shipped))
+	}
+	if !reflect.DeepEqual(compiled.MarketCatalogue, shipped) {
+		t.Fatalf("catalogue differs from the shipped rows:\n got %+v\nwant %+v", compiled.MarketCatalogue, shipped)
+	}
+	table := compiled.ClientTable
+	if !strings.HasPrefix(string(table), "\uFEFFreturn {") {
+		t.Fatal("the client table has no BOM and return")
+	}
+	if !strings.Contains(string(table), "\r\n") {
+		t.Fatal("the client table is not CRLF")
+	}
+	parsed, err := ParseClientTable(table)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if len(parsed.Rows) != len(shipped) {
+		t.Fatalf("parsed rows = %d", len(parsed.Rows))
+	}
+	if strings.Join(parsed.Keys, ",") != "id,item_id,name,num,price,personal_limit_num,allserver_limit_num" {
+		t.Fatalf("keys = %v", parsed.Keys)
+	}
+	first := []string{"1", "50005021", "Snow Shoveler", "1", "4388", "1", "-1"}
+	if strings.Join(parsed.Rows[0], ",") != strings.Join(first, ",") {
+		t.Fatalf("first row = %v", parsed.Rows[0])
+	}
+	hero := []string{"2", "10001035", "Sonya", "1", "4388", "1", "-1"}
+	if strings.Join(parsed.Rows[1], ",") != strings.Join(hero, ",") {
+		t.Fatalf("hero row = %v", parsed.Rows[1])
+	}
+	items, err := MarketCatalogueOf(definition)
+	if err != nil {
+		t.Fatalf("catalogue: %v", err)
+	}
+	if err := CheckMarketCatalogue(definition, items); err != nil {
+		t.Fatalf("check: %v", err)
+	}
+}
+
+func TestAcademyMarketShippedRowsValidateWithoutHeroFacts(t *testing.T) {
+	shipped := academymarket.Items()
+	environment := academyEnvironment(shipped)
+	for _, item := range shipped {
+		if item.Hero {
+			delete(environment.Items, item.ItemID)
+		}
+	}
+	if _, err := Compile(academyDefinition(shipped), environment); err != nil {
+		t.Fatalf("compile: %v", err)
+	}
+}
+
+func TestAcademyMarketDefaultsFillNameAndHero(t *testing.T) {
+	shipped := academymarket.Items()
+	definition := academyDefinition(shipped)
+	definition.Name = ""
+	for index := range definition.MarketRows {
+		definition.MarketRows[index].Name = ""
+		definition.MarketRows[index].Hero = false
+	}
+	filled := Defaults(definition, academyEnvironment(shipped))
+	if filled.Name != DefaultAcademyMarketName {
+		t.Fatalf("name = %q", filled.Name)
+	}
+	if filled.MarketRows[0].Name != "Snow Shoveler" || filled.MarketRows[0].Hero {
+		t.Fatalf("row 1 = %+v", filled.MarketRows[0])
+	}
+	if filled.MarketRows[1].Name != "Sonya" || !filled.MarketRows[1].Hero {
+		t.Fatalf("row 2 = %+v", filled.MarketRows[1])
+	}
+}
+
+// TestAcademyMarketHeroIDMustBeKnown proves a hero goods slot is accepted only
+// for an id the hero catalogue carries, not for any id the item catalogue
+// omitted, and that Defaults names it.
+func TestAcademyMarketHeroIDMustBeKnown(t *testing.T) {
+	definition := Definition{
+		Template: TemplateAcademyMarket, ActivityID: ActivityAcademyMarket, Name: DefaultAcademyMarketName,
+		MarketRows: []MarketRow{{ID: 1, ItemID: 10001035, Num: 1, Price: 4388, PersonalLimit: 1, AllserverLimit: -1, Hero: true}},
+	}
+	environment := Environment{Heroes: map[int64]string{10001035: "Sonya"}}
+	named := Defaults(definition, environment)
+	if named.MarketRows[0].Name != "Sonya" {
+		t.Fatalf("default hero name = %q", named.MarketRows[0].Name)
+	}
+	if err := ValidateWithEnvironment(named, environment); err != nil {
+		t.Fatalf("known hero refused: %v", err)
+	}
+	named.MarketRows[0].ItemID = 99999999
+	err := ValidateWithEnvironment(named, environment)
+	var refusal *Refusal
+	if !errors.As(err, &refusal) || refusal.Code != "RUN_GIFT_ITEM" || !errors.Is(err, ErrGiftItem) || !strings.Contains(refusal.Message, "99999999") {
+		t.Fatalf("unknown hero error = %v", err)
+	}
+}
+
+func TestAcademyMarketRefusesEachRule(t *testing.T) {
+	shipped := academymarket.Items()
+	cases := []struct {
+		name   string
+		mutate func(*Definition)
+		code   string
+		rule   error
+	}{
+		{"no rows", func(def *Definition) { def.MarketRows = nil }, "RUN_ROW_IDS", ErrRowIDs},
+		{"non-contiguous ids", func(def *Definition) { def.MarketRows[1].ID = 9 }, "RUN_ROW_IDS", ErrRowIDs},
+		{"zero num", func(def *Definition) { def.MarketRows[0].Num = 0 }, "RUN_ROW_NUM", ErrRowIDs},
+		{"num above max", func(def *Definition) { def.MarketRows[0].Num = MaxMarketNum + 1 }, "RUN_ROW_NUM", ErrRowIDs},
+		{"zero price", func(def *Definition) { def.MarketRows[0].Price = 0 }, "RUN_ROW_PRICE", ErrRowIDs},
+		{"price above max", func(def *Definition) { def.MarketRows[0].Price = MaxMarketPrice + 1 }, "RUN_ROW_PRICE", ErrRowIDs},
+		{"zero personal limit", func(def *Definition) { def.MarketRows[0].PersonalLimit = 0 }, "RUN_ROW_LIMIT", ErrRowIDs},
+		{"zero allserver limit", func(def *Definition) { def.MarketRows[0].AllserverLimit = 0 }, "RUN_ROW_LIMIT", ErrRowIDs},
+		{"personal above allserver", func(def *Definition) {
+			def.MarketRows[0].PersonalLimit = 5
+			def.MarketRows[0].AllserverLimit = 2
+		}, "RUN_ROW_LIMIT", ErrRowIDs},
+		{"unknown item", func(def *Definition) { def.MarketRows[0].ItemID = 1 }, "RUN_GIFT_ITEM", ErrGiftItem},
+		{"hero flag mismatch", func(def *Definition) { def.MarketRows[0].Hero = true }, "RUN_GIFT_ITEM", ErrGiftItem},
+		{"skin rows present", func(def *Definition) { def.Rows = []Row{{ID: 1}} }, "RUN_ROW_IDS", ErrRowIDs},
+		{"labels present", func(def *Definition) { def.Labels.Left = "x" }, "RUN_LABEL", ErrName},
+		{"empty name", func(def *Definition) { def.Name = "" }, "RUN_NAME", ErrName},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			definition := academyDefinition(shipped)
+			testCase.mutate(&definition)
+			_, err := Compile(definition, academyEnvironment(shipped))
+			if err == nil {
+				t.Fatal("compile accepted an invalid market run")
+			}
+			var refusal *Refusal
+			if !errors.As(err, &refusal) {
+				t.Fatalf("error %v is not a named refusal", err)
+			}
+			if refusal.Code != testCase.code {
+				t.Fatalf("code = %s, want %s (%v)", refusal.Code, testCase.code, err)
+			}
+			if !errors.Is(err, testCase.rule) {
+				t.Fatalf("error %v does not wrap %v", err, testCase.rule)
+			}
+		})
+	}
+}
+
+func TestAcademyMarketRefusesMoreThanMaxSlots(t *testing.T) {
+	rows := make([]MarketRow, MaxMarketSlots+1)
+	items := make([]eventwavee5.MarketItem, MaxMarketSlots+1)
+	for index := range rows {
+		rows[index] = MarketRow{ID: int64(index + 1), ItemID: 50005021, Name: "Item", Num: 1, Price: 1, PersonalLimit: 1, AllserverLimit: -1}
+		items[index] = eventwavee5.MarketItem{ID: int64(index + 1), ItemID: 50005021, Name: "Item", Num: 1, Price: 1, PersonalLimit: 1, AllserverLimit: -1}
+	}
+	definition := Definition{Template: TemplateAcademyMarket, ActivityID: ActivityAcademyMarket, Name: DefaultAcademyMarketName, MarketRows: rows}
+	_, err := Compile(definition, academyEnvironment(items))
+	var refusal *Refusal
+	if !errors.As(err, &refusal) || refusal.Code != "RUN_ROW_IDS" {
+		t.Fatalf("error = %v", err)
 	}
 }

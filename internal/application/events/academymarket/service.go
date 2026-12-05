@@ -17,7 +17,9 @@ import (
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/academymarket"
+	"gxb.local/backend/v2/internal/domain/events/skinrun"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/foundation/eventwavee5"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -47,12 +49,41 @@ type Store interface {
 	PurgeMarketSettledTx(context.Context, tx.Tx, time.Time, int) (int64, error)
 }
 
+// Runs reads the catalogue of an occurrence's pinned run (rule 6c).
+type Runs interface {
+	SkinRunTx(context.Context, tx.Queryer, int64) (*skinrun.Stored, error)
+}
+
 // Child is the event 1185 module. Mutations is a pointer so composition can
 // attach the shared runner after the module list exists.
 type Child struct {
 	Store     Store
 	Grant     appevents.ChoiceGrant
 	Mutations *appevents.MutationRunner
+	Runs      Runs
+}
+
+// itemsForOccurrenceTx returns the goods a running occurrence serves: the
+// catalogue its pinned run carries, or the shipped default rows when it has no
+// pin (rule 5: existing occurrences keep today's behaviour).
+func (c *Child) itemsForOccurrenceTx(ctx context.Context, q tx.Queryer, occurrence events.Occurrence) ([]eventwavee5.MarketItem, error) {
+	if occurrence.RunID == nil {
+		return d.Items(), nil
+	}
+	if c.Runs == nil {
+		return nil, d.ErrUnavailable
+	}
+	stored, err := c.Runs.SkinRunTx(ctx, q, *occurrence.RunID)
+	if err != nil {
+		return nil, err
+	}
+	if stored == nil || stored.ActivityID != d.ActivityID {
+		return nil, d.ErrUnavailable
+	}
+	if occurrence.RunSHA256 == nil || stored.SHA256 != *occurrence.RunSHA256 {
+		return nil, d.ErrUnavailable
+	}
+	return skinrun.MarketCatalogueOf(stored.Definition)
 }
 
 func (c *Child) detailsReady() bool {
@@ -80,7 +111,11 @@ func (c *Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.P
 	if err != nil {
 		return nil, err
 	}
-	return map[string]any{"item_states": d.ItemStates(selfBuys, allBuys)}, nil
+	items, err := c.itemsForOccurrenceTx(ctx, q, occurrence)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"item_states": d.ItemStatesWith(items, selfBuys, allBuys)}, nil
 }
 
 // CheckCatalogueTx is the pinned-catalogue gate. The market grants its slot
@@ -125,7 +160,11 @@ func (c *Child) GetCart(ctx context.Context, actor identity.ActorContext, op ope
 			if err != nil {
 				return err
 			}
-			out = d.Reply(cart, selfBuys, allBuys)
+			items, err := c.itemsForOccurrenceTx(ctx, scope.Tx, *occurrence)
+			if err != nil {
+				return err
+			}
+			out = d.ReplyWith(items, cart, selfBuys, allBuys)
 			return nil
 		})
 	if err != nil {
@@ -140,7 +179,7 @@ func (c *Child) AddToCart(ctx context.Context, actor identity.ActorContext, slot
 		return nil, appevents.ErrClaimMalformed
 	}
 	return c.cartMutation(ctx, actor, op, addAction, addSchema, map[string]any{"slot_id": slotID, "num": num},
-		func(ctx context.Context, scope appevents.MutationScope, at time.Time, cart d.Cart) (d.Cart, error) {
+		func(ctx context.Context, scope appevents.MutationScope, at time.Time, cart d.Cart, items []eventwavee5.MarketItem) (d.Cart, error) {
 			selfBuys, err := c.Store.ReadMarketPlayerBuysTx(ctx, scope.Tx, scope.Occurrence.ID, scope.Actor.PlayerID)
 			if err != nil {
 				return nil, err
@@ -149,7 +188,7 @@ func (c *Child) AddToCart(ctx context.Context, actor identity.ActorContext, slot
 			if err != nil {
 				return nil, err
 			}
-			next, err := d.AddToCart(cart, slotID, num, selfBuys[slotID], allBuys[slotID])
+			next, err := d.AddToCartWith(items, cart, slotID, num, selfBuys[slotID], allBuys[slotID])
 			if err != nil {
 				return nil, claimError(err)
 			}
@@ -163,7 +202,7 @@ func (c *Child) RemoveFromCart(ctx context.Context, actor identity.ActorContext,
 		return nil, appevents.ErrClaimMalformed
 	}
 	return c.cartMutation(ctx, actor, op, removeAction, removeSchema, map[string]any{"slot_id": slotID, "num": num},
-		func(ctx context.Context, scope appevents.MutationScope, at time.Time, cart d.Cart) (d.Cart, error) {
+		func(ctx context.Context, scope appevents.MutationScope, at time.Time, cart d.Cart, _ []eventwavee5.MarketItem) (d.Cart, error) {
 			next, err := d.RemoveFromCart(cart, slotID, num)
 			if err != nil {
 				return nil, claimError(err)
@@ -178,13 +217,13 @@ func (c *Child) ClearCart(ctx context.Context, actor identity.ActorContext, op o
 		return nil, appevents.ErrUnavailable
 	}
 	return c.cartMutation(ctx, actor, op, clearAction, clearSchema, nil,
-		func(ctx context.Context, scope appevents.MutationScope, at time.Time, cart d.Cart) (d.Cart, error) {
+		func(ctx context.Context, scope appevents.MutationScope, at time.Time, cart d.Cart, _ []eventwavee5.MarketItem) (d.Cart, error) {
 			return d.ClearCart(), nil
 		})
 }
 
 func (c *Child) cartMutation(ctx context.Context, actor identity.ActorContext, op operation.Context, action, schema string,
-	parameters map[string]any, apply func(context.Context, appevents.MutationScope, time.Time, d.Cart) (d.Cart, error)) (map[string]any, error) {
+	parameters map[string]any, apply func(context.Context, appevents.MutationScope, time.Time, d.Cart, []eventwavee5.MarketItem) (d.Cart, error)) (map[string]any, error) {
 	raw := json.RawMessage("{}")
 	if parameters != nil {
 		encoded, err := json.Marshal(parameters)
@@ -204,7 +243,11 @@ func (c *Child) cartMutation(ctx context.Context, actor identity.ActorContext, o
 		if err != nil {
 			return nil, err
 		}
-		next, err := apply(ctx, scope, at, cart)
+		items, err := c.itemsForOccurrenceTx(ctx, scope.Tx, scope.Occurrence)
+		if err != nil {
+			return nil, err
+		}
+		next, err := apply(ctx, scope, at, cart, items)
 		if err != nil {
 			return nil, err
 		}
@@ -219,7 +262,7 @@ func (c *Child) cartMutation(ctx context.Context, actor identity.ActorContext, o
 		if err != nil {
 			return nil, err
 		}
-		return json.Marshal(d.Reply(next, selfBuys, allBuys))
+		return json.Marshal(d.ReplyWith(items, next, selfBuys, allBuys))
 	})
 	if err != nil {
 		return nil, err
@@ -245,6 +288,10 @@ func (c *Child) PayBill(ctx context.Context, actor identity.ActorContext, coupon
 			return nil, err
 		}
 		at := scope.TimedOperation.DecisionAt()
+		items, err := c.itemsForOccurrenceTx(ctx, scope.Tx, scope.Occurrence)
+		if err != nil {
+			return nil, err
+		}
 		cart, err := c.Store.LockMarketCartTx(ctx, scope.Tx, scope.Occurrence.ID, scope.Actor.PlayerID, d.Cart{}, at)
 		if err != nil {
 			return nil, err
@@ -261,7 +308,7 @@ func (c *Child) PayBill(ctx context.Context, actor identity.ActorContext, coupon
 		if err != nil {
 			return nil, err
 		}
-		quote, err := d.QuoteBill(cart, selfBuys, allBuys, couponNum)
+		quote, err := d.QuoteBillWith(items, cart, selfBuys, allBuys, couponNum)
 		if err != nil {
 			return nil, claimError(err)
 		}
@@ -301,7 +348,7 @@ func (c *Child) PayBill(ctx context.Context, actor identity.ActorContext, coupon
 		mergedSelf := mergeCounts(selfBuys, nextSelf)
 		mergedServer := mergeCounts(allBuys, nextServer)
 		return json.Marshal(map[string]any{
-			"awards": awards, "cart_info": d.CartInfo(d.ClearCart()), "item_states": d.ItemStates(mergedSelf, mergedServer),
+			"awards": awards, "cart_info": d.CartInfo(d.ClearCart()), "item_states": d.ItemStatesWith(items, mergedSelf, mergedServer),
 		})
 	})
 	if err != nil {

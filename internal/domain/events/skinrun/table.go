@@ -358,15 +358,49 @@ func parseExclude(text string) ([]int64, error) {
 // renderClientTable writes the whole activity_skin_consume_set.lua in the
 // stock file's exact format (BOM, CRLF, tab indentation, quoted strings).
 func renderClientTable(template Template, rows []Row) []byte {
+	tableRows := make([][]string, 0, len(rows))
+	for _, row := range rows {
+		tableRows = append(tableRows, []string{
+			strconv.FormatInt(row.ID, 10),
+			row.Name,
+			strconv.FormatInt(row.Consume, 10),
+			formatExclude(template.Exclude[row.ID]),
+			strconv.FormatInt(template.GiftIDs[row.ID], 10),
+			strconv.FormatInt(row.VIPLimit, 10),
+		})
+	}
+	return renderStringTable(template.TableKeys, tableRows)
+}
+
+// renderMarketClientTable writes the whole activity_market_item.lua in the
+// same stock format.
+func renderMarketClientTable(template Template, rows []MarketRow) []byte {
+	tableRows := make([][]string, 0, len(rows))
+	for _, row := range rows {
+		tableRows = append(tableRows, []string{
+			strconv.FormatInt(row.ID, 10),
+			strconv.FormatInt(row.ItemID, 10),
+			row.Name,
+			strconv.FormatInt(row.Num, 10),
+			strconv.FormatInt(row.Price, 10),
+			strconv.FormatInt(row.PersonalLimit, 10),
+			strconv.FormatInt(row.AllserverLimit, 10),
+		})
+	}
+	return renderStringTable(template.TableKeys, tableRows)
+}
+
+// renderStringTable writes a keys array and string rows in the stock format.
+func renderStringTable(keys []string, rows [][]string) []byte {
 	var builder strings.Builder
 	builder.WriteString(luaBOM)
 	builder.WriteString("return {")
 	builder.WriteString(luaCRLF)
 	builder.WriteString(luaIndent + "keys = {")
 	builder.WriteString(luaCRLF)
-	for index, key := range template.TableKeys {
+	for index, key := range keys {
 		builder.WriteString(luaIndent + luaIndent + quoteLua(key))
-		if index != len(template.TableKeys)-1 {
+		if index != len(keys)-1 {
 			builder.WriteString(",")
 		}
 		builder.WriteString(luaCRLF)
@@ -375,17 +409,9 @@ func renderClientTable(template Template, rows []Row) []byte {
 	builder.WriteString(luaCRLF)
 	builder.WriteString(luaIndent + "rows = {")
 	builder.WriteString(luaCRLF)
-	for rowIndex, row := range rows {
+	for rowIndex, cells := range rows {
 		builder.WriteString(luaIndent + luaIndent + "{")
 		builder.WriteString(luaCRLF)
-		cells := []string{
-			strconv.FormatInt(row.ID, 10),
-			row.Name,
-			strconv.FormatInt(row.Consume, 10),
-			formatExclude(template.Exclude[row.ID]),
-			strconv.FormatInt(template.GiftIDs[row.ID], 10),
-			strconv.FormatInt(row.VIPLimit, 10),
-		}
 		for cellIndex, cell := range cells {
 			builder.WriteString(luaIndent + luaIndent + luaIndent + quoteLua(cell))
 			if cellIndex != len(cells)-1 {
