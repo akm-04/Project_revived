@@ -32,11 +32,16 @@ type fakeTx struct {
 	rollbackErr    error
 	settings       int
 	rollbackCtxErr error
+	execErr        error
+	execQueries    []string
+	execArgs       [][]any
 }
 
-func (f *fakeTx) Exec(context.Context, string, ...any) (CommandTag, error) {
+func (f *fakeTx) Exec(_ context.Context, query string, args ...any) (CommandTag, error) {
 	f.settings++
-	return tag(1), nil
+	f.execQueries = append(f.execQueries, query)
+	f.execArgs = append(f.execArgs, args)
+	return tag(1), f.execErr
 }
 func (f *fakeTx) QueryRow(context.Context, string, ...any) Row { return fakeRow{} }
 func (f *fakeTx) Commit(context.Context) error                 { return f.commitErr }
@@ -217,8 +222,60 @@ func TestTimeoutSettingsApplied(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ft.settings != 3 {
+	if ft.settings != 1 {
 		t.Fatalf("settings=%d", ft.settings)
+	}
+	if len(ft.execQueries) != 1 || ft.execQueries[0] != configureTimeoutsQuery {
+		t.Fatalf("queries=%q", ft.execQueries)
+	}
+	want := []any{pgDuration(profile().LockTimeout), pgDuration(profile().StatementTimeout), pgDuration(profile().TransactionTimeout)}
+	if len(ft.execArgs) != 1 || len(ft.execArgs[0]) != len(want) {
+		t.Fatalf("args=%v", ft.execArgs)
+	}
+	for i := range want {
+		if ft.execArgs[0][i] != want[i] {
+			t.Fatalf("arg %d=%v want %v", i, ft.execArgs[0][i], want[i])
+		}
+	}
+}
+
+func TestTimeoutConfigurationErrorAbortsAttemptWithoutBody(t *testing.T) {
+	ft := &fakeTx{execErr: errors.New("configure failed")}
+	d := &fakeDB{txs: []*fakeTx{ft}}
+	calls := 0
+	res, err := (Runner{DB: d}).Run(context.Background(), opctx(), profile(), Options{}, RetryPolicy{MaxAttempts: 1}, nil, func(context.Context, Scope) error {
+		calls++
+		return nil
+	})
+	if err == nil || err.Error() != "configure failed" {
+		t.Fatalf("err=%v", err)
+	}
+	if calls != 0 {
+		t.Fatalf("body ran %d times after configure failure", calls)
+	}
+	if res.Outcome != DefiniteAbort || !ft.rolled || ft.rollbackCount != 1 {
+		t.Fatalf("res=%+v rolled=%v count=%d", res, ft.rolled, ft.rollbackCount)
+	}
+}
+
+func TestTimeoutConfigurationReappliedOnEachRetryAttempt(t *testing.T) {
+	first, second := &fakeTx{}, &fakeTx{}
+	d := &fakeDB{txs: []*fakeTx{first, second}}
+	calls := 0
+	_, err := (Runner{DB: d}).Run(context.Background(), opctx(), profile(), Options{Isolation: Serializable}, RetryPolicy{MaxAttempts: 2, RetryDefiniteAbort: true}, nil, func(context.Context, Scope) error {
+		calls++
+		if calls == 1 {
+			return stateErr("40001")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for attempt, ft := range []*fakeTx{first, second} {
+		if ft.settings != 1 || len(ft.execQueries) != 1 || ft.execQueries[0] != configureTimeoutsQuery {
+			t.Fatalf("attempt %d queries=%q count=%d", attempt+1, ft.execQueries, ft.settings)
+		}
 	}
 }
 
