@@ -832,6 +832,7 @@
    "ranking_girls_periods": "ranking",
    "ranking_girls_roots": "ranking",
    "ranking_girls_snapshots": "ranking",
+   "ranking_refresh_cursors": "bootstrap",
    "realtime_presence_leases": "socialpresence",
    "realtime_presence_owner_state": "socialpresence",
    "request_journal": "clientlog",
@@ -946,7 +947,7 @@
    "name": "bootstrap",
    "path": "internal/application/bootstrap",
    "purpose": "",
-   "tables": 13
+   "tables": 14
   },
   {
    "callees": 0,
@@ -994,7 +995,7 @@
    "tables": 0
   },
   {
-   "callees": 27,
+   "callees": 28,
    "callers": 17,
    "mids": 24,
    "name": "characterhero",
@@ -1098,7 +1099,7 @@
    "mids": 0,
    "name": "dailyreset",
    "path": "internal/application/dailyreset",
-   "purpose": "owns the game-day reset signal: the first successful reply of a new game day carries economy_.daily_updates with the client's daily counters, so the stock client clears its reset-sensitive caches",
+   "purpose": "owns the game-day reset signal: successful replies of a new game day carry economy_.daily_updates with the client's daily counters, so the stock client clears its reset-sensitive caches",
    "tables": 0
   },
   {

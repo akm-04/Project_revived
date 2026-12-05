@@ -47,10 +47,14 @@ func TestHeroPromotionProducerActivatesOldPinnedDefinitionOnly(t *testing.T) {
 	if !m.bindingAvailable(d) {
 		t.Fatal("old pinned Hero promotion mission remained deferred")
 	}
-	for _, kind := range []string{"EQUIPMENT_ENCHANTED", "PET_FED", "GOLDEN_HAND_USED"} {
+	d.AcceptedFactKind = "GOLDEN_HAND_USED"
+	if m.bindingAvailable(d) {
+		t.Fatal("unimplemented producer activated", d.AcceptedFactKind)
+	}
+	for _, kind := range []string{"EQUIPMENT_ENCHANTED", "PET_FED"} {
 		d.AcceptedFactKind = kind
-		if m.bindingAvailable(d) {
-			t.Fatal("unimplemented producer activated", kind)
+		if !m.bindingAvailable(d) {
+			t.Fatal("delivered producer left deferred", kind)
 		}
 	}
 	d.AcceptedFactKind = "HERO_PROMOTED"

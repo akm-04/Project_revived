@@ -23,7 +23,7 @@ func (d OperationLogDispatcher) Dispatch(ctx context.Context, req httpedge.Dispa
 	if req.Envelope.Claims.Token == "" {
 		return failureReply(sessionFailure())
 	}
-	if _, err := d.Authority.ResolveGameplayBearer(ctx, req.Envelope.Claims.Token, req.Envelope.ReceivedAt); err != nil {
+	if _, err := resolveGameplayActor(ctx, d.Authority, req.Envelope.Claims.Token, req.Envelope.ReceivedAt); err != nil {
 		return authFailure(err)
 	}
 	if _, err := requiredInt64(req.Envelope.Params, "operation_id"); err != nil {

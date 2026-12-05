@@ -125,6 +125,7 @@
    "characterhero": [
     "*ModifyRestoration",
     "BuildEffectiveHeroAppearance",
+    "BuildEffectiveHeroAppearanceFromLookups",
     "BuildEffectiveHeroAppearanceTx",
     "HeroPromotionRestorationSource",
     "HeroReferenceLockKey",
@@ -781,6 +782,7 @@
     "Run"
    ],
    "characterpet": [
+    "Bind",
     "DecisionAt",
     "EffectiveObservation",
     "Operation",
@@ -1221,6 +1223,7 @@
     "*SettleGrantTx"
    ],
    "campaign": [
+    "*ApplyTemporalGrantTx",
     "*CompleteAwakeningPetTx",
     "*DebitMaterialCostTx",
     "*DebitTemporalTx",
@@ -1229,6 +1232,7 @@
     "*FreezeAwakeningPetTx",
     "*MaxHeroColorTx",
     "*OpenStageFunctionsTx",
+    "*PrepareTemporalGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*ReadProgressionTx",
@@ -1307,7 +1311,9 @@
     "Mana",
     "PlanPromotionRestoration",
     "PlayerLevel",
+    "PrepareTx",
     "PreparedStackItemIDs",
+    "RecordTx",
     "StackQuantity"
    ],
    "characterpractice": [
@@ -1353,7 +1359,7 @@
     "*ListStacksTx",
     "*LockCoursePlayerStateTx",
     "*PrepareMaterialDebitTx",
-    "*PrepareMaterialExchangeTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*ReadScalarTx",
     "*SettleGrantTx",
     "*SnapshotTx"
@@ -1523,16 +1529,20 @@
     "*FenceActorTx"
    ],
    "librarylocal": [
+    "*ApplyMaterialExchangeTx",
     "*DebitMaterialCostTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadStackTx",
     "*RecordTx",
     "*SettleGrantTx"
    ],
    "march": [
+    "*ApplyMaterialExchangeTx",
     "*DebitMaterialCostTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*RecordTx",
@@ -2923,10 +2933,12 @@
     "*EnsureRootTx"
    ],
    "interface:bookskill.HeroPort": [
+    "*ListHeroesTx",
     "*ReadHeroByPartnerIDTx",
     "*ReadRootTx"
    ],
    "store:bookstore": [
+    "*ForPlayerTx",
     "*LockAdmissionTx",
     "*LockRootTx",
     "*ReadRootTx",
@@ -2995,6 +3007,7 @@
     "Run"
    ],
    "i5": [
+    "*ApplyTemporalGrantTx",
     "*CompleteAwakeningPetTx",
     "*DebitMaterialCostTx",
     "*DebitTemporalTx",
@@ -3003,6 +3016,7 @@
     "*FreezeAwakeningPetTx",
     "*MaxHeroColorTx",
     "*OpenStageFunctionsTx",
+    "*PrepareTemporalGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*ReadProgressionTx",
@@ -3160,6 +3174,7 @@
    "characterasset": [
     "*ModifyRestoration",
     "BuildEffectiveHeroAppearance",
+    "BuildEffectiveHeroAppearanceFromLookups",
     "BuildEffectiveHeroAppearanceTx",
     "HeroPromotionRestorationSource",
     "HeroReferenceLockKey",
@@ -3288,16 +3303,23 @@
     "*SaveBackpackSortTypeTx",
     "*SaveSortTypeTx"
    ],
+   "interface:characterhero.heroRosterEntitlementBatch": [
+    "*ListHeroLIVEEntitlementsForPlayerTx",
+    "*ListHeroSkinEntitlementsForPlayerTx"
+   ],
    "store:characterstore": [
-    "*FindRawAwakeningTx"
+    "*FindRawAwakeningTx",
+    "*ForPlayerTx"
    ],
    "store:contentstore": [
     "*AppearanceActive",
     "*AppearanceLIVETx",
+    "*AppearanceLIVEsTx",
     "*AppearanceRevision",
     "*AppearanceRevisionTx",
     "*AppearanceSkinItemTx",
     "*AppearanceSkinTx",
+    "*AppearanceSkinsTx",
     "*AwakeningCatalogTx",
     "*EquipmentPrimitiveTx",
     "*EquipmentPrimitivesRevision",
@@ -3306,6 +3328,7 @@
     "*HeroCoreActive",
     "*HeroEquipmentPosition",
     "*HeroEquipmentPositionTx",
+    "*HeroEquipmentPositionsTx",
     "*HeroEquipmentRevision",
     "*HeroEquipmentRevisionTx",
     "*HeroExpItemTx",
@@ -3314,8 +3337,10 @@
     "*HeroFumoRevision",
     "*HeroFumoTarget",
     "*HeroFumoTargetTx",
+    "*HeroFumoTargetsTx",
     "*HeroKind",
     "*HeroKindTx",
+    "*HeroKindsForRevisionsTx",
     "*HeroMaxLevelTx",
     "*HeroNormalEvolutionTx",
     "*HeroNormalSummonTx",
@@ -3333,6 +3358,7 @@
     "*HeroSuperEvolutionTx",
     "*HeroSuperPrerequisitesTx",
     "*HeroTemplateProgressionTx",
+    "*HeroTemplateProgressionsTx",
     "*HeroVowsRequiredLevelTx",
     "*PracticeRevisionTx",
     "*QuickFumoRuleTx",
@@ -3372,6 +3398,7 @@
     "ReduceAppliedPracticeContribution"
    ],
    "generation": [
+    "Bind",
     "DecisionAt",
     "EffectiveObservation",
     "Operation",
@@ -3395,7 +3422,9 @@
     "Mana",
     "PlanPromotionRestoration",
     "PlayerLevel",
+    "PrepareTx",
     "PreparedStackItemIDs",
+    "RecordTx",
     "StackQuantity"
    ],
    "interface:characterpet.AwakeningStore": [
@@ -3756,7 +3785,7 @@
     "*ListStacksTx",
     "*LockCoursePlayerStateTx",
     "*PrepareMaterialDebitTx",
-    "*PrepareMaterialExchangeTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*ReadScalarTx",
     "*SettleGrantTx",
     "*SnapshotTx"
@@ -3789,7 +3818,8 @@
     "*CourseInputsRevisionTx",
     "*HeroKindTx",
     "*HeroKindsTx",
-    "*HeroSkillCatalogTx"
+    "*HeroSkillCatalogTx",
+    "*HeroSkillCatalogsTx"
    ],
    "store:elementstore": [
     "*EnsureHeroTx",
@@ -3930,6 +3960,7 @@
     "*DeleteCommentTx",
     "*EnsureHeroTx",
     "*EnsureRootTx",
+    "*ForPlayerTx",
     "*InsertCommentReactionTx",
     "*InsertCommentTx",
     "*InsertPraiseTx",
@@ -4005,6 +4036,7 @@
     "*LockRootTx"
    ],
    "interface:elementequipment.HeroPort": [
+    "*ListHeroesTx",
     "*LockHeroByPartnerIDTx",
     "*LockRootTx",
     "*ReadHeroByPartnerIDTx",
@@ -4020,12 +4052,14 @@
     "*ElementInputsRevisionTx",
     "*HeroEquipmentPositionTx",
     "*HeroKindTx",
+    "*HeroKindsTx",
     "*ResolveProgressionPolicyTx",
     "*SuperEquipmentPositionTx"
    ],
    "store:elementstore": [
     "*EnsureHeroTx",
     "*EnsureRootTx",
+    "*ForPlayerTx",
     "*LockAdmissionTx",
     "*LockHeroTx",
     "*LockRootTx",
@@ -4812,6 +4846,7 @@
     "*LockRootTx"
    ],
    "interface:heroevolution.HeroPort": [
+    "*ListHeroesTx",
     "*LockHeroByPartnerIDTx",
     "*LockRootTx",
     "*ReadHeroByPartnerIDTx",
@@ -4822,6 +4857,7 @@
    ],
    "store:characterstore": [
     "*EnsureHeroTx",
+    "*ForPlayerTx",
     "*LockAdmissionTx",
     "*LockHeroTx",
     "*ReadHeroTx",
@@ -4833,6 +4869,7 @@
     "*EvolutionInputsActive",
     "*EvolutionInputsRevisionTx",
     "*HeroKindTx",
+    "*HeroKindsTx",
     "*ResolveProgressionPolicyTx"
    ],
    "store:elementstore": [
@@ -5293,8 +5330,10 @@
     "Run"
    ],
    "i5": [
+    "*ApplyMaterialExchangeTx",
     "*DebitMaterialCostTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadStackTx",
     "*RecordTx",
@@ -5343,6 +5382,7 @@
     "*BumpHeroDialogueCountTx",
     "*EnsureMissionTx",
     "*EnsurePlayerRootTx",
+    "*ForPlayerTx",
     "*InsertActAwardTx",
     "*InsertCGClaimTx",
     "*InsertHeroLogTx",
@@ -5388,8 +5428,10 @@
     "Run"
    ],
    "i5": [
+    "*ApplyMaterialExchangeTx",
     "*DebitMaterialCostTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*RecordTx",
@@ -5866,7 +5908,8 @@
   },
   "playerdata": {
    "store:i4store": [
-    "*LockPlayerRootsTx"
+    "*LockPlayerRootsTx",
+    "*RebuildPlayerDirectoryTx"
    ]
   },
   "playerdirectory": {},
@@ -6243,7 +6286,10 @@
     "*ComfortFactTx"
    ],
    "store:i4store": [
+    "*AdvanceRankingRefreshCursorTx",
     "*LastLoginAtTx",
+    "*ListLogicalServersAfterTx",
+    "*ListRankingRefreshBatchTx",
     "*LockPlayerRootsTx",
     "*ProfilesTx",
     "*ServerTx"
@@ -6737,6 +6783,7 @@
     "*LockRootTx"
    ],
    "interface:spirit.HeroPort": [
+    "*ListHeroesTx",
     "*LockHeroByPartnerIDTx",
     "*LockRootTx",
     "*ReadHeroByPartnerIDTx",
@@ -6744,6 +6791,7 @@
    ],
    "store:contentstore": [
     "*HeroKindTx",
+    "*HeroKindsTx",
     "*ResolveFunctionGatePolicyTx",
     "*ResolveProgressionPolicyTx",
     "*SpiritCatalogTx",

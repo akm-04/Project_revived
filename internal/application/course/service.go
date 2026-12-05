@@ -141,6 +141,7 @@ type HeroPort interface {
 	ListHeroesTx(context.Context, tx.Queryer, identity.PlayerID) ([]character.Hero, error)
 }
 type OwnerPort interface {
+	ForPlayerTx(context.Context, tx.Queryer, identity.PlayerID) (course.Root, map[int64]course.HeroRoot, error)
 	ReadHeroTx(context.Context, tx.Queryer, identity.PlayerID, int64) (course.HeroRoot, error)
 	ListHeroesTx(context.Context, tx.Queryer, identity.PlayerID) ([]course.HeroRoot, error)
 	LockHeroTx(context.Context, tx.Tx, identity.PlayerID, int64) (course.HeroRoot, error)
@@ -156,6 +157,7 @@ type ContentPort interface {
 	HeroKindTx(context.Context, tx.Queryer, string, int64) (character.HeroKind, error)
 	HeroKindsTx(context.Context, tx.Queryer, string, []int64) (map[int64]character.HeroKind, error)
 	HeroSkillCatalogTx(context.Context, tx.Queryer, string, int64) (character.HeroSkillCatalog, error)
+	HeroSkillCatalogsTx(context.Context, tx.Queryer, string, []int64) (map[int64]character.HeroSkillCatalog, error)
 	CourseCatalogTx(context.Context, tx.Queryer, string) (course.Catalog, error)
 	CourseGiftBoxRuleTx(context.Context, tx.Queryer, string, int64) (course.GiftBoxRule, bool, error)
 	CourseInputsActive(context.Context) (string, bool, error)
@@ -189,7 +191,7 @@ type Service struct {
 	Costs      CostPort
 	Values     ValuePort
 	Grants     GrantPort
-	Exchange   i5.TxMaterialExchange
+	Exchange   i5.TxMaterialExchangeGrant
 	Receipts   receipt.Store
 }
 

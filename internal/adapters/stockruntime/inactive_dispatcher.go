@@ -16,7 +16,7 @@ type InactiveModeDispatcher struct {
 
 func (d InactiveModeDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchRequest) httpedge.Response {
 	if d.Authority != nil && req.Envelope.Claims.Token != "" {
-		_, _ = d.Authority.ResolveGameplayBearer(ctx, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
+		_, _ = resolveGameplayActor(ctx, d.Authority, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
 	}
 	response := failureReply(UnprovenRefusal())
 	response.Inactive = true

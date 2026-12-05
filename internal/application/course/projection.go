@@ -252,7 +252,7 @@ func (s Service) Read(ctx context.Context, a identity.ActorContext, mid uint16, 
 		return nil, ErrUnavailable
 	}
 	var out map[string]any
-	_, r, e := s.Timed.Run(ctx, op, Profile(), tx.Options{Isolation: tx.RepeatableRead}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(ctx context.Context, sc gen.TimedScope) error {
+	_, r, e := s.Timed.Run(ctx, op, Profile(), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(ctx context.Context, sc gen.TimedScope) error {
 		if e := s.Fence.FenceActorTx(ctx, sc.Tx, a, sc.Operation.DecisionAt()); e != nil {
 			return e
 		}
@@ -277,6 +277,10 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.A
 	if !ok {
 		return course.ErrUnqualified
 	}
+	roster, e := s.HeroCourseInputsForRosterTx(ctx, q, InputScope{a.PlayerID, rev, at})
+	if e != nil {
+		return e
+	}
 	for key, raw := range rows {
 		row, ok := raw.(map[string]any)
 		if !ok {
@@ -286,9 +290,11 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.A
 		if e != nil {
 			return e
 		}
-		v, e := s.HeroCourseInputsTx(ctx, q, InputScope{a.PlayerID, rev, at}, partner)
-		if e != nil {
-			return e
+		v, ok := roster[partner]
+		if !ok {
+			if v, e = s.HeroCourseInputsTx(ctx, q, InputScope{a.PlayerID, rev, at}, partner); e != nil {
+				return e
+			}
 		}
 		arrays := map[string][]int64{"courses": {}, "courses_progress": {}, "courses_skill": {}, "courses_quality": {}, "courses_exp": {}}
 		for _, r := range v.Applied.Courses {

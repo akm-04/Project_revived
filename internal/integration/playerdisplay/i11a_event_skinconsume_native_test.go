@@ -66,7 +66,7 @@ func skinconsumeServicesWith(t *testing.T, p *pg.Pool, a identity.ActorContext, 
 	child := appeventsskinconsume.Child{
 		Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: content,
 		Fence: values, Players: i4store.PlayerRootLocker{},
-		Costs: appi5.MaterialCostDebiter{Store: values, Content: content}, Grants: i5svc,
+		Exchange:   i5svc,
 		Privileges: privilegeProvider(p), Balances: values,
 		Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p},
 	}

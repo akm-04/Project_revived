@@ -48,7 +48,7 @@ func (Store) ActiveBlocksForTx(c context.Context, t tx.Tx, p identity.PlayerID) 
 	return readIDs(c, t, activeBlocksForSQL, p)
 }
 
-const inboundPendingSQL = `SELECT COALESCE(jsonb_agg(to_jsonb(r) ORDER BY requested_at DESC,requester_player_id),'[]'::jsonb)::text FROM social_friend_requests r WHERE target_player_id=$1 AND status='PENDING'`
+const inboundPendingSQL = `SELECT COALESCE(jsonb_agg(to_jsonb(r) ORDER BY r.requested_at DESC,r.requester_player_id),'[]'::jsonb)::text FROM (SELECT * FROM social_friend_requests WHERE target_player_id=$1 AND status='PENDING' ORDER BY requested_at DESC,requester_player_id LIMIT 100) r`
 
 type requestRow struct {
 	Requester  int64                        `json:"requester_player_id"`

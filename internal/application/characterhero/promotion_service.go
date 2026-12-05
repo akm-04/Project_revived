@@ -157,9 +157,9 @@ func putHeroPromotionReceipt(ctx context.Context, s Service, t tx.Tx, actor iden
 	return err
 }
 
-// promotionFactsReady reports whether the production objective-fact port and
+// objectiveFactsReady reports whether the production objective-fact port and
 // its authoritative clock are composed. Standalone fixtures keep them unset.
-func (s Service) promotionFactsReady() bool {
+func (s Service) objectiveFactsReady() bool {
 	return s.Facts.Open != nil && s.Facts.Owner.Store != nil && s.Facts.Owner.Receipts != nil && s.Timed.Binder.Time != nil
 }
 
@@ -504,7 +504,7 @@ func (s Service) PowerUpHero(ctx context.Context, actor identity.ActorContext, p
 	if err != nil {
 		return HeroPromotionResult{}, err
 	}
-	factsReady := s.promotionFactsReady()
+	factsReady := s.objectiveFactsReady()
 	var timed gen.TimedOperation
 	if factsReady {
 		timed, err = s.Timed.Binder.Bind(ctx, bound)
@@ -612,7 +612,7 @@ func (s Service) OneClickJinjie(ctx context.Context, actor identity.ActorContext
 	if err != nil {
 		return HeroPromotionResult{}, err
 	}
-	factsReady := s.promotionFactsReady()
+	factsReady := s.objectiveFactsReady()
 	var timed gen.TimedOperation
 	if factsReady {
 		timed, err = s.Timed.Binder.Bind(ctx, bound)

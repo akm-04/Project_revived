@@ -514,26 +514,24 @@ func (w *typedWorld) emittedFacts(system string, files []*ast.File, info *types.
 				return true
 			}
 			for _, argument := range call.Args {
-				literal := factLiteral(argument, assignments)
-				if literal == nil {
-					continue
-				}
-				for _, element := range literal.Elts {
-					pair, ok := element.(*ast.KeyValueExpr)
-					if !ok {
-						continue
-					}
-					key, ok := pair.Key.(*ast.Ident)
-					if !ok || key.Name != "Kind" {
-						continue
-					}
-					values := constStrings(pair.Value, assignments, info, 0)
-					if len(values) == 0 {
-						position := w.fset.Position(pair.Value.Pos())
-						*gaps = append(*gaps, fmt.Sprintf("%s:%d: fact kind is not a constant", position.Filename, position.Line))
-					}
-					for _, value := range values {
-						found[value] = true
+				for _, literal := range factLiterals(argument, assignments, 0) {
+					for _, element := range literal.Elts {
+						pair, ok := element.(*ast.KeyValueExpr)
+						if !ok {
+							continue
+						}
+						key, ok := pair.Key.(*ast.Ident)
+						if !ok || key.Name != "Kind" {
+							continue
+						}
+						values := constStrings(pair.Value, assignments, info, 0)
+						if len(values) == 0 {
+							position := w.fset.Position(pair.Value.Pos())
+							*gaps = append(*gaps, fmt.Sprintf("%s:%d: fact kind is not a constant", position.Filename, position.Line))
+						}
+						for _, value := range values {
+							found[value] = true
+						}
 					}
 				}
 			}
@@ -572,23 +570,46 @@ func fileAssignments(file *ast.File) map[string][]ast.Expr {
 	return values
 }
 
-func factLiteral(expr ast.Expr, assignments map[string][]ast.Expr) *ast.CompositeLit {
-	for depth := 0; depth < 6; depth++ {
-		switch typed := expr.(type) {
-		case *ast.CompositeLit:
-			if typeName(typed.Type) == "Fact" {
-				return typed
-			}
-			return nil
-		case *ast.Ident:
-			next, ok := assignments[typed.Name]
-			if !ok || len(next) == 0 {
-				return nil
-			}
-			expr = next[0]
-		default:
+// factLiterals collects the Fact composite literals behind one RecordTx argument. A slice spread reaches the facts
+// through its variable, its slice literal and any append; a direct literal is itself.
+func factLiterals(expr ast.Expr, assignments map[string][]ast.Expr, depth int) []*ast.CompositeLit {
+	if expr == nil || depth > 8 {
+		return nil
+	}
+	switch typed := expr.(type) {
+	case *ast.Ident:
+		found := []*ast.CompositeLit{}
+		for _, next := range assignments[typed.Name] {
+			found = append(found, factLiterals(next, assignments, depth+1)...)
+		}
+		return found
+	case *ast.CompositeLit:
+		if typeName(typed.Type) == "Fact" {
+			return []*ast.CompositeLit{typed}
+		}
+		array, ok := typed.Type.(*ast.ArrayType)
+		if !ok || typeName(array.Elt) != "Fact" {
 			return nil
 		}
+		found := []*ast.CompositeLit{}
+		for _, element := range typed.Elts {
+			// Elements of []objective.Fact{...} elide the type, so they are Fact literals themselves.
+			if inner, elided := element.(*ast.CompositeLit); elided && inner.Type == nil {
+				found = append(found, inner)
+				continue
+			}
+			found = append(found, factLiterals(element, assignments, depth+1)...)
+		}
+		return found
+	case *ast.CallExpr:
+		if typeName(typed.Fun) != "append" {
+			return nil
+		}
+		found := []*ast.CompositeLit{}
+		for _, argument := range typed.Args[1:] {
+			found = append(found, factLiterals(argument, assignments, depth+1)...)
+		}
+		return found
 	}
 	return nil
 }

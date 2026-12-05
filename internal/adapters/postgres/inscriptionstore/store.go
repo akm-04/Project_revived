@@ -179,3 +179,21 @@ func (Store) InitFreshHeroTx(ctx context.Context, t tx.Tx, ref character.HeroRef
 	}
 	return nil
 }
+
+// ForPlayerTx reads the player's Inscription root and every Hero facet in two
+// owner reads for one roster projection.
+func (Store) ForPlayerTx(c context.Context, q tx.Queryer, p identity.PlayerID) (Root, map[int64]inscription.HeroRoot, error) {
+	root, e := (Store{}).ReadRootTx(c, q, p)
+	if e != nil {
+		return root, nil, e
+	}
+	rows, e := (Store{}).ListHeroesTx(c, q, p)
+	if e != nil {
+		return root, nil, e
+	}
+	out := make(map[int64]inscription.HeroRoot, len(rows))
+	for _, row := range rows {
+		out[row.PartnerID] = row
+	}
+	return root, out, nil
+}

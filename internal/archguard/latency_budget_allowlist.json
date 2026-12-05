@@ -36,7 +36,7 @@
  },
  {
   "file": "internal/foundation/tx/runner_test.go",
-  "line": 293,
+  "line": 350,
   "reason": "retry backoff bounds are domain values (wantCap); not a measured duration"
  },
  {

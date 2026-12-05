@@ -59,11 +59,6 @@ type Fence interface {
 	FenceActorTx(context.Context, tx.Tx, identity.ActorContext, time.Time) error
 }
 
-// Grants is the I5 caller-transaction settlement seam.
-type Grants interface {
-	SettleGrantTx(context.Context, tx.Tx, identity.ActorContext, grant.Plan, operation.Context, appi5.GrantTxOptions) (appi5.GrantResult, error)
-}
-
 // Balances is the I5 scalar read the price gate uses before the debit.
 type Balances interface {
 	ReadScalarTx(context.Context, tx.Queryer, identity.PlayerID, string) (economy.ScalarBalance, bool, error)
@@ -77,14 +72,15 @@ type Privileges interface {
 // Child is the event 1149 module: MID 229 details, the MID 3106 purchase and
 // the MINIGAME settlement/purge arms.
 type Child struct {
-	Runner      tx.Runner
-	Store       Store
-	Events      Occurrences
-	Content     Content
-	Fence       Fence
-	Players     playerroot.TxLocker
-	Costs       appi5.TxMaterialCostDebiter
-	Grants      Grants
+	Runner  tx.Runner
+	Store   Store
+	Events  Occurrences
+	Content Content
+	Fence   Fence
+	Players playerroot.TxLocker
+	// Exchange closes the crystal debit and the gift grant in one canonical lock
+	// union before either side writes (D-07).
+	Exchange    appevents.MaterialSettler
 	Privileges  Privileges
 	Balances    Balances
 	Receipts    receipt.Store
@@ -105,7 +101,7 @@ type awardReply struct {
 
 func (c Child) ready() bool {
 	return c.Runner.DB != nil && c.Store != nil && c.Events != nil && c.Content != nil && c.Fence != nil &&
-		c.Players != nil && c.Costs != nil && c.Grants != nil && c.Privileges != nil && c.Balances != nil &&
+		c.Players != nil && c.Exchange != nil && c.Privileges != nil && c.Balances != nil &&
 		c.Receipts != nil && c.ReceiptRead != nil
 }
 
@@ -283,15 +279,8 @@ func (c Child) ClaimMilestone(ctx context.Context, a identity.ActorContext, acti
 		if err != nil {
 			return err
 		}
-		if _, err := c.Costs.DebitMaterialCostTx(txCtx, scope.Tx, a.PlayerID, appi5.MaterialCost{Scalars: []appi5.ScalarMaterialCost{{ResourceKey: "crystal", Amount: row.Consume}}}, op); err != nil {
-			return err
-		}
 		lines, awards := giftPlan(row)
-		plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{
-			Domain: "events", Operation: "skinconsume-award", BusinessKey: fmt.Sprintf("event:%d:%d:skin:%d", locked.ID, int64(a.PlayerID), row.ID),
-			Occurrence: strconv.FormatInt(locked.ID, 10), PolicyVersion: eventskinconsume.PolicyID,
-		}, Lines: lines}
-		if _, err := c.Grants.SettleGrantTx(txCtx, scope.Tx, a, plan, op, appi5.GrantTxOptions{AllowOverflowMail: true}); err != nil {
+		if err := c.settleAward(txCtx, scope.Tx, a, locked.ID, row, lines, op); err != nil {
 			return err
 		}
 		if err := c.Store.SaveSkinconsumeStateTx(txCtx, scope.Tx, a.PlayerID, locked.ID, next, at); err != nil {
@@ -314,6 +303,25 @@ func (c Child) ClaimMilestone(ctx context.Context, a identity.ActorContext, acti
 		return appevents.ClaimResult{}, err
 	}
 	return out, nil
+}
+
+// settleAward closes the crystal debit and the gift grant in one canonical lock
+// union before the purchase writes its state (D-07).
+func (c Child) settleAward(ctx context.Context, t tx.Tx, a identity.ActorContext, occurrenceID int64, row eventskinconsume.Row, lines []grant.Line, op operation.Context) error {
+	plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{
+		Domain: "events", Operation: "skinconsume-award", BusinessKey: fmt.Sprintf("event:%d:%d:skin:%d", occurrenceID, int64(a.PlayerID), row.ID),
+		Occurrence: strconv.FormatInt(occurrenceID, 10), PolicyVersion: eventskinconsume.PolicyID,
+	}, Lines: lines}
+	prepared, err := c.Exchange.PrepareMaterialExchangeGrantTx(ctx, t, a, appi5.MaterialExchangeRequest{
+		Cost:              appi5.MaterialCost{Scalars: []appi5.ScalarMaterialCost{{ResourceKey: "crystal", Amount: row.Consume}}},
+		Restoration:       plan,
+		AllowOverflowMail: true,
+	}, op)
+	if err != nil {
+		return err
+	}
+	_, err = c.Exchange.ApplyMaterialExchangeTx(ctx, t, prepared)
+	return err
 }
 
 // giftPlan turns one catalogue row into I5 grant lines and the stock award rows

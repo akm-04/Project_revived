@@ -246,7 +246,7 @@ func (d PracticeDispatcher) practiceActor(ctx context.Context, req httpedge.Disp
 		r := failureReply(sessionFailure())
 		return identity.ActorContext{}, &r
 	}
-	actor, err := d.Authority.ResolveGameplayBearer(ctx, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
+	actor, err := resolveGameplayActor(ctx, d.Authority, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
 	if err != nil {
 		r := authFailure(err)
 		return identity.ActorContext{}, &r

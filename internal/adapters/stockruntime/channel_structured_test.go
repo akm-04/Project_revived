@@ -39,7 +39,7 @@ func (d *structuredFixtureDB) Begin(_ context.Context, o tx.Options) (tx.Tx, err
 }
 func (t *structuredFixtureTx) QueryRow(context.Context, string, ...any) tx.Row { return nil }
 func (t *structuredFixtureTx) Exec(_ context.Context, query string, _ ...any) (tx.CommandTag, error) {
-	if query != "SELECT set_config($1, $2, true)" {
+	if query != "SELECT set_config('lock_timeout', $1, true), set_config('statement_timeout', $2, true), set_config('transaction_timeout', $3, true)" {
 		return nil, errors.New("no fixture gameplay writes")
 	}
 	return nil, nil

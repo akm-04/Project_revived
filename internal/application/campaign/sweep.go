@@ -68,17 +68,11 @@ func (s Mode) Sweep(c context.Context, a identity.ActorContext, q Sweep, op oper
 			return nil, err
 		}
 		current := sc.Operation.Operation()
-		if err = s.debit(c, sc, a.PlayerID, n.EnergyCost*q.Count); err != nil {
-			return nil, err
-		}
 		cost := i5.MaterialCost{}
 		if q.Kind == 1 {
 			cost.Stacks = []i5.StackMaterialCost{{ItemID: v.catalog.SweepCardItemID, Amount: q.Count}}
 		} else {
 			cost.Scalars = []i5.ScalarMaterialCost{{ResourceKey: "crystal", Amount: q.Count * v.catalog.PrivatePolicy.SweepCrystalPerCard}}
-		}
-		if _, err = s.Costs.DebitMaterialCostTx(c, sc.Tx, a.PlayerID, cost, current); err != nil {
-			return nil, purchaseError(err)
 		}
 		progress, err := s.Progression.ReadProgressionTx(c, sc.Tx, a.PlayerID)
 		if err != nil {
@@ -125,7 +119,7 @@ func (s Mode) Sweep(c context.Context, a identity.ActorContext, q Sweep, op oper
 			}
 		}
 		plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "campaign", Operation: "sweep", BusinessKey: "campaign:sweep:" + current.ID.String(), Occurrence: current.ID.String(), PolicyVersion: d.PolicyID}, Lines: lines}
-		if _, err = s.Grants.SettleGrantTx(c, sc.Tx, a, plan, current, i5.GrantTxOptions{AllowOverflowMail: true}); err != nil {
+		if err = s.sweepSpend(c, sc, a, n.EnergyCost*q.Count, cost, plan, current); err != nil {
 			return nil, err
 		}
 		kind := "CAMPAIGN_TRIAL_WIN"
@@ -139,29 +133,8 @@ func (s Mode) Sweep(c context.Context, a identity.ActorContext, q Sweep, op oper
 		if err = s.Store.SaveTx(c, sc.Tx, a.PlayerID, r, []int64{n.ID}, sc.Operation.DecisionAt()); err != nil {
 			return nil, err
 		}
-		if err = s.Facts.RecordTx(c, sc.Tx, current, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "campaign", SourceBusinessKey: current.ID.String() + "/sweep", Kind: objective.CampaignSweepKind, Delta: q.Count}); err != nil {
+		if err = s.recordSweepFactsTx(c, sc.Tx, current, a.PlayerID, q, kind, trial, group); err != nil {
 			return nil, err
-		}
-		// One sweep action counts one Voyage finish, not one per swept run.
-		if trial && d.VoyageMission(group.ID) {
-			if err = s.Facts.RecordTx(c, sc.Tx, current, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "campaign", SourceBusinessKey: current.ID.String() + "/voyage", Kind: objective.VoyageFinishedKind, Delta: 1}); err != nil {
-				return nil, err
-			}
-		}
-		for i := int64(0); i < q.Count; i++ {
-			key := fmt.Sprintf("%s/%d", current.ID, i)
-			if err = s.Facts.RecordTx(c, sc.Tx, current, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "campaign", SourceBusinessKey: key, Kind: kind, Delta: 1}); err != nil {
-				return nil, err
-			}
-			if !trial {
-				continue
-			}
-			if group.NextID == 0 {
-				continue
-			}
-			if err = s.Facts.RecordTx(c, sc.Tx, current, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "campaign", SourceBusinessKey: key, Kind: "INFINITY_BOSS_DEFEATED", Delta: 1}); err != nil {
-				return nil, err
-			}
 		}
 		out := map[string]any{"items": items, "economys": economys, "additional": []any{}, "campaign": v.catalog.Row(next, n.ID, v.day)}
 		if trial {
@@ -173,6 +146,24 @@ func (s Mode) Sweep(c context.Context, a identity.ActorContext, q Sweep, op oper
 		}
 		return out, nil
 	})
+}
+
+// recordSweepFactsTx records every objective fact of one sweep action in one batch, so RecordTx locks the player's
+// open objectives once instead of once per fact.
+func (s Mode) recordSweepFactsTx(c context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, q Sweep, kind string, trial bool, group d.TrialGroup) error {
+	facts := []objective.Fact{{PlayerID: player, SourceDomain: "campaign", SourceBusinessKey: op.ID.String() + "/sweep", Kind: objective.CampaignSweepKind, Delta: q.Count}}
+	// One sweep action counts one Voyage finish, not one per swept run.
+	if trial && d.VoyageMission(group.ID) {
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "campaign", SourceBusinessKey: op.ID.String() + "/voyage", Kind: objective.VoyageFinishedKind, Delta: 1})
+	}
+	for i := int64(0); i < q.Count; i++ {
+		key := fmt.Sprintf("%s/%d", op.ID, i)
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "campaign", SourceBusinessKey: key, Kind: kind, Delta: 1})
+		if trial && group.NextID != 0 {
+			facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "campaign", SourceBusinessKey: key, Kind: "INFINITY_BOSS_DEFEATED", Delta: 1})
+		}
+	}
+	return s.Facts.RecordTx(c, t, op, facts...)
 }
 
 func (s Mode) Reset(c context.Context, a identity.ActorContext, q Reset, op operation.Context) (map[string]any, error) {
@@ -195,6 +186,17 @@ func (s Mode) Reset(c context.Context, a identity.ActorContext, q Reset, op oper
 		}
 		return v.catalog.Row(next, q.CampaignID, v.day), nil
 	})
+}
+
+// sweepSpend spends one sweep's energy and sweep cost and settles its reward
+// under one canonical 610 -> 700+ union (D-07).
+func (s Mode) sweepSpend(c context.Context, sc gen.TimedScope, a identity.ActorContext, energy int64, cost i5.MaterialCost, plan grant.Plan, current operation.Context) error {
+	prepared, err := s.Exchange.PrepareTemporalGrantTx(c, sc.Tx, a, i5.TemporalGrantRequest{Cost: cost, TemporalKey: campaignEnergy, TemporalAmount: energy, Restoration: plan, Options: i5.GrantTxOptions{AllowOverflowMail: true}}, current)
+	if err != nil {
+		return purchaseError(err)
+	}
+	_, err = s.Exchange.ApplyTemporalGrantTx(c, sc.Tx, prepared)
+	return err
 }
 
 // purchaseError keeps the typed D5 balance cause so the dispatcher answers the

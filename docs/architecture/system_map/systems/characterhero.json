@@ -218,6 +218,14 @@
  ],
  "facts": {
   "consumers": {
+   "EQUIPMENT_ENCHANTED": {
+    "missions": [
+     108
+    ],
+    "stages": [
+     "I9-11"
+    ]
+   },
    "HERO_PROMOTED": {
     "missions": [
      2
@@ -236,6 +244,7 @@
    }
   },
   "emits": [
+   "EQUIPMENT_ENCHANTED",
    "HERO_PROMOTED",
    "HERO_SKILL_UPGRADED"
   ],
@@ -565,6 +574,7 @@
  },
  "tests": {
   "integration": [
+   "logincapacity",
    "missions",
    "playerdisplay",
    "publicshowcase"
@@ -603,6 +613,7 @@
    "equipment_planner_oracle_test.go",
    "equipment_service_test.go",
    "equipment_state_test.go",
+   "fumo_mission_facts_test.go",
    "fumo_service_test.go",
    "journal_policy_native_test.go",
    "live_service_test.go",
@@ -611,6 +622,7 @@
    "promotion_restoration_test.go",
    "promotion_service_test.go",
    "raw_skill_receipt_test.go",
+   "roster_projection_tx_test.go",
    "service_test.go",
    "skill_level_test.go"
   ]

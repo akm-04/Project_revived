@@ -2,6 +2,7 @@
  "note": "C1-3a read-only MID guard. Each MID must keep every Runner.Run in its named service function at tx.RepeatableRead with ReadOnly true. Seed entries are MIDs that already run repeatable-read read-only today; C1-3b adds migrated MIDs here.",
  "mids": [
   {"mid": 28, "function": "Mode.TrialLoad", "file": "internal/application/campaign/trials.go"},
+  {"mid": 49, "function": "Service.readMID49", "file": "internal/application/librarylocal/inputs.go"},
   {"mid": 56, "function": "Mode.Load", "file": "internal/application/summon/mode.go"},
   {"mid": 112, "function": "Mode.Load", "file": "internal/application/campaign/mode.go"},
   {"mid": 115, "function": "Mode.TrialLoad", "file": "internal/application/campaign/trials.go"},
@@ -69,6 +70,10 @@
   {"mid": 8193, "function": "Service.Read", "file": "internal/application/publication/service.go"},
   {"mid": 1432, "function": "Service.RecordList", "file": "internal/application/events/lvbu/tournament.go"},
   {"mid": 1433, "function": "Service.BattleReport", "file": "internal/application/events/lvbu/tournament.go"},
-  {"mid": 1436, "function": "Service.RankInfo", "file": "internal/application/events/lvbu/tournament.go"}
+  {"mid": 1436, "function": "Service.RankInfo", "file": "internal/application/events/lvbu/tournament.go"},
+  {"mid": 1290, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"},
+  {"mid": 1314, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"},
+  {"mid": 1874, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"},
+  {"mid": 1877, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"}
  ]
 }

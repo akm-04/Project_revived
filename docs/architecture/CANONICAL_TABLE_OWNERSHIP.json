@@ -128,6 +128,7 @@
         "internal/adapters/postgres/i4store/",
         "internal/adapters/postgres/i5store/",
         "internal/adapters/postgres/identitystore/",
+        "internal/application/operatoragent/backup.go",
         "sql/i3/identity_bootstrap.sql"
       ],
       "allowed_write_paths": [
@@ -342,10 +343,12 @@
         "events"
       ],
       "allowed_read_paths": [
-        "internal/adapters/postgres/eventstore/"
+        "internal/adapters/postgres/eventstore/",
+        "sql/events/runs.sql"
       ],
       "allowed_write_paths": [
-        "internal/adapters/postgres/eventstore/"
+        "internal/adapters/postgres/eventstore/",
+        "sql/events/runs.sql"
       ],
       "migration": "migrations/00206_i11a_event_skin_runs.sql",
       "owner": "events",
@@ -3651,7 +3654,8 @@
         "sql/i3/identity_bootstrap.sql",
         "internal/adapters/postgres/i4store/",
         "internal/adapters/postgres/i5store/",
-        "internal/adapters/postgres/playerdatastore/restore.go"
+        "internal/adapters/postgres/playerdatastore/restore.go",
+        "internal/application/operatoragent/backup.go"
       ],
       "allowed_write_paths": [
         "sql/i3/identity_bootstrap.sql",
@@ -6411,6 +6415,33 @@
         "kind": "state",
         "backup": true,
         "references": [],
+        "retention": null
+      }
+    },
+    "ranking_refresh_cursors": {
+      "allowed_query_owners": [
+        "identity/logicalserver/bootstrap"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/i4store/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/i4store/"
+      ],
+      "migration": "migrations/00214_t0057_ranking_refresh_cursor.sql",
+      "owner": "identity/logicalserver/bootstrap",
+      "write_exceptions": [],
+      "data": {
+        "scope": "server",
+        "owner": [
+          "logical_server_id"
+        ],
+        "via": null,
+        "kind": "cache",
+        "backup": false,
+        "references": [
+          "player_id"
+        ],
         "retention": null
       }
     },

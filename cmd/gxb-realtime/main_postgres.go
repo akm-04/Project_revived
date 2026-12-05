@@ -486,14 +486,17 @@ func run() error {
 			<-generalDone
 			return err
 		}
-		pollServer.Activity = pollActivityToucher{
-			service: appidentity.Service{
-				Runner:                tx.Runner{DB: pool},
-				Store:                 identitystore.Store{},
-				IdleExpiryEnabled:     true,
-				ActivityTouchInterval: identity.ActivityTouchCoalesceInterval,
+		pollServer.Activity = &stockruntime.SessionActivity{
+			Touch: pollActivityToucher{
+				service: appidentity.Service{
+					Runner:                tx.Runner{DB: pool},
+					Store:                 identitystore.Store{},
+					IdleExpiryEnabled:     true,
+					ActivityTouchInterval: identity.ActivityTouchCoalesceInterval,
+				},
+				operations: presenceOperations,
 			},
-			operations: presenceOperations,
+			Interval: identity.ActivityTouchCoalesceInterval,
 		}
 		httpServer := &http.Server{ReadHeaderTimeout: 5 * time.Second, Handler: pollServer.Handler()}
 		pollDone := make(chan struct{})

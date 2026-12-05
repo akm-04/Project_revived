@@ -86,7 +86,7 @@ func (d RankingDispatcher) Dispatch(c context.Context, r httpedge.DispatchReques
 	if r.Envelope.Claims.Token == "" {
 		return failureReply(sessionFailure())
 	}
-	a, e := d.Authority.ResolveGameplayBearer(c, r.Envelope.Claims.Token, r.Envelope.ReceivedAt)
+	a, e := resolveGameplayActor(c, d.Authority, r.Envelope.Claims.Token, r.Envelope.ReceivedAt)
 	if e != nil {
 		return authFailure(e)
 	}

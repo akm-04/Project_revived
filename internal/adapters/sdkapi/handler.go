@@ -235,13 +235,12 @@ func stringField(payload map[string]any, key string) string {
 	return value
 }
 
-// shortDeviceIDDigest keeps the telemetry correlatable without logging the
-// device identifier that now stands in for a recovery secret.
-func shortDeviceIDDigest(deviceID string) string {
-	if deviceID == "" {
+// shortDigest keeps telemetry correlatable without logging the identifier.
+func shortDigest(value string) string {
+	if value == "" {
 		return ""
 	}
-	digest := sha256.Sum256([]byte(deviceID))
+	digest := sha256.Sum256([]byte(value))
 	return hex.EncodeToString(digest[:6])
 }
 
@@ -256,9 +255,9 @@ func logRequest(mid string, request *http.Request, payload map[string]any) {
 	}
 	add("user_agent", request.UserAgent())
 	add("x_forwarded_for", request.Header.Get("X-Forwarded-For"))
-	add("login_email", stringField(payload, "login_email"))
+	add("login_email_digest", shortDigest(stringField(payload, "login_email")))
 	add("uid", stringField(payload, "uid"))
-	add("device_id_digest", shortDeviceIDDigest(stringField(payload, "device_id")))
+	add("device_id_digest", shortDigest(stringField(payload, "device_id")))
 	add("device_type", stringField(payload, "device_type"))
 	add("os_version", stringField(payload, "os_version"))
 	add("sdk_version", stringField(payload, "sdk_version"))

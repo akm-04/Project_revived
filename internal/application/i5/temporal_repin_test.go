@@ -3,11 +3,14 @@ package i5
 import (
 	"context"
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 
+	gen "gxb.local/backend/v2/internal/application/generation"
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/grant"
+	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/player"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -73,5 +76,92 @@ func TestDebitTemporalSpendsAtOperationTimeAndRefusesShortOrStaleRows(t *testing
 	stale, _ := bindContentRevision(operation.Context{ID: testUUID(151), StartedAt: now}, testContentRevisionB)
 	if _, err := svc.DebitTemporalTx(context.Background(), &testTx{}, actor.PlayerID, "spirit_energy", 1, stale); !errors.Is(err, ErrContentRevisionConflict) {
 		t.Fatalf("stale revision err=%v", err)
+	}
+}
+
+type stalePageDirectory struct {
+	ids    []identity.PlayerID
+	pages  int
+	after  []identity.PlayerID
+	limits []int
+}
+
+func (d *stalePageDirectory) StaleTemporalPlayersPageTx(_ context.Context, _ tx.Queryer, _ string, after identity.PlayerID, limit int) ([]identity.PlayerID, error) {
+	d.pages++
+	d.after = append(d.after, after)
+	d.limits = append(d.limits, limit)
+	var page []identity.PlayerID
+	for _, id := range d.ids {
+		if id <= after {
+			continue
+		}
+		page = append(page, id)
+		if len(page) == limit {
+			break
+		}
+	}
+	return page, nil
+}
+
+func TestRepinStaleTemporalPagesWalksKeysetUntilShortPage(t *testing.T) {
+	ids := []identity.PlayerID{11, 12, 13, 14, 15}
+	directory := &stalePageDirectory{ids: ids}
+	beginner := &testBeginner{}
+	timed := gen.TimedRunner{Runner: tx.Runner{DB: beginner}}
+	var visited []identity.PlayerID
+	err := repinStaleTemporalPages(context.Background(), timed, DefaultProfile(), directory, "rev-2", testOperation(17), 2, func(_ context.Context, pid identity.PlayerID) error {
+		visited = append(visited, pid)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(visited, ids) {
+		t.Fatalf("visited = %v, want %v", visited, ids)
+	}
+	if directory.pages != 3 || beginner.beginCount != 3 {
+		t.Fatalf("pages = %d, transactions = %d, want 3/3", directory.pages, beginner.beginCount)
+	}
+	if !reflect.DeepEqual(directory.after, []identity.PlayerID{0, 12, 14}) {
+		t.Fatalf("keyset cursors = %v", directory.after)
+	}
+	if !reflect.DeepEqual(directory.limits, []int{2, 2, 2}) {
+		t.Fatalf("page limits = %v", directory.limits)
+	}
+}
+
+func TestRepinStaleTemporalPagesStopsOnEmptyPage(t *testing.T) {
+	directory := &stalePageDirectory{}
+	beginner := &testBeginner{}
+	timed := gen.TimedRunner{Runner: tx.Runner{DB: beginner}}
+	calls := 0
+	if err := repinStaleTemporalPages(context.Background(), timed, DefaultProfile(), directory, "rev-2", testOperation(18), 200, func(context.Context, identity.PlayerID) error {
+		calls++
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if directory.pages != 1 || calls != 0 {
+		t.Fatalf("pages = %d, repins = %d", directory.pages, calls)
+	}
+}
+
+func TestRepinStaleTemporalPagesHonoursCancellation(t *testing.T) {
+	directory := &stalePageDirectory{ids: []identity.PlayerID{11, 12, 13}}
+	beginner := &testBeginner{}
+	timed := gen.TimedRunner{Runner: tx.Runner{DB: beginner}}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var visited []identity.PlayerID
+	err := repinStaleTemporalPages(ctx, timed, DefaultProfile(), directory, "rev-2", testOperation(19), 2, func(_ context.Context, pid identity.PlayerID) error {
+		visited = append(visited, pid)
+		cancel()
+		return ctx.Err()
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v, want context.Canceled", err)
+	}
+	if directory.pages != 1 || !reflect.DeepEqual(visited, []identity.PlayerID{11}) {
+		t.Fatalf("pages = %d, visited = %v", directory.pages, visited)
 	}
 }

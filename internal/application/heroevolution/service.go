@@ -126,6 +126,7 @@ type HeroPort interface {
 	ListHeroesTx(context.Context, tx.Queryer, identity.PlayerID) ([]character.Hero, error)
 }
 type OwnerPort interface {
+	ForPlayerTx(context.Context, tx.Queryer, identity.PlayerID) (map[int64]heroevolution.Facet, error)
 	ReadHeroTx(context.Context, tx.Queryer, identity.PlayerID, int64) (heroevolution.Facet, error)
 	LockHeroTx(context.Context, tx.Tx, identity.PlayerID, int64) (heroevolution.Facet, error)
 	SaveHeroTx(context.Context, tx.Tx, heroevolution.Facet, int64) error
@@ -135,6 +136,7 @@ type OwnerPort interface {
 type ContentPort interface {
 	ResolveProgressionPolicyTx(context.Context, tx.Queryer, string) (player.ProgressionPolicy, error)
 	HeroKindTx(context.Context, tx.Queryer, string, int64) (character.HeroKind, error)
+	HeroKindsTx(context.Context, tx.Queryer, string, []int64) (map[int64]character.HeroKind, error)
 	EvolutionCatalogTx(context.Context, tx.Queryer, string) (heroevolution.Catalog, error)
 	EvolutionInputsActive(context.Context) (string, bool, error)
 	EvolutionInputsRevisionTx(context.Context, tx.Queryer, string) (bool, error)

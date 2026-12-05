@@ -410,6 +410,7 @@
    "operator_session_holds",
    "player_login_observations",
    "players",
+   "ranking_refresh_cursors",
    "sdk_devices",
    "sdk_logins"
   ],

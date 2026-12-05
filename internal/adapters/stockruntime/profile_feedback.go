@@ -85,7 +85,7 @@ func (d ProfileFeedbackDispatcher) Dispatch(c context.Context, r httpedge.Dispat
 	if r.Envelope.Claims.Token == "" {
 		return fail(http.StatusUnauthorized)
 	}
-	a, e := d.Authority.ResolveGameplayBearer(c, r.Envelope.Claims.Token, r.Envelope.ReceivedAt)
+	a, e := resolveGameplayActor(c, d.Authority, r.Envelope.Claims.Token, r.Envelope.ReceivedAt)
 	if e != nil {
 		return authFailure(e)
 	}

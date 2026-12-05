@@ -410,6 +410,27 @@
    "batch": 17
   },
   {
+   "table": "combat_route_tuning",
+   "column": "payload",
+   "scope": "content",
+   "decode": "struct",
+   "decode_type": "combat.RouteTuning",
+   "decode_sites": [
+    "internal/adapters/postgres/combatstore/route_tuning.go:31 payload.Decode into RouteTuning (versioned, strict)",
+    "internal/adapters/postgres/combatstore/route_tuning.go:98 payload.Decode revision list rows",
+    "internal/domain/combat/route.go:102 DecodeRouteTuning strict decode + Validate"
+   ],
+   "writers": [
+    "internal/adapters/postgres/combatstore/route_tuning.go:119 payload.Encode(row.Tuning) -> INSERT :123"
+   ],
+   "sql_paths": [],
+   "digest": true,
+   "digest_sites": [
+    "migrations/00207_i11a_combat_route_tuning.sql generated payload_sha256 column"
+   ],
+   "batch": 20
+  },
+  {
    "table": "commerce_recharge_tuning",
    "column": "payload",
    "scope": "content",

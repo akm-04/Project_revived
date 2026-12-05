@@ -166,6 +166,54 @@ func (s Service) MarriedHeroCountTx(ctx context.Context, q tx.Queryer, scope Inp
 	return s.PlayerCollectionInputsTx(ctx, q, scope)
 }
 
+// HeroLibraryInputsForRosterTx derives every roster Hero's Library inputs from
+// one catalog, population root, Library root and facet read. Validation is the
+// same as HeroLibraryInputsTx.
+func (s Service) HeroLibraryInputsForRosterTx(ctx context.Context, q tx.Queryer, scope InputScope) (map[int64]HeroInputs, error) {
+	out := map[int64]HeroInputs{}
+	if q == nil || !scope.valid() {
+		return out, lib.ErrUnqualified
+	}
+	catalog, e := s.Content.LibraryCatalogTx(ctx, q, scope.ContentRevision)
+	if e != nil {
+		return nil, e
+	}
+	root, e := s.Heroes.ReadRootTx(ctx, q, scope.Player)
+	if e != nil {
+		return nil, e
+	}
+	libraryRoot, byPartner, e := s.Library.ForPlayerTx(ctx, q, scope.Player)
+	if e != nil {
+		return nil, e
+	}
+	heroes, e := s.Heroes.ListHeroesTx(ctx, q, scope.Player)
+	if e != nil {
+		return nil, e
+	}
+	for _, h := range heroes {
+		rule, ok := catalog.Templates[h.TableID]
+		if !ok {
+			return nil, lib.ErrUnqualified
+		}
+		f, ok := byPartner[h.PartnerID]
+		if !ok {
+			return nil, lib.ErrUnqualified
+		}
+		if catalog.Feeding.ValidateApplied(f.Applied) != nil {
+			return nil, lib.ErrUnqualified
+		}
+		bonus, e := f.FavorBonusBP()
+		if e != nil {
+			return nil, e
+		}
+		if !rule.DialogEnabled && (f.Favor != 0 || f.Married || f.Pending != nil) {
+			return nil, lib.ErrInvalidFacts
+		}
+		out[h.PartnerID] = HeroInputs{h, f, root.StateVersion, libraryRoot.StateVersion, scope.ContentRevision, scope.ObservedAt, bonus}
+	}
+	return out, nil
+}
+
 // OverlayRosterTx is called by the existing Character projection; it never
 // claims key49 independently. Applied fields exclude the paid candidate.
 func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, actor identity.ActorContext, revision string, at time.Time, body map[string]any) error {
@@ -184,6 +232,10 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, actor identi
 	if e != nil {
 		return e
 	}
+	roster, e := s.HeroLibraryInputsForRosterTx(ctx, q, InputScope{actor.PlayerID, revision, at})
+	if e != nil {
+		return e
+	}
 	for key, raw := range rows {
 		partner, e := strconv.ParseInt(key, 10, 64)
 		if e != nil {
@@ -193,9 +245,9 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, actor identi
 		if !ok {
 			return lib.ErrUnqualified
 		}
-		f, e := s.HeroLibraryInputsTx(ctx, q, InputScope{actor.PlayerID, revision, at}, partner)
-		if e != nil {
-			return e
+		f, ok := roster[partner]
+		if !ok {
+			return lib.ErrUnqualified
 		}
 		row["favor_degree"] = f.Facts.Favor
 		row["is_married"] = bit(f.Facts.Married)
@@ -219,6 +271,41 @@ func bit(v bool) int64 {
 	}
 	return 0
 }
+
+// ReadPartners is MID 49 GET_PARTNERS: one repeatable-read read-only snapshot
+// after the login writes committed. The actor fence, active-revision check and
+// roster body read share that snapshot's queryer.
+func (s Service) ReadPartners(ctx context.Context, a identity.ActorContext, op operation.Context) (map[string]any, error) {
+	if !s.complete() {
+		return nil, ErrUnavailable
+	}
+	return s.readMID49(ctx, a, op)
+}
+
+func (s Service) readMID49(ctx context.Context, a identity.ActorContext, op operation.Context) (map[string]any, error) {
+	var body map[string]any
+	_, result, e := s.Timed.Run(ctx, op, Profile(), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(ctx context.Context, sc gen.TimedScope) error {
+		if e := s.Fence.FenceActorTx(ctx, sc.Tx, a, sc.Operation.DecisionAt()); e != nil {
+			return e
+		}
+		revision, active, e := s.Content.HeroCoreActiveTx(ctx, sc.Tx)
+		if e != nil {
+			return e
+		}
+		if !active {
+			return ErrUnavailable
+		}
+		return s.ReadBodyTx(ctx, sc.Tx, a, revision, sc.Operation.DecisionAt(), 49, 0, &body)
+	})
+	if e != nil {
+		return nil, e
+	}
+	if result.Outcome != tx.DefiniteCommit {
+		return nil, ErrUnavailable
+	}
+	return body, nil
+}
+
 func (s Service) Read(ctx context.Context, a identity.ActorContext, op operation.Context, mid uint16, targetIdentifier int64) (map[string]any, error) {
 	var body map[string]any
 	if !s.complete() {

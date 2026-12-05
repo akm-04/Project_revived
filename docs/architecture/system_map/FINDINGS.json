@@ -6966,24 +6966,6 @@
    "stages": [
     "I9-10"
    ]
-  },
-  {
-   "fact": "EQUIPMENT_ENCHANTED",
-   "missions": [
-    108
-   ],
-   "stages": [
-    "I9-11"
-   ]
-  },
-  {
-   "fact": "PET_FED",
-   "missions": [
-    121
-   ],
-   "stages": [
-    "I9-11"
-   ]
   }
  ],
  "gaps": [
@@ -7834,7 +7816,7 @@
  "soft_refusals": [
   {
    "file": "internal/adapters/stockruntime/hero_dispatcher.go",
-   "line": 395,
+   "line": 410,
    "code": 30001,
    "kind": "stock_code"
   },

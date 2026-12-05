@@ -1677,3 +1677,66 @@ func TestR5TemporalRebindMissingLegacyPolicyFailsBeforeMutation(t *testing.T) {
 		t.Fatalf("missing legacy policy mutated state/receipt: rebinds=%d receipts=%d", store.rebindTemporalCalls, len(rs.m))
 	}
 }
+
+type racingReceipts struct {
+	*memoryReceipts
+	legacy    receipt.Receipt
+	findCalls int
+}
+
+// FindTx hides the seeded legacy receipt from the first attempt and exposes it
+// on the retry, modelling a legacy row that becomes visible between attempts.
+func (r *racingReceipts) FindTx(ctx context.Context, queryer tx.Queryer, id receipt.Identity) (receipt.Receipt, bool, error) {
+	if id != r.legacy.Identity {
+		return r.memoryReceipts.FindTx(ctx, queryer, id)
+	}
+	r.findCalls++
+	if r.findCalls == 1 {
+		return receipt.Receipt{}, false, nil
+	}
+	return r.legacy, true, nil
+}
+
+func TestDecodeOuterObjectReceiptZeroesDestinationBeforeUnmarshal(t *testing.T) {
+	for _, schema := range []string{"gxb.i5.mail369.v1", "gxb.i5.mail369.v2"} {
+		id := receipt.Identity{OwnerKind: "player", OwnerKey: "1", Domain: "mail", Operation: "claim", SemanticKey: "legacy"}
+		r, err := receipt.New(testOperation(126), id, "I5_MAIL", schema, json.RawMessage(`{"changed":true}`), [32]byte{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := MID369Result{Rewards: []Award{{ItemNum: 9}}, Grant: &GrantResult{ReceiptID: "aborted-attempt"}}
+		if err := decodeOuterObjectReceipt(r, "gxb.i5.mail369.v1", "gxb.i5.mail369.v2", &out); err != nil {
+			t.Fatal(err)
+		}
+		if !out.Changed || out.Grant != nil || len(out.Rewards) != 0 {
+			t.Fatalf("%s decode kept stale fields: %+v", schema, out)
+		}
+	}
+}
+
+func TestObjectiveStockClaimRetryDoesNotLeakAbortedAttemptGrant(t *testing.T) {
+	actor := testActor(t)
+	completed := time.Unix(1700000000, 0).UTC()
+	store := &testStore{policies: map[grant.LineKind]ResourcePolicy{grant.ScalarCurrency: {Kind: grant.ScalarCurrency, WireTableID: 1, PolicyVersion: "obj-v1"}}}
+	store.objectiveInst = objective.Instance{PlayerID: actor.PlayerID, ProgramID: "daily", ObjectiveID: 103, GenerationID: "2026-09-06", DefinitionRevision: "r1", Progress: 3, CompletedAt: &completed, ClaimState: objective.Unclaimed, StateVersion: 2}
+	store.objectiveDef = ObjectiveDefinition{Family: objective.Daily, Definition: objective.Definition{ProgramID: "daily", ObjectiveID: 103, DefinitionRevision: "r1", Strategy: objective.CommittedDeltaFact, AcceptedFactKind: "battle_win", Target: 3}, Reward: grant.Plan{Source: grant.SourceIdentity{PolicyVersion: "obj-v1"}, Lines: []grant.Line{{Kind: grant.ScalarCurrency, ResourceKey: "gold", Amount: 5}}}}
+	claimID := receipt.Identity{OwnerKind: "player", OwnerKey: strconv.FormatInt(int64(actor.PlayerID), 10), Domain: "objective", Operation: "stock-claim", SemanticKey: fmt.Sprintf("%d:%s", 103, "2026-09-06")}
+	fp, _ := receipt.FingerprintRequest(map[string]any{"objective_id": int64(103), "generation_hint": "2026-09-06"})
+	legacy, err := receipt.New(testOperation(127), claimID, "I5_OBJECTIVE", "gxb.i5.objective-stock-claim.v1", json.RawMessage(`{"awards":[],"huoyue":0}`), fp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	delegated := &racingReceipts{memoryReceipts: newMemoryReceipts(), legacy: legacy}
+	db := &testBeginner{commitErrors: []error{sqlStateError("40001")}}
+	svc := Service{Runner: tx.Runner{DB: db}, Store: store, Content: &testContent{policies: store.policies}, Receipts: delegated, ReceiptRead: delegated}
+	got, err := svc.ClaimObjectiveByID(context.Background(), actor, 103, "2026-09-06", testOperation(128))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Grant != nil {
+		t.Fatalf("replayed legacy receipt kept aborted attempt grant: %+v", got.Grant)
+	}
+	if !got.Replayed || db.beginCount != 2 || store.saveObjectiveCalls != 1 || delegated.findCalls != 2 {
+		t.Fatalf("retry shape: replayed=%v begins=%d saves=%d finds=%d", got.Replayed, db.beginCount, store.saveObjectiveCalls, delegated.findCalls)
+	}
+}

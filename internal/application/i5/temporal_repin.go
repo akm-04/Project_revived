@@ -20,7 +20,7 @@ import (
 var repinnedTemporalKeys = []string{"energy", "skill_point", "spirit_energy", WorkplaceSPKey}
 
 type StaleTemporalDirectory interface {
-	StaleTemporalPlayersTx(context.Context, tx.Queryer, string) ([]identity.PlayerID, error)
+	StaleTemporalPlayersPageTx(context.Context, tx.Queryer, string, identity.PlayerID, int) ([]identity.PlayerID, error)
 }
 
 // RepinTemporalTx moves the player's immutable temporal rows to target inside the caller's transaction; legacy rows and rows
@@ -85,22 +85,14 @@ func (s Service) temporalPolicyAtTx(ctx context.Context, q tx.Queryer, pid ident
 	return policy, err
 }
 
-// RunTemporalRepin re-pins every stale player to target, one transaction per player at authoritative time.
+// temporalRepinPageSize bounds one stale-player enumeration page so the read transaction never aggregates the whole table.
+const temporalRepinPageSize = 200
+
+// RunTemporalRepin re-pins every stale player to target, one keyset page of players per read transaction and one
+// transaction per player at authoritative time.
 func RunTemporalRepin(c context.Context, timed gen.TimedRunner, owner Service, players StaleTemporalDirectory, target string, op operation.Context) error {
-	var stale []identity.PlayerID
-	res, err := timed.Runner.Run(c, op, owner.profile(), tx.Options{Isolation: tx.RepeatableRead}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(c context.Context, sc tx.Scope) error {
-		var err error
-		stale, err = players.StaleTemporalPlayersTx(c, sc.Tx, target)
-		return err
-	})
-	if err != nil {
-		return err
-	}
-	if res.Outcome != tx.DefiniteCommit {
-		return errors.New("i5: unresolved stale temporal enumeration")
-	}
-	for _, pid := range stale {
-		_, res, err = timed.Run(c, op, owner.profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(c context.Context, sc gen.TimedScope) error {
+	return repinStaleTemporalPages(c, timed, owner.profile(), players, target, op, temporalRepinPageSize, func(c context.Context, pid identity.PlayerID) error {
+		_, res, err := timed.Run(c, op, owner.profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(c context.Context, sc gen.TimedScope) error {
 			return owner.RepinTemporalTx(c, sc.Tx, pid, target, sc.Operation.DecisionAt())
 		})
 		if err != nil {
@@ -109,6 +101,44 @@ func RunTemporalRepin(c context.Context, timed gen.TimedRunner, owner Service, p
 		if res.Outcome != tx.DefiniteCommit {
 			return errors.New("i5: unresolved temporal repin")
 		}
+		return nil
+	})
+}
+
+// repinStaleTemporalPages walks stale players by ascending player_id keyset, pageSize at a time, visiting each page after
+// its read commits. A short page ends the walk; every page re-reads rows already moved to target as absent.
+func repinStaleTemporalPages(c context.Context, timed gen.TimedRunner, profile tx.Profile, players StaleTemporalDirectory, target string, op operation.Context, pageSize int, repin func(context.Context, identity.PlayerID) error) error {
+	if players == nil || repin == nil || pageSize <= 0 {
+		return errors.New("i5: invalid temporal repin page")
 	}
-	return nil
+	var after identity.PlayerID
+	for {
+		if err := c.Err(); err != nil {
+			return err
+		}
+		var page []identity.PlayerID
+		res, err := timed.Runner.Run(c, op, profile, tx.Options{Isolation: tx.RepeatableRead}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(c context.Context, sc tx.Scope) error {
+			var err error
+			page, err = players.StaleTemporalPlayersPageTx(c, sc.Tx, target, after, pageSize)
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		if res.Outcome != tx.DefiniteCommit {
+			return errors.New("i5: unresolved stale temporal enumeration")
+		}
+		for _, pid := range page {
+			if err := c.Err(); err != nil {
+				return err
+			}
+			if err := repin(c, pid); err != nil {
+				return err
+			}
+		}
+		if len(page) < pageSize {
+			return nil
+		}
+		after = page[len(page)-1]
+	}
 }

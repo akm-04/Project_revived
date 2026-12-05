@@ -1578,6 +1578,24 @@
    "mid": 2178,
    "path": "result_awards[].table_id",
    "reason": "initAwards iterates each bundle with pairs and then reads iter_5_2[1].table_id, so a draw row is one array deeper than the extractor's flattened path; the served bundle is [[{table_id,item_num}]] (ZhugForestSweepWindow.lua:67-70)"
+  },
+  {
+   "client": "app/windows/FavorWindow.lua:264",
+   "mid": 840,
+   "path": "partner_dialog",
+   "reason": "FavorWindow.addFavorOrMarried indexes partner_dialog only inside the 'if arg_17_1.partner_dialog then' guard (FavorWindow.lua:264-267); updateLogs (line 267, read at line 279) and its stored open_dialog rows (line 51) are reached only through that guard. I9_LIBRARY_V1 C4_favor_840/D486 forbids adding the legacy singular dialog to the 840 reply, which carries partner_dialogs and partner_acts."
+  },
+  {
+   "client": "app/windows/FavorWindow.lua:264",
+   "mid": 840,
+   "path": "partner_dialog.open_dialog",
+   "reason": "FavorWindow.addFavorOrMarried indexes partner_dialog only inside the 'if arg_17_1.partner_dialog then' guard (FavorWindow.lua:264-267); updateLogs (line 267, read at line 279) and its stored open_dialog rows (line 51) are reached only through that guard. I9_LIBRARY_V1 C4_favor_840/D486 forbids adding the legacy singular dialog to the 840 reply, which carries partner_dialogs and partner_acts."
+  },
+  {
+   "client": "app/windows/FavorWindow.lua:264",
+   "mid": 840,
+   "path": "partner_dialog.open_dialog[].is_read",
+   "reason": "FavorWindow.addFavorOrMarried indexes partner_dialog only inside the 'if arg_17_1.partner_dialog then' guard (FavorWindow.lua:264-267); updateLogs (line 267, read at line 279) and its stored open_dialog rows (line 51) are reached only through that guard. I9_LIBRARY_V1 C4_favor_840/D486 forbids adding the legacy singular dialog to the 840 reply, which carries partner_dialogs and partner_acts."
   }
  ]
 }

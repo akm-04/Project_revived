@@ -138,15 +138,16 @@ type lockSpec struct {
 	pair directed
 }
 type commandState struct {
-	actor    identity.PlayerID
-	order    []identity.PlayerID
-	roots    map[identity.PlayerID]Root
-	present  map[identity.PlayerID]bool
-	friends  map[directed]maybe[Friendship]
-	requests map[directed]maybe[FriendRequest]
-	blocks   map[directed]maybe[Block]
-	epoch    maybe[RequestEpoch]
-	counts   map[identity.PlayerID]int64
+	actor               identity.PlayerID
+	order               []identity.PlayerID
+	roots               map[identity.PlayerID]Root
+	present             map[identity.PlayerID]bool
+	friends             map[directed]maybe[Friendship]
+	requests            map[directed]maybe[FriendRequest]
+	blocks              map[directed]maybe[Block]
+	epoch               maybe[RequestEpoch]
+	counts              map[identity.PlayerID]int64
+	inboundPendingCount int64
 }
 
 func pair(a, b identity.PlayerID) directed {
@@ -369,6 +370,16 @@ func (s Service) load(ctx context.Context, t tx.Tx, actor identity.ActorContext,
 			st.counts[pid] = count
 		}
 	}
+	if c.Kind == RequestFriend && len(c.Targets) > 0 && st.present[c.Targets[0]] {
+		count, err := s.Store.CountInboundPendingTx(ctx, t, c.Targets[0])
+		if err != nil {
+			return st, err
+		}
+		if count < 0 {
+			return st, ErrInvalidState
+		}
+		st.inboundPendingCount = count
+	}
 	return st, nil
 }
 
@@ -514,6 +525,9 @@ func (st commandState) plan(c Command, at time.Time) (commandPlan, error) {
 			return p, &StockError{Code: 20010}
 		}
 		if st.blocked(a, b) {
+			return p, ErrNotEligible
+		}
+		if st.inboundPendingCount >= InboundPendingCapacity {
 			return p, ErrNotEligible
 		}
 		if st.counts[a] >= FriendCapacity {
