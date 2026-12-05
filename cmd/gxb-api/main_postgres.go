@@ -124,6 +124,7 @@ import (
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appeventslvbu "gxb.local/backend/v2/internal/application/events/lvbu"
 	appeventsrecharge "gxb.local/backend/v2/internal/application/events/recharge"
+	appeventsrechargeboard "gxb.local/backend/v2/internal/application/events/rechargeboard"
 	appeventsrunbuilder "gxb.local/backend/v2/internal/application/events/runbuilder"
 	appeventsskinconsume "gxb.local/backend/v2/internal/application/events/skinconsume"
 	appeventszhuge "gxb.local/backend/v2/internal/application/events/zhuge"
@@ -183,6 +184,7 @@ import (
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/config"
 	"gxb.local/backend/v2/internal/foundation/eventrecharge"
+	"gxb.local/backend/v2/internal/foundation/eventrechargeboard"
 	"gxb.local/backend/v2/internal/foundation/observability"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
@@ -383,10 +385,19 @@ func main() {
 	eventZhuge.HeroWire = heroproj.StockAwardHero
 	eventZhuge.Fragments = contentDB
 	eventZhuge.Directory = i4store.PlayerDirectoryReader{Queryer: pool}
+	// 1058/1072/1073 reuse the claim ledger and the commerceprivilege charge
+	// ledger; their only extra port is the generated board catalogue.
+	eventRechargeboardEntitlements := appevents.Entitlements{Claims: eventstore.Store{}, Grant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero}}
+	eventRechargeboardChild := func(activityID int64) appeventsrechargeboard.Child {
+		return appeventsrechargeboard.Child{ActivityID: activityID, Entitlements: eventRechargeboardEntitlements, Content: contentDB, Charges: commerceprivilegestore.Store{}, Levels: i4store.PlayerDirectoryReader{}}
+	}
+	eventRechargeboardPetDay := eventRechargeboardChild(eventrechargeboard.PetDayActivityID)
+	eventRechargeboardNewDay := eventRechargeboardChild(eventrechargeboard.NewDayChargeActivityID)
+	eventRechargeboardNew := eventRechargeboardChild(eventrechargeboard.NewChargeActivityID)
 	// EA-17: the module list and its dependent activity registry are built
 	// after the completed lvbu/zhuge service values exist, so one validated
 	// registration source feeds MID 229/231, deploy/schedule and settlement.
-	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsskinconsume.Module(eventSkinconsume), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventsskinconsume.Module(eventSkinconsume), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}
