@@ -3,8 +3,6 @@ package combatstore
 import (
 	"context"
 	"encoding/json"
-	"strconv"
-	"strings"
 
 	app "gxb.local/backend/v2/internal/application/combat"
 	d "gxb.local/backend/v2/internal/domain/combat"
@@ -23,20 +21,12 @@ var _ app.BenchSampleStore = Store{}
 // competition scope, so that scope is always eligible too. Only
 // server-resolved trusts qualify: a client-attested terminal attempt never
 // carries a server resolution the harness could replay as a reference.
-//
-// LVBU_TOURNAMENT is the one sampled family whose frozen authority scope is not
-// a logical server: I11A_EVENT_LVBU_L3_V1 section 1 pins the event occurrence
-// id, and an occurrence belongs to one logical server. Its samples are admitted
-// only through the run's player, whose player_id/100000 is the registered
-// logical-server encoding, so a foreign server's run is never sampled and a
-// bare numeric scope is not admitted globally (lead ruling A-263).
 const benchSettledAttemptsSQL = `
 SELECT COALESCE(json_agg(row_to_json(sample)),'[]'::json) FROM (
   SELECT attempt_id::text AS attempt_id,snapshot_hash,rules_corpus_version
   FROM combat_attempts
   WHERE domain_kind=$1
-    AND ((domain_kind<>'LVBU_TOURNAMENT' AND authority_scope IN ($2,'GLOBAL'))
-      OR (domain_kind='LVBU_TOURNAMENT' AND $4>0 AND actor_player_id/100000=$4))
+    AND authority_scope IN ($2,'GLOBAL')
     AND state='TERMINAL' AND resolver_status='READY'
     AND resolution_hash IS NOT NULL
     AND trust_profile_id IN ('SERVER_REPORT_AUTHORITATIVE_V1','SERVER_ISSUED_CLIENT_OR_SERVER_V1')
@@ -44,19 +34,25 @@ SELECT COALESCE(json_agg(row_to_json(sample)),'[]'::json) FROM (
   LIMIT $3
 ) sample`
 
-// benchScopeServer reads the logical server a "server:<id>" bench scope names,
-// zero for any other scope, so the LVBU ownership branch never matches.
-func benchScopeServer(scope string) int64 {
-	raw, found := strings.CutPrefix(scope, "server:")
-	if !found {
-		return 0
-	}
-	server, err := strconv.ParseInt(raw, 10, 64)
-	if err != nil || server <= 0 {
-		return 0
-	}
-	return server
-}
+// benchSettledAttemptsByOwnerSQL selects the newest settled attempts of one
+// owner-scoped mode family through the logical server that owns the attempt
+// actor (EVENT_BATTLE_BRIDGE_V1 H6). A mode whose frozen authority scope is an
+// occurrence id belongs to one logical server; player_id/100000 is the
+// registered logical-server encoding, so a foreign server's run is never
+// sampled (lead ruling A-263). Filters, ordering and limit match
+// benchSettledAttemptsSQL.
+const benchSettledAttemptsByOwnerSQL = `
+SELECT COALESCE(json_agg(row_to_json(sample)),'[]'::json) FROM (
+  SELECT attempt_id::text AS attempt_id,snapshot_hash,rules_corpus_version
+  FROM combat_attempts
+  WHERE domain_kind=$1
+    AND $2>0 AND actor_player_id/100000=$2
+    AND state='TERMINAL' AND resolver_status='READY'
+    AND resolution_hash IS NOT NULL
+    AND trust_profile_id IN ('SERVER_REPORT_AUTHORITATIVE_V1','SERVER_ISSUED_CLIENT_OR_SERVER_V1')
+  ORDER BY started_at DESC,attempt_id
+  LIMIT $3
+) sample`
 
 // BenchSettledAttemptsTx reads at most perMode settled attempts of one family.
 func (Store) BenchSettledAttemptsTx(c context.Context, q tx.Queryer, family, authorityScope string, perMode int) ([]app.BenchSample, error) {
@@ -64,9 +60,26 @@ func (Store) BenchSettledAttemptsTx(c context.Context, q tx.Queryer, family, aut
 		return nil, d.ErrInvalid
 	}
 	var raw string
-	if err := q.QueryRow(c, benchSettledAttemptsSQL, family, authorityScope, perMode, benchScopeServer(authorityScope)).Scan(&raw); err != nil {
+	if err := q.QueryRow(c, benchSettledAttemptsSQL, family, authorityScope, perMode).Scan(&raw); err != nil {
 		return nil, err
 	}
+	return decodeBenchSamples(raw)
+}
+
+// BenchSettledAttemptsByOwnerTx reads at most perMode settled attempts of one
+// owner-scoped family on the logical server that owns the attempt actor.
+func (Store) BenchSettledAttemptsByOwnerTx(c context.Context, q tx.Queryer, family string, ownerServer int64, perMode int) ([]app.BenchSample, error) {
+	if q == nil || family == "" || ownerServer <= 0 || perMode < 1 || perMode > d.BenchMaxPerMode {
+		return nil, d.ErrInvalid
+	}
+	var raw string
+	if err := q.QueryRow(c, benchSettledAttemptsByOwnerSQL, family, ownerServer, perMode).Scan(&raw); err != nil {
+		return nil, err
+	}
+	return decodeBenchSamples(raw)
+}
+
+func decodeBenchSamples(raw string) ([]app.BenchSample, error) {
 	var rows []struct {
 		AttemptID     string `json:"attempt_id"`
 		SnapshotHash  string `json:"snapshot_hash"`

@@ -221,7 +221,13 @@ func TestT0100LvbuBenchOwnershipNative(t *testing.T) {
 	foreignUnderA := t0100CloneLvbuAttempt(t, p, sourceID, int64(actorB.PlayerID), strconv.FormatInt(viewA.ID, 10))
 	ownUnderB := t0100CloneLvbuAttempt(t, p, sourceID, int64(actorB.PlayerID), strconv.FormatInt(viewB.ID, 10))
 
-	samplesA, err := (combatstore.Store{}).BenchSettledAttemptsTx(ctx, p, "LVBU_TOURNAMENT", "server:"+strconv.FormatInt(int64(serverA), 10), cd.BenchMaxPerMode)
+	// LVBU_TOURNAMENT is owner-scoped (H6): the harness reads by the logical
+	// server that owns the run's player, never by the frozen occurrence scope.
+	registration := cd.MustMode(cd.ModeLvbuTournament)
+	if !registration.Bench.OwnerScoped {
+		t.Fatal("LVBU_TOURNAMENT is not owner-scoped")
+	}
+	samplesA, err := (combatstore.Store{}).BenchSettledAttemptsByOwnerTx(ctx, p, registration.Family, int64(serverA), cd.BenchMaxPerMode)
 	if err != nil {
 		t.Fatalf("server A samples: %v", err)
 	}
@@ -233,7 +239,7 @@ func TestT0100LvbuBenchOwnershipNative(t *testing.T) {
 			t.Fatalf("server %d sampled a foreign player's run %s", serverA, sample.AttemptID)
 		}
 	}
-	samplesB, err := (combatstore.Store{}).BenchSettledAttemptsTx(ctx, p, "LVBU_TOURNAMENT", "server:"+strconv.FormatInt(int64(serverB), 10), cd.BenchMaxPerMode)
+	samplesB, err := (combatstore.Store{}).BenchSettledAttemptsByOwnerTx(ctx, p, registration.Family, int64(serverB), cd.BenchMaxPerMode)
 	if err != nil {
 		t.Fatalf("server B samples: %v", err)
 	}
@@ -248,14 +254,6 @@ func TestT0100LvbuBenchOwnershipNative(t *testing.T) {
 	}
 	if !foundOwn || foundSource {
 		t.Fatalf("server %d samples own=%v foreign=%v", serverB, foundOwn, foundSource)
-	}
-	// A bare numeric scope is no longer admitted globally.
-	numeric, err := (combatstore.Store{}).BenchSettledAttemptsTx(ctx, p, "LVBU_TOURNAMENT", strconv.FormatInt(viewA.ID, 10), cd.BenchMaxPerMode)
-	if err != nil {
-		t.Fatalf("numeric scope samples: %v", err)
-	}
-	if len(numeric) != 0 {
-		t.Fatalf("a bare numeric scope admitted %d LVBU samples", len(numeric))
 	}
 }
 

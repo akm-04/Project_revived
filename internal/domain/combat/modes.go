@@ -66,6 +66,8 @@ const ModeSourceBuiltin = "builtin"
 type BenchPolicy struct {
 	Excluded bool   `json:"excluded"`
 	Reason   string `json:"reason,omitempty"`
+	// OwnerScoped samples the mode through the attempt actor's logical server when the frozen authority scope is an occurrence id (H6).
+	OwnerScoped bool `json:"owner_scoped,omitempty"`
 }
 
 // ModeRegistration is the frozen tuple an I8-4 mode registers: its Locator
@@ -166,6 +168,7 @@ var modeRegistrations = []ModeRegistration{
 	{Key: ModeIllusionSolo, Family: "ILLUSION", DisplayName: "Illusion", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
 	{Key: ModeIllusionTeam, Family: "ILLUSION", DisplayName: "Illusion Team", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Producer: ProducerProfileID, ClientCapable: true},
 	{Key: ModeLvbuTournament, Family: "LVBU_TOURNAMENT", DisplayName: "Lvbu Tournament", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "LVBU_TOURNAMENT_TEMPLATE_V1", Producer: ProducerProfileID, ClientCapable: true,
+		Bench:     BenchPolicy{OwnerScoped: true},
 		Retention: &Retention{ID: "I11A_LVBU_TOURNAMENT_REPORT_RETENTION_V1", Version: 1, Window: 15 * 24 * time.Hour, Ceiling: 15 * 24 * time.Hour}},
 	{Key: ModeMarch, Family: "CHAMPION_MARCH", DisplayName: "Champion March", Trust: ClientFullReportAttested, OnChoiceChange: ChoiceRefusedWhileOpen, Replay: ReplaySpec{Response: ReplayFightExist, ErrorCode: FightExistCode}, Producer: ProducerProfileID},
 	{Key: ModeMemoirBattle, Family: "MEMOIR", DisplayName: "Memoir Battle", Trust: ClientFullReportAttested, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayFightExist, ErrorCode: FightExistCode}, Transform: "MEMOIR_CARRY_V1", Producer: ProducerProfileID},
@@ -183,7 +186,7 @@ var modeRegistrations = []ModeRegistration{
 	{Key: ModeWorkplace, Family: "WORKPLACE_JOB_RIVAL", DisplayName: "Workplace", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Producer: ProducerProfileID, ClientCapable: true},
 	{Key: ModeWorldBoss, Family: "WORLD_BOSS", DisplayName: "World Boss", Trust: ClientSummaryAttested, OnChoiceChange: ChoiceSupersedes, Replay: ReplaySpec{Response: ReplayOK}, Producer: ProducerProfileID},
 	{Key: ModeZhugeEnemy, Family: "ZHUGE_ENEMY", DisplayName: "KongMing's Forest", Trust: ServerReport, OnChoiceChange: ChoiceReplaysFrozen, Replay: ReplaySpec{Response: ReplayStoredReport}, Transform: "ZHUGE_TEAM_TEMPLATE_V1", Producer: ProducerProfileID,
-		Bench: BenchPolicy{Excluded: true, Reason: "held back until the 1109 forest is off hold"}},
+		Bench: BenchPolicy{Excluded: true, OwnerScoped: true, Reason: "held back until the 1109 forest is off hold"}},
 }
 
 // The registry has two sources: the compiled table above and runtime rows an

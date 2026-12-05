@@ -190,8 +190,79 @@ func (benchOfflineStore) BenchSettledAttemptsTx(context.Context, tx.Queryer, str
 	return nil, nil
 }
 
+func (benchOfflineStore) BenchSettledAttemptsByOwnerTx(context.Context, tx.Queryer, string, int64, int) ([]BenchSample, error) {
+	return nil, nil
+}
+
 func (benchOfflineStore) ReadSnapshotTx(context.Context, tx.Queryer, string) ([]byte, error) {
 	return nil, nil
+}
+
+type benchRoutingStore struct {
+	scopeCalls []struct {
+		family string
+		scope  string
+	}
+	ownerCalls []struct {
+		family string
+		server int64
+	}
+}
+
+func (store *benchRoutingStore) BenchSettledAttemptsTx(_ context.Context, _ tx.Queryer, family, authorityScope string, _ int) ([]BenchSample, error) {
+	store.scopeCalls = append(store.scopeCalls, struct {
+		family string
+		scope  string
+	}{family: family, scope: authorityScope})
+	return nil, nil
+}
+
+func (store *benchRoutingStore) BenchSettledAttemptsByOwnerTx(_ context.Context, _ tx.Queryer, family string, ownerServer int64, _ int) ([]BenchSample, error) {
+	store.ownerCalls = append(store.ownerCalls, struct {
+		family string
+		server int64
+	}{family: family, server: ownerServer})
+	return nil, nil
+}
+
+func (store *benchRoutingStore) ReadSnapshotTx(context.Context, tx.Queryer, string) ([]byte, error) {
+	return nil, nil
+}
+
+// TestClientBenchSamplesRouteByTheModeRegistration proves H6: an owner-scoped
+// mode reads through the logical server that owns the attempt actor, and a
+// non-owner-scoped mode reads its "server:<id>" scope, never a bare number.
+func TestClientBenchSamplesRouteByTheModeRegistration(t *testing.T) {
+	store := &benchRoutingStore{}
+	service := ClientBenchService{Store: store}
+
+	ownerMode := d.MustMode(d.ModeLvbuTournament)
+	if !ownerMode.Bench.OwnerScoped {
+		t.Fatalf("%s is not owner-scoped", ownerMode.Key)
+	}
+	if _, err := service.readModeSamples(context.Background(), nil, ownerMode, 7, 4); err != nil {
+		t.Fatal(err)
+	}
+	if len(store.scopeCalls) != 0 {
+		t.Fatalf("an owner-scoped mode read the authority scope: %+v", store.scopeCalls)
+	}
+	if len(store.ownerCalls) != 1 || store.ownerCalls[0].family != ownerMode.Family || store.ownerCalls[0].server != 7 {
+		t.Fatalf("owner reads %+v", store.ownerCalls)
+	}
+
+	scopeMode := d.MustMode(d.ModeTopFloor)
+	if scopeMode.Bench.OwnerScoped {
+		t.Fatalf("%s is owner-scoped", scopeMode.Key)
+	}
+	if _, err := service.readModeSamples(context.Background(), nil, scopeMode, 7, 4); err != nil {
+		t.Fatal(err)
+	}
+	if len(store.ownerCalls) != 1 {
+		t.Fatalf("a scoped mode read by owner: %+v", store.ownerCalls)
+	}
+	if len(store.scopeCalls) != 1 || store.scopeCalls[0].family != scopeMode.Family || store.scopeCalls[0].scope != "server:7" {
+		t.Fatalf("scope reads %+v", store.scopeCalls)
+	}
 }
 
 type benchOfflinePreparer struct{}
