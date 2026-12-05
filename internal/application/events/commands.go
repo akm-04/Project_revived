@@ -724,7 +724,18 @@ func (commands Commands) cancelHandler(ctx context.Context, scope tx.Scope, comm
 	if err != nil {
 		return nil, operator.Refuse(CodePayloadInvalid, err.Error(), nil)
 	}
-	return commands.mutate(ctx, scope.Tx, occurrenceID, command.Envelope.ExpectedRevision, scope.Operation.StartedAt.UTC(), false, func(occurrence *events.Occurrence, at time.Time) error {
+	at := scope.Operation.StartedAt.UTC()
+	if scope.Tx == nil || occurrenceID <= 0 || at.IsZero() || commands.Store == nil {
+		return OccurrenceView{}, operator.ErrUnavailable
+	}
+	existing, err := commands.Store.OccurrenceTx(ctx, scope.Tx, occurrenceID)
+	if err != nil {
+		return nil, err
+	}
+	if existing != nil && existing.GlobalGroupID != nil && *existing.GlobalGroupID > 0 {
+		return commands.cancelGroupOccurrence(ctx, scope.Tx, *existing.GlobalGroupID, occurrenceID, command.Envelope.ExpectedRevision, command.Envelope.SemanticKey, at)
+	}
+	return commands.mutate(ctx, scope.Tx, occurrenceID, command.Envelope.ExpectedRevision, at, false, func(occurrence *events.Occurrence, at time.Time) error {
 		if occurrence.State(at) != events.PhaseScheduled {
 			return operator.Refuse(CodeStateInvalid, "only a SCHEDULED occurrence can be cancelled", map[string]string{"state": string(occurrence.State(at))})
 		}
@@ -733,6 +744,63 @@ func (commands Commands) cancelHandler(ctx context.Context, scope tx.Scope, comm
 		occurrence.Revision++
 		return nil
 	})
+}
+
+// cancelGroupOccurrence locks the global group first and then its occurrences
+// (matching endGroupNow/setGroupPermanent lock order), cancels the target
+// occurrence, and transitions the group to CANCELLED once every occurrence in
+// the group is cancelled (T0075).
+func (commands Commands) cancelGroupOccurrence(ctx context.Context, transaction tx.Tx, groupID, occurrenceID int64, expected *int64, commandKey string, at time.Time) (OccurrenceView, error) {
+	group, err := commands.Store.LockGlobalGroupTx(ctx, transaction, groupID)
+	if err != nil {
+		return OccurrenceView{}, err
+	}
+	if group == nil {
+		return OccurrenceView{}, groupUnknownRefusal(groupID)
+	}
+	occurrences, err := commands.Store.LockGroupOccurrencesTx(ctx, transaction, groupID)
+	if err != nil {
+		return OccurrenceView{}, err
+	}
+	targetIdx := -1
+	for i := range occurrences {
+		if occurrences[i].ID == occurrenceID {
+			targetIdx = i
+			break
+		}
+	}
+	if targetIdx < 0 {
+		return OccurrenceView{}, operator.Refuse(CodeOccurrenceUnknown, "the occurrence does not exist", map[string]int64{"occurrence_id": occurrenceID})
+	}
+	occ := &occurrences[targetIdx]
+	if refusal := requireRevision(expected, occ.Revision); refusal != nil {
+		return OccurrenceView{}, refusal
+	}
+	if occ.State(at) != events.PhaseScheduled {
+		return OccurrenceView{}, operator.Refuse(CodeStateInvalid, "only a SCHEDULED occurrence can be cancelled", map[string]string{"state": string(occ.State(at))})
+	}
+	occ.CancelledAt = &at
+	occ.CancelledByCommand = commandKey
+	occ.Revision++
+	if err := commands.Store.SaveOccurrenceTx(ctx, transaction, *occ); err != nil {
+		return OccurrenceView{}, err
+	}
+	allCancelled := len(occurrences) > 0
+	for i := range occurrences {
+		if occurrences[i].CancelledAt == nil {
+			allCancelled = false
+			break
+		}
+	}
+	if allCancelled && group.State != events.GroupEnded && group.State != events.GroupCancelled {
+		group.State = events.GroupCancelled
+		group.EndedAt = &at
+		group.Revision++
+		if err := commands.Store.SaveGlobalGroupTx(ctx, transaction, *group); err != nil {
+			return OccurrenceView{}, err
+		}
+	}
+	return viewOf(*occ, at), nil
 }
 
 func (commands Commands) endNowHandler(ctx context.Context, scope tx.Scope, command operator.Command) (any, error) {
