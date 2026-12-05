@@ -860,6 +860,25 @@
    "batch": 20
   },
   {
+   "table": "content_event_petgift_catalogs",
+   "column": "payload",
+   "scope": "content",
+   "decode": "struct",
+   "decode_type": "eventpetgift.Catalog",
+   "decode_sites": [
+    "internal/adapters/postgres/contentstore/petgift.go:29 readModeCatalog strict struct; generic map for artifact hash"
+   ],
+   "writers": [
+    "internal/adapters/postgres/contentstore/petgift.go:44 b.EventPetgiftJSON()"
+   ],
+   "sql_paths": [],
+   "digest": true,
+   "digest_sites": [
+    "internal/adapters/postgres/contentstore/mode_catalog.go:44-48 sha256 of canonicalized decoded payload compared with the manifest artifact hash"
+   ],
+   "batch": 20
+  },
+  {
    "table": "content_event_recharge_catalogs",
    "column": "payload",
    "scope": "content",
@@ -1575,6 +1594,23 @@
    ],
    "writers": [
     "internal/adapters/postgres/eventstore/store.go:197 InsertDefinitionTx body jsonb"
+   ],
+   "sql_paths": [],
+   "digest": false,
+   "digest_sites": [],
+   "batch": 20
+  },
+  {
+   "table": "event_petgift_state",
+   "column": "counts",
+   "scope": "player",
+   "decode": "struct",
+   "decode_type": "[]int64",
+   "decode_sites": [
+    "internal/adapters/postgres/eventstore/petgift_state.go:101 json.Unmarshal into state.Counts"
+   ],
+   "writers": [
+    "internal/adapters/postgres/eventstore/petgift_state.go:114 petgiftCountsJSON json.Marshal"
    ],
    "sql_paths": [],
    "digest": false,

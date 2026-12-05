@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
-COMPILER_VERSION = "i11a-event-solarwheel-content-v1"
+COMPILER_VERSION = "i11a-event-x33-petgift-v1"
 PARSER_VERSION = "lua-generated-v18-guild-invite"
 EXPECTED_SOURCE_ARCHIVE_SHA256 = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 SOURCE_PREFIX = "app-assets/output/assets/src_64/"
@@ -444,7 +444,7 @@ ENABLED_CAPABILITIES = [
     "SUMMON_GACHA_I9_3E",
     "COMMERCE_CHARGE_I9_10G",
     "CAMPAIGN_MODE_I9_3A",
-    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_SOLARWHEEL_I11A",
+    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_PETGIFT_I11A", "EVENT_SOLARWHEEL_I11A",
     "COSMETIC_TITLE_CONDITION_I7C6",
     "ACHIEVEMENT_CATALOG_I7C4FA",
     "CHAMPIONS_LEAGUE_I7C5F",
@@ -753,6 +753,7 @@ from recharge_content import build_recharge
 from rechargeboard_content import build_rechargeboard
 from skinconsume_content import build_skinconsume
 from solarwheel_content import build_solarwheel
+from petgift_content import build_petgift
 from zhuge_content import build_zhuge
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_campaign.lua', '8a912f4ee43f4fdc9f275c0a2ba8a5f4ef7d6b337e080fc0e10c2c744906ef65', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_event.lua', 'c30f8f627dc6b033a4ce82ccdc6fc3a8fb0e4b70b994dd28d52f844789bea72a', 'I11A_EVENT_LVBU_V1'))
@@ -776,6 +777,7 @@ SOURCE_MANIFEST.append(('data/tables/dropbox.lua', '82bcde6486b711f393bf74e54c6a
 SOURCE_MANIFEST.append(('app/windows/activities/Activity1100.lua', 'e326117e0e94de14ad3d1c74f9460d09cce12412019009e59600bf85b989fc50', 'I11A_EVENTS_X33_FAMILIES_V1'))
 SOURCE_MANIFEST.append(('app/windows/ActivitySunRaffleShopWindow.lua', 'd6b5de738bb8751a46aac841c1b7c3bb489d57d664ecda6a0db1c03d93208757', 'I11A_EVENTS_X33_FAMILIES_V1'))
 SOURCE_MANIFEST.append(('app/common/tables/ActivitySunRaffleShopTable.lua', 'fca627547deb6dba95af527f80fc4eac755eff5c3af8eedafc687fcd9b33417e', 'I11A_EVENTS_X33_FAMILIES_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_petgift.lua', 'b0132c5ebd43b9cba300f6fc034578dbdeb3a3f87f7ce3c8ce3d277d1ee7bad1', 'I11A_EVENT_PETGIFT_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_hero.lua', '136cd3e78f379f8a69671c2b7ee8df066e9365a469b1010aac8dac3d9ea575d2', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_select.lua', '4c23691828e4fee812ba05e56cf1a2ceba984f41308b981ce1cb39c0818cdb41', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/zhuge_partner.lua', '49a0f407a1f484ce7b980b79a225313ddc91ce1919b1f27f5fd580301fe7a981', 'I11A_EVENT_ZHUGE_V1'))
@@ -2856,6 +2858,7 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         "event_rechargeboard_catalog.json":build_rechargeboard(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_skinconsume_catalog.json":build_skinconsume(blobs,parse_generated_lua_table),
         "event_solarwheel_catalog.json":build_solarwheel(blobs,parse_generated_lua_table),
+        "event_petgift_catalog.json":build_petgift(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_zhuge_catalog.json":build_zhuge(blobs,parse_generated_lua_table,parse_base64_indexed_lua_table,indexed_field),
         "illusion_catalog.json":build_illusion(blobs,parse_generated_lua_table),
         "occult_catalog.json":build_occult(blobs,parse_generated_lua_table),

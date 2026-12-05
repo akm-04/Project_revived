@@ -710,18 +710,27 @@
       "ordinal": 89,
       "stage": "I11A Event 1100 Lucky Wheel-Solar (I11A_EVENTS_X33_FAMILIES_V1)",
       "compiler_version": "i11a-event-solarwheel-content-v1",
-      "parser_version": "lua-generated-v18-guild-invite",
+      "schema_version": "r4a-v1",
       "revision_id": "801453391c2350d8e20915a834e1c0e0be7087f94a83518d68596cdb9ee7ac40",
-      "scope": "Independent event 1100 catalogue: event_solarwheel_catalog.json from activity_square_turntable2.lua, activity_square_turntable2_shop.lua, summon.lua row 25 and dropbox groups 580025/580026, plus the two client windows and the shop table; capability EVENT_SOLARWHEEL_I11A enabled; seven source records added over ordinal 88; every other artifact byte-identical. Revision recomputed over the new artifact set (events/T0066-1100 branch).",
+      "scope": "Independent event 1100 catalogue: event_solarwheel_catalog.json (events/T0066-1100 branch).",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 90,
+      "stage": "I11A Event 1057 Pet Gift + 1100 Solar Wheel combined (I11A_EVENTS_X33_FAMILIES_V1)",
+      "compiler_version": "i11a-event-x33-petgift-v1",
+      "schema_version": "r4a-v1",
+      "revision_id": "34db11cbda697379aab0ab83e4e1a8fd0cbe03535f22806c5425cab78989c052",
+      "scope": "Combined event 1100 + 1057 catalogues: 635 sources, 69 artifacts (events/integration).",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A Event 1100 Lucky Wheel-Solar (I11A_EVENTS_X33_FAMILIES_V1)",
-    "compiler_version": "i11a-event-solarwheel-content-v1",
-    "parser_version": "lua-generated-v18-guild-invite",
-    "revision_id": "801453391c2350d8e20915a834e1c0e0be7087f94a83518d68596cdb9ee7ac40",
-    "scope": "Independent event 1100 catalogue: event_solarwheel_catalog.json from activity_square_turntable2.lua, activity_square_turntable2_shop.lua, summon.lua row 25 and dropbox groups 580025/580026, plus the two client windows and the shop table; capability EVENT_SOLARWHEEL_I11A enabled; seven source records added over ordinal 88; every other artifact byte-identical. Revision recomputed over the new artifact set (events/T0066-1100 branch).",
+    "stage": "I11A Event 1057 Pet Gift + 1100 Solar Wheel combined (I11A_EVENTS_X33_FAMILIES_V1)",
+    "compiler_version": "i11a-event-x33-petgift-v1",
+    "schema_version": "r4a-v1",
+    "revision_id": "34db11cbda697379aab0ab83e4e1a8fd0cbe03535f22806c5425cab78989c052",
+    "scope": "Combined event 1100 + 1057 catalogues: 635 sources, 69 artifacts (events/integration).",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

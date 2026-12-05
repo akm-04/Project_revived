@@ -660,6 +660,7 @@
    "event_definitions": "events",
    "event_global_groups": "events",
    "event_occurrences": "events",
+   "event_petgift_state": "events",
    "event_player_facts": "events",
    "event_skin_runs": "events",
    "event_solarwheel_state": "events",
@@ -1150,13 +1151,13 @@
    "tables": 2
   },
   {
-   "callees": 12,
+   "callees": 14,
    "callers": 2,
    "mids": 2,
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 13
+   "tables": 14
   },
   {
    "callees": 7,

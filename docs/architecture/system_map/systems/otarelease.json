@@ -229,6 +229,10 @@
     "rank": 358
    },
    {
+    "name": "events.PetGiftStateLockRank",
+    "rank": 365
+   },
+   {
     "name": "events.SkinconsumeStateLockRank",
     "rank": 356
    },

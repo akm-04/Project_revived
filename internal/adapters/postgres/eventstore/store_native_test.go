@@ -39,6 +39,18 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
+// shippedOnlyMinigame owns new shipped MINIGAME definition files whose real
+// child needs live event content; the shipped-file reload only needs an owner.
+type shippedOnlyMinigame struct{}
+
+func (shippedOnlyMinigame) SettleMinigameTx(context.Context, tx.Tx, domainevents.Occurrence, time.Time) error {
+	return nil
+}
+
+func (shippedOnlyMinigame) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, error) {
+	return 0, nil
+}
+
 func e1Pool(t *testing.T) *pg.Pool {
 	t.Helper()
 	dsn := os.Getenv("GXB_I11A_E1_DSN")
@@ -890,7 +902,7 @@ func TestDefinitionReloadDeploysShippedFilesThroughTheBus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &appeventslvbu.Service{}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.MizhuActivityID}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.GoddessActivityID}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.PetDayActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.NewDayChargeActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.NewChargeActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsskinconsume.Module(appeventsskinconsume.Child{}), appeventszhuge.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appeventszhuge.Service{}))...)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &appeventslvbu.Service{}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.MizhuActivityID}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.GoddessActivityID}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.PetDayActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.NewDayChargeActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.NewChargeActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsskinconsume.Module(appeventsskinconsume.Child{}), appevents.Module{ActivityID: 1057, Archetype: domainevents.ArchetypeMinigame, Minigame: shippedOnlyMinigame{}}, appevents.Module{ActivityID: 1100, Archetype: domainevents.ArchetypeMinigame, Minigame: shippedOnlyMinigame{}}, appeventszhuge.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appeventszhuge.Service{}))...)
 	if err != nil {
 		t.Fatal(err)
 	}

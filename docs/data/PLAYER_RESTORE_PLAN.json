@@ -1508,6 +1508,16 @@
    "inbound": []
   },
   {
+   "table": "event_petgift_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_petgift_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
    "table": "event_player_facts",
    "action": "keep",
    "select": "SELECT * FROM \"event_player_facts\" WHERE \"player_id\" = $1::bigint",
