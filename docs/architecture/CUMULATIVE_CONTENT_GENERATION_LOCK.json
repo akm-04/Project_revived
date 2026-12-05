@@ -732,14 +732,23 @@
       "revision_id": "af217bcd87f909e045a5389f1550a4b4376ba43b81aed9a72ca62e6116ffb010",
       "scope": "Combined X33 six-event catalogues (1003 sevenlogin + 1057 petgift + 1058/1072/1073 rechargeboard + 1100 solarwheel): 636 sources, 70 artifacts on events/integration.",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 92,
+      "stage": "I11A Event Wave E1B",
+      "compiler_version": "i11a-event-wave-e1b",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "revision_id": "fb95f7f6ffb2839e6ec4cfd3a62fe4eaa92c38ffba32d064930c7c9d12143449",
+      "scope": "daily_buy_input_catalog.json gains the 11 gift rows the 1004 and 1029 definitions name (gift.lua 90001012..90001018 and 90001063..90001066) so their MID 231 claims can expand them from the pinned content; every other artifact byte-identical.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A X33 Six Event Families Complete (I11A_EVENTS_X33_FAMILIES_V1)",
-    "compiler_version": "i11a-event-x33-complete-v1",
-    "schema_version": "r4a-v1",
-    "revision_id": "af217bcd87f909e045a5389f1550a4b4376ba43b81aed9a72ca62e6116ffb010",
-    "scope": "Combined X33 six-event catalogues (1003 sevenlogin + 1057 petgift + 1058/1072/1073 rechargeboard + 1100 solarwheel): 636 sources, 70 artifacts on events/integration.",
+    "stage": "I11A Event Wave E1B",
+    "compiler_version": "i11a-event-wave-e1b",
+    "parser_version": "lua-generated-v18-guild-invite",
+    "revision_id": "fb95f7f6ffb2839e6ec4cfd3a62fe4eaa92c38ffba32d064930c7c9d12143449",
+    "scope": "daily_buy_input_catalog.json gains the 11 gift rows the 1004 and 1029 definitions name (gift.lua 90001012..90001018 and 90001063..90001066) so their MID 231 claims can expand them from the pinned content; every other artifact byte-identical.",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

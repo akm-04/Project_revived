@@ -1,5 +1,11 @@
 [
   {
+    "activity_id": 1004,
+    "reads": "details.is_awards",
+    "lua": "app/model/Activities.lua:511-516",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark GrowthFund branch"
+  },
+  {
     "activity_id": 1019,
     "reads": "details.is_awards",
     "lua": "app/model/Activities.lua:560",

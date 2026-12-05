@@ -29523,7 +29523,7 @@
     }
    ],
    "unknown": [
-    "FANOUT DetailsTx has 8 implementers, not followed: lvbu.Details.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, solarwheel.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199"
+    "FANOUT DetailsTx has 10 implementers, not followed: growthfund.Child.DetailsTx, lvbu.Details.DetailsTx, onlinegift.Child.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, solarwheel.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199"
    ],
    "writes": "UNKNOWN"
   },
@@ -29781,7 +29781,7 @@
    "isolation": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 228,
+     "line": 234,
      "value": "serializable"
     },
     {
@@ -29814,7 +29814,7 @@
    "read_only": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 228,
+     "line": 234,
      "value": "false"
     },
     {
@@ -29853,7 +29853,7 @@
    "retry": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 228,
+     "line": 234,
      "value": "6"
     },
     {
@@ -29885,8 +29885,11 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/growthfund_state.go:30",
     "internal/adapters/postgres/eventstore/lvbu_state.go:30",
     "internal/adapters/postgres/eventstore/lvbu_state.go:55",
+    "internal/adapters/postgres/eventstore/onlinegift_state.go:30",
+    "internal/adapters/postgres/eventstore/onlinegift_state.go:54",
     "internal/adapters/postgres/eventstore/petgift_state.go:29",
     "internal/adapters/postgres/eventstore/petgift_state.go:51",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:32",
@@ -29922,7 +29925,7 @@
      "file": "internal/application/events/claim.go",
      "function": "ClaimService.Claim",
      "isolation": "serializable",
-     "line": 228,
+     "line": 234,
      "read_only": "false",
      "retry": "6"
     },
@@ -30172,19 +30175,224 @@
    "writes": "state"
   },
   {
-   "handler": "",
-   "isolation": [],
-   "mid": 232,
-   "read_only": [],
-   "receipt_writes": [],
-   "retry": [],
-   "state_writes": [],
-   "transactions": [],
-   "unbounded_read": [],
-   "unknown": [
-    "inactive fallback registration: no dispatcher route to trace"
+   "handler": "internal/adapters/stockruntime/growthfund_dispatcher.go",
+   "isolation": [
+    {
+     "file": "internal/application/events/mutation.go",
+     "line": 113,
+     "value": "serializable"
+    },
+    {
+     "file": "internal/application/illusion/service.go",
+     "line": 78,
+     "value": "serializable"
+    },
+    {
+     "file": "internal/application/worldboss/service.go",
+     "line": 72,
+     "value": "serializable"
+    }
    ],
-   "writes": "UNKNOWN"
+   "mid": 232,
+   "read_only": [
+    {
+     "file": "internal/application/events/mutation.go",
+     "line": 113,
+     "value": "false"
+    },
+    {
+     "file": "internal/application/illusion/service.go",
+     "line": 78,
+     "value": "false"
+    },
+    {
+     "file": "internal/application/worldboss/service.go",
+     "line": 72,
+     "value": "false"
+    }
+   ],
+   "receipt_writes": [
+    "internal/application/events/mutation.go:179",
+    "internal/application/illusion/service.go:106",
+    "internal/application/worldboss/service.go:100"
+   ],
+   "retry": [
+    {
+     "file": "internal/application/events/mutation.go",
+     "line": 113,
+     "value": "6"
+    },
+    {
+     "file": "internal/application/illusion/service.go",
+     "line": 78,
+     "value": "8"
+    },
+    {
+     "file": "internal/application/worldboss/service.go",
+     "line": 72,
+     "value": "8"
+    }
+   ],
+   "state_writes": [
+    "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
+    "internal/adapters/postgres/i5store/store.go:273",
+    "internal/adapters/postgres/i5store/store.go:334",
+    "internal/adapters/postgres/i5store/store.go:389",
+    "internal/adapters/postgres/i5store/store.go:499",
+    "internal/adapters/postgres/i5store/store.go:549",
+    "internal/adapters/postgres/illusionstore/store.go:28",
+    "internal/adapters/postgres/illusionstore/store.go:51",
+    "internal/adapters/postgres/illusionstore/store.go:59",
+    "internal/adapters/postgres/worldbossstore/store.go:25",
+    "internal/adapters/postgres/worldbossstore/store.go:74",
+    "internal/adapters/postgres/worldbossstore/store.go:82"
+   ],
+   "system": "events/growthfund",
+   "transactions": [
+    {
+     "file": "internal/application/events/mutation.go",
+     "function": "MutationRunner.Run",
+     "isolation": "serializable",
+     "line": 113,
+     "read_only": "false",
+     "retry": "6"
+    },
+    {
+     "file": "internal/application/illusion/service.go",
+     "function": "Mode.run",
+     "isolation": "serializable",
+     "line": 78,
+     "read_only": "false",
+     "retry": "8"
+    },
+    {
+     "file": "internal/application/worldboss/service.go",
+     "function": "Mode.run",
+     "isolation": "serializable",
+     "line": 72,
+     "read_only": "false",
+     "retry": "8"
+    }
+   ],
+   "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
+     "line": 184,
+     "statement": "SELECT payload::text,payload_version FROM commerce_recharge_tuning"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_dorm_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
+     "line": 170,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
+     "line": 44,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
+     "line": 44,
+     "statement": "SELECT payload::text FROM"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/privilege.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/privilege.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_privilege_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 635,
+     "statement": "SELECT EXISTS(SELECT 1 FROM a) AS exists, COALESCE((SELECT revision_id FROM a),'') AS revision_id, COALESCE((SELECT activation_version FROM a),0)::bigint AS activation_version, COALESCE((SELECT activated_at FROM a),'epoch'::timestamptz) AS activated_at, COALESCE((SELECT activated_by FROM a),'') AS activated_by"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 635,
+     "statement": "SELECT revision_id, activation_version, activated_at, activated_by FROM gxb_content_activation WHERE slot='content' )"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 635,
+     "statement": "WITH a AS ("
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 736,
+     "statement": "SELECT class,catalog_status,settlement_activation,COALESCE(resource_key,''),COALESCE(item_id,0), COALESCE(stack_cap,0),COALESCE(overflow_to_mail,false),COALESCE(regen_seconds,0), COALESCE(regen_amount,0),COALESCE(cap_rule,''),COALESCE(static_cap,0),COALESCE(specialized_owner,''),COALESCE(reason,'') FROM gxb_content_resource_definitions WHERE revision_id=$1 AND class=$2 AND resource_key=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 736,
+     "statement": "SELECT class,catalog_status,settlement_activation,COALESCE(resource_key,''),COALESCE(item_id,0), COALESCE(stack_cap,0),COALESCE(overflow_to_mail,false),COALESCE(regen_seconds,0), COALESCE(regen_amount,0),COALESCE(cap_rule,''),COALESCE(static_cap,0),COALESCE(specialized_owner,''),COALESCE(reason,'') FROM gxb_content_resource_definitions WHERE revision_id=$1 AND item_id=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/store.go",
+     "line": 129,
+     "statement": "SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/store.go",
+     "line": 460,
+     "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 120,
+     "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 226,
+     "statement": "SELECT 1 FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id WHERE gc.digest=$1 AND c.ended_at IS NOT NULL AND c.end_reason='superseded' AND s.revoked_at IS NULL AND (s.absolute_expires_at IS NULL OR $2 < s.absolute_expires_at) AND (s.idle_timeout_seconds IS NULL OR $2 < s.last_activity_at + make_interval(secs => s.idle_timeout_seconds::double precision)))"
+    },
+    {
+     "file": "internal/adapters/postgres/i4store/realtime_authority.go",
+     "line": 226,
+     "statement": "SELECT EXISTS("
+    },
+    {
+     "file": "internal/adapters/postgres/illusionstore/store.go",
+     "line": 28,
+     "statement": "SELECT logical_server_id,campaign_id,open_day,settled_open_day FROM illusion_occurrences WHERE logical_server_id=$1 FOR UPDATE"
+    },
+    {
+     "file": "internal/adapters/postgres/kernelstore/store.go",
+     "line": 25,
+     "statement": "SELECT EXISTS(SELECT 1 FROM ins) AS inserted"
+    },
+    {
+     "file": "internal/adapters/postgres/kernelstore/store.go",
+     "line": 61,
+     "statement": "SELECT receipt_id::text, COALESCE(operation_id::text, '') AS operation_id, owner_kind, owner_key, domain, operation, semantic_key, operation_class, encode(request_fingerprint, 'hex') AS request_fingerprint_hex, result_schema, result_payload::text, operation_started_at, COALESCE(policy_version, '') AS policy_version, operation_policy_refs::text, COALESCE(actor_account_uid, '') AS actor_account_uid, COALESCE(context_id::text, '') AS context_id, recorded_at, retain_until IS NOT NULL AS has_retain_until, COALESCE(retain_until, 'epoch'::timestamptz) AS retain_until, payload_version FROM gxb_operation_receipts WHERE owner_kind = $1 AND owner_key = $2 AND domain = $3 AND operation = $4 AND semantic_key = $5"
+    },
+    {
+     "file": "internal/adapters/postgres/worldbossstore/store.go",
+     "line": 25,
+     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE"
+    }
+   ],
+   "unknown": [
+    "UNRESOLVED apply at internal/application/illusion/service.go:84",
+    "UNRESOLVED apply at internal/application/worldboss/service.go:78",
+    "UNRESOLVED body at internal/application/events/mutation.go:162",
+    "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
+   ],
+   "writes": "state"
   },
   {
    "handler": "",
@@ -30286,7 +30494,7 @@
     }
    ],
    "unknown": [
-    "FANOUT DetailsTx has 8 implementers, not followed: lvbu.Details.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, solarwheel.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199"
+    "FANOUT DetailsTx has 10 implementers, not followed: growthfund.Child.DetailsTx, lvbu.Details.DetailsTx, onlinegift.Child.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, solarwheel.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199"
    ],
    "writes": "UNKNOWN"
   },
@@ -166200,7 +166408,7 @@
    "isolation": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 228,
+     "line": 234,
      "value": "serializable"
     },
     {
@@ -166233,7 +166441,7 @@
    "read_only": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 228,
+     "line": 234,
      "value": "false"
     },
     {
@@ -166272,7 +166480,7 @@
    "retry": [
     {
      "file": "internal/application/events/claim.go",
-     "line": 228,
+     "line": 234,
      "value": "6"
     },
     {
@@ -166304,8 +166512,11 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/growthfund_state.go:30",
     "internal/adapters/postgres/eventstore/lvbu_state.go:30",
     "internal/adapters/postgres/eventstore/lvbu_state.go:55",
+    "internal/adapters/postgres/eventstore/onlinegift_state.go:30",
+    "internal/adapters/postgres/eventstore/onlinegift_state.go:54",
     "internal/adapters/postgres/eventstore/petgift_state.go:29",
     "internal/adapters/postgres/eventstore/petgift_state.go:51",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:32",
@@ -166341,7 +166552,7 @@
      "file": "internal/application/events/claim.go",
      "function": "ClaimService.Claim",
      "isolation": "serializable",
-     "line": 228,
+     "line": 234,
      "read_only": "false",
      "retry": "6"
     },

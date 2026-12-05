@@ -122,7 +122,9 @@ import (
 	appelement "gxb.local/backend/v2/internal/application/elementequipment"
 	appeventcentre "gxb.local/backend/v2/internal/application/eventcentre"
 	appevents "gxb.local/backend/v2/internal/application/events"
+	appeventsgrowthfund "gxb.local/backend/v2/internal/application/events/growthfund"
 	appeventslvbu "gxb.local/backend/v2/internal/application/events/lvbu"
+	appeventsonlinegift "gxb.local/backend/v2/internal/application/events/onlinegift"
 	appeventspetgift "gxb.local/backend/v2/internal/application/events/petgift"
 	appeventsrecharge "gxb.local/backend/v2/internal/application/events/recharge"
 	appeventsrechargeboard "gxb.local/backend/v2/internal/application/events/rechargeboard"
@@ -406,10 +408,22 @@ func main() {
 	eventRechargeboardPetDay := eventRechargeboardChild(eventrechargeboard.PetDayActivityID)
 	eventRechargeboardNewDay := eventRechargeboardChild(eventrechargeboard.NewDayChargeActivityID)
 	eventRechargeboardNew := eventRechargeboardChild(eventrechargeboard.NewChargeActivityID)
+	// 1004 and 1029 keep their own progress rows and grant the compiled
+	// activity_fund.lua / activity_online.lua gift ids through the pinned
+	// content revision; the shared claim ledger still records every 1004 tier.
+	eventGrowthFund := &appeventsgrowthfund.Child{
+		Store: eventstore.Store{}, Claims: eventstore.Store{}, Levels: i4store.PlayerDirectoryReader{},
+		Privileges: privileges, Gifts: eventstore.ContentGifts{}, Debiter: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+	}
+	eventOnlineGift := &appeventsonlinegift.Child{
+		Store: eventstore.Store{}, Levels: i4store.PlayerDirectoryReader{},
+		Gifts: eventstore.ContentGifts{}, Grant: eventChoiceGrant,
+	}
 	// EA-17: the module list and its dependent activity registry are built
 	// after the completed lvbu/zhuge service values exist, so one validated
 	// registration source feeds MID 229/231, deploy/schedule and settlement.
-	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventssevenlogin.Module(eventSevenLogin), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventssevenlogin.Module(eventSevenLogin), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventsgrowthfund.Module(eventGrowthFund), appeventsonlinegift.Module(eventOnlineGift), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}
@@ -419,6 +433,7 @@ func main() {
 		Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}, Modules: eventModules,
 	}
 	eventSolarwheel.Mutations = &eventMutations
+	eventGrowthFund.Mutations = &eventMutations
 	if err := eventModules.RegisterBattleModes(); err != nil {
 		log.Fatalf("events battle modes: %v", err)
 	}
@@ -1273,6 +1288,10 @@ func main() {
 	solarWheelD := stockruntime.SolarWheelDispatcher{Authority: authority, Service: eventSolarwheel}
 	for _, mid := range stockruntime.SolarWheelMIDs {
 		mustRegister(mid, solarWheelD)
+	}
+	growthFundD := stockruntime.GrowthFundDispatcher{Authority: authority, Service: eventGrowthFund}
+	for _, mid := range stockruntime.GrowthFundMIDs {
+		mustRegister(mid, growthFundD)
 	}
 	savedPresetD := stockruntime.SavedPresetDispatcher{Authority: authority, Service: savedPresetSvc}
 	mustRegister(1793, savedPresetD)

@@ -5,6 +5,10 @@
  ],
  "contracts": [
   {
+   "count": 1,
+   "file": "docs/architecture/CUMULATIVE_CONTENT_GENERATION_LOCK.json"
+  },
+  {
    "count": 2,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
@@ -103,12 +107,20 @@
     "rank": 755
    },
    {
+    "name": "events.GrowthFundStateLockRank",
+    "rank": 367
+   },
+   {
     "name": "events.LvbuStateLockRank",
     "rank": 358
    },
    {
     "name": "events.OccurrenceLockRank",
     "rank": 355
+   },
+   {
+    "name": "events.OnlineGiftStateLockRank",
+    "rank": 368
    },
    {
     "name": "events.PetGiftStateLockRank",
@@ -205,7 +217,9 @@
    "event_definition_sync_conflicts",
    "event_definitions",
    "event_global_groups",
+   "event_growthfund_state",
    "event_occurrences",
+   "event_onlinegift_state",
    "event_petgift_state",
    "event_player_facts",
    "event_sevenlogin_state",

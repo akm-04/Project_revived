@@ -16,12 +16,15 @@ const claimSnapshotSchema = "gxb.events.claim.v1"
 const claimSnapshotVersion = 1
 
 type claimSnapshot struct {
-	Version   int              `json:"v"`
-	Awards    []map[string]any `json:"awards"`
-	BaseInfo  map[string]any   `json:"base_info,omitempty"`
-	SignTimes *int64           `json:"sign_times,omitempty"`
-	LuckyStar *int64           `json:"lucky_star,omitempty"`
-	Counters  map[string]int64 `json:"counters,omitempty"`
+	Version    int              `json:"v"`
+	Awards     []map[string]any `json:"awards"`
+	BaseInfo   map[string]any   `json:"base_info,omitempty"`
+	SignTimes  *int64           `json:"sign_times,omitempty"`
+	LuckyStar  *int64           `json:"lucky_star,omitempty"`
+	GiftTimes  *int64           `json:"gift_times,omitempty"`
+	AwardTime  *int64           `json:"award_time,omitempty"`
+	ServerTime *int64           `json:"server_time,omitempty"`
+	Counters   map[string]int64 `json:"counters,omitempty"`
 }
 
 // encodeClaimSnapshot validates and encodes the terminal 231 application data.
@@ -38,7 +41,9 @@ func encodeClaimSnapshot(result ClaimResult) (json.RawMessage, error) {
 	}
 	raw, err := json.Marshal(claimSnapshot{
 		Version: claimSnapshotVersion, Awards: result.Awards, BaseInfo: result.BaseInfo,
-		SignTimes: result.SignTimes, LuckyStar: result.LuckyStar, Counters: result.Counters,
+		SignTimes: result.SignTimes, LuckyStar: result.LuckyStar,
+		GiftTimes: result.GiftTimes, AwardTime: result.AwardTime, ServerTime: result.ServerTime,
+		Counters: result.Counters,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("events: claim snapshot: %w", err)
@@ -66,7 +71,8 @@ func decodeClaimSnapshot(raw json.RawMessage) (ClaimResult, error) {
 		return ClaimResult{}, errors.New("events: claim snapshot has no awards array")
 	}
 	return ClaimResult{Awards: snapshot.Awards, BaseInfo: snapshot.BaseInfo, SignTimes: snapshot.SignTimes,
-		LuckyStar: snapshot.LuckyStar, Counters: snapshot.Counters}, nil
+		LuckyStar: snapshot.LuckyStar, GiftTimes: snapshot.GiftTimes, AwardTime: snapshot.AwardTime,
+		ServerTime: snapshot.ServerTime, Counters: snapshot.Counters}, nil
 }
 
 // validateRewardCounters refuses any counter the compiled module did not

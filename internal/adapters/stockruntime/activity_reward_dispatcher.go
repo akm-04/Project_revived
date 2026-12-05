@@ -134,6 +134,17 @@ func activityRewardReply(result appevents.ClaimResult, activityID int64) map[str
 	if result.LuckyStar != nil {
 		body["lucky_star"] = *result.LuckyStar
 	}
+	// Event 1029's client assigns gift_times/award_time and reads server_time
+	// from the same reply (Activity1029.lua:168-169,187).
+	if result.GiftTimes != nil {
+		body["gift_times"] = *result.GiftTimes
+	}
+	if result.AwardTime != nil {
+		body["award_time"] = *result.AwardTime
+	}
+	if result.ServerTime != nil {
+		body["server_time"] = *result.ServerTime
+	}
 	// The application validated every counter name against the module's
 	// declaration before returning it; the adapter only merges the values.
 	for name, value := range result.Counters {
