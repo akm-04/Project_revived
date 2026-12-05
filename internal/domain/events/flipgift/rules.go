@@ -1,10 +1,8 @@
 package flipgift
 
 import (
-	"encoding/binary"
 	"errors"
 	"fmt"
-	"hash/fnv"
 
 	"gxb.local/backend/v2/internal/domain/events"
 )
@@ -112,9 +110,12 @@ func SummonType(activityID int64) (int64, bool) {
 	}
 }
 
+// Draw supplies retry-stable operation entropy for one flip roll.
+type Draw func(label string, ordinal uint64) uint64
+
 // ConsumeGift applies one event 1121 summon: index 1 is the lazy free single,
 // 2 the 200-crystal single, 3 the 950-crystal five and 4 the ticket single.
-func ConsumeGift(state State, currentGameDay, index, occurrenceID, playerID int64) (SummonResult, error) {
+func ConsumeGift(state State, currentGameDay, index int64, draw Draw) (SummonResult, error) {
 	count, cost, err := consumeMode(index)
 	if err != nil {
 		return SummonResult{}, err
@@ -125,7 +126,7 @@ func ConsumeGift(state State, currentGameDay, index, occurrenceID, playerID int6
 		}
 		state.LastFreeDay = currentGameDay
 	}
-	awards, err := drawNormal(ConsumeGiftActivityID, occurrenceID, playerID, state.FlipCount, count)
+	awards, err := drawNormal(ConsumeGiftActivityID, count, draw)
 	if err != nil {
 		return SummonResult{}, err
 	}
@@ -135,7 +136,7 @@ func ConsumeGift(state State, currentGameDay, index, occurrenceID, playerID int6
 
 // ChargeGift applies one event 1122 summon: index 1 draws one earned flip and
 // index 2 draws five. Earned flips come from diamonds charged in the occurrence.
-func ChargeGift(state State, rechargedDiamonds, index, occurrenceID, playerID int64) (SummonResult, error) {
+func ChargeGift(state State, rechargedDiamonds, index int64, draw Draw) (SummonResult, error) {
 	count, err := chargeMode(index)
 	if err != nil {
 		return SummonResult{}, err
@@ -143,7 +144,7 @@ func ChargeGift(state State, rechargedDiamonds, index, occurrenceID, playerID in
 	if AvailableTimes(rechargedDiamonds, state.FlipCount) < count {
 		return SummonResult{}, fmt.Errorf("%w: %d flips are not available", ErrRefused, count)
 	}
-	awards, err := drawNormal(ChargeGiftActivityID, occurrenceID, playerID, state.FlipCount, count)
+	awards, err := drawNormal(ChargeGiftActivityID, count, draw)
 	if err != nil {
 		return SummonResult{}, err
 	}
@@ -192,9 +193,9 @@ func chargeMode(index int64) (int64, error) {
 	}
 }
 
-func drawNormal(activityID, occurrenceID, playerID, firstIndex, count int64) ([]events.RewardLine, error) {
+func drawNormal(activityID, count int64, draw Draw) ([]events.RewardLine, error) {
 	pool, found := normalDropboxes[activityID]
-	if !found || count <= 0 || firstIndex < 0 {
+	if !found || count <= 0 || draw == nil {
 		return nil, fmt.Errorf("%w: normal dropbox of %d", ErrInvalid, activityID)
 	}
 	total := int64(0)
@@ -206,7 +207,7 @@ func drawNormal(activityID, occurrenceID, playerID, firstIndex, count int64) ([]
 	}
 	lines := make([]events.RewardLine, 0, count)
 	for offset := int64(0); offset < count; offset++ {
-		drop := pick(pool, total, drawValue(occurrenceID, playerID, firstIndex+offset))
+		drop := pick(pool, total, draw("flipgift", uint64(offset)))
 		lines = append(lines, drop.rewardLine())
 	}
 	return lines, nil
@@ -221,18 +222,6 @@ func pick(pool []Drop, total int64, value uint64) Drop {
 		roll -= drop.Rate
 	}
 	return pool[len(pool)-1]
-}
-
-// drawValue is the per-flip entropy: a FNV-1a hash of the occurrence, player and
-// absolute flip index, so a replay of the same flip always draws the same row.
-func drawValue(occurrenceID, playerID, flipIndex int64) uint64 {
-	var seed [24]byte
-	binary.BigEndian.PutUint64(seed[0:8], uint64(occurrenceID))
-	binary.BigEndian.PutUint64(seed[8:16], uint64(playerID))
-	binary.BigEndian.PutUint64(seed[16:24], uint64(flipIndex))
-	digest := fnv.New64a()
-	_, _ = digest.Write(seed[:])
-	return digest.Sum64()
 }
 
 func (drop Drop) rewardLine() events.RewardLine {

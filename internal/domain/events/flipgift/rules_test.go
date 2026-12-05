@@ -117,12 +117,16 @@ func TestPickUsesCumulativeWeights(t *testing.T) {
 	}
 }
 
-func TestDrawNormalIsDeterministic(t *testing.T) {
-	first, err := drawNormal(ConsumeGiftActivityID, 21, 100001, 7, 5)
+func testDraw(_ string, ordinal uint64) uint64 {
+	return (ordinal+1)*2111 + 17
+}
+
+func TestDrawNormalUsesOperationDraw(t *testing.T) {
+	first, err := drawNormal(ConsumeGiftActivityID, 5, testDraw)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := drawNormal(ConsumeGiftActivityID, 21, 100001, 7, 5)
+	second, err := drawNormal(ConsumeGiftActivityID, 5, testDraw)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,49 +146,52 @@ func TestDrawNormalIsDeterministic(t *testing.T) {
 			t.Fatalf("award outside dropbox: %+v", line)
 		}
 	}
+	if _, err := drawNormal(ConsumeGiftActivityID, 1, nil); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("nil draw = %v", err)
+	}
 }
 
 func TestConsumeGiftModes(t *testing.T) {
-	free, err := ConsumeGift(NewState(), 900, 1, 21, 100001)
+	free, err := ConsumeGift(NewState(), 900, 1, testDraw)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if free.State.FlipCount != 1 || free.State.LastFreeDay != 900 || free.Cost != (Cost{}) || len(free.Awards) != 1 {
 		t.Fatalf("free = %+v", free)
 	}
-	if _, err := ConsumeGift(free.State, 900, 1, 21, 100001); !errors.Is(err, ErrRefused) {
+	if _, err := ConsumeGift(free.State, 900, 1, testDraw); !errors.Is(err, ErrRefused) {
 		t.Fatalf("second free = %v", err)
 	}
-	once, err := ConsumeGift(NewState(), 900, 2, 21, 100001)
+	once, err := ConsumeGift(NewState(), 900, 2, testDraw)
 	if err != nil || once.Cost != (Cost{Crystal: ConsumeOnceCost}) || len(once.Awards) != 1 {
 		t.Fatalf("once = %+v %v", once, err)
 	}
-	five, err := ConsumeGift(NewState(), 900, 3, 21, 100001)
+	five, err := ConsumeGift(NewState(), 900, 3, testDraw)
 	if err != nil || five.Cost != (Cost{Crystal: ConsumeFiveCost}) || len(five.Awards) != 5 || five.State.FlipCount != 5 {
 		t.Fatalf("five = %+v %v", five, err)
 	}
-	ticket, err := ConsumeGift(NewState(), 900, 4, 21, 100001)
+	ticket, err := ConsumeGift(NewState(), 900, 4, testDraw)
 	if err != nil || ticket.Cost != (Cost{Ticket: 1}) || len(ticket.Awards) != 1 {
 		t.Fatalf("ticket = %+v %v", ticket, err)
 	}
-	if _, err := ConsumeGift(NewState(), 900, 5, 21, 100001); !errors.Is(err, ErrInvalid) {
+	if _, err := ConsumeGift(NewState(), 900, 5, testDraw); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("bad index = %v", err)
 	}
 }
 
 func TestChargeGiftModes(t *testing.T) {
-	single, err := ChargeGift(NewState(), 100, 1, 21, 100001)
+	single, err := ChargeGift(NewState(), 100, 1, testDraw)
 	if err != nil || single.State.FlipCount != 1 || len(single.Awards) != 1 || single.Cost != (Cost{}) {
 		t.Fatalf("single = %+v %v", single, err)
 	}
-	five, err := ChargeGift(NewState(), 500, 2, 21, 100001)
+	five, err := ChargeGift(NewState(), 500, 2, testDraw)
 	if err != nil || five.State.FlipCount != 5 || len(five.Awards) != 5 {
 		t.Fatalf("five = %+v %v", five, err)
 	}
-	if _, err := ChargeGift(NewState(), 100, 2, 21, 100001); !errors.Is(err, ErrRefused) {
+	if _, err := ChargeGift(NewState(), 100, 2, testDraw); !errors.Is(err, ErrRefused) {
 		t.Fatalf("unearned five = %v", err)
 	}
-	if _, err := ChargeGift(NewState(), 500, 3, 21, 100001); !errors.Is(err, ErrInvalid) {
+	if _, err := ChargeGift(NewState(), 500, 3, testDraw); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("bad index = %v", err)
 	}
 }

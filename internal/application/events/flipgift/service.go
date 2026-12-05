@@ -6,6 +6,7 @@ package flipgift
 
 import (
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -168,16 +169,21 @@ func (c *Child) summon(ctx context.Context, scope appevents.MutationScope, index
 	if err != nil {
 		return nil, err
 	}
+	operationContext := scope.TimedOperation.Operation()
+	draw := func(label string, ordinal uint64) uint64 {
+		derived := operationContext.Derive(label, ordinal)
+		return binary.BigEndian.Uint64(derived[:8])
+	}
 	var result d.SummonResult
 	switch c.ActivityID {
 	case d.ConsumeGiftActivityID:
-		result, err = d.ConsumeGift(state, modes.Day(at), index, scope.Occurrence.ID, int64(scope.Actor.PlayerID))
+		result, err = d.ConsumeGift(state, modes.Day(at), index, draw)
 	case d.ChargeGiftActivityID:
 		recharged, chargeErr := c.chargeCount(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence, at)
 		if chargeErr != nil {
 			return nil, chargeErr
 		}
-		result, err = d.ChargeGift(state, recharged, index, scope.Occurrence.ID, int64(scope.Actor.PlayerID))
+		result, err = d.ChargeGift(state, recharged, index, draw)
 	default:
 		return nil, appevents.ErrUnavailable
 	}
