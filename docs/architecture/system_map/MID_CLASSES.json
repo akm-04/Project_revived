@@ -29477,6 +29477,16 @@
    ],
    "unbounded_read": [
     {
+     "file": "internal/adapters/postgres/contentstore/daily_buy_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/daily_buy_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text, payload_version FROM content_daily_buy_input_catalogs WHERE revision_id=$1"
+    },
+    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 44,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -29523,7 +29533,8 @@
     }
    ],
    "unknown": [
-    "FANOUT DetailsTx has 10 implementers, not followed: growthfund.Child.DetailsTx, lvbu.Details.DetailsTx, onlinegift.Child.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, solarwheel.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199"
+    "FANOUT DetailsTx has 10 implementers, not followed: growthfund.Child.DetailsTx, lvbu.Details.DetailsTx, onlinegift.Child.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, solarwheel.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199",
+    "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "UNKNOWN"
   },
@@ -30281,6 +30292,16 @@
      "statement": "SELECT payload::text,payload_version FROM commerce_recharge_tuning"
     },
     {
+     "file": "internal/adapters/postgres/contentstore/daily_buy_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/daily_buy_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text, payload_version FROM content_daily_buy_input_catalogs WHERE revision_id=$1"
+    },
+    {
      "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
      "line": 25,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -30448,6 +30469,16 @@
    ],
    "unbounded_read": [
     {
+     "file": "internal/adapters/postgres/contentstore/daily_buy_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/daily_buy_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text, payload_version FROM content_daily_buy_input_catalogs WHERE revision_id=$1"
+    },
+    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 44,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -30494,7 +30525,8 @@
     }
    ],
    "unknown": [
-    "FANOUT DetailsTx has 10 implementers, not followed: growthfund.Child.DetailsTx, lvbu.Details.DetailsTx, onlinegift.Child.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, solarwheel.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199"
+    "FANOUT DetailsTx has 10 implementers, not followed: growthfund.Child.DetailsTx, lvbu.Details.DetailsTx, onlinegift.Child.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, solarwheel.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199",
+    "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "UNKNOWN"
   },
@@ -96487,6 +96519,16 @@
      "file": "internal/adapters/postgres/commerceprivilegestore/store.go",
      "line": 184,
      "statement": "SELECT payload::text,payload_version FROM commerce_recharge_tuning"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/daily_buy_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/daily_buy_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text, payload_version FROM content_daily_buy_input_catalogs WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",

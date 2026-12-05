@@ -216,11 +216,21 @@ func (c *Child) buy(ctx context.Context, scope appevents.MutationScope) (json.Ra
 	return json.Marshal(map[string]any{"is_buy": int64(1)})
 }
 
-// CheckCatalogueTx is the module's pinned-readiness gate. The seven rows are
-// compiled client-table content, so any non-empty pinned revision carries them.
-func (c *Child) CheckCatalogueTx(_ context.Context, _ tx.Queryer, activityID int64, revision string) error {
-	if activityID != d.ActivityID || revision == "" {
+// CheckCatalogueTx is the module's pinned-readiness gate: every compiled
+// growth-fund row's gift_id must exist with non-empty lines in the pinned
+// content revision so deploy/schedule refuses older revisions.
+func (c *Child) CheckCatalogueTx(ctx context.Context, q tx.Queryer, activityID int64, revision string) error {
+	if c == nil || c.Gifts == nil || q == nil || activityID != d.ActivityID || revision == "" {
 		return appevents.ErrCatalogueMissing
+	}
+	for _, row := range d.Rows() {
+		lines, found, err := c.Gifts.GiftTxAtRevision(ctx, q, revision, row.GiftID)
+		if err != nil {
+			return err
+		}
+		if !found || len(lines) == 0 {
+			return appevents.ErrCatalogueMissing
+		}
 	}
 	return nil
 }

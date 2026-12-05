@@ -1,12 +1,28 @@
 package growthfund
 
 import (
+	"context"
+	"errors"
 	"testing"
 
 	appevents "gxb.local/backend/v2/internal/application/events"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/growthfund"
+	"gxb.local/backend/v2/internal/foundation/tx"
 )
+
+type stubQueryer struct{ tx.Queryer }
+
+type stubGifts struct {
+	present map[int64]bool
+}
+
+func (g stubGifts) GiftTxAtRevision(_ context.Context, _ tx.Queryer, _ string, giftID int64) ([]events.RewardLine, bool, error) {
+	if g.present[giftID] {
+		return []events.RewardLine{{Kind: "resource", ResourceKey: "diamond", Amount: 100}}, true, nil
+	}
+	return nil, false, nil
+}
 
 func TestModuleRegistration(t *testing.T) {
 	child := &Child{}
@@ -23,5 +39,20 @@ func TestModuleRegistration(t *testing.T) {
 	}
 	if modules.Catalogue(d.ActivityID) == nil {
 		t.Fatal("catalogue capability missing")
+	}
+}
+
+func TestCheckCatalogueTxRefusesMissingGift(t *testing.T) {
+	present := map[int64]bool{}
+	for _, row := range d.Rows() {
+		present[row.GiftID] = true
+	}
+	child := &Child{Gifts: stubGifts{present: present}}
+	if err := child.CheckCatalogueTx(context.Background(), stubQueryer{}, d.ActivityID, "rev-new"); err != nil {
+		t.Fatalf("all gifts present: %v", err)
+	}
+	delete(present, d.Rows()[0].GiftID)
+	if err := child.CheckCatalogueTx(context.Background(), stubQueryer{}, d.ActivityID, "rev-old"); !errors.Is(err, appevents.ErrCatalogueMissing) {
+		t.Fatalf("missing gift = %v, want ErrCatalogueMissing", err)
 	}
 }
