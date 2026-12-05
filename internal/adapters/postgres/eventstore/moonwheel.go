@@ -26,7 +26,7 @@ func (Store) ReadMoonWheelStateTx(ctx context.Context, q tx.Queryer, occurrenceI
 }
 
 // LockMoonWheelStateTx inserts the empty progress on first play and locks the
-// row FOR UPDATE at MoonWheelStateLockRank (371), after the occurrence root
+// row FOR UPDATE at MoonWheelStateLockRank (374), after the occurrence root
 // and before Character 400 / i5 610+.
 func (Store) LockMoonWheelStateTx(ctx context.Context, t tx.Tx, occurrenceID int64, playerID identity.PlayerID, initial d.State, at time.Time) (d.State, error) {
 	if t == nil || occurrenceID <= 0 || !playerID.Valid() || at.IsZero() {

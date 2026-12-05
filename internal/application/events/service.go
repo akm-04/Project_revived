@@ -104,7 +104,7 @@ const NewDateStateLockRank uint16 = 369
 // MoonWheelStateLockRank is the 1090 child state row (I11A_EVENTS_WAVE_E6_V1
 // section 1.1): after the occurrence 355 and the earlier child states (the
 // Wave E5 shop rows take 370), before Character 400 and i5 610+.
-const MoonWheelStateLockRank uint16 = 371
+const MoonWheelStateLockRank uint16 = 374
 
 // FlipGiftStateLockRank is the 1121/1122 shared child state row
 // (I11A_EVENTS_WAVE_E6_V1 section 1.2): after the occurrence root and the
