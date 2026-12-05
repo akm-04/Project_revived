@@ -234,7 +234,7 @@ func seedMode(ctx context.Context, pool *postgres.Pool, service appcombat.Servic
 }
 
 func seedBattle(ctx context.Context, pool *postgres.Pool, service appcombat.Service, runner tx.Runner, revision string, content contentstore.Store, server int64, actor identity.ActorContext, key d.ModeKey, registration d.ModeRegistration, sequence int) (string, string, error) {
-	battle, err := representativeBattle(ctx, pool, key, service, content, revision, actor)
+	battle, err := representativeBattle(ctx, pool, key, service, content, revision)
 	if err != nil {
 		return "", "", fmt.Errorf("representative battle: %w", err)
 	}
@@ -392,9 +392,6 @@ VALUES($1,'gxb-benchseed',clock_timestamp(),true,true,true,$2,$3,1,clock_timesta
 	}{
 		{`INSERT INTO accounts(account_id,account_uid,status,created_at) VALUES($1,$2,'ACTIVE',clock_timestamp())`, []any{account.String(), login}},
 		{`INSERT INTO players(player_id,account_id,logical_server_id,created_at,bootstrap_profile_version) VALUES($1,$2,$3,clock_timestamp(),'benchseed')`, []any{player, account.String(), server}},
-		// MarchCandidatesTx needs the viewer's canonical directory level to rank
-		// the robots; a fresh stand-in has none, so give it the minimum level.
-		{`INSERT INTO player_directory_profiles(player_id,name,lev,avatar_id,avatar_frame_id,conquer_lev,conquer_loop_id,state_version,created_at,updated_at)VALUES($1,$2,1,110001001,0,0,1,1,clock_timestamp(),clock_timestamp())`, []any{player, login}},
 		{`INSERT INTO account_sessions(session_id,account_id,auth_profile,issued_at,last_activity_at)VALUES($1,$2,'benchseed',clock_timestamp()-interval '1 hour',clock_timestamp()-interval '1 hour')`, []any{session.String(), account.String()}},
 		{`INSERT INTO gameplay_contexts(context_id,session_id,account_id,logical_server_id,player_id,context_generation,created_at)VALUES($1,$2,$3,$4,$5,1,clock_timestamp())`, []any{gameplay.String(), session.String(), account.String(), server, player}},
 	}
