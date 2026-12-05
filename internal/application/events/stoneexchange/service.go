@@ -141,14 +141,18 @@ func (c *Child) buy(ctx context.Context, scope appevents.MutationScope, rowID, a
 			return nil, refused("that exchange was already settled")
 		}
 	}
-	lines := []events.RewardLine{{Kind: events.RewardKindItem, ItemID: hero, Amount: amount}}
-	cost := appi5.MaterialCost{Stacks: []appi5.StackMaterialCost{{ItemID: d.TicketID(row), Amount: amount * d.Rate}}}
+	lines := []events.RewardLine{{Kind: events.RewardKindItem, ItemID: d.TicketID(row), Amount: amount}}
+	cost := appi5.MaterialCost{Stacks: []appi5.StackMaterialCost{{ItemID: hero, Amount: amount * d.Rate}}}
 	awards, err := c.Grant.SettlePurchaseTx(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence, lines, cost,
 		scope.ContentRevision, businessKey, true)
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(map[string]any{"awards": awards})
+	var award map[string]any
+	if len(awards) > 0 {
+		award = awards[0]
+	}
+	return json.Marshal(map[string]any{"awards": award})
 }
 
 // CheckCatalogueTx is the pinned-catalogue gate: every offered partner must

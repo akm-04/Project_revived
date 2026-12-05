@@ -193,15 +193,18 @@ func (c Child) todayProgress(ctx context.Context, q tx.Queryer, playerID identit
 	return c.missionProgress(ctx, q, playerID, from, to)
 }
 
-// missionProgress reads one half-open window into the five mission counters.
-// The sign-in mission has no event_player_facts producer today, so its counter
-// stays zero until one exists; the other four read the canonical fact and gain
-// ledgers.
+// missionProgress reads one half-open window into the five mission counters
+// from the canonical fact and gain ledgers.
 func (c Child) missionProgress(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, from, to time.Time) ([]int64, error) {
 	progress := make([]int64, d.MissionRowCount)
 	if !to.After(from) {
 		return progress, nil
 	}
+	signIns, err := c.Facts.SumFactDeltaTx(ctx, q, playerID, objective.DailySignInKind, from, to)
+	if err != nil {
+		return nil, err
+	}
+	progress[0] = signIns
 	var clears int64
 	for _, kind := range campaignClearKinds {
 		value, err := c.Facts.SumFactDeltaTx(ctx, q, playerID, kind, from, to)

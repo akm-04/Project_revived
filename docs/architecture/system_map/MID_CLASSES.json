@@ -42552,7 +42552,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/service.go:742",
-    "internal/application/i5/signin.go:229"
+    "internal/application/i5/signin.go:240"
    ],
    "retry": [
     {
@@ -42567,8 +42567,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/signin.go:11",
@@ -42723,6 +42725,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 852,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",

@@ -144,7 +144,7 @@ func TestDetailsReadsBuyTimes(t *testing.T) {
 	}
 }
 
-func TestBuyDebitsTicketsAndGrantsStones(t *testing.T) {
+func TestBuyDebitsStonesAndGrantsTickets(t *testing.T) {
 	at := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
 	claims := &fakeClaims{}
 	child, exchange := newChild(t, claims)
@@ -152,10 +152,10 @@ func TestBuyDebitsTicketsAndGrantsStones(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(exchange.cost.Stacks) != 1 || exchange.cost.Stacks[0].ItemID != d.NormalTicketID || exchange.cost.Stacks[0].Amount != 4 {
+	if len(exchange.cost.Stacks) != 1 || exchange.cost.Stacks[0].ItemID != 40001001 || exchange.cost.Stacks[0].Amount != 4 {
 		t.Fatalf("cost = %+v", exchange.cost)
 	}
-	if len(exchange.lines) != 1 || exchange.lines[0].ItemID != 40001001 || exchange.lines[0].Amount != 2 {
+	if len(exchange.lines) != 1 || exchange.lines[0].ItemID != d.NormalTicketID || exchange.lines[0].Amount != 2 {
 		t.Fatalf("lines = %+v", exchange.lines)
 	}
 	if len(claims.rows) != 2 || claims.rows[0].Period != d.BuyPeriod(1) || claims.rows[1].Period != d.BuyPeriod(2) {
@@ -165,12 +165,11 @@ func TestBuyDebitsTicketsAndGrantsStones(t *testing.T) {
 	if err := json.Unmarshal(raw, &reply); err != nil {
 		t.Fatal(err)
 	}
-	awards, ok := reply["awards"].([]any)
-	if !ok || len(awards) != 1 {
+	award, ok := reply["awards"].(map[string]any)
+	if !ok {
 		t.Fatalf("reply = %s", raw)
 	}
-	award := awards[0].(map[string]any)
-	if award["table_id"] != float64(40001001) || award["item_num"] != float64(2) {
+	if award["table_id"] != float64(d.NormalTicketID) || award["item_num"] != float64(2) {
 		t.Fatalf("award = %#v", award)
 	}
 }
@@ -181,10 +180,10 @@ func TestBuyUsesSXTicket(t *testing.T) {
 	if _, err := child.buy(context.Background(), scopeAt(t, at, runningOccurrence(at)), 3, 1); err != nil {
 		t.Fatal(err)
 	}
-	if len(exchange.cost.Stacks) != 1 || exchange.cost.Stacks[0].ItemID != d.SXTicketID || exchange.cost.Stacks[0].Amount != 2 {
+	if len(exchange.cost.Stacks) != 1 || exchange.cost.Stacks[0].ItemID != 40001003 || exchange.cost.Stacks[0].Amount != 2 {
 		t.Fatalf("cost = %+v", exchange.cost)
 	}
-	if exchange.lines[0].ItemID != 40001003 {
+	if exchange.lines[0].ItemID != d.SXTicketID || exchange.lines[0].Amount != 1 {
 		t.Fatalf("lines = %+v", exchange.lines)
 	}
 }

@@ -129,8 +129,12 @@ func runningOccurrence(at time.Time) events.Occurrence {
 
 func allFacts() fakeFacts {
 	return fakeFacts{
-		facts: map[string]int64{"CAMPAIGN_NORMAL_WIN": 2, objective.ChampionStageClearKind: 3},
-		wins:  3,
+		facts: map[string]int64{
+			objective.DailySignInKind:        1,
+			"CAMPAIGN_NORMAL_WIN":            2,
+			objective.ChampionStageClearKind: 3,
+		},
+		wins: 3,
 	}
 }
 
@@ -151,13 +155,13 @@ func TestDetailsReadsTodayAndEarnedPoints(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if details["day_count"] != int64(1) || details["daily_integral"] != int64(20) {
+	if details["day_count"] != int64(1) || details["daily_integral"] != int64(25) {
 		t.Fatalf("details = %#v", details)
 	}
-	if details["integral"] != int64(15) {
+	if details["integral"] != int64(20) {
 		t.Fatalf("integral = %#v", details["integral"])
 	}
-	if nums := details["mission_nums"].([]int64); nums[0] != 0 || nums[1] != 2 || nums[2] != 3 || nums[3] != 3 || nums[4] != 1 {
+	if nums := details["mission_nums"].([]int64); nums[0] != 1 || nums[1] != 2 || nums[2] != 3 || nums[3] != 3 || nums[4] != 1 {
 		t.Fatalf("mission_nums = %v", nums)
 	}
 	if nums := details["exchange_nums"].([]int64); nums[2] != 1 || nums[0] != 0 {
