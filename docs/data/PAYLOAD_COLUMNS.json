@@ -917,6 +917,25 @@
    "batch": 20
   },
   {
+   "table": "content_event_solarwheel_catalogs",
+   "column": "payload",
+   "scope": "content",
+   "decode": "struct",
+   "decode_type": "eventsolarwheel.Catalog",
+   "decode_sites": [
+    "internal/adapters/postgres/contentstore/solarwheel.go:29 readModeCatalog strict struct; generic map for artifact hash"
+   ],
+   "writers": [
+    "internal/adapters/postgres/contentstore/solarwheel.go:43 b.EventSolarwheelJSON()"
+   ],
+   "sql_paths": [],
+   "digest": true,
+   "digest_sites": [
+    "internal/adapters/postgres/contentstore/mode_catalog.go:44-48 sha256 of canonicalized decoded payload compared with the manifest artifact hash"
+   ],
+   "batch": 20
+  },
+  {
    "table": "content_event_zhuge_catalogs",
    "column": "payload",
    "scope": "content",
@@ -1573,6 +1592,23 @@
    ],
    "writers": [
     "internal/adapters/postgres/eventstore/runs.go:47 InsertSkinRunTx definition jsonb"
+   ],
+   "sql_paths": [],
+   "digest": false,
+   "digest_sites": [],
+   "batch": 20
+  },
+  {
+   "table": "event_solarwheel_state",
+   "column": "exchange_counts",
+   "scope": "player",
+   "decode": "struct",
+   "decode_type": "[]int64",
+   "decode_sites": [
+    "internal/adapters/postgres/eventstore/solarwheel_state.go:116 json.Unmarshal into state.ExchangeCounts"
+   ],
+   "writers": [
+    "internal/adapters/postgres/eventstore/solarwheel_state.go:122 exchangeCountsJSON json.Marshal"
    ],
    "sql_paths": [],
    "digest": false,

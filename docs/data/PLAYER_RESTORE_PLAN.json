@@ -1518,6 +1518,16 @@
    "inbound": []
   },
   {
+   "table": "event_solarwheel_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_solarwheel_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
    "table": "friend_dm_roots",
    "action": "restore",
    "select": "SELECT * FROM \"friend_dm_roots\" WHERE \"recipient_id\" = $1::bigint",

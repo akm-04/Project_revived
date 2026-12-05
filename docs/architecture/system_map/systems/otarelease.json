@@ -233,6 +233,10 @@
     "rank": 356
    },
    {
+    "name": "events.SolarWheelStateLockRank",
+    "rank": 366
+   },
+   {
     "name": "events.ZhugeStateLockRank",
     "rank": 357
    }

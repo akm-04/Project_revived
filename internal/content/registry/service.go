@@ -281,6 +281,13 @@ func (s Service) EnsureBuiltinInstalled(ctx context.Context, op operation.Contex
 			if gotEventSkinconsume != 1 {
 				return errors.New("content registry event skinconsume count")
 			}
+			gotEventSolarwheel, err := s.Repo.InsertEventSolarwheel(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventSolarwheel != 1 {
+				return errors.New("content registry event solarwheel count")
+			}
 			gotEventZhuge, err := s.Repo.InsertEventZhuge(tctx, scope.Tx, b)
 			if err != nil {
 				return err

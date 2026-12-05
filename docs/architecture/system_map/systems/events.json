@@ -115,6 +115,10 @@
     "rank": 356
    },
    {
+    "name": "events.SolarWheelStateLockRank",
+    "rank": 366
+   },
+   {
     "name": "events.ZhugeStateLockRank",
     "rank": 357
    }
@@ -194,6 +198,7 @@
    "event_occurrences",
    "event_player_facts",
    "event_skin_runs",
+   "event_solarwheel_state",
    "player_event_claims",
    "player_event_lvbu_record",
    "player_event_lvbu_state",
@@ -211,6 +216,7 @@
    "event_occurrences",
    "event_player_facts",
    "event_skin_runs",
+   "event_solarwheel_state",
    "gameplay_contexts",
    "gxb_content_activation",
    "gxb_content_hero_normal_star",
@@ -239,6 +245,7 @@
    "event_occurrences",
    "event_player_facts",
    "event_skin_runs",
+   "event_solarwheel_state",
    "gxb_operation_receipts",
    "operator_commands",
    "player_event_claims",
