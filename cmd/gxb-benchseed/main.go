@@ -239,7 +239,7 @@ func seedBattle(ctx context.Context, pool *postgres.Pool, service appcombat.Serv
 		return "", "", fmt.Errorf("representative battle: %w", err)
 	}
 	locator := d.Locator{DomainKind: registration.Family, AuthorityScope: fmt.Sprintf("server:%d", server),
-		DomainLocator: fmt.Sprintf("benchseed/%d/%s/%d", server, key, sequence)}
+		DomainLocator: fmt.Sprintf("benchseed/%d/%s/%d/%d", server, key, actor.PlayerID, sequence)}
 	fingerprint := sha256Hex(locator.DomainLocator + "/v1")
 	request := appcombat.StartRequest{Mode: key, Actor: actor, Locator: locator,
 		GenerationRef: "benchseed-" + locator.DomainLocator, StartFingerprint: fingerprint, Battle: battle}
