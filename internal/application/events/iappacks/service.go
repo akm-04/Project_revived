@@ -15,6 +15,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
 	dp "gxb.local/backend/v2/internal/domain/privilege"
+	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -38,6 +39,7 @@ type Resolver struct {
 	Occurrences Occurrences
 	Charges     ProductCharges
 	Gifts       Gifts
+	Grant       appevents.ChoiceGrant
 }
 
 func (r Resolver) ready() bool {
@@ -73,45 +75,56 @@ func (c Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.Pl
 // id: the active occurrence on the actor's server, the remaining per-occurrence
 // limit and the pack's gift lines at the caller's pinned revision. It returns
 // dp.ErrChargeRefused for a pack that is not running or already sold out.
-func (r Resolver) ResolveEventPackTx(ctx context.Context, q tx.Queryer, a identity.ActorContext, chargeID int64, revision string, at time.Time) (dp.ChargeProduct, []grant.Line, error) {
+func (r Resolver) ResolveEventPackTx(ctx context.Context, t tx.Tx, a identity.ActorContext, chargeID int64, revision string, at time.Time, op operation.Context) (dp.ChargeProduct, []grant.Line, error) {
 	rule, pack, found := d.RuleOfCharge(chargeID)
-	if !r.ready() || !found || q == nil || revision == "" || at.IsZero() || !a.PlayerID.Valid() || !a.LogicalServerID.Valid() {
+	if !r.ready() || !found || t == nil || revision == "" || at.IsZero() || !a.PlayerID.Valid() || !a.LogicalServerID.Valid() {
 		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
 	}
-	occurrence, err := r.Occurrences.ActiveOccurrenceTx(ctx, q, int64(a.LogicalServerID), rule.ActivityID, at)
+	occurrence, err := r.Occurrences.ActiveOccurrenceTx(ctx, t, int64(a.LogicalServerID), rule.ActivityID, at)
 	if err != nil {
 		return dp.ChargeProduct{}, nil, err
 	}
 	if occurrence == nil || occurrence.State(at) != events.PhaseRunning {
 		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
 	}
-	counts, err := r.countsTx(ctx, q, a.PlayerID, rule, *occurrence, at)
+	counts, err := r.countsTx(ctx, t, a.PlayerID, rule, *occurrence, at)
 	if err != nil {
 		return dp.ChargeProduct{}, nil, err
 	}
 	if !rule.Buyable(counts, chargeID) {
 		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
 	}
-	rewardLines, expanded, err := r.Gifts.GiftTxAtRevision(ctx, q, revision, pack.GiftID)
+	rewardLines, expanded, err := r.Gifts.GiftTxAtRevision(ctx, t, revision, pack.GiftID)
 	if err != nil {
 		return dp.ChargeProduct{}, nil, err
 	}
 	if !expanded {
 		return dp.ChargeProduct{}, nil, appevents.ErrCatalogueMissing
 	}
-	lines, crystal, err := packLines(rewardLines)
-	if err != nil || crystal != pack.Diamond || len(lines) == 0 {
+	nonCrystal, crystal, hasHero, err := splitPackLines(rewardLines)
+	if err != nil || crystal != pack.Diamond || len(nonCrystal) == 0 {
 		return dp.ChargeProduct{}, nil, appevents.ErrUnavailable
+	}
+	if hasHero {
+		_, fungible, err := r.Grant.ResolveLinesTx(ctx, t, a, op, nonCrystal, revision)
+		if err != nil {
+			return dp.ChargeProduct{}, nil, err
+		}
+		return dp.ChargeProduct{ID: chargeID, Diamond: pack.Diamond}, fungible, nil
+	}
+	lines, err := fungiblePackLines(nonCrystal)
+	if err != nil {
+		return dp.ChargeProduct{}, nil, err
 	}
 	return dp.ChargeProduct{ID: chargeID, Diamond: pack.Diamond}, lines, nil
 }
 
-// packLines converts the gift expansion into grant lines. The gift's crystal is
-// removed because the tap grants the pack's diamonds through the product's own
-// crystal line; keeping both would pay the diamonds twice.
-func packLines(rewards []events.RewardLine) ([]grant.Line, int64, error) {
-	lines := make([]grant.Line, 0, len(rewards))
+// splitPackLines separates crystal (paid by the product's own crystal line)
+// from the remaining gift lines so crystal is never granted twice.
+func splitPackLines(rewards []events.RewardLine) ([]events.RewardLine, int64, bool, error) {
+	out := make([]events.RewardLine, 0, len(rewards))
 	crystal := int64(0)
+	hasHero := false
 	for _, line := range rewards {
 		switch line.Kind {
 		case events.RewardKindCurrency:
@@ -119,16 +132,32 @@ func packLines(rewards []events.RewardLine) ([]grant.Line, int64, error) {
 				crystal += line.Amount
 				continue
 			}
+			out = append(out, line)
+		case events.RewardKindItem:
+			out = append(out, line)
+		case events.RewardKindHero:
+			hasHero = true
+			out = append(out, line)
+		default:
+			return nil, 0, false, appevents.ErrUnavailable
+		}
+	}
+	return out, crystal, hasHero, nil
+}
+
+func fungiblePackLines(rewards []events.RewardLine) ([]grant.Line, error) {
+	lines := make([]grant.Line, 0, len(rewards))
+	for _, line := range rewards {
+		switch line.Kind {
+		case events.RewardKindCurrency:
 			lines = append(lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: line.ResourceKey, Amount: line.Amount})
 		case events.RewardKindItem:
 			lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: line.ItemID, Amount: line.Amount})
-		case events.RewardKindHero:
-			lines = append(lines, grant.Line{Kind: grant.PartnerEntity, ItemID: line.ItemID, Amount: 1})
 		default:
-			return nil, 0, appevents.ErrUnavailable
+			return nil, appevents.ErrUnavailable
 		}
 	}
-	return lines, crystal, nil
+	return lines, nil
 }
 
 // countsTx reads the per-charge purchase counts of one occurrence read window.
@@ -198,5 +227,5 @@ var (
 // EventPackResolver is the consumer-side shape commerceprivilege declares; the
 // compile-time assertion above keeps the two in step.
 type EventPackResolver interface {
-	ResolveEventPackTx(context.Context, tx.Queryer, identity.ActorContext, int64, string, time.Time) (dp.ChargeProduct, []grant.Line, error)
+	ResolveEventPackTx(context.Context, tx.Tx, identity.ActorContext, int64, string, time.Time, operation.Context) (dp.ChargeProduct, []grant.Line, error)
 }

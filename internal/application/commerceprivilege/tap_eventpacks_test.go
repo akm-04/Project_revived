@@ -24,7 +24,7 @@ type packResolver struct {
 	charge  int64
 }
 
-func (r *packResolver) ResolveEventPackTx(_ context.Context, _ tx.Queryer, _ identity.ActorContext, chargeID int64, _ string, _ time.Time) (d.ChargeProduct, []grant.Line, error) {
+func (r *packResolver) ResolveEventPackTx(_ context.Context, _ tx.Tx, _ identity.ActorContext, chargeID int64, _ string, _ time.Time, _ operation.Context) (d.ChargeProduct, []grant.Line, error) {
 	r.calls++
 	r.charge = chargeID
 	return r.product, r.lines, r.err

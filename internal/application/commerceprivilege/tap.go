@@ -66,7 +66,7 @@ type Grants interface {
 // d.ErrChargeRefused. The returned product's Diamond is the pack's qualifying
 // diamonds and must equal the crystal its gift lines no longer carry.
 type EventPackResolver interface {
-	ResolveEventPackTx(context.Context, tx.Queryer, identity.ActorContext, int64, string, time.Time) (d.ChargeProduct, []grant.Line, error)
+	ResolveEventPackTx(context.Context, tx.Tx, identity.ActorContext, int64, string, time.Time, operation.Context) (d.ChargeProduct, []grant.Line, error)
 }
 
 // Charge owns the recharge tap (I9_COMMERCE_CHARGE_V1 C8).
@@ -210,7 +210,7 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 		if s.EventPacks == nil {
 			return nil, d.ErrChargeRefused
 		}
-		product, packLines, e = s.EventPacks.ResolveEventPackTx(c, sc.Tx, a, q.ChargeID, revision, at)
+		product, packLines, e = s.EventPacks.ResolveEventPackTx(c, sc.Tx, a, q.ChargeID, revision, at, sc.Operation.Operation())
 		if e != nil {
 			return nil, e
 		}

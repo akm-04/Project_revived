@@ -13,10 +13,11 @@ import (
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
 	dp "gxb.local/backend/v2/internal/domain/privilege"
+	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-type fakeQueryer struct{ tx.Queryer }
+type fakeQueryer struct{ tx.Tx }
 
 type fakeOccurrences struct {
 	occurrence *events.Occurrence
@@ -145,7 +146,7 @@ func TestResolveEventPackTx(t *testing.T) {
 			gifts := &fakeGifts{lines: test.lines, found: test.found}
 			child := Child{ActivityID: d.TimeLimit1115ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{occurrence: occurrencePtr(testOccurrence(d.TimeLimit1115ActivityID, starts))}, Charges: &fakeCharges{counts: test.counts, lastBuys: test.lastBuys}, Gifts: gifts}}
 			a := identity.ActorContext{PlayerID: identity.PlayerID(7), LogicalServerID: identity.LogicalServerID(3)}
-			product, lines, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 80003001, "rev", at)
+			product, lines, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 80003001, "rev", at, operation.Context{})
 			if !errors.Is(err, test.wantErr) {
 				t.Fatalf("err = %v, want %v", err, test.wantErr)
 			}
@@ -169,7 +170,7 @@ func TestResolveEventPackTxRefusesAnInactiveOccurrence(t *testing.T) {
 	starts := time.Date(2026, 12, 5, 5, 0, 0, 0, time.UTC)
 	child := Child{ActivityID: d.TimeLimit1115ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{}, Charges: &fakeCharges{counts: map[int64]int64{}, lastBuys: map[int64]int64{}}, Gifts: &fakeGifts{found: true}}}
 	a := identity.ActorContext{PlayerID: identity.PlayerID(7), LogicalServerID: identity.LogicalServerID(3)}
-	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 80003001, "rev", starts); !errors.Is(err, dp.ErrChargeRefused) {
+	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 80003001, "rev", starts, operation.Context{}); !errors.Is(err, dp.ErrChargeRefused) {
 		t.Fatalf("err = %v, want ErrChargeRefused", err)
 	}
 }
@@ -187,10 +188,10 @@ func TestResolveEventPackTx1233RefusesSameSecondAndOtherChoice(t *testing.T) {
 		},
 	}
 	a := identity.ActorContext{PlayerID: identity.PlayerID(7), LogicalServerID: identity.LogicalServerID(3)}
-	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 81006001, "rev", at); !errors.Is(err, dp.ErrChargeRefused) {
+	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 81006001, "rev", at, operation.Context{}); !errors.Is(err, dp.ErrChargeRefused) {
 		t.Fatalf("same-second repeat err = %v, want ErrChargeRefused", err)
 	}
-	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 81006002, "rev", at); !errors.Is(err, dp.ErrChargeRefused) {
+	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 81006002, "rev", at, operation.Context{}); !errors.Is(err, dp.ErrChargeRefused) {
 		t.Fatalf("other choice err = %v, want ErrChargeRefused", err)
 	}
 }

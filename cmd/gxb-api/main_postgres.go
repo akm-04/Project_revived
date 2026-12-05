@@ -123,7 +123,9 @@ import (
 	appeventcentre "gxb.local/backend/v2/internal/application/eventcentre"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appeventsgrowthfund "gxb.local/backend/v2/internal/application/events/growthfund"
+	appeventsiappacks "gxb.local/backend/v2/internal/application/events/iappacks"
 	appeventslvbu "gxb.local/backend/v2/internal/application/events/lvbu"
+	appeventsmonthcard "gxb.local/backend/v2/internal/application/events/monthcard"
 	appeventsmonthgift "gxb.local/backend/v2/internal/application/events/monthgift"
 	appeventsnewdate "gxb.local/backend/v2/internal/application/events/newdate"
 	appeventsnewsevenlogin "gxb.local/backend/v2/internal/application/events/newsevenlogin"
@@ -135,7 +137,9 @@ import (
 	appeventsrunbuilder "gxb.local/backend/v2/internal/application/events/runbuilder"
 	appeventssevenlogin "gxb.local/backend/v2/internal/application/events/sevenlogin"
 	appeventsskinconsume "gxb.local/backend/v2/internal/application/events/skinconsume"
+	appeventssmallmonthcard "gxb.local/backend/v2/internal/application/events/smallmonthcard"
 	appeventssolarwheel "gxb.local/backend/v2/internal/application/events/solarwheel"
+	appeventsvipweekly "gxb.local/backend/v2/internal/application/events/vipweekly"
 	appeventswavee1a "gxb.local/backend/v2/internal/application/events/wavee1a"
 	appeventswavee2 "gxb.local/backend/v2/internal/application/events/wavee2"
 	appeventszhuge "gxb.local/backend/v2/internal/application/events/zhuge"
@@ -190,6 +194,7 @@ import (
 	"gxb.local/backend/v2/internal/content/registry"
 	dcombat "gxb.local/backend/v2/internal/domain/combat"
 	domainevents "gxb.local/backend/v2/internal/domain/events"
+	eventiappacks "gxb.local/backend/v2/internal/domain/events/iappacks"
 	"gxb.local/backend/v2/internal/domain/identity"
 	domainspirit "gxb.local/backend/v2/internal/domain/spirit"
 	"gxb.local/backend/v2/internal/foundation/clock"
@@ -484,10 +489,30 @@ func main() {
 		Claims: eventstore.Store{}, Stacks: i5db, Gifts: eventstore.ContentGifts{},
 		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
 	}
+	// Wave E4 (I11A_EVENTS_WAVE_E4_V1): 1044 VIP weekly packs, 1097 Growing
+	// Mushroom (MID 1888 + MID 231), 1173 month-card gift, and the seven IAP
+	// purchase-pack activities (1115/1176/1191/1150/1172/1204/1233).
+	eventVIPWeekly := appeventsvipweekly.Child{
+		Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{}, Privileges: privileges, Balances: i5db,
+		Grant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero, Exchange: i5svc},
+	}
+	eventSmallMonthCard := &appeventssmallmonthcard.Child{
+		Claims: eventstore.Store{}, Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+	}
+	eventMonthCard := appeventsmonthcard.Child{
+		Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{}, Privileges: privileges,
+		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+	}
+	eventIAPPackResolver := appeventsiappacks.Resolver{
+		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Gifts: eventstore.ContentGifts{}, Grant: eventChoiceGrant,
+	}
+	eventIAPPackChild := func(activityID int64) appeventsiappacks.Child {
+		return appeventsiappacks.Child{ActivityID: activityID, Resolver: eventIAPPackResolver}
+	}
 	// EA-17: the module list and its dependent activity registry are built
 	// after the completed lvbu/zhuge service values exist, so one validated
 	// registration source feeds MID 229/231, deploy/schedule and settlement.
-	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.FirstRechargeActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.SevenDayGoalActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.MondayPackActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.BeginnerAssistActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1022ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1208ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1023ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1131ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1209ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.SpendItem1224ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1074ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.CumulativeActivityID)), appeventssevenlogin.Module(eventSevenLogin), appeventsnewsevenlogin.Module(eventNewSevenLogin), appeventsnewdate.Module(eventNewDate1107), appeventsnewdate.Module(eventNewDate1126), appeventsopenservice.Module(eventOpenService), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventsgrowthfund.Module(eventGrowthFund), appeventsonlinegift.Module(eventOnlineGift), appeventsmonthgift.Module(eventMonthGift), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.FirstRechargeActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.SevenDayGoalActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.MondayPackActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.BeginnerAssistActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1022ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1208ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1023ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1131ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1209ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.SpendItem1224ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1074ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.CumulativeActivityID)), appeventssevenlogin.Module(eventSevenLogin), appeventsnewsevenlogin.Module(eventNewSevenLogin), appeventsnewdate.Module(eventNewDate1107), appeventsnewdate.Module(eventNewDate1126), appeventsopenservice.Module(eventOpenService), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventsgrowthfund.Module(eventGrowthFund), appeventsonlinegift.Module(eventOnlineGift), appeventsmonthgift.Module(eventMonthGift), appeventsvipweekly.Module(eventVIPWeekly), appeventssmallmonthcard.Module(eventSmallMonthCard), appeventsmonthcard.Module(eventMonthCard), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1115ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1176ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1191ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1150ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1172ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1204ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.Select1233ActivityID)), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}
@@ -499,6 +524,7 @@ func main() {
 	eventSolarwheel.Mutations = &eventMutations
 	eventGrowthFund.Mutations = &eventMutations
 	eventMonthGift.Mutations = &eventMutations
+	eventSmallMonthCard.Mutations = &eventMutations
 	eventNewDate1107.Mutations = &eventMutations
 	eventNewDate1126.Mutations = &eventMutations
 	if err := eventModules.RegisterBattleModes(); err != nil {
@@ -611,6 +637,7 @@ func main() {
 		Facts:       appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appi5.FactObservers{appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}, newEventFactObserver()}},
 		Store:       commerceprivilegestore.Store{},
 		Content:     contentDB,
+		EventPacks:  eventIAPPackResolver,
 		Grants:      i5svc,
 		Effects:     appi5.PrivilegeTransitionOwner{Store: i5db, Content: contentDB},
 		Directory:   i4store.DirectoryLevelProjection{},
@@ -1380,6 +1407,10 @@ func main() {
 	monthGiftD := stockruntime.MonthGiftDispatcher{Authority: authority, Service: eventMonthGift}
 	for _, mid := range stockruntime.MonthGiftMIDs {
 		mustRegister(mid, monthGiftD)
+	}
+	waterMushroomD := stockruntime.WaterMushroomDispatcher{Authority: authority, Service: eventSmallMonthCard}
+	for _, mid := range stockruntime.WaterMushroomMIDs {
+		mustRegister(mid, waterMushroomD)
 	}
 	newDateD := stockruntime.NewDateDispatcher{Authority: authority, Service: eventNewDate1107, Second: eventNewDate1126}
 	for _, mid := range stockruntime.NewDateMIDs {
