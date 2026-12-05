@@ -52,7 +52,11 @@ func (s Service) debitTemporalTx(ctx context.Context, t tx.Tx, pid identity.Play
 	if err != nil {
 		return economy.TemporalState{}, err
 	}
-	return next, s.Store.SaveTemporalTx(ctx, t, next)
+	if err := s.Store.SaveTemporalTx(ctx, t, next); err != nil {
+		return economy.TemporalState{}, err
+	}
+	// Same 721-locked transaction: record the debit only, never regen or a grant.
+	return next, s.Store.AppendTemporalSpendTx(ctx, t, pid, key, now, amount, next.StateVersion)
 }
 
 func (s Service) TemporalBalanceTx(ctx context.Context, t tx.Tx, pid identity.PlayerID, key string, op operation.Context) (int64, error) {

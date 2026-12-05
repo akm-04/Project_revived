@@ -248,6 +248,7 @@
    "recycle_test.go",
    "runs_test.go",
    "settlement_txn_test.go",
+   "spends_test.go",
    "sync_test.go"
   ]
  }
