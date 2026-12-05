@@ -40,7 +40,7 @@ func canonicalGuildCampaign(p *pg.Pool, runner tx.Runner, revisions contentstore
 				ResetTitle: policy.NoticeMail.ResetTitle, ResetBody: policy.NoticeMail.ResetBody, Sender: "Guild"},
 		},
 		ModeStore: store, Content: catalog, Tables: tables, Settings: settings,
-		Combat: combatService, Grants: i5svc, Facts: i5.ObjectiveFacts{Owner: i5svc, Open: i5db},
+		Combat: combatService, Grants: i5svc, Facts: i5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: newEventFactObserver()},
 		Directory: i4store.PlayerDirectoryReader{}, Mail: i5.SettlementMail{Store: i5db},
 		Roster: characterstore.Store{}, Awakenings: characterstore.RawAwakeningStore{},
 		Notifier:     guildCampaignNotifier{Execer: pg.AutocommitExecer(p)},

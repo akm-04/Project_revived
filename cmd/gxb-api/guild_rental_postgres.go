@@ -102,7 +102,7 @@ func canonicalGuildRental(p *pg.Pool, r tx.Runner, content contentstore.Store, g
 		Runner: r, Store: guildDB, Units: guildrentalread.Units{Stats: stats, Content: content, Now: now},
 		Levels: guildrentalread.Levels{}, Workplace: workplace.Mode{Store: workplacestore.Store{}},
 		Privileges: privileges, Values: i5svc, Costs: costs,
-		Facts: i5.ObjectiveFacts{Owner: i5svc, Open: i5db}, Mail: i5.SettlementMail{Store: i5db},
+		Facts: i5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: newEventFactObserver()}, Mail: i5.SettlementMail{Store: i5db},
 		Fence: i5db, Players: i4store.PlayerRootLocker{}, Content: content, Policy: binding, PartnerMissions: partnerMissions,
 	}
 	reads := guildrental.Reader{Runner: r, Store: guildDB, Characters: guildrentalread.Characters{Content: content}, Profiles: guildrentalread.Profiles{},
