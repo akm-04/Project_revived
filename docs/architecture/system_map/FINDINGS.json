@@ -72,6 +72,101 @@
    "stage": "I9-11"
   },
   {
+   "mid": 2752,
+   "name": "DISCOUNT_SHOP_BUY",
+   "files": [
+    "app/windows/activities/Activity1180.lua"
+   ],
+   "family": "SHOP",
+   "disposition": "DELIVERED",
+   "stage": null
+  },
+  {
+   "mid": 2753,
+   "name": "DISCOUNT_SHOP_REFRESH",
+   "files": [
+    "app/windows/activities/Activity1180.lua"
+   ],
+   "family": "SHOP",
+   "disposition": "DELIVERED",
+   "stage": null
+  },
+  {
+   "mid": 2759,
+   "name": "DISCOUNT_SHOP_GET_TASK",
+   "files": [
+    "app/windows/CountShopTaskWindow.lua"
+   ],
+   "family": "SHOP",
+   "disposition": "DELIVERED",
+   "stage": null
+  },
+  {
+   "mid": 2762,
+   "name": "MARKET_GET_CART",
+   "files": [
+    "app/windows/MarketPayBillWindow.lua",
+    "app/windows/MarketShoppingCartWindow.lua",
+    "app/windows/activities/Activity1185.lua"
+   ],
+   "family": "MARKET",
+   "disposition": "DELIVERED",
+   "stage": null
+  },
+  {
+   "mid": 2763,
+   "name": "MARKET_ADD_TO_CART",
+   "files": [
+    "app/windows/MarketShoppingCartWindow.lua",
+    "app/windows/activities/Activity1185.lua"
+   ],
+   "family": "MARKET",
+   "disposition": "DELIVERED",
+   "stage": null
+  },
+  {
+   "mid": 2764,
+   "name": "MARKET_CLEAR_CART",
+   "files": [
+    "app/windows/MarketShoppingCartWindow.lua"
+   ],
+   "family": "MARKET",
+   "disposition": "DELIVERED",
+   "stage": null
+  },
+  {
+   "mid": 2765,
+   "name": "MARKET_PAY_THE_BILL",
+   "files": [
+    "app/windows/MarketPayBillWindow.lua"
+   ],
+   "family": "MARKET",
+   "disposition": "DELIVERED",
+   "stage": null
+  },
+  {
+   "mid": 2766,
+   "name": "MARKET_DELETE_ITEM",
+   "files": [
+    "app/windows/MarketPayBillWindow.lua",
+    "app/windows/MarketShoppingCartWindow.lua",
+    "app/windows/activities/Activity1185.lua"
+   ],
+   "family": "MARKET",
+   "disposition": "DELIVERED",
+   "stage": null
+  },
+  {
+   "mid": 3033,
+   "name": "ACTIVITY_STONE_EXCHANGE_BUY",
+   "files": [
+    "app/windows/ActivityDeExchangeWindow.lua"
+   ],
+   "family": "ACTIVITY_LONG_TAIL",
+   "disposition": "DELIVERED",
+   "stage": null
+  },
+  {
    "mid": 4096,
    "name": "ACTIVITY_BROADCAST",
    "files": [
@@ -286,8 +381,8 @@
   "window_sender_mid_count": 128,
   "non_window_sender_mid_count": 371,
   "registration_status_counts": {
-   "inactive_fallback": 496,
-   "no_registration": 1,
+   "inactive_fallback": 487,
+   "no_registration": 10,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
   },
@@ -4632,7 +4727,7 @@
    {
     "mid": 2752,
     "name": "DISCOUNT_SHOP_BUY",
-    "registration_status": "inactive_fallback",
+    "registration_status": "no_registration",
     "senders": [
      "app/windows/activities/Activity1180.lua"
     ],
@@ -4645,7 +4740,7 @@
    {
     "mid": 2753,
     "name": "DISCOUNT_SHOP_REFRESH",
-    "registration_status": "inactive_fallback",
+    "registration_status": "no_registration",
     "senders": [
      "app/windows/activities/Activity1180.lua"
     ],
@@ -4710,7 +4805,7 @@
    {
     "mid": 2759,
     "name": "DISCOUNT_SHOP_GET_TASK",
-    "registration_status": "inactive_fallback",
+    "registration_status": "no_registration",
     "senders": [
      "app/windows/CountShopTaskWindow.lua"
     ],
@@ -4736,7 +4831,7 @@
    {
     "mid": 2762,
     "name": "MARKET_GET_CART",
-    "registration_status": "inactive_fallback",
+    "registration_status": "no_registration",
     "senders": [
      "app/windows/MarketPayBillWindow.lua",
      "app/windows/MarketShoppingCartWindow.lua",
@@ -4753,7 +4848,7 @@
    {
     "mid": 2763,
     "name": "MARKET_ADD_TO_CART",
-    "registration_status": "inactive_fallback",
+    "registration_status": "no_registration",
     "senders": [
      "app/windows/MarketShoppingCartWindow.lua",
      "app/windows/activities/Activity1185.lua"
@@ -4768,7 +4863,7 @@
    {
     "mid": 2764,
     "name": "MARKET_CLEAR_CART",
-    "registration_status": "inactive_fallback",
+    "registration_status": "no_registration",
     "senders": [
      "app/windows/MarketShoppingCartWindow.lua"
     ],
@@ -4781,7 +4876,7 @@
    {
     "mid": 2765,
     "name": "MARKET_PAY_THE_BILL",
-    "registration_status": "inactive_fallback",
+    "registration_status": "no_registration",
     "senders": [
      "app/windows/MarketPayBillWindow.lua"
     ],
@@ -4794,7 +4889,7 @@
    {
     "mid": 2766,
     "name": "MARKET_DELETE_ITEM",
-    "registration_status": "inactive_fallback",
+    "registration_status": "no_registration",
     "senders": [
      "app/windows/MarketPayBillWindow.lua",
      "app/windows/MarketShoppingCartWindow.lua",
@@ -6429,7 +6524,7 @@
    {
     "mid": 3033,
     "name": "ACTIVITY_STONE_EXCHANGE_BUY",
-    "registration_status": "inactive_fallback",
+    "registration_status": "no_registration",
     "senders": [
      "app/windows/ActivityDeExchangeWindow.lua"
     ],
@@ -6895,7 +6990,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 571,
+  "count": 562,
   "mids": [
    6,
    17,
@@ -7291,18 +7386,10 @@
    2726,
    2727,
    2730,
-   2752,
-   2753,
    2755,
    2757,
    2758,
-   2759,
    2760,
-   2762,
-   2763,
-   2764,
-   2765,
-   2766,
    2769,
    2770,
    2771,
@@ -7433,7 +7520,6 @@
    3026,
    3027,
    3028,
-   3033,
    3034,
    3035,
    3040,

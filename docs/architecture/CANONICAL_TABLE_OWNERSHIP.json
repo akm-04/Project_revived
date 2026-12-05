@@ -11263,6 +11263,98 @@
         "retention": null
       }
     },
+    "event_secret_shop_state": {
+      "owner": "events",
+      "migration": "migrations/00222_i11a_event_wave_e5_shops.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": ["player_id"],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_market_carts": {
+      "owner": "events",
+      "migration": "migrations/00222_i11a_event_wave_e5_shops.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": ["player_id"],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_market_player_buys": {
+      "owner": "events",
+      "migration": "migrations/00222_i11a_event_wave_e5_shops.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": ["player_id"],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_market_server_buys": {
+      "owner": "events",
+      "migration": "migrations/00222_i11a_event_wave_e5_shops.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "server",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
     "event_sevenlogin_state": {
       "owner": "events",
       "migration": "migrations/00217_i11a_event_sevenlogin.sql",
