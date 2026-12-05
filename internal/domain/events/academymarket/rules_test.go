@@ -97,15 +97,17 @@ func TestAcademyMarketCouponRules(t *testing.T) {
 }
 
 func TestAcademyMarketHeroLineIsHero(t *testing.T) {
-	item, found := Item(2)
-	if !found || !item.Hero {
-		t.Fatalf("slot 2 = %+v", item)
-	}
-	quote, err := QuoteBill(Cart{2: 1}, nil, nil, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(quote.Lines) != 1 || !quote.Lines[0].Hero || quote.Lines[0].ItemID != item.ItemID {
-		t.Fatalf("hero line = %+v", quote.Lines)
+	for _, slotID := range []int64{2, 4, 6, 8} {
+		item, found := Item(slotID)
+		if !found || !item.Hero {
+			t.Fatalf("slot %d = %+v", slotID, item)
+		}
+		quote, err := QuoteBill(Cart{slotID: 1}, nil, nil, 0)
+		if err != nil {
+			t.Fatalf("slot %d quote err: %v", slotID, err)
+		}
+		if len(quote.Lines) != 1 || !quote.Lines[0].Hero || quote.Lines[0].ItemID != item.ItemID {
+			t.Fatalf("slot %d hero line = %+v", slotID, quote.Lines)
+		}
 	}
 }

@@ -122,7 +122,7 @@ func RefreshCost(refreshTimes int64) (int64, error) {
 	}
 	index := refreshTimes
 	if index >= int64(len(refreshCosts)) {
-		index = int64(len(refreshCosts)) - 1
+		return 0, nil
 	}
 	return refreshCosts[index], nil
 }

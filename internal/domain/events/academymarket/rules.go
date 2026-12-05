@@ -154,7 +154,7 @@ func QuoteBill(cart Cart, selfBuys, allBuys map[int64]int64, couponNum int64) (Q
 			return Quote{}, err
 		}
 		quote.Gross += item.Price * quantity
-		quote.Lines = append(quote.Lines, Line{ItemID: item.ItemID, Num: item.Num * quantity, Hero: item.ItemID == HeroItemID})
+		quote.Lines = append(quote.Lines, Line{ItemID: item.ItemID, Num: item.Num * quantity, Hero: item.Hero})
 	}
 	quote.TierDiscount = TierDiscount(quote.Gross)
 	if couponNum > 0 {

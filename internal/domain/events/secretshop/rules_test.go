@@ -112,7 +112,7 @@ func TestSecretShopLockedSlotRequiresPair(t *testing.T) {
 }
 
 func TestSecretShopRefreshCostCurve(t *testing.T) {
-	cases := map[int64]int64{0: 100, 1: 100, 2: 150, 3: 150, 4: 200, 18: 500, 500: 500}
+	cases := map[int64]int64{0: 100, 1: 100, 2: 150, 3: 150, 4: 200, 18: 500, 329: 500, 330: 0, 500: 0}
 	for refreshTimes, want := range cases {
 		got, err := RefreshCost(refreshTimes)
 		if err != nil {
