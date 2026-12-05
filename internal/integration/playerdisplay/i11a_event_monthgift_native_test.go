@@ -11,14 +11,20 @@ import (
 	"time"
 
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
+	"gxb.local/backend/v2/internal/adapters/postgres/bookstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/characterbirth"
 	"gxb.local/backend/v2/internal/adapters/postgres/characterstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/coursestore"
+	"gxb.local/backend/v2/internal/adapters/postgres/dormstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/eventstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
 	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
+	"gxb.local/backend/v2/internal/adapters/postgres/inscriptionstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/kernelstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/librarystore"
 	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/spiritstore"
 	"gxb.local/backend/v2/internal/adapters/stockruntime"
 	"gxb.local/backend/v2/internal/application/activitydirectory"
 	apphero "gxb.local/backend/v2/internal/application/characterhero"
@@ -189,11 +195,32 @@ func monthGiftFlags(t *testing.T, details map[string]any) []int64 {
 
 func TestEventMonthGiftNative(t *testing.T) {
 	p := pool(t)
-	installed(t, p)
+	rev := installed(t, p)
 	deployMonthGiftDefinition(t, p)
 	scheduleMonthGift(t, p, time.Now().UTC().Add(-time.Hour))
 	a := actor(t, p)
 	exec(t, p, `INSERT INTO player_hero_roots(player_id,next_partner_id,sort_type,state_version,created_at,updated_at)VALUES($1,1,0,1,clock_timestamp(),clock_timestamp()) ON CONFLICT(player_id) DO NOTHING`, int64(a.PlayerID))
+	tr, err := p.Begin(ctx, tx.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Now().UTC().Add(-time.Hour)
+	for _, fn := range []func() error{
+		func() error { return (spiritstore.Store{}).EnsureRootTx(ctx, tr, a.PlayerID, rev, at) },
+		func() error { return (inscriptionstore.Store{}).EnsureRootTx(ctx, tr, a.PlayerID, rev, at) },
+		func() error { return (bookstore.Store{}).EnsureRootTx(ctx, tr, a.PlayerID, rev, at) },
+		func() error { return (librarystore.Store{}).EnsurePlayerRootTx(ctx, tr, a.PlayerID, at) },
+		func() error { return (dormstore.Store{}).EnsureRootTx(ctx, tr, a.PlayerID, rev, at) },
+		func() error { return (coursestore.Store{}).EnsureRootTx(ctx, tr, a.PlayerID, rev, at) },
+	} {
+		if err := fn(); err != nil {
+			_ = tr.Rollback(ctx)
+			t.Fatal(err)
+		}
+	}
+	if err := tr.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
 	fixture := monthGiftServices(t, p).forActor(a)
 	occurrenceID := monthGiftOccurrence(t, p, a.LogicalServerID)
 
