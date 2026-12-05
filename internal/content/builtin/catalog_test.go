@@ -27,8 +27,16 @@ func TestLoadGeneratedCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := c.RevisionID(), "f0bc51380e668e834dce5df499fa2be2e9c0b1320745e5c6ab53bc907b1c0ecd"; got != want {
+	if got, want := c.RevisionID(), "edde6f7c3d1712b9ad27458e3370d3f30eb68173886808493b29b8c54ebb0700"; got != want {
 		t.Fatalf("revision id = %s, want %s", got, want)
+	}
+	if got, want := len(c.EventWaveE4.Activities), 8; got != want {
+		t.Fatalf("wave e4 activities = %d, want %d", got, want)
+	}
+	if activity, found := c.EventWaveE4.Activity(1150); !found {
+		t.Fatal("wave e4 activity 1150 missing")
+	} else if pack, ok := activity.Pack(80005004); !ok || pack.GiftID != 90009604 || pack.Diamond != 100 || pack.BuyLimit != 10 {
+		t.Fatalf("wave e4 1150 C4 pack = %+v %v", pack, ok)
 	}
 	if got, want := len(c.PlayerProgression.Rows), 100; got != want {
 		t.Fatalf("player rows = %d, want %d", got, want)

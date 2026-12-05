@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
-COMPILER_VERSION = "i11a-event-wave-e2-complete-v1"
+COMPILER_VERSION = "i11a-event-wave-e4-complete-v1"
 PARSER_VERSION = "lua-generated-v18-guild-invite"
 EXPECTED_SOURCE_ARCHIVE_SHA256 = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 SOURCE_PREFIX = "app-assets/output/assets/src_64/"
@@ -750,6 +750,7 @@ from course_content import build_course
 from social_content import build_social
 from daily_buy_content import build_daily_buy_inputs
 from wavee2_content import build_wavee2
+from wavee4_content import build_wavee4
 from compat_content import build_message_push
 from lvbu_content import build_lvbu
 from recharge_content import build_recharge
@@ -794,6 +795,12 @@ SOURCE_MANIFEST.append(('data/tables/activity_consume.lua', '901b61877130a5d532c
 SOURCE_MANIFEST.append(('data/tables/activity_consume2.lua', '5c010ce644d511720c3ad45eb21288209c2489941505b993dfc0342a6261c6a7', 'I11A_EVENTS_WAVE_E2_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_consume_item.lua', '274a9a0f120f62d88a8df94d9d2784ea92478b41b88893ca2963b2a1f62b7a29', 'I11A_EVENTS_WAVE_E2_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_new_consume.lua', 'bbf1ae11bff4fd40214e6bae5349229bddd4bc0038a631db34d879f7a138e0a5', 'I11A_EVENTS_WAVE_E2_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_vipoff.lua', 'f840f5b94691586c888d10ba0871f615ddf3cb637d46799bcf917b7eaf08cc0f', 'I11A_EVENTS_WAVE_E4_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_time_limit.lua', '409ee82e0bb76a47ff20b8336f95ea3db7774a8fe65805654b9df7f87f5d56b3', 'I11A_EVENTS_WAVE_E4_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_month_limit.lua', '4bd63fc2e3b82d71826f55ce2665f1ed5d0fca01a1ac612042fa1370ce6d5b67', 'I11A_EVENTS_WAVE_E4_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_month_limit2.lua', '09b3910c0deb401098116facc44a580a39f7047e1322fe8fe0a8ecab3bbf7807', 'I11A_EVENTS_WAVE_E4_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_month_limit3.lua', '792c2945abf6d89dbf967e84faf0a51f37bf2a53f9b9f78fa1572304a47e3351', 'I11A_EVENTS_WAVE_E4_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_select_gift.lua', 'e0f54a70f5dc0aa7fc4b8110f04a7fe07e71c1f2c6d12487be02d04ed8ef17bd', 'I11A_EVENTS_WAVE_E4_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_hero.lua', '136cd3e78f379f8a69671c2b7ee8df066e9365a469b1010aac8dac3d9ea575d2', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_select.lua', '4c23691828e4fee812ba05e56cf1a2ceba984f41308b981ce1cb39c0818cdb41', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/zhuge_partner.lua', '49a0f407a1f484ce7b980b79a225313ddc91ce1919b1f27f5fd580301fe7a981', 'I11A_EVENT_ZHUGE_V1'))
@@ -1215,6 +1222,17 @@ WAVE_E2_CLIENT_ACTIVITY_GIFT_IDS = (
     90001067,
 )
 
+# Gift rows the Wave E4 activities grant that no shipped event definition of
+# this leaf names: 1044's activity_vipoff rows (its definition is the sibling
+# leaf's) and 1173's misc.lua activity_monthcard_gift_id. The IAP pack gifts
+# arrive through this leaf's own definitions. Source: activity_vipoff.lua:18-199,
+# misc.lua:activity_monthcard_gift_id.
+WAVE_E4_CLIENT_ACTIVITY_GIFT_IDS = (
+    91990170, 91990171, 91990172, 91990173, 91990174, 91990175, 91990176,
+    91990180, 91990181, 91990182, 91990183, 91990184, 91990185,
+    90002000,
+)
+
 
 def event_definition_gift_ids() -> list[int]:
     """Gift ids named by the shipped event definitions (EA-11). The definitions
@@ -1225,6 +1243,7 @@ def event_definition_gift_ids() -> list[int]:
     directory = Path(__file__).resolve().parents[1] / "internal/content/events/definitions"
     ids: set[int] = set(WAVE_E1_CLIENT_ACTIVITY_GIFT_IDS)
     ids.update(WAVE_E2_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(WAVE_E4_CLIENT_ACTIVITY_GIFT_IDS)
     if not directory.is_dir():
         return sorted(ids)
     for path in sorted(directory.glob("*.json")):
@@ -2899,6 +2918,7 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         "event_recharge_catalog.json":build_recharge(blobs,parse_generated_lua_table),
         "event_rechargeboard_catalog.json":build_rechargeboard(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_wave_e2_catalog.json":build_wavee2(blobs,parse_generated_lua_table,parse_generated_lua_table(blobs["data/tables/activity.lua"].data)),
+        "event_wave_e4_catalog.json":build_wavee4(blobs,parse_generated_lua_table,parse_generated_lua_table(blobs["data/tables/activity.lua"].data),gift_rows),
         "event_sevenlogin_catalog.json":build_sevenlogin(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_openservice_catalog.json":build_openservice(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_skinconsume_catalog.json":build_skinconsume(blobs,parse_generated_lua_table),

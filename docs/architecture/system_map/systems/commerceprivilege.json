@@ -207,6 +207,7 @@
   ],
   "unit": [
    "observation_test.go",
+   "tap_eventpacks_test.go",
    "tap_test.go"
   ]
  }

@@ -25,3 +25,16 @@ type ChargeReads interface {
 	// card-only root is the durable "has ever settled a tap" fact (0, true).
 	LifetimeChargeTx(context.Context, tx.Queryer, identity.PlayerID) (int64, bool, error)
 }
+
+// ProductChargeReads is the per-product read of paid rows (I11A_EVENTS_WAVE_E4_V1
+// section 1.2 shared IAP seam). Both methods are lock-free single statements
+// over one player's indexed range; neither opens a transaction.
+type ProductChargeReads interface {
+	// PlayerProductCountsTx counts the player's paid rows per charge id in
+	// [from, to).
+	PlayerProductCountsTx(context.Context, tx.Queryer, identity.PlayerID, time.Time, time.Time, []int64) (map[int64]int64, error)
+	// PlayerProductLastBuysTx returns the last purchase time in epoch seconds
+	// per charge id. A zero-diamond pack writes no charge-ledger row, so its
+	// occurrence limit reads this row instead.
+	PlayerProductLastBuysTx(context.Context, tx.Queryer, identity.PlayerID, []int64) (map[int64]int64, error)
+}

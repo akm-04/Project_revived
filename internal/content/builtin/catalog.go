@@ -645,6 +645,7 @@ type Catalog struct {
 	EventRecharge            EventRechargeCatalog
 	EventRechargeboard       EventRechargeboardCatalog
 	EventWaveE2              EventWaveE2Catalog
+	EventWaveE4              EventWaveE4Catalog
 	EventSevenLogin          EventSevenLoginCatalog
 	EventOpenService         EventOpenServiceCatalog
 	EventSkinconsume         EventSkinconsumeCatalog
@@ -935,6 +936,10 @@ func Load() (*Catalog, error) {
 	if err := decodeAndVerify("event_wave_e2_catalog.json", manifest.ArtifactSHA256s, &eventWaveE2); err != nil {
 		return nil, err
 	}
+	var eventWaveE4 EventWaveE4Catalog
+	if err := decodeAndVerify("event_wave_e4_catalog.json", manifest.ArtifactSHA256s, &eventWaveE4); err != nil {
+		return nil, err
+	}
 	var eventSevenLogin EventSevenLoginCatalog
 	if err := decodeAndVerify("event_sevenlogin_catalog.json", manifest.ArtifactSHA256s, &eventSevenLogin); err != nil {
 		return nil, err
@@ -1009,6 +1014,7 @@ func Load() (*Catalog, error) {
 		EventRecharge:            eventRecharge,
 		EventRechargeboard:       eventRechargeboard,
 		EventWaveE2:              eventWaveE2,
+		EventWaveE4:              eventWaveE4,
 		EventSevenLogin:          eventSevenLogin,
 		EventOpenService:         eventOpenService,
 		EventSkinconsume:         eventSkinconsume,
@@ -1271,6 +1277,9 @@ func validateManifest(raw []byte, manifest *Manifest) error {
 	if manifest.CompilerVersion == "i11a-event-wave-e2a-v1" || manifest.CompilerVersion == "i11a-event-wave-e2-complete-v1" {
 		expectedSources, expectedArtifacts = 646, 74
 	}
+	if manifest.CompilerVersion == "i11a-event-wave-e4-complete-v1" {
+		expectedSources, expectedArtifacts = 652, 75
+	}
 	if len(manifest.Sources) != expectedSources {
 		return fmt.Errorf("builtin content: expected %d source records, got %d", expectedSources, len(manifest.Sources))
 	}
@@ -1416,6 +1425,9 @@ func validateCatalog(c *Catalog) error {
 		return err
 	}
 	if err := c.EventWaveE2.Validate(); err != nil {
+		return err
+	}
+	if err := c.EventWaveE4.Validate(); err != nil {
 		return err
 	}
 	if err := c.EventSevenLogin.Validate(); err != nil {

@@ -29514,7 +29514,7 @@
    ],
    "unknown": [
     "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
-    "FANOUT DetailsTx has 19 implementers, not followed: growthfund.Child.DetailsTx, lvbu.Details.DetailsTx, monthcard.Child.DetailsTx, monthgift.Child.DetailsTx, newdate.Child.DetailsTx, newsevenlogin.Child.DetailsTx, onlinegift.Child.DetailsTx, openservice.Child.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, smallmonthcard.Child.DetailsTx, solarwheel.Child.DetailsTx, vipweekly.Child.DetailsTx, wavee1a.Child.DetailsTx, wavee2.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199",
+    "FANOUT DetailsTx has 20 implementers, not followed: growthfund.Child.DetailsTx, iappacks.Child.DetailsTx, lvbu.Details.DetailsTx, monthcard.Child.DetailsTx, monthgift.Child.DetailsTx, newdate.Child.DetailsTx, newsevenlogin.Child.DetailsTx, onlinegift.Child.DetailsTx, openservice.Child.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, smallmonthcard.Child.DetailsTx, solarwheel.Child.DetailsTx, vipweekly.Child.DetailsTx, wavee1a.Child.DetailsTx, wavee2.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199",
     "FANOUT ExactDetailsTx has 10 implementers, not followed: growthfund.Child.ExactDetailsTx, monthgift.Child.ExactDetailsTx, newdate.Child.ExactDetailsTx, newsevenlogin.Child.ExactDetailsTx, onlinegift.Child.ExactDetailsTx, openservice.Child.ExactDetailsTx, petgift.Child.ExactDetailsTx, rechargeboard.Child.ExactDetailsTx, sevenlogin.Child.ExactDetailsTx, solarwheel.Child.ExactDetailsTx at internal/application/events/activity.go:194"
    ],
    "writes": "UNKNOWN"
@@ -29958,7 +29958,7 @@
    "unbounded_read": [
     {
      "file": "internal/adapters/postgres/commerceprivilegestore/charge_events.go",
-     "line": 45,
+     "line": 46,
      "statement": "SELECT COALESCE(SUM(qualifying_diamonds),0) FROM commerce_charge_events WHERE logical_server_id=$1 AND at>=$2 AND at<$3"
     },
     {
@@ -30472,7 +30472,7 @@
    ],
    "unknown": [
     "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
-    "FANOUT DetailsTx has 19 implementers, not followed: growthfund.Child.DetailsTx, lvbu.Details.DetailsTx, monthcard.Child.DetailsTx, monthgift.Child.DetailsTx, newdate.Child.DetailsTx, newsevenlogin.Child.DetailsTx, onlinegift.Child.DetailsTx, openservice.Child.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, smallmonthcard.Child.DetailsTx, solarwheel.Child.DetailsTx, vipweekly.Child.DetailsTx, wavee1a.Child.DetailsTx, wavee2.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199",
+    "FANOUT DetailsTx has 20 implementers, not followed: growthfund.Child.DetailsTx, iappacks.Child.DetailsTx, lvbu.Details.DetailsTx, monthcard.Child.DetailsTx, monthgift.Child.DetailsTx, newdate.Child.DetailsTx, newsevenlogin.Child.DetailsTx, onlinegift.Child.DetailsTx, openservice.Child.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, smallmonthcard.Child.DetailsTx, solarwheel.Child.DetailsTx, vipweekly.Child.DetailsTx, wavee1a.Child.DetailsTx, wavee2.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199",
     "FANOUT ExactDetailsTx has 10 implementers, not followed: growthfund.Child.ExactDetailsTx, monthgift.Child.ExactDetailsTx, newdate.Child.ExactDetailsTx, newsevenlogin.Child.ExactDetailsTx, onlinegift.Child.ExactDetailsTx, openservice.Child.ExactDetailsTx, petgift.Child.ExactDetailsTx, rechargeboard.Child.ExactDetailsTx, sevenlogin.Child.ExactDetailsTx, solarwheel.Child.ExactDetailsTx at internal/application/events/activity.go:194"
    ],
    "writes": "UNKNOWN"
@@ -166912,7 +166912,7 @@
    "unbounded_read": [
     {
      "file": "internal/adapters/postgres/commerceprivilegestore/charge_events.go",
-     "line": 45,
+     "line": 46,
      "statement": "SELECT COALESCE(SUM(qualifying_diamonds),0) FROM commerce_charge_events WHERE logical_server_id=$1 AND at>=$2 AND at<$3"
     },
     {
@@ -168615,7 +168615,7 @@
    "isolation": [
     {
      "file": "internal/application/commerceprivilege/tap.go",
-     "line": 149,
+     "line": 161,
      "value": "serializable"
     }
    ],
@@ -168623,25 +168623,25 @@
    "read_only": [
     {
      "file": "internal/application/commerceprivilege/tap.go",
-     "line": 149,
+     "line": 161,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/commerceprivilege/tap.go:177",
+    "internal/application/commerceprivilege/tap.go:189",
     "internal/application/i5/service.go:742"
    ],
    "retry": [
     {
      "file": "internal/application/commerceprivilege/tap.go",
-     "line": 149,
+     "line": 161,
      "value": "6"
     }
    ],
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/commerceprivilegestore/charge_events.go:15",
+    "internal/adapters/postgres/commerceprivilegestore/charge_events.go:16",
     "internal/adapters/postgres/commerceprivilegestore/store.go:36",
     "internal/adapters/postgres/commerceprivilegestore/store.go:70",
     "internal/adapters/postgres/commerceprivilegestore/store.go:99",
@@ -168675,7 +168675,7 @@
      "file": "internal/application/commerceprivilege/tap.go",
      "function": "Charge.Tap",
      "isolation": "serializable",
-     "line": 149,
+     "line": 161,
      "read_only": "false",
      "retry": "6"
     }
@@ -168695,6 +168695,16 @@
      "file": "internal/adapters/postgres/contentstore/book_inputs.go",
      "line": 25,
      "statement": "SELECT payload::text FROM content_book_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/daily_buy_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/daily_buy_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text, payload_version FROM content_daily_buy_input_catalogs WHERE revision_id=$1"
     },
     {
      "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
