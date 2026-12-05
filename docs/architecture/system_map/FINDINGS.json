@@ -8130,7 +8130,14 @@
    "declared": true
   }
  ],
- "tables_without_owner_row": [],
+ "tables_without_owner_row": [
+  {
+   "table": "event_flip_gift_state",
+   "migrations": [
+    "migrations/00224_i11a_event_flipgift.sql"
+   ]
+  }
+ ],
  "unattributed_mids": [
   {
    "mid": 3,
