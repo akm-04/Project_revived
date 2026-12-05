@@ -29,6 +29,8 @@ const (
 	// MinigamePurgeAfter is the EA-16 ruling 13 progress CLEAR window.
 	MinigamePurgeAfter = 15 * 24 * time.Hour
 	MinigamePurgeBatch = 500
+	// FactPurgeBatch bounds one event fact retention delete (FB2).
+	FactPurgeBatch = 500
 )
 
 // MinigameChild is one built MINIGAME child keyed by activity id (EA-16). The
@@ -105,6 +107,9 @@ type Jobs struct {
 	Stacks   StackReader
 	Debits   StackDebiter
 	Receipts receipt.Store
+	// FactPurger is the optional event fact retention delete (FB2); nil keeps
+	// existing Jobs literals unchanged.
+	FactPurger FactPurger
 
 	OccurrenceBatch int
 	PlayerPage      int
@@ -448,6 +453,9 @@ func (jobs Jobs) SettleDue(ctx context.Context) error {
 		return err
 	}
 	if err := jobs.purgeMinigames(ctx); err != nil {
+		return err
+	}
+	if err := jobs.purgePlayerFacts(ctx); err != nil {
 		return err
 	}
 	op, err := jobs.newOperation()
@@ -809,6 +817,17 @@ func (jobs Jobs) purgeMinigames(ctx context.Context) error {
 			continue
 		}
 		if err := jobs.write(ctx, op, "events-minigame-purge", func(ctx context.Context, scope tx.Scope) error {
+			// H5: a closed occurrence with an unfinished battle run keeps its
+			// rows until the run settles; every other child still purges.
+			if gate, gated := child.(PendingBattlePurgeGate); gated {
+				blocked, err := gate.PurgeBlockedTx(ctx, scope.Tx, cutoff)
+				if err != nil {
+					return err
+				}
+				if blocked {
+					return nil
+				}
+			}
 			_, err := child.PurgeMinigameTx(ctx, scope.Tx, cutoff, MinigamePurgeBatch)
 			return err
 		}); err != nil {
@@ -816,6 +835,26 @@ func (jobs Jobs) purgeMinigames(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// purgePlayerFacts deletes one bounded batch of facts past the same 15-day
+// retention ceiling the minigame progress uses (FB2).
+func (jobs Jobs) purgePlayerFacts(ctx context.Context) error {
+	if jobs.FactPurger == nil {
+		return nil
+	}
+	if jobs.Clock == nil {
+		return ErrUnavailable
+	}
+	op, err := jobs.newOperation()
+	if err != nil {
+		return err
+	}
+	cutoff := jobs.Clock.Now().UTC().Add(-MinigamePurgeAfter)
+	return jobs.write(ctx, op, "events-player-facts-purge", func(ctx context.Context, scope tx.Scope) error {
+		_, err := jobs.FactPurger.PurgeEventPlayerFactsBeforeTx(ctx, scope.Tx, cutoff, FactPurgeBatch)
+		return err
+	})
 }
 
 func (jobs Jobs) settleMark(ctx context.Context, op operation.Context, occurrenceID int64, at time.Time) error {

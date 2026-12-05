@@ -18,12 +18,12 @@ func TestEveryModeFreezesTheStreamItsCapabilityDeclares(t *testing.T) {
 }
 
 func TestClientCapableModeFreezesClientStream(t *testing.T) {
-	flagged := MustMode(ModeZhugeEnemy)
+	flagged := MustMode(ModeArenaPlayoffs)
 	flagged.ClientCapable = true
 	if policy := flagged.EntropyPolicy(); policy != ClientEntropyPolicyVersion {
 		t.Fatalf("flagged mode freezes %q", policy)
 	}
-	if MustMode(ModeZhugeEnemy).ClientCapable {
+	if MustMode(ModeArenaPlayoffs).ClientCapable {
 		t.Fatal("the registry row changed instead of the test copy")
 	}
 }

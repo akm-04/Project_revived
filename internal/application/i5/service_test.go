@@ -236,6 +236,8 @@ type testStore struct {
 	saveProgressionCalls int
 	temporal             map[string]economy.TemporalState
 	saveTemporalCalls    int
+	temporalSpends       []temporalSpend
+	temporalGains        []temporalGain
 	rebindTemporalCalls  int
 	legacyTemporal       map[string]ResourcePolicy
 	functionVersion      int64

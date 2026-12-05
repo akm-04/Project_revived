@@ -44,6 +44,18 @@ type Fact struct {
 // PVPFightKind is one finished fight in a lobby PK mode: Top Floor, 1on1, ranked Arena and Champion League (task_req 106, D92).
 const PVPFightKind = "PVP_FIGHT"
 
+// PVPWinKind is one won fight in a lobby PK mode (Top Floor, 1on1, ranked Arena);
+// it is recorded beside PVPFightKind in the same settlement batch.
+const PVPWinKind = "PVP_WIN"
+
+// ChampionStageClearKind is one won Champion League stage battle; Value is the
+// cleared stage number (Match.Intent).
+const ChampionStageClearKind = "CHAMPION_STAGE_CLEAR"
+
+// DailyQuestMedalKind is the daily quest activity/medal points granted by a
+// daily mission claim; Delta is the granted amount.
+const DailyQuestMedalKind = "DAILY_QUEST_MEDAL"
+
 // CampaignSweepKind is one campaign sweep action, the Raid Ticket use that can
 // trigger Adventure 10001 (D368).
 const CampaignSweepKind = "CAMPAIGN_SWEEP"

@@ -132,6 +132,16 @@
      ]
     },
     {
+     "constraint": "event_player_facts_player_id_fkey",
+     "table": "event_player_facts",
+     "columns": [
+      "player_id"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
      "constraint": "friend_dm_occurrences_sender_id_fkey",
      "table": "friend_dm_occurrences",
      "columns": [
@@ -608,6 +618,16 @@
     {
      "constraint": "player_event_claims_player_id_fkey",
      "table": "player_event_claims",
+     "columns": [
+      "player_id"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
+     "constraint": "player_gain_events_player_id_fkey",
+     "table": "player_gain_events",
      "columns": [
       "player_id"
      ],
@@ -1484,6 +1504,16 @@
    "versioned": {
     "state_version": false,
     "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_player_facts",
+   "action": "keep",
+   "select": "SELECT * FROM \"event_player_facts\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
    },
    "inbound": []
   },
@@ -2500,6 +2530,16 @@
    "table": "player_function_unlocks",
    "action": "restore",
    "select": "SELECT * FROM \"player_function_unlocks\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": true,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
+   "table": "player_gain_events",
+   "action": "keep",
+   "select": "SELECT * FROM \"player_gain_events\" WHERE \"player_id\" = $1::bigint",
    "versioned": {
     "state_version": true,
     "updated_at": false

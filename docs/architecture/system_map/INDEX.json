@@ -660,6 +660,7 @@
    "event_definitions": "events",
    "event_global_groups": "events",
    "event_occurrences": "events",
+   "event_player_facts": "events",
    "event_skin_runs": "events",
    "friend_dm_delivery": "frienddm",
    "friend_dm_occurrences": "frienddm",
@@ -1041,7 +1042,7 @@
   },
   {
    "callees": 11,
-   "callers": 19,
+   "callers": 20,
    "mids": 2,
    "name": "combat",
    "path": "internal/application/combat",
@@ -1148,13 +1149,13 @@
    "tables": 2
   },
   {
-   "callees": 11,
-   "callers": 1,
+   "callees": 12,
+   "callers": 2,
    "mids": 2,
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 11
+   "tables": 12
   },
   {
    "callees": 7,
@@ -1310,7 +1311,7 @@
    "tables": 1
   },
   {
-   "callees": 14,
+   "callees": 15,
    "callers": 64,
    "mids": 25,
    "name": "i5",

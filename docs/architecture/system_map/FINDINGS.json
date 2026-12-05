@@ -6951,6 +6951,20 @@
    ]
   },
   {
+   "fact": "CHAMPION_STAGE_CLEAR",
+   "systems": [
+    "championsleague"
+   ]
+  },
+  {
+   "fact": "PVP_WIN",
+   "systems": [
+    "arena",
+    "oneonone",
+    "topfloor"
+   ]
+  },
+  {
    "fact": "SHOP_PURCHASE",
    "systems": [
     "shop"

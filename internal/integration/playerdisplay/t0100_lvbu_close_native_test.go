@@ -15,13 +15,20 @@ import (
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/eventstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
+	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
+	appevents "gxb.local/backend/v2/internal/application/events"
 	applvbu "gxb.local/backend/v2/internal/application/events/lvbu"
 	appgen "gxb.local/backend/v2/internal/application/generation"
+	appi5 "gxb.local/backend/v2/internal/application/i5"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	dlvbu "gxb.local/backend/v2/internal/domain/events/lvbu"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/ids"
+	"gxb.local/backend/v2/internal/foundation/operation"
+	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
 const t0100Ticket int64 = 50001317
@@ -33,6 +40,7 @@ const t0100CloneInsert = "INSERT INTO combat_attempts(attempt_id,domain_kind,aut
 type t0100Lvbu struct {
 	pool       *pg.Pool
 	service    applvbu.Service
+	modules    appevents.Modules
 	actor      identity.ActorContext
 	occurrence int64
 }
@@ -47,7 +55,7 @@ func newT0100Lvbu(t *testing.T) *t0100Lvbu {
 	services := lvbuL3Services(t, p)
 	actor := bornActorOn(t, p, server)
 	grantLvbuItem(t, p, actor, t0100Ticket, 1)
-	return &t0100Lvbu{pool: p, service: services.service, actor: actor, occurrence: view.ID}
+	return &t0100Lvbu{pool: p, service: services.service, modules: services.modules, actor: actor, occurrence: view.ID}
 }
 
 func t0100Timed(t *testing.T) appgen.TimedOperation {
@@ -119,7 +127,7 @@ func TestT0100LvbuClosedRunCompletesOnceNative(t *testing.T) {
 		t0097ExpireDeadline(t, p, job.AttemptID)
 	}
 
-	reconciler := applvbu.Reconciler{Service: f.service}
+	reconciler := appevents.ClosedBattleRunReconciler{Modules: f.modules}
 	first, err := reconciler.Reconcile(ctx, t0100Timed(t), 50)
 	if err != nil {
 		t.Fatalf("first reconcile: %v", err)
@@ -187,6 +195,53 @@ func TestT0100LvbuClosedRunCompletesOnceNative(t *testing.T) {
 	}
 }
 
+// TestT0100LvbuPendingRunHoldsPurgeNative proves EVENT_BATTLE_BRIDGE_V1 H5: a
+// closed occurrence past the CLEAR window keeps its progress rows while one run
+// is still pending, then the shared reconciler settles the run and the next
+// purge removes the rows.
+func TestT0100LvbuPendingRunHoldsPurgeNative(t *testing.T) {
+	f := newT0100Lvbu(t)
+	p := f.pool
+	current, found, err := (combatstore.Store{}).RouteTuningCurrentTx(ctx, p, false)
+	if err != nil || !found {
+		t.Fatalf("route tuning found=%v err=%v", found, err)
+	}
+	t.Cleanup(func() { t0069Route(t, p, func(tuning *cd.RouteTuning) { *tuning = current.Tuning }) })
+	t0069SlowClientRoute(t, p)
+
+	_, err = f.service.Battle(t0075HeaderContext(t), f.actor, op())
+	deferred := t0069Deferral(t, err)
+	for _, job := range deferred.Jobs {
+		t0097ExpireDeadline(t, p, job.AttemptID)
+	}
+	exec(t, p, "UPDATE event_occurrences SET starts_at=clock_timestamp()-interval '18 days', ends_at=clock_timestamp()-interval '17 days', claim_until=clock_timestamp()-interval '16 days', settled_at=clock_timestamp()-interval '16 days' WHERE id=$1", f.occurrence)
+	if got := f.recordCount(t); got != 1 {
+		t.Fatalf("pending records before the purge %d", got)
+	}
+	jobs := appevents.Jobs{Runner: tx.Runner{DB: p}, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Clock: clock.System{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5store.Store{Queryer: p}}, Modules: f.modules}
+	if err := jobs.SettleDue(ctx); err != nil {
+		t.Fatalf("purge with a pending run: %v", err)
+	}
+	if got := f.recordCount(t); got != 1 {
+		t.Fatalf("the pending run's record was purged: %d", got)
+	}
+
+	reconciler := appevents.ClosedBattleRunReconciler{Modules: f.modules}
+	out, err := reconciler.Reconcile(ctx, t0100Timed(t), 50)
+	if err != nil {
+		t.Fatalf("reconcile after the purge hold: %v", err)
+	}
+	if out.Scanned != 1 || out.Settled != 1 {
+		t.Fatalf("reconcile scanned=%d settled=%d", out.Scanned, out.Settled)
+	}
+	if err := jobs.SettleDue(ctx); err != nil {
+		t.Fatalf("purge after settlement: %v", err)
+	}
+	if got := f.recordCount(t); got != 0 {
+		t.Fatalf("settled records after the purge %d", got)
+	}
+}
+
 // TestT0100LvbuBenchOwnershipNative proves the phone bench admits an LVBU
 // sample only through the logical server that owns the run's player: two
 // servers, one global event, and a foreign scope never enters the other
@@ -221,7 +276,13 @@ func TestT0100LvbuBenchOwnershipNative(t *testing.T) {
 	foreignUnderA := t0100CloneLvbuAttempt(t, p, sourceID, int64(actorB.PlayerID), strconv.FormatInt(viewA.ID, 10))
 	ownUnderB := t0100CloneLvbuAttempt(t, p, sourceID, int64(actorB.PlayerID), strconv.FormatInt(viewB.ID, 10))
 
-	samplesA, err := (combatstore.Store{}).BenchSettledAttemptsTx(ctx, p, "LVBU_TOURNAMENT", "server:"+strconv.FormatInt(int64(serverA), 10), cd.BenchMaxPerMode)
+	// LVBU_TOURNAMENT is owner-scoped (H6): the harness reads by the logical
+	// server that owns the run's player, never by the frozen occurrence scope.
+	registration := cd.MustMode(cd.ModeLvbuTournament)
+	if !registration.Bench.OwnerScoped {
+		t.Fatal("LVBU_TOURNAMENT is not owner-scoped")
+	}
+	samplesA, err := (combatstore.Store{}).BenchSettledAttemptsByOwnerTx(ctx, p, registration.Family, int64(serverA), cd.BenchMaxPerMode)
 	if err != nil {
 		t.Fatalf("server A samples: %v", err)
 	}
@@ -233,7 +294,7 @@ func TestT0100LvbuBenchOwnershipNative(t *testing.T) {
 			t.Fatalf("server %d sampled a foreign player's run %s", serverA, sample.AttemptID)
 		}
 	}
-	samplesB, err := (combatstore.Store{}).BenchSettledAttemptsTx(ctx, p, "LVBU_TOURNAMENT", "server:"+strconv.FormatInt(int64(serverB), 10), cd.BenchMaxPerMode)
+	samplesB, err := (combatstore.Store{}).BenchSettledAttemptsByOwnerTx(ctx, p, registration.Family, int64(serverB), cd.BenchMaxPerMode)
 	if err != nil {
 		t.Fatalf("server B samples: %v", err)
 	}
@@ -248,14 +309,6 @@ func TestT0100LvbuBenchOwnershipNative(t *testing.T) {
 	}
 	if !foundOwn || foundSource {
 		t.Fatalf("server %d samples own=%v foreign=%v", serverB, foundOwn, foundSource)
-	}
-	// A bare numeric scope is no longer admitted globally.
-	numeric, err := (combatstore.Store{}).BenchSettledAttemptsTx(ctx, p, "LVBU_TOURNAMENT", strconv.FormatInt(viewA.ID, 10), cd.BenchMaxPerMode)
-	if err != nil {
-		t.Fatalf("numeric scope samples: %v", err)
-	}
-	if len(numeric) != 0 {
-		t.Fatalf("a bare numeric scope admitted %d LVBU samples", len(numeric))
 	}
 }
 

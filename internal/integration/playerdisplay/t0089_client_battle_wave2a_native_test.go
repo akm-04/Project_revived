@@ -9,7 +9,6 @@ package playerdisplay_test
 // the dependency waves.
 
 import (
-	"fmt"
 	"strconv"
 	"testing"
 	"time"
@@ -344,20 +343,16 @@ func TestT0089LvbuTournamentClientBattleNative(t *testing.T) {
 		t.Fatalf("ninth attempt %s", state.State)
 	}
 
-	// Bench sample source: the production reader asks for the logical server,
-	// and the LVBU family's frozen occurrence scope is admitted through the
-	// logical server that owns the run's player, never through the numeric
-	// scope itself (Sol A-263).
-	samples, err := (combatstore.Store{}).BenchSettledAttemptsTx(ctx, p, "LVBU_TOURNAMENT", fmt.Sprintf("server:%d", actor.LogicalServerID), 16)
+	// Bench sample source: LVBU_TOURNAMENT is owner-scoped (H6), so the
+	// production reader samples the logical server that owns the run's player,
+	// never the bare occurrence scope itself (Sol A-263).
+	registration := cd.MustMode(cd.ModeLvbuTournament)
+	if !registration.Bench.OwnerScoped {
+		t.Fatal("LVBU_TOURNAMENT is not owner-scoped")
+	}
+	samples, err := (combatstore.Store{}).BenchSettledAttemptsByOwnerTx(ctx, p, registration.Family, int64(actor.LogicalServerID), 16)
 	if err != nil || len(samples) == 0 {
 		t.Fatalf("bench samples %d err=%v", len(samples), err)
-	}
-	numeric, err := (combatstore.Store{}).BenchSettledAttemptsTx(ctx, p, "LVBU_TOURNAMENT", scopes[0], 32)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(numeric) != 0 {
-		t.Fatalf("a bare LVBU occurrence scope admitted %d samples", len(numeric))
 	}
 }
 

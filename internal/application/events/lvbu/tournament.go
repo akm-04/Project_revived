@@ -12,6 +12,7 @@ import (
 
 	ca "gxb.local/backend/v2/internal/application/characterasset"
 	"gxb.local/backend/v2/internal/application/combat"
+	appevents "gxb.local/backend/v2/internal/application/events"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/events"
@@ -69,7 +70,7 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 	}
 	// CLIENT_BATTLE_ROUTE_V3 ruling 3: 1431 is the authenticated request that
 	// starts and finishes the run, so only it builds the client battle decision.
-	decision := combat.RequestClientBattle(c, a, cd.ModeLvbuTournament)
+	battle := appevents.NewRequestBattle(c, a, cd.ModeLvbuTournament)
 	id := receipt.Identity{OwnerKind: "player", OwnerKey: strconv.FormatInt(int64(a.PlayerID), 10), Domain: "events", Operation: "lvbu-1431", SemanticKey: op.ID.String()}
 	fingerprint, err := receipt.FingerprintRequest(struct{}{})
 	if err != nil {
@@ -227,7 +228,7 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 	}); err != nil {
 		return nil, err
 	}
-	played, err := s.resolveTournament(c, op, staged, decision)
+	played, err := s.resolveTournament(c, op, staged, battle)
 	if err != nil {
 		return nil, err
 	}
@@ -290,7 +291,7 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 // next is computed from the run's real score: a round the stop rule can no
 // longer reach is never issued. The wave itself goes to the batch issue API on
 // the authenticated request; its deferral ends the request with no settlement.
-func (s Service) resolveTournament(c context.Context, op operation.Context, staged []tournamentRound, decision combat.ClientBattleDecision) ([]tournamentRound, error) {
+func (s Service) resolveTournament(c context.Context, op operation.Context, staged []tournamentRound, battle appevents.RequestBattle) ([]tournamentRound, error) {
 	wins, losses := int64(0), int64(0)
 	played := make([]tournamentRound, 0, len(staged))
 	next := 0
@@ -313,7 +314,7 @@ func (s Service) resolveTournament(c context.Context, op operation.Context, stag
 			// which is the deciding round. The batch caps the width it issues.
 			width = int(min(d.TournamentWins-wins+d.TournamentLosses-losses-1, int64(len(staged)-next)))
 		}
-		stars, err := s.resolveRoundBatch(c, op, staged[next:next+width], decision)
+		stars, err := s.resolveRoundBatch(c, op, staged[next:next+width], battle)
 		if err != nil {
 			return nil, err
 		}
@@ -430,12 +431,12 @@ func (s Service) roundHoldsResult(c context.Context, attempt ids.UUID) (bool, er
 
 // resolveRoundBatch sends one wave through the batch issue API and returns its
 // stars in wave order. A deferral is returned unchanged.
-func (s Service) resolveRoundBatch(c context.Context, op operation.Context, wave []tournamentRound, decision combat.ClientBattleDecision) ([]int64, error) {
+func (s Service) resolveRoundBatch(c context.Context, op operation.Context, wave []tournamentRound, battle appevents.RequestBattle) ([]int64, error) {
 	attempts := make([]ids.UUID, len(wave))
 	for index := range wave {
 		attempts[index] = wave[index].attempt
 	}
-	resolved, err := s.Combat.ResolveBatchForClientBattle(c, op, attempts, decision)
+	resolved, err := battle.ResolveBatch(c, s.Combat, op, attempts)
 	if err != nil {
 		return nil, err
 	}
@@ -634,8 +635,8 @@ func (s Service) BattleReport(c context.Context, a identity.ActorContext, record
 	if !s.ready() || s.Combat == nil || !a.PlayerID.Valid() || recordID.IsZero() || op.ID.IsZero() {
 		return nil, d.ErrUnavailable
 	}
-	registration := cd.MustMode(cd.ModeLvbuTournament)
-	if registration.Retention == nil {
+	registration, found := cd.LookupMode(cd.ModeLvbuTournament)
+	if !found || registration.Retention == nil {
 		return nil, d.ErrUnavailable
 	}
 	var out map[string]any

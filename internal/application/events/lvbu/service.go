@@ -75,6 +75,7 @@ type Store interface {
 	ListPendingLvbuRunsTx(context.Context, tx.Queryer, time.Time, int) ([]d.Record, error)
 	ReadLvbuRecordTx(context.Context, tx.Queryer, identity.PlayerID, ids.UUID) (d.Record, bool, error)
 	PurgeLvbuRecordsSettledTx(context.Context, tx.Tx, time.Time, int) (int64, error)
+	HasPendingLvbuRunsSettledBeforeTx(context.Context, tx.Queryer, time.Time) (bool, error)
 }
 
 // Occurrences is the events owner reads and locks the child needs.
@@ -149,6 +150,8 @@ type Balances interface {
 type CombatPort interface {
 	StartManyTx(context.Context, tx.Tx, ca.CoherentReadScope, []combat.StartRequest) ([]combat.Started, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error)
+	// ResolveForClientBattle is the 1431 request's explicit client battle decision.
+	ResolveForClientBattle(context.Context, operation.Context, ids.UUID, combat.ClientBattleDecision) (combat.Resolved, error)
 	// ResolveBatchForClientBattle is the 1431 request's wave issue and resolution
 	// (CLIENT_BATTLE_ROUTE_V3 wave 2a); the stock re-send continues its waves.
 	ResolveBatchForClientBattle(context.Context, operation.Context, []ids.UUID, combat.ClientBattleDecision) ([]combat.Resolved, error)

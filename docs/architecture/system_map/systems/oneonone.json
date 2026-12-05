@@ -57,7 +57,8 @@
    }
   },
   "emits": [
-   "PVP_FIGHT"
+   "PVP_FIGHT",
+   "PVP_WIN"
   ],
   "reads": []
  },
@@ -245,6 +246,7 @@
   "unit": [
    "client_battle_test.go",
    "competition_test.go",
+   "fact_emission_test.go",
    "match_test.go"
   ]
  }

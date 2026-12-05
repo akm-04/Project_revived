@@ -24,6 +24,7 @@ type TxTemporalDebiter interface {
 // owner locks. Apply is the only writer.
 type preparedTemporalDebit struct {
 	playerID identity.PlayerID
+	key      string
 	amount   int64
 	now      time.Time
 	next     economy.TemporalState
@@ -63,11 +64,15 @@ func (s Service) prepareTemporalDebitTx(ctx context.Context, t tx.Tx, pid identi
 	if err != nil {
 		return preparedTemporalDebit{}, err
 	}
-	return preparedTemporalDebit{playerID: pid, amount: amount, now: now, next: next, ledger: ledger}, nil
+	return preparedTemporalDebit{playerID: pid, key: key, amount: amount, now: now, next: next, ledger: ledger}, nil
 }
 
 func (s Service) applyPreparedTemporalDebitTx(ctx context.Context, t tx.Tx, prepared preparedTemporalDebit) (economy.TemporalState, error) {
 	if err := s.Store.SaveTemporalTx(ctx, t, prepared.next); err != nil {
+		return economy.TemporalState{}, err
+	}
+	// Same 721-locked transaction: record the debit only, never regen or a grant.
+	if err := s.Store.AppendTemporalSpendTx(ctx, t, prepared.playerID, prepared.key, prepared.now, prepared.amount, prepared.next.StateVersion); err != nil {
 		return economy.TemporalState{}, err
 	}
 	if prepared.ledger == nil {

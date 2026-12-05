@@ -67,8 +67,9 @@ func zhugeNativeDependencies(t *testing.T, p *pg.Pool) (appeventszhuge.Service, 
 		Costs: appi5.MaterialCostDebiter{Store: values, Content: content}, Grants: i5svc,
 		Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: p},
 		Roster: characterstore.Store{Queryer: p}, Stacks: values, Privileges: privilegeProvider(p), Levels: i4store.PlayerDirectoryReader{},
+		Facts: eventstore.Store{}, Spends: values, Gains: values,
 	}
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventszhuge.Module(eventstore.Store{}, content, appeventszhuge.Service{}))...)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventszhuge.Module(eventstore.Store{}, content, appeventszhuge.Service{}, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: values, Gains: values}))...)
 	if err != nil {
 		t.Fatal(err)
 	}

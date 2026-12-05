@@ -88,6 +88,16 @@ func (c Child) PurgeMinigameTx(ctx context.Context, t tx.Tx, settledBefore time.
 	return records + states, err
 }
 
+// PurgeBlockedTx holds the 1083 purge while a closed occurrence still has a
+// pending run: the run's record and state rows are its settlement input
+// (EVENT_BATTLE_BRIDGE_V1 H5).
+func (c Child) PurgeBlockedTx(ctx context.Context, q tx.Queryer, cutoff time.Time) (bool, error) {
+	if c.Store == nil {
+		return false, d.ErrUnavailable
+	}
+	return c.Store.HasPendingLvbuRunsSettledBeforeTx(ctx, q, cutoff)
+}
+
 func rankGrantLines(award d.RankAward) []grant.Line {
 	lines := make([]grant.Line, 0, 1+len(award.Items))
 	if award.Diamond > 0 {
@@ -102,4 +112,7 @@ func rankGrantLines(award d.RankAward) []grant.Line {
 	return lines
 }
 
-var _ appevents.MinigameChild = Child{}
+var (
+	_ appevents.MinigameChild          = Child{}
+	_ appevents.PendingBattlePurgeGate = Child{}
+)

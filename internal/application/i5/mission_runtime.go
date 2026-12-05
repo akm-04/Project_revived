@@ -203,6 +203,21 @@ func (m MissionMaterializer) definitionTx(ctx context.Context, q tx.Queryer, ins
 	return objective.MissionDefinition{}, ErrObjectiveNotFound
 }
 
+// observeDailyMedalFact reports the medal points a daily mission claim granted.
+// It calls the observer directly so it never re-enters recordMission.
+func (s Service) observeDailyMedalFact(ctx context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, businessKey string, amount int64) error {
+	if amount <= 0 || s.FactObserver == nil {
+		return nil
+	}
+	return s.FactObserver.ObserveTx(ctx, t, op, objective.Fact{
+		PlayerID:          player,
+		SourceDomain:      "i5.daily_mission",
+		SourceBusinessKey: businessKey,
+		Kind:              objective.DailyQuestMedalKind,
+		Delta:             amount,
+	})
+}
+
 func (s Service) ClaimMission(ctx context.Context, actor identity.ActorContext, id int64, hint string, op operation.Context) (ObjectiveClaimResult, error) {
 	timed, err := s.missionOperation(ctx, op)
 	if err != nil {
@@ -339,6 +354,9 @@ func (s Service) ClaimMission(ctx context.Context, actor identity.ActorContext, 
 		root.BattlepassScore += definition.Presentation.BattlepassScore
 		root.StateVersion++
 		if err := s.Missions.Store.SaveMissionRootTx(ctx, tr.Tx, root, view.Root.StateVersion); err != nil {
+			return err
+		}
+		if err := s.observeDailyMedalFact(ctx, tr.Tx, timed.Operation(), actor.PlayerID, fmt.Sprintf("%s:%d:%s:%s", instance.ProgramID, id, generation, instance.DefinitionRevision), definition.Huoyue); err != nil {
 			return err
 		}
 		updated, err := s.Missions.MaterializeTx(ctx, tr.Tx, scope)

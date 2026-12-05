@@ -82,6 +82,7 @@
    }
   },
   "emits": [
+   "CHAMPION_STAGE_CLEAR",
    "PVP_FIGHT"
   ],
   "reads": []
@@ -250,6 +251,7 @@
   ],
   "unit": [
    "client_battle_test.go",
+   "fact_emission_test.go",
    "fight_test.go",
    "save_player_test.go"
   ]

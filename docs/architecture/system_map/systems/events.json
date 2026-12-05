@@ -46,6 +46,14 @@
   },
   {
    "count": 1,
+   "file": "docs/i9/I9_GACHA_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_HERO_RECOMMEND_PRIVATE_POLICY_V1.json"
+  },
+  {
+   "count": 1,
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
@@ -86,6 +94,14 @@
    }
   ],
   "ranks": [
+   {
+    "name": "adventure.OccurrenceLockRank",
+    "rank": 750
+   },
+   {
+    "name": "events.EventPlayerFactsLockRank",
+    "rank": 755
+   },
    {
     "name": "events.LvbuStateLockRank",
     "rank": 358
@@ -176,6 +192,7 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_player_facts",
    "event_skin_runs",
    "player_event_claims",
    "player_event_lvbu_record",
@@ -192,6 +209,7 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_player_facts",
    "event_skin_runs",
    "gameplay_contexts",
    "gxb_content_activation",
@@ -204,8 +222,13 @@
    "operator_commands",
    "player_directory_profiles",
    "player_event_claims",
+   "player_event_lvbu_record",
+   "player_event_lvbu_state",
    "player_event_zhuge_state",
+   "player_gain_events",
+   "player_heroes",
    "player_item_stacks",
+   "player_spend_events",
    "players"
   ],
   "written": [
@@ -214,10 +237,13 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_player_facts",
    "event_skin_runs",
    "gxb_operation_receipts",
    "operator_commands",
    "player_event_claims",
+   "player_event_lvbu_record",
+   "player_event_lvbu_state",
    "player_event_zhuge_state"
   ]
  },
@@ -232,13 +258,17 @@
    "claim_grant_seams_test.go",
    "claim_grant_test.go",
    "claim_purchase_test.go",
+   "clientbattle_test.go",
+   "closedruns_test.go",
    "commands_test.go",
    "display_native_test.go",
    "exact_definition_test.go",
    "extension_registration_external_test.go",
    "extension_runtime_test.go",
+   "facts_test.go",
    "foundation_hardening_test.go",
    "foundation_test.go",
+   "gains_test.go",
    "global_groups_native_test.go",
    "hooks_test.go",
    "jobs_native_test.go",
@@ -247,6 +277,7 @@
    "recycle_test.go",
    "runs_test.go",
    "settlement_txn_test.go",
+   "spends_test.go",
    "sync_test.go"
   ]
  }

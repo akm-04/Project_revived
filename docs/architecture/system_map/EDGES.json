@@ -455,6 +455,11 @@
     "IsClientBattleRequired",
     "RequestClientBattle"
    ],
+   "events": [
+    "*ResolveBatchForClientBattle",
+    "*ResolveForClientBattle",
+    "RequestClientBattle"
+   ],
    "godstrial": [
     "*AttestSummaryTx",
     "*StartTx",
@@ -712,6 +717,9 @@
   "events": {
    "activitydirectory": [
     "*Project"
+   ],
+   "i5": [
+    "*ObserveTx"
    ]
   },
   "frienddm": {
@@ -4138,6 +4146,11 @@
     "*LockStoryRosterTx",
     "*OwnsOriginTx"
    ],
+   "combat": [
+    "*ResolveBatchForClientBattle",
+    "*ResolveForClientBattle",
+    "RequestClientBattle"
+   ],
    "generation": [
     "DecisionAt",
     "Operation",
@@ -4192,12 +4205,14 @@
     "*EnsureSettingsTx",
     "*GiftTx",
     "*HasClaimTx",
+    "*HasRunningOccurrenceTx",
     "*InsertClaimTx",
     "*InsertCycleOccurrenceTx",
     "*InsertDefinitionTx",
     "*InsertGlobalGroupTx",
     "*InsertGroupOccurrenceTx",
     "*InsertOccurrenceTx",
+    "*InsertPlayerFactTx",
     "*LatestDefinitionTx",
     "*ListDefinitionsTx",
     "*ListGlobalGroupsTx",
@@ -4212,6 +4227,7 @@
     "*OccurrenceTx",
     "*OccurrencesTx",
     "*OverlapsTx",
+    "*PurgeEventPlayerFactsBeforeTx",
     "*RecordDefinitionConflictTx",
     "*SaveGlobalGroupTx",
     "*SaveOccurrenceTx",
@@ -4225,7 +4241,8 @@
     "*LockPlayerRootsTx",
     "*OperatorServersTx",
     "*PlayerLevelTx",
-    "*PlayersOfServerAfterTx"
+    "*PlayersOfServerAfterTx",
+    "*ServerTx"
    ],
    "store:kernelstore": [
     "*Find",
@@ -4983,6 +5000,9 @@
    ],
    "commerceprivilege": [
     "*SnapshotTx"
+   ],
+   "events": [
+    "*ObserveTx"
    ],
    "generation": [
     "Bind",

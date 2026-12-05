@@ -28,7 +28,7 @@ func TestBuildRouteStatusNoSamplesAndJobTableAbsent(t *testing.T) {
 	if len(status.Modes) != len(d.RegisteredModeKeys()) {
 		t.Fatalf("modes=%d want %d", len(status.Modes), len(d.RegisteredModeKeys()))
 	}
-	qualified := map[d.ModeKey]bool{d.ModeAdventureCoop: true, d.ModeAdventurePVP: true, d.ModeArena: true, d.ModeChampionsLeague: true, d.ModeEventCentreBoard: true, d.ModeIllusionTeam: true, d.ModeLvbuTournament: true, d.ModeMemoirPlayer: true, d.ModeOccultTeam: true, d.ModeOneOnOne: true, d.ModeTopFloor: true, d.ModeTopFloorTask: true, d.ModeWorkplace: true, fixtureModeKey: true}
+	qualified := map[d.ModeKey]bool{d.ModeAdventureCoop: true, d.ModeAdventurePVP: true, d.ModeArena: true, d.ModeChampionsLeague: true, d.ModeEventCentreBoard: true, d.ModeIllusionTeam: true, d.ModeMemoirPlayer: true, d.ModeOccultTeam: true, d.ModeOneOnOne: true, d.ModeTopFloor: true, d.ModeTopFloorTask: true, d.ModeWorkplace: true, fixtureModeKey: true}
 	for _, mode := range status.Modes {
 		// The flag is per mode; the stored route still defaults to SERVER, so a
 		// flagged mode issues nothing until an operator switches it.
@@ -61,9 +61,9 @@ func TestRouteStatusCoversEveryModeOnceWithItsSimulationClass(t *testing.T) {
 	serverResolved := map[d.ModeKey]bool{
 		d.ModeAdventurePVP: true, d.ModeAdventureCoop: true, d.ModeArena: true,
 		d.ModeArenaPlayoffs: true, d.ModeArenaFriendFight: true, d.ModeChampionsLeague: true,
-		d.ModeEventCentreBoard: true, d.ModeIllusionTeam: true, d.ModeLvbuTournament: true,
+		d.ModeEventCentreBoard: true, d.ModeIllusionTeam: true,
 		d.ModeMemoirPlayer: true, d.ModeOccultTeam: true, d.ModeOneOnOne: true,
-		d.ModeTopFloor: true, d.ModeTopFloorTask: true, d.ModeWorkplace: true, d.ModeZhugeEnemy: true, fixtureModeKey: true,
+		d.ModeTopFloor: true, d.ModeTopFloorTask: true, d.ModeWorkplace: true, fixtureExcludedModeKey: true, fixtureModeKey: true,
 	}
 	status := buildRouteStatus(factoryRevision(), NewRouteSamples(routeTestBase), routeTestBase)
 	if len(d.RegisteredModeKeys()) != fixtureRegisteredModes() || len(status.Modes) != fixtureRegisteredModes() {
@@ -121,7 +121,7 @@ func TestRouteStatusScheduledTournamentModesSayServerOnly(t *testing.T) {
 			t.Fatalf("mode %s row=%+v", key, row)
 		}
 	}
-	if row := rows[d.ModeZhugeEnemy]; row.ClientCapable || row.Reason != d.MustMode(d.ModeZhugeEnemy).Bench.Reason {
+	if row := rows[fixtureExcludedModeKey]; row.ClientCapable || row.Reason != d.MustMode(fixtureExcludedModeKey).Bench.Reason {
 		t.Fatalf("unqualified mode row=%+v", row)
 	}
 	if row := rows[d.ModeArena]; !row.ClientCapable || row.Reason != "" {
@@ -162,7 +162,7 @@ func TestBuildRouteStatusAutoDocumentOnlyWidensCapableModes(t *testing.T) {
 	if !status.Auto.ResolvesClient {
 		t.Fatal("AUTO predicate did not see the refusal")
 	}
-	qualified := map[d.ModeKey]bool{d.ModeAdventureCoop: true, d.ModeAdventurePVP: true, d.ModeArena: true, d.ModeChampionsLeague: true, d.ModeEventCentreBoard: true, d.ModeIllusionTeam: true, d.ModeLvbuTournament: true, d.ModeMemoirPlayer: true, d.ModeOccultTeam: true, d.ModeOneOnOne: true, d.ModeTopFloor: true, d.ModeTopFloorTask: true, d.ModeWorkplace: true, fixtureModeKey: true}
+	qualified := map[d.ModeKey]bool{d.ModeAdventureCoop: true, d.ModeAdventurePVP: true, d.ModeArena: true, d.ModeChampionsLeague: true, d.ModeEventCentreBoard: true, d.ModeIllusionTeam: true, d.ModeMemoirPlayer: true, d.ModeOccultTeam: true, d.ModeOneOnOne: true, d.ModeTopFloor: true, d.ModeTopFloorTask: true, d.ModeWorkplace: true, fixtureModeKey: true}
 	for _, mode := range status.Modes {
 		want := d.RouteServer
 		if qualified[mode.Mode] {

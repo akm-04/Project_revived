@@ -571,6 +571,16 @@ func (s Service) settle(c context.Context, id ids.UUID, forfeit bool, parent ope
 	})
 }
 
+// recordSettlementFacts reports one ranked fight, plus a win fact when the
+// attacker won, in the same transaction and lock as the settlement itself.
+func (s Service) recordSettlementFacts(c context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, match string, won bool) error {
+	facts := []objective.Fact{{PlayerID: player, SourceDomain: "arena", SourceBusinessKey: match, Kind: objective.PVPFightKind, Delta: 1}}
+	if won {
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "arena", SourceBusinessKey: match, Kind: objective.PVPWinKind, Delta: 1})
+	}
+	return s.Facts.RecordTx(c, t, op, facts...)
+}
+
 // settleMatchTx: competition root (603), both players, Combat terminal (609),
 // region_coin grant, history facts and Achievement 100003 (620).
 func (s Service) settleMatchTx(c context.Context, sc gen.TimedScope, id ids.UUID, forfeit bool) error {
@@ -640,8 +650,7 @@ func (s Service) settleMatchTx(c context.Context, sc gen.TimedScope, id ids.UUID
 		}
 	}
 	if !m.Practice && !forfeit {
-		fact := objective.Fact{PlayerID: m.Attacker, SourceDomain: "arena", SourceBusinessKey: m.ID.String(), Kind: objective.PVPFightKind, Delta: 1}
-		if err = s.Facts.RecordTx(c, sc.Tx, sc.Operation.Operation(), fact); err != nil {
+		if err = s.recordSettlementFacts(c, sc.Tx, sc.Operation.Operation(), m.Attacker, m.ID.String(), outcome.Win); err != nil {
 			return err
 		}
 	}
