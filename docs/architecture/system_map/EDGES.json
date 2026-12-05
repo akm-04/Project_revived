@@ -779,6 +779,7 @@
     "Run"
    ],
    "characterpet": [
+    "Bind",
     "DecisionAt",
     "EffectiveObservation",
     "Operation",
@@ -1307,7 +1308,9 @@
     "Mana",
     "PlanPromotionRestoration",
     "PlayerLevel",
+    "PrepareTx",
     "PreparedStackItemIDs",
+    "RecordTx",
     "StackQuantity"
    ],
    "characterpractice": [
@@ -3391,6 +3394,7 @@
     "ReduceAppliedPracticeContribution"
    ],
    "generation": [
+    "Bind",
     "DecisionAt",
     "EffectiveObservation",
     "Operation",
@@ -3414,7 +3418,9 @@
     "Mana",
     "PlanPromotionRestoration",
     "PlayerLevel",
+    "PrepareTx",
     "PreparedStackItemIDs",
+    "RecordTx",
     "StackQuantity"
    ],
    "interface:characterpet.AwakeningStore": [

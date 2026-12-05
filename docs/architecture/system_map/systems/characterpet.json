@@ -78,8 +78,19 @@
   "internal/adapters/stockruntime/pet_dispatcher.go"
  ],
  "facts": {
-  "consumers": {},
-  "emits": [],
+  "consumers": {
+   "PET_FED": {
+    "missions": [
+     121
+    ],
+    "stages": [
+     "I9-11"
+    ]
+   }
+  },
+  "emits": [
+   "PET_FED"
+  ],
   "reads": []
  },
  "locks": {
@@ -308,6 +319,7 @@
    "equipment_recovery_test.go",
    "equipment_service_test.go",
    "equipment_state_test.go",
+   "mission_facts_test.go",
    "practice_contribution_test.go",
    "progression_test.go",
    "promotion_onekey_test.go",
