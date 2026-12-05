@@ -522,7 +522,7 @@ func (f failingRechargeGrant) SettleGrantTx(context.Context, tx.Tx, identity.Act
 func TestRechargeboardGrantFailureRollsBackClaim(t *testing.T) {
 	p := pool(t)
 	revision := installed(t, p)
-	a := bornActorOn(t, p, 2)
+	a := bornActorOn(t, p, 4)
 	raiseLevel(t, p, a, 10)
 	okFixture := rechargeboardServices(t, p)
 	deployRechargeboardDefinitions(t, p, okFixture.modules)
