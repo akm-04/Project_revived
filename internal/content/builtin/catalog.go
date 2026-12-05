@@ -1265,10 +1265,10 @@ func validateManifest(raw []byte, manifest *Manifest) error {
 	if manifest.CompilerVersion == "i11a-event-x33-complete-v1" {
 		expectedSources, expectedArtifacts = 636, 70
 	}
-	if manifest.CompilerVersion == "i11a-event-wave-e1-complete-v1" {
+	if manifest.CompilerVersion == "i11a-event-wave-e1-complete-v1" || manifest.CompilerVersion == "i11a-event-wave-e2b-v1" {
 		expectedSources, expectedArtifacts = 640, 73
 	}
-	if manifest.CompilerVersion == "i11a-event-wave-e2a-v1" {
+	if manifest.CompilerVersion == "i11a-event-wave-e2a-v1" || manifest.CompilerVersion == "i11a-event-wave-e2-complete-v1" {
 		expectedSources, expectedArtifacts = 646, 74
 	}
 	if len(manifest.Sources) != expectedSources {
