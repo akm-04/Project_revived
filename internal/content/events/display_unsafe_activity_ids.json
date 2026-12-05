@@ -66,6 +66,18 @@
     "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
   },
   {
+    "activity_id": 1072,
+    "reads": "details.is_awards",
+    "lua": "app/model/Activities.lua:646",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
+    "activity_id": 1073,
+    "reads": "details.is_awards",
+    "lua": "app/model/Activities.lua:665",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
     "activity_id": 1102,
     "reads": "details.self_awarded",
     "lua": "app/model/Activities.lua:784",
