@@ -17,6 +17,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/coursestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/dormstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/elementstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/eventstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
 	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
@@ -212,6 +213,7 @@ func TestEventMonthGiftNative(t *testing.T) {
 		func() error { return (librarystore.Store{}).EnsurePlayerRootTx(ctx, tr, a.PlayerID, at) },
 		func() error { return (dormstore.Store{}).EnsureRootTx(ctx, tr, a.PlayerID, rev, at) },
 		func() error { return (coursestore.Store{}).EnsureRootTx(ctx, tr, a.PlayerID, rev, at) },
+		func() error { return (elementstore.Store{}).EnsureRootTx(ctx, tr, a.PlayerID, rev, at) },
 	} {
 		if err := fn(); err != nil {
 			_ = tr.Rollback(ctx)
