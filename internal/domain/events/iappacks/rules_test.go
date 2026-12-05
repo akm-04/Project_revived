@@ -80,6 +80,22 @@ func TestBuyableHonoursTheBuyLimit(t *testing.T) {
 	if rule.Buyable(nil, 99999999) {
 		t.Fatal("an unowned charge id is never buyable")
 	}
+	selectRule, found := RuleOf(Select1233ActivityID)
+	if !found {
+		t.Fatal("1233 rule missing")
+	}
+	if !selectRule.Buyable(nil, 81006001) || !selectRule.Buyable(nil, 81006002) {
+		t.Fatal("1233 choices should both be buyable before any purchase")
+	}
+	if selectRule.Buyable(map[int64]int64{81006001: 1}, 81006001) {
+		t.Fatal("1233 bought choice must not remain buyable")
+	}
+	if selectRule.Buyable(map[int64]int64{81006001: 1}, 81006002) {
+		t.Fatal("1233 other choice must not remain buyable after one choice is bought")
+	}
+	if selectRule.Buyable(map[int64]int64{81006002: 1}, 81006001) {
+		t.Fatal("1233 first choice must not remain buyable after second choice is bought")
+	}
 }
 
 // TestCompiledCatalogueParity proves the domain rules and the generated

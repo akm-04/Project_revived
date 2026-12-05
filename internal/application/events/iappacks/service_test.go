@@ -174,6 +174,27 @@ func TestResolveEventPackTxRefusesAnInactiveOccurrence(t *testing.T) {
 	}
 }
 
+func TestResolveEventPackTx1233RefusesSameSecondAndOtherChoice(t *testing.T) {
+	starts := time.Date(2026, 12, 5, 5, 0, 0, 0, time.UTC)
+	at := starts.Add(time.Hour)
+	gifts := &fakeGifts{lines: []events.RewardLine{{Kind: events.RewardKindItem, ItemID: 50001015, Amount: 1}}, found: true}
+	child := Child{
+		ActivityID: d.Select1233ActivityID,
+		Resolver: Resolver{
+			Occurrences: &fakeOccurrences{occurrence: occurrencePtr(testOccurrence(d.Select1233ActivityID, starts))},
+			Charges:     &fakeCharges{counts: map[int64]int64{}, lastBuys: map[int64]int64{81006001: at.Unix()}},
+			Gifts:       gifts,
+		},
+	}
+	a := identity.ActorContext{PlayerID: identity.PlayerID(7), LogicalServerID: identity.LogicalServerID(3)}
+	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 81006001, "rev", at); !errors.Is(err, dp.ErrChargeRefused) {
+		t.Fatalf("same-second repeat err = %v, want ErrChargeRefused", err)
+	}
+	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 81006002, "rev", at); !errors.Is(err, dp.ErrChargeRefused) {
+		t.Fatalf("other choice err = %v, want ErrChargeRefused", err)
+	}
+}
+
 func TestModuleRegisters(t *testing.T) {
 	child := Child{ActivityID: d.TimeLimit1115ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{}, Charges: &fakeCharges{}, Gifts: &fakeGifts{}}}
 	if _, err := appevents.NewModules(append(appevents.CoreModules(), Module(child))...); err != nil {

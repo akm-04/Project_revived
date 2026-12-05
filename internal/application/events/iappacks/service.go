@@ -139,6 +139,7 @@ func packLines(rewards []events.RewardLine) ([]grant.Line, int64, error) {
 func (r Resolver) countsTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, rule d.Rule, occurrence events.Occurrence, at time.Time) (map[int64]int64, error) {
 	counts := make(map[int64]int64, len(rule.Packs))
 	from := occurrence.StartsAt
+	ended := occurrence.EndsAt != nil && !at.Before(*occurrence.EndsAt)
 	to := at
 	if occurrence.EndsAt != nil && occurrence.EndsAt.Before(to) {
 		to = *occurrence.EndsAt
@@ -158,11 +159,19 @@ func (r Resolver) countsTx(ctx context.Context, q tx.Queryer, playerID identity.
 	if err != nil {
 		return nil, err
 	}
-	lower, upper := from.Unix(), to.Unix()
+	lower := from.Unix()
+	upper := at.Unix()
 	for _, chargeID := range chargeIDs {
 		count := ledger[chargeID]
-		if count == 0 && lastBuys[chargeID] >= lower && lastBuys[chargeID] < upper {
-			count = 1
+		lastBuy := lastBuys[chargeID]
+		if count == 0 && lastBuy >= lower {
+			if ended {
+				if lastBuy < occurrence.EndsAt.Unix() {
+					count = 1
+				}
+			} else if lastBuy <= upper && (occurrence.EndsAt == nil || lastBuy < occurrence.EndsAt.Unix()) {
+				count = 1
+			}
 		}
 		counts[chargeID] = count
 	}

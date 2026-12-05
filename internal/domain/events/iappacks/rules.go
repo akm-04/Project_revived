@@ -149,6 +149,13 @@ func (r Rule) Buyable(counts map[int64]int64, chargeID int64) bool {
 	if !found {
 		return false
 	}
+	if r.Kind == KindSelect {
+		for _, candidate := range r.Packs {
+			if counts[candidate.ChargeID] > 0 {
+				return false
+			}
+		}
+	}
 	return counts[chargeID] < pack.BuyLimit
 }
 
