@@ -29513,8 +29513,8 @@
     }
    ],
    "unknown": [
-    "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
-    "FANOUT DetailsTx has 20 implementers, not followed: growthfund.Child.DetailsTx, iappacks.Child.DetailsTx, lvbu.Details.DetailsTx, monthcard.Child.DetailsTx, monthgift.Child.DetailsTx, newdate.Child.DetailsTx, newsevenlogin.Child.DetailsTx, onlinegift.Child.DetailsTx, openservice.Child.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, smallmonthcard.Child.DetailsTx, solarwheel.Child.DetailsTx, vipweekly.Child.DetailsTx, wavee1a.Child.DetailsTx, wavee2.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199",
+    "FANOUT CheckCatalogueTx has 17 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
+    "FANOUT DetailsTx has 22 implementers, not followed: growthfund.Child.DetailsTx, iappacks.Child.DetailsTx, lvbu.Details.DetailsTx, monthcard.Child.DetailsTx, monthgift.Child.DetailsTx, newdate.Child.DetailsTx, newsevenlogin.Child.DetailsTx, onlinegift.Child.DetailsTx, openservice.Child.DetailsTx, petgift.Child.DetailsTx, pointexchange.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, smallmonthcard.Child.DetailsTx, solarwheel.Child.DetailsTx, stoneexchange.Child.DetailsTx, vipweekly.Child.DetailsTx, wavee1a.Child.DetailsTx, wavee2.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199",
     "FANOUT ExactDetailsTx has 10 implementers, not followed: growthfund.Child.ExactDetailsTx, monthgift.Child.ExactDetailsTx, newdate.Child.ExactDetailsTx, newsevenlogin.Child.ExactDetailsTx, onlinegift.Child.ExactDetailsTx, openservice.Child.ExactDetailsTx, petgift.Child.ExactDetailsTx, rechargeboard.Child.ExactDetailsTx, sevenlogin.Child.ExactDetailsTx, solarwheel.Child.ExactDetailsTx at internal/application/events/activity.go:194"
    ],
    "writes": "UNKNOWN"
@@ -30148,8 +30148,8 @@
     }
    ],
    "unknown": [
-    "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
-    "FANOUT ClaimRewardTx has 14 implementers, not followed: growthfund.Child.ClaimRewardTx, monthcard.Child.ClaimRewardTx, newdate.Child.ClaimRewardTx, newsevenlogin.Child.ClaimRewardTx, onlinegift.Child.ClaimRewardTx, openservice.Child.ClaimRewardTx, petgift.Child.ClaimRewardTx, rechargeboard.Child.ClaimRewardTx, sevenlogin.Child.ClaimRewardTx, smallmonthcard.Child.ClaimRewardTx, solarwheel.Child.ClaimRewardTx, vipweekly.Child.ClaimRewardTx, wavee1a.Child.ClaimRewardTx, wavee2.Child.ClaimRewardTx at internal/application/events/claim.go:391",
+    "FANOUT CheckCatalogueTx has 17 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
+    "FANOUT ClaimRewardTx has 15 implementers, not followed: growthfund.Child.ClaimRewardTx, monthcard.Child.ClaimRewardTx, newdate.Child.ClaimRewardTx, newsevenlogin.Child.ClaimRewardTx, onlinegift.Child.ClaimRewardTx, openservice.Child.ClaimRewardTx, petgift.Child.ClaimRewardTx, pointexchange.Child.ClaimRewardTx, rechargeboard.Child.ClaimRewardTx, sevenlogin.Child.ClaimRewardTx, smallmonthcard.Child.ClaimRewardTx, solarwheel.Child.ClaimRewardTx, vipweekly.Child.ClaimRewardTx, wavee1a.Child.ClaimRewardTx, wavee2.Child.ClaimRewardTx at internal/application/events/claim.go:391",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
@@ -30373,7 +30373,7 @@
     }
    ],
    "unknown": [
-    "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
+    "FANOUT CheckCatalogueTx has 17 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
     "UNRESOLVED apply at internal/application/illusion/service.go:84",
     "UNRESOLVED apply at internal/application/worldboss/service.go:78",
     "UNRESOLVED body at internal/application/events/mutation.go:162",
@@ -30471,8 +30471,8 @@
     }
    ],
    "unknown": [
-    "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
-    "FANOUT DetailsTx has 20 implementers, not followed: growthfund.Child.DetailsTx, iappacks.Child.DetailsTx, lvbu.Details.DetailsTx, monthcard.Child.DetailsTx, monthgift.Child.DetailsTx, newdate.Child.DetailsTx, newsevenlogin.Child.DetailsTx, onlinegift.Child.DetailsTx, openservice.Child.DetailsTx, petgift.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, smallmonthcard.Child.DetailsTx, solarwheel.Child.DetailsTx, vipweekly.Child.DetailsTx, wavee1a.Child.DetailsTx, wavee2.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199",
+    "FANOUT CheckCatalogueTx has 17 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
+    "FANOUT DetailsTx has 22 implementers, not followed: growthfund.Child.DetailsTx, iappacks.Child.DetailsTx, lvbu.Details.DetailsTx, monthcard.Child.DetailsTx, monthgift.Child.DetailsTx, newdate.Child.DetailsTx, newsevenlogin.Child.DetailsTx, onlinegift.Child.DetailsTx, openservice.Child.DetailsTx, petgift.Child.DetailsTx, pointexchange.Child.DetailsTx, recharge.Child.DetailsTx, rechargeboard.Child.DetailsTx, sevenlogin.Child.DetailsTx, skinconsume.Child.DetailsTx, smallmonthcard.Child.DetailsTx, solarwheel.Child.DetailsTx, stoneexchange.Child.DetailsTx, vipweekly.Child.DetailsTx, wavee1a.Child.DetailsTx, wavee2.Child.DetailsTx, zhuge.Details.DetailsTx at internal/application/events/activity.go:199",
     "FANOUT ExactDetailsTx has 10 implementers, not followed: growthfund.Child.ExactDetailsTx, monthgift.Child.ExactDetailsTx, newdate.Child.ExactDetailsTx, newsevenlogin.Child.ExactDetailsTx, onlinegift.Child.ExactDetailsTx, openservice.Child.ExactDetailsTx, petgift.Child.ExactDetailsTx, rechargeboard.Child.ExactDetailsTx, sevenlogin.Child.ExactDetailsTx, solarwheel.Child.ExactDetailsTx at internal/application/events/activity.go:194"
    ],
    "writes": "UNKNOWN"
@@ -42552,7 +42552,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/service.go:742",
-    "internal/application/i5/signin.go:229"
+    "internal/application/i5/signin.go:240"
    ],
    "retry": [
     {
@@ -42567,8 +42567,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/signin.go:11",
@@ -42723,6 +42725,16 @@
      "file": "internal/adapters/postgres/contentstore/store.go",
      "line": 852,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -96624,7 +96636,7 @@
     }
    ],
    "unknown": [
-    "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
+    "FANOUT CheckCatalogueTx has 17 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/events/mutation.go:162",
@@ -104455,7 +104467,7 @@
     }
    ],
    "unknown": [
-    "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
+    "FANOUT CheckCatalogueTx has 17 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
     "UNRESOLVED body at internal/application/events/mutation.go:162"
    ],
    "writes": "receipt"
@@ -105270,7 +105282,7 @@
     }
    ],
    "unknown": [
-    "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
+    "FANOUT CheckCatalogueTx has 17 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
     "UNRESOLVED body at internal/application/events/mutation.go:162"
    ],
    "writes": "state"
@@ -105411,7 +105423,7 @@
     }
    ],
    "unknown": [
-    "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
+    "FANOUT CheckCatalogueTx has 17 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
     "UNRESOLVED body at internal/application/events/mutation.go:162",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
@@ -105507,7 +105519,7 @@
     }
    ],
    "unknown": [
-    "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
+    "FANOUT CheckCatalogueTx has 17 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
     "UNRESOLVED body at internal/application/events/mutation.go:162"
    ],
    "writes": "state"
@@ -163769,7 +163781,7 @@
     }
    ],
    "unknown": [
-    "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
+    "FANOUT CheckCatalogueTx has 17 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
     "UNRESOLVED body at internal/application/events/mutation.go:162"
    ],
    "writes": "receipt"
@@ -167184,8 +167196,8 @@
     }
    ],
    "unknown": [
-    "FANOUT CheckCatalogueTx has 15 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
-    "FANOUT ClaimRewardTx has 14 implementers, not followed: growthfund.Child.ClaimRewardTx, monthcard.Child.ClaimRewardTx, newdate.Child.ClaimRewardTx, newsevenlogin.Child.ClaimRewardTx, onlinegift.Child.ClaimRewardTx, openservice.Child.ClaimRewardTx, petgift.Child.ClaimRewardTx, rechargeboard.Child.ClaimRewardTx, sevenlogin.Child.ClaimRewardTx, smallmonthcard.Child.ClaimRewardTx, solarwheel.Child.ClaimRewardTx, vipweekly.Child.ClaimRewardTx, wavee1a.Child.ClaimRewardTx, wavee2.Child.ClaimRewardTx at internal/application/events/claim.go:391",
+    "FANOUT CheckCatalogueTx has 17 implementers, not followed: growthfund.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
+    "FANOUT ClaimRewardTx has 15 implementers, not followed: growthfund.Child.ClaimRewardTx, monthcard.Child.ClaimRewardTx, newdate.Child.ClaimRewardTx, newsevenlogin.Child.ClaimRewardTx, onlinegift.Child.ClaimRewardTx, openservice.Child.ClaimRewardTx, petgift.Child.ClaimRewardTx, pointexchange.Child.ClaimRewardTx, rechargeboard.Child.ClaimRewardTx, sevenlogin.Child.ClaimRewardTx, smallmonthcard.Child.ClaimRewardTx, solarwheel.Child.ClaimRewardTx, vipweekly.Child.ClaimRewardTx, wavee1a.Child.ClaimRewardTx, wavee2.Child.ClaimRewardTx at internal/application/events/claim.go:391",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
