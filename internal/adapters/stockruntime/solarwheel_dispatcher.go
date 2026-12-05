@@ -7,6 +7,7 @@ import (
 	app "gxb.local/backend/v2/internal/application/events/solarwheel"
 	rt "gxb.local/backend/v2/internal/application/realtimeauth"
 	"gxb.local/backend/v2/internal/domain/economy"
+	d "gxb.local/backend/v2/internal/domain/events/solarwheel"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
@@ -52,6 +53,7 @@ func (o SolarWheelDispatcher) Dispatch(ctx context.Context, req httpedge.Dispatc
 }
 
 var solarWheelFailureRows = []failureRow{
+	{match: d.ErrInvalid, class: failureMalformed, detail: "solarwheel_invalid_parameter"},
 	{match: appevents.ErrClaimMalformed, class: failureMalformed, detail: "solarwheel_invalid_parameter"},
 	{match: appevents.ErrClaimRejected, class: failureRefusal, code: unprovenRefusalCode},
 	{match: economy.ErrInsufficientBalance, class: failureRefusal, balance: true},

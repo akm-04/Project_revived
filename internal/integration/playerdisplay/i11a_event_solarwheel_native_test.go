@@ -4,6 +4,7 @@ package playerdisplay_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -225,9 +226,19 @@ func TestEventSolarWheelNative(t *testing.T) {
 		t.Fatalf("second free summon = %d %#v", refused.HTTPStatus, refused.Body)
 	}
 
-	fivebody := solarWheelReply(t, summon.Dispatch(ctx, playtestRequestOp(a, 1555, map[string]any{"summon_type": int64(25), "summon_index": int64(3)}, op())))
+	if bad := summon.Dispatch(ctx, playtestRequestOp(a, 1555, map[string]any{"summon_type": int64(25), "summon_index": int64(5)}, op())); bad.HTTPStatus != http.StatusBadRequest {
+		t.Fatalf("invalid summon_index=5 = %d %#v", bad.HTTPStatus, bad.Body)
+	}
+
+	fiveOp := op()
+	fivebody := solarWheelReply(t, summon.Dispatch(ctx, playtestRequestOp(a, 1555, map[string]any{"summon_type": int64(25), "summon_index": int64(3)}, fiveOp)))
 	if solarWheelAwardCount(t, fivebody["awards"]) != 5 {
 		t.Fatalf("five summon awards = %#v", fivebody["awards"])
+	}
+	fiveReplay := solarWheelReply(t, summon.Dispatch(ctx, playtestRequestOp(a, 1555, map[string]any{"summon_type": int64(25), "summon_index": int64(3)}, fiveOp)))
+	if fmt.Sprintf("%v", fiveReplay["awards"]) != fmt.Sprintf("%v", fivebody["awards"]) ||
+		solarWheelNumber(t, fiveReplay["score"]) != solarWheelNumber(t, fivebody["score"]) {
+		t.Fatalf("five summon replay mismatch: first=%#v replay=%#v", fivebody, fiveReplay)
 	}
 	if got := solarWheelStack(t, p, a, eventsolarwheel.TicketItemID); got != 2 {
 		t.Fatalf("ticket stack before ticket summon = %d", got)
