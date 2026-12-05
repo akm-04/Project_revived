@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"gxb.local/backend/v2/internal/adapters/combatcore"
 	"gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
@@ -24,7 +25,6 @@ import (
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appoccult "gxb.local/backend/v2/internal/application/occult"
 	"gxb.local/backend/v2/internal/application/topfloor"
-	"gxb.local/backend/v2/internal/composition/combatcore"
 	dadv "gxb.local/backend/v2/internal/domain/adventure"
 	darena "gxb.local/backend/v2/internal/domain/arena"
 	dchamp "gxb.local/backend/v2/internal/domain/championsleague"

@@ -19,12 +19,12 @@ import (
 	"strings"
 	"time"
 
+	"gxb.local/backend/v2/internal/adapters/combatcore"
 	"gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
 	ca "gxb.local/backend/v2/internal/application/characterasset"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
-	"gxb.local/backend/v2/internal/composition/combatcore"
 	d "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/clock"

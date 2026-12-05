@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"gxb.local/backend/v2/internal/adapters/combatcore"
 	"gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/achievementstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/adventurestore"
@@ -58,7 +59,6 @@ import (
 	"gxb.local/backend/v2/internal/application/socialrelation"
 	appspirit "gxb.local/backend/v2/internal/application/spirit"
 	apptopfloor "gxb.local/backend/v2/internal/application/topfloor"
-	"gxb.local/backend/v2/internal/composition/combatcore"
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
