@@ -3,7 +3,9 @@
 package playerdisplay_test
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -31,6 +33,7 @@ import (
 	appgeneration "gxb.local/backend/v2/internal/application/generation"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/operator"
+	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/eventrechargeboard"
@@ -52,17 +55,26 @@ type rechargeboardFixture struct {
 // boards: one module list, one MID 231 service and one MID 229 runtime.
 func rechargeboardServices(t *testing.T, p *pg.Pool) rechargeboardFixture {
 	t.Helper()
+	return rechargeboardServicesWithGrant(t, p, nil)
+}
+
+func rechargeboardServicesWithGrant(t *testing.T, p *pg.Pool, grantOverride appevents.GrantSettler) rechargeboardFixture {
+	t.Helper()
 	content := contentstore.Store{Queryer: p}
 	values := i5store.Store{Queryer: p}
 	runner := tx.Runner{DB: p}
 	receipts := kernelstore.Store{}
 	i5svc := compositeI5(p)
+	var grantSettler appevents.GrantSettler = i5svc
+	if grantOverride != nil {
+		grantSettler = grantOverride
+	}
 	heroDB := characterstore.Store{Queryer: p}
 	heroSvc := apphero.Service{AcquisitionStore: heroDB, Acquisition: content,
 		CollectionAdmission: apphero.CatalogCollectionAdmission{Content: content},
 		FreshFacets:         characterbirth.FreshHeroFacets(), Content: content, Progression: content,
 		ProgressionStore: heroDB, Economy: appi5.HeroProgressionDebiter{Store: values, Content: content}}
-	choiceGrant := appevents.ChoiceGrant{HeroContent: content, Heroes: heroSvc, Fragments: content, Grants: i5svc, HeroWire: heroproj.StockAwardHero, Exchange: i5svc}
+	choiceGrant := appevents.ChoiceGrant{HeroContent: content, Heroes: heroSvc, Fragments: content, Grants: grantSettler, HeroWire: heroproj.StockAwardHero, Exchange: i5svc}
 	entitlements := appevents.Entitlements{Claims: eventstore.Store{}, Grant: choiceGrant}
 	child := func(activityID int64) appeventsrechargeboard.Child {
 		return appeventsrechargeboard.Child{ActivityID: activityID, Entitlements: entitlements, Content: content,
@@ -499,4 +511,33 @@ func TestRechargeboardHistoryAndCatalogueGate(t *testing.T) {
 	if err := catalogue.CheckCatalogueTx(ctx, p, eventrechargeboard.NewDayChargeActivityID, strings.Repeat("b", 64)); err == nil {
 		t.Fatal("an absent pinned revision must refuse")
 	}
+}
+
+type failingRechargeGrant struct{ err error }
+
+func (f failingRechargeGrant) SettleGrantTx(context.Context, tx.Tx, identity.ActorContext, grant.Plan, operation.Context, appi5.GrantTxOptions) (appi5.GrantResult, error) {
+	return appi5.GrantResult{}, f.err
+}
+
+func TestRechargeboardGrantFailureRollsBackClaim(t *testing.T) {
+	p := pool(t)
+	revision := installed(t, p)
+	a := bornActorOn(t, p, 2)
+	raiseLevel(t, p, a, 10)
+	okFixture := rechargeboardServices(t, p)
+	deployRechargeboardDefinitions(t, p, okFixture.modules)
+	scheduleRechargeOccurrence(t, p, okFixture.modules, int64(a.LogicalServerID), eventrechargeboard.NewDayChargeActivityID, time.Now().UTC().Add(-time.Hour), "7d")
+	tapRecharge(t, p, revision, a, 80001001, uuid().String())
+
+	failFixture := rechargeboardServicesWithGrant(t, p, failingRechargeGrant{err: errors.New("injected grant failure")})
+	resp := rechargeboardClaim(t, failFixture, a, eventrechargeboard.NewDayChargeActivityID, 1, 1)
+	if resp.HTTPStatus == http.StatusOK {
+		t.Fatalf("injected grant failure unexpectedly succeeded: %#v", resp.Body)
+	}
+	var claims int
+	if err := p.QueryRow(ctx, `SELECT count(*) FROM player_event_claims WHERE player_id=$1`, int64(a.PlayerID)).Scan(&claims); err != nil || claims != 0 {
+		t.Fatalf("claims after grant failure = %d, %v; want 0 (rolled back)", claims, err)
+	}
+	// A subsequent healthy claim succeeds cleanly because nothing leaked.
+	requireRechargeClaimOK(t, rechargeboardClaim(t, okFixture, a, eventrechargeboard.NewDayChargeActivityID, 1, 1))
 }
