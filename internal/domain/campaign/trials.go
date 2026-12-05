@@ -70,9 +70,15 @@ func (g TrialGroup) Scheduled(c Catalog, day int64) bool {
 
 // WithAttempts returns the group as an active attempts multiplier makes it.
 // Values <= 1 are no-ops; purchased buys still add on top in TrialRemaining.
+// Clamps at math.MaxInt64-1 so g.DailyLimit+buys (buys <= 1) never overflows.
 func (g TrialGroup) WithAttempts(multiplier int64) TrialGroup {
-	if multiplier > 1 {
-		g.DailyLimit *= multiplier
+	if multiplier > 1 && g.DailyLimit > 0 {
+		const maxLimit = (1<<63 - 1) - 1
+		if g.DailyLimit > maxLimit/multiplier {
+			g.DailyLimit = maxLimit
+		} else {
+			g.DailyLimit *= multiplier
+		}
 	}
 	return g
 }
