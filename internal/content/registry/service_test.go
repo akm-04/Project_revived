@@ -883,6 +883,14 @@ func (r repo) InsertEventRechargeboard(_ context.Context, x tx.Tx, b Bundle) (in
 	return 1, nil
 }
 
+func (r repo) InsertEventSevenLogin(_ context.Context, x tx.Tx, b Bundle) (int64, error) {
+	t := x.(*modelTx)
+	v := t.installed[b.RevisionID()]
+	v.EventSevenLoginCount = 1
+	t.installed[b.RevisionID()] = v
+	return 1, nil
+}
+
 func (r repo) InsertEventSkinconsume(_ context.Context, x tx.Tx, b Bundle) (int64, error) {
 	t := x.(*modelTx)
 	v := t.installed[b.RevisionID()]

@@ -111,6 +111,10 @@
     "rank": 355
    },
    {
+    "name": "events.SevenLoginStateLockRank",
+    "rank": 359
+   },
+   {
     "name": "events.SkinconsumeStateLockRank",
     "rank": 356
    },
@@ -156,7 +160,9 @@
   ],
   "unresolved_methods": []
  },
- "login": [],
+ "login": [
+  "ReconcileCharacterLogin"
+ ],
  "mids": [
   {
    "handler": {
@@ -193,6 +199,7 @@
    "event_global_groups",
    "event_occurrences",
    "event_player_facts",
+   "event_sevenlogin_state",
    "event_skin_runs",
    "player_event_claims",
    "player_event_lvbu_record",
@@ -210,6 +217,7 @@
    "event_global_groups",
    "event_occurrences",
    "event_player_facts",
+   "event_sevenlogin_state",
    "event_skin_runs",
    "gameplay_contexts",
    "gxb_content_activation",

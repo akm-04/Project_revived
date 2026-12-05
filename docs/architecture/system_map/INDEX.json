@@ -37,7 +37,8 @@
    "appi5.MissionBootstrap",
    "appi5.AwakeningBootstrap",
    "appi5.PetStarterLoginReconciler",
-   "achievementstore.NoticeLoginReconciler"
+   "achievementstore.NoticeLoginReconciler",
+   "appeventssevenlogin.LoginReconciler"
   ]
  },
  "lookups": {
@@ -661,6 +662,7 @@
    "event_global_groups": "events",
    "event_occurrences": "events",
    "event_player_facts": "events",
+   "event_sevenlogin_state": "events",
    "event_skin_runs": "events",
    "friend_dm_delivery": "frienddm",
    "friend_dm_occurrences": "frienddm",
@@ -1155,7 +1157,7 @@
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 12
+   "tables": 13
   },
   {
    "callees": 7,
