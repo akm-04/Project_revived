@@ -659,11 +659,13 @@
    "event_cycle_settings": "events",
    "event_definition_sync_conflicts": "events",
    "event_definitions": "events",
+   "event_flip_gift_state": "events",
    "event_global_groups": "events",
    "event_growthfund_state": "events",
    "event_market_carts": "events",
    "event_market_player_buys": "events",
    "event_market_server_buys": "events",
+   "event_moonwheel_state": "events",
    "event_newdate_state": "events",
    "event_occurrences": "events",
    "event_onlinegift_state": "events",
@@ -1166,7 +1168,7 @@
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 22
+   "tables": 24
   },
   {
    "callees": 7,
