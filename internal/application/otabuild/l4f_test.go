@@ -147,6 +147,10 @@ func TestLazyRefreshRewritesCodeLazyMap(t *testing.T) {
 	if _, marked := lazyMap["__lazy__res___web___images___b.png"]; marked {
 		t.Fatal("an unrecovered row kept a lazy marker nobody serves")
 	}
+	shippedRows := shippedCatalogRows(t, readAssembled(t, fixture.updates, result.Request))
+	if shippedRows["res/web/images/b.png"].Unserved != 1 || shippedRows["res/web/images/a.png"].Unserved != 0 || shippedRows["res/web/images/c.png"].Unserved != 0 {
+		t.Fatalf("only the unserved row may carry gxb_unserved: %+v", shippedRows)
+	}
 
 	rows := readCodeSidecar(t, fixture.updates, result.Request)
 	if rows["web/images/a.png"].MD5 != md5Hex(recovered) {

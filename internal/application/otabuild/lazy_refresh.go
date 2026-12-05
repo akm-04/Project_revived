@@ -169,6 +169,7 @@ func lazyRefreshPackage(recoveredResPath, assetsResPath, sidecarPath string, cat
 	if err := checkRefreshedLazyMap(lazyMap, usable, codeRows); err != nil {
 		return nil, nil, nil, nil, report, err
 	}
+	flagUnserved(rows, unserved)
 	dropped = append(dropped, unserved...)
 	dropped = uniqueSorted(dropped)
 	report.LazyConsidered = summary.considered
@@ -193,6 +194,22 @@ func lazyRefreshPackage(recoveredResPath, assetsResPath, sidecarPath string, cat
 	}
 	sort.Slice(sidecar, func(left, right int) bool { return sidecar[left].Path < sidecar[right].Path })
 	return lazyBytes, catalogBytes, sidecar, shipped, report, nil
+}
+
+// flagUnserved marks the shipped catalogue rows that got no lazy marker because
+// nothing serves them; the device still holds markers seeded from the stock
+// catalogue (UpdateScene_64.lua first-boot pass) and only the client reconcile
+// can drop those (OA-8 A2).
+func flagUnserved(rows []catalogRow, unserved []string) {
+	flagged := make(map[string]struct{}, len(unserved))
+	for _, path := range unserved {
+		flagged[path] = struct{}{}
+	}
+	for index := range rows {
+		if _, found := flagged[normalizeCatalogPath(rows[index].Path)]; found {
+			rows[index].Unserved = 1
+		}
+	}
 }
 
 // marshalCatalog serialises the refreshed rows in the stock file's shape so the

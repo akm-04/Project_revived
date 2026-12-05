@@ -39,6 +39,9 @@ type catalogRow struct {
 	Size    int64           `json:"size"`
 	Force   int             `json:"force"`
 	Version json.RawMessage `json:"version,omitempty"`
+	// Unserved flags a force=0 row no release serves, so the client patch
+	// lazy_marker_reconcile drops its device-seeded marker (OA-8 A2).
+	Unserved int `json:"gxb_unserved,omitempty"`
 }
 
 // assetFile is one exact-current file found on disk. source is the resolved
