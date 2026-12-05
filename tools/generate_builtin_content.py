@@ -1258,6 +1258,21 @@ WAVE_E5_CLIENT_ACTIVITY_GIFT_IDS = (
     90002109, 90002110, 90002111, 90002112, 90002113, 90002114,
 )
 
+# Gift rows event 1167 Opening Carnival grants. Its task table is a tierless
+# MINIGAME table, so the definition scan below cannot see these ids. Source:
+# data/tables/activity_openserver_new.lua (35 task rows) and
+# data/tables/activity_openserver_gift_new.lua (5 milestone rows).
+NEWOPENSERVICE_CLIENT_ACTIVITY_GIFT_IDS = (
+    90034101, 90034102, 90034103, 90034104, 90034105,
+    90034201, 90034202, 90034203, 90034204, 90034205,
+    90034206, 90034207, 90034208, 90034209, 90034210,
+    90034211, 90034212, 90034213, 90034214, 90034215,
+    90034216, 90034217, 90034218, 90034219, 90034220,
+    90034221, 90034222, 90034223, 90034224, 90034225,
+    90034226, 90034227, 90034228, 90034229, 90034230,
+    90034231, 90034232, 90034233, 90034234, 90034235,
+)
+
 
 def event_definition_gift_ids() -> list[int]:
     """Gift ids named by the shipped event definitions (EA-11). The definitions
@@ -1270,6 +1285,7 @@ def event_definition_gift_ids() -> list[int]:
     ids.update(WAVE_E2_CLIENT_ACTIVITY_GIFT_IDS)
     ids.update(WAVE_E4_CLIENT_ACTIVITY_GIFT_IDS)
     ids.update(WAVE_E5_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(NEWOPENSERVICE_CLIENT_ACTIVITY_GIFT_IDS)
     if not directory.is_dir():
         return sorted(ids)
     for path in sorted(directory.glob("*.json")):

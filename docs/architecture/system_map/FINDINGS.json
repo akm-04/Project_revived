@@ -6712,6 +6712,24 @@
    "systems": [
     "shop"
    ]
+  },
+  {
+   "fact": "STAMINA_PURCHASED",
+   "systems": [
+    "itemsenergy"
+   ]
+  },
+  {
+   "fact": "VENDING_MEDIUM_PURCHASED",
+   "systems": [
+    "summon"
+   ]
+  },
+  {
+   "fact": "VENDING_SMALL_PURCHASED",
+   "systems": [
+    "summon"
+   ]
   }
  ],
  "facts_without_emitter": [

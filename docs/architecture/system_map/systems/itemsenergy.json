@@ -137,7 +137,8 @@
    }
   },
   "emits": [
-   "GOLDEN_HAND_USED"
+   "GOLDEN_HAND_USED",
+   "STAMINA_PURCHASED"
   ],
   "reads": []
  },

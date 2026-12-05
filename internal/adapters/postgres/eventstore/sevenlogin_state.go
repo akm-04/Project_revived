@@ -22,6 +22,16 @@ func (Store) ReadSevenLoginStateTx(ctx context.Context, q tx.Queryer, playerID i
 	return readSevenLoginState(q.QueryRow(ctx, `SELECT login_days,last_login_day FROM event_sevenlogin_state WHERE occurrence_id=$1 AND player_id=$2`, occurrenceID, int64(playerID)))
 }
 
+// LoginDaysTx is the event family read of one occurrence's distinct login-day
+// count; an absent row is zero and writes nothing.
+func (s Store) LoginDaysTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64) (int64, error) {
+	state, found, err := s.ReadSevenLoginStateTx(ctx, q, playerID, occurrenceID)
+	if err != nil || !found {
+		return 0, err
+	}
+	return state.LoginDays, nil
+}
+
 // LockSevenLoginStateTx inserts the initial state on first login and locks the
 // row FOR UPDATE at SevenLoginStateLockRank (359).
 func (Store) LockSevenLoginStateTx(ctx context.Context, t tx.Tx, playerID identity.PlayerID, occurrenceID int64, initial d.State, at time.Time) (d.State, error) {

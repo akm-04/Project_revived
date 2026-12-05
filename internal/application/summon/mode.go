@@ -242,7 +242,7 @@ func (s Mode) Summon(c context.Context, a identity.ActorContext, q Pull, op oper
 		if firstSmall && state.Counters[d.Small] >= 1 {
 			itemID, amount = v.catalog.Reward.ItemID, v.catalog.Reward.ItemNum
 		}
-		if out["result"], err = s.deliver(c, sc, a, v, slots, reward(itemID, amount, out), false); err != nil {
+		if out["result"], err = s.deliver(c, sc, a, v, slots, reward(itemID, amount, out), false, b.Family); err != nil {
 			return nil, state, err
 		}
 		if isMediumTenPull(b) {
@@ -317,7 +317,7 @@ func (s Mode) sx(c context.Context, sc gen.TimedScope, a identity.ActorContext, 
 	slots, state := v.catalog.DrawSX(state, main[selector-1], cd.NewStream(sc.Operation.Operation().Derive("summon.sx/v1", 0)))
 	out := map[string]any{}
 	itemID, amount := v.catalog.Juice(b)
-	if out["result"], err = s.deliver(c, sc, a, v, slots, reward(itemID, amount, out), true); err != nil {
+	if out["result"], err = s.deliver(c, sc, a, v, slots, reward(itemID, amount, out), true, d.SX); err != nil {
 		return nil, state, err
 	}
 	out["summon_info"] = info(&v.catalog, state, v.day)
@@ -335,7 +335,7 @@ func reward(itemID, amount int64, out map[string]any) []grant.Line {
 
 // deliver materializes the slots, settles their items with extra and records one SUMMON fact per slot.
 // announce is set for SX pulls, whose new rare girls are the SYSTEM_BROADCAST 3001 event.
-func (s Mode) deliver(c context.Context, sc gen.TimedScope, a identity.ActorContext, v view, slots []d.Slot, extra []grant.Line, announce bool) ([]any, error) {
+func (s Mode) deliver(c context.Context, sc gen.TimedScope, a identity.ActorContext, v view, slots []d.Slot, extra []grant.Line, announce bool, family string) ([]any, error) {
 	rows, lines, newHeroes, err := s.materialize(c, sc, a.PlayerID, &v.catalog, v.revision, slots)
 	if err != nil {
 		return nil, err
@@ -351,13 +351,24 @@ func (s Mode) deliver(c context.Context, sc gen.TimedScope, a identity.ActorCont
 			}
 		}
 	}
-	return rows, s.recordPull(c, sc, a, slots)
+	return rows, s.recordPull(c, sc, a, slots, family)
 }
 
-// recordPull records the purchase's SUMMON fact (G9) and juice purchase fact (D181) in the settling transaction.
-func (s Mode) recordPull(c context.Context, sc gen.TimedScope, a identity.ActorContext, slots []d.Slot) error {
+// recordPull records the purchase's SUMMON fact (G9), juice purchase fact (D181)
+// and the small/medium vending machine counter in the settling transaction.
+func (s Mode) recordPull(c context.Context, sc gen.TimedScope, a identity.ActorContext, slots []d.Slot, family string) error {
 	current := sc.Operation.Operation()
-	return s.Facts.RecordTx(c, sc.Tx, current, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "summon", SourceBusinessKey: current.ID.String(), Kind: SummonKind, Delta: int64(len(slots))}, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "summon", SourceBusinessKey: current.ID.String(), Kind: "VENDING_JUICE_PURCHASED", Delta: int64(len(slots))})
+	facts := []objective.Fact{
+		{PlayerID: a.PlayerID, SourceDomain: "summon", SourceBusinessKey: current.ID.String(), Kind: SummonKind, Delta: int64(len(slots))},
+		{PlayerID: a.PlayerID, SourceDomain: "summon", SourceBusinessKey: current.ID.String(), Kind: "VENDING_JUICE_PURCHASED", Delta: int64(len(slots))},
+	}
+	switch family {
+	case d.Small:
+		facts = append(facts, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "summon", SourceBusinessKey: current.ID.String(), Kind: "VENDING_SMALL_PURCHASED", Delta: int64(len(slots))})
+	case d.MediumPaid, d.MediumFree, d.Ticket:
+		facts = append(facts, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "summon", SourceBusinessKey: current.ID.String(), Kind: "VENDING_MEDIUM_PURCHASED", Delta: int64(len(slots))})
+	}
+	return s.Facts.RecordTx(c, sc.Tx, current, facts...)
 }
 
 // MagicPull is a 70 request: summon_time 1 or 10 for the stored Magic target partner_id.
@@ -398,7 +409,7 @@ func (s Mode) Magic(c context.Context, a identity.ActorContext, q MagicPull, op 
 		if err = s.settle(c, sc, a, "magic", lines); err != nil {
 			return nil, state, err
 		}
-		return out, state, s.recordPull(c, sc, a, slots)
+		return out, state, s.recordPull(c, sc, a, slots, d.Magic)
 	})
 }
 

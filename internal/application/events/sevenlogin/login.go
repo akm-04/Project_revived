@@ -2,6 +2,7 @@ package sevenlogin
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"gxb.local/backend/v2/internal/application/bootstrap"
@@ -17,13 +18,15 @@ import (
 )
 
 // LoginReconciler advances events 1003 and 1200 once per distinct 05:00 GMT+8
-// game day inside the MID 1 transaction (D1). It writes only while a RUNNING
-// occurrence exists on the player's own logical server; MID 229/234 reads never
-// call it. Both events share event_sevenlogin_state, keyed by occurrence.
+// game day inside the MID 1 transaction (D1). ExtraActivityIDs are further
+// events that key the same per-occurrence login-day state, such as 1167's
+// seven login-day tasks. It writes only while a RUNNING occurrence exists on
+// the player's own logical server; MID 229/234 reads never call it.
 type LoginReconciler struct {
-	Store   Store
-	Events  Occurrences
-	Players playerroot.TxLocker
+	Store            Store
+	Events           Occurrences
+	Players          playerroot.TxLocker
+	ExtraActivityIDs []int64
 }
 
 var _ bootstrap.CharacterLoginReconciler = LoginReconciler{}
@@ -45,7 +48,8 @@ func (r LoginReconciler) ReconcileCharacterLogin(ctx context.Context, transactio
 	// Two-pass lock ordering (EA-18): lock all active occurrence rows in
 	// ascending activity_id order (rank 355) before locking any
 	// event_sevenlogin_state row (rank 359).
-	activityIDs := []int64{eventsevenlogin.ActivityID, eventnewsevenlogin.ActivityID}
+	activityIDs := append([]int64{eventsevenlogin.ActivityID, eventnewsevenlogin.ActivityID}, r.ExtraActivityIDs...)
+	slices.Sort(activityIDs)
 	lockedOccurrences := make([]events.Occurrence, 0, len(activityIDs))
 	for _, activityID := range activityIDs {
 		occurrence, err := r.Events.ActiveOccurrenceTx(ctx, transaction, int64(actor.LogicalServerID), activityID, at)

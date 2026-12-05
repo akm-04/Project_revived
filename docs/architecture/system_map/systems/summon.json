@@ -147,7 +147,9 @@
   },
   "emits": [
    "SUMMON",
-   "VENDING_JUICE_PURCHASED"
+   "VENDING_JUICE_PURCHASED",
+   "VENDING_MEDIUM_PURCHASED",
+   "VENDING_SMALL_PURCHASED"
   ],
   "reads": []
  },
