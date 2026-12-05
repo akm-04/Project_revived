@@ -43,9 +43,12 @@ type BenchSample struct {
 
 // BenchSampleStore reads the newest settled attempts of one mode family on one
 // logical server and the frozen snapshots they name. combatstore.Store
-// implements it; every read is bounded by perMode.
+// implements it; every read is bounded by perMode. An owner-scoped mode reads
+// by the logical server that owns the attempt actor (H6); every other mode
+// reads by its "server:<id>" authority scope.
 type BenchSampleStore interface {
 	BenchSettledAttemptsTx(context.Context, tx.Queryer, string, string, int) ([]BenchSample, error)
+	BenchSettledAttemptsByOwnerTx(context.Context, tx.Queryer, string, int64, int) ([]BenchSample, error)
 	ReadSnapshotTx(context.Context, tx.Queryer, string) ([]byte, error)
 }
 
@@ -525,14 +528,13 @@ func (service ClientBenchService) readSamples(ctx context.Context, server int64,
 	if err != nil {
 		return nil, err
 	}
-	scope := benchAuthorityScope(server)
 	_, err = service.Runner.Run(ctx, operationContext, benchReadProfile(), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(ctx context.Context, transaction tx.Scope) error {
 		for _, mode := range modes {
-			family, ok := benchModeFamily(mode)
-			if !ok {
+			registration, ok := d.LookupMode(mode)
+			if !ok || !registration.Trust.ServerResolution() {
 				continue
 			}
-			samples, readErr := service.Store.BenchSettledAttemptsTx(ctx, transaction.Tx, family, scope, perMode)
+			samples, readErr := service.readModeSamples(ctx, transaction.Tx, registration, server, perMode)
 			if readErr != nil {
 				return readErr
 			}
@@ -674,12 +676,14 @@ func (service ClientBenchService) ReportDiffForActor(_ context.Context, actor id
 	return service.Runs.ReportDiff(actor.AccountID.UUID().String(), upload)
 }
 
-func benchModeFamily(key d.ModeKey) (string, bool) {
-	registration, ok := d.LookupMode(key)
-	if !ok || !registration.Trust.ServerResolution() {
-		return "", false
+// readModeSamples selects one mode's samples on the scope its registration
+// names: an owner-scoped mode reads through the logical server that owns the
+// attempt actor (H6), every other mode through its "server:<id>" scope.
+func (service ClientBenchService) readModeSamples(ctx context.Context, q tx.Queryer, registration d.ModeRegistration, server int64, perMode int) ([]BenchSample, error) {
+	if registration.Bench.OwnerScoped {
+		return service.Store.BenchSettledAttemptsByOwnerTx(ctx, q, registration.Family, server, perMode)
 	}
-	return registration.Family, true
+	return service.Store.BenchSettledAttemptsTx(ctx, q, registration.Family, benchAuthorityScope(server), perMode)
 }
 
 func benchAuthorityScope(server int64) string {
