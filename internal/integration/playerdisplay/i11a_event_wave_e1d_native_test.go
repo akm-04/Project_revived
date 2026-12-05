@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"strconv"
 	"testing"
 	"time"
 
@@ -169,7 +170,15 @@ func openserviceIDs(t *testing.T, details map[string]any, key string) map[int64]
 	}
 	out := make(map[int64]bool, len(raw))
 	for _, cell := range raw {
-		out[petgiftNumber(t, cell)] = true
+		s, ok := cell.(string)
+		if !ok {
+			t.Fatalf("%s element = %#v (%T), want string task ID", key, cell, cell)
+		}
+		v, err := strconv.ParseInt(s, 10, 64)
+		if err != nil {
+			t.Fatalf("%s element %q: %v", key, s, err)
+		}
+		out[v] = true
 	}
 	return out
 }

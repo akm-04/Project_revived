@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"testing"
 	"time"
 
@@ -167,8 +168,18 @@ func testDefinition() appevents.DefinitionRecord {
 }
 
 func idsOf(details map[string]any, key string) []int64 {
-	raw, _ := details[key].([]int64)
-	return raw
+	raw, ok := details[key].([]string)
+	if !ok {
+		return nil
+	}
+	out := make([]int64, 0, len(raw))
+	for _, s := range raw {
+		v, err := strconv.ParseInt(s, 10, 64)
+		if err == nil {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 func TestDayCount(t *testing.T) {

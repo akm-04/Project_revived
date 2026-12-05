@@ -3,6 +3,7 @@ package openservice
 import (
 	"context"
 	"errors"
+	"strconv"
 	"time"
 
 	appevents "gxb.local/backend/v2/internal/application/events"
@@ -119,13 +120,17 @@ func (c Child) ExactDetailsTx(ctx context.Context, q tx.Queryer, playerID identi
 		return nil, err
 	}
 	dayCount := DayCount(occurrence.StartsAt, at)
-	undoIDs := make([]int64, 0, len(catalog.Rows))
-	doneIDs := make([]int64, 0, len(catalog.Rows))
-	gotIDs := make([]int64, 0, len(catalog.Rows))
+	// OpenServiceWindow.lua:44-68,857-867 indexes undoIDs/doneIDs/gotIDs by
+	// concatenated string IDs ("1101") while undo_details[].id is indexed by
+	// tonumber(...) (int64). Lua auto-coerces string IDs in math.floor(id/1000).
+	undoIDs := make([]string, 0, len(catalog.Rows))
+	doneIDs := make([]string, 0, len(catalog.Rows))
+	gotIDs := make([]string, 0, len(catalog.Rows))
 	undoDetails := make([]map[string]any, 0, len(catalog.Rows))
 	for _, row := range catalog.Rows {
+		idStr := strconv.FormatInt(row.ID, 10)
 		if claimed[row.ID] {
-			gotIDs = append(gotIDs, row.ID)
+			gotIDs = append(gotIDs, idStr)
 			continue
 		}
 		value, reached, err := c.rowProgress(scope, row, progress)
@@ -133,10 +138,10 @@ func (c Child) ExactDetailsTx(ctx context.Context, q tx.Queryer, playerID identi
 			return nil, err
 		}
 		if row.Day <= dayCount && reached {
-			doneIDs = append(doneIDs, row.ID)
+			doneIDs = append(doneIDs, idStr)
 			continue
 		}
-		undoIDs = append(undoIDs, row.ID)
+		undoIDs = append(undoIDs, idStr)
 		undoDetails = append(undoDetails, map[string]any{"id": row.ID, "count": value})
 	}
 	return map[string]any{
