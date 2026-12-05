@@ -116,8 +116,14 @@ func TestEventSevenLoginNative(t *testing.T) {
 	modules := sevenLoginModules(t, p)
 
 	// D1: no active occurrence writes no progress row. Anchor the login at the
-	// middle of a game day so a slow run cannot cross the 05:00 GMT+8 boundary.
-	now := modes.DayBegins(modes.Day(time.Now().UTC())).Add(12 * time.Hour)
+	// middle of a game day that is strictly after the occurrence start
+	// (time.Now()-1h) regardless of UTC hour so a slow run cannot cross the
+	// 05:00 GMT+8 boundary and the login never precedes the occurrence.
+	realNow := time.Now().UTC()
+	now := modes.DayBegins(modes.Day(realNow)).Add(12 * time.Hour)
+	if now.Before(realNow) {
+		now = now.Add(24 * time.Hour)
+	}
 	loginSevenLogin(t, p, a, now)
 	if rows := sevenLoginStateRows(t, p, a); rows != 0 {
 		t.Fatalf("login without an occurrence wrote %d rows", rows)
