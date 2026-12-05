@@ -1402,6 +1402,11 @@ end
 
 function GXBHTTPPollTransport:attach(adapter)
 	self.adapters[adapter.tag] = adapter
+	if self.state == "open" and not self.pollInFlight and self.retryHandle == nil then
+		-- The held poll stops once every socket has closed and the server drops an
+		-- unpolled session after its idle limit, so its 401 would force a relogin.
+		self:resetSession()
+	end
 	if self.state == "open" then
 		adapter:notifyOpen()
 		self:pump()
@@ -1674,7 +1679,11 @@ function GXBHTTPPollTransport:flushCloses()
 	local tags = self.closes
 	self.closes = {}
 	self.closeInFlight = true
+	local generation = self.generation
 	self:request({ session_id = self.sessionID, hold = false, closes = tags }, GXB_HTTP_REQUEST_TIMEOUT_SECONDS, function(encoded, failure, status, body)
+		if self.generation ~= generation then
+			return
+		end
 		self.closeInFlight = false
 		if failure ~= nil then
 			local reloginMessage = gxbReloginMessage(status, body)
@@ -1793,7 +1802,7 @@ function GXBHTTPPollTransport:send(adapter, mid, data)
 	self:pump()
 end
 
-function GXBHTTPPollTransport:fail()
+function GXBHTTPPollTransport:resetSession()
 	self.generation = self.generation + 1
 	self.state = "idle"
 	self.sessionID = nil
@@ -1809,6 +1818,10 @@ function GXBHTTPPollTransport:fail()
 	self.closes = {}
 	self.closeInFlight = false
 	self:cancelRetry()
+end
+
+function GXBHTTPPollTransport:fail()
+	self:resetSession()
 	local adapters = {}
 	for _, adapter in pairs(self.adapters) do
 		adapters[#adapters + 1] = adapter

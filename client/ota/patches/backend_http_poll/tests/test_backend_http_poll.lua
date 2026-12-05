@@ -588,4 +588,32 @@ local continuedPoll = pendingPoll()
 ok(continuedPoll ~= nil and continuedPoll ~= acceptedPoll and requestPayload(continuedPoll).hold == true,
 	"HTTP 200 continued the held poll")
 
+-- Conquer promotion: stock fightResult re-enters the chat rooms. When an earlier
+-- promotion closed every room socket, the held poll stopped and the server dropped
+-- the unpolled session, so the re-entry must open a new session, not reuse it.
+local idleAlertsBefore = #alertCalls
+local idlePoll, idleBackend = freshPollingBackend()
+idleBackend:closeChatRoom()
+complete(lastRequest())
+local heldBeforeIdle = totalHeldPolls()
+complete(idlePoll)
+ok(totalHeldPolls() == heldBeforeIdle, "the held poll stopped once every socket closed")
+scheduler.advance(31)
+local sessionsBeforeReentry = createdSessionCount()
+idleBackend:enterChatRoom(7)
+local reentryCreate = lastRequest()
+ok(createdSessionCount() == sessionsBeforeReentry + 1 and requestPayload(reentryCreate).session_id == nil,
+	"a room re-entry after the poll stopped opened a new session")
+reentryCreate:complete(reply("renewed-session"))
+local reentryLogin = nil
+for index = #httpRequests, 1, -1 do
+	if requestPayload(httpRequests[index]).frames ~= nil then
+		reentryLogin = httpRequests[index]
+		break
+	end
+end
+ok(requestPayload(reentryLogin).session_id == "renewed-session" and requestPayload(reentryLogin).frames ~= nil,
+	"the re-entered room logs in on the new session")
+ok(#alertCalls == idleAlertsBefore, "a room re-entry after the poll stopped did not alert")
+
 print(string.format("SIMULATED HTTP_POLL_BACKEND PASS: %d assertions", assertions))
