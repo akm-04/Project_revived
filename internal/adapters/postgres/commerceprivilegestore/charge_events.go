@@ -2,6 +2,7 @@ package commerceprivilegestore
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -78,6 +79,77 @@ func (Store) LifetimeChargeTx(c context.Context, q tx.Queryer, player identity.P
 		return 0, false, e
 	}
 	return charge, rooted, nil
+}
+
+// maxProductChargeIDs bounds one product-count read. The Wave E4 family asks
+// for at most four charge ids; a wider request is refused rather than scanned.
+const maxProductChargeIDs = 64
+
+type productChargeCount struct {
+	ChargeID int64 `json:"charge_id"`
+	Count    int64 `json:"count"`
+}
+
+type productLastBuy struct {
+	ChargeID    int64 `json:"charge_id"`
+	LastBuyTime int64 `json:"last_buy_time"`
+}
+
+// PlayerProductCountsTx counts one player's paid rows per charge id in
+// [from, to). It is the Wave E4 IAP seam: one indexed statement, no lock, no
+// transaction (I11A_EVENTS_WAVE_E4_V1 section 1.2).
+func (Store) PlayerProductCountsTx(c context.Context, q tx.Queryer, player identity.PlayerID, from, to time.Time, chargeIDs []int64) (map[int64]int64, error) {
+	out := map[int64]int64{}
+	if q == nil || !player.Valid() || !validChargeWindow(from, to) || len(chargeIDs) == 0 || len(chargeIDs) > maxProductChargeIDs {
+		return out, d.ErrUnavailable
+	}
+	for _, chargeID := range chargeIDs {
+		if chargeID <= 0 {
+			return out, d.ErrUnavailable
+		}
+	}
+	var raw string
+	e := q.QueryRow(c, `SELECT COALESCE(jsonb_agg(jsonb_build_object('charge_id',charge_id,'count',n)),'[]'::jsonb)::text FROM (SELECT charge_id,COUNT(*) AS n FROM commerce_charge_events WHERE player_id=$1 AND at>=$2 AND at<$3 AND charge_id=ANY($4) GROUP BY charge_id) t`, int64(player), from.UTC(), to.UTC(), chargeIDs).Scan(&raw)
+	if e != nil {
+		return map[int64]int64{}, e
+	}
+	var rows []productChargeCount
+	if e = json.Unmarshal([]byte(raw), &rows); e != nil {
+		return map[int64]int64{}, e
+	}
+	for _, row := range rows {
+		out[row.ChargeID] = row.Count
+	}
+	return out, nil
+}
+
+// PlayerProductLastBuysTx returns the last purchase time in epoch seconds per
+// charge id from the per-product counter the tap already writes. A pack whose
+// gift carries no crystal leaves no charge-ledger row, so its occurrence limit
+// reads this row. One indexed statement, no lock.
+func (Store) PlayerProductLastBuysTx(c context.Context, q tx.Queryer, player identity.PlayerID, chargeIDs []int64) (map[int64]int64, error) {
+	out := map[int64]int64{}
+	if q == nil || !player.Valid() || len(chargeIDs) == 0 || len(chargeIDs) > maxProductChargeIDs {
+		return out, d.ErrUnavailable
+	}
+	for _, chargeID := range chargeIDs {
+		if chargeID <= 0 {
+			return out, d.ErrUnavailable
+		}
+	}
+	var raw string
+	e := q.QueryRow(c, `SELECT COALESCE(jsonb_agg(jsonb_build_object('charge_id',charge_id,'last_buy_time',last_buy_time)),'[]'::jsonb)::text FROM commerce_charge_purchases WHERE player_id=$1 AND charge_id=ANY($2)`, int64(player), chargeIDs).Scan(&raw)
+	if e != nil {
+		return map[int64]int64{}, e
+	}
+	var rows []productLastBuy
+	if e = json.Unmarshal([]byte(raw), &rows); e != nil {
+		return map[int64]int64{}, e
+	}
+	for _, row := range rows {
+		out[row.ChargeID] = row.LastBuyTime
+	}
+	return out, nil
 }
 
 func validChargeWindow(from, to time.Time) bool {

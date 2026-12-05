@@ -1,0 +1,193 @@
+// Package iappacks applies Wave E4's IAP purchase-pack activities
+// (I11A_EVENTS_WAVE_E4_V1 section 1.2). A pack is bought through the store SDK
+// with the activity's own charge id, so this package answers two questions: the
+// MID 229/234 details object, and the commerceprivilege tap's resolver for a
+// charge id the base store catalogue does not list.
+package iappacks
+
+import (
+	"context"
+	"time"
+
+	appevents "gxb.local/backend/v2/internal/application/events"
+	"gxb.local/backend/v2/internal/domain/events"
+	d "gxb.local/backend/v2/internal/domain/events/iappacks"
+	"gxb.local/backend/v2/internal/domain/grant"
+	"gxb.local/backend/v2/internal/domain/identity"
+	dp "gxb.local/backend/v2/internal/domain/privilege"
+	"gxb.local/backend/v2/internal/foundation/tx"
+)
+
+// Occurrences is the events owner's active-occurrence read.
+type Occurrences interface {
+	ActiveOccurrenceTx(context.Context, tx.Queryer, int64, int64, time.Time) (*events.Occurrence, error)
+}
+
+// ProductCharges is the shared commerceprivilege per-product read port under
+// this package's name (I11A_EVENTS_SHARED_SEAMS_V1 S1).
+type ProductCharges = appevents.ProductChargeReads
+
+// Gifts expands one gift row of the caller-pinned content revision.
+type Gifts interface {
+	GiftTxAtRevision(context.Context, tx.Queryer, string, int64) ([]events.RewardLine, bool, error)
+}
+
+// Resolver is the shared tap resolver of every Wave E4 pack activity: the
+// charge id alone picks the activity, so commerceprivilege holds one value.
+type Resolver struct {
+	Occurrences Occurrences
+	Charges     ProductCharges
+	Gifts       Gifts
+}
+
+func (r Resolver) ready() bool {
+	return r.Occurrences != nil && r.Charges != nil && r.Gifts != nil
+}
+
+// Child is one Wave E4 IAP pack activity: the shared resolver plus the activity
+// id its own MID 229 details read is gated on.
+type Child struct {
+	ActivityID int64
+	Resolver
+}
+
+func (c Child) ready() bool {
+	return c.ActivityID > 0 && c.Resolver.ready()
+}
+
+// DetailsTx builds the stock MID 229/234 details object from indexed reads. It
+// never writes and never advances shared state.
+func (c Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time) (map[string]any, error) {
+	rule, known := d.RuleOf(c.ActivityID)
+	if !c.ready() || !known || q == nil || !playerID.Valid() || occurrence.ID <= 0 || at.IsZero() || occurrence.ActivityID != c.ActivityID {
+		return nil, appevents.ErrUnavailable
+	}
+	counts, err := c.countsTx(ctx, q, playerID, rule, occurrence, at)
+	if err != nil {
+		return nil, err
+	}
+	return rule.Details(counts), nil
+}
+
+// ResolveEventPackTx answers the commerceprivilege tap for one Wave E4 charge
+// id: the active occurrence on the actor's server, the remaining per-occurrence
+// limit and the pack's gift lines at the caller's pinned revision. It returns
+// dp.ErrChargeRefused for a pack that is not running or already sold out.
+func (r Resolver) ResolveEventPackTx(ctx context.Context, q tx.Queryer, a identity.ActorContext, chargeID int64, revision string, at time.Time) (dp.ChargeProduct, []grant.Line, error) {
+	rule, pack, found := d.RuleOfCharge(chargeID)
+	if !r.ready() || !found || q == nil || revision == "" || at.IsZero() || !a.PlayerID.Valid() || !a.LogicalServerID.Valid() {
+		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
+	}
+	occurrence, err := r.Occurrences.ActiveOccurrenceTx(ctx, q, int64(a.LogicalServerID), rule.ActivityID, at)
+	if err != nil {
+		return dp.ChargeProduct{}, nil, err
+	}
+	if occurrence == nil || occurrence.State(at) != events.PhaseRunning {
+		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
+	}
+	counts, err := r.countsTx(ctx, q, a.PlayerID, rule, *occurrence, at)
+	if err != nil {
+		return dp.ChargeProduct{}, nil, err
+	}
+	if !rule.Buyable(counts, chargeID) {
+		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
+	}
+	rewardLines, expanded, err := r.Gifts.GiftTxAtRevision(ctx, q, revision, pack.GiftID)
+	if err != nil {
+		return dp.ChargeProduct{}, nil, err
+	}
+	if !expanded {
+		return dp.ChargeProduct{}, nil, appevents.ErrCatalogueMissing
+	}
+	lines, crystal, err := packLines(rewardLines)
+	if err != nil || crystal != pack.Diamond || len(lines) == 0 {
+		return dp.ChargeProduct{}, nil, appevents.ErrUnavailable
+	}
+	return dp.ChargeProduct{ID: chargeID, Diamond: pack.Diamond}, lines, nil
+}
+
+// packLines converts the gift expansion into grant lines. The gift's crystal is
+// removed because the tap grants the pack's diamonds through the product's own
+// crystal line; keeping both would pay the diamonds twice.
+func packLines(rewards []events.RewardLine) ([]grant.Line, int64, error) {
+	lines := make([]grant.Line, 0, len(rewards))
+	crystal := int64(0)
+	for _, line := range rewards {
+		switch line.Kind {
+		case events.RewardKindCurrency:
+			if line.ResourceKey == "crystal" {
+				crystal += line.Amount
+				continue
+			}
+			lines = append(lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: line.ResourceKey, Amount: line.Amount})
+		case events.RewardKindItem:
+			lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: line.ItemID, Amount: line.Amount})
+		case events.RewardKindHero:
+			lines = append(lines, grant.Line{Kind: grant.PartnerEntity, ItemID: line.ItemID, Amount: 1})
+		default:
+			return nil, 0, appevents.ErrUnavailable
+		}
+	}
+	return lines, crystal, nil
+}
+
+// countsTx reads the per-charge purchase counts of one occurrence read window.
+// A zero-diamond pack leaves no charge-ledger row, so a last purchase inside the
+// window raises that pack's count from 0 to 1: one purchase per occurrence is
+// the smallest limit the family ships, and the purchase row is the only durable
+// record such a pack can leave.
+func (r Resolver) countsTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, rule d.Rule, occurrence events.Occurrence, at time.Time) (map[int64]int64, error) {
+	counts := make(map[int64]int64, len(rule.Packs))
+	from := occurrence.StartsAt
+	to := at
+	if occurrence.EndsAt != nil && occurrence.EndsAt.Before(to) {
+		to = *occurrence.EndsAt
+	}
+	if !to.After(from) {
+		return counts, nil
+	}
+	chargeIDs := make([]int64, len(rule.Packs))
+	for index, pack := range rule.Packs {
+		chargeIDs[index] = pack.ChargeID
+	}
+	ledger, err := r.Charges.PlayerProductCountsTx(ctx, q, playerID, from, to, chargeIDs)
+	if err != nil {
+		return nil, err
+	}
+	lastBuys, err := r.Charges.PlayerProductLastBuysTx(ctx, q, playerID, chargeIDs)
+	if err != nil {
+		return nil, err
+	}
+	lower, upper := from.Unix(), to.Unix()
+	for _, chargeID := range chargeIDs {
+		count := ledger[chargeID]
+		if count == 0 && lastBuys[chargeID] >= lower && lastBuys[chargeID] < upper {
+			count = 1
+		}
+		counts[chargeID] = count
+	}
+	return counts, nil
+}
+
+// SettleMinigameTx settles nothing: the pack is granted by the tap, not by an
+// occurrence settlement.
+func (Child) SettleMinigameTx(context.Context, tx.Tx, events.Occurrence, time.Time) error {
+	return nil
+}
+
+// PurgeMinigameTx deletes nothing: the family keeps no state of its own.
+func (Child) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, error) {
+	return 0, nil
+}
+
+var (
+	_ appevents.ActivityDetailBuilder = Child{}
+	_ appevents.MinigameChild         = Child{}
+	_ EventPackResolver               = Resolver{}
+)
+
+// EventPackResolver is the consumer-side shape commerceprivilege declares; the
+// compile-time assertion above keeps the two in step.
+type EventPackResolver interface {
+	ResolveEventPackTx(context.Context, tx.Queryer, identity.ActorContext, int64, string, time.Time) (dp.ChargeProduct, []grant.Line, error)
+}
