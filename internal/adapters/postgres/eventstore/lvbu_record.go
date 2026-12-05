@@ -125,6 +125,21 @@ func (Store) ListPendingLvbuRunsTx(ctx context.Context, q tx.Queryer, at time.Ti
 	return decodeLvbuRecords(raw)
 }
 
+// HasPendingLvbuRunsSettledBeforeTx reports whether a closed occurrence that is
+// past the purge cutoff still has a pending run. The purge holds while it does
+// (EVENT_BATTLE_BRIDGE_V1 H5), so a run is never deleted before it settles.
+func (Store) HasPendingLvbuRunsSettledBeforeTx(ctx context.Context, q tx.Queryer, settledBefore time.Time) (bool, error) {
+	if q == nil || settledBefore.IsZero() {
+		return false, errInvalid
+	}
+	var pending bool
+	err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM player_event_lvbu_record record JOIN event_occurrences occurrence ON occurrence.id=record.occurrence_id WHERE record.wins=0 AND record.losses=0 AND occurrence.settled_at IS NOT NULL AND occurrence.settled_at < $1)`, settledBefore.UTC()).Scan(&pending)
+	if err != nil {
+		return false, err
+	}
+	return pending, nil
+}
+
 // ReadLvbuRecordTx reads one record the player owns; another player's record is
 // absent, never a refusal that reveals it.
 func (Store) ReadLvbuRecordTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, recordID ids.UUID) (d.Record, bool, error) {

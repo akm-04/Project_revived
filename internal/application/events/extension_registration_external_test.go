@@ -22,7 +22,7 @@ import (
 // productionEventModules builds the same modules the composition root builds.
 func productionEventModules() appevents.Modules {
 	modules, err := appevents.NewModules(append(appevents.CoreModules(),
-		lvbu.Module(eventstore.Store{}, contentstore.Store{}, nil, lvbu.Service{}),
+		lvbu.Module(eventstore.Store{}, contentstore.Store{}, nil, &lvbu.Service{}),
 		recharge.Module(recharge.Child{ActivityID: eventrecharge.MizhuActivityID}),
 		recharge.Module(recharge.Child{ActivityID: eventrecharge.GoddessActivityID}),
 		skinconsume.Module(skinconsume.Child{}),
@@ -87,7 +87,7 @@ func TestEventBattleModesJoinTheDefaultBenchSet(t *testing.T) {
 // TestDisabledModuleRegistersNoBattleMode proves a disabled module declares its
 // compiled shape but admits no row; the frozen registry is never touched.
 func TestDisabledModuleRegistersNoBattleMode(t *testing.T) {
-	disabled := lvbu.Module(eventstore.Store{}, contentstore.Store{}, nil, lvbu.Service{})
+	disabled := lvbu.Module(eventstore.Store{}, contentstore.Store{}, nil, &lvbu.Service{})
 	disabled.Disabled = true
 	modules, err := appevents.NewModules(disabled)
 	if err != nil {
@@ -104,7 +104,7 @@ func TestDisabledModuleRegistersNoBattleMode(t *testing.T) {
 // second handwritten activity-id list remains.
 func TestExtensionModuleRegistrationUsesCompletedClaimServices(t *testing.T) {
 	modules, err := appevents.NewModules(append(appevents.CoreModules(),
-		lvbu.Module(eventstore.Store{}, contentstore.Store{}, nil, lvbu.Service{}),
+		lvbu.Module(eventstore.Store{}, contentstore.Store{}, nil, &lvbu.Service{}),
 		recharge.Module(recharge.Child{ActivityID: eventrecharge.MizhuActivityID}),
 		recharge.Module(recharge.Child{ActivityID: eventrecharge.GoddessActivityID}),
 		skinconsume.Module(skinconsume.Child{}),

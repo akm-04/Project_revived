@@ -686,7 +686,7 @@ func extensionAwardInt64(value any) (int64, bool) {
 // native fixtures no longer rely on a handwritten Minigames map.
 func TestExtensionDerivedLegacyClaimMap(t *testing.T) {
 	modules, err := appevents.NewModules(append(appevents.CoreModules(),
-		lvbu.Module(eventstore.Store{}, contentstore.Store{}, nil, lvbu.Service{}),
+		lvbu.Module(eventstore.Store{}, contentstore.Store{}, nil, &lvbu.Service{}),
 		recharge.Module(recharge.Child{ActivityID: eventrecharge.MizhuActivityID}),
 		recharge.Module(recharge.Child{ActivityID: eventrecharge.GoddessActivityID}),
 		skinconsume.Module(skinconsume.Child{}),

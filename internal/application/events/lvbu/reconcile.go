@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
+	"time"
 
+	appevents "gxb.local/backend/v2/internal/application/events"
 	gen "gxb.local/backend/v2/internal/application/generation"
-	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/lvbu"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -15,58 +15,44 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// closedRunBatch bounds one reconciler tick: every run may replay the whole
-// server resolver, so a tick stays small.
-const closedRunBatch = 16
-
-// Reconciler completes the paid tournament runs an event close left pending
-// (CLIENT_BATTLE_ROUTE_V3 wave 2a; lead policy 2026-12-04). The ticket was
-// debited when the run was admitted, so a closed run is never voided or
-// refunded: it plays out on the server against the frozen opponents and
-// settles once for the occurrence it started in.
-type Reconciler struct{ Service Service }
-
-func (r Reconciler) Name() string { return "events-lvbu-tournament" }
-
-func (r Reconciler) Reconcile(c context.Context, timed gen.TimedOperation, limit int) (gen.ReconcileResult, error) {
-	out := gen.ReconcileResult{Provider: r.Name()}
-	s := r.Service
-	if !s.ready() || s.Combat == nil || limit < 1 || limit > gen.MaxReconcileBatch {
-		return out, d.ErrUnavailable
+// ListPendingBattleRuns is the H5 seam the shared ClosedBattleRunReconciler
+// scans (EVENT_BATTLE_BRIDGE_V1 section 3): the paid runs an event close left
+// pending. An uncomposed family reports ErrUnavailable so it never blocks the
+// other families' runs.
+func (s *Service) ListPendingBattleRuns(c context.Context, at time.Time, limit int) ([]appevents.PendingBattleRun, error) {
+	if !s.ready() || s.Combat == nil {
+		return nil, appevents.ErrUnavailable
 	}
-	op, err := s.pin(c, timed.Operation())
+	records, err := s.Store.ListPendingLvbuRunsTx(c, s.Fresh, at, limit)
 	if err != nil {
-		return out, err
+		return nil, err
 	}
-	records, err := s.Store.ListPendingLvbuRunsTx(c, s.Fresh, timed.DecisionAt(), min(limit, closedRunBatch))
-	if err != nil {
-		return out, err
-	}
+	runs := make([]appevents.PendingBattleRun, 0, len(records))
 	for _, record := range records {
-		if err = c.Err(); err != nil {
-			return out, err
-		}
-		out.Scanned++
-		settled, err := s.completeClosedRun(c, op, record)
-		if err != nil {
-			// An issued job is still the client's until its deadline; the next
-			// tick takes the server fallback (CLIENT_BATTLE_ROUTE_V3 ruling 5).
-			if errors.Is(err, cd.ErrNotReady) || errors.Is(err, cd.ErrResolverRetryable) {
-				out.Noops++
-				continue
-			}
-			// A run that cannot complete must not block the oldest-first scan for the runs behind it.
-			log.Printf("lvbu: closed run %s skipped: %v", record.ID, err)
-			out.Noops++
-			continue
-		}
-		if settled {
-			out.Settled++
-			continue
-		}
-		out.Noops++
+		runs = append(runs, appevents.PendingBattleRun{RunID: record.ID, OccurrenceID: record.OccurrenceID, PlayerID: record.PlayerID})
 	}
-	return out, nil
+	return runs, nil
+}
+
+// CompletePendingBattleRun settles one run a closed occurrence left unfinished.
+// It re-reads the record first, so a run another caller already completed is a
+// no-op instead of a second settlement.
+func (s *Service) CompletePendingBattleRun(c context.Context, op operation.Context, run appevents.PendingBattleRun) (bool, error) {
+	if !s.ready() || s.Combat == nil {
+		return false, d.ErrUnavailable
+	}
+	record, found, err := s.Store.ReadLvbuRecordTx(c, s.Fresh, run.PlayerID, run.RunID)
+	if err != nil {
+		return false, err
+	}
+	if !found || record.Wins != 0 || record.Losses != 0 {
+		return false, nil
+	}
+	op, err = s.pin(c, op)
+	if err != nil {
+		return false, err
+	}
+	return s.completeClosedRun(c, op, record)
 }
 
 // completeClosedRun resolves the remaining rounds on the server and settles
