@@ -166,17 +166,15 @@ func lazyRefreshPackage(recoveredResPath, assetsResPath, sidecarPath string, cat
 	if err != nil {
 		return nil, nil, nil, nil, report, err
 	}
-	if err := checkRefreshedLazyMap(lazyMap, stockMD5, usable, codeRows); err != nil {
+	if err := checkRefreshedLazyMap(lazyMap, usable, codeRows); err != nil {
 		return nil, nil, nil, nil, report, err
-	}
-	if len(lazyMap) == 0 {
-		return nil, nil, nil, nil, report, fmt.Errorf("%w: the lazy refresh would ship no marker", ErrCatalogInvalid)
 	}
 	dropped = append(dropped, unserved...)
 	dropped = uniqueSorted(dropped)
 	report.LazyConsidered = summary.considered
 	report.LazySupplied = summary.supplied
 	report.LazyRetained = summary.retained
+	report.LazyOmitted = summary.omitted
 	report.LazyRecovered = recovered
 	report.Shipped = len(shipped)
 	report.ShippedBytes = shippedBytes
@@ -481,15 +479,12 @@ func buildRefreshedLazyMap(rows []catalogRow, stockMD5 map[string]string, delive
 			summary.retained++
 			continue
 		}
-		value, err := lazyValue(row)
-		if err != nil {
-			return nil, summary, nil, err
-		}
-		lazyMap[key] = value
-		summary.retained++
+		// OA-8 A1: a marker nobody serves 404s forever and hangs the window preload; with no
+		// marker the file reads as absent (same blank sprite), and recovery re-adds it next build.
+		summary.omitted++
 		dropped = append(dropped, catalogPath)
 	}
-	if summary.supplied+summary.retained != summary.considered {
+	if summary.supplied+summary.retained+summary.omitted != summary.considered {
 		return nil, summary, nil, fmt.Errorf("%w: lazy-state accounting mismatch", ErrCatalogInvalid)
 	}
 	return lazyMap, summary, dropped, nil
@@ -497,9 +492,9 @@ func buildRefreshedLazyMap(rows []catalogRow, stockMD5 map[string]string, delive
 
 // checkRefreshedLazyMap fails closed when a marker names a path/md5 the merged
 // serving view does not carry: a code marker must match its code sidecar row, a
-// delivered marker must match the assets row, and an unrecovered marker must
-// keep the stock catalogue md5 (it 404s until the asset lane recovers it, OA-8).
-func checkRefreshedLazyMap(lazyMap map[string]string, stockMD5 map[string]string, delivered, codeRows map[string]resSidecarEntry) error {
+// delivered marker must match the assets row, and no marker may name a path
+// neither release serves (OA-8 A1).
+func checkRefreshedLazyMap(lazyMap map[string]string, delivered, codeRows map[string]resSidecarEntry) error {
 	for key, raw := range lazyMap {
 		var value lazyValuePayload
 		if err := json.Unmarshal([]byte(raw), &value); err != nil {
@@ -518,9 +513,7 @@ func checkRefreshedLazyMap(lazyMap map[string]string, stockMD5 map[string]string
 			}
 			continue
 		}
-		if value.MD5 != stockMD5[catalogPath] {
-			return fmt.Errorf("%w: marker %q does not keep the stock md5", ErrCatalogInvalid, catalogPath)
-		}
+		return fmt.Errorf("%w: marker %q is served by neither the code nor the assets release", ErrCatalogInvalid, catalogPath)
 	}
 	return nil
 }

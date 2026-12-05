@@ -72,6 +72,7 @@ type Report struct {
 	LazyConsidered int      `json:"lazy_considered"`
 	LazySupplied   int      `json:"lazy_supplied"`
 	LazyRetained   int      `json:"lazy_retained"`
+	LazyOmitted    int      `json:"lazy_omitted"`
 	LazyRecovered  int      `json:"lazy_recovered"`
 	Shipped        int      `json:"shipped"`
 	ShippedBytes   int64    `json:"shipped_bytes"`
@@ -108,6 +109,7 @@ type lazyStateSummary struct {
 	considered int
 	supplied   int
 	retained   int
+	omitted    int
 }
 
 // assetsPackage reads the stock catalogue and the asset lane's extra-catalogue

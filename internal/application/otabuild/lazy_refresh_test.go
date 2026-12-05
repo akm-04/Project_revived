@@ -83,7 +83,7 @@ func readCodeSidecar(t *testing.T, updatesDirectory string, request domain.Build
 // lazyFile.json carries a marker for every force=0 catalogue row the ACTIVE
 // assets release did not deliver; a delivered row and a force=1 row never get
 // one; a recovered undelivered row carries the recovered md5 and size and a code
-// sidecar row; an unrecovered row keeps its marker but gets no sidecar row.
+// sidecar row; an unrecovered row gets neither (OA-8 A1).
 func TestLazyRefreshKeepsOnlyUndeliveredCatalogueRows(t *testing.T) {
 	deliveredContent := []byte("delivered")
 	recoveredContent := []byte("recovered bytes with another md5")
@@ -104,7 +104,6 @@ func TestLazyRefreshKeepsOnlyUndeliveredCatalogueRows(t *testing.T) {
 	result := testCase.fixture.buildResult(t, testCase.input)
 	lazyMap := readLazyMap(t, testCase.fixture.updates, result.Request)
 	wantKeys := []string{
-		"__lazy__res___web___images___missing.png",
 		"__lazy__res___web___images___recovered.png",
 	}
 	if got := sortedKeys(lazyMap); strings.Join(got, ",") != strings.Join(wantKeys, ",") {
@@ -120,10 +119,6 @@ func TestLazyRefreshKeepsOnlyUndeliveredCatalogueRows(t *testing.T) {
 	if recoveredValue.Path != "res/web/images/recovered.png" || recoveredValue.MD5 != md5Hex(recoveredContent) || recoveredValue.Size != int64(len(recoveredContent)) {
 		t.Fatalf("recovered lazy value = %+v", recoveredValue)
 	}
-	missingValue := lazyValueOf(t, lazyMap, "__lazy__res___web___images___missing.png")
-	if missingValue.MD5 != missingMD5 || missingValue.Size != 7 {
-		t.Fatalf("missing lazy value = %+v", missingValue)
-	}
 
 	sidecar := readCodeSidecar(t, testCase.fixture.updates, result.Request)
 	if len(sidecar) != 1 {
@@ -138,7 +133,7 @@ func TestLazyRefreshKeepsOnlyUndeliveredCatalogueRows(t *testing.T) {
 	if _, shipped := sidecar["web/images/delivered.png"]; shipped {
 		t.Fatal("a delivered row reached the code sidecar")
 	}
-	if result.Report.LazyConsidered != 3 || result.Report.LazySupplied != 1 || result.Report.LazyRetained != 2 || result.Report.LazyRecovered != 1 {
+	if result.Report.LazyConsidered != 3 || result.Report.LazySupplied != 1 || result.Report.LazyRetained != 1 || result.Report.LazyOmitted != 1 || result.Report.LazyRecovered != 1 {
 		t.Fatalf("report = %+v", result.Report)
 	}
 	if result.Report.SidecarDropped != 1 || len(result.Report.SidecarDroppedSample) != 1 || result.Report.SidecarDroppedSample[0] != "res/web/images/missing.png" {
@@ -204,7 +199,7 @@ func TestLazyRefreshUnionsDeliveredAssetsRow(t *testing.T) {
 
 // TestLazyRefreshDropsUnservableSidecarRows is fix (b): the code release never
 // advertises a file it cannot serve from recovered_res_path. An unrecovered
-// catalogue row keeps its lazy marker (OA-8) but gets no sidecar row, so it
+// catalogue row gets neither a lazy marker (OA-8 A1) nor a sidecar row, so it
 // cannot shadow an assets row (lucky_star_icon f9a56c); an assets row whose
 // file is missing or has another md5 under res_path is not merged into the
 // catalogue and is reported instead of advertised.
@@ -237,9 +232,8 @@ func TestLazyRefreshDropsUnservableSidecarRows(t *testing.T) {
 		if len(sidecar) != 1 {
 			t.Fatalf("code sidecar = %+v", sidecar)
 		}
-		value := lazyValueOf(t, readLazyMap(t, testCase.fixture.updates, result.Request), "__lazy__res___web___images___icon___lucky_star_icon.png")
-		if value.MD5 != missingMD5 || value.Size != 3638 {
-			t.Fatalf("unrecovered marker = %+v, want the stock md5", value)
+		if _, marked := readLazyMap(t, testCase.fixture.updates, result.Request)["__lazy__res___web___images___icon___lucky_star_icon.png"]; marked {
+			t.Fatal("an unrecovered row kept a lazy marker nobody serves")
 		}
 		if result.Report.SidecarDropped != 1 || len(result.Report.SidecarDroppedSample) != 1 || result.Report.SidecarDroppedSample[0] != missingPath {
 			t.Fatalf("dropped sidecar report = %+v", result.Report)
@@ -266,9 +260,8 @@ func TestLazyRefreshDropsUnservableSidecarRows(t *testing.T) {
 		if _, advertised := readCodeSidecar(t, testCase.fixture.updates, result.Request)["web/images/delivered.png"]; advertised {
 			t.Fatal("an unverified assets row reached the code sidecar")
 		}
-		value := lazyValueOf(t, readLazyMap(t, testCase.fixture.updates, result.Request), "__lazy__res___web___images___delivered.png")
-		if value.MD5 != stockMD5 || value.Size != 5 {
-			t.Fatalf("unverified assets marker = %+v, want the stock md5", value)
+		if _, marked := readLazyMap(t, testCase.fixture.updates, result.Request)["__lazy__res___web___images___delivered.png"]; marked {
+			t.Fatal("an unverified assets row kept a lazy marker nobody serves")
 		}
 		if result.Report.SidecarDropped != 1 || len(result.Report.SidecarDroppedSample) != 1 || result.Report.SidecarDroppedSample[0] != deliveredPath {
 			t.Fatalf("dropped sidecar report = %+v", result.Report)
@@ -441,13 +434,6 @@ func TestLazyRefreshRefusesUnusableDelivery(t *testing.T) {
 			t.Fatalf("error = %v, want %v", err, ErrNoExactAssets)
 		}
 	})
-
-	t.Run("no undelivered row", func(t *testing.T) {
-		testCase := newLazyRefreshCase(t, rows, delivered)
-		if _, err := Build(context.Background(), testCase.input); !errors.Is(err, ErrCatalogInvalid) {
-			t.Fatalf("error = %v, want %v", err, ErrCatalogInvalid)
-		}
-	})
 }
 
 // TestLazyRefreshRejectsCatalogueBackslashPath is A-220's full-Build
@@ -482,9 +468,9 @@ func TestLazyRefreshRejectsCatalogueBackslashPath(t *testing.T) {
 }
 
 // TestLazyRefreshResolvesRecoveredOnlyUnderRecoveredResPath is OA-9 item 1: a
-// file present only under res_path is not recovered, so its marker keeps the
-// catalogue md5, the report counts no recovered row and the code release emits
-// no sidecar row for it.
+// file present only under res_path is not recovered, so it gets no marker
+// (OA-8 A1), the report counts no recovered row and the code release emits no
+// sidecar row for it.
 func TestLazyRefreshResolvesRecoveredOnlyUnderRecoveredResPath(t *testing.T) {
 	catalogMD5 := strings.Repeat("a", 32)
 	rows := []catalogRow{assetRow("res/web/images/original.png", catalogMD5, 3)}
@@ -497,9 +483,8 @@ func TestLazyRefreshResolvesRecoveredOnlyUnderRecoveredResPath(t *testing.T) {
 	if result.Report.LazyRecovered != 0 {
 		t.Fatalf("a res_path file counted as recovered: %+v", result.Report)
 	}
-	lazyValue := lazyValueOf(t, readLazyMap(t, testCase.fixture.updates, result.Request), "__lazy__res___web___images___original.png")
-	if lazyValue.MD5 != catalogMD5 || lazyValue.Size != 3 {
-		t.Fatalf("lazy value = %+v, want the catalogue row", lazyValue)
+	if _, marked := readLazyMap(t, testCase.fixture.updates, result.Request)["__lazy__res___web___images___original.png"]; marked {
+		t.Fatal("an unrecovered row kept a lazy marker nobody serves")
 	}
 	sidecar := readCodeSidecar(t, testCase.fixture.updates, result.Request)
 	if _, advertised := sidecar["web/images/original.png"]; advertised {
@@ -517,12 +502,11 @@ func TestLazyRefreshWithoutRecoveredResPathBuildsWithZeroRecovered(t *testing.T)
 	testCase.input.RecoveredResPath = ""
 
 	result := testCase.fixture.buildResult(t, testCase.input)
-	if result.Report.LazyRecovered != 0 || result.Report.LazyRetained != 1 {
+	if result.Report.LazyRecovered != 0 || result.Report.LazyOmitted != 1 {
 		t.Fatalf("report = %+v", result.Report)
 	}
-	lazyValue := lazyValueOf(t, readLazyMap(t, testCase.fixture.updates, result.Request), "__lazy__res___web___images___missing.png")
-	if lazyValue.MD5 != catalogMD5 || lazyValue.Size != 7 {
-		t.Fatalf("lazy value = %+v", lazyValue)
+	if len(readLazyMap(t, testCase.fixture.updates, result.Request)) != 0 {
+		t.Fatal("an unrecovered row kept a lazy marker nobody serves")
 	}
 }
 
@@ -556,9 +540,8 @@ func TestLazyRefreshReadsStockCatalog(t *testing.T) {
 	}
 	testCase.input.StockCatalog = catalogDirectory
 	result := testCase.fixture.buildResult(t, testCase.input)
-	lazyValue := lazyValueOf(t, readLazyMap(t, testCase.fixture.updates, result.Request), "__lazy__res___web___images___missing.png")
-	if lazyValue.MD5 != missingMD5 || lazyValue.Size != 7 {
-		t.Fatalf("lazy value = %+v", lazyValue)
+	if result.Report.LazyConsidered != 1 || result.Report.LazyOmitted != 1 || result.Report.SidecarDroppedSample[0] != "res/web/images/missing.png" {
+		t.Fatalf("report = %+v", result.Report)
 	}
 }
 
@@ -800,7 +783,7 @@ func TestSilentShippedEntriesUseFirstSearchPath(t *testing.T) {
 	if result.Report.Replaced != 1 || len(result.Report.ReplacedSample) != 1 || result.Report.ReplacedSample[0] != replacePath {
 		t.Fatalf("replaced report = %+v", result.Report)
 	}
-	if result.Report.LazyRecovered != 0 || result.Report.LazyRetained != 1 {
+	if result.Report.LazyRecovered != 0 || result.Report.LazyOmitted != 1 {
 		t.Fatalf("lazy report = %+v", result.Report)
 	}
 
@@ -886,9 +869,8 @@ func TestSilentShippedEntriesUseFirstSearchPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	keepValue := lazyValueOf(t, lazyMap, keepKey)
-	if keepValue.MD5 != keepMD5 || keepValue.Size != 7 {
-		t.Fatalf("unrecovered marker = %+v", keepValue)
+	if _, marked := lazyMap[keepKey]; marked {
+		t.Fatal("an unrecovered row kept a lazy marker nobody serves")
 	}
 }
 

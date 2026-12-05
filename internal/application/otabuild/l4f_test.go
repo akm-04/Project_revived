@@ -105,8 +105,8 @@ func TestSplitBaselineBuilds(t *testing.T) {
 
 // TestLazyRefreshRewritesCodeLazyMap proves a recovered undelivered file's
 // current md5 and size reach the code lazyFile.json and its res sidecar while an
-// unrecovered undelivered row keeps its catalogue marker but gets no sidecar row
-// (L4f, OA-8).
+// unrecovered undelivered row gets neither a marker nor a sidecar row
+// (L4f, OA-8 A1).
 func TestLazyRefreshRewritesCodeLazyMap(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.addSource(t, "app/example/Feature.lua", []byte("return {}\n"))
@@ -135,7 +135,7 @@ func TestLazyRefreshRewritesCodeLazyMap(t *testing.T) {
 	input.AssetsSidecar = sidecarPath
 	input.RecoveredResPath = resPath
 	result := fixture.buildResult(t, input)
-	if result.Report.LazySupplied != 1 || result.Report.LazyRetained != 2 {
+	if result.Report.LazySupplied != 1 || result.Report.LazyRetained != 1 || result.Report.LazyOmitted != 1 {
 		t.Fatalf("report = %+v", result.Report)
 	}
 
@@ -144,9 +144,8 @@ func TestLazyRefreshRewritesCodeLazyMap(t *testing.T) {
 	if recoveredValue.Path != "res/web/images/a.png" || recoveredValue.MD5 != md5Hex(recovered) || recoveredValue.Size != int64(len(recovered)) {
 		t.Fatalf("recovered lazy value = %+v", recoveredValue)
 	}
-	retainedValue := lazyValueOf(t, lazyMap, "__lazy__res___web___images___b.png")
-	if retainedValue.MD5 != oldMD5 || retainedValue.Size != 7 {
-		t.Fatalf("retained lazy value = %+v", retainedValue)
+	if _, marked := lazyMap["__lazy__res___web___images___b.png"]; marked {
+		t.Fatal("an unrecovered row kept a lazy marker nobody serves")
 	}
 
 	rows := readCodeSidecar(t, fixture.updates, result.Request)
