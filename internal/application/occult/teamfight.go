@@ -24,8 +24,8 @@ import (
 )
 
 const (
-	// teamCombatCampaignType is the stock CampaignType.OCCULT_COOPERATION.
-	teamCombatCampaignType = 56
+	// TeamCombatCampaignType is the stock CampaignType.OCCULT_COOPERATION frozen by startTeamAttempt.
+	TeamCombatCampaignType = 56
 	teamTerminalKind       = "OCCULT_TEAM_RESULT"
 	teamClosedKind         = "OCCULT_TEAM_CLOSED"
 )
@@ -461,7 +461,7 @@ func (s Mode) startTeamAttempt(c context.Context, sc gen.TimedScope, a identity.
 	if err != nil {
 		return cb.Started{}, err
 	}
-	battle := cb.BattleRequest{CampaignType: teamCombatCampaignType, BattleID: campaign.FightIDs[index], WavesB: waves,
+	battle := cb.BattleRequest{CampaignType: TeamCombatCampaignType, BattleID: campaign.FightIDs[index], WavesB: waves,
 		Context: &cd.BattleContext{Transform: "MEMOIR_CARRY_V1", Parameters: parameters}}
 	for position, member := range roster {
 		origin := cd.OwnedSelf

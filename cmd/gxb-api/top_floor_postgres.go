@@ -9,14 +9,11 @@ import (
 	"gxb.local/backend/v2/internal/application/dailyconsume"
 	"log"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
-	"gxb.local/backend/v2/internal/adapters/combatkeys"
-	"gxb.local/backend/v2/internal/adapters/combatworker"
 	"gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/achievementstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/adventurestore"
@@ -61,7 +58,7 @@ import (
 	"gxb.local/backend/v2/internal/application/socialrelation"
 	appspirit "gxb.local/backend/v2/internal/application/spirit"
 	apptopfloor "gxb.local/backend/v2/internal/application/topfloor"
-	"gxb.local/backend/v2/internal/content/combatcorpus"
+	"gxb.local/backend/v2/internal/composition/combatcore"
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
@@ -90,29 +87,27 @@ func (o topFloorOwners) roster(content contentstore.Store) characterstore.HeroBo
 // canonicalCombat is the first production Combat composition. It stays
 // unavailable (false) until an entropy key ring is configured.
 func canonicalCombat(p *postgres.Pool, r tx.Runner, content contentstore.Store, o topFloorOwners, lending combat.Lending, samples *combat.RouteSamples, devices *combat.DeviceFailureCache) (combat.Service, bool, error) {
-	spec := os.Getenv("GXB_COMBAT_ENTROPY_KEYS")
-	if spec == "" {
+	// Base 83f108a7 refuses Combat before loading the corpus when no entropy
+	// ring is configured; keep that order so a broken embedded corpus cannot
+	// turn a disabled Combat into a fatal startup.
+	if os.Getenv("GXB_COMBAT_ENTROPY_KEYS") == "" {
 		return combat.Service{}, false, nil
 	}
-	keys, err := combatkeys.Parse(spec, os.Getenv("GXB_COMBAT_ENTROPY_KEY_CURRENT"))
+	keys, err := combatcore.Keys("", "")
 	if err != nil {
 		return combat.Service{}, false, err
 	}
-	corpus, err := combatcorpus.Load()
+	corpus, err := combatcore.Corpus()
 	if err != nil {
 		return combat.Service{}, false, err
 	}
-	binary := os.Getenv("GXB_COMBAT_WORKER_BINARY")
-	if binary == "" {
-		self, err := os.Executable()
-		if err != nil {
-			return combat.Service{}, false, err
-		}
-		binary = filepath.Join(filepath.Dir(self), "gxb-combat-worker")
+	binary, err := combatcore.Binary()
+	if err != nil {
+		return combat.Service{}, false, err
 	}
 	stats := canonicalPublicStats(p, content, o)
 	conquer := appconquer.Service{Owner: conquerstore.Store{}, Content: content, Heroes: characterstore.Store{Queryer: p}, Kinds: content, Players: i4store.PlayerRootLocker{}}
-	limits := combatworker.Limits{Binary: binary, Deadline: 120 * time.Second, AddressSpace: 4 << 30, CPUSeconds: 180, OpenFiles: 64, MaxOutputBytes: 16 << 20, ExpectedCorpus: corpus.ID()}
+	limits := combatcore.Limits(corpus, binary)
 	// I8_WORKER_ADMISSION_V2 (private policy): a warm worker peaks near 2.7 GiB, so live workers are bounded by
 	// logical CPUs / 3 and available memory / 3 GiB. START waits in the launcher queue up to the request's
 	// remaining 18 s budget (C1-1); GXB_COMBAT_ADMISSION_WAIT caps that wait and jobs without a request keep 5 s.
@@ -120,7 +115,7 @@ func canonicalCombat(p *postgres.Pool, r tx.Runner, content contentstore.Store, 
 	workers := envPositiveInt("GXB_COMBAT_WORKER_COUNT", defaultCombatWorkers())
 	admissionCap := envPositiveDuration("GXB_COMBAT_ADMISSION_WAIT", 0)
 	log.Printf("combat workers=%d (CPUs=%d, available memory=%d MiB) admission cap=%s", workers, runtime.NumCPU(), memory>>20, admissionCap)
-	worker := combatworker.New(limits, workers, 5*time.Second, admissionCap)
+	worker := combatcore.NewWorker(limits, workers, 5*time.Second, admissionCap)
 	worker.Warm()
 	return combat.Service{Rules: corpus, Keys: keys, Worker: worker, Store: combatstore.Store{}, Content: content, Runner: r, Fresh: p, Samples: samples,
 		Routes: combatstore.Store{}, Devices: devices, Prepare: worker,
