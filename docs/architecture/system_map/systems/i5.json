@@ -702,6 +702,7 @@
    "startup_test.go",
    "stock_awards_test.go",
    "temporal_repin_test.go",
+   "temporal_spend_test.go",
    "workplace_sp_test.go"
   ]
  }

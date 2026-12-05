@@ -14,6 +14,7 @@ type PreparedHeroSkillLevelCost struct {
 	temporal    economy.TemporalState
 	manaChanged bool
 	timeChanged bool
+	pointCost   int64
 	SkillPoint  int64
 	SkillTime   int64
 	Affordable  bool
@@ -71,6 +72,7 @@ func (s Service) PrepareHeroSkillLevelCostTx(ctx context.Context, t tx.Tx, pid i
 	prepared := &PreparedHeroSkillLevelCost{
 		mana:        mana,
 		temporal:    points,
+		pointCost:   pointCost,
 		SkillPoint:  materialized.Amount,
 		Affordable:  manaExists && mana.Amount >= manaCost && materialized.Amount >= pointCost,
 		ManaShort:   !manaExists || mana.Amount < manaCost,
@@ -108,6 +110,10 @@ func (s Service) ApplyHeroSkillLevelCostTx(ctx context.Context, t tx.Tx, prepare
 		return HeroSkillLevelCostResult{}, err
 	}
 	if err := s.Store.SaveTemporalTx(ctx, t, prepared.temporal); err != nil {
+		return HeroSkillLevelCostResult{}, err
+	}
+	// Same 721-locked transaction: the prepared skill-point debit is a spend.
+	if err := s.Store.AppendTemporalSpendTx(ctx, t, prepared.temporal.PlayerID, "skill_point", prepared.temporal.UpdatedAt, prepared.pointCost, prepared.temporal.StateVersion); err != nil {
 		return HeroSkillLevelCostResult{}, err
 	}
 	return HeroSkillLevelCostResult{SkillPoint: prepared.SkillPoint, SkillTime: prepared.SkillTime}, nil

@@ -10,6 +10,7 @@ import (
 
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
+	appevents "gxb.local/backend/v2/internal/application/events"
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/ids"
@@ -17,6 +18,8 @@ import (
 )
 
 var spendCtx = context.Background()
+
+var _ appevents.SpendReads = i5store.Store{}
 
 func spendPool(t *testing.T) *pg.Pool {
 	t.Helper()
@@ -231,5 +234,29 @@ func TestSpendWindowReadsOtherPlayerWhileOneSpendsSerializable(t *testing.T) {
 	}
 	if total := spendTotal(t, store, p, spender, "scalar:crystal", at.Add(-time.Hour), at.Add(time.Hour)); total != 30 {
 		t.Fatalf("committed spend total = %d", total)
+	}
+}
+
+func TestAppendTemporalSpendTxAndTemporalWindow(t *testing.T) {
+	p := spendPool(t)
+	pid := spendPlayer(t, p)
+	store := i5store.Store{}
+	at := time.Now().UTC().Truncate(time.Microsecond)
+	resource := appevents.TemporalSpendResource("energy")
+	spendCommit(t, p, tx.ReadCommitted, func(transaction tx.Tx) error {
+		return store.AppendTemporalSpendTx(spendCtx, transaction, pid, "energy", at, 35, 4)
+	})
+	if count, amount := spendRows(t, p, pid, resource); count != 1 || amount != 35 {
+		t.Fatalf("temporal ledger = %d rows %d amount", count, amount)
+	}
+	if total := spendTotal(t, store, p, pid, resource, at.Add(-time.Hour), at.Add(time.Hour)); total != 35 {
+		t.Fatalf("temporal window total = %d, want 35", total)
+	}
+
+	spendCommit(t, p, tx.ReadCommitted, func(transaction tx.Tx) error {
+		return store.AppendTemporalSpendTx(spendCtx, transaction, pid, "energy", at.Add(time.Minute), 0, 5)
+	})
+	if count, amount := spendRows(t, p, pid, resource); count != 1 || amount != 35 {
+		t.Fatalf("non-positive temporal debit appended: %d rows %d amount", count, amount)
 	}
 }

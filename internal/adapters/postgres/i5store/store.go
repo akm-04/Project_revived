@@ -313,6 +313,13 @@ func scalarSpendResource(key string) string { return "scalar:" + key }
 
 func itemSpendResource(itemID int64) string { return "item:" + strconv.FormatInt(itemID, 10) }
 
+func temporalSpendResource(key string) string { return "temporal:" + key }
+
+// AppendTemporalSpendTx records one positive temporal debit in the spend ledger.
+func (Store) AppendTemporalSpendTx(ctx context.Context, t tx.Tx, pid identity.PlayerID, key string, at time.Time, amount, stateVersion int64) error {
+	return appendSpendTx(ctx, t, pid, temporalSpendResource(key), at, amount, stateVersion)
+}
+
 // appendSpendTx records one positive decrease in the spend ledger. The ledger
 // version is monotonic per (player, resource), not the balance version: an item
 // row restarts at version 1 after a full delete, so the balance version repeats.
