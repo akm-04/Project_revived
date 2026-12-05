@@ -83,6 +83,25 @@ func (Store) SumFactDeltaTx(ctx context.Context, query tx.Queryer, playerID iden
 	return total, nil
 }
 
+// SumFactDeltaByDomainsTx sums delta of one kind over the half-open [from, to)
+// window for the named source domains only. An empty domain set is zero. It is
+// a lock-free indexed read of the caller's snapshot.
+func (Store) SumFactDeltaByDomainsTx(ctx context.Context, query tx.Queryer, playerID identity.PlayerID, kind string, domains []string, from, to time.Time) (int64, error) {
+	if err := factWindow(query, playerID, kind); err != nil {
+		return 0, err
+	}
+	if len(domains) == 0 || !to.After(from) {
+		return 0, nil
+	}
+	var total int64
+	if err := query.QueryRow(ctx, `SELECT COALESCE(SUM(delta),0) FROM event_player_facts
+		WHERE player_id=$1 AND kind=$2 AND source_domain=ANY($3) AND occurred_at>=$4 AND occurred_at<$5`,
+		int64(playerID), kind, domains, from.UTC(), to.UTC()).Scan(&total); err != nil {
+		return 0, err
+	}
+	return total, nil
+}
+
 // MaxFactValueTx reads the high-water value over the half-open [from, to)
 // window. It is a lock-free indexed read of the caller's snapshot.
 func (Store) MaxFactValueTx(ctx context.Context, query tx.Queryer, playerID identity.PlayerID, kind string, from, to time.Time) (int64, error) {
