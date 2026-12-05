@@ -45,6 +45,7 @@ type RouteTuningRevision struct {
 type RouteTuningStore interface {
 	RouteTuningCurrentTx(context.Context, tx.Queryer, bool) (RouteTuningRevision, bool, error)
 	RouteTuningRevisionTx(context.Context, tx.Queryer, int64) (RouteTuningRevision, bool, error)
+	RouteTuningHistoryTx(context.Context, tx.Queryer, int) ([]RouteTuningRevision, error)
 	InsertRouteTuningTx(context.Context, tx.Tx, RouteTuningRevision) error
 }
 

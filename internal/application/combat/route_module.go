@@ -28,7 +28,10 @@ func (commands RouteCommands) Module() operator.Module {
 			{Name: CommandRouteReset, Class: operator.ClassLive, Help: "Write the factory combat route document as the next revision.", Handler: commands.resetHandler},
 		},
 		Reads: []operator.Read{
-			{Name: ReadRouteStatus, Help: "Configured and effective battle route per mode, process-local AUTO state and last admission refusals; job counts appear when the job table exists."},
+			{Name: ReadRouteStatus, Help: "Configured and effective battle route per mode with its registration source and bench policy, the entries the registry no longer recognises, process-local AUTO state and last admission refusals; job counts appear when the job table exists."},
+			{Name: ReadRouteRevisions, Help: "Append-only route tuning history, newest first, for the GUI restore list.", Fields: []operator.Field{
+				operator.NewField("limit", operator.FieldInt, false, "history revisions to read").Bounded(1, MaxRouteRevisionLimit).WithDefault(DefaultRouteRevisionLimit),
+			}},
 		},
 	}
 }

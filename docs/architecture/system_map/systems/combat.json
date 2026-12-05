@@ -140,9 +140,11 @@
    "device_failures_test.go",
    "flights_test.go",
    "freeze_stream_test.go",
+   "route_revisions_test.go",
    "route_samples_test.go",
    "route_status_test.go",
-   "service_modes_test.go"
+   "service_modes_test.go",
+   "zz_registry_test.go"
   ]
  }
 }

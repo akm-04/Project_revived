@@ -55,6 +55,11 @@ func routeHandler(t *testing.T, pool *pg.Pool, samples *appcombat.RouteSamples) 
 			Store:      combatstore.Store{},
 			Samples:    samples,
 		}),
+		appcombat.ReadRouteRevisions: operatorapi.CombatRouteRevisions(appcombat.RouteRevisionsService{
+			Runner:     tx.Runner{DB: pool},
+			Operations: operation.Factory{Clock: clock.System{}},
+			Store:      combatstore.Store{},
+		}),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -64,7 +69,10 @@ func routeHandler(t *testing.T, pool *pg.Pool, samples *appcombat.RouteSamples) 
 		t.Fatal(err)
 	}
 	bus := operator.Bus{Runner: tx.Runner{DB: pool}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: registry.Handlers()}
-	return operatorapi.Handler{Bus: bus, Token: "secret", Reads: registry.Reads(), Modules: registry.Modules()}
+	handler := operatorapi.Handler{Bus: bus, Token: "secret", Reads: registry.Reads(), Modules: registry.Modules()}
+	// The route document is shared by every native on this database; leave it at factory for the next package.
+	t.Cleanup(func() { resetRoute(t, handler) })
+	return handler
 }
 
 func routeStatus(t *testing.T, handler operatorapi.Handler) appcombat.RouteStatus {
@@ -405,5 +413,33 @@ func TestCombatRouteBackupRestoreKeepsTheStoredRevision(t *testing.T) {
 	restored := routeStatus(t, routeHandler(t, restoredPool, appcombat.NewRouteSamples(time.Now().UTC())))
 	if restored.Revision != backedUp.Revision || restored.Document.JobDeadlineSeconds != 45 {
 		t.Fatalf("restored status=%+v want revision %d", restored, backedUp.Revision)
+	}
+}
+
+func TestCombatRouteRevisionsReadNewestFirst(t *testing.T) {
+	pool := routePool(t)
+	handler := routeHandler(t, pool, appcombat.NewRouteSamples(time.Now().UTC()))
+	status := resetRoute(t, handler)
+	revision := status.Revision
+	set := nativePost(t, handler, appcombat.CommandRouteSet, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "native history", SemanticKey: newKey(t), ExpectedRevision: &revision}, routeDocument(45)))
+	if set.Code != http.StatusOK {
+		t.Fatalf("set: %d %s", set.Code, set.Body)
+	}
+	recorder := nativeGet(t, handler, "/operator/v1/reads/"+appcombat.ReadRouteRevisions+"?limit=2")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("revisions read: %d %s", recorder.Code, recorder.Body)
+	}
+	var result appcombat.RouteRevisionsResult
+	if err := json.Unmarshal(recorder.Body.Bytes(), &result); err != nil {
+		t.Fatalf("revisions body=%s: %v", recorder.Body, err)
+	}
+	if len(result.Revisions) != 2 {
+		t.Fatalf("revisions=%+v", result.Revisions)
+	}
+	if result.Revisions[0].Revision != revision+1 || result.Revisions[1].Revision != revision {
+		t.Fatalf("revisions are not newest first: %+v", result.Revisions)
+	}
+	if result.Revisions[0].Command != appcombat.CommandRouteSet {
+		t.Fatalf("newest command=%q", result.Revisions[0].Command)
 	}
 }
