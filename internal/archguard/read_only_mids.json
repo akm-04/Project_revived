@@ -74,6 +74,7 @@
   {"mid": 1290, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"},
   {"mid": 1314, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"},
   {"mid": 1874, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"},
-  {"mid": 1877, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"}
+  {"mid": 1877, "function": "Service.TournamentReport", "file": "internal/application/arena/tournament_reads.go"},
+  {"mid": 2762, "function": "Child.GetCart", "file": "internal/application/events/academymarket/service.go"}
  ]
 }

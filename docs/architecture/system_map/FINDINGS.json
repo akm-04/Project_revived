@@ -72,101 +72,6 @@
    "stage": "I9-11"
   },
   {
-   "mid": 2752,
-   "name": "DISCOUNT_SHOP_BUY",
-   "files": [
-    "app/windows/activities/Activity1180.lua"
-   ],
-   "family": "SHOP",
-   "disposition": "DELIVERED",
-   "stage": null
-  },
-  {
-   "mid": 2753,
-   "name": "DISCOUNT_SHOP_REFRESH",
-   "files": [
-    "app/windows/activities/Activity1180.lua"
-   ],
-   "family": "SHOP",
-   "disposition": "DELIVERED",
-   "stage": null
-  },
-  {
-   "mid": 2759,
-   "name": "DISCOUNT_SHOP_GET_TASK",
-   "files": [
-    "app/windows/CountShopTaskWindow.lua"
-   ],
-   "family": "SHOP",
-   "disposition": "DELIVERED",
-   "stage": null
-  },
-  {
-   "mid": 2762,
-   "name": "MARKET_GET_CART",
-   "files": [
-    "app/windows/MarketPayBillWindow.lua",
-    "app/windows/MarketShoppingCartWindow.lua",
-    "app/windows/activities/Activity1185.lua"
-   ],
-   "family": "MARKET",
-   "disposition": "DELIVERED",
-   "stage": null
-  },
-  {
-   "mid": 2763,
-   "name": "MARKET_ADD_TO_CART",
-   "files": [
-    "app/windows/MarketShoppingCartWindow.lua",
-    "app/windows/activities/Activity1185.lua"
-   ],
-   "family": "MARKET",
-   "disposition": "DELIVERED",
-   "stage": null
-  },
-  {
-   "mid": 2764,
-   "name": "MARKET_CLEAR_CART",
-   "files": [
-    "app/windows/MarketShoppingCartWindow.lua"
-   ],
-   "family": "MARKET",
-   "disposition": "DELIVERED",
-   "stage": null
-  },
-  {
-   "mid": 2765,
-   "name": "MARKET_PAY_THE_BILL",
-   "files": [
-    "app/windows/MarketPayBillWindow.lua"
-   ],
-   "family": "MARKET",
-   "disposition": "DELIVERED",
-   "stage": null
-  },
-  {
-   "mid": 2766,
-   "name": "MARKET_DELETE_ITEM",
-   "files": [
-    "app/windows/MarketPayBillWindow.lua",
-    "app/windows/MarketShoppingCartWindow.lua",
-    "app/windows/activities/Activity1185.lua"
-   ],
-   "family": "MARKET",
-   "disposition": "DELIVERED",
-   "stage": null
-  },
-  {
-   "mid": 3033,
-   "name": "ACTIVITY_STONE_EXCHANGE_BUY",
-   "files": [
-    "app/windows/ActivityDeExchangeWindow.lua"
-   ],
-   "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "DELIVERED",
-   "stage": null
-  },
-  {
    "mid": 4096,
    "name": "ACTIVITY_BROADCAST",
    "files": [
@@ -377,12 +282,12 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 499,
-  "window_sender_mid_count": 128,
+  "count": 490,
+  "window_sender_mid_count": 119,
   "non_window_sender_mid_count": 371,
   "registration_status_counts": {
    "inactive_fallback": 487,
-   "no_registration": 10,
+   "no_registration": 1,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
   },
@@ -4725,32 +4630,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2752,
-    "name": "DISCOUNT_SHOP_BUY",
-    "registration_status": "no_registration",
-    "senders": [
-     "app/windows/activities/Activity1180.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1180.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2753,
-    "name": "DISCOUNT_SHOP_REFRESH",
-    "registration_status": "no_registration",
-    "senders": [
-     "app/windows/activities/Activity1180.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1180.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2754,
     "name": "CHECK_GAME_STAT",
     "registration_status": "unattributed_registration",
@@ -4803,19 +4682,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2759,
-    "name": "DISCOUNT_SHOP_GET_TASK",
-    "registration_status": "no_registration",
-    "senders": [
-     "app/windows/CountShopTaskWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/CountShopTaskWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2760,
     "name": "LOAD_TUTOR_RANK",
     "registration_status": "inactive_fallback",
@@ -4824,81 +4690,6 @@
     ],
     "window_sender_files": [
      "app/windows/TutorExamWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2762,
-    "name": "MARKET_GET_CART",
-    "registration_status": "no_registration",
-    "senders": [
-     "app/windows/MarketPayBillWindow.lua",
-     "app/windows/MarketShoppingCartWindow.lua",
-     "app/windows/activities/Activity1185.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/MarketPayBillWindow.lua",
-     "app/windows/MarketShoppingCartWindow.lua",
-     "app/windows/activities/Activity1185.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2763,
-    "name": "MARKET_ADD_TO_CART",
-    "registration_status": "no_registration",
-    "senders": [
-     "app/windows/MarketShoppingCartWindow.lua",
-     "app/windows/activities/Activity1185.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/MarketShoppingCartWindow.lua",
-     "app/windows/activities/Activity1185.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2764,
-    "name": "MARKET_CLEAR_CART",
-    "registration_status": "no_registration",
-    "senders": [
-     "app/windows/MarketShoppingCartWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/MarketShoppingCartWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2765,
-    "name": "MARKET_PAY_THE_BILL",
-    "registration_status": "no_registration",
-    "senders": [
-     "app/windows/MarketPayBillWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/MarketPayBillWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2766,
-    "name": "MARKET_DELETE_ITEM",
-    "registration_status": "no_registration",
-    "senders": [
-     "app/windows/MarketPayBillWindow.lua",
-     "app/windows/MarketShoppingCartWindow.lua",
-     "app/windows/activities/Activity1185.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/MarketPayBillWindow.lua",
-     "app/windows/MarketShoppingCartWindow.lua",
-     "app/windows/activities/Activity1185.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
@@ -6517,19 +6308,6 @@
     ],
     "window_sender_files": [
      "app/windows/ActivityBalloonBuyDartWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3033,
-    "name": "ACTIVITY_STONE_EXCHANGE_BUY",
-    "registration_status": "no_registration",
-    "senders": [
-     "app/windows/ActivityDeExchangeWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivityDeExchangeWindow.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
