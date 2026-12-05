@@ -7,8 +7,11 @@ import (
 	"fmt"
 	"sort"
 	"strconv"
+	"time"
 
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
+	"gxb.local/backend/v2/internal/adapters/postgres/topfloorstore"
 	appadventure "gxb.local/backend/v2/internal/application/adventure"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appoccult "gxb.local/backend/v2/internal/application/occult"
@@ -20,6 +23,7 @@ import (
 	dec "gxb.local/backend/v2/internal/domain/eventcentre"
 	"gxb.local/backend/v2/internal/domain/identity"
 	dillusion "gxb.local/backend/v2/internal/domain/illusion"
+	dmarch "gxb.local/backend/v2/internal/domain/march"
 	dmemoir "gxb.local/backend/v2/internal/domain/memoir"
 	doccult "gxb.local/backend/v2/internal/domain/occult"
 	dtopfloor "gxb.local/backend/v2/internal/domain/topfloor"
@@ -31,7 +35,7 @@ import (
 // Stand-in actors are TEMPLATE source-param rows, so no player-owned facet is
 // read; a TEMPLATE actor has the same table and fighter class the mode's owned
 // actor freezes. Each case names the application/domain file:line it mirrors.
-func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, service appcombat.Service, content contentstore.Store, revision string, player identity.PlayerID) (appcombat.BattleRequest, error) {
+func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, service appcombat.Service, content contentstore.Store, revision string, actor identity.ActorContext) (appcombat.BattleRequest, error) {
 	switch key {
 	case d.ModeChampionsLeague:
 		// championsleague/fight.go:49-60,127: Lineup.Valid(false) allows
@@ -78,25 +82,21 @@ func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, 
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
-		encounter := memoirEncounter(catalog)
-		if encounter == 0 {
-			return appcombat.BattleRequest{}, fmt.Errorf("memoir catalog has no encounter")
-		}
-		heroes := templateHeroes(dmemoir.TeamLimit)
-		enemies, err := templateDefenders(service, dmemoir.TeamLimit, heroes)
+		encounter, enemies, err := memoirFight(ctx, query, service, content, revision, actor, catalog)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
+		heroes := templateHeroes(dmemoir.TeamLimit)
 		pets, err := templatePets(ctx, query, service, content, revision, 0, 1)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
-		parameters, err := d.CanonicalJSON(map[string]any{"heroes_status": statusByPartner(heroIDs(heroes)), "enemy_status": statusByPartner(heroIDs(enemies))})
+		parameters, err := d.CanonicalJSON(map[string]any{"heroes_status": statusByPartner(heroIDs(heroes)), "enemy_status": statusByPartner(heroIDs(flatten(enemies)))})
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
 		return appcombat.BattleRequest{CampaignType: dmemoir.PlayerCampaignType, BattleID: encounter,
-			TeamA: heroes, PetsA: pets, WavesB: [][]appcombat.Participant{enemies},
+			TeamA: heroes, PetsA: pets, WavesB: enemies,
 			Context: &d.BattleContext{Transform: d.MustMode(key).Transform, Parameters: parameters}}, nil
 	case d.ModeEventCentreBoard:
 		// eventcentre/board.go:149,465-469: the mission leader plus
@@ -192,7 +192,9 @@ func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, 
 		memberStatus := map[string]any{}
 		for seat := 0; seat < doccult.RoomCapacity; seat++ {
 			for _, hero := range heroes[seat*doccult.TeamHeroSlots : (seat+1)*doccult.TeamHeroSlots] {
-				memberStatus[memberStatusKey(int64(player)+int64(seat), hero.Identity)] = carriedStatus()
+				// A TEMPLATE hero freezes with player_id 0 (freeze.go:259-263);
+				// MEMOIR_CARRY_V1.lua:12 looks up that id, not the room seat.
+				memberStatus[memberStatusKey(0, hero.Identity)] = carriedStatus()
 			}
 		}
 		parameters, err := d.CanonicalJSON(map[string]any{"enemy_status": statusByPartner(heroIDs(flatten(waves))), "member_status": memberStatus})
@@ -336,10 +338,11 @@ func largestMission(catalog dec.Catalog) (dec.MissionRule, bool) {
 	mission, found := dec.MissionRule{}, false
 	for _, key := range keys {
 		candidate := catalog.Missions[key]
-		if candidate.FightID <= 0 || len(candidate.EnemyIDs) == 0 {
+		enemies := positiveEnemyIDs(candidate.EnemyIDs)
+		if candidate.FightID <= 0 || len(enemies) == 0 {
 			continue
 		}
-		if !found || len(candidate.EnemyIDs) > len(mission.EnemyIDs) {
+		if !found || len(enemies) > len(positiveEnemyIDs(mission.EnemyIDs)) {
 			mission, found = candidate, true
 		}
 	}
@@ -358,13 +361,77 @@ func largestRobotLevel(catalog dtopfloor.Catalog) int64 {
 	return best
 }
 
-// memoirEncounter is a board enemy id from the active catalog: START passes
-// Board.Enemies[grid] as BattleID (memoir/battle.go:40-48).
-func memoirEncounter(catalog dmemoir.Catalog) int64 {
-	if len(catalog.Floors) == 0 || len(catalog.Floors[0].Opponents) == 0 {
-		return 0
+// positiveEnemyIDs mirrors the START filter that skips nonpositive table ids
+// (application/eventcentre/board.go:454-461).
+func positiveEnemyIDs(ids []int64) []int64 {
+	out := make([]int64, 0, len(ids))
+	for _, id := range ids {
+		if id > 0 {
+			out = append(out, id)
+		}
 	}
-	return int64(catalog.Floors[0].Opponents[0])
+	return out
+}
+
+// memoirFight freezes the largest encounter PlayerFight can resolve: START
+// slices the floor's opponent range, renumbers candidates from 1 and looks the
+// board enemy id up in that renumbered map (memoir/commands.go:70-90,
+// memoir/player.go:121-134, memoir/battle.go:40-48).
+func memoirFight(ctx context.Context, query tx.Queryer, service appcombat.Service, content contentstore.Store, revision string, actor identity.ActorContext, catalog dmemoir.Catalog) (int64, [][]appcombat.Participant, error) {
+	if len(catalog.Floors) == 0 || len(catalog.Floors[0].Opponents) != 2 {
+		return 0, nil, fmt.Errorf("memoir catalog has no floor opponent range")
+	}
+	candidates, err := (topfloor.Service{Store: topfloorstore.Store{}, Content: content,
+		Directory: i4store.PlayerDirectoryReader{Queryer: query}}).MarchCandidatesTx(ctx, query, actor, time.Now().UTC(), 1000, true)
+	if err != nil {
+		return 0, nil, err
+	}
+	floor := catalog.Floors[0]
+	first := min(max(floor.Opponents[0]-1, 0), len(candidates)-1)
+	last := min(max(floor.Opponents[1], 1), len(candidates))
+	if last <= first {
+		last = first + 1
+	}
+	candidates = candidates[first:last]
+	best, size := -1, -1
+	for index, candidate := range candidates {
+		if len(candidate.Heroes) > size {
+			best, size = index, len(candidate.Heroes)
+		}
+	}
+	if best < 0 || size == 0 {
+		return 0, nil, fmt.Errorf("memoir range has no opponent heroes")
+	}
+	waves, err := opponentWaves(candidates[best])
+	if err != nil {
+		return 0, nil, err
+	}
+	return int64(best + 1), waves, nil
+}
+
+// opponentWaves freezes one candidate exactly as PlayerFight freezes it:
+// sorted, renumbered hero keys carrying the candidate's own table params
+// (application/memoir/player.go:130-151).
+func opponentWaves(opponent dmarch.Enemy) ([][]appcombat.Participant, error) {
+	keys := make([]string, 0, len(opponent.Heroes))
+	for key := range opponent.Heroes {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	wave := make([]appcombat.Participant, 0, len(keys))
+	for _, key := range keys {
+		identifier, err := strconv.ParseInt(key, 10, 64)
+		if err != nil || identifier <= 0 {
+			return nil, fmt.Errorf("memoir opponent hero %q: %w", key, d.ErrInvalid)
+		}
+		parameters := map[string]any{}
+		for name, value := range opponent.Heroes[key] {
+			parameters[name] = value
+		}
+		parameters["partner_id"], parameters["player_id"] = identifier, int64(0)
+		wave = append(wave, appcombat.Participant{Origin: d.Template, Kind: d.HeroActor, Identity: identifier, TemplateParams: parameters})
+	}
+	return [][]appcombat.Participant{wave}, nil
 }
 
 func firstIllusionCampaign(ctx context.Context, query tx.Queryer, content contentstore.Store, revision string) (dillusion.Campaign, error) {

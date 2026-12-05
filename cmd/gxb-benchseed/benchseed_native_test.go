@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"testing"
@@ -17,6 +18,8 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
+	"gxb.local/backend/v2/internal/adapters/postgres/topfloorstore"
 	appadventure "gxb.local/backend/v2/internal/application/adventure"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appoccult "gxb.local/backend/v2/internal/application/occult"
@@ -27,6 +30,7 @@ import (
 	dchamp "gxb.local/backend/v2/internal/domain/championsleague"
 	d "gxb.local/backend/v2/internal/domain/combat"
 	dec "gxb.local/backend/v2/internal/domain/eventcentre"
+	"gxb.local/backend/v2/internal/domain/identity"
 	dillusion "gxb.local/backend/v2/internal/domain/illusion"
 	dmemoir "gxb.local/backend/v2/internal/domain/memoir"
 	doccult "gxb.local/backend/v2/internal/domain/occult"
@@ -103,22 +107,28 @@ func TestBenchseedRouteFence(t *testing.T) {
 	}
 }
 
-// frozenShapeExpectation is built from the mode's own domain constants and
-// active content, never from representativeBattle, so the seeder cannot prove
-// its own output correct by copying it.
+// frozenShapeExpectation is derived in this file from domain constants and a
+// brute-force scan of active content. It never calls a builder selector.
 type frozenShapeExpectation struct {
 	mode           string
 	attackerHeroes int
 	attackerPets   int
 	waveSizes      []int
+	waveIDs        [][]int64
 	defenderPets   int
 	campaignType   int64
 	battleID       int64
 	transform      string
 	parameterKeys  []string
+	coverage       []statusCoverageExpectation
 }
 
-func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcombat.Service, content contentstore.Store, revision string, key d.ModeKey) (frozenShapeExpectation, error) {
+type statusCoverageExpectation struct {
+	parameter string
+	memberKey bool
+}
+
+func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcombat.Service, content contentstore.Store, revision string, key d.ModeKey, server int64, viewer identity.PlayerID) (frozenShapeExpectation, error) {
 	out := frozenShapeExpectation{mode: string(key), transform: d.MustMode(key).Transform}
 	switch key {
 	case d.ModeChampionsLeague:
@@ -133,81 +143,197 @@ func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcom
 		if err != nil {
 			return out, err
 		}
-		enemies, err := (topfloor.Service{Content: content}).WorkplaceOpponentTx(ctx, queryer, largestRobotLevel(tops))
-		if err != nil {
-			return out, err
+		// START asks for the robot closest to the chosen crew level; the
+		// level of the largest robot selects that exact robot (first wins ties).
+		bestLevel, bestSize := int64(0), -1
+		for _, robot := range tops.Robots {
+			if len(robot.Heroes) > bestSize {
+				bestLevel, bestSize = robot.Level, len(robot.Heroes)
+			}
 		}
-		out.attackerHeroes, out.waveSizes = catalog.Policy.MaxCombatCrew, []int{len(enemies)}
+		chosen, distance := -1, int64(1<<62)
+		for index, robot := range tops.Robots {
+			gap := robot.Level - bestLevel
+			if gap < 0 {
+				gap = -gap
+			}
+			if gap < distance {
+				chosen, distance = index, gap
+			}
+		}
+		if chosen < 0 {
+			return out, fmt.Errorf("no workplace robot")
+		}
+		out.attackerHeroes, out.waveSizes = catalog.Policy.MaxCombatCrew, []int{len(tops.Robots[chosen].Heroes)}
 		out.campaignType, out.battleID = catalog.Policy.CampaignType, catalog.Policy.BattleID
 	case d.ModeMemoirPlayer:
 		catalog, err := content.MemoirCatalogTx(ctx, queryer, revision)
 		if err != nil {
 			return out, err
 		}
-		encounter := memoirEncounter(catalog)
-		if encounter == 0 {
-			return out, fmt.Errorf("memoir catalog has no encounter")
+		battleID, waveIDs, err := oracleMemoirFight(ctx, queryer, content, revision, identity.ActorContext{
+			LogicalServerID: identity.LogicalServerID(server), PlayerID: viewer}, catalog)
+		if err != nil {
+			return out, err
 		}
-		out.attackerHeroes, out.attackerPets = dmemoir.TeamLimit, 1 // player.go:131-134 freezes one optional pet
-		out.waveSizes, out.campaignType, out.battleID = []int{dmemoir.TeamLimit}, dmemoir.PlayerCampaignType, encounter
+		out.attackerHeroes, out.attackerPets = dmemoir.TeamLimit, 1
+		out.waveSizes, out.waveIDs = []int{len(waveIDs)}, [][]int64{waveIDs}
+		out.campaignType, out.battleID = dmemoir.PlayerCampaignType, battleID
 		out.parameterKeys = []string{"heroes_status", "enemy_status"}
+		out.coverage = []statusCoverageExpectation{{parameter: "heroes_status"}, {parameter: "enemy_status"}}
 	case d.ModeEventCentreBoard:
 		catalog, err := content.WorkshopInputsTx(ctx, queryer, revision)
 		if err != nil {
 			return out, err
 		}
-		mission, found := largestMission(catalog)
-		if !found {
+		keys := make([]int64, 0, len(catalog.Missions))
+		for key := range catalog.Missions {
+			keys = append(keys, key)
+		}
+		sort.Slice(keys, func(left, right int) bool { return keys[left] < keys[right] })
+		bestCount, bestFight := -1, int64(0)
+		for _, key := range keys {
+			mission := catalog.Missions[key]
+			count := countEnemies(mission.EnemyIDs)
+			if mission.FightID > 0 && count > bestCount {
+				bestCount, bestFight = count, mission.FightID
+			}
+		}
+		if bestCount < 0 {
 			return out, fmt.Errorf("no board mission with enemies")
 		}
-		out.attackerHeroes = 1 + dec.BoardMaxPartners
-		out.waveSizes = []int{countEnemies(mission.EnemyIDs)}
-		out.campaignType, out.battleID = dec.BoardCampaignType, mission.FightID
+		out.attackerHeroes, out.waveSizes = 1+dec.BoardMaxPartners, []int{bestCount}
+		out.campaignType, out.battleID = dec.BoardCampaignType, bestFight
 	case d.ModeAdventurePVP:
-		out.attackerHeroes, out.attackerPets, out.defenderPets = dadv.DefenseRoomCapacity, 1, 1 // pvp.go:138-143 freezes one pet a side
+		out.attackerHeroes, out.attackerPets, out.defenderPets = dadv.DefenseRoomCapacity, 1, 1
 		out.waveSizes, out.campaignType, out.battleID = []int{dadv.DefenseRoomCapacity}, darena.CampaignType, darena.BattleID
-	case d.ModeAdventureCoop:
-		campaign, err := firstIllusionCampaign(ctx, queryer, content, revision)
+	case d.ModeAdventureCoop, d.ModeIllusionTeam:
+		campaign, waves, err := oracleIllusionFight(ctx, queryer, content, revision, service)
 		if err != nil {
 			return out, err
 		}
-		waves, err := service.MonsterWaves(campaign.FightID)
-		if err != nil {
-			return out, err
-		}
-		out.attackerHeroes, out.attackerPets = dadv.IllusionCoopSeats*dadv.IllusionHeroes, dadv.IllusionCoopSeats
-		out.waveSizes, out.campaignType, out.battleID = waveSizes(waves), appadventure.CoopCampaignType, campaign.FightID
-	case d.ModeIllusionTeam:
-		campaign, err := firstIllusionCampaign(ctx, queryer, content, revision)
-		if err != nil {
-			return out, err
-		}
-		waves, err := service.MonsterWaves(campaign.FightID)
-		if err != nil {
-			return out, err
-		}
-		out.attackerHeroes, out.attackerPets = dillusion.TeamHeroLimit, 1 // team.go:50-53: master pet mandatory, mate pets refused
 		out.waveSizes, out.battleID = waveSizes(waves), campaign.FightID
 		out.campaignType = campaign.CampaignType
+		if key == d.ModeAdventureCoop {
+			out.attackerHeroes, out.attackerPets, out.campaignType = dadv.IllusionCoopSeats*dadv.IllusionHeroes, dadv.IllusionCoopSeats, appadventure.CoopCampaignType
+		} else {
+			out.attackerHeroes, out.attackerPets = dillusion.TeamHeroLimit, 1
+		}
 	case d.ModeOccultTeam:
-		campaign, err := firstOccultCampaign(ctx, queryer, content, revision)
-		if err != nil {
-			return out, err
-		}
-		if len(campaign.FightIDs) == 0 {
-			return out, fmt.Errorf("occult campaign %d has no fight", campaign.ID)
-		}
-		waves, err := service.MonsterWaves(campaign.FightIDs[0])
+		battleID, waves, err := oracleOccultFight(ctx, queryer, content, revision, service)
 		if err != nil {
 			return out, err
 		}
 		out.attackerHeroes, out.attackerPets = doccult.RoomCapacity*doccult.TeamHeroSlots, doccult.RoomCapacity
-		out.waveSizes, out.campaignType, out.battleID = waveSizes(waves), appoccult.TeamCombatCampaignType, campaign.FightIDs[0]
+		out.waveSizes, out.campaignType, out.battleID = waveSizes(waves), appoccult.TeamCombatCampaignType, battleID
 		out.parameterKeys = []string{"enemy_status", "member_status"}
+		out.coverage = []statusCoverageExpectation{{parameter: "enemy_status"}, {parameter: "member_status", memberKey: true}}
 	default:
 		return out, fmt.Errorf("no expected shape for mode %s", key)
 	}
 	return out, nil
+}
+
+// oracleMemoirFight reimplements START's opponent slicing and renumbering on
+// the active march projection, then brute-forces the largest legal encounter.
+// It is independent of the seeder's builder (memoir/commands.go:70-90,
+// memoir/player.go:121-134).
+func oracleMemoirFight(ctx context.Context, queryer tx.Queryer, content contentstore.Store, revision string, actor identity.ActorContext, catalog dmemoir.Catalog) (int64, []int64, error) {
+	candidates, err := (topfloor.Service{Store: topfloorstore.Store{}, Content: content,
+		Directory: i4store.PlayerDirectoryReader{Queryer: queryer}}).MarchCandidatesTx(ctx, queryer, actor, time.Now().UTC(), 1000, true)
+	if err != nil {
+		return 0, nil, err
+	}
+	if len(catalog.Floors) == 0 || len(catalog.Floors[0].Opponents) != 2 {
+		return 0, nil, fmt.Errorf("memoir catalog has no floor opponent range")
+	}
+	floor := catalog.Floors[0]
+	first := min(max(floor.Opponents[0]-1, 0), len(candidates)-1)
+	last := min(max(floor.Opponents[1], 1), len(candidates))
+	if last <= first {
+		last = first + 1
+	}
+	bestID, bestSize := int64(0), -1
+	bestKeys := []int64{}
+	for index := first; index < last; index++ {
+		keys := make([]int64, 0, len(candidates[index].Heroes))
+		for key := range candidates[index].Heroes {
+			identifier, err := strconv.ParseInt(key, 10, 64)
+			if err != nil {
+				return 0, nil, err
+			}
+			keys = append(keys, identifier)
+		}
+		sort.Slice(keys, func(left, right int) bool { return keys[left] < keys[right] })
+		if len(keys) > bestSize {
+			bestID, bestSize, bestKeys = int64(index-first+1), len(keys), keys
+		}
+	}
+	if bestSize <= 0 {
+		return 0, nil, fmt.Errorf("memoir range has no opponent heroes")
+	}
+	return bestID, bestKeys, nil
+}
+
+// oracleIllusionFight scans every active illusion campaign's real battle row
+// and selects the largest wave the coop/team START could freeze.
+func oracleIllusionFight(ctx context.Context, queryer tx.Queryer, content contentstore.Store, revision string, service appcombat.Service) (dillusion.Campaign, [][]appcombat.Participant, error) {
+	catalog, err := content.IllusionCatalogTx(ctx, queryer, revision)
+	if err != nil {
+		return dillusion.Campaign{}, nil, err
+	}
+	best, bestWaves := dillusion.Campaign{}, [][]appcombat.Participant(nil)
+	bestSize := -1
+	for _, campaign := range catalog.Campaigns {
+		waves, err := service.MonsterWaves(campaign.FightID)
+		if err != nil {
+			continue
+		}
+		size := 0
+		for _, wave := range waves {
+			size += len(wave)
+		}
+		if size > bestSize {
+			best, bestWaves, bestSize = campaign, waves, size
+		}
+	}
+	if bestSize <= 0 {
+		return dillusion.Campaign{}, nil, fmt.Errorf("no illusion campaign with a wave")
+	}
+	return best, bestWaves, nil
+}
+
+// oracleOccultFight scans every active multi campaign and its fights for the
+// largest real wave, matching the room START's fight selection.
+func oracleOccultFight(ctx context.Context, queryer tx.Queryer, content contentstore.Store, revision string, service appcombat.Service) (int64, [][]appcombat.Participant, error) {
+	catalog, err := content.OccultCatalogTx(ctx, queryer, revision)
+	if err != nil {
+		return 0, nil, err
+	}
+	bestFight, bestWaves := int64(0), [][]appcombat.Participant(nil)
+	bestSize := -1
+	for _, campaign := range catalog.Campaigns {
+		if campaign.CampaignType != doccult.MultiCampaignType {
+			continue
+		}
+		for _, fight := range campaign.FightIDs {
+			waves, err := service.MonsterWaves(fight)
+			if err != nil {
+				continue
+			}
+			size := 0
+			for _, wave := range waves {
+				size += len(wave)
+			}
+			if size > bestSize {
+				bestFight, bestWaves, bestSize = fight, waves, size
+			}
+		}
+	}
+	if bestSize <= 0 {
+		return 0, nil, fmt.Errorf("no occult multi fight with a wave")
+	}
+	return bestFight, bestWaves, nil
 }
 
 func countEnemies(ids []int64) int {
@@ -298,7 +424,8 @@ func TestBenchseedSeedsEveryModeNative(t *testing.T) {
 				continue
 			}
 			found = true
-			expected, shapeErr := expectedFrozenShape(ctx, pool, service, content, revision, key)
+			viewer := before + int64(index) + 1
+			expected, shapeErr := expectedFrozenShape(ctx, pool, service, content, revision, key, server, identity.PlayerID(viewer))
 			if shapeErr != nil {
 				t.Fatalf("%s expected shape: %v", fields[0], shapeErr)
 			}
@@ -322,7 +449,7 @@ func TestBenchseedSeedsEveryModeNative(t *testing.T) {
 }
 
 // assertFrozenShape checks the frozen battle against limits imported from the
-// mode's own domain and the active content, never against the seeder's builder.
+// mode's own domain and an independent scan of the active content.
 func assertFrozenShape(t *testing.T, expected frozenShapeExpectation, frozen d.Battle) {
 	t.Helper()
 	mode := expected.mode
@@ -348,6 +475,19 @@ func assertFrozenShape(t *testing.T, expected frozenShapeExpectation, frozen d.B
 			if len(frozen.WavesB[index]) != size {
 				t.Errorf("%s wave %d has %d actors, want %d", mode, index, len(frozen.WavesB[index]), size)
 			}
+			if len(expected.waveIDs) != len(expected.waveSizes) {
+				continue
+			}
+			wantIDs := expected.waveIDs[index]
+			if len(wantIDs) != len(frozen.WavesB[index]) {
+				t.Errorf("%s wave %d has %d ids, want %d", mode, index, len(frozen.WavesB[index]), len(wantIDs))
+				continue
+			}
+			for actorIndex, identifier := range wantIDs {
+				if frozen.WavesB[index][actorIndex].Identity != identifier {
+					t.Errorf("%s wave %d actor %d id %d, want %d", mode, index, actorIndex, frozen.WavesB[index][actorIndex].Identity, identifier)
+				}
+			}
 		}
 	}
 	transform := ""
@@ -357,12 +497,13 @@ func assertFrozenShape(t *testing.T, expected frozenShapeExpectation, frozen d.B
 	if transform != expected.transform {
 		t.Errorf("%s transform %q, want %q", mode, transform, expected.transform)
 	}
-	assertParameters(t, expected, frozen.Context)
+	assertParameters(t, expected, frozen.Context, frozen)
 }
 
-// assertParameters checks the exact Context.Parameters key set and that each
-// carried status map is non-empty with the fields the transform reads.
-func assertParameters(t *testing.T, expected frozenShapeExpectation, context *d.BattleContext) {
+// assertParameters checks the exact Context.Parameters key set, each carried
+// status map is non-empty with the fields the transform reads, and every
+// frozen attacker/enemy has the key the Lua transform looks up.
+func assertParameters(t *testing.T, expected frozenShapeExpectation, context *d.BattleContext, battle d.Battle) {
 	t.Helper()
 	if context == nil {
 		if len(expected.parameterKeys) != 0 {
@@ -401,6 +542,57 @@ func assertParameters(t *testing.T, expected frozenShapeExpectation, context *d.
 			}
 		}
 	}
+	assertStatusCoverage(t, expected, got, battle)
+}
+
+func assertStatusCoverage(t *testing.T, expected frozenShapeExpectation, parameters map[string]json.RawMessage, battle d.Battle) {
+	t.Helper()
+	for _, coverage := range expected.coverage {
+		raw, present := parameters[coverage.parameter]
+		if !present {
+			continue
+		}
+		var statuses map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &statuses); err != nil {
+			t.Fatalf("%s coverage %q: %v", expected.mode, coverage.parameter, err)
+		}
+		actors := battle.TeamA
+		if coverage.parameter == "enemy_status" {
+			actors = []d.Actor{}
+			for _, wave := range battle.WavesB {
+				actors = append(actors, wave...)
+			}
+		}
+		keys := heroStatusKeys(actors)
+		if coverage.memberKey {
+			keys = memberStatusKeys(actors)
+		}
+		for _, key := range keys {
+			if _, found := statuses[key]; !found {
+				t.Errorf("%s %q has no status for %q", expected.mode, coverage.parameter, key)
+			}
+		}
+	}
+}
+
+func heroStatusKeys(actors []d.Actor) []string {
+	out := make([]string, 0, len(actors))
+	for _, actor := range actors {
+		if actor.Kind == d.HeroActor {
+			out = append(out, strconv.FormatInt(actor.Identity, 10))
+		}
+	}
+	return out
+}
+
+func memberStatusKeys(actors []d.Actor) []string {
+	out := make([]string, 0, len(actors))
+	for _, actor := range actors {
+		if actor.Kind == d.HeroActor {
+			out = append(out, strconv.FormatInt(actor.Player, 10)+":"+strconv.FormatInt(actor.Identity, 10))
+		}
+	}
+	return out
 }
 
 func keysOf(values map[string]json.RawMessage) []string {
