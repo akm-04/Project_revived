@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 244,
+   "DELIVERED": 248,
    "ACTIVE": 371,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 454,
+   "LATER": 450,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -1361,9 +1361,9 @@
    "mid": 232,
    "name": "BUY_FUND",
    "family": "CHARGE_VIP_GIFTPUSH",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -5794,31 +5794,28 @@
    "mid": 2065,
    "name": "SELECT_DATE_HERO",
    "family": "LIBRARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null,
-   "note": "I9-11 reality check: activity 1107 is never listed (only table 1026 has a provider); needs a date-activity owner with per-player state"
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": null
   },
   {
    "mid": 2066,
    "name": "CHANGE_DATE_HERO",
    "family": "LIBRARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null,
-   "note": "I9-11 reality check: activity 1107 is never listed; needs a date-activity owner"
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": null
   },
   {
    "mid": 2067,
    "name": "SELECT_DATE_HERO_2",
    "family": "LIBRARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null,
-   "note": "I9-11 reality check: activity 1126 is never listed; needs a date-activity owner"
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": null
   },
   {
    "mid": 2068,

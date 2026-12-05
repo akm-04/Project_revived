@@ -103,12 +103,24 @@
     "rank": 755
    },
    {
+    "name": "events.GrowthFundStateLockRank",
+    "rank": 367
+   },
+   {
     "name": "events.LvbuStateLockRank",
     "rank": 358
    },
    {
+    "name": "events.NewDateStateLockRank",
+    "rank": 369
+   },
+   {
     "name": "events.OccurrenceLockRank",
     "rank": 355
+   },
+   {
+    "name": "events.OnlineGiftStateLockRank",
+    "rank": 368
    },
    {
     "name": "events.PetGiftStateLockRank",
@@ -205,7 +217,10 @@
    "event_definition_sync_conflicts",
    "event_definitions",
    "event_global_groups",
+   "event_growthfund_state",
+   "event_newdate_state",
    "event_occurrences",
+   "event_onlinegift_state",
    "event_petgift_state",
    "event_player_facts",
    "event_sevenlogin_state",

@@ -1,5 +1,17 @@
 [
   {
+    "activity_id": 1001,
+    "reads": "details.is_awarded; details.can_award; details.charge",
+    "lua": "app/model/Activities.lua:1282,1322",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark; FirstStoreUnlimitWindow.lua:216"
+  },
+  {
+    "activity_id": 1004,
+    "reads": "details.is_awards",
+    "lua": "app/model/Activities.lua:511-516",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark GrowthFund branch"
+  },
+  {
     "activity_id": 1019,
     "reads": "details.is_awards",
     "lua": "app/model/Activities.lua:560",
@@ -94,6 +106,12 @@
     "reads": "details.base_info.is_passed",
     "lua": "app/model/Activities.lua:1340",
     "via": "MainSceneTopWindow.lua:36 initActList -> :319 isActivityShow -> Activities.lua:1338 isZhugeActivityShow"
+  },
+  {
+    "activity_id": 1126,
+    "reads": "details.is_login",
+    "lua": "app/model/Activities.lua:736",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
   },
   {
     "activity_id": 1136,

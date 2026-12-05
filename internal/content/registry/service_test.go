@@ -915,6 +915,22 @@ func (r repo) InsertEventPetgift(_ context.Context, x tx.Tx, b Bundle) (int64, e
 	return 1, nil
 }
 
+func (r repo) InsertEventNewDate(_ context.Context, x tx.Tx, b Bundle) (int64, error) {
+	t := x.(*modelTx)
+	v := t.installed[b.RevisionID()]
+	v.EventNewDateCount = 1
+	t.installed[b.RevisionID()] = v
+	return 1, nil
+}
+
+func (r repo) InsertEventNewSevenLogin(_ context.Context, x tx.Tx, b Bundle) (int64, error) {
+	t := x.(*modelTx)
+	v := t.installed[b.RevisionID()]
+	v.EventNewSevenLoginCount = 1
+	t.installed[b.RevisionID()] = v
+	return 1, nil
+}
+
 func (r repo) InsertEventZhuge(_ context.Context, x tx.Tx, b Bundle) (int64, error) {
 	t := x.(*modelTx)
 	v := t.installed[b.RevisionID()]

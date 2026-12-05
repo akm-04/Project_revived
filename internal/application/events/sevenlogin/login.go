@@ -10,14 +10,16 @@ import (
 	d "gxb.local/backend/v2/internal/domain/events/sevenlogin"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/modes"
+	"gxb.local/backend/v2/internal/foundation/eventnewsevenlogin"
 	"gxb.local/backend/v2/internal/foundation/eventsevenlogin"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// LoginReconciler advances event 1003 once per distinct 05:00 GMT+8 game day
-// inside the MID 1 transaction (D1). It writes only while a RUNNING occurrence
-// exists on the player's own logical server; MID 229/234 reads never call it.
+// LoginReconciler advances events 1003 and 1200 once per distinct 05:00 GMT+8
+// game day inside the MID 1 transaction (D1). It writes only while a RUNNING
+// occurrence exists on the player's own logical server; MID 229/234 reads never
+// call it. Both events share event_sevenlogin_state, keyed by occurrence.
 type LoginReconciler struct {
 	Store   Store
 	Events  Occurrences
@@ -40,20 +42,38 @@ func (r LoginReconciler) ReconcileCharacterLogin(ctx context.Context, transactio
 	if len(roots) != 1 || roots[0].PlayerID != actor.PlayerID || roots[0].LogicalServerID != actor.LogicalServerID {
 		return d.ErrInvalid
 	}
-	occurrence, err := r.Events.ActiveOccurrenceTx(ctx, transaction, int64(actor.LogicalServerID), eventsevenlogin.ActivityID, at)
-	if err != nil {
-		return err
+	// Two-pass lock ordering (EA-18): lock all active occurrence rows in
+	// ascending activity_id order (rank 355) before locking any
+	// event_sevenlogin_state row (rank 359).
+	activityIDs := []int64{eventsevenlogin.ActivityID, eventnewsevenlogin.ActivityID}
+	lockedOccurrences := make([]events.Occurrence, 0, len(activityIDs))
+	for _, activityID := range activityIDs {
+		occurrence, err := r.Events.ActiveOccurrenceTx(ctx, transaction, int64(actor.LogicalServerID), activityID, at)
+		if err != nil {
+			return err
+		}
+		if occurrence == nil {
+			continue
+		}
+		locked, err := r.Events.LockOccurrenceSharedTx(ctx, transaction, occurrence.ID)
+		if err != nil {
+			return err
+		}
+		if locked == nil || locked.State(at.UTC()) != events.PhaseRunning {
+			continue
+		}
+		lockedOccurrences = append(lockedOccurrences, *locked)
 	}
-	if occurrence == nil {
-		return nil
+	for _, locked := range lockedOccurrences {
+		if err := r.advanceLocked(ctx, transaction, actor, at, locked); err != nil {
+			return err
+		}
 	}
-	locked, err := r.Events.LockOccurrenceSharedTx(ctx, transaction, occurrence.ID)
-	if err != nil {
-		return err
-	}
-	if locked == nil || locked.State(at.UTC()) != events.PhaseRunning {
-		return nil
-	}
+	return nil
+}
+
+// advanceLocked counts one distinct game day for one already-locked login occurrence.
+func (r LoginReconciler) advanceLocked(ctx context.Context, transaction tx.Tx, actor identity.ActorContext, at time.Time, locked events.Occurrence) error {
 	gameDay := modes.Day(at.UTC())
 	state, found, err := r.Store.ReadSevenLoginStateTx(ctx, transaction, actor.PlayerID, locked.ID)
 	if err != nil {

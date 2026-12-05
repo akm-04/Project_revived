@@ -1,0 +1,55 @@
+package eventstore
+
+import (
+	"testing"
+
+	"gxb.local/backend/v2/internal/domain/events"
+	itemsenergy "gxb.local/backend/v2/internal/domain/itemsenergy"
+)
+
+type fixedStream struct{ value uint64 }
+
+func (stream fixedStream) Uniform(limit uint64) uint64 { return stream.value % limit }
+
+func rollingGiftCatalog() itemsenergy.Catalog {
+	return itemsenergy.Catalog{
+		Items: map[int64]itemsenergy.Item{
+			50001013: {ID: 50001013, Type: 3, Stack: 99},
+			40001001: {ID: 40001001, Type: 3, Stack: 99},
+		},
+		Gifts: map[int64]itemsenergy.Gift{
+			90001063: {ID: 90001063, Items: []int64{50001013}, ItemNums: []int64{10}, Mana: 3000},
+			90001064: {ID: 90001064, Drops: []int64{190013}, Mana: 8000},
+		},
+		Dropboxes: map[int64]itemsenergy.Dropbox{
+			190013: {ID: 190013, Rolls: []itemsenergy.DropRoll{{ID: 1, ItemID: 40001001, ItemNum: 2, Rate: 10, RollType: 1}}},
+		},
+	}
+}
+
+func TestExpandGiftRollingDrawsDrops(t *testing.T) {
+	catalog := rollingGiftCatalog()
+	lines, found, err := expandGiftRolling(catalog.Gifts[90001064], catalog, fixedStream{})
+	if err != nil || !found {
+		t.Fatalf("found=%v err=%v", found, err)
+	}
+	want := []events.RewardLine{
+		{Kind: events.RewardKindCurrency, ResourceKey: "mana", Amount: 8000},
+		{Kind: events.RewardKindItem, ItemID: 40001001, Amount: 2},
+	}
+	if len(lines) != len(want) {
+		t.Fatalf("lines = %+v", lines)
+	}
+	for index := range want {
+		if lines[index] != want[index] {
+			t.Fatalf("line %d = %+v, want %+v", index, lines[index], want[index])
+		}
+	}
+	if _, found, err := expandGift(catalog.Gifts[90001064], catalog); err != nil || found {
+		t.Fatalf("a random drop row must stay refused without a stream: found=%v err=%v", found, err)
+	}
+	fixed, found, err := expandGift(catalog.Gifts[90001063], catalog)
+	if err != nil || !found || len(fixed) != 2 || fixed[0].ItemID != 50001013 || fixed[0].Amount != 10 {
+		t.Fatalf("fixed gift = %+v found=%v err=%v", fixed, found, err)
+	}
+}

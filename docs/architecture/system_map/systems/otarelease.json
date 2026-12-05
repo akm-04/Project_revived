@@ -225,8 +225,20 @@
   ],
   "ranks": [
    {
+    "name": "events.GrowthFundStateLockRank",
+    "rank": 367
+   },
+   {
     "name": "events.LvbuStateLockRank",
     "rank": 358
+   },
+   {
+    "name": "events.NewDateStateLockRank",
+    "rank": 369
+   },
+   {
+    "name": "events.OnlineGiftStateLockRank",
+    "rank": 368
    },
    {
     "name": "events.PetGiftStateLockRank",

@@ -302,6 +302,20 @@ func (s Service) EnsureBuiltinInstalled(ctx context.Context, op operation.Contex
 			if gotEventPetgift != 1 {
 				return errors.New("content registry event petgift count")
 			}
+			gotEventNewDate, err := s.Repo.InsertEventNewDate(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventNewDate != 1 {
+				return errors.New("content registry event newdate count")
+			}
+			gotEventNewSevenLogin, err := s.Repo.InsertEventNewSevenLogin(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventNewSevenLogin != 1 {
+				return errors.New("content registry event newsevenlogin count")
+			}
 			gotEventZhuge, err := s.Repo.InsertEventZhuge(tctx, scope.Tx, b)
 			if err != nil {
 				return err
