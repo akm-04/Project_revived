@@ -62,6 +62,16 @@
    "stage": "I9-10"
   },
   {
+   "mid": 1888,
+   "name": "WATER_MUSHROOM",
+   "files": [
+    "app/windows/activities/Activity1097.lua"
+   ],
+   "family": "ACTIVITY_LONG_TAIL",
+   "disposition": "DELIVERED",
+   "stage": null
+  },
+  {
    "mid": 2501,
    "name": "GET_HERO_RECOMMEND_SCORES",
    "files": [
@@ -286,8 +296,8 @@
   "window_sender_mid_count": 129,
   "non_window_sender_mid_count": 371,
   "registration_status_counts": {
-   "inactive_fallback": 497,
-   "no_registration": 1,
+   "inactive_fallback": 496,
+   "no_registration": 2,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
   },
@@ -2191,7 +2201,7 @@
    {
     "mid": 1888,
     "name": "WATER_MUSHROOM",
-    "registration_status": "inactive_fallback",
+    "registration_status": "no_registration",
     "senders": [
      "app/windows/activities/Activity1097.lua"
     ],
@@ -6908,7 +6918,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 572,
+  "count": 571,
   "mids": [
    6,
    17,
@@ -7107,7 +7117,6 @@
    1824,
    1825,
    1826,
-   1888,
    1904,
    1905,
    2048,
