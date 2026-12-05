@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 
@@ -69,7 +70,11 @@ func (s Mode) Result(c context.Context, a identity.ActorContext, q Result, op op
 			if r.Rewards == nil {
 				r.Rewards = map[string][]any{}
 			}
-			r.Rewards[strconv.FormatInt(r.NextStage(), 10)] = s.freezeReward(v, *r, sc, r.NextStage())
+			frozen, err := s.freezeReward(c, v, *r, sc, a.LogicalServerID, r.NextStage())
+			if err != nil {
+				return nil, err
+			}
+			r.Rewards[strconv.FormatInt(r.NextStage(), 10)] = frozen
 		}
 		c, err = s.Facts.PrepareTx(c, sc.Tx, a.PlayerID, sc.Operation)
 		if err != nil {
@@ -141,7 +146,11 @@ func refusalReply(out map[string]any) bool {
 	}
 }
 
-func (s Mode) freezeReward(v view, r d.Run, sc gen.TimedScope, stage int64) []any {
+func (s Mode) freezeReward(c context.Context, v view, r d.Run, sc gen.TimedScope, server identity.LogicalServerID, stage int64) ([]any, error) {
+	manaMultiplier, marchCoinMultiplier, err := s.rewardMultipliers(c, sc.Tx, server, sc.Operation.DecisionAt())
+	if err != nil {
+		return nil, err
+	}
 	rng := cd.NewStream(sc.Operation.Operation().Derive("march.stage-reward/v1", uint64(stage)))
 	rows := []any{}
 	for _, item := range v.catalog.Draw(false, r.LifetimeChests+1, rng) {
@@ -149,8 +158,16 @@ func (s Mode) freezeReward(v view, r d.Run, sc gen.TimedScope, stage int64) []an
 	}
 	mana := float64(v.level*v.catalog.Policy.ManaPerLevel) * v.catalog.Factors("expedition_mana_param")[stage-1]
 	mana *= float64(9500+rng.Uniform(1001)) / 10000
-	rows = append(rows, map[string]any{"table_id": int64(-1), "mana": true, "item_num": int64(mana)}, map[string]any{"table_id": int64(-1), "march_coin": true, "item_num": v.catalog.Policy.MarchCoin})
-	return rows
+	manaAmount := int64(mana)
+	if manaMultiplier > 1 && manaAmount > math.MaxInt64/manaMultiplier {
+		return nil, d.ErrUnavailable
+	}
+	marchCoinAmount := v.catalog.Policy.MarchCoin
+	if marchCoinMultiplier > 1 && marchCoinAmount > math.MaxInt64/marchCoinMultiplier {
+		return nil, d.ErrUnavailable
+	}
+	rows = append(rows, map[string]any{"table_id": int64(-1), "mana": true, "item_num": manaAmount * manaMultiplier}, map[string]any{"table_id": int64(-1), "march_coin": true, "item_num": marchCoinAmount * marchCoinMultiplier})
+	return rows, nil
 }
 func (s Mode) Chest(c context.Context, a identity.ActorContext, stage int64, op operation.Context) (map[string]any, error) {
 	return s.run(c, a, "chest", stage, nil, op, func(c context.Context, sc gen.TimedScope, v view, r *d.Run) (map[string]any, error) {

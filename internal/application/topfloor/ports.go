@@ -171,6 +171,9 @@ type Service struct {
 	ReceiptRead   receipt.Reader
 	Broadcast     broadcast.Emitter
 	BattleCounts  BattleCounts
+
+	// DailyHooks is the optional Wave E3 owner-side daily reward hook reader.
+	DailyHooks DailyModifiers
 }
 
 func (s Service) ready() bool {

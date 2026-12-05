@@ -94,6 +94,9 @@ type Mode struct {
 	// Exchange closes a paid Extra's crystal debit and reward grant as one
 	// canonical lock union (D-07).
 	Exchange i5.TxMaterialExchangeGrant
+
+	// Rewards is the optional Wave E3 owner-side reward hook reader.
+	Rewards RewardModifiers
 }
 
 // BattleCountObserver records the Girls Log count of one first settled battle.

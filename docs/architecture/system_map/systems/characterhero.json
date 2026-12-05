@@ -619,11 +619,13 @@
    "live_service_test.go",
    "practice_contribution_test.go",
    "progression_test.go",
+   "promotion_hooks_test.go",
    "promotion_restoration_test.go",
    "promotion_service_test.go",
    "raw_skill_receipt_test.go",
    "roster_projection_tx_test.go",
    "service_test.go",
+   "skill_hooks_test.go",
    "skill_level_test.go"
   ]
  }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"time"
 
 	gen "gxb.local/backend/v2/internal/application/generation"
@@ -123,11 +124,18 @@ func (s Service) settleDay(c context.Context, server identity.LogicalServerID, d
 		if err != nil {
 			return err
 		}
+		arenaCoinMultiplier, err := s.dailyArenaCoinMultiplier(c, sc.Tx, server, at)
+		if err != nil {
+			return err
+		}
 		settlement := d.DaySettlement{Server: server, Day: day, CutoffAt: cutoff, SettledAt: at, LadderVersion: l.StateVersion, ContentRevision: revision}
 		mailRecipients := []identity.PlayerID{}
 		frameRequests := []i5.FrameStackRequest{}
 		for _, rankedPlayer := range players {
-			rewardAttachments := dailyLines(catalog, rankedPlayer.Rank)
+			rewardAttachments, err := dailyLinesWithMultiplier(catalog, rankedPlayer.Rank, arenaCoinMultiplier)
+			if err != nil {
+				return err
+			}
 			reward, hasReward := catalog.RewardFor(rankedPlayer.Rank)
 			hasFrameReward := hasReward && reward.FrameID > 0
 			if len(rewardAttachments) > 0 || hasFrameReward {
@@ -153,7 +161,10 @@ func (s Service) settleDay(c context.Context, server identity.LogicalServerID, d
 		topPlayers := []identity.PlayerID{}
 		for _, rankedPlayer := range players {
 			entry := d.DayRank{Player: rankedPlayer.Occupant.Player, Rank: rankedPlayer.Rank}
-			rewardAttachments := dailyLines(catalog, rankedPlayer.Rank)
+			rewardAttachments, err := dailyLinesWithMultiplier(catalog, rankedPlayer.Rank, arenaCoinMultiplier)
+			if err != nil {
+				return err
+			}
 			if len(rewardAttachments) > 0 {
 				record, _, deliveryError := s.Mail.DeliverTx(c, sc.Tx, i5.SettlementMailRequest{Recipient: rankedPlayer.Occupant.Player, SourceKind: dailyMailKind, SourceKey: fmt.Sprintf("%d:%s", server, d.DayDate(day)),
 					Title: catalog.MailTitle, Sender: catalog.MailSender, Body: fmt.Sprintf(catalog.MailText, rankedPlayer.Rank), PolicyVersion: d.ContractID, Lines: rewardAttachments, At: at})
@@ -189,21 +200,34 @@ func (s Service) settleDay(c context.Context, server identity.LogicalServerID, d
 
 // dailyLines is the arena_reward row of the rank as mail attachments.
 func dailyLines(c d.Catalog, rank int64) []grant.Line {
+	lines, _ := dailyLinesWithMultiplier(c, rank, 1)
+	return lines
+}
+
+// dailyLinesWithMultiplier applies the active arena_coin multiplier (1014).
+func dailyLinesWithMultiplier(c d.Catalog, rank int64, arenaCoinMultiplier int64) ([]grant.Line, error) {
 	reward, ok := c.RewardFor(rank)
 	if !ok {
-		return nil
+		return nil, nil
 	}
 	lines := []grant.Line{}
 	for _, scalar := range []struct {
 		key    string
 		amount int64
 	}{{"crystal", reward.DailyCrystal}, {"mana", reward.DailyMana}, {"arena_coin", reward.DailyArenaCoin}} {
-		if scalar.amount > 0 {
-			lines = append(lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: scalar.key, Amount: scalar.amount})
+		amount := scalar.amount
+		if scalar.key == "arena_coin" {
+			if arenaCoinMultiplier > 1 && amount > math.MaxInt64/arenaCoinMultiplier {
+				return nil, d.ErrUnavailable
+			}
+			amount *= arenaCoinMultiplier
+		}
+		if amount > 0 {
+			lines = append(lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: scalar.key, Amount: amount})
 		}
 	}
 	for _, item := range reward.Items {
 		lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: item[0], Amount: item[1]})
 	}
-	return lines
+	return lines, nil
 }

@@ -1004,7 +1004,7 @@
   },
   {
    "callees": 28,
-   "callers": 17,
+   "callers": 18,
    "mids": 24,
    "name": "characterhero",
    "path": "internal/application/characterhero",
@@ -1012,7 +1012,7 @@
    "tables": 7
   },
   {
-   "callees": 14,
+   "callees": 15,
    "callers": 5,
    "mids": 15,
    "name": "characterpet",
