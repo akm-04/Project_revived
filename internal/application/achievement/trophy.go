@@ -51,6 +51,27 @@ func (s Service) TrophyCountTx(c context.Context, sc ca.CoherentReadScope, p ide
 	return TrophyCount{Value: catalog.Trophies(earned), RootVersion: root.StateVersion, TiersDigest: tiersDigest(recorded)}, nil
 }
 
+// TrophyCountForEventTx is the events family read of metric 1004 under the
+// caller-pinned revision. It never observes or writes, so a read projection
+// cannot advance shared achievement state.
+func (s Service) TrophyCountForEventTx(c context.Context, q tx.Queryer, p identity.PlayerID, revision string) (int64, error) {
+	if s.Store == nil || s.Content == nil || q == nil || !p.Valid() || revision == "" {
+		return 0, d.ErrUnavailable
+	}
+	catalog, e := s.Content.AchievementCatalogTx(c, q, revision)
+	if e != nil {
+		return 0, e
+	}
+	_, _, earned, e := s.earnedTx(c, q, p)
+	if errors.Is(e, d.ErrUnavailable) {
+		return 0, nil
+	}
+	if e != nil {
+		return 0, e
+	}
+	return catalog.Trophies(earned), nil
+}
+
 func tiersDigest(recorded [][2]int64) string {
 	if recorded == nil {
 		recorded = [][2]int64{}

@@ -27,7 +27,7 @@ func TestLoadGeneratedCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := c.RevisionID(), "af217bcd87f909e045a5389f1550a4b4376ba43b81aed9a72ca62e6116ffb010"; got != want {
+	if got, want := c.RevisionID(), "b69e8549720fb61f578a127df15bb2ffb9564b5ed004e1b5dfc66c4f34fcec04"; got != want {
 		t.Fatalf("revision id = %s, want %s", got, want)
 	}
 	if got, want := len(c.PlayerProgression.Rows), 100; got != want {
@@ -56,6 +56,9 @@ func TestLoadGeneratedCatalog(t *testing.T) {
 	}
 	if got, want := len(c.EventRechargeboard.Activities), 3; got != want {
 		t.Fatalf("rechargeboard activities = %d, want %d", got, want)
+	}
+	if got, want := len(c.EventOpenService.Rows), 105; got != want {
+		t.Fatalf("openservice rows = %d, want %d", got, want)
 	}
 	rows, choices := 0, 0
 	for _, activity := range c.EventRechargeboard.Activities {
