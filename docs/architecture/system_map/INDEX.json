@@ -1040,7 +1040,7 @@
   },
   {
    "callees": 11,
-   "callers": 19,
+   "callers": 20,
    "mids": 2,
    "name": "combat",
    "path": "internal/application/combat",
@@ -1147,7 +1147,7 @@
    "tables": 2
   },
   {
-   "callees": 11,
+   "callees": 12,
    "callers": 1,
    "mids": 2,
    "name": "events",

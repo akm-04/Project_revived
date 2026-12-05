@@ -9,11 +9,17 @@ import (
 	"time"
 
 	"gxb.local/backend/v2/internal/application/combat"
+	appevents "gxb.local/backend/v2/internal/application/events"
 	cd "gxb.local/backend/v2/internal/domain/combat"
+	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
+
+func testRequestBattle() appevents.RequestBattle {
+	return appevents.NewRequestBattle(context.Background(), identity.ActorContext{}, cd.ModeLvbuTournament)
+}
 
 func deferredTournamentJob() cd.ClientJob {
 	return cd.ClientJob{
@@ -84,7 +90,7 @@ func tournamentStaged(count int) []tournamentRound {
 func TestResolveTournamentPreservesClientBattleDeferral(t *testing.T) {
 	fake := &tournamentBatchCombat{stars: map[ids.UUID]int64{}}
 	service := Service{Combat: fake}
-	_, err := service.resolveTournament(context.Background(), operation.Context{}, tournamentStaged(1), combat.ClientBattleDecision{Mode: cd.ModeLvbuTournament})
+	_, err := service.resolveTournament(context.Background(), operation.Context{}, tournamentStaged(1), testRequestBattle())
 	if !errors.Is(err, cd.ErrClientBattleRequired) {
 		t.Fatalf("deferral lost: %v", err)
 	}
@@ -100,7 +106,7 @@ func TestResolveTournamentPreservesClientBattleDeferral(t *testing.T) {
 func TestResolveTournamentIssuesThePotentialWave(t *testing.T) {
 	fake := &tournamentBatchCombat{stars: map[ids.UUID]int64{}}
 	service := Service{Combat: fake}
-	_, err := service.resolveTournament(context.Background(), operation.Context{}, tournamentStaged(9), combat.ClientBattleDecision{Mode: cd.ModeLvbuTournament})
+	_, err := service.resolveTournament(context.Background(), operation.Context{}, tournamentStaged(9), testRequestBattle())
 	carried := tournamentRequired(t, err, cd.ClientBatchMax)
 	if len(fake.waves) != 1 || len(fake.waves[0]) != 9 {
 		t.Fatalf("waves %v", fake.waves)
@@ -134,7 +140,7 @@ func TestResolveTournamentStopsAtTheStopRuleWithoutIssuingLaterRounds(t *testing
 	staged := tournamentStaged(9)
 	fake := &tournamentBatchCombat{stars: map[ids.UUID]int64{staged[0].attempt: 0, staged[1].attempt: 0}}
 	service := Service{Combat: fake}
-	played, err := service.resolveTournament(context.Background(), operation.Context{}, staged, combat.ClientBattleDecision{Mode: cd.ModeLvbuTournament})
+	played, err := service.resolveTournament(context.Background(), operation.Context{}, staged, testRequestBattle())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +166,7 @@ func TestResolveTournamentIssuesTheNinthRoundAfterTheFirstBatch(t *testing.T) {
 		fake.stars[staged[index].attempt] = 2
 	}
 	service := Service{Combat: fake}
-	_, err := service.resolveTournament(context.Background(), operation.Context{}, staged, combat.ClientBattleDecision{Mode: cd.ModeLvbuTournament})
+	_, err := service.resolveTournament(context.Background(), operation.Context{}, staged, testRequestBattle())
 	carried := tournamentRequired(t, err, 1)
 	if carried.Jobs[0].AttemptID != staged[8].attempt {
 		t.Fatalf("issued %v, want the ninth round", carried.Jobs[0].AttemptID)
@@ -177,7 +183,7 @@ func TestResolveTournamentContinuesAfterPartialStoredResults(t *testing.T) {
 	staged := tournamentStaged(9)
 	fake := &tournamentBatchCombat{stars: map[ids.UUID]int64{staged[0].attempt: 2, staged[1].attempt: 2, staged[2].attempt: 0}}
 	service := Service{Combat: fake}
-	_, err := service.resolveTournament(context.Background(), operation.Context{}, staged, combat.ClientBattleDecision{Mode: cd.ModeLvbuTournament})
+	_, err := service.resolveTournament(context.Background(), operation.Context{}, staged, testRequestBattle())
 	// 2 wins, 1 loss: 6 wins and 1 loss still allowed, so 6 rounds can matter:
 	// rounds 4..9. The API issues its bounded set of them.
 	tournamentRequired(t, err, 6)
