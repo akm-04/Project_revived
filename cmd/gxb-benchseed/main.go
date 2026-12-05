@@ -157,10 +157,11 @@ func Run(ctx context.Context, pool *postgres.Pool, cfg Config) ([]ModeResult, er
 	if err != nil {
 		return nil, err
 	}
+	content := contentstore.Store{Queryer: pool}
 	results := make([]ModeResult, 0, len(cfg.Modes))
 	for _, raw := range cfg.Modes {
 		key := d.ModeKey(strings.TrimSpace(raw))
-		results = append(results, seedMode(ctx, pool, service, runner, revision, cfg, key))
+		results = append(results, seedMode(ctx, pool, service, runner, revision, content, cfg, key))
 	}
 	return results, nil
 }
@@ -173,13 +174,18 @@ func activeRevision(ctx context.Context, pool *postgres.Pool) (string, error) {
 	return revision, nil
 }
 
-// checkRoute is the bench's no-job fence: the stored document must resolve to
-// SERVER with empty AUTO rings, because the tool has no client engine to upload
-// an issued job.
+// checkRoute is the bench's no-job fence: only an explicit SERVER document is
+// admitted. AUTO is refused too: gxb-api resolves it from process-local sample
+// rings that this separate process cannot read, so an empty-ring SERVER answer
+// would not prove the mode is actually routed to the server.
 func checkRoute(tuning d.RouteTuning, key d.ModeKey) error {
-	route := d.EffectiveRoute(tuning, key, d.RouteSampleSnapshot{Now: time.Now().UTC()})
-	if route != d.RouteServer {
-		return fmt.Errorf("refused: effective route is %s, benchseed never issues a client job", route)
+	document := d.DocumentRoute(tuning, key)
+	if document != d.RouteServer {
+		return fmt.Errorf("refused: route is %s, not explicitly SERVER; benchseed never issues a client job", document)
+	}
+	effective := d.EffectiveRoute(tuning, key, d.RouteSampleSnapshot{Now: time.Now().UTC()})
+	if effective != d.RouteServer {
+		return fmt.Errorf("refused: effective route is %s, not explicitly SERVER", effective)
 	}
 	return nil
 }
@@ -187,7 +193,7 @@ func checkRoute(tuning d.RouteTuning, key d.ModeKey) error {
 // seedMode applies the route fence before touching an attempt: a mode whose
 // stored document resolves to CLIENT must be refused, because this tool has no
 // client engine to upload a job.
-func seedMode(ctx context.Context, pool *postgres.Pool, service appcombat.Service, runner tx.Runner, revision string, cfg Config, key d.ModeKey) ModeResult {
+func seedMode(ctx context.Context, pool *postgres.Pool, service appcombat.Service, runner tx.Runner, revision string, content contentstore.Store, cfg Config, key d.ModeKey) ModeResult {
 	result := ModeResult{Mode: string(key)}
 	registration, registered := d.LookupMode(key)
 	if !registered {
@@ -217,7 +223,7 @@ func seedMode(ctx context.Context, pool *postgres.Pool, service appcombat.Servic
 			result.Reason = "stand-in actor: " + err.Error()
 			return result
 		}
-		attemptID, state, err := seedBattle(ctx, pool, service, runner, revision, cfg.Server, actor, key, registration, index+1)
+		attemptID, state, err := seedBattle(ctx, pool, service, runner, revision, content, cfg.Server, actor, key, registration, index+1)
 		if err != nil {
 			result.Reason = "battle " + strconv.Itoa(index+1) + ": " + err.Error()
 			return result
@@ -227,15 +233,16 @@ func seedMode(ctx context.Context, pool *postgres.Pool, service appcombat.Servic
 	return result
 }
 
-func seedBattle(ctx context.Context, pool *postgres.Pool, service appcombat.Service, runner tx.Runner, revision string, server int64, actor identity.ActorContext, key d.ModeKey, registration d.ModeRegistration, sequence int) (string, string, error) {
+func seedBattle(ctx context.Context, pool *postgres.Pool, service appcombat.Service, runner tx.Runner, revision string, content contentstore.Store, server int64, actor identity.ActorContext, key d.ModeKey, registration d.ModeRegistration, sequence int) (string, string, error) {
+	battle, err := representativeBattle(ctx, pool, key, service, content, revision, actor.PlayerID)
+	if err != nil {
+		return "", "", fmt.Errorf("representative battle: %w", err)
+	}
 	locator := d.Locator{DomainKind: registration.Family, AuthorityScope: fmt.Sprintf("server:%d", server),
 		DomainLocator: fmt.Sprintf("benchseed/%d/%s/%d", server, key, sequence)}
 	fingerprint := sha256Hex(locator.DomainLocator + "/v1")
 	request := appcombat.StartRequest{Mode: key, Actor: actor, Locator: locator,
-		GenerationRef: "benchseed-" + locator.DomainLocator, StartFingerprint: fingerprint,
-		Battle: appcombat.BattleRequest{CampaignType: 1,
-			TeamA:  []appcombat.Participant{templateHero(10001001)},
-			WavesB: [][]appcombat.Participant{{templateHero(10001002)}}}}
+		GenerationRef: "benchseed-" + locator.DomainLocator, StartFingerprint: fingerprint, Battle: battle}
 	started, err := startBattle(ctx, service, runner, revision, request, pool)
 	if err != nil {
 		return "", "", err

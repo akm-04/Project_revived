@@ -28,7 +28,8 @@ import (
 )
 
 const (
-	coopCampaignType = 61
+	// CoopCampaignType is the stock CampaignType.ADVENTURE_COOPERATION frozen by coopBattle.
+	CoopCampaignType = 61
 	// coopClosedKind names a co-op attempt the resolver can never finish.
 	coopClosedKind = "ADVENTURE_ILLUSION_TEAM_CLOSED"
 )
@@ -582,7 +583,7 @@ func (s Mode) coopBattle(c context.Context, sc gen.TimedScope, room sharedroom.R
 	if err != nil {
 		return cb.BattleRequest{}, false, err
 	}
-	battle := cb.BattleRequest{CampaignType: coopCampaignType, BattleID: campaign.FightID, WavesB: waves}
+	battle := cb.BattleRequest{CampaignType: CoopCampaignType, BattleID: campaign.FightID, WavesB: waves}
 	for index, member := range room.Members() {
 		pick := state.Pick(int64(member))
 		if len(pick.Heroes) != d.IllusionHeroes {

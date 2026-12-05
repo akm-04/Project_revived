@@ -87,15 +87,18 @@ func (o topFloorOwners) roster(content contentstore.Store) characterstore.HeroBo
 // canonicalCombat is the first production Combat composition. It stays
 // unavailable (false) until an entropy key ring is configured.
 func canonicalCombat(p *postgres.Pool, r tx.Runner, content contentstore.Store, o topFloorOwners, lending combat.Lending, samples *combat.RouteSamples, devices *combat.DeviceFailureCache) (combat.Service, bool, error) {
-	corpus, err := combatcore.Corpus()
-	if err != nil {
-		return combat.Service{}, false, err
+	// Base 83f108a7 refuses Combat before loading the corpus when no entropy
+	// ring is configured; keep that order so a broken embedded corpus cannot
+	// turn a disabled Combat into a fatal startup.
+	if os.Getenv("GXB_COMBAT_ENTROPY_KEYS") == "" {
+		return combat.Service{}, false, nil
 	}
 	keys, err := combatcore.Keys("", "")
 	if err != nil {
-		if os.Getenv("GXB_COMBAT_ENTROPY_KEYS") == "" {
-			return combat.Service{}, false, nil
-		}
+		return combat.Service{}, false, err
+	}
+	corpus, err := combatcore.Corpus()
+	if err != nil {
 		return combat.Service{}, false, err
 	}
 	binary, err := combatcore.Binary()
