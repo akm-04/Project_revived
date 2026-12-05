@@ -135,16 +135,13 @@ func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, 
 	case d.ModeAdventureCoop:
 		// adventure/coop.go:411,583-608: IllusionCoopSeats members, each
 		// with IllusionHeroes heroes and one optional pet; START appends a
-		// pet for every member whose pick has one.
+		// pet for every member whose pick has one. The enemy is the largest
+		// battle a fantasy campaign's fight row lets START freeze.
 		pets, err := templatePets(ctx, query, service, content, revision, 0, dadv.IllusionCoopSeats)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
-		campaign, err := firstIllusionCampaign(ctx, query, content, revision)
-		if err != nil {
-			return appcombat.BattleRequest{}, err
-		}
-		waves, err := service.MonsterWaves(campaign.FightID)
+		campaign, waves, err := largestIllusionFight(ctx, query, service, content, revision)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
@@ -158,11 +155,7 @@ func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, 
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
-		campaign, err := firstIllusionCampaign(ctx, query, content, revision)
-		if err != nil {
-			return appcombat.BattleRequest{}, err
-		}
-		waves, err := service.MonsterWaves(campaign.FightID)
+		campaign, waves, err := largestIllusionFight(ctx, query, service, content, revision)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
@@ -177,14 +170,7 @@ func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, 
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
-		campaign, err := firstOccultCampaign(ctx, query, content, revision)
-		if err != nil {
-			return appcombat.BattleRequest{}, err
-		}
-		if len(campaign.FightIDs) == 0 {
-			return appcombat.BattleRequest{}, fmt.Errorf("occult campaign %d has no fight", campaign.ID)
-		}
-		waves, err := service.MonsterWaves(campaign.FightIDs[0])
+		fightID, waves, err := largestOccultFight(ctx, query, service, content, revision)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
@@ -201,7 +187,7 @@ func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, 
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
-		return appcombat.BattleRequest{CampaignType: appoccult.TeamCombatCampaignType, BattleID: campaign.FightIDs[0],
+		return appcombat.BattleRequest{CampaignType: appoccult.TeamCombatCampaignType, BattleID: fightID,
 			TeamA: heroes, PetsA: pets, WavesB: waves,
 			Context: &d.BattleContext{Transform: d.MustMode(key).Transform, Parameters: parameters}}, nil
 	default:
@@ -373,40 +359,55 @@ func positiveEnemyIDs(ids []int64) []int64 {
 	return out
 }
 
-// memoirFight freezes the largest encounter PlayerFight can resolve: START
-// slices the floor's opponent range, renumbers candidates from 1 and looks the
-// board enemy id up in that renumbered map (memoir/commands.go:70-90,
-// memoir/player.go:121-134, memoir/battle.go:40-48).
+// memoirFight freezes the largest encounter PlayerFight can resolve: each
+// floor slices its opponent range and renumbers candidates from 1, and the
+// board enemy id is looked up in that floor's renumbered map
+// (memoir/commands.go:70-90, memoir/player.go:121-134, memoir/battle.go:40-48).
 func memoirFight(ctx context.Context, query tx.Queryer, service appcombat.Service, content contentstore.Store, revision string, actor identity.ActorContext, catalog dmemoir.Catalog) (int64, [][]appcombat.Participant, error) {
-	if len(catalog.Floors) == 0 || len(catalog.Floors[0].Opponents) != 2 {
-		return 0, nil, fmt.Errorf("memoir catalog has no floor opponent range")
+	if len(catalog.Floors) == 0 {
+		return 0, nil, fmt.Errorf("memoir catalog has no floor")
+	}
+	for _, floor := range catalog.Floors {
+		if len(floor.Opponents) != 2 {
+			return 0, nil, fmt.Errorf("memoir catalog has no floor opponent range")
+		}
 	}
 	candidates, err := (topfloor.Service{Store: topfloorstore.Store{}, Content: content,
 		Directory: i4store.PlayerDirectoryReader{Queryer: query}}).MarchCandidatesTx(ctx, query, actor, time.Now().UTC(), 1000, true)
 	if err != nil {
 		return 0, nil, err
 	}
-	floor := catalog.Floors[0]
-	first := min(max(floor.Opponents[0]-1, 0), len(candidates)-1)
-	last := min(max(floor.Opponents[1], 1), len(candidates))
-	if last <= first {
-		last = first + 1
+	if len(candidates) == 0 {
+		return 0, nil, fmt.Errorf("memoir has no opponent candidates")
 	}
-	candidates = candidates[first:last]
-	best, size := -1, -1
-	for index, candidate := range candidates {
-		if len(candidate.Heroes) > size {
-			best, size = index, len(candidate.Heroes)
+	bestHeroes, bestFloor, bestIndex := -1, -1, -1
+	var bestEnemy dmarch.Enemy
+	for floorIndex, floor := range catalog.Floors {
+		first := min(max(floor.Opponents[0]-1, 0), len(candidates)-1)
+		last := min(max(floor.Opponents[1], 1), len(candidates))
+		if last <= first {
+			last = first + 1
+		}
+		slice := candidates[first:last]
+		floorHeroes, floorBest := -1, -1
+		for index, candidate := range slice {
+			if len(candidate.Heroes) > floorHeroes {
+				floorHeroes, floorBest = len(candidate.Heroes), index
+			}
+		}
+		if floorHeroes > bestHeroes || (floorHeroes == bestHeroes && floorIndex >= bestFloor) {
+			bestHeroes, bestFloor, bestIndex = floorHeroes, floorIndex, floorBest
+			bestEnemy = slice[floorBest]
 		}
 	}
-	if best < 0 || size == 0 {
-		return 0, nil, fmt.Errorf("memoir range has no opponent heroes")
+	if bestHeroes <= 0 || bestIndex < 0 {
+		return 0, nil, fmt.Errorf("memoir floors have no opponent heroes")
 	}
-	waves, err := opponentWaves(candidates[best])
+	waves, err := opponentWaves(bestEnemy)
 	if err != nil {
 		return 0, nil, err
 	}
-	return int64(best + 1), waves, nil
+	return int64(bestIndex + 1), waves, nil
 }
 
 // opponentWaves freezes one candidate exactly as PlayerFight freezes it:
@@ -434,26 +435,74 @@ func opponentWaves(opponent dmarch.Enemy) ([][]appcombat.Participant, error) {
 	return [][]appcombat.Participant{wave}, nil
 }
 
-func firstIllusionCampaign(ctx context.Context, query tx.Queryer, content contentstore.Store, revision string) (dillusion.Campaign, error) {
-	catalog, err := content.IllusionCatalogTx(ctx, query, revision)
-	if err != nil {
-		return dillusion.Campaign{}, err
-	}
-	if len(catalog.Campaigns) == 0 {
-		return dillusion.Campaign{}, fmt.Errorf("illusion catalog has no campaign")
-	}
-	return catalog.Campaigns[0], nil
-}
-
-func firstOccultCampaign(ctx context.Context, query tx.Queryer, content contentstore.Store, revision string) (doccult.Campaign, error) {
-	catalog, err := content.OccultCatalogTx(ctx, query, revision)
-	if err != nil {
-		return doccult.Campaign{}, err
-	}
-	for _, campaign := range catalog.Campaigns {
-		if campaign.CampaignType == doccult.MultiCampaignType && len(campaign.FightIDs) > 0 {
-			return campaign, nil
+// waveLine is the bench cost of a frozen enemy lineup: positive-id enemies
+// summed over every wave, then the wave count for the larger-stage tie-break.
+func waveLine(waves [][]appcombat.Participant) (int, int) {
+	enemies := 0
+	for _, wave := range waves {
+		for _, actor := range wave {
+			if actor.Identity > 0 {
+				enemies++
+			}
 		}
 	}
-	return doccult.Campaign{}, fmt.Errorf("occult catalog has no multi campaign with a fight")
+	return enemies, len(waves)
+}
+
+// largestIllusionFight scans every fantasy campaign START can bind and freezes
+// the biggest battle row: most positive-id enemies, then most waves, then the
+// later campaign in catalog order (coop.go:430 and team_fight.go:80 bind a
+// campaign by id, so every catalog row is reachable).
+func largestIllusionFight(ctx context.Context, query tx.Queryer, service appcombat.Service, content contentstore.Store, revision string) (dillusion.Campaign, [][]appcombat.Participant, error) {
+	catalog, err := content.IllusionCatalogTx(ctx, query, revision)
+	if err != nil {
+		return dillusion.Campaign{}, nil, err
+	}
+	best, bestWaves := dillusion.Campaign{}, [][]appcombat.Participant(nil)
+	bestEnemies, bestWaveCount := -1, -1
+	for _, campaign := range catalog.Campaigns {
+		waves, err := service.MonsterWaves(campaign.FightID)
+		if err != nil {
+			continue
+		}
+		enemies, waveCount := waveLine(waves)
+		if enemies > bestEnemies || (enemies == bestEnemies && waveCount >= bestWaveCount) {
+			best, bestWaves, bestEnemies, bestWaveCount = campaign, waves, enemies, waveCount
+		}
+	}
+	if bestEnemies <= 0 {
+		return dillusion.Campaign{}, nil, fmt.Errorf("illusion catalog has no campaign with a wave")
+	}
+	return best, bestWaves, nil
+}
+
+// largestOccultFight scans every MultiCampaignType campaign and every stage a
+// room can select (teamfight.go:449 uses stageOf's index into FightIDs) and
+// freezes the biggest battle row with the same tie-breaks as illusion.
+func largestOccultFight(ctx context.Context, query tx.Queryer, service appcombat.Service, content contentstore.Store, revision string) (int64, [][]appcombat.Participant, error) {
+	catalog, err := content.OccultCatalogTx(ctx, query, revision)
+	if err != nil {
+		return 0, nil, err
+	}
+	bestFight, bestWaves := int64(0), [][]appcombat.Participant(nil)
+	bestEnemies, bestWaveCount := -1, -1
+	for _, campaign := range catalog.Campaigns {
+		if campaign.CampaignType != doccult.MultiCampaignType {
+			continue
+		}
+		for _, fightID := range campaign.FightIDs {
+			waves, err := service.MonsterWaves(fightID)
+			if err != nil {
+				continue
+			}
+			enemies, waveCount := waveLine(waves)
+			if enemies > bestEnemies || (enemies == bestEnemies && waveCount >= bestWaveCount) {
+				bestFight, bestWaves, bestEnemies, bestWaveCount = fightID, waves, enemies, waveCount
+			}
+		}
+	}
+	if bestEnemies <= 0 {
+		return 0, nil, fmt.Errorf("occult catalog has no multi fight with a wave")
+	}
+	return bestFight, bestWaves, nil
 }

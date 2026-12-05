@@ -114,6 +114,7 @@ type frozenShapeExpectation struct {
 	attackerHeroes int
 	attackerPets   int
 	waveSizes      []int
+	enemyCount     int
 	waveIDs        [][]int64
 	defenderPets   int
 	campaignType   int64
@@ -133,7 +134,7 @@ func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcom
 	switch key {
 	case d.ModeChampionsLeague:
 		out.attackerHeroes, out.attackerPets, out.defenderPets = dchamp.MaxHeroes, dchamp.MaxPets, dchamp.MaxPets
-		out.waveSizes, out.campaignType, out.battleID = []int{dchamp.MaxHeroes}, dchamp.CampaignType, dchamp.BattleID
+		out.waveSizes, out.enemyCount, out.campaignType, out.battleID = []int{dchamp.MaxHeroes}, dchamp.MaxHeroes, dchamp.CampaignType, dchamp.BattleID
 	case d.ModeWorkplace:
 		catalog, err := content.WorkplaceCatalogTx(ctx, queryer, revision)
 		if err != nil {
@@ -164,7 +165,7 @@ func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcom
 		if chosen < 0 {
 			return out, fmt.Errorf("no workplace robot")
 		}
-		out.attackerHeroes, out.waveSizes = catalog.Policy.MaxCombatCrew, []int{len(tops.Robots[chosen].Heroes)}
+		out.attackerHeroes, out.waveSizes, out.enemyCount = catalog.Policy.MaxCombatCrew, []int{len(tops.Robots[chosen].Heroes)}, len(tops.Robots[chosen].Heroes)
 		out.campaignType, out.battleID = catalog.Policy.CampaignType, catalog.Policy.BattleID
 	case d.ModeMemoirPlayer:
 		catalog, err := content.MemoirCatalogTx(ctx, queryer, revision)
@@ -177,7 +178,7 @@ func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcom
 			return out, err
 		}
 		out.attackerHeroes, out.attackerPets = dmemoir.TeamLimit, 1
-		out.waveSizes, out.waveIDs = []int{len(waveIDs)}, [][]int64{waveIDs}
+		out.waveSizes, out.enemyCount, out.waveIDs = []int{len(waveIDs)}, len(waveIDs), [][]int64{waveIDs}
 		out.campaignType, out.battleID = dmemoir.PlayerCampaignType, battleID
 		out.parameterKeys = []string{"heroes_status", "enemy_status"}
 		out.coverage = []statusCoverageExpectation{{parameter: "heroes_status"}, {parameter: "enemy_status"}}
@@ -202,17 +203,17 @@ func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcom
 		if bestCount < 0 {
 			return out, fmt.Errorf("no board mission with enemies")
 		}
-		out.attackerHeroes, out.waveSizes = 1+dec.BoardMaxPartners, []int{bestCount}
+		out.attackerHeroes, out.waveSizes, out.enemyCount = 1+dec.BoardMaxPartners, []int{bestCount}, bestCount
 		out.campaignType, out.battleID = dec.BoardCampaignType, bestFight
 	case d.ModeAdventurePVP:
 		out.attackerHeroes, out.attackerPets, out.defenderPets = dadv.DefenseRoomCapacity, 1, 1
-		out.waveSizes, out.campaignType, out.battleID = []int{dadv.DefenseRoomCapacity}, darena.CampaignType, darena.BattleID
+		out.waveSizes, out.enemyCount, out.campaignType, out.battleID = []int{dadv.DefenseRoomCapacity}, dadv.DefenseRoomCapacity, darena.CampaignType, darena.BattleID
 	case d.ModeAdventureCoop, d.ModeIllusionTeam:
 		campaign, waves, err := oracleIllusionFight(ctx, queryer, content, revision, service)
 		if err != nil {
 			return out, err
 		}
-		out.waveSizes, out.battleID = waveSizes(waves), campaign.FightID
+		out.waveSizes, out.enemyCount, out.battleID = waveSizes(waves), positiveActors(waves), campaign.FightID
 		out.campaignType = campaign.CampaignType
 		if key == d.ModeAdventureCoop {
 			out.attackerHeroes, out.attackerPets, out.campaignType = dadv.IllusionCoopSeats*dadv.IllusionHeroes, dadv.IllusionCoopSeats, appadventure.CoopCampaignType
@@ -225,7 +226,7 @@ func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcom
 			return out, err
 		}
 		out.attackerHeroes, out.attackerPets = doccult.RoomCapacity*doccult.TeamHeroSlots, doccult.RoomCapacity
-		out.waveSizes, out.campaignType, out.battleID = waveSizes(waves), appoccult.TeamCombatCampaignType, battleID
+		out.waveSizes, out.enemyCount, out.campaignType, out.battleID = waveSizes(waves), positiveActors(waves), appoccult.TeamCombatCampaignType, battleID
 		out.parameterKeys = []string{"enemy_status", "member_status"}
 		out.coverage = []statusCoverageExpectation{{parameter: "enemy_status"}, {parameter: "member_status", memberKey: true}}
 	default:
@@ -234,84 +235,104 @@ func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcom
 	return out, nil
 }
 
-// oracleMemoirFight reimplements START's opponent slicing and renumbering on
-// the active march projection, then brute-forces the largest legal encounter.
-// It is independent of the seeder's builder (memoir/commands.go:70-90,
-// memoir/player.go:121-134).
+// oracleMemoirFight reimplements START's per-floor opponent slicing and
+// renumbering on the active march projection, then brute-forces the largest
+// legal encounter across every floor. It is independent of the seeder's
+// builder (memoir/commands.go:70-90, memoir/player.go:121-134).
 func oracleMemoirFight(ctx context.Context, queryer tx.Queryer, content contentstore.Store, revision string, actor identity.ActorContext, catalog dmemoir.Catalog) (int64, []int64, error) {
 	candidates, err := (topfloor.Service{Store: topfloorstore.Store{}, Content: content,
 		Directory: i4store.PlayerDirectoryReader{Queryer: queryer}}).MarchCandidatesTx(ctx, queryer, actor, time.Now().UTC(), 1000, true)
 	if err != nil {
 		return 0, nil, err
 	}
-	if len(catalog.Floors) == 0 || len(catalog.Floors[0].Opponents) != 2 {
-		return 0, nil, fmt.Errorf("memoir catalog has no floor opponent range")
+	if len(catalog.Floors) == 0 {
+		return 0, nil, fmt.Errorf("memoir catalog has no floor")
 	}
-	floor := catalog.Floors[0]
-	first := min(max(floor.Opponents[0]-1, 0), len(candidates)-1)
-	last := min(max(floor.Opponents[1], 1), len(candidates))
-	if last <= first {
-		last = first + 1
+	if len(candidates) == 0 {
+		return 0, nil, fmt.Errorf("memoir has no opponent candidates")
 	}
-	bestID, bestSize := int64(0), -1
+	bestID, bestSize, bestFloor := int64(0), -1, -1
 	bestKeys := []int64{}
-	for index := first; index < last; index++ {
-		keys := make([]int64, 0, len(candidates[index].Heroes))
-		for key := range candidates[index].Heroes {
-			identifier, err := strconv.ParseInt(key, 10, 64)
-			if err != nil {
-				return 0, nil, err
-			}
-			keys = append(keys, identifier)
+	for floorIndex, floor := range catalog.Floors {
+		if len(floor.Opponents) != 2 {
+			return 0, nil, fmt.Errorf("memoir catalog has no floor opponent range")
 		}
-		sort.Slice(keys, func(left, right int) bool { return keys[left] < keys[right] })
-		if len(keys) > bestSize {
-			bestID, bestSize, bestKeys = int64(index-first+1), len(keys), keys
+		first := min(max(floor.Opponents[0]-1, 0), len(candidates)-1)
+		last := min(max(floor.Opponents[1], 1), len(candidates))
+		if last <= first {
+			last = first + 1
+		}
+		floorSize, floorIndexBest := -1, -1
+		floorKeys := []int64{}
+		for index := first; index < last; index++ {
+			keys := make([]int64, 0, len(candidates[index].Heroes))
+			for key := range candidates[index].Heroes {
+				identifier, err := strconv.ParseInt(key, 10, 64)
+				if err != nil {
+					return 0, nil, err
+				}
+				keys = append(keys, identifier)
+			}
+			sort.Slice(keys, func(left, right int) bool { return keys[left] < keys[right] })
+			if len(keys) > floorSize {
+				floorSize, floorIndexBest, floorKeys = len(keys), index, keys
+			}
+		}
+		if floorSize > bestSize || (floorSize == bestSize && floorIndex >= bestFloor) {
+			bestID, bestSize, bestFloor, bestKeys = int64(floorIndexBest-first+1), floorSize, floorIndex, floorKeys
 		}
 	}
 	if bestSize <= 0 {
-		return 0, nil, fmt.Errorf("memoir range has no opponent heroes")
+		return 0, nil, fmt.Errorf("memoir floors have no opponent heroes")
 	}
 	return bestID, bestKeys, nil
 }
 
 // oracleIllusionFight scans every active illusion campaign's real battle row
-// and selects the largest wave the coop/team START could freeze.
+// and picks the largest the coop/team START could freeze: most positive-id
+// enemies summed over all waves, then more waves, then the later campaign.
+// Its scan and counting are written here, never borrowed from the builder.
 func oracleIllusionFight(ctx context.Context, queryer tx.Queryer, content contentstore.Store, revision string, service appcombat.Service) (dillusion.Campaign, [][]appcombat.Participant, error) {
 	catalog, err := content.IllusionCatalogTx(ctx, queryer, revision)
 	if err != nil {
 		return dillusion.Campaign{}, nil, err
 	}
 	best, bestWaves := dillusion.Campaign{}, [][]appcombat.Participant(nil)
-	bestSize := -1
+	bestEnemies, bestWaveCount := -1, -1
 	for _, campaign := range catalog.Campaigns {
 		waves, err := service.MonsterWaves(campaign.FightID)
 		if err != nil {
 			continue
 		}
-		size := 0
+		enemies := 0
 		for _, wave := range waves {
-			size += len(wave)
+			for _, actor := range wave {
+				if actor.Identity > 0 {
+					enemies++
+				}
+			}
 		}
-		if size > bestSize {
-			best, bestWaves, bestSize = campaign, waves, size
+		waveCount := len(waves)
+		if enemies > bestEnemies || (enemies == bestEnemies && waveCount >= bestWaveCount) {
+			best, bestWaves, bestEnemies, bestWaveCount = campaign, waves, enemies, waveCount
 		}
 	}
-	if bestSize <= 0 {
+	if bestEnemies <= 0 {
 		return dillusion.Campaign{}, nil, fmt.Errorf("no illusion campaign with a wave")
 	}
 	return best, bestWaves, nil
 }
 
-// oracleOccultFight scans every active multi campaign and its fights for the
-// largest real wave, matching the room START's fight selection.
+// oracleOccultFight scans every active multi campaign and every selectable
+// fight for the largest real wave, matching the room START's stageOf index.
+// Its scan and counting are written here, never borrowed from the builder.
 func oracleOccultFight(ctx context.Context, queryer tx.Queryer, content contentstore.Store, revision string, service appcombat.Service) (int64, [][]appcombat.Participant, error) {
 	catalog, err := content.OccultCatalogTx(ctx, queryer, revision)
 	if err != nil {
 		return 0, nil, err
 	}
 	bestFight, bestWaves := int64(0), [][]appcombat.Participant(nil)
-	bestSize := -1
+	bestEnemies, bestWaveCount := -1, -1
 	for _, campaign := range catalog.Campaigns {
 		if campaign.CampaignType != doccult.MultiCampaignType {
 			continue
@@ -321,16 +342,21 @@ func oracleOccultFight(ctx context.Context, queryer tx.Queryer, content contents
 			if err != nil {
 				continue
 			}
-			size := 0
+			enemies := 0
 			for _, wave := range waves {
-				size += len(wave)
+				for _, actor := range wave {
+					if actor.Identity > 0 {
+						enemies++
+					}
+				}
 			}
-			if size > bestSize {
-				bestFight, bestWaves, bestSize = fight, waves, size
+			waveCount := len(waves)
+			if enemies > bestEnemies || (enemies == bestEnemies && waveCount >= bestWaveCount) {
+				bestFight, bestWaves, bestEnemies, bestWaveCount = fight, waves, enemies, waveCount
 			}
 		}
 	}
-	if bestSize <= 0 {
+	if bestEnemies <= 0 {
 		return 0, nil, fmt.Errorf("no occult multi fight with a wave")
 	}
 	return bestFight, bestWaves, nil
@@ -352,6 +378,18 @@ func waveSizes(waves [][]appcombat.Participant) []int {
 		out = append(out, len(wave))
 	}
 	return out
+}
+
+func positiveActors(waves [][]appcombat.Participant) int {
+	count := 0
+	for _, wave := range waves {
+		for _, actor := range wave {
+			if actor.Identity > 0 {
+				count++
+			}
+		}
+	}
+	return count
 }
 
 // TestBenchseedSeedsEveryModeNative runs the built gxb-benchseed on a fresh,
@@ -429,8 +467,8 @@ func TestBenchseedSeedsEveryModeNative(t *testing.T) {
 			if shapeErr != nil {
 				t.Fatalf("%s expected shape: %v", fields[0], shapeErr)
 			}
-			t.Logf("%s expected: A=%d petsA=%d waves=%v petsB=%d transform=%q campaign=%d battle=%d params=%v",
-				fields[0], expected.attackerHeroes, expected.attackerPets, expected.waveSizes, expected.defenderPets,
+			t.Logf("%s expected: A=%d petsA=%d waves=%v enemies=%d petsB=%d transform=%q campaign=%d battle=%d params=%v",
+				fields[0], expected.attackerHeroes, expected.attackerPets, expected.waveSizes, expected.enemyCount, expected.defenderPets,
 				expected.transform, expected.campaignType, expected.battleID, expected.parameterKeys)
 			raw, snapshotErr := (combatstore.Store{}).ReadSnapshotTx(ctx, pool, sample.SnapshotHash)
 			if snapshotErr != nil {
