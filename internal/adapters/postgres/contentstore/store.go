@@ -278,6 +278,12 @@ func (Store) VerifyRevision(ctx context.Context, q tx.Queryer, b registry.Bundle
 		return registry.Verification{}, err
 	}
 	v.Exact = v.Exact && eventRechargeboardExact
+	var eventSevenLoginExact bool
+	err = q.QueryRow(ctx, verifyEventSevenLoginSQL, b.RevisionID(), string(b.EventSevenLoginJSON())).Scan(&eventSevenLoginExact, &v.EventSevenLoginCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventSevenLoginExact
 	var eventSkinconsumeExact bool
 	err = q.QueryRow(ctx, verifyEventSkinconsumeSQL, b.RevisionID(), string(b.EventSkinconsumeJSON())).Scan(&eventSkinconsumeExact, &v.EventSkinconsumeCount)
 	if err != nil {

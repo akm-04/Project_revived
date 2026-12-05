@@ -31,6 +31,7 @@
   ],
   "LoginReconcilers": [
    "i4store.PlayerLoginActivity",
+   "appeventssevenlogin.LoginReconciler",
    "socialrecall.LoginReconciler",
    "appi5.MailExpiryLoginReconciler",
    "appi5.SignInBootstrap",
@@ -662,6 +663,7 @@
    "event_occurrences": "events",
    "event_petgift_state": "events",
    "event_player_facts": "events",
+   "event_sevenlogin_state": "events",
    "event_skin_runs": "events",
    "event_solarwheel_state": "events",
    "friend_dm_delivery": "frienddm",
@@ -1157,7 +1159,7 @@
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 14
+   "tables": 15
   },
   {
    "callees": 7,

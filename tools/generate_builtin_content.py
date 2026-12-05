@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
-COMPILER_VERSION = "i11a-event-x33-petgift-v1"
+COMPILER_VERSION = "i11a-event-x33-complete-v1"
 PARSER_VERSION = "lua-generated-v18-guild-invite"
 EXPECTED_SOURCE_ARCHIVE_SHA256 = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 SOURCE_PREFIX = "app-assets/output/assets/src_64/"
@@ -429,6 +429,7 @@ SOURCE_MANIFEST.append(('data/tables/10001258.lua','eacd22085391b67495362c85d20d
 SOURCE_MANIFEST.append(('data/tables/10001259.lua','ebc8bbf1c11f5ebabafbc9a34b56f7cf4a06e2a196cea19ce7ce2de32fbec4f0','I9_10B_DIALOG_SOURCE_BOUNDARY'))
 SOURCE_MANIFEST.append(('data/tables/10001273.lua','3f9a4d3f890d75d15e8b6fffa910952e068b403027df62a31c62815678a0f4a0','I9_10B_DIALOG_SOURCE_BOUNDARY'))
 SOURCE_MANIFEST.append(('data/tables/10001277.lua','08f56922d23ad71a646a1c0979aa723cc01baec452133e383b880c3ec6c761ca','I9_10B_DIALOG_SOURCE_BOUNDARY'))
+SOURCE_MANIFEST.append(('data/tables/activity_week.lua','8d48ece102362483454b0b1f389fac6ae820f2972aa6ef664da1aede8201f97f','I11A_EVENT_SEVENLOGIN_V1'))
 
 DIALOG_DUPLICATE_NODE_KEYS = {
     (10001007, 7, 701002),
@@ -444,7 +445,7 @@ ENABLED_CAPABILITIES = [
     "SUMMON_GACHA_I9_3E",
     "COMMERCE_CHARGE_I9_10G",
     "CAMPAIGN_MODE_I9_3A",
-    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_PETGIFT_I11A", "EVENT_SOLARWHEEL_I11A",
+    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_SEVENLOGIN_I11A", "EVENT_PETGIFT_I11A", "EVENT_SOLARWHEEL_I11A",
     "COSMETIC_TITLE_CONDITION_I7C6",
     "ACHIEVEMENT_CATALOG_I7C4FA",
     "CHAMPIONS_LEAGUE_I7C5F",
@@ -751,6 +752,7 @@ from compat_content import build_message_push
 from lvbu_content import build_lvbu
 from recharge_content import build_recharge
 from rechargeboard_content import build_rechargeboard
+from sevenlogin_content import build_sevenlogin
 from skinconsume_content import build_skinconsume
 from solarwheel_content import build_solarwheel
 from petgift_content import build_petgift
@@ -2856,6 +2858,7 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         "event_lvbu_catalog.json":build_lvbu(blobs,parse_generated_lua_table),
         "event_recharge_catalog.json":build_recharge(blobs,parse_generated_lua_table),
         "event_rechargeboard_catalog.json":build_rechargeboard(blobs,parse_generated_lua_table,parse_encoded_item_table),
+        "event_sevenlogin_catalog.json":build_sevenlogin(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_skinconsume_catalog.json":build_skinconsume(blobs,parse_generated_lua_table),
         "event_solarwheel_catalog.json":build_solarwheel(blobs,parse_generated_lua_table),
         "event_petgift_catalog.json":build_petgift(blobs,parse_generated_lua_table,parse_encoded_item_table),

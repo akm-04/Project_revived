@@ -233,6 +233,10 @@
     "rank": 365
    },
    {
+    "name": "events.SevenLoginStateLockRank",
+    "rank": 359
+   },
+   {
     "name": "events.SkinconsumeStateLockRank",
     "rank": 356
    },

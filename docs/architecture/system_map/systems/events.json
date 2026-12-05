@@ -115,6 +115,10 @@
     "rank": 365
    },
    {
+    "name": "events.SevenLoginStateLockRank",
+    "rank": 359
+   },
+   {
     "name": "events.SkinconsumeStateLockRank",
     "rank": 356
    },
@@ -164,7 +168,9 @@
   ],
   "unresolved_methods": []
  },
- "login": [],
+ "login": [
+  "ReconcileCharacterLogin"
+ ],
  "mids": [
   {
    "handler": {
@@ -202,6 +208,7 @@
    "event_occurrences",
    "event_petgift_state",
    "event_player_facts",
+   "event_sevenlogin_state",
    "event_skin_runs",
    "event_solarwheel_state",
    "player_event_claims",
@@ -213,17 +220,14 @@
   "read": [
    "account_sessions",
    "accounts",
-   "commerce_charge_events",
    "content_daily_buy_input_catalogs",
    "event_cycle_settings",
    "event_definition_sync_conflicts",
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
-   "event_petgift_state",
    "event_player_facts",
    "event_skin_runs",
-   "event_solarwheel_state",
    "gameplay_contexts",
    "gxb_content_activation",
    "gxb_content_hero_normal_star",
@@ -233,7 +237,6 @@
    "gxb_operation_receipts",
    "logical_servers",
    "operator_commands",
-   "player_currency_balances",
    "player_directory_profiles",
    "player_event_claims",
    "player_event_lvbu_record",
@@ -251,10 +254,8 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
-   "event_petgift_state",
    "event_player_facts",
    "event_skin_runs",
-   "event_solarwheel_state",
    "gxb_operation_receipts",
    "operator_commands",
    "player_event_claims",

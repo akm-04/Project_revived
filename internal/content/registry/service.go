@@ -274,6 +274,13 @@ func (s Service) EnsureBuiltinInstalled(ctx context.Context, op operation.Contex
 			if gotEventRechargeboard != 1 {
 				return errors.New("content registry event rechargeboard count")
 			}
+			gotEventSevenLogin, err := s.Repo.InsertEventSevenLogin(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventSevenLogin != 1 {
+				return errors.New("content registry event sevenlogin count")
+			}
 			gotEventSkinconsume, err := s.Repo.InsertEventSkinconsume(tctx, scope.Tx, b)
 			if err != nil {
 				return err

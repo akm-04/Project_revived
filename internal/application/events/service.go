@@ -79,6 +79,9 @@ const SolarWheelStateLockRank uint16 = 366
 // section 1): after the occurrence 355 and the earlier child states, before
 // Character 400 and i5 610+.
 const PetGiftStateLockRank uint16 = 365
+// SevenLoginStateLockRank is the 1003 child state row (EA-16): after the
+// occurrence root 355 and the 1083 state 358, before Character 400 and i5 610+.
+const SevenLoginStateLockRank uint16 = 359
 
 // DefinitionRecord is one stored immutable revision. SyncConflictSHA256 is the
 // shipped file sha that last conflicted with it (EA-13), empty when none.
