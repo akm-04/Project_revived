@@ -29279,6 +29279,11 @@
      "statement": "SELECT COALESCE(SUM(qualifying_diamonds),0) FROM commerce_charge_events WHERE logical_server_id=$1 AND at>=$2 AND at<$3"
     },
     {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
+    },
+    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 44,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -29625,7 +29630,7 @@
     },
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -29658,7 +29663,7 @@
     },
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
@@ -29666,7 +29671,7 @@
     "internal/application/events/lvbu/service.go:549",
     "internal/application/events/mutation.go:179",
     "internal/application/events/skinconsume/service.go:310",
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
@@ -29697,7 +29702,7 @@
     },
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -29777,7 +29782,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -29822,6 +29827,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_origin_catalog.go",
      "line": 14,
      "statement": "SELECT COALESCE(jsonb_agg(table_id ORDER BY table_id),'[]'::jsonb)::text FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=origin_table_id"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -29973,7 +29983,7 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED body at internal/application/events/mutation.go:162",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
@@ -30051,6 +30061,11 @@
      "file": "internal/adapters/postgres/commerceprivilegestore/charge_events.go",
      "line": 45,
      "statement": "SELECT COALESCE(SUM(qualifying_diamonds),0) FROM commerce_charge_events WHERE logical_server_id=$1 AND at>=$2 AND at<$3"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
     },
     {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
@@ -110133,7 +110148,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -110141,18 +110156,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -110186,7 +110201,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -110376,7 +110391,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED stats at internal/domain/events/zhuge/transitions.go:207",
     "UNRESOLVED stats at internal/domain/events/zhuge/transitions.go:266"
@@ -110388,7 +110403,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -110396,18 +110411,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -110441,7 +110456,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -110631,7 +110646,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED stats at internal/domain/events/zhuge/transitions.go:207"
    ],
@@ -110642,7 +110657,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -110650,18 +110665,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -110695,7 +110710,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -110870,7 +110885,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -110886,6 +110901,11 @@
    "system": "events/zhuge",
    "transactions": [],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
+    },
     {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 44,
@@ -110963,7 +110983,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -110971,18 +110991,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -111016,7 +111036,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -111186,7 +111206,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -111196,7 +111216,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -111204,18 +111224,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -111249,7 +111269,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -111419,7 +111439,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -111483,7 +111503,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -111491,18 +111511,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -111536,7 +111556,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -111706,7 +111726,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -111716,7 +111736,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -111724,18 +111744,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -111769,7 +111789,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -111939,7 +111959,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -111949,7 +111969,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -111957,18 +111977,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -112002,7 +112022,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -112177,7 +112197,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -112193,6 +112213,11 @@
    "system": "events/zhuge",
    "transactions": [],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
+    },
     {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 44,
@@ -112241,7 +112266,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -112249,18 +112274,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -112294,7 +112319,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -112469,7 +112494,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -112537,7 +112562,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -112545,18 +112570,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -112590,7 +112615,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -112760,7 +112785,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -112770,7 +112795,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -112778,18 +112803,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -112823,7 +112848,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -112993,7 +113018,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -113003,7 +113028,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -113011,18 +113036,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -113056,7 +113081,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -113231,7 +113256,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -113247,6 +113272,11 @@
    "system": "events/zhuge",
    "transactions": [],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
+    },
     {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 44,
@@ -113302,6 +113332,11 @@
    "transactions": [],
    "unbounded_read": [
     {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
+    },
+    {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 44,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
@@ -113349,7 +113384,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -113357,18 +113392,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -113402,7 +113437,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -113572,7 +113607,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -113582,7 +113617,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -113590,18 +113625,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -113635,7 +113670,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -113805,7 +113840,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -113840,7 +113875,7 @@
     },
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -113873,12 +113908,12 @@
     },
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
@@ -113909,7 +113944,7 @@
     },
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -113998,7 +114033,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -114426,7 +114461,7 @@
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:328",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:375",
     "FANOUT Validate has 135 implementers, not followed: achievement.Event.Validate, achievement.Notice.Validate, activitydirectory.ProjectionContext.Validate, bookskill.Command.Validate, bootstrap.PlayerActivityObservation.Validate, broadcast.Message.Validate, characterasset.ActorOrigin.Validate, characterasset.AppearanceLIVEDefinition.Validate, characterasset.AppearancePetStyleDefinition.Validate, characterasset.AppearanceSkinDefinition.Validate, characterasset.AppearanceSkinItemDefinition.Validate, characterasset.BattleCharacterScopeWitness.Validate, characterasset.BorrowedCapabilityProvenance.Validate, characterasset.BorrowedHeroBattleContribution.Validate, characterasset.BorrowedHeroComposite.Validate, characterasset.BorrowedPetBattleContribution.Validate, characterasset.BorrowedPetComposite.Validate, characterasset.CoherentReadScope.Validate, characterasset.EffectiveHeroAppearance.Validate, characterasset.EffectivePetAppearance.Validate, characterasset.HeroAppearanceContribution.Validate, characterasset.HeroBaseObservation.Validate, characterasset.OwnedHeroBattleContribution.Validate, characterasset.OwnedHeroComposite.Validate, characterasset.OwnedPetBattleContribution.Validate, characterasset.OwnedPetComposite.Validate, characterasset.PetAppearanceContribution.Validate, characterasset.PetBaseObservation.Validate, characterasset.PracticeContribution.Validate, characterasset.ProviderDisposition.Validate, characterasset.QualifiedBorrowedHeroReference.Validate, characterasset.QualifiedBorrowedPetReference.Validate, characterasset.RawEquipmentState.Validate, characterasset.RestorationOwner.Validate, characterasset.SavedPresetReferenceState.Validate, characterasset.SyntheticActorIdentity.Validate, characterasset.SyntheticFeaturePayload.Validate, characterasset.SyntheticHeroBase.Validate, characterasset.SyntheticHeroBattleContribution.Validate, characterasset.SyntheticHeroProjection.Validate, characterasset.SyntheticHeroSourceLineage.Validate, characterasset.SyntheticPetBase.Validate, characterasset.SyntheticPetBattleContribution.Validate, characterasset.SyntheticPetProjection.Validate, characterasset.SyntheticPetSourceLineage.Validate, characterasset.SyntheticProfileProvenance.Validate, characterhero.HeroSkillLevelResult.Validate, characterpet.AcquisitionPolicy.Validate, characterpet.AcquisitionTemplate.Validate, characterpet.PetUniqueEquipmentCommittedFact.Validate, characterpet.ProgressionPolicy.Validate, characterpet.ProgressionTemplate.Validate, characterpet.SkillSlotDefinition.Validate, characterpractice.HeroPracticeSnapshot.Validate, characterpractice.PetPracticeSnapshot.Validate, characterpractice.PolicyFacts.Validate, characterpractice.PracticeDelta.Validate, characterpractice.Proposal.Validate, characterpractice.Root.Validate, combat.ClientUpload.Validate, commerceprivilege.Authority.Validate, commerceprivilege.Import.Validate, course.Command.Validate, directorysync.CanonicalSnapshot.Validate, directorysync.ProjectionSnapshot.Validate, dormhouse.Command.Validate, elementequipment.Command.Validate, eventcentre.Command.Validate, frienddm.Delivery.Validate, frienddm.Manifest.Validate, frienddm.Occurrence.Validate, frienddm.Projection.Validate, generaldm.Intent.Validate, generation.TimedOperation.Validate, guildbroadcast.ContentPolicy.Validate, guildcore.Policy.Validate, guildcore.PolicyBinding.Validate, guildinvite.ContentPolicy.Validate, guildrental.Policy.Validate, guildtea.Policy.Validate, heroevolution.Command.Validate, i5.AdminOperator.Validate, i5.PartnerEntityLineIdentity.Validate, i5.PublicPlayerBasis.Validate, i5.SpiritLineIdentity.Validate, identitylifecycle.BearerDerivationKey.Validate, inscription.Command.Validate, libraryforum.Command.Validate, libraryforum.PageQuery.Validate, librarylocal.Command.Validate, operator.Envelope.Validate, operatoragent.Config.Validate, operatoragent.PublicURLs.Validate, playerdata.Plan.Validate, playerdirectory.Profile.Validate, playerdisplay.Command.Validate, playerdisplay.Origin.Validate, playerdisplay.State.Validate, playerpresentation.Minimal.Validate, playerroot.NameSnapshot.Validate, playerroot.Root.Validate, profilefeedback.PageRequest.Validate, publicprofile.ContentPolicy.Validate, publicprofile.MediaHistory.Validate, publicprofile.MediaReference.Validate, publicprofile.Root.Validate, publicprofile.Selection.Validate, publicprofile.ShowcaseContentPolicy.Validate, realtimewakeup.Envelope.Validate, retentionstore.Policies.Validate, socialgift.Content.Validate, socialgift.Epoch.Validate, socialgift.Transfer.Validate, socialinbox.Notice.Validate, socialinbox.RoomInvite.Validate, socialinbox.SourceKey.Validate, socialinvite.BindingRecord.Validate, socialinvite.ClaimRecord.Validate, socialinvite.InviteeFacts.Validate, socialinvite.Mission.Validate, socialinvite.MissionCatalog.Validate, socialpresence.LeaseRef.Validate, socialpresence.Observation.Validate, socialprojection.SearchQuery.Validate, socialrecall.AwardCatalog.Validate, socialrecall.AwardRecord.Validate, socialrecall.AwardSpec.Validate, socialrelation.Block.Validate, socialrelation.FriendRequest.Validate, socialrelation.Friendship.Validate, socialrelation.RequestEpoch.Validate, socialrelation.Root.Validate, socialreloadref.ReloadReference.Validate, spirit.Command.Validate, topfloor.StartCommand.Validate at internal/adapters/postgres/librarystore/facets.go:32",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED build at internal/application/combat/service.go:273",
     "UNRESOLVED liveDef at internal/application/characterasset/appearance_projection.go:200",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
@@ -114440,7 +114475,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -114448,18 +114483,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -114493,7 +114528,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -114668,7 +114703,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -114684,6 +114719,11 @@
    "system": "events/zhuge",
    "transactions": [],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
+    },
     {
      "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
      "line": 44,
@@ -114732,7 +114772,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -114740,18 +114780,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -114785,7 +114825,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -114955,7 +114995,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -114965,7 +115005,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -114973,18 +115013,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -115018,7 +115058,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -115188,7 +115228,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -115198,7 +115238,7 @@
    "isolation": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -115206,18 +115246,18 @@
    "read_only": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -115251,7 +115291,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -115421,7 +115461,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -164806,7 +164846,7 @@
     },
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "serializable"
     }
    ],
@@ -164839,7 +164879,7 @@
     },
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "false"
     }
    ],
@@ -164847,7 +164887,7 @@
     "internal/application/events/lvbu/service.go:549",
     "internal/application/events/mutation.go:179",
     "internal/application/events/skinconsume/service.go:310",
-    "internal/application/events/zhuge/service.go:1079",
+    "internal/application/events/zhuge/service.go:1103",
     "internal/application/i5/service.go:740"
    ],
    "retry": [
@@ -164878,7 +164918,7 @@
     },
     {
      "file": "internal/application/events/zhuge/service.go",
-     "line": 948,
+     "line": 972,
      "value": "6"
     }
    ],
@@ -164958,7 +164998,7 @@
      "file": "internal/application/events/zhuge/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 948,
+     "line": 972,
      "read_only": "false",
      "retry": "6"
     }
@@ -165003,6 +165043,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_origin_catalog.go",
      "line": 14,
      "statement": "SELECT COALESCE(jsonb_agg(table_id ORDER BY table_id),'[]'::jsonb)::text FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=origin_table_id"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -165154,7 +165199,7 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
-    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1021",
+    "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED body at internal/application/events/mutation.go:162",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],

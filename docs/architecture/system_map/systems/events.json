@@ -225,8 +225,10 @@
    "player_event_lvbu_record",
    "player_event_lvbu_state",
    "player_event_zhuge_state",
+   "player_gain_events",
    "player_heroes",
    "player_item_stacks",
+   "player_spend_events",
    "players"
   ],
   "written": [

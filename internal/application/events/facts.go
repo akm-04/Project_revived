@@ -37,6 +37,9 @@ type PlayerFactRow struct {
 // [from, to) windows. It never locks and never advances shared state.
 type FactReads interface {
 	SumFactDeltaTx(context.Context, tx.Queryer, identity.PlayerID, string, time.Time, time.Time) (int64, error)
+	// SumFactDeltaByDomainsTx sums delta of one kind from the named source
+	// domains only, so a PVP win counts only for the modes a policy names.
+	SumFactDeltaByDomainsTx(context.Context, tx.Queryer, identity.PlayerID, string, []string, time.Time, time.Time) (int64, error)
 	MaxFactValueTx(context.Context, tx.Queryer, identity.PlayerID, string, time.Time, time.Time) (int64, error)
 	CountFactsTx(context.Context, tx.Queryer, identity.PlayerID, string, time.Time, time.Time) (int64, error)
 }

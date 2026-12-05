@@ -162,6 +162,13 @@ type Service struct {
 	Combat       CombatPort
 	BattleCounts BattleCounts
 	Directory    Directory
+
+	// Notebook counters read the Shared Event Foundation ledgers; nil ports
+	// leave the stored state.Base.Missions values untouched.
+	Facts         appevents.FactReads
+	Spends        appevents.SpendReads
+	Gains         appevents.GainReads
+	ScrollItemIDs []int64
 }
 
 // TeamRequest is MID 2176.
@@ -878,7 +885,13 @@ func (s Service) readState(c context.Context, a identity.ActorContext, op operat
 	if !found {
 		state = initial
 	}
-	return d.ResetDaily(state, day), catalog, occurrence, nil
+	state = d.ResetDaily(state, day)
+	missions, err := s.notebookMissions(c, s.Fresh, a.PlayerID, occurrence, revision, at, state.Base.Missions)
+	if err != nil {
+		return d.State{}, d.Catalog{}, nil, err
+	}
+	state.Base.Missions = missions
+	return state, catalog, occurrence, nil
 }
 
 // ClaimMilestone is the 1109 arm of MID 231: the nightly notebook claim with
@@ -887,7 +900,18 @@ func (s Service) ClaimMilestone(c context.Context, a identity.ActorContext, acti
 	if activityID != d.ActivityID || awardID != 0 {
 		return appevents.ClaimResult{}, fmt.Errorf("%w: activity %d award %d", appevents.ErrClaimRejected, activityID, awardID)
 	}
-	body, err := s.mutate(c, a, op, "231", ClaimRequest{ActivityID: activityID}, func(_ context.Context, _ gen.TimedScope, state d.State, catalog d.Catalog, _ *cd.Stream) (d.Result, error) {
+	body, err := s.mutate(c, a, op, "231", ClaimRequest{ActivityID: activityID}, func(c context.Context, sc gen.TimedScope, state d.State, catalog d.Catalog, _ *cd.Stream) (d.Result, error) {
+		at := sc.Operation.DecisionAt()
+		occurrence, err := s.Events.ActiveOccurrenceTx(c, sc.Tx, int64(a.LogicalServerID), d.ActivityID, at)
+		if err != nil {
+			return d.Result{}, err
+		}
+		revision, _ := sc.Operation.Operation().Policies.Get("content")
+		missions, err := s.notebookMissions(c, sc.Tx, a.PlayerID, occurrence, revision, at, state.Base.Missions)
+		if err != nil {
+			return d.Result{}, err
+		}
+		state.Base.Missions = missions
 		return d.ClaimNotebook(state, catalog)
 	})
 	if err != nil {
@@ -1137,6 +1161,11 @@ func (r timedReceipt) ResolveTimed(c context.Context, q gen.TimedResolutionReque
 type Details struct {
 	Store   Store
 	Content Content
+
+	Facts         appevents.FactReads
+	Spends        appevents.SpendReads
+	Gains         appevents.GainReads
+	ScrollItemIDs []int64
 }
 
 func (b Details) DetailsTx(c context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time) (map[string]any, error) {
@@ -1164,6 +1193,11 @@ func (b Details) DetailsTx(c context.Context, q tx.Queryer, playerID identity.Pl
 		state = initial
 	}
 	state = d.ResetDaily(state, day)
+	missions, err := b.notebookMissions(c, q, playerID, occurrence, revision, at, state.Base.Missions)
+	if err != nil {
+		return nil, err
+	}
+	state.Base.Missions = missions
 	return d.Details(state), nil
 }
 
