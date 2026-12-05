@@ -111,8 +111,20 @@
     "rank": 355
    },
    {
+    "name": "events.PetGiftStateLockRank",
+    "rank": 365
+   },
+   {
+    "name": "events.SevenLoginStateLockRank",
+    "rank": 359
+   },
+   {
     "name": "events.SkinconsumeStateLockRank",
     "rank": 356
+   },
+   {
+    "name": "events.SolarWheelStateLockRank",
+    "rank": 366
    },
    {
     "name": "events.ZhugeStateLockRank",
@@ -156,7 +168,9 @@
   ],
   "unresolved_methods": []
  },
- "login": [],
+ "login": [
+  "ReconcileCharacterLogin"
+ ],
  "mids": [
   {
    "handler": {
@@ -192,8 +206,11 @@
    "event_definitions",
    "event_global_groups",
    "event_occurrences",
+   "event_petgift_state",
    "event_player_facts",
+   "event_sevenlogin_state",
    "event_skin_runs",
+   "event_solarwheel_state",
    "player_event_claims",
    "player_event_lvbu_record",
    "player_event_lvbu_state",

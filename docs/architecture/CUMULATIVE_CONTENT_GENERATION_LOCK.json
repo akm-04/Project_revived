@@ -705,14 +705,41 @@
       "revision_id": "04af449be97822d8d3416ae81849802592a93ae3b3409c24cd3d199730867bfd",
       "scope": "Independent event 1058/1072/1073 recharge-board catalogue: event_rechargeboard_catalog.json from activity_petday.lua, activity_new_daycharge.lua and activity_new_charge.lua plus gift.lua/item.lua expansion; capability EVENT_RECHARGEBOARD_I11A enabled; three source records added over ordinal 87; every other artifact byte-identical. Revision recomputed over the new artifact set (events/T0022 branch).",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 89,
+      "stage": "I11A Event 1100 Lucky Wheel-Solar (I11A_EVENTS_X33_FAMILIES_V1)",
+      "compiler_version": "i11a-event-solarwheel-content-v1",
+      "schema_version": "r4a-v1",
+      "revision_id": "801453391c2350d8e20915a834e1c0e0be7087f94a83518d68596cdb9ee7ac40",
+      "scope": "Independent event 1100 catalogue: event_solarwheel_catalog.json (events/T0066-1100 branch).",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 90,
+      "stage": "I11A Event 1057 Pet Gift + 1100 Solar Wheel combined (I11A_EVENTS_X33_FAMILIES_V1)",
+      "compiler_version": "i11a-event-x33-petgift-v1",
+      "schema_version": "r4a-v1",
+      "revision_id": "34db11cbda697379aab0ab83e4e1a8fd0cbe03535f22806c5425cab78989c052",
+      "scope": "Combined event 1100 + 1057 catalogues: 635 sources, 69 artifacts (events/integration).",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 91,
+      "stage": "I11A X33 Six Event Families Complete (I11A_EVENTS_X33_FAMILIES_V1)",
+      "compiler_version": "i11a-event-x33-complete-v1",
+      "schema_version": "r4a-v1",
+      "revision_id": "af217bcd87f909e045a5389f1550a4b4376ba43b81aed9a72ca62e6116ffb010",
+      "scope": "Combined X33 six-event catalogues (1003 sevenlogin + 1057 petgift + 1058/1072/1073 rechargeboard + 1100 solarwheel): 636 sources, 70 artifacts on events/integration.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A Rechargeboard Content (I11A_RECHARGEBOARD_CONTENT_V1)",
-    "compiler_version": "i11a-event-rechargeboard-content-v1",
-    "parser_version": "lua-generated-v18-guild-invite",
-    "revision_id": "04af449be97822d8d3416ae81849802592a93ae3b3409c24cd3d199730867bfd",
-    "scope": "Independent event 1058/1072/1073 recharge-board catalogue: event_rechargeboard_catalog.json from activity_petday.lua, activity_new_daycharge.lua and activity_new_charge.lua plus gift.lua/item.lua expansion; capability EVENT_RECHARGEBOARD_I11A enabled; three source records added over ordinal 87; every other artifact byte-identical. Revision recomputed over the new artifact set (events/T0022 branch).",
+    "stage": "I11A X33 Six Event Families Complete (I11A_EVENTS_X33_FAMILIES_V1)",
+    "compiler_version": "i11a-event-x33-complete-v1",
+    "schema_version": "r4a-v1",
+    "revision_id": "af217bcd87f909e045a5389f1550a4b4376ba43b81aed9a72ca62e6116ffb010",
+    "scope": "Combined X33 six-event catalogues (1003 sevenlogin + 1057 petgift + 1058/1072/1073 rechargeboard + 1100 solarwheel): 636 sources, 70 artifacts on events/integration.",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

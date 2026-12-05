@@ -2,15 +2,32 @@ package builtin
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 )
+
+func TestGeneratedSolarWheelCatalog(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(c.EventSolarwheel.Slots); got != 14 {
+		t.Fatalf("solar wheel slots = %d", got)
+	}
+	if got := len(c.EventSolarwheel.Shop); got != 8 {
+		t.Fatalf("solar wheel shop rows = %d", got)
+	}
+	if got, want := c.EventSolarwheel.Summon.Costs, []int64{0, 200, 950, 0}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("solar wheel costs = %v", got)
+	}
+}
 
 func TestLoadGeneratedCatalog(t *testing.T) {
 	c, err := Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := c.RevisionID(), "04af449be97822d8d3416ae81849802592a93ae3b3409c24cd3d199730867bfd"; got != want {
+	if got, want := c.RevisionID(), "af217bcd87f909e045a5389f1550a4b4376ba43b81aed9a72ca62e6116ffb010"; got != want {
 		t.Fatalf("revision id = %s, want %s", got, want)
 	}
 	if got, want := len(c.PlayerProgression.Rows), 100; got != want {

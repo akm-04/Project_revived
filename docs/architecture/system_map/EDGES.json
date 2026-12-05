@@ -4168,6 +4168,13 @@
     "*SettleGrantTx",
     "IsPermanentGrantRefusal"
    ],
+   "interface:events.ActivityDetailBuilder": [
+    "*DetailsTx"
+   ],
+   "interface:events.MinigameChild": [
+    "*PurgeMinigameTx",
+    "*SettleMinigameTx"
+   ],
    "operator": [
     "*ClaimTx",
     "*FinishTx",

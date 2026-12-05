@@ -123,9 +123,13 @@ import (
 	appeventcentre "gxb.local/backend/v2/internal/application/eventcentre"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appeventslvbu "gxb.local/backend/v2/internal/application/events/lvbu"
+	appeventspetgift "gxb.local/backend/v2/internal/application/events/petgift"
 	appeventsrecharge "gxb.local/backend/v2/internal/application/events/recharge"
+	appeventsrechargeboard "gxb.local/backend/v2/internal/application/events/rechargeboard"
 	appeventsrunbuilder "gxb.local/backend/v2/internal/application/events/runbuilder"
+	appeventssevenlogin "gxb.local/backend/v2/internal/application/events/sevenlogin"
 	appeventsskinconsume "gxb.local/backend/v2/internal/application/events/skinconsume"
+	appeventssolarwheel "gxb.local/backend/v2/internal/application/events/solarwheel"
 	appeventszhuge "gxb.local/backend/v2/internal/application/events/zhuge"
 	"gxb.local/backend/v2/internal/application/frienddm"
 	"gxb.local/backend/v2/internal/application/generaldm"
@@ -183,6 +187,7 @@ import (
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/config"
 	"gxb.local/backend/v2/internal/foundation/eventrecharge"
+	"gxb.local/backend/v2/internal/foundation/eventrechargeboard"
 	"gxb.local/backend/v2/internal/foundation/observability"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
@@ -335,6 +340,8 @@ func main() {
 	eventRechargeMizhu := appeventsrecharge.Child{ActivityID: eventrecharge.MizhuActivityID, Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Charges: commerceprivilegestore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Grants: i5svc}
 	eventRechargeGoddess := appeventsrecharge.Child{ActivityID: eventrecharge.GoddessActivityID, Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Charges: commerceprivilegestore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Grants: i5svc}
 	eventSkinconsume := appeventsskinconsume.Child{Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Exchange: i5svc, Privileges: privileges, Balances: i5db, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}, Runs: eventstore.Store{}}
+	eventSolarwheel := &appeventssolarwheel.Child{Store: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Privileges: privileges, Stacks: i5db}
+	eventPetgift := appeventspetgift.Child{Store: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Exchange: i5svc, Privileges: privileges, Balances: i5db}
 	eventZhuge := appeventszhuge.Service{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}, Fresh: pool,
 		Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentDB, Fence: i5db, Players: i4store.PlayerRootLocker{},
 		Costs: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB}, Grants: i5svc, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool},
@@ -383,13 +390,35 @@ func main() {
 	eventZhuge.HeroWire = heroproj.StockAwardHero
 	eventZhuge.Fragments = contentDB
 	eventZhuge.Directory = i4store.PlayerDirectoryReader{Queryer: pool}
+	eventChoiceGrant := appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero}
+	eventSevenLoginOwner := eventstore.Store{}
+	eventSevenLogin := appeventssevenlogin.Child{
+		Store: eventSevenLoginOwner, Events: eventSevenLoginOwner, Claims: eventSevenLoginOwner, Content: contentDB,
+		Entitlements: appevents.Entitlements{Claims: eventSevenLoginOwner, Grant: eventChoiceGrant},
+	}
+	eventSolarwheel.Grant = appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero, Exchange: i5svc}
+	// 1058/1072/1073 reuse the claim ledger and the commerceprivilege charge
+	// ledger; their only extra port is the generated board catalogue.
+	eventRechargeboardEntitlements := appevents.Entitlements{Claims: eventstore.Store{}, Grant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero}}
+	eventRechargeboardChild := func(activityID int64) appeventsrechargeboard.Child {
+		return appeventsrechargeboard.Child{ActivityID: activityID, Entitlements: eventRechargeboardEntitlements, Content: contentDB, Charges: commerceprivilegestore.Store{}, Levels: i4store.PlayerDirectoryReader{}}
+	}
+	eventRechargeboardPetDay := eventRechargeboardChild(eventrechargeboard.PetDayActivityID)
+	eventRechargeboardNewDay := eventRechargeboardChild(eventrechargeboard.NewDayChargeActivityID)
+	eventRechargeboardNew := eventRechargeboardChild(eventrechargeboard.NewChargeActivityID)
 	// EA-17: the module list and its dependent activity registry are built
 	// after the completed lvbu/zhuge service values exist, so one validated
 	// registration source feeds MID 229/231, deploy/schedule and settlement.
-	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsskinconsume.Module(eventSkinconsume), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventssevenlogin.Module(eventSevenLogin), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}
+	eventMutations := appevents.MutationRunner{
+		Timed:  appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner},
+		Events: eventstore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{},
+		Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}, Modules: eventModules,
+	}
+	eventSolarwheel.Mutations = &eventMutations
 	if err := eventModules.RegisterBattleModes(); err != nil {
 		log.Fatalf("events battle modes: %v", err)
 	}
@@ -517,7 +546,7 @@ func main() {
 		BootstrapProfileVersion: "i4-wave-s-v1",
 		PersistenceContributors: characterbirth.Contributors(contentstore.Store{Queryer: pool}, privileges, dormBundle.RevisionID()),
 		LoginTime:               postgres.AuthoritativeTime{Queryer: pool},
-		LoginReconcilers:        []appboot.CharacterLoginReconciler{i4store.PlayerLoginActivity{}, socialrecall.LoginReconciler{Owner: socialrecallstore.Store{}, Players: i4store.PlayerRootLocker{}}, appi5.MailExpiryLoginReconciler{Store: i5db}, appi5.SignInBootstrap{Owner: i5svc}, appi5.MissionBootstrap{Owner: i5svc}, appi5.AwakeningBootstrap{Owner: i5svc}, appi5.PetStarterLoginReconciler{Store: i5db, Content: contentDB}, achievementstore.NoticeLoginReconciler{}},
+		LoginReconcilers:        []appboot.CharacterLoginReconciler{i4store.PlayerLoginActivity{}, appeventssevenlogin.LoginReconciler{Store: eventSevenLoginOwner, Events: eventSevenLoginOwner, Players: i4store.PlayerRootLocker{}}, socialrecall.LoginReconciler{Owner: socialrecallstore.Store{}, Players: i4store.PlayerRootLocker{}}, appi5.MailExpiryLoginReconciler{Store: i5db}, appi5.SignInBootstrap{Owner: i5svc}, appi5.MissionBootstrap{Owner: i5svc}, appi5.AwakeningBootstrap{Owner: i5svc}, appi5.PetStarterLoginReconciler{Store: i5db, Content: contentDB}, achievementstore.NoticeLoginReconciler{}},
 		OperationBinder:         contentstore.Store{},
 		DetailContributors:      []appboot.MID1DetailContributor{appdorm.GlueBootstrap{Owner: dormstore.Store{}}, appi5.AwakeningBootstrap{Owner: i5svc}, appi5.SignInBootstrap{Owner: i5svc}, appi5.MissionBootstrap{Owner: i5svc}, commerceprivilege.BootstrapProjection{Provider: privileges}, i5store.BootstrapProjection{Display: displayService, Content: contentstore.Store{Queryer: pool}, Privileges: privileges, MaxHeroColor: maxHeroColorPolicy, Spirit: spiritSvc, BackpackSort: heroDB}, activitystore.BootstrapProjection{Directory: activityDirectory}, guildprojection.BootstrapProjection{}, guildprojection.TeaProjection{}, mentorstore.BootstrapProjection{Service: mentorSvc}, heroBootstrap, librarystore.BootstrapProjection{Service: librarySvc}, bookstore.BootstrapProjection{Service: bookSvc, Content: contentDB}, coursestore.BootstrapProjection{Service: courseSvc, Content: contentDB}, characterstore.PetBootstrapProjection{Content: contentDB}, characterstore.SavedPresetBootstrapProjection{}, conquerstore.BootstrapProjection{Content: contentDB}, campaignWorld, vending, appmarch.Mode{Store: marchstore.Store{}, Roster: heroBootstrap}, apppetcampaign.Mode{Store: petcampaignstore.Store{}}, appgodstrial.Mode{Store: godstrialstore.Store{}}, appworldboss.Mode{Store: worldbossstore.Store{}}, appadventure.Mode{Store: adventurestore.Store{}, Content: contentDB, Functions: i5db, Directory: i4store.PlayerDirectoryReader{}}, appcompat.BootstrapProjection{Store: compatstore.Store{}}, achievementstore.BootstrapProjection{Store: achievementstore.Store{}, Content: contentDB, Active: contentDB}, herorecommendstore.BootstrapProjection{Service: heroRecommend}},
 		DirectoryReconciler:     appdir.Reconciler{Source: i5db, Sink: i4store.DirectoryLevelProjection{}},
@@ -1230,12 +1259,8 @@ func main() {
 	eventClaims, err := appevents.NewClaimService(appevents.ClaimService{
 		Runner: runner, Store: eventstore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{},
 		Levels: i4store.PlayerDirectoryReader{}, Content: contentDB,
-		Modules: eventModules,
-		Mutations: appevents.MutationRunner{
-			Timed:  appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner},
-			Events: eventstore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{},
-			Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool},
-		},
+		Modules:     eventModules,
+		Mutations:   eventMutations,
 		ChoiceGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero},
 	})
 	if err != nil {
@@ -1244,6 +1269,10 @@ func main() {
 	eventRewardD := stockruntime.ActivityRewardDispatcher{Authority: authority, Service: eventClaims}
 	for _, mid := range stockruntime.ActivityRewardMIDs {
 		mustRegister(mid, eventRewardD)
+	}
+	solarWheelD := stockruntime.SolarWheelDispatcher{Authority: authority, Service: eventSolarwheel}
+	for _, mid := range stockruntime.SolarWheelMIDs {
+		mustRegister(mid, solarWheelD)
 	}
 	savedPresetD := stockruntime.SavedPresetDispatcher{Authority: authority, Service: savedPresetSvc}
 	mustRegister(1793, savedPresetD)

@@ -278,12 +278,30 @@ func (Store) VerifyRevision(ctx context.Context, q tx.Queryer, b registry.Bundle
 		return registry.Verification{}, err
 	}
 	v.Exact = v.Exact && eventRechargeboardExact
+	var eventSevenLoginExact bool
+	err = q.QueryRow(ctx, verifyEventSevenLoginSQL, b.RevisionID(), string(b.EventSevenLoginJSON())).Scan(&eventSevenLoginExact, &v.EventSevenLoginCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventSevenLoginExact
 	var eventSkinconsumeExact bool
 	err = q.QueryRow(ctx, verifyEventSkinconsumeSQL, b.RevisionID(), string(b.EventSkinconsumeJSON())).Scan(&eventSkinconsumeExact, &v.EventSkinconsumeCount)
 	if err != nil {
 		return registry.Verification{}, err
 	}
 	v.Exact = v.Exact && eventSkinconsumeExact
+	var eventSolarwheelExact bool
+	err = q.QueryRow(ctx, verifyEventSolarwheelSQL, b.RevisionID(), string(b.EventSolarwheelJSON())).Scan(&eventSolarwheelExact, &v.EventSolarwheelCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventSolarwheelExact
+	var eventPetgiftExact bool
+	err = q.QueryRow(ctx, verifyEventPetgiftSQL, b.RevisionID(), string(b.EventPetgiftJSON())).Scan(&eventPetgiftExact, &v.EventPetgiftCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventPetgiftExact
 	var eventZhugeExact bool
 	err = q.QueryRow(ctx, verifyEventZhugeSQL, b.RevisionID(), string(b.EventZhugeJSON())).Scan(&eventZhugeExact, &v.EventZhugeCount)
 	if err != nil {

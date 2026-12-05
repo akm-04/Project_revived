@@ -22,6 +22,7 @@ import (
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appeventslvbu "gxb.local/backend/v2/internal/application/events/lvbu"
 	appeventsrecharge "gxb.local/backend/v2/internal/application/events/recharge"
+	appeventsrechargeboard "gxb.local/backend/v2/internal/application/events/rechargeboard"
 	appeventsskinconsume "gxb.local/backend/v2/internal/application/events/skinconsume"
 	appeventszhuge "gxb.local/backend/v2/internal/application/events/zhuge"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
@@ -31,11 +32,24 @@ import (
 	otadomain "gxb.local/backend/v2/internal/domain/otarelease"
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/eventrecharge"
+	"gxb.local/backend/v2/internal/foundation/eventrechargeboard"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
+
+// shippedOnlyMinigame owns new shipped MINIGAME definition files whose real
+// child needs live event content; the shipped-file reload only needs an owner.
+type shippedOnlyMinigame struct{}
+
+func (shippedOnlyMinigame) SettleMinigameTx(context.Context, tx.Tx, domainevents.Occurrence, time.Time) error {
+	return nil
+}
+
+func (shippedOnlyMinigame) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, error) {
+	return 0, nil
+}
 
 func e1Pool(t *testing.T) *pg.Pool {
 	t.Helper()
@@ -888,11 +902,11 @@ func TestDefinitionReloadDeploysShippedFilesThroughTheBus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &appeventslvbu.Service{}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.MizhuActivityID}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.GoddessActivityID}), appeventsskinconsume.Module(appeventsskinconsume.Child{}), appeventszhuge.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appeventszhuge.Service{}))...)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &appeventslvbu.Service{}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.MizhuActivityID}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.GoddessActivityID}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.PetDayActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.NewDayChargeActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.NewChargeActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsskinconsume.Module(appeventsskinconsume.Child{}), appevents.Module{ActivityID: 1057, Archetype: domainevents.ArchetypeMinigame, Minigame: shippedOnlyMinigame{}}, appevents.Module{ActivityID: 1100, Archetype: domainevents.ArchetypeMinigame, Minigame: shippedOnlyMinigame{}}, appeventszhuge.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appeventszhuge.Service{}))...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, DisplayUnsafe: e1DisplayUnsafe(t), Content: &fakeContentRevision{revision: strings.Repeat("a", 64)}, Shipped: e1ShippedFiles(t), Modules: modules}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, DisplayUnsafe: e1DisplayUnsafe(t), Content: contentstore.Store{Queryer: pool}, Shipped: e1ShippedFiles(t), Modules: modules}
 	bus := operator.Bus{Runner: tx.Runner{DB: pool}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 	outcome := e1Execute(t, bus, e1Command(t, "events.definition.reload", nil, "global", map[string]any{}))
 	if outcome.State != operator.StateApplied {

@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 243,
+   "DELIVERED": 244,
    "ACTIVE": 371,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 455,
+   "LATER": 454,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -5255,9 +5255,9 @@
    "mid": 1555,
    "name": "SQUARE_TURNTABLEC_RAFFLE",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {

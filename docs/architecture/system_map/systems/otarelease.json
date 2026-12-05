@@ -229,8 +229,20 @@
     "rank": 358
    },
    {
+    "name": "events.PetGiftStateLockRank",
+    "rank": 365
+   },
+   {
+    "name": "events.SevenLoginStateLockRank",
+    "rank": 359
+   },
+   {
     "name": "events.SkinconsumeStateLockRank",
     "rank": 356
+   },
+   {
+    "name": "events.SolarWheelStateLockRank",
+    "rank": 366
    },
    {
     "name": "events.ZhugeStateLockRank",

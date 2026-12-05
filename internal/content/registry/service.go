@@ -274,12 +274,33 @@ func (s Service) EnsureBuiltinInstalled(ctx context.Context, op operation.Contex
 			if gotEventRechargeboard != 1 {
 				return errors.New("content registry event rechargeboard count")
 			}
+			gotEventSevenLogin, err := s.Repo.InsertEventSevenLogin(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventSevenLogin != 1 {
+				return errors.New("content registry event sevenlogin count")
+			}
 			gotEventSkinconsume, err := s.Repo.InsertEventSkinconsume(tctx, scope.Tx, b)
 			if err != nil {
 				return err
 			}
 			if gotEventSkinconsume != 1 {
 				return errors.New("content registry event skinconsume count")
+			}
+			gotEventSolarwheel, err := s.Repo.InsertEventSolarwheel(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventSolarwheel != 1 {
+				return errors.New("content registry event solarwheel count")
+			}
+			gotEventPetgift, err := s.Repo.InsertEventPetgift(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventPetgift != 1 {
+				return errors.New("content registry event petgift count")
 			}
 			gotEventZhuge, err := s.Repo.InsertEventZhuge(tctx, scope.Tx, b)
 			if err != nil {
