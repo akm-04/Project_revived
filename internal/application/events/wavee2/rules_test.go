@@ -1,6 +1,10 @@
 package wavee2
 
-import "testing"
+import (
+	"testing"
+
+	"gxb.local/backend/v2/internal/content/builtin"
+)
 
 func TestRulesCensus(t *testing.T) {
 	expected := map[int64]struct {
@@ -82,5 +86,40 @@ func TestTierOfRejectsOutOfRange(t *testing.T) {
 	}
 	if tier, found := rule.TierOf(5); !found || tier.GiftID != 90001031 {
 		t.Fatalf("tier 5 = %+v %v", tier, found)
+	}
+}
+
+func TestRulesMatchCompiledWaveE2Catalog(t *testing.T) {
+	catalog, err := builtin.Load()
+	if err != nil {
+		t.Fatalf("builtin.Load: %v", err)
+	}
+	if len(catalog.EventWaveE2.Activities) != len(rules) {
+		t.Fatalf("compiled activity count = %d, runtime count = %d", len(catalog.EventWaveE2.Activities), len(rules))
+	}
+	for _, compiled := range catalog.EventWaveE2.Activities {
+		rule, found := RuleOf(compiled.ActivityID)
+		if !found {
+			t.Fatalf("runtime missing compiled activity %d", compiled.ActivityID)
+		}
+		if rule.Kind != compiled.Kind {
+			t.Fatalf("activity %d kind = %q, compiled = %q", compiled.ActivityID, rule.Kind, compiled.Kind)
+		}
+		wantResource := compiled.Resource
+		if wantResource == "crystal" {
+			wantResource = ResourceDiamonds
+		}
+		if rule.Resource != wantResource {
+			t.Fatalf("activity %d resource = %q, compiled = %q (expected %q)", compiled.ActivityID, rule.Resource, compiled.Resource, wantResource)
+		}
+		if len(rule.Tiers) != len(compiled.Tiers) {
+			t.Fatalf("activity %d tier count = %d, compiled = %d", compiled.ActivityID, len(rule.Tiers), len(compiled.Tiers))
+		}
+		for i, want := range compiled.Tiers {
+			got := rule.Tiers[i]
+			if got.ID != want.ID || got.Threshold != want.Threshold || got.GiftID != want.GiftID {
+				t.Fatalf("activity %d tier[%d] = %+v, compiled = %+v", compiled.ActivityID, i, got, want)
+			}
+		}
 	}
 }
