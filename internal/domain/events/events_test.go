@@ -38,6 +38,20 @@ func TestParseDefinitionValid(t *testing.T) {
 	}
 }
 
+func TestParseDefinitionMinigameGifts(t *testing.T) {
+	raw := `{"activity_id":1004,"revision":1,"archetype":"MINIGAME","gifts":[90001012,90001013],"client_requirements":{},"default_days":-1}`
+	definition, err := events.ParseDefinition([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(definition.Gifts) != 2 || definition.Gifts[0] != 90001012 || definition.Gifts[1] != 90001013 {
+		t.Fatalf("module gifts = %v", definition.Gifts)
+	}
+	if ids := definition.GiftIDs(); len(ids) != 0 {
+		t.Fatalf("module gifts must not enter the deploy expansion: %v", ids)
+	}
+}
+
 func TestParseDefinitionUnknownFieldRefused(t *testing.T) {
 	raw := strings.Replace(validDefinition, `"revision": 1,`, `"revision": 1, "drop_multiplier": 2,`, 1)
 	if _, err := events.ParseDefinition([]byte(raw)); !errors.Is(err, events.ErrInvalidDefinition) {
@@ -58,6 +72,9 @@ func TestParseDefinitionRefusals(t *testing.T) {
 		"bad reward kind":          `{"activity_id":1,"revision":1,"archetype":"TIERED_CLAIM","client_requirements":{},"tiers":[{"id":1,"requirement":{"kind":"player_level","value":1},"choices":[{"lines":[{"kind":"crystal","amount":1}]}]}]}`,
 		"bad lazy md5":             `{"activity_id":1,"revision":1,"archetype":"DISPLAY","client_requirements":{"lazy_assets":[{"path":"a.csb","md5":"zz"}]}}`,
 		"unknown requirement kind": `{"activity_id":1,"revision":1,"archetype":"TIERED_CLAIM","client_requirements":{},"tiers":[{"id":1,"requirement":{"kind":"vip_level","value":5},"choices":[{"gift_id":1}]}]}`,
+		"gifts outside a minigame": `{"activity_id":1,"revision":1,"archetype":"DISPLAY","client_requirements":{},"gifts":[1]}`,
+		"duplicate module gift":    `{"activity_id":1,"revision":1,"archetype":"MINIGAME","client_requirements":{},"gifts":[1,1]}`,
+		"non-positive module gift": `{"activity_id":1,"revision":1,"archetype":"MINIGAME","client_requirements":{},"gifts":[0]}`,
 	}
 	for name, raw := range cases {
 		t.Run(name, func(t *testing.T) {

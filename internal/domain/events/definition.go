@@ -220,11 +220,15 @@ func (requirements ClientRequirements) CoversRequest() otadomain.CoversRequest {
 
 // Definition is one immutable deployed event revision (ruling 1).
 type Definition struct {
-	ActivityID         int64              `json:"activity_id"`
-	Revision           int64              `json:"revision"`
-	Archetype          Archetype          `json:"archetype"`
-	Hooks              []Hook             `json:"hooks,omitempty"`
-	Tiers              []Tier             `json:"tiers,omitempty"`
+	ActivityID int64     `json:"activity_id"`
+	Revision   int64     `json:"revision"`
+	Archetype  Archetype `json:"archetype"`
+	Hooks      []Hook    `json:"hooks,omitempty"`
+	Tiers      []Tier    `json:"tiers,omitempty"`
+	// Gifts names the gift.lua rows a MINIGAME module grants through its own
+	// claim arm. The deploy expands and validates them from the pinned content
+	// so a claim never needs a gift row the revision did not ship (EA-11).
+	Gifts              []int64            `json:"gifts,omitempty"`
 	ClientRequirements ClientRequirements `json:"client_requirements"`
 	DefaultDays        int64              `json:"default_days"`
 	// ClaimWindowHours is the definition's own claim window after ends_at.
@@ -272,9 +276,22 @@ func (definition Definition) Validate() error {
 			return fmt.Errorf("%w: a TIERED_CLAIM needs at least one tier", ErrInvalidDefinition)
 		}
 	case ArchetypeExchange, ArchetypeDisplay:
+		if len(definition.Gifts) != 0 {
+			return fmt.Errorf("%w: only a MINIGAME names module gifts", ErrInvalidDefinition)
+		}
 	case ArchetypeMinigame:
 		if len(definition.Hooks) != 0 || len(definition.Tiers) != 0 {
 			return fmt.Errorf("%w: a MINIGAME takes no hooks or tiers", ErrInvalidDefinition)
+		}
+		seen := make(map[int64]struct{}, len(definition.Gifts))
+		for _, giftID := range definition.Gifts {
+			if giftID <= 0 {
+				return fmt.Errorf("%w: a module gift id must be positive", ErrInvalidDefinition)
+			}
+			if _, duplicate := seen[giftID]; duplicate {
+				return fmt.Errorf("%w: duplicate module gift %d", ErrInvalidDefinition, giftID)
+			}
+			seen[giftID] = struct{}{}
 		}
 	default:
 		return fmt.Errorf("%w: unknown archetype %q", ErrInvalidDefinition, definition.Archetype)

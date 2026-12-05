@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
-COMPILER_VERSION = "i11a-event-openservice-l1"
+COMPILER_VERSION = "i11a-event-wave-e1-complete-v1"
 PARSER_VERSION = "lua-generated-v18-guild-invite"
 EXPECTED_SOURCE_ARCHIVE_SHA256 = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 SOURCE_PREFIX = "app-assets/output/assets/src_64/"
@@ -1206,14 +1206,16 @@ def event_definition_gift_ids() -> list[int]:
         except (OSError, json.JSONDecodeError) as exc:
             raise CompileError(f"event definition {path.name}: {exc}") from exc
         tiers = definition.get("tiers")
-        if not isinstance(tiers, list):
-            continue
-        for tier in tiers:
+        for tier in tiers if isinstance(tiers, list) else []:
             choices = tier.get("choices") if isinstance(tier, dict) else None
             for choice in choices or []:
                 gift = choice.get("gift_id") if isinstance(choice, dict) else None
                 if isinstance(gift, int) and gift > 0:
                     ids.add(gift)
+        gifts = definition.get("gifts")
+        for gift in gifts if isinstance(gifts, list) else []:
+            if isinstance(gift, int) and gift > 0:
+                ids.add(gift)
     return sorted(ids)
 
 

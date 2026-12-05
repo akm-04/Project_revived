@@ -154,6 +154,12 @@ type ClaimResult struct {
 	BaseInfo  map[string]any   `json:"base_info,omitempty"`
 	SignTimes *int64           `json:"sign_times,omitempty"`
 	LuckyStar *int64           `json:"lucky_star,omitempty"`
+	// GiftTimes, AwardTime and ServerTime are event 1029's online-gift
+	// counters the client assigns to its model after a claim
+	// (Activity1029.lua:168-169,187). They stay off the wire when absent.
+	GiftTimes  *int64 `json:"gift_times,omitempty"`
+	AwardTime  *int64 `json:"award_time,omitempty"`
+	ServerTime *int64 `json:"server_time,omitempty"`
 	// Counters are the module's declared additional top-level int64 success
 	// fields. They stay off JSON here; the adapter merges validated values.
 	Counters map[string]int64 `json:"-"`

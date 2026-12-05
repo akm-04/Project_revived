@@ -1250,6 +1250,9 @@ func validateManifest(raw []byte, manifest *Manifest) error {
 	if manifest.CompilerVersion == "i11a-event-openservice-l1" {
 		expectedSources, expectedArtifacts = 637, 71
 	}
+	if manifest.CompilerVersion == "i11a-event-wave-e1b" {
+		expectedSources, expectedArtifacts = 636, 70
+	}
 	if len(manifest.Sources) != expectedSources {
 		return fmt.Errorf("builtin content: expected %d source records, got %d", expectedSources, len(manifest.Sources))
 	}

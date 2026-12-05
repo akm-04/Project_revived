@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 505,
+  "count": 504,
   "window_sender_mid_count": 133,
-  "non_window_sender_mid_count": 372,
+  "non_window_sender_mid_count": 371,
   "registration_status_counts": {
-   "inactive_fallback": 502,
+   "inactive_fallback": 501,
    "no_registration": 1,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
@@ -485,19 +485,6 @@
     "window_sender_files": [],
     "non_window_sender_files": [
      "app/model/SelfPlayer.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 232,
-    "name": "BUY_FUND",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Activities.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Activities.lua"
     ],
     "runtime_reachability": "unknown"
    },
@@ -6973,7 +6960,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 577,
+  "count": 576,
   "mids": [
    6,
    17,
@@ -7009,7 +6996,6 @@
    213,
    224,
    225,
-   232,
    233,
    235,
    236,

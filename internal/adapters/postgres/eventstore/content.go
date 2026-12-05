@@ -46,14 +46,42 @@ func (ContentGifts) GiftTxAtRevision(ctx context.Context, query tx.Queryer, revi
 	if !found {
 		return nil, false, nil
 	}
-	return expandGift(gift, catalog.Items)
+	return expandGift(gift, catalog)
 }
 
-// expandGift turns one deterministic gift row into reward lines. Hero items
-// (client item type -1) become hero lines; every other item is a stack item,
-// and mana/crystal are the only gift scalars the claim path grants today.
-func expandGift(gift itemsenergy.Gift, items map[int64]itemsenergy.Item) ([]events.RewardLine, bool, error) {
-	if len(gift.Drops) != 0 || gift.SummonID != 0 || (gift.Equip != "" && gift.Equip != "0") || len(gift.Items) != len(gift.ItemNums) {
+// GiftLinesTxAtRevision expands a gift row whose random drop groups are rolled
+// from the caller's operation-derived stream. An exact operation replay is
+// served from the stored claim snapshot, so a retry never rolls again.
+func (ContentGifts) GiftLinesTxAtRevision(ctx context.Context, query tx.Queryer, revision string, giftID int64, stream itemsenergy.UniformSource) ([]events.RewardLine, bool, error) {
+	if query == nil || revision == "" || giftID <= 0 || stream == nil {
+		return nil, false, errInvalid
+	}
+	catalog, err := (contentstore.Store{}).DailyBuyInputsTx(ctx, query, revision)
+	if err != nil {
+		return nil, false, err
+	}
+	gift, found := catalog.Gifts[giftID]
+	if !found {
+		return nil, false, nil
+	}
+	return expandGiftRolling(gift, catalog, stream)
+}
+
+// expandGift turns one deterministic gift row into reward lines. A gift with
+// a random drop group is not deterministically expandable and stays refused.
+func expandGift(gift itemsenergy.Gift, catalog itemsenergy.Catalog) ([]events.RewardLine, bool, error) {
+	return expandGiftRolling(gift, catalog, nil)
+}
+
+// expandGiftRolling turns one gift row into reward lines, drawing each drop
+// group from the stream. Hero items (client item type -1) become hero lines;
+// every other item is a stack item, and mana/crystal are the only gift scalars
+// the claim path grants today.
+func expandGiftRolling(gift itemsenergy.Gift, catalog itemsenergy.Catalog, stream itemsenergy.UniformSource) ([]events.RewardLine, bool, error) {
+	if gift.SummonID != 0 || (gift.Equip != "" && gift.Equip != "0") || len(gift.Items) != len(gift.ItemNums) {
+		return nil, false, nil
+	}
+	if len(gift.Drops) != 0 && stream == nil {
 		return nil, false, nil
 	}
 	if !currencyOnlyGift(gift) {
@@ -65,7 +93,7 @@ func expandGift(gift itemsenergy.Gift, items map[int64]itemsenergy.Item) ([]even
 		if amount <= 0 {
 			return nil, false, nil
 		}
-		item, known := items[itemID]
+		item, known := catalog.Items[itemID]
 		if !known {
 			return nil, false, nil
 		}
@@ -83,6 +111,26 @@ func expandGift(gift itemsenergy.Gift, items map[int64]itemsenergy.Item) ([]even
 	}
 	if gift.Crystal > 0 {
 		lines = append(lines, events.RewardLine{Kind: events.RewardKindCurrency, ResourceKey: "crystal", Amount: gift.Crystal})
+	}
+	for _, dropboxID := range gift.Drops {
+		group, known := catalog.Dropbox(dropboxID)
+		if !known || stream == nil {
+			return nil, false, nil
+		}
+		roll, err := catalog.DrawDrop(group, stream)
+		if err != nil {
+			return nil, false, nil
+		}
+		reward, err := catalog.DropReward(roll)
+		if err != nil || reward.PlayerExp != 0 || len(reward.Temporals) != 0 || len(reward.Heroes) != 0 {
+			return nil, false, nil
+		}
+		for _, stack := range reward.Stacks {
+			lines = append(lines, events.RewardLine{Kind: events.RewardKindItem, ItemID: stack.ItemID, Amount: stack.Amount})
+		}
+		for _, scalar := range reward.Scalars {
+			lines = append(lines, events.RewardLine{Kind: events.RewardKindCurrency, ResourceKey: scalar.ResourceKey, Amount: scalar.Amount})
+		}
 	}
 	return lines, len(lines) > 0, nil
 }

@@ -1508,6 +1508,26 @@
    "inbound": []
   },
   {
+   "table": "event_growthfund_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_growthfund_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_onlinegift_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_onlinegift_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
    "table": "event_petgift_state",
    "action": "restore",
    "select": "SELECT * FROM \"event_petgift_state\" WHERE \"player_id\" = $1::bigint",
@@ -1524,6 +1544,16 @@
    "versioned": {
     "state_version": false,
     "updated_at": false
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_sevenlogin_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_sevenlogin_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
    },
    "inbound": []
   },
