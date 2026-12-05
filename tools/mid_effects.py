@@ -48,6 +48,11 @@ PURE_READ_MIDS = {
 # (I9_11C_CORE_SHOPS_V2 C11), so it stays state.
 EVIDENCE_READ_MIDS = {
     37: "I9_11C_CORE_SHOPS_V2 C4/C12 read-only shop list",
+    # ActivityDispatcher.list/lookup run in a read_only=true repeatable-read
+    # transaction (stockruntime/activity_dispatcher.go), so Postgres refuses any
+    # write; the trace only gives up at the event-module DetailsTx fan-out.
+    229: "activitydirectory read-only activity list (read_only transaction)",
+    234: "activitydirectory read-only activity lookup (read_only transaction)",
 }
 
 
