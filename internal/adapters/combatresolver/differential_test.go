@@ -241,7 +241,9 @@ func differential(t *testing.T, dir string, corpus *combatcorpus.Corpus, s comba
 		t.Fatal(err)
 	}
 	defer m.state.Close()
-	if m.stream.Draws != 0 || m.stream.Reseeds != 0 {
+	legacyDrawn := m.stream != nil && (m.stream.Draws != 0 || m.stream.Reseeds != 0)
+	clientDrawn := m.clientStream != nil && (m.clientStream.Draws != 0 || m.clientStream.Reseeds != 0)
+	if legacyDrawn || clientDrawn {
 		t.Fatal("bootstrap consumed entropy before the tape recorder")
 	}
 	tape := recordTape(m)
@@ -404,6 +406,19 @@ func TestLuaJITDifferential(t *testing.T) {
 	t.Run("I8-6B assist TRIAL against monster waves", func(t *testing.T) {
 		differential(t, dir, corpus, lineupGenuine(t, 10000), root)
 	})
+	// Device bench 2026-12-05: Go's math.Pow put these reports an ulp off the client's.
+	benchSnapshots, _ := filepath.Glob(filepath.Join("testdata", "oneonone_bench", "*.json"))
+	for _, path := range benchSnapshots {
+		t.Run("ONE_ON_ONE bench "+filepath.Base(path)[:8], func(t *testing.T) {
+			raw := readFile(t, path)
+			sum := sha256.Sum256(raw)
+			s, err := combat.DecodeSnapshot(raw, hex.EncodeToString(sum[:]))
+			if err != nil {
+				t.Fatal(err)
+			}
+			differential(t, dir, corpus, s, root)
+		})
+	}
 }
 
 // loadProof requires every corpus module to give the same require outcome
