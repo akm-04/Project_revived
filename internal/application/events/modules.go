@@ -32,6 +32,10 @@ type Module struct {
 	RewardCounters []string
 	// BattleModes are the combat-mode rows this event declares. Modules derives each row's Source from ActivityID; a row must leave Source empty.
 	BattleModes []dcombat.ModeRegistration
+	// PendingBattleRuns is the H5 seam of a module whose battle run can outlive
+	// its occurrence: the shared ClosedBattleRunReconciler completes it on the
+	// server once the event closed (EVENT_BATTLE_BRIDGE_V1 section 3).
+	PendingBattleRuns PendingBattleRuns
 	// Disabled keeps the compiled request shape but stops serving, details,
 	// scheduling and fresh claims.
 	Disabled bool
@@ -85,6 +89,7 @@ func (module Module) validate(built map[int64]Module) error {
 	for name, capability := range map[string]any{
 		"details": module.Details, "minigame": module.Minigame, "claims": module.Claims,
 		"transactional claims": module.TransactionalClaims, "catalogue": module.Catalogue,
+		"pending battle runs": module.PendingBattleRuns,
 	} {
 		if typedNil(capability) {
 			return fmt.Errorf("events: module activity %d has a typed nil %s capability", module.ActivityID, name)
@@ -303,6 +308,23 @@ func (modules Modules) MinigameIDs() []int64 {
 	}
 	sort.Slice(ids, func(left, right int) bool { return ids[left] < ids[right] })
 	return ids
+}
+
+// PendingBattleRunModules lists the served modules whose battle runs can
+// outlive their occurrence, in ascending activity id order.
+func (modules Modules) PendingBattleRunModules() []Module {
+	ids := make([]int64, 0, len(modules.byID))
+	for activityID, module := range modules.byID {
+		if module.PendingBattleRuns != nil && !module.Disabled {
+			ids = append(ids, activityID)
+		}
+	}
+	sort.Slice(ids, func(left, right int) bool { return ids[left] < ids[right] })
+	out := make([]Module, 0, len(ids))
+	for _, activityID := range ids {
+		out = append(out, modules.byID[activityID])
+	}
+	return out
 }
 
 func (modules Modules) rewardCounters(activityID int64) []string {

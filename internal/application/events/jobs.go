@@ -817,6 +817,17 @@ func (jobs Jobs) purgeMinigames(ctx context.Context) error {
 			continue
 		}
 		if err := jobs.write(ctx, op, "events-minigame-purge", func(ctx context.Context, scope tx.Scope) error {
+			// H5: a closed occurrence with an unfinished battle run keeps its
+			// rows until the run settles; every other child still purges.
+			if gate, gated := child.(PendingBattlePurgeGate); gated {
+				blocked, err := gate.PurgeBlockedTx(ctx, scope.Tx, cutoff)
+				if err != nil {
+					return err
+				}
+				if blocked {
+					return nil
+				}
+			}
 			_, err := child.PurgeMinigameTx(ctx, scope.Tx, cutoff, MinigamePurgeBatch)
 			return err
 		}); err != nil {

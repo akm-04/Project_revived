@@ -25,15 +25,21 @@ func TournamentMode() cd.ModeRegistration {
 }
 
 // Module is event 1083's one entry in the composition root's event module
-// list: its client id, the archetype MID 229 lists, its details builder and
-// its settlement/purge child (EA-17 section 2).
-func Module(store Store, content Content, mail SettlementMailer, claims appevents.MinigameClaim) appevents.Module {
-	return appevents.Module{
+// list: its client id, the archetype MID 229 lists, its details builder, its
+// settlement/purge child and its MID 231 and closed-run arms (EA-17 section 2).
+// The service is a pointer so an arm wired after the module is built (Combat)
+// is the one the reconciler runs with.
+func Module(store Store, content Content, mail SettlementMailer, service *Service) appevents.Module {
+	module := appevents.Module{
 		ActivityID:  d.ActivityID,
 		Archetype:   events.ArchetypeMinigame,
 		Details:     Details{Store: store, Content: content},
 		Minigame:    Child{Store: store, Content: content, Mail: mail},
-		Claims:      claims,
 		BattleModes: []cd.ModeRegistration{TournamentMode()},
 	}
+	if service != nil {
+		module.Claims = service
+		module.PendingBattleRuns = service
+	}
+	return module
 }

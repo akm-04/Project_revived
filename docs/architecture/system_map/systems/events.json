@@ -46,6 +46,14 @@
   },
   {
    "count": 1,
+   "file": "docs/i9/I9_GACHA_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_HERO_RECOMMEND_PRIVATE_POLICY_V1.json"
+  },
+  {
+   "count": 1,
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
@@ -214,7 +222,10 @@
    "operator_commands",
    "player_directory_profiles",
    "player_event_claims",
+   "player_event_lvbu_record",
+   "player_event_lvbu_state",
    "player_event_zhuge_state",
+   "player_heroes",
    "player_item_stacks",
    "players"
   ],
@@ -229,6 +240,8 @@
    "gxb_operation_receipts",
    "operator_commands",
    "player_event_claims",
+   "player_event_lvbu_record",
+   "player_event_lvbu_state",
    "player_event_zhuge_state"
   ]
  },
@@ -244,6 +257,7 @@
    "claim_grant_test.go",
    "claim_purchase_test.go",
    "clientbattle_test.go",
+   "closedruns_test.go",
    "commands_test.go",
    "display_native_test.go",
    "exact_definition_test.go",

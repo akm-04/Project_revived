@@ -75,6 +75,7 @@ type Store interface {
 	ListPendingLvbuRunsTx(context.Context, tx.Queryer, time.Time, int) ([]d.Record, error)
 	ReadLvbuRecordTx(context.Context, tx.Queryer, identity.PlayerID, ids.UUID) (d.Record, bool, error)
 	PurgeLvbuRecordsSettledTx(context.Context, tx.Tx, time.Time, int) (int64, error)
+	HasPendingLvbuRunsSettledBeforeTx(context.Context, tx.Queryer, time.Time) (bool, error)
 }
 
 // Occurrences is the events owner reads and locks the child needs.
