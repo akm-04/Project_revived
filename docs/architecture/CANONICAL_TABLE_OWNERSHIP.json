@@ -10819,6 +10819,31 @@
         "retention": null
       }
     },
+    "event_player_facts": {
+      "owner": "events",
+      "migration": "migrations/00215_i11a_event_player_facts.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "ledger",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "event_cycle_settings": {
       "owner": "events",
       "migration": "migrations/00186_i11a_events.sql",
