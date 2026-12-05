@@ -11,9 +11,8 @@ func TestModeRegistryRows(t *testing.T) {
 		ModeArena, ModeArenaPlayoffs, ModeArenaFriendFight,
 		ModeAwakeningBlood, ModeCampaign, ModeChampionsLeague, ModeConquerSchool, ModeDodgeball,
 		ModeEventCentreBoard, ModeGodsTrial, ModeGuildCampaign, ModeIllusionSolo, ModeIllusionTeam,
-		ModeLvbuTournament, ModeMarch, ModeMemoirBattle, ModeMemoirPlayer, ModeOccultSolo, ModeOccultTeam, ModeOneOnOne,
+		ModeMarch, ModeMemoirBattle, ModeMemoirPlayer, ModeOccultSolo, ModeOccultTeam, ModeOneOnOne,
 		ModePetCampaign, ModePetCampaignPractice, ModeTopFloor, ModeTopFloorTask, ModeWorkplace, ModeWorldBoss,
-		ModeZhugeEnemy,
 	}
 	if len(modeRegistrations) != len(keys) {
 		t.Fatalf("registry has %d rows, want %d", len(modeRegistrations), len(keys))
@@ -44,7 +43,6 @@ func TestModeRegistryRows(t *testing.T) {
 		ModeArenaPlayoffs:    {"I9_ARENA_TOURNAMENT_REPORT_RETENTION_V1", RetentionCeiling},
 		ModeArenaFriendFight: {"I9_ARENA_TOURNAMENT_REPORT_RETENTION_V1", RetentionCeiling},
 		ModeChampionsLeague:  {"C5F_LEAGUE_REPORT_RETENTION_V1", 5 * 24 * time.Hour},
-		ModeLvbuTournament:   {"I11A_LVBU_TOURNAMENT_REPORT_RETENTION_V1", 15 * 24 * time.Hour},
 		ModeOneOnOne:         {"C5C_ONE_ON_ONE_REPORT_RETENTION_V1", RetentionCeiling},
 		ModeTopFloor:         {"C5B_TOP_FLOOR_REPORT_RETENTION_V1", RetentionCeiling},
 		ModeTopFloorTask:     {"C5B_TOP_FLOOR_REPORT_RETENTION_V1", RetentionCeiling},
@@ -217,15 +215,5 @@ func TestFreezeValidationCoversBothSources(t *testing.T) {
 
 	if err := validateModeRegistrations([]ModeRegistration{registered}, transforms); err != nil {
 		t.Fatalf("a valid registered row was refused: %v", err)
-	}
-}
-
-func TestZhugeBenchExclusionComesFromTheRegistration(t *testing.T) {
-	row := MustMode(ModeZhugeEnemy)
-	if !row.Bench.Excluded || row.Bench.Reason == "" {
-		t.Fatalf("ZHUGE_ENEMY bench policy=%+v", row.Bench)
-	}
-	if !row.Trust.ServerResolution() {
-		t.Fatal("the bench exclusion fixture is no longer server-resolved")
 	}
 }

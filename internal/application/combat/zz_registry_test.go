@@ -20,10 +20,22 @@ var fixtureModeRow = d.ModeRegistration{
 	ClientCapable: true,
 }
 
-// TestMain registers the fixture row then freezes, exactly as composition does
+// fixtureExcludedModeKey is the runtime row with the bench exclusion the event
+// registry derives for ZHUGE_ENEMY; it keeps the excluded and owner-scoped
+// checks on a row that does not depend on a built-in event mode.
+const fixtureExcludedModeKey d.ModeKey = "EVT_9999_BENCH_EXCLUDED"
+
+var fixtureExcludedModeRow = d.ModeRegistration{
+	Key: fixtureExcludedModeKey, Family: "EVT_9999_BENCH_EXCLUDED", DisplayName: "Bench Excluded Fixture",
+	Source: "event:9999", Trust: d.ServerReport, OnChoiceChange: d.ChoiceReplaysFrozen,
+	Replay: d.ReplaySpec{Response: d.ReplayStoredReport}, Producer: d.ProducerProfileID,
+	Bench: d.BenchPolicy{Excluded: true, OwnerScoped: true, Reason: "fixture keeps the excluded bench path"},
+}
+
+// TestMain registers the fixture rows then freezes, exactly as composition does
 // after an event family registers its modes.
 func TestMain(m *testing.M) {
-	if err := d.RegisterModes(fixtureModeRow); err != nil {
+	if err := d.RegisterModes(fixtureModeRow, fixtureExcludedModeRow); err != nil {
 		panic(err)
 	}
 	if err := d.FreezeModes(combatresolver.RegisteredTransformIDs()); err != nil {
