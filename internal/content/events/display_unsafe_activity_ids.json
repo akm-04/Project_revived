@@ -96,6 +96,12 @@
     "via": "MainSceneTopWindow.lua:36 initActList -> :319 isActivityShow -> Activities.lua:1338 isZhugeActivityShow"
   },
   {
+    "activity_id": 1126,
+    "reads": "details.is_login",
+    "lua": "app/model/Activities.lua:736",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
     "activity_id": 1136,
     "reads": "details.award_infos",
     "lua": "app/model/Activities.lua:716",

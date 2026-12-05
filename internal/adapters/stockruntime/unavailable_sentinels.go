@@ -35,6 +35,7 @@ import (
 	unavailabledomainconquerschool "gxb.local/backend/v2/internal/domain/conquerschool"
 	unavailabledomaindodgeball "gxb.local/backend/v2/internal/domain/dodgeball"
 	unavailabledomaineventlvbu "gxb.local/backend/v2/internal/domain/events/lvbu"
+	unavailabledomaineventnewdate "gxb.local/backend/v2/internal/domain/events/newdate"
 	unavailabledomaineventsolarwheel "gxb.local/backend/v2/internal/domain/events/solarwheel"
 	unavailabledomaineventzhuge "gxb.local/backend/v2/internal/domain/events/zhuge"
 	unavailabledomaingodstrial "gxb.local/backend/v2/internal/domain/godstrial"
@@ -66,6 +67,7 @@ var unavailableSentinels = []error{
 	unavailableappelementequipment.ErrUnavailable,
 	unavailableappevents.ErrUnavailable,
 	unavailabledomaineventlvbu.ErrUnavailable,
+	unavailabledomaineventnewdate.ErrUnavailable,
 	unavailabledomaineventsolarwheel.ErrUnavailable,
 	unavailabledomaineventzhuge.ErrUnavailable,
 	unavailableappeventcentre.ErrUnavailable,

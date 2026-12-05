@@ -107,6 +107,10 @@
     "rank": 358
    },
    {
+    "name": "events.NewDateStateLockRank",
+    "rank": 369
+   },
+   {
     "name": "events.OccurrenceLockRank",
     "rank": 355
    },
@@ -205,6 +209,7 @@
    "event_definition_sync_conflicts",
    "event_definitions",
    "event_global_groups",
+   "event_newdate_state",
    "event_occurrences",
    "event_petgift_state",
    "event_player_facts",

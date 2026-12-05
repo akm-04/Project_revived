@@ -229,6 +229,10 @@
     "rank": 358
    },
    {
+    "name": "events.NewDateStateLockRank",
+    "rank": 369
+   },
+   {
     "name": "events.PetGiftStateLockRank",
     "rank": 365
    },
