@@ -31,14 +31,14 @@
   ],
   "LoginReconcilers": [
    "i4store.PlayerLoginActivity",
+   "appeventssevenlogin.LoginReconciler",
    "socialrecall.LoginReconciler",
    "appi5.MailExpiryLoginReconciler",
    "appi5.SignInBootstrap",
    "appi5.MissionBootstrap",
    "appi5.AwakeningBootstrap",
    "appi5.PetStarterLoginReconciler",
-   "achievementstore.NoticeLoginReconciler",
-   "appeventssevenlogin.LoginReconciler"
+   "achievementstore.NoticeLoginReconciler"
   ]
  },
  "lookups": {
