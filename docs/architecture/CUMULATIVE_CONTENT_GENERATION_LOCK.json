@@ -741,14 +741,25 @@
       "revision_id": "47b4ee770c19e5b2abfb3d15140257ea5ef572b3691ab87cd0738fbd1f77852a",
       "scope": "Combined Wave E1 catalogues (1001/1020/1096/1099/1004/1029 daily-buy gift rows + 1042 openservice + 1200 newsevenlogin + 1107/1126 newdate): 640 sources, 73 artifacts on events/integration.",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 93,
+      "stage": "I11A Wave E2 Recharge & Spend Rewards Leaf A (I11A_EVENTS_WAVE_E2_V1)",
+      "compiler_version": "i11a-event-wave-e2a-v1",
+      "schema_version": "r4a-v1",
+      "revision_id": "658feeef904c5b90e5f2ecc48d791e54fac509ad1cadd4eeff2824831a2e60b0",
+      "scope": "Wave E2 Leaf A catalogues (1022/1208/1023/1131/1209/1224/1074/1035 tier tables + their daily-buy gift rows): 646 sources, 74 artifacts on events/T0068-A.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE",
+      "parser_version": "lua-generated-v18-guild-invite"
     }
   ],
   "current": {
-    "stage": "I11A Wave E1 New-Player & Retention Events Complete (I11A_EVENTS_WAVE_E1_V1)",
-    "compiler_version": "i11a-event-wave-e1-complete-v1",
+    "stage": "I11A Wave E2 Recharge & Spend Rewards Leaf A (I11A_EVENTS_WAVE_E2_V1)",
+    "compiler_version": "i11a-event-wave-e2a-v1",
     "schema_version": "r4a-v1",
-    "revision_id": "47b4ee770c19e5b2abfb3d15140257ea5ef572b3691ab87cd0738fbd1f77852a",
-    "scope": "Combined Wave E1 catalogues (1001/1020/1096/1099/1004/1029 daily-buy gift rows + 1042 openservice + 1200 newsevenlogin + 1107/1126 newdate): 640 sources, 73 artifacts on events/integration.",
-    "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    "revision_id": "658feeef904c5b90e5f2ecc48d791e54fac509ad1cadd4eeff2824831a2e60b0",
+    "scope": "Wave E2 Leaf A catalogues (1022/1208/1023/1131/1209/1224/1074/1035 tier tables + their daily-buy gift rows): 646 sources, 74 artifacts on events/T0068-A.",
+    "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE",
+    "parser_version": "lua-generated-v18-guild-invite"
   }
 }
