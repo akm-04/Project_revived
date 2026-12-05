@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 250,
+   "DELIVERED": 259,
    "ACTIVE": 371,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 448,
+   "LATER": 439,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -8917,18 +8917,18 @@
    "mid": 2752,
    "name": "DISCOUNT_SHOP_BUY",
    "family": "SHOP",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 2753,
    "name": "DISCOUNT_SHOP_REFRESH",
    "family": "SHOP",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -8971,9 +8971,9 @@
    "mid": 2759,
    "name": "DISCOUNT_SHOP_GET_TASK",
    "family": "SHOP",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -8989,45 +8989,45 @@
    "mid": 2762,
    "name": "MARKET_GET_CART",
    "family": "MARKET",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": "LITERAL_STUB"
   },
   {
    "mid": 2763,
    "name": "MARKET_ADD_TO_CART",
    "family": "MARKET",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": "LITERAL_STUB"
   },
   {
    "mid": 2764,
    "name": "MARKET_CLEAR_CART",
    "family": "MARKET",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": "LITERAL_STUB"
   },
   {
    "mid": 2765,
    "name": "MARKET_PAY_THE_BILL",
    "family": "MARKET",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": "LITERAL_STUB"
   },
   {
    "mid": 2766,
    "name": "MARKET_DELETE_ITEM",
    "family": "MARKET",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": "LITERAL_STUB"
   },
   {
@@ -10457,9 +10457,9 @@
    "mid": 3033,
    "name": "ACTIVITY_STONE_EXCHANGE_BUY",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {

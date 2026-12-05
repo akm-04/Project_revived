@@ -43,7 +43,7 @@ class MidEffectTest(unittest.TestCase):
 
     def test_effect_document_sorts_and_rejects_duplicates(self):
         document = mid_effects.effect_document({"mids": [record("none", mid=2), record("state", mid=1)]})
-        self.assertEqual([row["mid"] for row in document["mids"]], [1, 2])
+        self.assertEqual([row["mid"] for row in document["mids"] if row["mid"] < 1000], [1, 2])
         with self.assertRaisesRegex(SystemExit, "duplicate mid"):
             mid_effects.effect_document({"mids": [record("none", mid=1), record("none", mid=1)]})
 
@@ -53,6 +53,13 @@ class MidEffectTest(unittest.TestCase):
         self.assertEqual(mid_effects.OUTPUT.read_text(encoding="utf-8"), mid_effects.json_text(document))
         self.assertTrue(mid_effects.OUTPUT_GO.is_file(), "run tools/mid_effects.py --write")
         self.assertEqual(mid_effects.OUTPUT_GO.read_text(encoding="utf-8"), mid_effects.go_text(document))
+
+    def test_declared_wave_e5_mids_are_classified(self):
+        document = mid_effects.effect_document({"mids": [record("none", mid=1)]})
+        effects = {row["mid"]: row["effect"] for row in document["mids"]}
+        self.assertEqual(effects[2762], "read")
+        for mid in (2752, 2753, 2759, 2763, 2764, 2765, 2766, 3033):
+            self.assertEqual(effects[mid], "state")
 
     def test_go_text_lists_reads_and_defaults_to_state(self):
         document = {"mids": [{"mid": 1, "effect": "state"}, {"mid": 2, "effect": "read"}, {"mid": 3, "effect": "unknown"}]}

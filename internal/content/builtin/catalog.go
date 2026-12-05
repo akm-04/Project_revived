@@ -646,6 +646,7 @@ type Catalog struct {
 	EventRechargeboard       EventRechargeboardCatalog
 	EventWaveE2              EventWaveE2Catalog
 	EventWaveE4              EventWaveE4Catalog
+	EventWaveE5              EventWaveE5Catalog
 	EventSevenLogin          EventSevenLoginCatalog
 	EventOpenService         EventOpenServiceCatalog
 	EventSkinconsume         EventSkinconsumeCatalog
@@ -940,6 +941,10 @@ func Load() (*Catalog, error) {
 	if err := decodeAndVerify("event_wave_e4_catalog.json", manifest.ArtifactSHA256s, &eventWaveE4); err != nil {
 		return nil, err
 	}
+	var eventWaveE5 EventWaveE5Catalog
+	if err := decodeAndVerify("event_wave_e5_catalog.json", manifest.ArtifactSHA256s, &eventWaveE5); err != nil {
+		return nil, err
+	}
 	var eventSevenLogin EventSevenLoginCatalog
 	if err := decodeAndVerify("event_sevenlogin_catalog.json", manifest.ArtifactSHA256s, &eventSevenLogin); err != nil {
 		return nil, err
@@ -1015,6 +1020,7 @@ func Load() (*Catalog, error) {
 		EventRechargeboard:       eventRechargeboard,
 		EventWaveE2:              eventWaveE2,
 		EventWaveE4:              eventWaveE4,
+		EventWaveE5:              eventWaveE5,
 		EventSevenLogin:          eventSevenLogin,
 		EventOpenService:         eventOpenService,
 		EventSkinconsume:         eventSkinconsume,
@@ -1279,6 +1285,9 @@ func validateManifest(raw []byte, manifest *Manifest) error {
 	}
 	if manifest.CompilerVersion == "i11a-event-wave-e4-complete-v1" {
 		expectedSources, expectedArtifacts = 652, 75
+	}
+	if manifest.CompilerVersion == "i11a-event-wave-e5-complete-v1" {
+		expectedSources, expectedArtifacts = 661, 76
 	}
 	if len(manifest.Sources) != expectedSources {
 		return fmt.Errorf("builtin content: expected %d source records, got %d", expectedSources, len(manifest.Sources))

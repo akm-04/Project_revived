@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
-COMPILER_VERSION = "i11a-event-wave-e4-complete-v1"
+COMPILER_VERSION = "i11a-event-wave-e5-complete-v1"
 PARSER_VERSION = "lua-generated-v18-guild-invite"
 EXPECTED_SOURCE_ARCHIVE_SHA256 = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 SOURCE_PREFIX = "app-assets/output/assets/src_64/"
@@ -751,6 +751,7 @@ from social_content import build_social
 from daily_buy_content import build_daily_buy_inputs
 from wavee2_content import build_wavee2
 from wavee4_content import build_wavee4
+from wavee5_content import build_wavee5
 from compat_content import build_message_push
 from lvbu_content import build_lvbu
 from recharge_content import build_recharge
@@ -801,6 +802,15 @@ SOURCE_MANIFEST.append(('data/tables/activity_month_limit.lua', '4bd63fc2e3b82d7
 SOURCE_MANIFEST.append(('data/tables/activity_month_limit2.lua', '09b3910c0deb401098116facc44a580a39f7047e1322fe8fe0a8ecab3bbf7807', 'I11A_EVENTS_WAVE_E4_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_month_limit3.lua', '792c2945abf6d89dbf967e84faf0a51f37bf2a53f9b9f78fa1572304a47e3351', 'I11A_EVENTS_WAVE_E4_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_select_gift.lua', 'e0f54a70f5dc0aa7fc4b8110f04a7fe07e71c1f2c6d12487be02d04ed8ef17bd', 'I11A_EVENTS_WAVE_E4_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_sp_shop_normal.lua', '4e1c6f766d687f406efb51795986047bc2889c7d9916ae175c01bf2a4a9cb2c2', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_sp_shop_locked.lua', '8b1eef687c93a2de9333c8f5da088cd7308d544ea51acd282d715f748bb06c4c', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_sp_shop_discount.lua', 'c23deb4eb286583bd5f9391e2719d2617113ef38cce027a46744269cd060c948', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_sp_shop_mission.lua', 'b2a6781eed92aedb08e86bbf61b134479889f365a2dbd7559b769371b1c8f902', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_market_item.lua', '9849128921565649d7d34ac2ac10c90eded7fe47f5eaf28a3ccf0a8d81e148e4', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_market_discount.lua', '8f1f27b85a1b6d3bc755deac9f80ff82d5da61c899ee3feec04a7d11c01cd599', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_integral.lua', 'e93b411738074c862b0ee79f2fb97c3d26bf0542ff976ca019ad3ec87ff78684', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_mission.lua', 'fded6c2897a4d8ce2a4503784ffc9cb489a90237dafcacdd3dc42a20a11545d5', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_de_exchange.lua', '8e44e73cfdc3f02e72b0b055b8732a4613f52eff14f37259739d4985fa642d22', 'I11A_EVENTS_WAVE_E5_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_hero.lua', '136cd3e78f379f8a69671c2b7ee8df066e9365a469b1010aac8dac3d9ea575d2', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_select.lua', '4c23691828e4fee812ba05e56cf1a2ceba984f41308b981ce1cb39c0818cdb41', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/zhuge_partner.lua', '49a0f407a1f484ce7b980b79a225313ddc91ce1919b1f27f5fd580301fe7a981', 'I11A_EVENT_ZHUGE_V1'))
@@ -1233,6 +1243,15 @@ WAVE_E4_CLIENT_ACTIVITY_GIFT_IDS = (
     90002000,
 )
 
+# Gift rows the Wave E5 exchange shops grant. 1018's activity_integral rows are
+# the sibling leaf's runtime and 1180's buy-count missions are this leaf's, so
+# neither reaches the definition scan through tiers; both are named here.
+# Source: activity_integral.lua, activity_sp_shop_mission.lua.
+WAVE_E5_CLIENT_ACTIVITY_GIFT_IDS = (
+    90003001, 90003002, 90003003, 90003004, 90003005, 90003006, 90003007,
+    90002109, 90002110, 90002111, 90002112, 90002113, 90002114,
+)
+
 
 def event_definition_gift_ids() -> list[int]:
     """Gift ids named by the shipped event definitions (EA-11). The definitions
@@ -1244,6 +1263,7 @@ def event_definition_gift_ids() -> list[int]:
     ids: set[int] = set(WAVE_E1_CLIENT_ACTIVITY_GIFT_IDS)
     ids.update(WAVE_E2_CLIENT_ACTIVITY_GIFT_IDS)
     ids.update(WAVE_E4_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(WAVE_E5_CLIENT_ACTIVITY_GIFT_IDS)
     if not directory.is_dir():
         return sorted(ids)
     for path in sorted(directory.glob("*.json")):
@@ -2919,6 +2939,7 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         "event_rechargeboard_catalog.json":build_rechargeboard(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_wave_e2_catalog.json":build_wavee2(blobs,parse_generated_lua_table,parse_generated_lua_table(blobs["data/tables/activity.lua"].data)),
         "event_wave_e4_catalog.json":build_wavee4(blobs,parse_generated_lua_table,parse_generated_lua_table(blobs["data/tables/activity.lua"].data),gift_rows),
+        "event_wave_e5_catalog.json":build_wavee5(blobs,parse_generated_lua_table,parse_generated_lua_table(blobs["data/tables/activity.lua"].data),{int(item["id"]):int(item["type"]) for item in items}),
         "event_sevenlogin_catalog.json":build_sevenlogin(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_openservice_catalog.json":build_openservice(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_skinconsume_catalog.json":build_skinconsume(blobs,parse_generated_lua_table),
