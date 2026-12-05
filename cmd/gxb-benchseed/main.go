@@ -234,7 +234,7 @@ func seedMode(ctx context.Context, pool *postgres.Pool, service appcombat.Servic
 }
 
 func seedBattle(ctx context.Context, pool *postgres.Pool, service appcombat.Service, runner tx.Runner, revision string, content contentstore.Store, server int64, actor identity.ActorContext, key d.ModeKey, registration d.ModeRegistration, sequence int) (string, string, error) {
-	battle, err := representativeBattle(ctx, pool, key, service, content, revision, actor)
+	battle, err := representativeBattle(ctx, pool, key, service, content, revision)
 	if err != nil {
 		return "", "", fmt.Errorf("representative battle: %w", err)
 	}

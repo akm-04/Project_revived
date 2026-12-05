@@ -18,7 +18,6 @@ import (
 	dchamp "gxb.local/backend/v2/internal/domain/championsleague"
 	d "gxb.local/backend/v2/internal/domain/combat"
 	dec "gxb.local/backend/v2/internal/domain/eventcentre"
-	"gxb.local/backend/v2/internal/domain/identity"
 	dillusion "gxb.local/backend/v2/internal/domain/illusion"
 	dmarch "gxb.local/backend/v2/internal/domain/march"
 	dmemoir "gxb.local/backend/v2/internal/domain/memoir"
@@ -32,7 +31,7 @@ import (
 // Stand-in actors are TEMPLATE source-param rows, so no player-owned facet is
 // read; a TEMPLATE actor has the same table and fighter class the mode's owned
 // actor freezes. Each case names the application/domain file:line it mirrors.
-func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, service appcombat.Service, content contentstore.Store, revision string, actor identity.ActorContext) (appcombat.BattleRequest, error) {
+func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, service appcombat.Service, content contentstore.Store, revision string) (appcombat.BattleRequest, error) {
 	switch key {
 	case d.ModeChampionsLeague:
 		// championsleague/fight.go:49-60,127: Lineup.Valid(false) allows
