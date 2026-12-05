@@ -78,3 +78,27 @@ func TestWaveE3SkillDiscountTakesLowestActiveBasisPoints(t *testing.T) {
 		t.Fatalf("basis points = %d, want 5000", basisPoints)
 	}
 }
+
+func TestWaveE3TopFloorHooksReadsTypedKind(t *testing.T) {
+	reader := &waveE3HookReader{payloads: []json.RawMessage{json.RawMessage(`{"hook":"topfloor.daily_multiplier","scope":"arena_coin","multiplier":2}`)}}
+	hooks := topFloorDailyHooks{Hooks: appevents.HookQuery{Registry: waveE3Registry(t, domainevents.HookTopFloorDailyMultiplier), Reader: reader}}
+	decoded, err := hooks.DailyHooksTx(context.Background(), waveE3Queryer{}, 4, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(decoded) != 1 || decoded[0].Scope != "arena_coin" || decoded[0].Multiplier != 2 {
+		t.Fatalf("decoded = %+v", decoded)
+	}
+}
+
+func TestWaveE3WorkplaceHooksReadsTypedKind(t *testing.T) {
+	reader := &waveE3HookReader{payloads: []json.RawMessage{json.RawMessage(`{"hook":"workplace.salary_multiplier","scope":"normal_award","multiplier":2}`)}}
+	hooks := workplaceSalaryHooks{Hooks: appevents.HookQuery{Registry: waveE3Registry(t, domainevents.HookWorkplaceSalaryMultiplier), Reader: reader}}
+	decoded, err := hooks.SalaryHooksTx(context.Background(), waveE3Queryer{}, 4, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(decoded) != 1 || decoded[0].Scope != "normal_award" || decoded[0].Multiplier != 2 {
+		t.Fatalf("decoded = %+v", decoded)
+	}
+}

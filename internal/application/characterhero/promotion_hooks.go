@@ -3,6 +3,7 @@ package characterhero
 import (
 	"context"
 	"errors"
+	"math"
 	"time"
 
 	"gxb.local/backend/v2/internal/application/characterasset"
@@ -56,6 +57,9 @@ func (m PromotionRefundModifier) ModifyRestorationScoped(ctx context.Context, q 
 	for index := range out {
 		if out[index].Kind != grant.StackItem || out[index].Validate() != nil {
 			return nil, errors.New("character hero: restoration modifier received non-stack line")
+		}
+		if multiplier > 1 && out[index].Amount > math.MaxInt64/multiplier {
+			return nil, errors.New("character hero: promotion refund multiplier overflow")
 		}
 		out[index].Amount *= multiplier
 	}

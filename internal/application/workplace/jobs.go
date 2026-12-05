@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
+	"math"
 	ca "gxb.local/backend/v2/internal/application/characterasset"
 	cb "gxb.local/backend/v2/internal/application/combat"
 	gen "gxb.local/backend/v2/internal/application/generation"
@@ -72,6 +73,9 @@ func (s Mode) Dispatch(c context.Context, a identity.ActorContext, q Dispatch, o
 		salaryMultiplier, err := s.salaryQuantityMultiplier(c, sc.Tx, a.LogicalServerID, sc.Operation.DecisionAt())
 		if err != nil {
 			return nil, err
+		}
+		if salaryMultiplier > 1 && quote.Quantity > math.MaxInt64/salaryMultiplier {
+			return nil, d.ErrUnavailable
 		}
 		quantity := quote.Quantity * salaryMultiplier
 		if r.Sequence >= 9007199254740991 {

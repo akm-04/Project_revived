@@ -3117,7 +3117,7 @@
    "isolation": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 526,
+     "line": 531,
      "value": "serializable"
     }
    ],
@@ -3125,12 +3125,12 @@
    "read_only": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 526,
+     "line": 531,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/characterhero/promotion_service.go:156",
+    "internal/application/characterhero/promotion_service.go:157",
     "internal/application/i5/mission_facts.go:129",
     "internal/application/i5/service.go:1447",
     "internal/application/i5/service.go:742"
@@ -3138,7 +3138,7 @@
    "retry": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 526,
+     "line": 531,
      "value": "3"
     }
    ],
@@ -3177,7 +3177,7 @@
      "file": "internal/application/characterhero/promotion_service.go",
      "function": "Service.PowerUpHero",
      "isolation": "serializable",
-     "line": 526,
+     "line": 531,
      "read_only": "false",
      "retry": "3"
     }
@@ -3437,7 +3437,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/promotion_service.go:546",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/promotion_service.go:551",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -4257,7 +4257,7 @@
    "isolation": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 634,
+     "line": 639,
      "value": "serializable"
     }
    ],
@@ -4265,12 +4265,12 @@
    "read_only": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 634,
+     "line": 639,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/characterhero/promotion_service.go:156",
+    "internal/application/characterhero/promotion_service.go:157",
     "internal/application/i5/mission_facts.go:129",
     "internal/application/i5/service.go:1447",
     "internal/application/i5/service.go:742"
@@ -4278,7 +4278,7 @@
    "retry": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 634,
+     "line": 639,
      "value": "3"
     }
    ],
@@ -4318,7 +4318,7 @@
      "file": "internal/application/characterhero/promotion_service.go",
      "function": "Service.OneClickJinjie",
      "isolation": "serializable",
-     "line": 634,
+     "line": 639,
      "read_only": "false",
      "retry": "3"
     }
@@ -4603,7 +4603,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/promotion_service.go:654",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/promotion_service.go:659",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -31014,7 +31014,7 @@
     },
     {
      "file": "internal/application/topfloor/settlement.go",
-     "line": 101,
+     "line": 102,
      "value": "read_committed"
     }
    ],
@@ -31032,7 +31032,7 @@
     },
     {
      "file": "internal/application/topfloor/settlement.go",
-     "line": 101,
+     "line": 102,
      "value": "false"
     }
    ],
@@ -31050,7 +31050,7 @@
     },
     {
      "file": "internal/application/topfloor/settlement.go",
-     "line": 101,
+     "line": 102,
      "value": "6"
     }
    ],
@@ -31090,7 +31090,7 @@
      "file": "internal/application/topfloor/settlement.go",
      "function": "Service.settleDay",
      "isolation": "read_committed",
-     "line": 101,
+     "line": 102,
      "read_only": "false",
      "retry": "6"
     }
@@ -31482,7 +31482,7 @@
     },
     {
      "file": "internal/application/topfloor/settlement.go",
-     "line": 101,
+     "line": 102,
      "value": "read_committed"
     }
    ],
@@ -31500,7 +31500,7 @@
     },
     {
      "file": "internal/application/topfloor/settlement.go",
-     "line": 101,
+     "line": 102,
      "value": "false"
     }
    ],
@@ -31518,7 +31518,7 @@
     },
     {
      "file": "internal/application/topfloor/settlement.go",
-     "line": 101,
+     "line": 102,
      "value": "6"
     }
    ],
@@ -31558,7 +31558,7 @@
      "file": "internal/application/topfloor/settlement.go",
      "function": "Service.settleDay",
      "isolation": "read_committed",
-     "line": 101,
+     "line": 102,
      "read_only": "false",
      "retry": "6"
     }
@@ -32327,7 +32327,7 @@
     },
     {
      "file": "internal/application/topfloor/settlement.go",
-     "line": 101,
+     "line": 102,
      "value": "read_committed"
     }
    ],
@@ -32365,7 +32365,7 @@
     },
     {
      "file": "internal/application/topfloor/settlement.go",
-     "line": 101,
+     "line": 102,
      "value": "false"
     }
    ],
@@ -32406,7 +32406,7 @@
     },
     {
      "file": "internal/application/topfloor/settlement.go",
-     "line": 101,
+     "line": 102,
      "value": "6"
     }
    ],
@@ -32508,7 +32508,7 @@
      "file": "internal/application/topfloor/settlement.go",
      "function": "Service.settleDay",
      "isolation": "read_committed",
-     "line": 101,
+     "line": 102,
      "read_only": "false",
      "retry": "6"
     }

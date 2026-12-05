@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 
@@ -157,7 +158,15 @@ func (s Mode) freezeReward(c context.Context, v view, r d.Run, sc gen.TimedScope
 	}
 	mana := float64(v.level*v.catalog.Policy.ManaPerLevel) * v.catalog.Factors("expedition_mana_param")[stage-1]
 	mana *= float64(9500+rng.Uniform(1001)) / 10000
-	rows = append(rows, map[string]any{"table_id": int64(-1), "mana": true, "item_num": int64(mana) * manaMultiplier}, map[string]any{"table_id": int64(-1), "march_coin": true, "item_num": v.catalog.Policy.MarchCoin * marchCoinMultiplier})
+	manaAmount := int64(mana)
+	if manaMultiplier > 1 && manaAmount > math.MaxInt64/manaMultiplier {
+		return nil, d.ErrUnavailable
+	}
+	marchCoinAmount := v.catalog.Policy.MarchCoin
+	if marchCoinMultiplier > 1 && marchCoinAmount > math.MaxInt64/marchCoinMultiplier {
+		return nil, d.ErrUnavailable
+	}
+	rows = append(rows, map[string]any{"table_id": int64(-1), "mana": true, "item_num": manaAmount * manaMultiplier}, map[string]any{"table_id": int64(-1), "march_coin": true, "item_num": marchCoinAmount * marchCoinMultiplier})
 	return rows, nil
 }
 func (s Mode) Chest(c context.Context, a identity.ActorContext, stage int64, op operation.Context) (map[string]any, error) {
