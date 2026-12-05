@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 248,
+   "DELIVERED": 249,
    "ACTIVE": 371,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 450,
+   "LATER": 449,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -10448,9 +10448,9 @@
    "mid": 3032,
    "name": "ACTIVITY_MONTH_FUND_AWARD",
    "family": "CHARGE_VIP_GIFTPUSH",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
