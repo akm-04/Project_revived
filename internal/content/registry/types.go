@@ -25,7 +25,7 @@ var supportedCapabilities = [...]string{
 	"MISSION_CATALOG_I9_4A", "SCALAR_MARCH_COIN_I9_4A", "MISSION_ACTIVITY_I9_4B", "MONTHLY_SIGNIN_I9_4C", "AWAKENING_MISSIONS_I9_4D", "SCALAR_GUILD_COIN_I9_4B", "DODGE_TICKET_STACK_I9_4B",
 	"SUMMON_GACHA_I9_3E",
 	"COMMERCE_CHARGE_I9_10G",
-	"CAMPAIGN_MODE_I9_3A", "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A", "DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_SEVENLOGIN_I11A", "EVENT_PETGIFT_I11A", "EVENT_SOLARWHEEL_I11A", "EVENT_OPENSERVICE_I11A", "EVENT_NEWDATE_I11A", "EVENT_NEWSEVENLOGIN_I11A",
+	"CAMPAIGN_MODE_I9_3A", "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A", "DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_SEVENLOGIN_I11A", "EVENT_PETGIFT_I11A", "EVENT_SOLARWHEEL_I11A", "EVENT_MOONWHEEL_I11A", "EVENT_OPENSERVICE_I11A", "EVENT_NEWDATE_I11A", "EVENT_NEWSEVENLOGIN_I11A",
 	"COSMETIC_TITLE_CONDITION_I7C6",
 	"ACHIEVEMENT_CATALOG_I7C4FA",
 	"CHAMPIONS_LEAGUE_I7C5F",
@@ -89,6 +89,7 @@ type Bundle struct {
 	eventSevenloginJSON                       []byte
 	eventSkinconsumeJSON                      []byte
 	eventSolarwheelJSON                       []byte
+	eventMoonwheelJSON                        []byte
 	eventPetgiftJSON                          []byte
 	eventNewDateJSON                          []byte
 	eventNewSevenLoginJSON                    []byte
@@ -388,6 +389,13 @@ func LoadBuiltinBundle() (Bundle, error) {
 		return Bundle{}, err
 	}
 	eventSolarwheel, err := builtin.GeneratedFile("event_solarwheel_catalog.json")
+	if err != nil {
+		return Bundle{}, err
+	}
+	eventMoonwheel, err := builtin.GeneratedFile("event_moonwheel_catalog.json")
+	if err != nil {
+		return Bundle{}, err
+	}
 	eventPetgift, err := builtin.GeneratedFile("event_petgift_catalog.json")
 	if err != nil {
 		return Bundle{}, err
@@ -474,6 +482,7 @@ func LoadBuiltinBundle() (Bundle, error) {
 		eventSevenloginJSON:                    append([]byte(nil), eventSevenlogin...),
 		eventSkinconsumeJSON:                   append([]byte(nil), eventSkinconsume...),
 		eventSolarwheelJSON:                    append([]byte(nil), eventSolarwheel...),
+		eventMoonwheelJSON:                     append([]byte(nil), eventMoonwheel...),
 		eventPetgiftJSON:                       append([]byte(nil), eventPetgift...),
 		eventNewDateJSON:                       append([]byte(nil), eventNewDate...),
 		eventNewSevenLoginJSON:                 append([]byte(nil), eventNewSevenLogin...),
@@ -604,6 +613,11 @@ func (b Bundle) EventPetgiftJSON() []byte { return append([]byte(nil), b.eventPe
 
 func (b Bundle) EventSolarwheelJSON() []byte {
 	return append([]byte(nil), b.eventSolarwheelJSON...)
+}
+
+// EventMoonwheelJSON is the 1090 Lucky Wheel-Moon catalogue of the bundle.
+func (b Bundle) EventMoonwheelJSON() []byte {
+	return append([]byte(nil), b.eventMoonwheelJSON...)
 }
 
 // EventNewDateJSON is the 1107/1126 dating catalogue of the bundle.
@@ -768,6 +782,7 @@ type Verification struct {
 	EventSevenLoginCount                      int64
 	EventSkinconsumeCount                     int64
 	EventSolarwheelCount                      int64
+	EventMoonwheelCount                       int64
 	EventPetgiftCount                         int64
 	EventNewDateCount                         int64
 	EventNewSevenLoginCount                   int64
@@ -835,7 +850,7 @@ type Verification struct {
 
 func (v Verification) Matches(b Bundle) bool {
 	r, p, f, o, h, pet, petAcquisition, petProgression, equipmentPrimitives, heroEquipment, superEquipment, heroFumoTargets, heroFumoMaterials, restorationEquipment, restorationFractions, restorationDenominations, petEquipment, petRestorationEquipment, practice, appearance := b.ExpectedCounts()
-	return v.LeagueCount == 1 && v.ConquerModeCount == 1 && v.ArenaCount == 1 && v.OneOnOneCount == 1 && v.TopFloorCount == 1 && v.MarchCount == 1 && v.WorkplaceCount == 1 && v.GodsTrialCount == 1 && v.WorldBossCount == 1 && v.EventLvbuCount == 1 && v.EventRechargeCount == 1 && v.EventRechargeboardCount == 1 && v.EventSkinconsumeCount == 1 && v.EventSevenLoginCount == 1 && v.EventPetgiftCount == 1 && v.EventSolarwheelCount == 1 && v.EventNewDateCount == 1 && v.EventNewSevenLoginCount == 1 && v.EventZhugeCount == 1 && v.IllusionCount == 1 && v.OccultCount == 1 && v.AdventureCount == 1 && v.DodgeballCount == 1 && v.MemoirCount == 1 && v.PetCampaignCount == 1 && v.CampaignCount == 1 && v.SummonCount == 1 && v.ChargeCount == 1 && v.AchievementCount == 1 && v.PrivilegeCount == 1 && v.StatInputsCount == 1 && v.StatRulesCount == 1 && v.ConquerInputsCount == 1 && v.EvolutionInputsCount == 1 && v.SpiritInputsCount == 1 && v.ElementInputsCount == 1 && v.DailyBuyInputsCount == 1 && v.ShopCount == 1 && v.CompatMessagePushCount == 1 && v.InscriptionInputsCount == 1 && v.CourseInputsCount == 1 && v.BookInputsCount == 1 && v.DormInputsCount == 1 && v.LibraryInputsCount == 1 && v.PlayerDisplayCount == 1 && v.PublicShowcaseCount == 1 && v.PublicProfileCount == 1 && v.GuildInviteCount == 1 && v.GuildBroadcastCount == 1 && v.SocialInputCount == 1 && v.Exact && v.EmoticonCount == 85 && v.ResourceCount == r && v.ProgressionCount == p && v.FunctionGateCount == f && v.ObjectiveCount == o && v.HeroCount == h && v.PetCount == pet && v.PetAcquisitionCount == petAcquisition && v.PetProgressionCount == petProgression && v.EquipmentPrimitiveCount == equipmentPrimitives && v.HeroEquipmentCount == heroEquipment && v.SuperEquipmentCount == superEquipment && v.HeroFumoTargetCount == heroFumoTargets && v.HeroFumoMaterialCount == heroFumoMaterials && v.HeroPromotionRestorationEquipmentCount == restorationEquipment && v.HeroPromotionRestorationFractionCount == restorationFractions && v.HeroPromotionRestorationDenominationCount == restorationDenominations && v.PetEquipmentCount == petEquipment && v.PetPromotionRestorationEquipmentCount == petRestorationEquipment && v.PracticeCount == practice && v.AppearanceCount == appearance
+	return v.LeagueCount == 1 && v.ConquerModeCount == 1 && v.ArenaCount == 1 && v.OneOnOneCount == 1 && v.TopFloorCount == 1 && v.MarchCount == 1 && v.WorkplaceCount == 1 && v.GodsTrialCount == 1 && v.WorldBossCount == 1 && v.EventLvbuCount == 1 && v.EventRechargeCount == 1 && v.EventRechargeboardCount == 1 && v.EventSkinconsumeCount == 1 && v.EventSevenLoginCount == 1 && v.EventPetgiftCount == 1 && v.EventSolarwheelCount == 1 && v.EventMoonwheelCount == 1 && v.EventNewDateCount == 1 && v.EventNewSevenLoginCount == 1 && v.EventZhugeCount == 1 && v.IllusionCount == 1 && v.OccultCount == 1 && v.AdventureCount == 1 && v.DodgeballCount == 1 && v.MemoirCount == 1 && v.PetCampaignCount == 1 && v.CampaignCount == 1 && v.SummonCount == 1 && v.ChargeCount == 1 && v.AchievementCount == 1 && v.PrivilegeCount == 1 && v.StatInputsCount == 1 && v.StatRulesCount == 1 && v.ConquerInputsCount == 1 && v.EvolutionInputsCount == 1 && v.SpiritInputsCount == 1 && v.ElementInputsCount == 1 && v.DailyBuyInputsCount == 1 && v.ShopCount == 1 && v.CompatMessagePushCount == 1 && v.InscriptionInputsCount == 1 && v.CourseInputsCount == 1 && v.BookInputsCount == 1 && v.DormInputsCount == 1 && v.LibraryInputsCount == 1 && v.PlayerDisplayCount == 1 && v.PublicShowcaseCount == 1 && v.PublicProfileCount == 1 && v.GuildInviteCount == 1 && v.GuildBroadcastCount == 1 && v.SocialInputCount == 1 && v.Exact && v.EmoticonCount == 85 && v.ResourceCount == r && v.ProgressionCount == p && v.FunctionGateCount == f && v.ObjectiveCount == o && v.HeroCount == h && v.PetCount == pet && v.PetAcquisitionCount == petAcquisition && v.PetProgressionCount == petProgression && v.EquipmentPrimitiveCount == equipmentPrimitives && v.HeroEquipmentCount == heroEquipment && v.SuperEquipmentCount == superEquipment && v.HeroFumoTargetCount == heroFumoTargets && v.HeroFumoMaterialCount == heroFumoMaterials && v.HeroPromotionRestorationEquipmentCount == restorationEquipment && v.HeroPromotionRestorationFractionCount == restorationFractions && v.HeroPromotionRestorationDenominationCount == restorationDenominations && v.PetEquipmentCount == petEquipment && v.PetPromotionRestorationEquipmentCount == petRestorationEquipment && v.PracticeCount == practice && v.AppearanceCount == appearance
 }
 
 // Repository is the canonical content-registry persistence port. It receives
@@ -871,6 +886,7 @@ type Repository interface {
 	InsertEventSevenLogin(context.Context, tx.Tx, Bundle) (int64, error)
 	InsertEventSkinconsume(context.Context, tx.Tx, Bundle) (int64, error)
 	InsertEventSolarwheel(context.Context, tx.Tx, Bundle) (int64, error)
+	InsertEventMoonwheel(context.Context, tx.Tx, Bundle) (int64, error)
 	InsertEventPetgift(context.Context, tx.Tx, Bundle) (int64, error)
 	InsertEventNewDate(context.Context, tx.Tx, Bundle) (int64, error)
 	InsertEventNewSevenLogin(context.Context, tx.Tx, Bundle) (int64, error)

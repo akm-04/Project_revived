@@ -22,12 +22,34 @@ func TestGeneratedSolarWheelCatalog(t *testing.T) {
 	}
 }
 
+func TestGeneratedMoonWheelCatalog(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(c.EventMoonwheel.Slots); got != 14 {
+		t.Fatalf("moon wheel slots = %d", got)
+	}
+	if got := len(c.EventMoonwheel.Shop); got != 9 {
+		t.Fatalf("moon wheel shop rows = %d", got)
+	}
+	if got, want := c.EventMoonwheel.Summon.Costs, []int64{0, 0, 0}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("moon wheel costs = %v", got)
+	}
+	if got, want := c.EventMoonwheel.Summon.Counts, []int64{1, 1, 5}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("moon wheel counts = %v", got)
+	}
+	if c.EventMoonwheel.EssenceItemID != 200001001 || c.EventMoonwheel.Summon.RateStep != 200 {
+		t.Fatalf("moon wheel envelope = %+v", c.EventMoonwheel.Catalog)
+	}
+}
+
 func TestLoadGeneratedCatalog(t *testing.T) {
 	c, err := Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := c.RevisionID(), "0aeabe6b74e7ec117f4415fc8717261c0fe941e5cde87784884620b001e500a5"; got != want {
+	if got, want := c.RevisionID(), "d22f2f252e96f31007523b9c0db44cdf20db2cea5541907dd7380c6fdadae0fc"; got != want {
 		t.Fatalf("revision id = %s, want %s", got, want)
 	}
 	if got, want := len(c.EventWaveE4.Activities), 8; got != want {

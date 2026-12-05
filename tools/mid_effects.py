@@ -51,6 +51,7 @@ PURE_READ_MIDS = {
 # I11A_EVENTS_WAVE_E5_V1 section 2 requires 2762 read and the mutation MIDs
 # state; the integration leaf regenerates the traced map after wiring.
 DECLARED_MIDS = {
+    1554: "state",
     2752: "state",
     2753: "state",
     2759: "state",
