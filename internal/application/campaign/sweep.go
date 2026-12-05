@@ -51,7 +51,8 @@ func (s Mode) Sweep(c context.Context, a identity.ActorContext, q Sweep, op oper
 			}
 			buys = bought[group.ConsumeID]
 		}
-		next, err := v.catalog.Sweep(r.Progress, n, q.Count, q.Kind, v.day, buys, privilege.VIPLevel, privilege.MonthlyPrivilegeActive)
+		modifier := v.trialModifier(group)
+		next, err := v.catalog.SweepWithModifier(r.Progress, n, q.Count, q.Kind, v.day, buys, privilege.VIPLevel, privilege.MonthlyPrivilegeActive, modifier)
 		if err != nil {
 			return nil, err
 		}
@@ -142,7 +143,7 @@ func (s Mode) Sweep(c context.Context, a identity.ActorContext, q Sweep, op oper
 			if group.NextID != 0 {
 				key = "challenge"
 			}
-			out[key] = v.catalog.TrialRow(next, group, v.day, buys, v.groupOpen(group))
+			out[key] = v.catalog.TrialRowWithModifier(next, group, v.day, buys, v.groupOpen(group), modifier)
 		}
 		return out, nil
 	})
@@ -256,7 +257,7 @@ func (s Mode) purchase(c context.Context, a identity.ActorContext, name string, 
 			return json.Unmarshal(stored.ResultPayload, &out)
 		}
 		revision, _ := op.Policies.Get("content")
-		v, err := s.read(c, sc.Tx, a.PlayerID, revision, at)
+		v, err := s.read(c, sc.Tx, a.PlayerID, a.LogicalServerID, revision, at)
 		if err != nil {
 			return err
 		}

@@ -9,6 +9,13 @@ func Cloud(kind int64) bool { return kind >= 40 && kind <= 42 }
 // separate window and do not count as a Voyage mission.
 func VoyageMission(kind int64) bool { return kind >= 11 && kind <= 21 }
 
+// TrialModifier is the active event modification of one trial scope (Wave E3
+// 1078/1079/1080), already stacked by the caller.
+type TrialModifier struct {
+	AttemptsMultiplier int64
+	AllOpen            bool
+}
+
 type TrialGroup struct {
 	ID         int64   `json:"id"`
 	Nodes      []int64 `json:"nodes"`
@@ -61,6 +68,26 @@ func (g TrialGroup) Scheduled(c Catalog, day int64) bool {
 	return false
 }
 
+// WithAttempts returns the group as an active attempts multiplier makes it.
+// Values <= 1 are no-ops; purchased buys still add on top in TrialRemaining.
+// Clamps at math.MaxInt64-1 so g.DailyLimit+buys (buys <= 1) never overflows.
+func (g TrialGroup) WithAttempts(multiplier int64) TrialGroup {
+	if multiplier > 1 && g.DailyLimit > 0 {
+		const maxLimit = (1<<63 - 1) - 1
+		if g.DailyLimit > maxLimit/multiplier {
+			g.DailyLimit = maxLimit
+		} else {
+			g.DailyLimit *= multiplier
+		}
+	}
+	return g
+}
+
+// Open reports whether the group runs on day, including an event all-open.
+func (g TrialGroup) Open(c Catalog, day int64, allOpen bool) bool {
+	return allOpen || g.Scheduled(c, day)
+}
+
 // TrialRemaining fails closed on a backwards game day instead of resetting future uses.
 func (c Catalog) TrialRemaining(p Progress, g TrialGroup, day, buys int64) int64 {
 	counter := p.TrialWins[g.ID]
@@ -71,16 +98,33 @@ func (c Catalog) TrialRemaining(p Progress, g TrialGroup, day, buys int64) int64
 }
 
 func (c Catalog) TrialRow(p Progress, g TrialGroup, day, buys int64, functionOpen bool) map[string]any {
-	return map[string]any{"id": g.ID, "left_times": c.TrialRemaining(p, g, day, buys), "is_open": flag(functionOpen && g.Scheduled(c, day)), "max_times": g.DailyLimit + buys, "last_id": g.LastID}
+	return c.TrialRowWithModifier(p, g, day, buys, functionOpen, TrialModifier{})
+}
+
+// TrialRowWithModifier is TrialRow with the active event modifier applied: the
+// attempts multiplier raises left_times and max_times, and an all-open scope
+// ignores the calendar.
+func (c Catalog) TrialRowWithModifier(p Progress, g TrialGroup, day, buys int64, functionOpen bool, modifier TrialModifier) map[string]any {
+	effective := g.WithAttempts(modifier.AttemptsMultiplier)
+	return map[string]any{"id": g.ID, "left_times": c.TrialRemaining(p, effective, day, buys), "is_open": flag(functionOpen && g.Open(c, day, modifier.AllOpen)), "max_times": effective.DailyLimit + buys, "last_id": g.LastID}
 }
 
 func (c Catalog) AdmitTrial(p Progress, kind, id, level, day, buys int64, functionOpen bool) (Node, error) {
+	return c.AdmitTrialWithModifier(p, kind, id, level, day, buys, functionOpen, TrialModifier{})
+}
+
+// AdmitTrialWithModifier is AdmitTrial with the active event modifier applied.
+func (c Catalog) AdmitTrialWithModifier(p Progress, kind, id, level, day, buys int64, functionOpen bool, modifier TrialModifier) (Node, error) {
 	g, ok := c.Group(kind)
-	n, found := c.Node(id)
-	if !ok || !found || n.Type != kind {
+	if !ok {
 		return Node{}, ErrInvalid
 	}
-	if !functionOpen || !g.Scheduled(c, day) || level < n.OpenLevel || id > g.LastID || c.TrialRemaining(p, g, day, buys) <= 0 {
+	effective := g.WithAttempts(modifier.AttemptsMultiplier)
+	n, found := c.Node(id)
+	if !found || n.Type != g.ID {
+		return Node{}, ErrInvalid
+	}
+	if !functionOpen || !g.Open(c, day, modifier.AllOpen) || level < n.OpenLevel || id > g.LastID || c.TrialRemaining(p, effective, day, buys) <= 0 {
 		return Node{}, ErrRefused
 	}
 	for i, nid := range g.Nodes {

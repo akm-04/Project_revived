@@ -122,20 +122,32 @@ import (
 	appelement "gxb.local/backend/v2/internal/application/elementequipment"
 	appeventcentre "gxb.local/backend/v2/internal/application/eventcentre"
 	appevents "gxb.local/backend/v2/internal/application/events"
+	appeventsacademymarket "gxb.local/backend/v2/internal/application/events/academymarket"
+	appeventsflipgift "gxb.local/backend/v2/internal/application/events/flipgift"
 	appeventsgrowthfund "gxb.local/backend/v2/internal/application/events/growthfund"
+	appeventsiappacks "gxb.local/backend/v2/internal/application/events/iappacks"
 	appeventslvbu "gxb.local/backend/v2/internal/application/events/lvbu"
+	appeventsmonthcard "gxb.local/backend/v2/internal/application/events/monthcard"
+	appeventsmonthgift "gxb.local/backend/v2/internal/application/events/monthgift"
+	appeventsmoonwheel "gxb.local/backend/v2/internal/application/events/moonwheel"
 	appeventsnewdate "gxb.local/backend/v2/internal/application/events/newdate"
 	appeventsnewsevenlogin "gxb.local/backend/v2/internal/application/events/newsevenlogin"
 	appeventsonlinegift "gxb.local/backend/v2/internal/application/events/onlinegift"
 	appeventsopenservice "gxb.local/backend/v2/internal/application/events/openservice"
 	appeventspetgift "gxb.local/backend/v2/internal/application/events/petgift"
+	appeventspointexchange "gxb.local/backend/v2/internal/application/events/pointexchange"
 	appeventsrecharge "gxb.local/backend/v2/internal/application/events/recharge"
 	appeventsrechargeboard "gxb.local/backend/v2/internal/application/events/rechargeboard"
 	appeventsrunbuilder "gxb.local/backend/v2/internal/application/events/runbuilder"
+	appeventssecretshop "gxb.local/backend/v2/internal/application/events/secretshop"
 	appeventssevenlogin "gxb.local/backend/v2/internal/application/events/sevenlogin"
 	appeventsskinconsume "gxb.local/backend/v2/internal/application/events/skinconsume"
+	appeventssmallmonthcard "gxb.local/backend/v2/internal/application/events/smallmonthcard"
 	appeventssolarwheel "gxb.local/backend/v2/internal/application/events/solarwheel"
+	appeventsstoneexchange "gxb.local/backend/v2/internal/application/events/stoneexchange"
+	appeventsvipweekly "gxb.local/backend/v2/internal/application/events/vipweekly"
 	appeventswavee1a "gxb.local/backend/v2/internal/application/events/wavee1a"
+	appeventswavee2 "gxb.local/backend/v2/internal/application/events/wavee2"
 	appeventszhuge "gxb.local/backend/v2/internal/application/events/zhuge"
 	"gxb.local/backend/v2/internal/application/frienddm"
 	"gxb.local/backend/v2/internal/application/generaldm"
@@ -188,6 +200,8 @@ import (
 	"gxb.local/backend/v2/internal/content/registry"
 	dcombat "gxb.local/backend/v2/internal/domain/combat"
 	domainevents "gxb.local/backend/v2/internal/domain/events"
+	eventflipgift "gxb.local/backend/v2/internal/domain/events/flipgift"
+	eventiappacks "gxb.local/backend/v2/internal/domain/events/iappacks"
 	"gxb.local/backend/v2/internal/domain/identity"
 	domainspirit "gxb.local/backend/v2/internal/domain/spirit"
 	"gxb.local/backend/v2/internal/foundation/clock"
@@ -449,6 +463,21 @@ func main() {
 			Levels: i4store.PlayerDirectoryReader{}, Gifts: eventstore.ContentGifts{},
 		}
 	}
+	// Wave E2 Leaf A (1022/1208/1023/1131/1209/1224/1074/1035) reads the same
+	// claim ledger plus the commerceprivilege charge ledger and the typed-economy
+	// spend ledger; every gift it grants expands from the pinned content revision.
+	eventWaveE2Spends := i5store.Store{Queryer: pool}
+	eventWaveE2Child := func(activityID int64) appeventswavee2.Child {
+		return appeventswavee2.Child{
+			ActivityID: activityID,
+			Entitlements: appevents.Entitlements{
+				Claims: eventstore.Store{},
+				Grant:  eventChoiceGrant,
+			},
+			Claims: eventstore.Store{}, Charges: commerceprivilegestore.Store{},
+			Spends: eventWaveE2Spends, Gifts: eventstore.ContentGifts{},
+		}
+	}
 	// 1004 and 1029 keep their own progress rows and grant the compiled
 	// activity_fund.lua / activity_online.lua gift ids through the pinned
 	// content revision; the shared claim ledger still records every 1004 tier.
@@ -461,10 +490,68 @@ func main() {
 		Store: eventstore.Store{}, Levels: i4store.PlayerDirectoryReader{},
 		Gifts: eventstore.ContentGifts{}, Grant: eventChoiceGrant,
 	}
+	// 1228 claims once per seven-day bucket while the player owns the month
+	// gift bag item; the weekly gifts expand from the pinned content revision.
+	eventMonthGift := &appeventsmonthgift.Child{
+		Claims: eventstore.Store{}, Stacks: i5db, Gifts: eventstore.ContentGifts{},
+		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+	}
+	// Wave E4 (I11A_EVENTS_WAVE_E4_V1): 1044 VIP weekly packs, 1097 Growing
+	// Mushroom (MID 1888 + MID 231), 1173 month-card gift, and the seven IAP
+	// purchase-pack activities (1115/1176/1191/1150/1172/1204/1233).
+	eventVIPWeekly := appeventsvipweekly.Child{
+		Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{}, Privileges: privileges, Balances: i5db,
+		Grant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero, Exchange: i5svc},
+	}
+	eventSmallMonthCard := &appeventssmallmonthcard.Child{
+		Claims: eventstore.Store{}, Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+	}
+	eventMonthCard := appeventsmonthcard.Child{
+		Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{}, Privileges: privileges,
+		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+	}
+	eventIAPPackResolver := appeventsiappacks.Resolver{
+		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Gifts: eventstore.ContentGifts{}, Grant: eventChoiceGrant,
+	}
+	eventIAPPackChild := func(activityID int64) appeventsiappacks.Child {
+		return appeventsiappacks.Child{ActivityID: activityID, Resolver: eventIAPPackResolver}
+	}
+	// Wave E5 (I11A_EVENTS_WAVE_E5_V1): 1018 Point Exchange, 1229 Contract
+	// Exchange (MID 3033), 1180 Secret Shop (MIDs 2752/2753/2759), and 1185
+	// Academy Supermarket (MIDs 2762..2766).
+	eventExchangeGrant := appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero, Exchange: i5svc}
+	eventPointExchange := appeventspointexchange.Child{
+		Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{}, Facts: eventstore.Store{},
+		Gains: i5store.Store{Queryer: pool}, Grant: eventChoiceGrant,
+	}
+	eventStoneExchange := &appeventsstoneexchange.Child{
+		Claims: eventstore.Store{}, Heroes: contentDB, Grant: eventExchangeGrant,
+	}
+	eventSecretShop := &appeventssecretshop.Child{
+		Store: eventstore.Store{}, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+		Costs: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB}, Grant: eventExchangeGrant,
+		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+	}
+	eventAcademyMarket := &appeventsacademymarket.Child{
+		Store: eventstore.Store{}, Grant: eventExchangeGrant,
+	}
+	// Wave E6 (I11A_EVENTS_WAVE_E6_V1): 1090 Lucky Wheel-Moon (MID 1554),
+	// 1121 Consume Gift (MID 2464), and 1122 Charge Gift (MID 2465).
+	eventMoonWheel := &appeventsmoonwheel.Child{
+		Store: eventstore.Store{}, Content: contentDB, Privileges: privileges,
+		Stacks: i5db, Charges: commerceprivilegestore.Store{}, Grant: eventExchangeGrant,
+	}
+	eventConsumeGift := &appeventsflipgift.Child{
+		ActivityID: eventflipgift.ConsumeGiftActivityID, Store: eventstore.Store{}, Grant: eventExchangeGrant,
+	}
+	eventChargeGift := &appeventsflipgift.Child{
+		ActivityID: eventflipgift.ChargeGiftActivityID, Store: eventstore.Store{},
+		Charges: commerceprivilegestore.Store{}, Grant: eventExchangeGrant,
+	}
 	// EA-17: the module list and its dependent activity registry are built
 	// after the completed lvbu/zhuge service values exist, so one validated
 	// registration source feeds MID 229/231, deploy/schedule and settlement.
-	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.FirstRechargeActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.SevenDayGoalActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.MondayPackActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.BeginnerAssistActivityID)), appeventssevenlogin.Module(eventSevenLogin), appeventsnewsevenlogin.Module(eventNewSevenLogin), appeventsnewdate.Module(eventNewDate1107), appeventsnewdate.Module(eventNewDate1126), appeventsopenservice.Module(eventOpenService), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventsgrowthfund.Module(eventGrowthFund), appeventsonlinegift.Module(eventOnlineGift), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.FirstRechargeActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.SevenDayGoalActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.MondayPackActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.BeginnerAssistActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1022ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1208ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1023ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1131ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1209ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.SpendItem1224ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1074ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.CumulativeActivityID)), appeventssevenlogin.Module(eventSevenLogin), appeventsnewsevenlogin.Module(eventNewSevenLogin), appeventsnewdate.Module(eventNewDate1107), appeventsnewdate.Module(eventNewDate1126), appeventsopenservice.Module(eventOpenService), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventsgrowthfund.Module(eventGrowthFund), appeventsonlinegift.Module(eventOnlineGift), appeventsmonthgift.Module(eventMonthGift), appeventsvipweekly.Module(eventVIPWeekly), appeventssmallmonthcard.Module(eventSmallMonthCard), appeventsmonthcard.Module(eventMonthCard), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1115ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1176ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1191ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1150ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1172ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1204ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.Select1233ActivityID)), appeventspointexchange.Module(eventPointExchange), appeventsstoneexchange.Module(eventStoneExchange), appeventssecretshop.Module(eventSecretShop), appeventsacademymarket.Module(eventAcademyMarket), appeventsmoonwheel.Module(eventMoonWheel), appeventsflipgift.Module(eventConsumeGift), appeventsflipgift.Module(eventChargeGift), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}
@@ -475,8 +562,16 @@ func main() {
 	}
 	eventSolarwheel.Mutations = &eventMutations
 	eventGrowthFund.Mutations = &eventMutations
+	eventMonthGift.Mutations = &eventMutations
+	eventSmallMonthCard.Mutations = &eventMutations
 	eventNewDate1107.Mutations = &eventMutations
 	eventNewDate1126.Mutations = &eventMutations
+	eventStoneExchange.Mutations = &eventMutations
+	eventSecretShop.Mutations = &eventMutations
+	eventAcademyMarket.Mutations = &eventMutations
+	eventMoonWheel.Mutations = &eventMutations
+	eventConsumeGift.Mutations = &eventMutations
+	eventChargeGift.Mutations = &eventMutations
 	if err := eventModules.RegisterBattleModes(); err != nil {
 		log.Fatalf("events battle modes: %v", err)
 	}
@@ -587,6 +682,7 @@ func main() {
 		Facts:       appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appi5.FactObservers{appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}, newEventFactObserver()}},
 		Store:       commerceprivilegestore.Store{},
 		Content:     contentDB,
+		EventPacks:  eventIAPPackResolver,
 		Grants:      i5svc,
 		Effects:     appi5.PrivilegeTransitionOwner{Store: i5db, Content: contentDB},
 		Directory:   i4store.DirectoryLevelProjection{},
@@ -743,10 +839,23 @@ func main() {
 	grantCommands := operatorgrant.Commands{Catalogue: operatorCatalogue, Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}, Grants: i5svc, LineCap: grantLineCap}
 	mailCommands := operatorgrant.MailCommands{Catalogue: operatorCatalogue, Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}, Mail: i5svc, LineCap: grantLineCap}
 	redeemCommands := operatorgrant.RedeemCommands{Catalogue: operatorCatalogue, Redeem: i5svc, LineCap: grantLineCap}
-	eventHooks, err := appevents.NewHookRegistry(domainevents.HookCampaignDropMultiplier)
+	eventHooks, err := appevents.NewHookRegistry(
+		domainevents.HookCampaignDropMultiplier,
+		domainevents.HookMarchRewardMultiplier,
+		domainevents.HookTopFloorDailyMultiplier,
+		domainevents.HookWorkplaceSalaryMultiplier,
+		domainevents.HookHeroPromotionRefundMultiplier,
+		domainevents.HookMissionMealAllDay,
+		domainevents.HookHeroSkillDiscount,
+		domainevents.HookTrialAttemptsMultiplier,
+		domainevents.HookTrialAllOpen,
+	)
 	if err != nil {
 		log.Fatalf("events hook registry: %v", err)
 	}
+	eventHookQuery := appevents.HookQuery{Registry: eventHooks, Reader: eventstore.Store{}}
+	heroSvc.RestorationModifier = apphero.PromotionRefundModifier{Hooks: heroPromotionRefundHooks{Hooks: eventHookQuery}}
+	i5svc.Missions.Observations = missioninputs.Reader{Spending: i5db, Heroes: heroDB, Progression: i5db, Campaigns: campaignstore.Store{}, Books: bookSvc, Privileges: privileges, Meals: missionMealHooks{Hooks: eventHookQuery}, Servers: i4store.PlayerDirectoryReader{}}
 	shippedDefinitions, err := eventscontent.Definitions()
 	if err != nil {
 		log.Printf("events shipped definitions: %v", err)
@@ -1016,6 +1125,7 @@ func main() {
 			log.Fatal("I9-11G2 Occult battle observer is not composed")
 		}
 		topFloor := canonicalTopFloor(pool, runner, contentDB, i5db, i5svc, privileges, fight, publicStats, owners, broadcastEmitter, displayService)
+		topFloor.DailyHooks = topFloorDailyHooks{Hooks: eventHookQuery}
 		memoir := canonicalMemoir(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, topFloor, librarySvc)
 		for _, mid := range stockruntime.MemoirMIDs {
 			memoirD := stockruntime.MemoirDispatcher{Authority: authority, Service: memoir}
@@ -1044,6 +1154,7 @@ func main() {
 			mustRegister(mid, petD)
 		}
 		workplace := canonicalWorkplace(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, topFloor, rentalReads, broadcastEmitter, librarySvc)
+		workplace.SalaryHooks = workplaceSalaryHooks{Hooks: eventHookQuery}
 		if workplace.BattleObserver == nil {
 			log.Fatal("I9-11G2 Workplace battle observer is not composed")
 		}
@@ -1052,6 +1163,7 @@ func main() {
 		}
 
 		march := canonicalMarch(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, topFloor, librarySvc, librarySvc)
+		march.Rewards = marchRewardHooks{Hooks: eventHookQuery}
 		for _, mid := range stockruntime.MarchMIDs {
 			mustRegister(mid, observing(authority, achievements, "Hero", stockruntime.MarchDispatcher{Authority: authority, Service: march}))
 		}
@@ -1097,6 +1209,7 @@ func main() {
 		go runReconcile(ctx, pool, appleague.Reconciler{Service: league})
 		conquer := canonicalConquer(pool, runner, contentDB, i5db, i5svc, privileges, fight, broadcastEmitter, librarySvc)
 		campaign := canonicalCampaign(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, librarySvc, campaignDropHooks{Hooks: appevents.HookQuery{Registry: eventHooks, Reader: eventstore.Store{}}})
+		campaign.TrialHooks = campaignTrialHooks{Hooks: eventHookQuery}
 		campaign.StarCaps = rentalStarCaps(rentalPolicy.Policy)
 		blood := appawakeningbattle.Mode{Timed: heroSvc.Timed, Fresh: pool, Content: contentDB, Fence: i5db, Heroes: heroSvc, Missions: i5svc, Combat: fight, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}, BattleCounts: librarySvc}
 		for _, mid := range []uint16{866, 867} {
@@ -1336,6 +1449,34 @@ func main() {
 	for _, mid := range stockruntime.GrowthFundMIDs {
 		mustRegister(mid, growthFundD)
 	}
+	monthGiftD := stockruntime.MonthGiftDispatcher{Authority: authority, Service: eventMonthGift}
+	for _, mid := range stockruntime.MonthGiftMIDs {
+		mustRegister(mid, monthGiftD)
+	}
+	waterMushroomD := stockruntime.WaterMushroomDispatcher{Authority: authority, Service: eventSmallMonthCard}
+	for _, mid := range stockruntime.WaterMushroomMIDs {
+		mustRegister(mid, waterMushroomD)
+	}
+	stoneExchangeD := stockruntime.StoneExchangeDispatcher{Authority: authority, Service: eventStoneExchange}
+	for _, mid := range stockruntime.StoneExchangeMIDs {
+		mustRegister(mid, stoneExchangeD)
+	}
+	secretShopD := stockruntime.SecretShopDispatcher{Authority: authority, Service: eventSecretShop}
+	for _, mid := range stockruntime.SecretShopMIDs {
+		mustRegister(mid, secretShopD)
+	}
+	academyMarketD := stockruntime.AcademyMarketDispatcher{Authority: authority, Service: eventAcademyMarket}
+	for _, mid := range stockruntime.AcademyMarketMIDs {
+		mustRegister(mid, academyMarketD)
+	}
+	moonWheelD := stockruntime.MoonWheelDispatcher{Authority: authority, Service: eventMoonWheel}
+	for _, mid := range stockruntime.MoonWheelMIDs {
+		mustRegister(mid, moonWheelD)
+	}
+	flipGiftD := stockruntime.FlipGiftDispatcher{Authority: authority, Consume: eventConsumeGift, Charge: eventChargeGift}
+	for _, mid := range stockruntime.FlipGiftMIDs {
+		mustRegister(mid, flipGiftD)
+	}
 	newDateD := stockruntime.NewDateDispatcher{Authority: authority, Service: eventNewDate1107, Second: eventNewDate1126}
 	for _, mid := range stockruntime.NewDateMIDs {
 		mustRegister(mid, newDateD)
@@ -1345,6 +1486,7 @@ func main() {
 	bookmarkSvc := apphero.BookmarkService{Timed: heroSvc.Timed, Reads: runner, Store: heroDB, Players: i4store.PlayerRootLocker{}, Fence: i5db, Receipts: receipts}
 	skillSvc := apphero.SkillChoiceService{Timed: heroSvc.Timed, Reads: runner, Store: heroDB, Players: i4store.PlayerRootLocker{}, Fence: i5db, Receipts: receipts, Inventory: i5db, Content: contentDB}
 	skillLevelSvc := apphero.HeroSkillLevelService{Timed: heroSvc.Timed, Reads: runner, Store: heroDB, Books: bookSvc, Content: contentDB, Players: i4store.PlayerRootLocker{}, Fence: i5db, Receipts: receipts, Resources: i5svc, Points: i5db, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: newEventFactObserver()}, DiscountBasisPoints: 10000}
+	skillLevelSvc.SkillDiscountHooks = heroSkillDiscountHooks{Hooks: eventHookQuery}
 	heroD := observing(authority, achievements, "Hero", stockruntime.HeroDispatcher{Roster: librarySvc, Skills: skillSvc, SkillLevels: skillLevelSvc, Bookmark: bookmarkSvc, Authority: authority, Service: heroSvc, Appearance: heroSvc, LIVE: heroSvc, Economy: heroEconomyProjection})
 	for _, mid := range []uint16{39, 53, 2144, 3116, 49, 51, 52, 54, 55, 57, 58, 59, 60, 61, 62, 63, 67, 68, 69, 88, 89, 304, 305, 2979} {
 		mustRegister(mid, heroD)

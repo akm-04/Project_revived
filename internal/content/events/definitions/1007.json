@@ -1,0 +1,17 @@
+{
+  "activity_id": 1007,
+  "revision": 1,
+  "archetype": "RULE_MODIFIER",
+  "hooks": [
+    {
+      "hook": "campaign.drop_multiplier",
+      "scope": "elite",
+      "item_kinds": [
+        3
+      ],
+      "multiplier": 2
+    }
+  ],
+  "client_requirements": {},
+  "default_days": 3
+}

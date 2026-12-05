@@ -26,7 +26,17 @@ const (
 )
 
 // HookCampaignDropMultiplier is the first typed hook (ruling 10, EA-8).
-const HookCampaignDropMultiplier = "campaign.drop_multiplier"
+const (
+	HookCampaignDropMultiplier        = "campaign.drop_multiplier"
+	HookMarchRewardMultiplier         = "march.reward_multiplier"
+	HookTopFloorDailyMultiplier       = "topfloor.daily_multiplier"
+	HookWorkplaceSalaryMultiplier     = "workplace.salary_multiplier"
+	HookHeroPromotionRefundMultiplier = "hero.promotion_refund_multiplier"
+	HookMissionMealAllDay             = "mission.meal_all_day"
+	HookHeroSkillDiscount             = "hero.skill_discount"
+	HookTrialAttemptsMultiplier       = "campaign.trial_attempts_multiplier"
+	HookTrialAllOpen                  = "campaign.trial_all_open"
+)
 
 // maxDropMultiplier keeps the count multiplication far from int64 overflow.
 const maxDropMultiplier = 100
@@ -140,42 +150,109 @@ func (tier Tier) validate() error {
 // fields this server does not understand, so a definition cannot smuggle a
 // rule the owner ignores.
 type Hook struct {
-	Kind       string  `json:"hook"`
-	Scope      string  `json:"scope,omitempty"`
-	ItemKinds  []int64 `json:"item_kinds,omitempty"`
-	Multiplier int64   `json:"multiplier,omitempty"`
+	Kind        string  `json:"hook"`
+	Scope       string  `json:"scope,omitempty"`
+	ItemKinds   []int64 `json:"item_kinds,omitempty"`
+	Multiplier  int64   `json:"multiplier,omitempty"`
+	BasisPoints int64   `json:"basis_points,omitempty"`
 }
 
 func (hook Hook) validate() error {
 	if strings.TrimSpace(hook.Kind) == "" {
 		return fmt.Errorf("%w: a hook needs a kind", ErrInvalidDefinition)
 	}
-	if hook.Kind != HookCampaignDropMultiplier {
+	switch hook.Kind {
+	case HookCampaignDropMultiplier:
+		if hook.Scope != "normal" && hook.Scope != "elite" {
+			return fmt.Errorf("%w: %s scope must be normal or elite", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier < 1 {
+			return fmt.Errorf("%w: %s needs a multiplier of at least 1", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier > maxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must not exceed %d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
+		}
+		if len(hook.ItemKinds) == 0 {
+			return fmt.Errorf("%w: %s needs item_kinds", ErrInvalidDefinition, hook.Kind)
+		}
+		seen := make(map[int64]struct{}, len(hook.ItemKinds))
+		for _, kind := range hook.ItemKinds {
+			if kind <= 0 {
+				return fmt.Errorf("%w: %s item_kinds must be positive", ErrInvalidDefinition, hook.Kind)
+			}
+			if _, duplicate := seen[kind]; duplicate {
+				return fmt.Errorf("%w: %s repeats item_kind %d", ErrInvalidDefinition, hook.Kind, kind)
+			}
+			seen[kind] = struct{}{}
+		}
+		return nil
+	case HookMarchRewardMultiplier:
+		if hook.Scope != "mana" && hook.Scope != "march_coin" {
+			return fmt.Errorf("%w: %s scope must be mana or march_coin", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier < 2 || hook.Multiplier > maxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
+		}
+		return nil
+	case HookTopFloorDailyMultiplier:
+		if hook.Scope != "arena_coin" {
+			return fmt.Errorf("%w: %s scope must be arena_coin", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier < 2 || hook.Multiplier > maxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
+		}
+		return nil
+	case HookWorkplaceSalaryMultiplier:
+		if hook.Scope != "normal_award" {
+			return fmt.Errorf("%w: %s scope must be normal_award", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier < 2 || hook.Multiplier > maxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
+		}
+		return nil
+	case HookHeroPromotionRefundMultiplier:
+		if hook.Scope != "hero" {
+			return fmt.Errorf("%w: %s scope must be hero", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier < 2 || hook.Multiplier > maxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
+		}
+		return nil
+	case HookMissionMealAllDay:
+		if hook.Scope != "daily_meal" {
+			return fmt.Errorf("%w: %s scope must be daily_meal", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier != 0 && hook.Multiplier != 1 {
+			return fmt.Errorf("%w: %s multiplier must be 0 or 1", ErrInvalidDefinition, hook.Kind)
+		}
+		return nil
+	case HookHeroSkillDiscount:
+		if hook.Scope != "skill_upgrade" {
+			return fmt.Errorf("%w: %s scope must be skill_upgrade", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.BasisPoints < 1 || hook.BasisPoints > 10000 {
+			return fmt.Errorf("%w: %s basis_points must be 1..10000", ErrInvalidDefinition, hook.Kind)
+		}
+		return nil
+	case HookTrialAttemptsMultiplier:
+		if hook.Scope != "prophecy" && hook.Scope != "sky_city" {
+			return fmt.Errorf("%w: %s scope must be prophecy or sky_city", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier < 2 || hook.Multiplier > maxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
+		}
+		return nil
+	case HookTrialAllOpen:
+		if hook.Scope != "sky_city" {
+			return fmt.Errorf("%w: %s scope must be sky_city", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier != 0 && hook.Multiplier != 1 {
+			return fmt.Errorf("%w: %s multiplier must be 0 or 1", ErrInvalidDefinition, hook.Kind)
+		}
+		return nil
+	default:
 		return nil
 	}
-	if hook.Scope != "normal" && hook.Scope != "elite" {
-		return fmt.Errorf("%w: %s scope must be normal or elite", ErrInvalidDefinition, hook.Kind)
-	}
-	if hook.Multiplier < 1 {
-		return fmt.Errorf("%w: %s needs a multiplier of at least 1", ErrInvalidDefinition, hook.Kind)
-	}
-	if hook.Multiplier > maxDropMultiplier {
-		return fmt.Errorf("%w: %s multiplier must not exceed %d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
-	}
-	if len(hook.ItemKinds) == 0 {
-		return fmt.Errorf("%w: %s needs item_kinds", ErrInvalidDefinition, hook.Kind)
-	}
-	seen := make(map[int64]struct{}, len(hook.ItemKinds))
-	for _, kind := range hook.ItemKinds {
-		if kind <= 0 {
-			return fmt.Errorf("%w: %s item_kinds must be positive", ErrInvalidDefinition, hook.Kind)
-		}
-		if _, duplicate := seen[kind]; duplicate {
-			return fmt.Errorf("%w: %s repeats item_kind %d", ErrInvalidDefinition, hook.Kind, kind)
-		}
-		seen[kind] = struct{}{}
-	}
-	return nil
 }
 
 // ClientRequirements is the OTA content an occurrence needs before it may run

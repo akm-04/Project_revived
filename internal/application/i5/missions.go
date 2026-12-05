@@ -47,6 +47,7 @@ type MissionReadMemo struct {
 	Campaign     *campaign.Record
 	Privilege    *PrivilegeSnapshot
 	CrystalSpent *int64
+	MealAllDay   *bool
 	Books        any // application/bookskill.Inputs; imported lazily to avoid a cycle
 }
 

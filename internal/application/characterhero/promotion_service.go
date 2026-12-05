@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"gxb.local/backend/v2/internal/application/characterasset"
 	gen "gxb.local/backend/v2/internal/application/generation"
@@ -332,7 +333,7 @@ func equalSlots(a, b []int64) bool {
 	return true
 }
 
-func (s Service) buildPromotionRestorationPlanTx(ctx context.Context, q tx.Queryer, actor identity.ActorContext, revision string, h character.Hero, positions [character.HeroEquipmentSlotCount]character.HeroEquipmentPosition, op operation.Context) (*grant.Plan, error) {
+func (s Service) buildPromotionRestorationPlanTx(ctx context.Context, q tx.Queryer, actor identity.ActorContext, revision string, h character.Hero, positions [character.HeroEquipmentSlotCount]character.HeroEquipmentPosition, op operation.Context, at time.Time) (*grant.Plan, error) {
 	inputs := make([]heroPromotionRestorationInput, 0, character.HeroEquipmentSlotCount)
 	for slot := int64(1); slot <= character.HeroEquipmentSlotCount; slot++ {
 		pos := positions[slot-1]
@@ -364,7 +365,16 @@ func (s Service) buildPromotionRestorationPlanTx(ctx context.Context, q tx.Query
 		return nil, nil
 	}
 	owner := characterasset.RestorationOwner{Family: "HERO", InstanceID: h.PartnerID, FromColor: h.Color, ToColor: h.Color + 1}
-	lines, err := s.RestorationModifier.ModifyRestoration(ctx, q, owner, base, op)
+	var lines []grant.Line
+	if scoped, ok := s.RestorationModifier.(characterasset.ScopedRestorationModifier); ok {
+		decisionAt := at
+		if decisionAt.IsZero() {
+			decisionAt = op.StartedAt
+		}
+		lines, err = scoped.ModifyRestorationScoped(ctx, q, actor.LogicalServerID, decisionAt.UTC(), owner, base, op)
+	} else {
+		lines, err = s.RestorationModifier.ModifyRestoration(ctx, q, owner, base, op)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -556,7 +566,7 @@ func (s Service) PowerUpHero(ctx context.Context, actor identity.ActorContext, p
 				return err
 			}
 		}
-		restoration, err := s.buildPromotionRestorationPlanTx(txctx, scope.Tx, actor, revision, hero, positions, bound)
+		restoration, err := s.buildPromotionRestorationPlanTx(txctx, scope.Tx, actor, revision, hero, positions, bound, timed.DecisionAt())
 		if err != nil {
 			return err
 		}
@@ -675,7 +685,7 @@ func (s Service) OneClickJinjie(ctx context.Context, actor identity.ActorContext
 		}
 		var restoration *grant.Plan
 		if promote {
-			restoration, err = s.buildPromotionRestorationPlanTx(txctx, scope.Tx, actor, revision, hero, positions, bound)
+			restoration, err = s.buildPromotionRestorationPlanTx(txctx, scope.Tx, actor, revision, hero, positions, bound, timed.DecisionAt())
 			if err != nil {
 				return err
 			}

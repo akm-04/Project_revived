@@ -76,6 +76,82 @@ func TestTrialCalendarQuotaAndFactions(t *testing.T) {
 	}
 }
 
+func TestTrialAttemptMultiplierRaisesDailyUses(t *testing.T) {
+	c := loadCatalog(t)
+	g, _ := c.Group(40)
+	day := int64(0) // group 40 runs on weekday 4
+	n, _ := c.Node(g.Nodes[0])
+	p := Progress{Nodes: map[int64]NodeState{n.ID: {CampaignID: n.ID, Star: 3}}, TrialWins: map[int64]modes.Counter{40: {Period: day, Used: g.DailyLimit}}}
+	if _, err := c.AdmitTrial(p, 40, n.ID, 100, day, 0, true); !errors.Is(err, ErrRefused) {
+		t.Fatalf("an exhausted group must refuse without the event: %v", err)
+	}
+	if _, err := c.AdmitTrialWithModifier(p, 40, n.ID, 100, day, 0, true, TrialModifier{AttemptsMultiplier: 2}); err != nil {
+		t.Fatalf("the doubled limit must admit one more run: %v", err)
+	}
+	row := c.TrialRowWithModifier(p, g, day, 0, true, TrialModifier{AttemptsMultiplier: 2})
+	if row["max_times"] != g.DailyLimit*2 || row["left_times"] != g.DailyLimit {
+		t.Fatalf("doubled row = %+v", row)
+	}
+	if plain := c.TrialRow(p, g, day, 0, true); plain["left_times"] != int64(0) || plain["max_times"] != g.DailyLimit {
+		t.Fatalf("the source row changed: %+v", plain)
+	}
+	if got := c.TrialRemaining(p, g.WithAttempts(2), day, 1); got != g.DailyLimit+1 {
+		t.Fatalf("buys must still add on top of the doubled limit: %d", got)
+	}
+	next, err := c.SweepWithModifier(p, n, 1, 1, day, 0, 0, false, TrialModifier{AttemptsMultiplier: 2})
+	if err != nil {
+		t.Fatalf("the doubled limit must allow the sweep: %v", err)
+	}
+	if got := c.TrialRemaining(next, g.WithAttempts(2), day, 0); got != g.DailyLimit-1 {
+		t.Fatalf("sweep spent one doubled use: %d", got)
+	}
+	if _, err := c.Sweep(p, n, 1, 1, day, 0, 0, false); !errors.Is(err, ErrRefused) {
+		t.Fatalf("the source limit must still refuse the same sweep: %v", err)
+	}
+}
+
+func TestTrialAllOpenIgnoresTheSkyCityCalendar(t *testing.T) {
+	c := loadCatalog(t)
+	g, _ := c.Group(41)
+	closedDay := int64(2)
+	if g.Scheduled(c, closedDay) {
+		t.Fatalf("day %d is a scheduled sky city day", closedDay)
+	}
+	n, _ := c.Node(g.Nodes[0])
+	p := Progress{Nodes: map[int64]NodeState{n.ID: {CampaignID: n.ID, Star: 3}}}
+	if _, err := c.AdmitTrialWithModifier(p, 41, n.ID, 100, closedDay, 0, true, TrialModifier{}); !errors.Is(err, ErrRefused) {
+		t.Fatalf("a closed day must refuse without the event: %v", err)
+	}
+	if _, err := c.AdmitTrialWithModifier(p, 41, n.ID, 100, closedDay, 0, true, TrialModifier{AllOpen: true}); err != nil {
+		t.Fatalf("all open must admit on a closed day: %v", err)
+	}
+	row := c.TrialRowWithModifier(p, g, closedDay, 0, true, TrialModifier{AllOpen: true})
+	if row["is_open"] != int64(1) {
+		t.Fatalf("all open row is not open: %+v", row)
+	}
+	if !g.Open(c, closedDay, true) || g.Open(c, closedDay, false) {
+		t.Fatal("Open must only override the calendar when all open is active")
+	}
+}
+
+func TestTrialModifiersDoNotAffectOtherScopes(t *testing.T) {
+	c := loadCatalog(t)
+	g, _ := c.Group(16)
+	modifier := TrialModifier{AttemptsMultiplier: 2}
+	row := c.TrialRowWithModifier(Progress{}, g, 0, 0, true, modifier)
+	if row["max_times"] != g.DailyLimit*2 {
+		t.Fatalf("prophecy row lost its multiplier: %+v", row)
+	}
+	sky, _ := c.Group(40)
+	skyRow := c.TrialRowWithModifier(Progress{}, sky, 0, 0, true, modifier)
+	if skyRow["max_times"] != sky.DailyLimit*2 {
+		t.Fatalf("sky city row lost its multiplier: %+v", skyRow)
+	}
+	if sky.WithAttempts(1).DailyLimit != sky.DailyLimit || g.WithAttempts(0).DailyLimit != g.DailyLimit {
+		t.Fatal("values <= 1 must be no-ops")
+	}
+}
+
 func TestChallengeBranchOpeningAndFirstClearDrops(t *testing.T) {
 	c := loadCatalog(t)
 	p := Progress{Nodes: map[int64]NodeState{}}

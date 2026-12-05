@@ -200,6 +200,21 @@ func (m MissionDefinition) MissionGeneration(at time.Time, heroTableID int64) (s
 	}
 }
 
+// MealClaimableAllDay reports the Wave E3 1030 all-day meal window: open at
+// 07:00 GMT+8 and kept until 05:00 the next day (Activity1030.lua:17,22-31).
+func (m MissionDefinition) MealClaimableAllDay(at time.Time) (bool, error) {
+	if at.IsZero() {
+		return false, errors.New("mission decision time required")
+	}
+	switch m.Presentation.Condition {
+	case 111, 118:
+		seconds := (at.Unix()%86400 + 86400 + 8*3600) % 86400
+		return seconds >= 7*3600 || seconds < 5*3600, nil
+	default:
+		return false, errors.New("mission is not a meal")
+	}
+}
+
 func (m MissionDefinition) MealClaimable(at time.Time) (bool, error) {
 	if at.IsZero() {
 		return false, errors.New("mission decision time required")

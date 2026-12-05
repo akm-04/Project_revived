@@ -149,6 +149,16 @@ func eventGrantPlan(playerID identity.PlayerID, occurrenceID int64, lines []gran
 	}
 }
 
+// ResolveLinesTx awards any hero entities in lines (or converts duplicates to
+// fragments) inside transaction and returns the remaining fungible grant lines.
+// Hero locks and writes stay below every i5 rank.
+func (g ChoiceGrant) ResolveLinesTx(ctx context.Context, transaction tx.Tx, actor identity.ActorContext, op operation.Context, lines []events.RewardLine, revision string) ([]map[string]any, []grant.Line, error) {
+	if transaction == nil || !actor.PlayerID.Valid() || len(lines) == 0 {
+		return nil, nil, ErrUnavailable
+	}
+	return g.resolveGrantLines(ctx, transaction, actor, op, lines, revision)
+}
+
 // resolveGrantLines awards hero entities and returns the fungible lines the
 // caller's settler grants. Hero locks and writes stay below every i5 rank.
 func (g ChoiceGrant) resolveGrantLines(ctx context.Context, transaction tx.Tx, actor identity.ActorContext, op operation.Context, lines []events.RewardLine, revision string) ([]map[string]any, []grant.Line, error) {

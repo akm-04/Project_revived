@@ -1,0 +1,14 @@
+{
+  "activity_id": 1079,
+  "revision": 1,
+  "archetype": "RULE_MODIFIER",
+  "hooks": [
+    {
+      "hook": "campaign.trial_attempts_multiplier",
+      "scope": "sky_city",
+      "multiplier": 2
+    }
+  ],
+  "client_requirements": {},
+  "default_days": 3
+}

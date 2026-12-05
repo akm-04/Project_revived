@@ -60,6 +60,15 @@ type Grants interface {
 	CrystalBalanceTx(context.Context, tx.Tx, identity.PlayerID, time.Time) (int64, error)
 }
 
+// EventPackResolver resolves an IAP pack charge id the base store catalogue
+// does not list (I11A_EVENTS_WAVE_E4_V1 section 1.2). It owns the
+// per-occurrence limit: a pack that is not running or is sold out returns
+// d.ErrChargeRefused. The returned product's Diamond is the pack's qualifying
+// diamonds and must equal the crystal its gift lines no longer carry.
+type EventPackResolver interface {
+	ResolveEventPackTx(context.Context, tx.Tx, identity.ActorContext, int64, string, time.Time, operation.Context) (d.ChargeProduct, []grant.Line, error)
+}
+
 // Charge owns the recharge tap (I9_COMMERCE_CHARGE_V1 C8).
 type Charge struct {
 	Timed       gen.TimedRunner
@@ -73,6 +82,9 @@ type Charge struct {
 	Directory   directorysync.VIPProjectionPort
 	Receipts    receipt.Store
 	ReceiptRead receipt.Reader
+	// EventPacks is optional: nil keeps the base catalogue the only tap
+	// surface, so every existing composition and test behaves unchanged.
+	EventPacks EventPackResolver
 }
 
 type TapRequest struct {
@@ -192,9 +204,16 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 	if e != nil {
 		return nil, e
 	}
-	product, ok := catalog.Product(q.ChargeID)
-	if !ok {
-		return nil, d.ErrChargeRefused
+	product, listed := catalog.Product(q.ChargeID)
+	var packLines []grant.Line
+	if !listed {
+		if s.EventPacks == nil {
+			return nil, d.ErrChargeRefused
+		}
+		product, packLines, e = s.EventPacks.ResolveEventPackTx(c, sc.Tx, a, q.ChargeID, revision, at, sc.Operation.Operation())
+		if e != nil {
+			return nil, e
+		}
 	}
 	root, rooted, e := s.Store.ReadPrivilegeTx(c, sc.Tx, a.PlayerID, true)
 	if e != nil {
@@ -216,9 +235,17 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 	if e != nil {
 		return nil, e
 	}
-	decided, e := d.DecideGrant(product, prior, tuning, tuned)
-	if e != nil {
-		return nil, e
+	var decided d.ChargeGrant
+	if listed {
+		decided, e = d.DecideGrant(product, prior, tuning, tuned)
+		if e != nil {
+			return nil, e
+		}
+	} else {
+		// A pack's crystals come from its product line; its gift carries no
+		// crystal line, so DecideGrant's "no crystal and no card" refusal does
+		// not apply to an item-only pack.
+		decided = d.ChargeGrant{Crystal: product.Diamond, VIPXP: product.Diamond}
 	}
 	next, oldCap, newCap, e := s.transition(c, sc.Tx, a, root, rooted, decided.VIPXP, revision, at)
 	if e != nil {
@@ -240,6 +267,13 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 		current := sc.Operation.Operation()
 		plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "commerce-charge", Operation: "tap", BusinessKey: q.IntentID, Occurrence: current.ID.String(), PolicyVersion: d.TapPolicy}, Lines: []grant.Line{{Kind: grant.ScalarCurrency, ResourceKey: "crystal", Amount: decided.Crystal}}}
 		if _, e = s.Grants.SettleGrantTx(c, sc.Tx, a, plan, current, i5.GrantTxOptions{}); e != nil {
+			return nil, e
+		}
+	}
+	if len(packLines) > 0 {
+		current := sc.Operation.Operation()
+		plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "commerce-charge", Operation: "tap-pack", BusinessKey: q.IntentID, Occurrence: current.ID.String(), PolicyVersion: d.TapPolicy}, Lines: packLines}
+		if _, e = s.Grants.SettleGrantTx(c, sc.Tx, a, plan, current, i5.GrantTxOptions{AllowOverflowMail: true}); e != nil {
 			return nil, e
 		}
 	}

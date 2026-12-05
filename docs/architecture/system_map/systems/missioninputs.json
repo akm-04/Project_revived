@@ -4,7 +4,35 @@
  "contracts": [
   {
    "count": 1,
+   "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11A_HERO_ASSETS_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11C_CORE_SHOPS_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11D_COMPAT_V2.json"
+  },
+  {
+   "count": 2,
    "file": "docs/i9/I9_11E_ACHIEVEMENTS_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11_T34_REPAIRS_V1.md"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_COMMERCE_CHARGE_V1.json"
   },
   {
    "count": 1,
@@ -16,11 +44,23 @@
   },
   {
    "count": 1,
+   "file": "docs/i9/I9_LIBRARY_V1.json"
+  },
+  {
+   "count": 1,
    "file": "docs/i9/I9_MODE_FOUNDATION_V2.json"
   },
   {
    "count": 1,
    "file": "docs/i9/I9_MODE_FOUNDATION_V3.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_WORKPLACE_PRIVATE_POLICY_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/LEAD_SEAMS_I9-11_V2.md"
   }
  ],
  "decorated_by": [],
@@ -43,6 +83,7 @@
  "pushes": [],
  "stores": [
   "internal/adapters/postgres/campaignstore",
+  "internal/adapters/postgres/i4store",
   "internal/adapters/postgres/i5store"
  ],
  "tables": {
@@ -52,7 +93,8 @@
    "campaign_players",
    "player_crystal_spend_days",
    "player_heroes",
-   "player_progression"
+   "player_progression",
+   "players"
   ],
   "written": []
  },
@@ -63,6 +105,7 @@
   ],
   "scenarios_naming": [],
   "unit": [
+   "meal_modifier_test.go",
    "reader_test.go"
   ]
  }

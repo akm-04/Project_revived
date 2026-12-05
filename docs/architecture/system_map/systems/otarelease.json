@@ -233,6 +233,10 @@
     "rank": 358
    },
    {
+    "name": "events.MoonWheelStateLockRank",
+    "rank": 371
+   },
+   {
     "name": "events.NewDateStateLockRank",
     "rank": 369
    },

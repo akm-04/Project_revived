@@ -122,8 +122,11 @@ func expandGiftRolling(gift itemsenergy.Gift, catalog itemsenergy.Catalog, strea
 			return nil, false, nil
 		}
 		reward, err := catalog.DropReward(roll)
-		if err != nil || reward.PlayerExp != 0 || len(reward.Temporals) != 0 || len(reward.Heroes) != 0 {
+		if err != nil || reward.PlayerExp != 0 || len(reward.Temporals) != 0 {
 			return nil, false, nil
+		}
+		for _, heroID := range reward.Heroes {
+			lines = append(lines, events.RewardLine{Kind: events.RewardKindHero, ItemID: heroID, Amount: 1})
 		}
 		for _, stack := range reward.Stacks {
 			lines = append(lines, events.RewardLine{Kind: events.RewardKindItem, ItemID: stack.ItemID, Amount: stack.Amount})

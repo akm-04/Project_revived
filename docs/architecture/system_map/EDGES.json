@@ -129,6 +129,7 @@
     "BuildEffectiveHeroAppearanceTx",
     "HeroPromotionRestorationSource",
     "HeroReferenceLockKey",
+    "ModifyRestoration",
     "Queryer",
     "Validate",
     "ValidateExactRevisionID"
@@ -280,6 +281,9 @@
     "*HeroEquipmentObservationTx",
     "*HeroPracticeObservationTx",
     "*HeroRawSkillsTx"
+   ],
+   "characterpet": [
+    "*ModifyRestoration"
    ],
    "combat": [
     "*RawAwakeningTx"
@@ -3186,6 +3190,7 @@
     "BuildEffectiveHeroAppearanceTx",
     "HeroPromotionRestorationSource",
     "HeroReferenceLockKey",
+    "ModifyRestoration",
     "Queryer",
     "Validate",
     "ValidateExactRevisionID"
@@ -3401,6 +3406,9 @@
     "PetPromotionRestorationSource",
     "Validate",
     "ValidateExactRevisionID"
+   ],
+   "characterhero": [
+    "*ModifyRestoration"
    ],
    "characterpractice": [
     "ReduceAppliedPracticeContribution"
@@ -5615,6 +5623,9 @@
    ],
    "interface:missioninputs.Heroes": [
     "*ListHeroesTx"
+   ],
+   "store:i4store": [
+    "*ServerTx"
    ]
   },
   "occult": {

@@ -56,6 +56,9 @@ const ChampionStageClearKind = "CHAMPION_STAGE_CLEAR"
 // daily mission claim; Delta is the granted amount.
 const DailyQuestMedalKind = "DAILY_QUEST_MEDAL"
 
+// DailySignInKind records a completed daily sign-in claim (I11A_EVENTS_WAVE_E5_V1).
+const DailySignInKind = "DAILY_SIGN_IN"
+
 // CampaignSweepKind is one campaign sweep action, the Raid Ticket use that can
 // trigger Adventure 10001 (D368).
 const CampaignSweepKind = "CAMPAIGN_SWEEP"

@@ -659,13 +659,19 @@
    "event_cycle_settings": "events",
    "event_definition_sync_conflicts": "events",
    "event_definitions": "events",
+   "event_flip_gift_state": "events",
    "event_global_groups": "events",
    "event_growthfund_state": "events",
+   "event_market_carts": "events",
+   "event_market_player_buys": "events",
+   "event_market_server_buys": "events",
+   "event_moonwheel_state": "events",
    "event_newdate_state": "events",
    "event_occurrences": "events",
    "event_onlinegift_state": "events",
    "event_petgift_state": "events",
    "event_player_facts": "events",
+   "event_secret_shop_state": "events",
    "event_sevenlogin_state": "events",
    "event_skin_runs": "events",
    "event_solarwheel_state": "events",
@@ -1004,7 +1010,7 @@
   },
   {
    "callees": 28,
-   "callers": 17,
+   "callers": 18,
    "mids": 24,
    "name": "characterhero",
    "path": "internal/application/characterhero",
@@ -1012,7 +1018,7 @@
    "tables": 7
   },
   {
-   "callees": 14,
+   "callees": 15,
    "callers": 5,
    "mids": 15,
    "name": "characterpet",
@@ -1162,7 +1168,7 @@
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 18
+   "tables": 24
   },
   {
    "callees": 7,
@@ -1408,7 +1414,7 @@
    "tables": 5
   },
   {
-   "callees": 5,
+   "callees": 6,
    "callers": 1,
    "mids": 0,
    "name": "missioninputs",

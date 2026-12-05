@@ -1,0 +1,14 @@
+{
+  "activity_id": 1030,
+  "revision": 1,
+  "archetype": "RULE_MODIFIER",
+  "hooks": [
+    {
+      "hook": "mission.meal_all_day",
+      "scope": "daily_meal",
+      "multiplier": 1
+    }
+  ],
+  "client_requirements": {},
+  "default_days": 7
+}
