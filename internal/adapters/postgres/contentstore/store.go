@@ -284,6 +284,12 @@ func (Store) VerifyRevision(ctx context.Context, q tx.Queryer, b registry.Bundle
 		return registry.Verification{}, err
 	}
 	v.Exact = v.Exact && eventSkinconsumeExact
+	var eventSolarwheelExact bool
+	err = q.QueryRow(ctx, verifyEventSolarwheelSQL, b.RevisionID(), string(b.EventSolarwheelJSON())).Scan(&eventSolarwheelExact, &v.EventSolarwheelCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventSolarwheelExact
 	var eventZhugeExact bool
 	err = q.QueryRow(ctx, verifyEventZhugeSQL, b.RevisionID(), string(b.EventZhugeJSON())).Scan(&eventZhugeExact, &v.EventZhugeCount)
 	if err != nil {

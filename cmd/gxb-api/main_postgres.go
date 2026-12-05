@@ -126,6 +126,7 @@ import (
 	appeventsrecharge "gxb.local/backend/v2/internal/application/events/recharge"
 	appeventsrunbuilder "gxb.local/backend/v2/internal/application/events/runbuilder"
 	appeventsskinconsume "gxb.local/backend/v2/internal/application/events/skinconsume"
+	appeventssolarwheel "gxb.local/backend/v2/internal/application/events/solarwheel"
 	appeventszhuge "gxb.local/backend/v2/internal/application/events/zhuge"
 	"gxb.local/backend/v2/internal/application/frienddm"
 	"gxb.local/backend/v2/internal/application/generaldm"
@@ -335,6 +336,7 @@ func main() {
 	eventRechargeMizhu := appeventsrecharge.Child{ActivityID: eventrecharge.MizhuActivityID, Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Charges: commerceprivilegestore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Grants: i5svc}
 	eventRechargeGoddess := appeventsrecharge.Child{ActivityID: eventrecharge.GoddessActivityID, Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Charges: commerceprivilegestore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Grants: i5svc}
 	eventSkinconsume := appeventsskinconsume.Child{Runner: runner, Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Fence: i5db, Players: i4store.PlayerRootLocker{}, Exchange: i5svc, Privileges: privileges, Balances: i5db, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}, Runs: eventstore.Store{}}
+	eventSolarwheel := &appeventssolarwheel.Child{Store: eventstore.Store{}, Content: contentstore.Store{Queryer: pool}, Privileges: privileges, Stacks: i5db}
 	eventZhuge := appeventszhuge.Service{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}, Fresh: pool,
 		Store: eventstore.Store{}, Events: eventstore.Store{}, Content: contentDB, Fence: i5db, Players: i4store.PlayerRootLocker{},
 		Costs: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB}, Grants: i5svc, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool},
@@ -383,13 +385,20 @@ func main() {
 	eventZhuge.HeroWire = heroproj.StockAwardHero
 	eventZhuge.Fragments = contentDB
 	eventZhuge.Directory = i4store.PlayerDirectoryReader{Queryer: pool}
+	eventSolarwheel.Grant = appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero, Exchange: i5svc}
 	// EA-17: the module list and its dependent activity registry are built
 	// after the completed lvbu/zhuge service values exist, so one validated
 	// registration source feeds MID 229/231, deploy/schedule and settlement.
-	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsskinconsume.Module(eventSkinconsume), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsskinconsume.Module(eventSkinconsume), appeventssolarwheel.Module(eventSolarwheel), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}
+	eventMutations := appevents.MutationRunner{
+		Timed:  appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner},
+		Events: eventstore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{},
+		Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}, Modules: eventModules,
+	}
+	eventSolarwheel.Mutations = &eventMutations
 	if err := eventModules.RegisterBattleModes(); err != nil {
 		log.Fatalf("events battle modes: %v", err)
 	}
@@ -1230,12 +1239,8 @@ func main() {
 	eventClaims, err := appevents.NewClaimService(appevents.ClaimService{
 		Runner: runner, Store: eventstore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{},
 		Levels: i4store.PlayerDirectoryReader{}, Content: contentDB,
-		Modules: eventModules,
-		Mutations: appevents.MutationRunner{
-			Timed:  appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner},
-			Events: eventstore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{},
-			Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool},
-		},
+		Modules:     eventModules,
+		Mutations:   eventMutations,
 		ChoiceGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero},
 	})
 	if err != nil {
@@ -1244,6 +1249,10 @@ func main() {
 	eventRewardD := stockruntime.ActivityRewardDispatcher{Authority: authority, Service: eventClaims}
 	for _, mid := range stockruntime.ActivityRewardMIDs {
 		mustRegister(mid, eventRewardD)
+	}
+	solarWheelD := stockruntime.SolarWheelDispatcher{Authority: authority, Service: eventSolarwheel}
+	for _, mid := range stockruntime.SolarWheelMIDs {
+		mustRegister(mid, solarWheelD)
 	}
 	savedPresetD := stockruntime.SavedPresetDispatcher{Authority: authority, Service: savedPresetSvc}
 	mustRegister(1793, savedPresetD)

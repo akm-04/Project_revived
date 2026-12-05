@@ -71,6 +71,11 @@ const ZhugeStateLockRank uint16 = 357
 // 358, not 360: 360 is the social root (TestI911BLockRanksAreUnique).
 const LvbuStateLockRank uint16 = 358
 
+// SolarWheelStateLockRank is the 1100 child state row (I11A_EVENTS_X33_FAMILIES_V1
+// section 1): after the occurrence root and the sibling event states, before
+// Character 400 and the i5 ranks 610+.
+const SolarWheelStateLockRank uint16 = 366
+
 // DefinitionRecord is one stored immutable revision. SyncConflictSHA256 is the
 // shipped file sha that last conflicted with it (EA-13), empty when none.
 // ContentRevision pins the catalogue revision a catalogue-aware module

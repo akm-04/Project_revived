@@ -662,6 +662,7 @@
    "event_occurrences": "events",
    "event_player_facts": "events",
    "event_skin_runs": "events",
+   "event_solarwheel_state": "events",
    "friend_dm_delivery": "frienddm",
    "friend_dm_occurrences": "frienddm",
    "friend_dm_projection_receipts": "frienddm",
@@ -1155,7 +1156,7 @@
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 12
+   "tables": 13
   },
   {
    "callees": 7,

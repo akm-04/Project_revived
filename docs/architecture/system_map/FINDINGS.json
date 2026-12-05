@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 506,
-  "window_sender_mid_count": 134,
+  "count": 505,
+  "window_sender_mid_count": 133,
   "non_window_sender_mid_count": 372,
   "registration_status_counts": {
-   "inactive_fallback": 503,
+   "inactive_fallback": 502,
    "no_registration": 1,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
@@ -2130,19 +2130,6 @@
     ],
     "window_sender_files": [
      "app/windows/activities/Activity1090.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1555,
-    "name": "SQUARE_TURNTABLEC_RAFFLE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1100.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1100.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
@@ -6986,7 +6973,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 578,
+  "count": 577,
   "mids": [
    6,
    17,
@@ -7181,7 +7168,6 @@
    1552,
    1553,
    1554,
-   1555,
    1794,
    1795,
    1824,
