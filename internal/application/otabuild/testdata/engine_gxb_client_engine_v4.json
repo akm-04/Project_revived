@@ -1,6 +1,6 @@
 {
   "engine_abi": "GXB_CLIENT_ENGINE_V4",
-  "engine_digest": "0d75e85f5ca684f496f1bbffb8d13a93c03a529cd3afcfd05016a23b613cf964",
+  "engine_digest": "fdb21e9e85cd7db27568882727962019aeb7d8cd2201df84655515789c8726b6",
   "files": {
     "app/gxb/battle/bootstrap.lua": "6562c2c0774e7809a2b83d35f25ef63d64811ba098ae883e5dc0d9731b8f8df1",
     "app/gxb/battle/driver.lua": "6d89a8043d6c7b05a0517619dd4c0ea9a2e893c6a7877ec3348163f620b8c348",
@@ -13,7 +13,7 @@
     "app/gxb/battle/selftest_vectors.json": "58b3c8963028388c141e4e05ffe27f43cf00c8ae40f0fa4a69128bb7ce604e8e",
     "app/gxb/battle/stream_mrg32k3a.lua": "f400a0a9b6d6182456320731dd81c9a1a32f7f4fe400b9c2960c438523d45ec7",
     "app/gxb/battle/transforms/LVBU_TOURNAMENT_TEMPLATE_V1.lua": "cf2b0135d0010f64aeaa65772773ea9bd7ccc637f256ff0a1d70e324f2a3d247",
-    "app/gxb/battle/transforms/MEMOIR_CARRY_V1.lua": "eb2a79f8c8ba3067395067f008057c37f71483e7cf4497049b09dd7b045a1ed0",
+    "app/gxb/battle/transforms/MEMOIR_CARRY_V1.lua": "9f1f198802f9b14100c286629b4b9db246af2b4d2ebbbe5058c99a5290288217",
     "app/gxb/battle/transforms/REGION_ARENA_PLAYOFFS_AWAKE_V1.lua": "f517978294e0f74f02f1fe913a5445e3ef4bab42c060c9a055e6c129dde2bfb1",
     "app/gxb/battle/transforms/REGION_ARENA_SEASON_AWARDS_V1.lua": "2a6b29c7ce513f915dcdf36cbb712972e1987863e45b7cc07d276eff71cd362a",
     "app/gxb/battle/transforms/SUPER_ARENA_ROUND_V1.lua": "bc8fc3018d726db17d2c6df8e463e133b028f7a36af8b1368e624f0a55ee08b4",

@@ -28,6 +28,17 @@ local function carry(fighters, statuses, keyOf)
  end
 end
 
+local function finalStatus(fighters)
+ for _, fighter in ipairs(fighters) do
+  local originalReport = fighter.writeReport
+  fighter.writeReport = function(self)
+   local report = originalReport(self)
+   report.memoir_final_status = { hp = self:getHp(), mp = self:getEnergy(), is_reborn = self:hasReborned() and 1 or 0 }
+   return report
+  end
+ end
+end
+
 return function(_, input)
  local parameters = input.parameters
  local Report = require("app.scenes.BattleCreateReport")
@@ -44,20 +55,16 @@ return function(_, input)
    carry(ngx.ctx.battle.teamA, parameters.member_status or {}, memberKey)
    carry(ngx.ctx.battle.teamB, parameters.enemy_status or {}, actorKey)
   end
-  return battle
- end
- local originalFactory = ngx.ctx.battle.requireFighter
- ngx.ctx.battle.requireFighter = function(name)
-  local fighterClass = originalFactory(name)
-  return { new = function(...)
-   local fighter = fighterClass.new(...)
-   local originalReport = fighter.writeReport
-   fighter.writeReport = function(self)
-    local report = originalReport(self)
-    report.memoir_final_status = { hp = self:getHp(), mp = self:getEnergy(), is_reborn = self:hasReborned() and 1 or 0 }
-    return report
+  -- Decorate report-time instances only: replacing requireFighter would leak into later battles on a
+  -- reused VM and hand subclassed fighters (Liru_Awaken extends Liru) a base without ctor.
+  local originalWrite = battle.writeReport
+  battle.writeReport = function(self)
+   if not self.report_ then
+    finalStatus(ngx.ctx.battle.teamA)
+    finalStatus(ngx.ctx.battle.teamB)
    end
-   return fighter
-  end }
+   return originalWrite(self)
+  end
+  return battle
  end
 end
