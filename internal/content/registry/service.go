@@ -295,6 +295,13 @@ func (s Service) EnsureBuiltinInstalled(ctx context.Context, op operation.Contex
 			if gotEventSolarwheel != 1 {
 				return errors.New("content registry event solarwheel count")
 			}
+			gotEventMoonwheel, err := s.Repo.InsertEventMoonwheel(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventMoonwheel != 1 {
+				return errors.New("content registry event moonwheel count")
+			}
 			gotEventPetgift, err := s.Repo.InsertEventPetgift(tctx, scope.Tx, b)
 			if err != nil {
 				return err

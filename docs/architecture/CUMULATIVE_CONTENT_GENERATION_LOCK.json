@@ -741,14 +741,25 @@
       "revision_id": "47b4ee770c19e5b2abfb3d15140257ea5ef572b3691ab87cd0738fbd1f77852a",
       "scope": "Combined Wave E1 catalogues (1001/1020/1096/1099/1004/1029 daily-buy gift rows + 1042 openservice + 1200 newsevenlogin + 1107/1126 newdate): 640 sources, 73 artifacts on events/integration.",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 93,
+      "stage": "I11A Event 1090 Lucky Wheel-Moon (I11A_EVENTS_WAVE_E6_V1)",
+      "compiler_version": "i11a-event-wave-e6-moonwheel-v1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "schema_version": "r4a-v1",
+      "revision_id": "d22f2f252e96f31007523b9c0db44cdf20db2cea5541907dd7380c6fdadae0fc",
+      "scope": "Independent event 1090 catalogue: event_moonwheel_catalog.json (14 wheel slots, 9 shop rows, summon row 23 and dropboxes 560001/560002) plus five pinned source records; capability EVENT_MOONWHEEL_I11A enabled; every other artifact byte-identical (events/T0072-A branch).",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A Wave E1 New-Player & Retention Events Complete (I11A_EVENTS_WAVE_E1_V1)",
-    "compiler_version": "i11a-event-wave-e1-complete-v1",
+    "stage": "I11A Event 1090 Lucky Wheel-Moon (I11A_EVENTS_WAVE_E6_V1)",
+    "compiler_version": "i11a-event-wave-e6-moonwheel-v1",
+    "parser_version": "lua-generated-v18-guild-invite",
     "schema_version": "r4a-v1",
-    "revision_id": "47b4ee770c19e5b2abfb3d15140257ea5ef572b3691ab87cd0738fbd1f77852a",
-    "scope": "Combined Wave E1 catalogues (1001/1020/1096/1099/1004/1029 daily-buy gift rows + 1042 openservice + 1200 newsevenlogin + 1107/1126 newdate): 640 sources, 73 artifacts on events/integration.",
+    "revision_id": "d22f2f252e96f31007523b9c0db44cdf20db2cea5541907dd7380c6fdadae0fc",
+    "scope": "Independent event 1090 catalogue: event_moonwheel_catalog.json (14 wheel slots, 9 shop rows, summon row 23 and dropboxes 560001/560002) plus five pinned source records; capability EVENT_MOONWHEEL_I11A enabled; every other artifact byte-identical (events/T0072-A branch).",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

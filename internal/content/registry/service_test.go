@@ -907,6 +907,14 @@ func (r repo) InsertEventSolarwheel(_ context.Context, x tx.Tx, b Bundle) (int64
 	return 1, nil
 }
 
+func (r repo) InsertEventMoonwheel(_ context.Context, x tx.Tx, b Bundle) (int64, error) {
+	t := x.(*modelTx)
+	v := t.installed[b.RevisionID()]
+	v.EventMoonwheelCount = 1
+	t.installed[b.RevisionID()] = v
+	return 1, nil
+}
+
 func (r repo) InsertEventPetgift(_ context.Context, x tx.Tx, b Bundle) (int64, error) {
 	t := x.(*modelTx)
 	v := t.installed[b.RevisionID()]

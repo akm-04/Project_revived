@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
-COMPILER_VERSION = "i11a-event-wave-e5-complete-v1"
+COMPILER_VERSION = "i11a-event-wave-e6-moonwheel-v1"
 PARSER_VERSION = "lua-generated-v18-guild-invite"
 EXPECTED_SOURCE_ARCHIVE_SHA256 = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 SOURCE_PREFIX = "app-assets/output/assets/src_64/"
@@ -446,7 +446,7 @@ ENABLED_CAPABILITIES = [
     "SUMMON_GACHA_I9_3E",
     "COMMERCE_CHARGE_I9_10G",
     "CAMPAIGN_MODE_I9_3A",
-    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_SEVENLOGIN_I11A", "EVENT_PETGIFT_I11A", "EVENT_SOLARWHEEL_I11A", "EVENT_OPENSERVICE_I11A", "EVENT_NEWDATE_I11A", "EVENT_NEWSEVENLOGIN_I11A",
+    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_SEVENLOGIN_I11A", "EVENT_PETGIFT_I11A", "EVENT_SOLARWHEEL_I11A", "EVENT_MOONWHEEL_I11A", "EVENT_OPENSERVICE_I11A", "EVENT_NEWDATE_I11A", "EVENT_NEWSEVENLOGIN_I11A",
     "COSMETIC_TITLE_CONDITION_I7C6",
     "ACHIEVEMENT_CATALOG_I7C4FA",
     "CHAMPIONS_LEAGUE_I7C5F",
@@ -760,6 +760,7 @@ from sevenlogin_content import build_sevenlogin
 from openservice_content import build_openservice
 from skinconsume_content import build_skinconsume
 from solarwheel_content import build_solarwheel
+from moonwheel_content import build_moonwheel
 from petgift_content import build_petgift
 from newdate_content import build_newdate
 from newsevenlogin_content import build_newsevenlogin
@@ -786,6 +787,11 @@ SOURCE_MANIFEST.append(('data/tables/dropbox.lua', '82bcde6486b711f393bf74e54c6a
 SOURCE_MANIFEST.append(('app/windows/activities/Activity1100.lua', 'e326117e0e94de14ad3d1c74f9460d09cce12412019009e59600bf85b989fc50', 'I11A_EVENTS_X33_FAMILIES_V1'))
 SOURCE_MANIFEST.append(('app/windows/ActivitySunRaffleShopWindow.lua', 'd6b5de738bb8751a46aac841c1b7c3bb489d57d664ecda6a0db1c03d93208757', 'I11A_EVENTS_X33_FAMILIES_V1'))
 SOURCE_MANIFEST.append(('app/common/tables/ActivitySunRaffleShopTable.lua', 'fca627547deb6dba95af527f80fc4eac755eff5c3af8eedafc687fcd9b33417e', 'I11A_EVENTS_X33_FAMILIES_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_square_turntable.lua', '53d5bd4844e577d6d4d27b3c522f9e5c32841d437d23e31ddcd7d0534006cb54', 'I11A_EVENTS_WAVE_E6_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_square_turntable_shop.lua', '7afb2c0f116945b0511e13980f14ab4ec47f0258454d1b078b0f56cabde595e8', 'I11A_EVENTS_WAVE_E6_V1'))
+SOURCE_MANIFEST.append(('app/windows/activities/Activity1090.lua', '742d5e8d26a5addb41f134da26d866bc7516c9de306fa741e40b9b688449086e', 'I11A_EVENTS_WAVE_E6_V1'))
+SOURCE_MANIFEST.append(('app/windows/ActivityMoonRaffleShopWindow.lua', 'fbd38054bc8ce18b32bdb52debc1dd46819f112b72d3f1a254832b02c18e609d', 'I11A_EVENTS_WAVE_E6_V1'))
+SOURCE_MANIFEST.append(('app/common/tables/ActivityMoonRaffleShopTable.lua', 'e5aec4cda67f52cc47037f0962fcbd5eda585ec36f9531ad1893250847cabf92', 'I11A_EVENTS_WAVE_E6_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_petgift.lua', 'b0132c5ebd43b9cba300f6fc034578dbdeb3a3f87f7ce3c8ce3d277d1ee7bad1', 'I11A_EVENT_PETGIFT_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_seven_day.lua', 'd72a3f0c1636cdb60e8c65ce7eb111b885d5a5eb0b425d7310af3169197a8d48', 'I11A_EVENTS_WAVE_E1_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_week_new.lua', '4b4958418672b8c2e79ab59e8079fe7abc8d481bf06dd585b2cd3f19238bc295', 'I11A_EVENTS_WAVE_E1_V1'))
@@ -2944,6 +2950,7 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         "event_openservice_catalog.json":build_openservice(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_skinconsume_catalog.json":build_skinconsume(blobs,parse_generated_lua_table),
         "event_solarwheel_catalog.json":build_solarwheel(blobs,parse_generated_lua_table),
+        "event_moonwheel_catalog.json":build_moonwheel(blobs,parse_generated_lua_table),
         "event_petgift_catalog.json":build_petgift(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_newdate_catalog.json":build_newdate(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_newsevenlogin_catalog.json":build_newsevenlogin(blobs,parse_generated_lua_table,parse_encoded_item_table),
