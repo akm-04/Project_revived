@@ -11,6 +11,7 @@ import (
 
 	ca "gxb.local/backend/v2/internal/application/characterasset"
 	combat "gxb.local/backend/v2/internal/application/combat"
+	appevents "gxb.local/backend/v2/internal/application/events"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/events"
@@ -39,6 +40,9 @@ func (s Service) endDialogBattle(c context.Context, a identity.ActorContext, q E
 	if s.Combat == nil {
 		return nil, fmt.Errorf("%w: combat is not composed", d.ErrUnavailable)
 	}
+	// CLIENT_BATTLE_ROUTE_V3 ruling 3: 2198 is the authenticated request that
+	// starts and finishes the fight, so only it builds the client battle decision.
+	requestBattle := appevents.NewRequestBattle(c, a, cd.ModeZhugeEnemy)
 	id := receipt.Identity{OwnerKind: "player", OwnerKey: strconv.FormatInt(int64(a.PlayerID), 10), Domain: "events", Operation: "zhuge-2198", SemanticKey: op.ID.String()}
 	fingerprint, err := receipt.FingerprintRequest(q)
 	if err != nil {
@@ -90,7 +94,7 @@ func (s Service) endDialogBattle(c context.Context, a identity.ActorContext, q E
 	if settled {
 		return out, nil
 	}
-	resolved, err := s.Combat.ResolveForClientBattle(c, op, started.Attempt.ID, combat.RequestClientBattle(c, a, cd.ModeZhugeEnemy))
+	resolved, err := requestBattle.Resolve(c, s.Combat, op, started.Attempt.ID)
 	if err != nil {
 		return nil, err
 	}

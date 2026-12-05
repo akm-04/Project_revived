@@ -232,6 +232,7 @@
    "claim_grant_seams_test.go",
    "claim_grant_test.go",
    "claim_purchase_test.go",
+   "clientbattle_test.go",
    "commands_test.go",
    "display_native_test.go",
    "exact_definition_test.go",

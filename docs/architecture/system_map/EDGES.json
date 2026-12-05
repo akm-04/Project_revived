@@ -454,6 +454,11 @@
     "IsClientBattleRequired",
     "RequestClientBattle"
    ],
+   "events": [
+    "*ResolveBatchForClientBattle",
+    "*ResolveForClientBattle",
+    "RequestClientBattle"
+   ],
    "godstrial": [
     "*AttestSummaryTx",
     "*StartTx",
@@ -4103,6 +4108,11 @@
     "*AwardStoryPartnerTx",
     "*LockStoryRosterTx",
     "*OwnsOriginTx"
+   ],
+   "combat": [
+    "*ResolveBatchForClientBattle",
+    "*ResolveForClientBattle",
+    "RequestClientBattle"
    ],
    "generation": [
     "DecisionAt",
