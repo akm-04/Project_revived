@@ -1183,14 +1183,23 @@ def compile_dialog_relationship(
     return list(nodes_by_node_id.values()), duplicate_node_keys, placeholders, unresolved_edges
 
 
+# Gift rows the Wave E1 activities (I11A_EVENTS_WAVE_E1_V1) grant. Their
+# definitions are MINIGAME and carry no tiers, so the definition scan below
+# cannot see these ids. Source: activity.lua:29 (1001), activity_levelup.lua:11-31
+# (1020), misc.lua:3934-3935 (1096), activity_greenhand_gift.lua:11-25 (1099).
+WAVE_E1_CLIENT_ACTIVITY_GIFT_IDS = (90001001, 90001019, 90001020, 90001021, 90001620, 90001626, 90001627, 90001628)
+
+
 def event_definition_gift_ids() -> list[int]:
     """Gift ids named by the shipped event definitions (EA-11). The definitions
     are checked-in server data; the compiler exports the referenced stock gift
-    rows so events.definition.deploy can expand them from the content read."""
+    rows so events.definition.deploy can expand them from the content read.
+    Client-activity gifts of a tierless MINIGAME are named by the activity
+    tables instead and are added explicitly."""
     directory = Path(__file__).resolve().parents[1] / "internal/content/events/definitions"
-    ids: set[int] = set()
+    ids: set[int] = set(WAVE_E1_CLIENT_ACTIVITY_GIFT_IDS)
     if not directory.is_dir():
-        return []
+        return sorted(ids)
     for path in sorted(directory.glob("*.json")):
         try:
             definition = json.loads(path.read_text(encoding="utf-8"))

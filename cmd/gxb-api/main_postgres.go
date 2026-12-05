@@ -131,6 +131,7 @@ import (
 	appeventssevenlogin "gxb.local/backend/v2/internal/application/events/sevenlogin"
 	appeventsskinconsume "gxb.local/backend/v2/internal/application/events/skinconsume"
 	appeventssolarwheel "gxb.local/backend/v2/internal/application/events/solarwheel"
+	appeventswavee1a "gxb.local/backend/v2/internal/application/events/wavee1a"
 	appeventszhuge "gxb.local/backend/v2/internal/application/events/zhuge"
 	"gxb.local/backend/v2/internal/application/frienddm"
 	"gxb.local/backend/v2/internal/application/generaldm"
@@ -414,10 +415,24 @@ func main() {
 	eventRechargeboardPetDay := eventRechargeboardChild(eventrechargeboard.PetDayActivityID)
 	eventRechargeboardNewDay := eventRechargeboardChild(eventrechargeboard.NewDayChargeActivityID)
 	eventRechargeboardNew := eventRechargeboardChild(eventrechargeboard.NewChargeActivityID)
+	// Wave E1 Leaf A (1001/1020/1096/1099) reads the same claim ledger; each gift
+	// it grants expands from the content revision the definition deploy pinned.
+	eventWaveE1AClaims := eventstore.Store{}
+	eventWaveE1AChild := func(activityID int64) appeventswavee1a.Child {
+		return appeventswavee1a.Child{
+			ActivityID: activityID,
+			Entitlements: appevents.Entitlements{
+				Claims: eventWaveE1AClaims,
+				Grant:  eventChoiceGrant,
+			},
+			Claims: eventWaveE1AClaims, Charges: commerceprivilegestore.Store{},
+			Levels: i4store.PlayerDirectoryReader{}, Gifts: eventstore.ContentGifts{},
+		}
+	}
 	// EA-17: the module list and its dependent activity registry are built
 	// after the completed lvbu/zhuge service values exist, so one validated
 	// registration source feeds MID 229/231, deploy/schedule and settlement.
-	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventssevenlogin.Module(eventSevenLogin), appeventsopenservice.Module(eventOpenService), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.FirstRechargeActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.SevenDayGoalActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.MondayPackActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.BeginnerAssistActivityID)), appeventssevenlogin.Module(eventSevenLogin), appeventsopenservice.Module(eventOpenService), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}

@@ -1,5 +1,11 @@
 [
   {
+    "activity_id": 1001,
+    "reads": "details.is_awarded; details.can_award; details.charge",
+    "lua": "app/model/Activities.lua:1282,1322",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark; FirstStoreUnlimitWindow.lua:216"
+  },
+  {
     "activity_id": 1019,
     "reads": "details.is_awards",
     "lua": "app/model/Activities.lua:560",
