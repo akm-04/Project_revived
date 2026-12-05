@@ -102,3 +102,38 @@ func TestWaveE3WorkplaceHooksReadsTypedKind(t *testing.T) {
 		t.Fatalf("decoded = %+v", decoded)
 	}
 }
+
+func TestWaveE3MissionMealHooksReadsTypedKind(t *testing.T) {
+	reader := &waveE3HookReader{payloads: []json.RawMessage{json.RawMessage(`{"hook":"mission.meal_all_day","scope":"daily_meal","multiplier":1}`)}}
+	hooks := missionMealHooks{Hooks: appevents.HookQuery{Registry: waveE3Registry(t, domainevents.HookMissionMealAllDay), Reader: reader}}
+	active, err := hooks.MealAllDayTx(context.Background(), waveE3Queryer{}, 4, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !active || reader.server != 4 || reader.kind != domainevents.HookMissionMealAllDay {
+		t.Fatalf("active=%v server=%d kind=%q", active, reader.server, reader.kind)
+	}
+}
+
+type waveE3MultiHookReader struct {
+	byKind map[string][]json.RawMessage
+}
+
+func (reader waveE3MultiHookReader) ActiveHooksTx(_ context.Context, _ tx.Queryer, _ int64, _ time.Time, kind string) ([]json.RawMessage, error) {
+	return reader.byKind[kind], nil
+}
+
+func TestWaveE3CampaignTrialHooksReadsBothKinds(t *testing.T) {
+	reader := waveE3MultiHookReader{byKind: map[string][]json.RawMessage{
+		domainevents.HookTrialAttemptsMultiplier: {json.RawMessage(`{"hook":"campaign.trial_attempts_multiplier","scope":"prophecy","multiplier":2}`)},
+		domainevents.HookTrialAllOpen:            {json.RawMessage(`{"hook":"campaign.trial_all_open","scope":"sky_city","multiplier":1}`)},
+	}}
+	hooks := campaignTrialHooks{Hooks: appevents.HookQuery{Registry: waveE3Registry(t, domainevents.HookTrialAttemptsMultiplier, domainevents.HookTrialAllOpen), Reader: reader}}
+	decoded, err := hooks.TrialHooksTx(context.Background(), waveE3Queryer{}, 4, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(decoded) != 2 || decoded[0].Scope != "prophecy" || decoded[0].Multiplier != 2 || decoded[1].Scope != "sky_city" || !decoded[1].AllOpen {
+		t.Fatalf("decoded = %+v", decoded)
+	}
+}

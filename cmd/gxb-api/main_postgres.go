@@ -783,6 +783,7 @@ func main() {
 	}
 	eventHookQuery := appevents.HookQuery{Registry: eventHooks, Reader: eventstore.Store{}}
 	heroSvc.RestorationModifier = apphero.PromotionRefundModifier{Hooks: heroPromotionRefundHooks{Hooks: eventHookQuery}}
+	i5svc.Missions.Observations = missioninputs.Reader{Spending: i5db, Heroes: heroDB, Progression: i5db, Campaigns: campaignstore.Store{}, Books: bookSvc, Privileges: privileges, Meals: missionMealHooks{Hooks: eventHookQuery}, Servers: i4store.PlayerDirectoryReader{}}
 	shippedDefinitions, err := eventscontent.Definitions()
 	if err != nil {
 		log.Printf("events shipped definitions: %v", err)
@@ -1136,6 +1137,7 @@ func main() {
 		go runReconcile(ctx, pool, appleague.Reconciler{Service: league})
 		conquer := canonicalConquer(pool, runner, contentDB, i5db, i5svc, privileges, fight, broadcastEmitter, librarySvc)
 		campaign := canonicalCampaign(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, librarySvc, campaignDropHooks{Hooks: appevents.HookQuery{Registry: eventHooks, Reader: eventstore.Store{}}})
+		campaign.TrialHooks = campaignTrialHooks{Hooks: eventHookQuery}
 		campaign.StarCaps = rentalStarCaps(rentalPolicy.Policy)
 		blood := appawakeningbattle.Mode{Timed: heroSvc.Timed, Fresh: pool, Content: contentDB, Fence: i5db, Heroes: heroSvc, Missions: i5svc, Combat: fight, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}, BattleCounts: librarySvc}
 		for _, mid := range []uint16{866, 867} {

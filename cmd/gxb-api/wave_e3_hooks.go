@@ -6,12 +6,14 @@ import (
 	"context"
 	"time"
 
+	appcampaign "gxb.local/backend/v2/internal/application/campaign"
 	apphero "gxb.local/backend/v2/internal/application/characterhero"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appmarch "gxb.local/backend/v2/internal/application/march"
 	apptopfloor "gxb.local/backend/v2/internal/application/topfloor"
 	appworkplace "gxb.local/backend/v2/internal/application/workplace"
 	domainevents "gxb.local/backend/v2/internal/domain/events"
+	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -88,4 +90,40 @@ func (hooks heroSkillDiscountHooks) SkillDiscountBasisPointsTx(ctx context.Conte
 		}
 	}
 	return apphero.LowestSkillDiscountBasisPoints(values), nil
+}
+
+type missionMealHooks struct{ Hooks appevents.HookQuery }
+
+func (hooks missionMealHooks) MealAllDayTx(ctx context.Context, q tx.Queryer, server identity.LogicalServerID, at time.Time) (bool, error) {
+	active, err := hooks.Hooks.ActiveHookTx(ctx, q, int64(server), domainevents.HookMissionMealAllDay, at)
+	if err != nil {
+		return false, err
+	}
+	for _, hook := range active {
+		if hook.Scope == "daily_meal" {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+type campaignTrialHooks struct{ Hooks appevents.HookQuery }
+
+func (hooks campaignTrialHooks) TrialHooksTx(ctx context.Context, q tx.Queryer, server int64, at time.Time) ([]appcampaign.TrialHook, error) {
+	attempts, err := hooks.Hooks.ActiveHookTx(ctx, q, server, domainevents.HookTrialAttemptsMultiplier, at)
+	if err != nil {
+		return nil, err
+	}
+	allOpen, err := hooks.Hooks.ActiveHookTx(ctx, q, server, domainevents.HookTrialAllOpen, at)
+	if err != nil {
+		return nil, err
+	}
+	decoded := make([]appcampaign.TrialHook, 0, len(attempts)+len(allOpen))
+	for _, hook := range attempts {
+		decoded = append(decoded, appcampaign.TrialHook{Scope: hook.Scope, Multiplier: hook.Multiplier})
+	}
+	for _, hook := range allOpen {
+		decoded = append(decoded, appcampaign.TrialHook{Scope: hook.Scope, AllOpen: true})
+	}
+	return decoded, nil
 }
