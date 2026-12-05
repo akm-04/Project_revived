@@ -232,6 +232,16 @@ func child(parent operation.Context, label string) (operation.Context, error) {
 	return operation.Context{ID: id, StartedAt: parent.StartedAt, EntropySeed: parent.Derive("league:"+label, 0), Policies: parent.Policies}, nil
 }
 
+// recordSettlementFacts reports one finished league stage fight, plus a
+// stage-clear fact when the attacker won, in the same transaction and lock.
+func (s Service) recordSettlementFacts(c context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, match string, won bool, stageID int64) error {
+	facts := []objective.Fact{{PlayerID: player, SourceDomain: "champions-league", SourceBusinessKey: match, Kind: objective.PVPFightKind, Delta: 1}}
+	if won {
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "champions-league", SourceBusinessKey: match, Kind: objective.ChampionStageClearKind, Delta: 1, Value: stageID})
+	}
+	return s.Facts.RecordTx(c, t, op, facts...)
+}
+
 // terminal is one owner terminal transaction: root604 -> Combat609 -> owner
 // points/records. Daily Achievement and value effects have separate cutoffs.
 func (s Service) terminal(c context.Context, id ids.UUID, parent operation.Context, closeOnly bool) error {
@@ -318,8 +328,7 @@ func (s Service) terminal(c context.Context, id ids.UUID, parent operation.Conte
 			}
 		} else {
 			a, b, m.Delta = cat.Attack(a, b, m.Win, at)
-			fact := objective.Fact{PlayerID: m.Attacker, SourceDomain: "champions-league", SourceBusinessKey: m.ID.String(), Kind: objective.PVPFightKind, Delta: 1}
-			if e = s.Facts.RecordTx(c, sc.Tx, sc.Operation.Operation(), fact); e != nil {
+			if e = s.recordSettlementFacts(c, sc.Tx, sc.Operation.Operation(), m.Attacker, m.ID.String(), m.Win, m.Intent); e != nil {
 				return e
 			}
 		}

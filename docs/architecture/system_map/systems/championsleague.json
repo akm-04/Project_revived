@@ -70,20 +70,8 @@
   "internal/adapters/stockruntime/league_dispatcher.go"
  ],
  "facts": {
-  "consumers": {
-   "PVP_FIGHT": {
-    "adventure": "EventBattle",
-    "missions": [
-     106
-    ],
-    "stages": [
-     "I9-4B"
-    ]
-   }
-  },
-  "emits": [
-   "PVP_FIGHT"
-  ],
+  "consumers": {},
+  "emits": [],
   "reads": []
  },
  "locks": {
@@ -250,6 +238,7 @@
   ],
   "unit": [
    "client_battle_test.go",
+   "fact_emission_test.go",
    "fight_test.go",
    "save_player_test.go"
   ]
