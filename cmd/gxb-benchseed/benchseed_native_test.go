@@ -17,9 +17,20 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
+	appadventure "gxb.local/backend/v2/internal/application/adventure"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
+	appoccult "gxb.local/backend/v2/internal/application/occult"
+	"gxb.local/backend/v2/internal/application/topfloor"
 	"gxb.local/backend/v2/internal/composition/combatcore"
+	dadv "gxb.local/backend/v2/internal/domain/adventure"
+	darena "gxb.local/backend/v2/internal/domain/arena"
+	dchamp "gxb.local/backend/v2/internal/domain/championsleague"
 	d "gxb.local/backend/v2/internal/domain/combat"
+	dec "gxb.local/backend/v2/internal/domain/eventcentre"
+	dillusion "gxb.local/backend/v2/internal/domain/illusion"
+	dmemoir "gxb.local/backend/v2/internal/domain/memoir"
+	doccult "gxb.local/backend/v2/internal/domain/occult"
+	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
 // benchseedBuild compiles a command with the pinned toolchain into dir. The
@@ -92,9 +103,135 @@ func TestBenchseedRouteFence(t *testing.T) {
 	}
 }
 
+// frozenShapeExpectation is built from the mode's own domain constants and
+// active content, never from representativeBattle, so the seeder cannot prove
+// its own output correct by copying it.
+type frozenShapeExpectation struct {
+	mode           string
+	attackerHeroes int
+	attackerPets   int
+	waveSizes      []int
+	defenderPets   int
+	campaignType   int64
+	battleID       int64
+	transform      string
+	parameterKeys  []string
+}
+
+func expectedFrozenShape(ctx context.Context, queryer tx.Queryer, service appcombat.Service, content contentstore.Store, revision string, key d.ModeKey) (frozenShapeExpectation, error) {
+	out := frozenShapeExpectation{mode: string(key), transform: d.MustMode(key).Transform}
+	switch key {
+	case d.ModeChampionsLeague:
+		out.attackerHeroes, out.attackerPets, out.defenderPets = dchamp.MaxHeroes, dchamp.MaxPets, dchamp.MaxPets
+		out.waveSizes, out.campaignType, out.battleID = []int{dchamp.MaxHeroes}, dchamp.CampaignType, dchamp.BattleID
+	case d.ModeWorkplace:
+		catalog, err := content.WorkplaceCatalogTx(ctx, queryer, revision)
+		if err != nil {
+			return out, err
+		}
+		tops, err := content.TopFloorCatalogTx(ctx, queryer, revision)
+		if err != nil {
+			return out, err
+		}
+		enemies, err := (topfloor.Service{Content: content}).WorkplaceOpponentTx(ctx, queryer, largestRobotLevel(tops))
+		if err != nil {
+			return out, err
+		}
+		out.attackerHeroes, out.waveSizes = catalog.Policy.MaxCombatCrew, []int{len(enemies)}
+		out.campaignType, out.battleID = catalog.Policy.CampaignType, catalog.Policy.BattleID
+	case d.ModeMemoirPlayer:
+		catalog, err := content.MemoirCatalogTx(ctx, queryer, revision)
+		if err != nil {
+			return out, err
+		}
+		encounter := memoirEncounter(catalog)
+		if encounter == 0 {
+			return out, fmt.Errorf("memoir catalog has no encounter")
+		}
+		out.attackerHeroes, out.attackerPets = dmemoir.TeamLimit, 1 // player.go:131-134 freezes one optional pet
+		out.waveSizes, out.campaignType, out.battleID = []int{dmemoir.TeamLimit}, dmemoir.PlayerCampaignType, encounter
+		out.parameterKeys = []string{"heroes_status", "enemy_status"}
+	case d.ModeEventCentreBoard:
+		catalog, err := content.WorkshopInputsTx(ctx, queryer, revision)
+		if err != nil {
+			return out, err
+		}
+		mission, found := largestMission(catalog)
+		if !found {
+			return out, fmt.Errorf("no board mission with enemies")
+		}
+		out.attackerHeroes = 1 + dec.BoardMaxPartners
+		out.waveSizes = []int{countEnemies(mission.EnemyIDs)}
+		out.campaignType, out.battleID = dec.BoardCampaignType, mission.FightID
+	case d.ModeAdventurePVP:
+		out.attackerHeroes, out.attackerPets, out.defenderPets = dadv.DefenseRoomCapacity, 1, 1 // pvp.go:138-143 freezes one pet a side
+		out.waveSizes, out.campaignType, out.battleID = []int{dadv.DefenseRoomCapacity}, darena.CampaignType, darena.BattleID
+	case d.ModeAdventureCoop:
+		campaign, err := firstIllusionCampaign(ctx, queryer, content, revision)
+		if err != nil {
+			return out, err
+		}
+		waves, err := service.MonsterWaves(campaign.FightID)
+		if err != nil {
+			return out, err
+		}
+		out.attackerHeroes, out.attackerPets = dadv.IllusionCoopSeats*dadv.IllusionHeroes, dadv.IllusionCoopSeats
+		out.waveSizes, out.campaignType, out.battleID = waveSizes(waves), appadventure.CoopCampaignType, campaign.FightID
+	case d.ModeIllusionTeam:
+		campaign, err := firstIllusionCampaign(ctx, queryer, content, revision)
+		if err != nil {
+			return out, err
+		}
+		waves, err := service.MonsterWaves(campaign.FightID)
+		if err != nil {
+			return out, err
+		}
+		out.attackerHeroes, out.attackerPets = dillusion.TeamHeroLimit, 1 // team.go:50-53: master pet mandatory, mate pets refused
+		out.waveSizes, out.battleID = waveSizes(waves), campaign.FightID
+		out.campaignType = campaign.CampaignType
+	case d.ModeOccultTeam:
+		campaign, err := firstOccultCampaign(ctx, queryer, content, revision)
+		if err != nil {
+			return out, err
+		}
+		if len(campaign.FightIDs) == 0 {
+			return out, fmt.Errorf("occult campaign %d has no fight", campaign.ID)
+		}
+		waves, err := service.MonsterWaves(campaign.FightIDs[0])
+		if err != nil {
+			return out, err
+		}
+		out.attackerHeroes, out.attackerPets = doccult.RoomCapacity*doccult.TeamHeroSlots, doccult.RoomCapacity
+		out.waveSizes, out.campaignType, out.battleID = waveSizes(waves), appoccult.TeamCombatCampaignType, campaign.FightIDs[0]
+		out.parameterKeys = []string{"enemy_status", "member_status"}
+	default:
+		return out, fmt.Errorf("no expected shape for mode %s", key)
+	}
+	return out, nil
+}
+
+func countEnemies(ids []int64) int {
+	count := 0
+	for _, id := range ids {
+		if id > 0 {
+			count++
+		}
+	}
+	return count
+}
+
+func waveSizes(waves [][]appcombat.Participant) []int {
+	out := make([]int, 0, len(waves))
+	for _, wave := range waves {
+		out = append(out, len(wave))
+	}
+	return out
+}
+
 // TestBenchseedSeedsEveryModeNative runs the built gxb-benchseed on a fresh,
 // content-deployed database against server 1 (the phone-bench target) and
-// proves each sample is a representative, settled server-resolved battle.
+// proves each sample is the largest settled, server-resolved battle its mode
+// can freeze.
 func TestBenchseedSeedsEveryModeNative(t *testing.T) {
 	pool, ctx := benchseedPool(t)
 	dir, err := os.MkdirTemp("", "gxb-benchseed-native-")
@@ -161,19 +298,13 @@ func TestBenchseedSeedsEveryModeNative(t *testing.T) {
 				continue
 			}
 			found = true
-			expected, shapeErr := representativeBattle(ctx, pool, key, service, content, revision, 1)
+			expected, shapeErr := expectedFrozenShape(ctx, pool, service, content, revision, key)
 			if shapeErr != nil {
 				t.Fatalf("%s expected shape: %v", fields[0], shapeErr)
 			}
-			waveActors := 0
-			for _, wave := range expected.WavesB {
-				waveActors += len(wave)
-			}
-			wantTransform := ""
-			if expected.Context != nil {
-				wantTransform = expected.Context.Transform
-			}
-			t.Logf("%s shape builder: A=%d B=%d transform=%q campaign=%d battle=%d", fields[0], len(expected.TeamA), waveActors, wantTransform, expected.CampaignType, expected.BattleID)
+			t.Logf("%s expected: A=%d petsA=%d waves=%v petsB=%d transform=%q campaign=%d battle=%d params=%v",
+				fields[0], expected.attackerHeroes, expected.attackerPets, expected.waveSizes, expected.defenderPets,
+				expected.transform, expected.campaignType, expected.battleID, expected.parameterKeys)
 			raw, snapshotErr := (combatstore.Store{}).ReadSnapshotTx(ctx, pool, sample.SnapshotHash)
 			if snapshotErr != nil {
 				t.Fatalf("%s snapshot: %v", fields[0], snapshotErr)
@@ -182,7 +313,7 @@ func TestBenchseedSeedsEveryModeNative(t *testing.T) {
 			if snapshotErr = json.Unmarshal(raw, &snapshot); snapshotErr != nil {
 				t.Fatalf("%s snapshot decode: %v", fields[0], snapshotErr)
 			}
-			assertFrozenShape(t, fields[0], expected, snapshot.Battle)
+			assertFrozenShape(t, expected, snapshot.Battle)
 		}
 		if !found {
 			t.Fatalf("%s: attempt %s is not a bench sample (family %s, scope %s, %d samples)", fields[0], fields[1], family, scope, len(samples))
@@ -190,43 +321,92 @@ func TestBenchseedSeedsEveryModeNative(t *testing.T) {
 	}
 }
 
-// assertFrozenShape compares the frozen battle against the same builder the
-// seeder used, so the expected counts and transform are never a copied constant.
-func assertFrozenShape(t *testing.T, mode string, expected appcombat.BattleRequest, frozen d.Battle) {
+// assertFrozenShape checks the frozen battle against limits imported from the
+// mode's own domain and the active content, never against the seeder's builder.
+func assertFrozenShape(t *testing.T, expected frozenShapeExpectation, frozen d.Battle) {
 	t.Helper()
-	if frozen.CampaignType != expected.CampaignType {
-		t.Errorf("%s campaign type %d, builder %d", mode, frozen.CampaignType, expected.CampaignType)
+	mode := expected.mode
+	if frozen.CampaignType != expected.campaignType {
+		t.Errorf("%s campaign type %d, want %d", mode, frozen.CampaignType, expected.campaignType)
 	}
-	if frozen.BattleID != expected.BattleID {
-		t.Errorf("%s battle id %d, builder %d", mode, frozen.BattleID, expected.BattleID)
+	if frozen.BattleID != expected.battleID {
+		t.Errorf("%s battle id %d, want %d", mode, frozen.BattleID, expected.battleID)
 	}
-	if len(frozen.TeamA) != len(expected.TeamA) {
-		t.Errorf("%s TeamA %d actors, builder %d", mode, len(frozen.TeamA), len(expected.TeamA))
+	if len(frozen.TeamA) != expected.attackerHeroes {
+		t.Errorf("%s TeamA %d heroes, want %d", mode, len(frozen.TeamA), expected.attackerHeroes)
 	}
-	if len(frozen.PetsA) != len(expected.PetsA) {
-		t.Errorf("%s PetsA %d actors, builder %d", mode, len(frozen.PetsA), len(expected.PetsA))
+	if len(frozen.PetsA) != expected.attackerPets {
+		t.Errorf("%s PetsA %d pets, want %d", mode, len(frozen.PetsA), expected.attackerPets)
 	}
-	if len(frozen.WavesB) != len(expected.WavesB) {
-		t.Errorf("%s WavesB %d waves, builder %d", mode, len(frozen.WavesB), len(expected.WavesB))
+	if len(frozen.PetsB) != expected.defenderPets {
+		t.Errorf("%s PetsB %d pets, want %d", mode, len(frozen.PetsB), expected.defenderPets)
+	}
+	if len(frozen.WavesB) != len(expected.waveSizes) {
+		t.Errorf("%s WavesB %d waves, want %d", mode, len(frozen.WavesB), len(expected.waveSizes))
 	} else {
-		for index := range expected.WavesB {
-			if len(frozen.WavesB[index]) != len(expected.WavesB[index]) {
-				t.Errorf("%s wave %d has %d actors, builder %d", mode, index, len(frozen.WavesB[index]), len(expected.WavesB[index]))
+		for index, size := range expected.waveSizes {
+			if len(frozen.WavesB[index]) != size {
+				t.Errorf("%s wave %d has %d actors, want %d", mode, index, len(frozen.WavesB[index]), size)
 			}
 		}
 	}
-	if len(frozen.PetsB) != len(expected.PetsB) {
-		t.Errorf("%s PetsB %d actors, builder %d", mode, len(frozen.PetsB), len(expected.PetsB))
-	}
-	wantTransform := ""
-	if expected.Context != nil {
-		wantTransform = expected.Context.Transform
-	}
-	gotTransform := ""
+	transform := ""
 	if frozen.Context != nil {
-		gotTransform = frozen.Context.Transform
+		transform = frozen.Context.Transform
 	}
-	if gotTransform != wantTransform {
-		t.Errorf("%s transform %q, builder %q", mode, gotTransform, wantTransform)
+	if transform != expected.transform {
+		t.Errorf("%s transform %q, want %q", mode, transform, expected.transform)
 	}
+	assertParameters(t, expected, frozen.Context)
+}
+
+// assertParameters checks the exact Context.Parameters key set and that each
+// carried status map is non-empty with the fields the transform reads.
+func assertParameters(t *testing.T, expected frozenShapeExpectation, context *d.BattleContext) {
+	t.Helper()
+	if context == nil {
+		if len(expected.parameterKeys) != 0 {
+			t.Errorf("%s has no battle context, want parameters %v", expected.mode, expected.parameterKeys)
+		}
+		return
+	}
+	got := map[string]json.RawMessage{}
+	if len(context.Parameters) > 0 {
+		if err := json.Unmarshal(context.Parameters, &got); err != nil {
+			t.Fatalf("%s parameters: %v", expected.mode, err)
+		}
+	}
+	if len(got) != len(expected.parameterKeys) {
+		t.Errorf("%s parameter keys %v, want %v", expected.mode, keysOf(got), expected.parameterKeys)
+	}
+	for _, key := range expected.parameterKeys {
+		raw, present := got[key]
+		if !present {
+			t.Errorf("%s missing parameter %q", expected.mode, key)
+			continue
+		}
+		var statuses map[string]map[string]any
+		if err := json.Unmarshal(raw, &statuses); err != nil {
+			t.Fatalf("%s parameter %q: %v", expected.mode, key, err)
+		}
+		if len(statuses) == 0 {
+			t.Errorf("%s parameter %q is empty", expected.mode, key)
+			continue
+		}
+		for actor, status := range statuses {
+			for _, field := range []string{"hp", "mp", "is_reborn"} {
+				if _, present := status[field]; !present {
+					t.Errorf("%s parameter %q[%s] has no %s", expected.mode, key, actor, field)
+				}
+			}
+		}
+	}
+}
+
+func keysOf(values map[string]json.RawMessage) []string {
+	out := make([]string, 0, len(values))
+	for key := range values {
+		out = append(out, key)
+	}
+	return out
 }

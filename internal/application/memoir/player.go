@@ -118,7 +118,7 @@ func (mode Mode) PlayerFight(ctx context.Context, actor identity.ActorContext, r
 		if err != nil {
 			return nil, err
 		}
-		battle := applicationcombat.BattleRequest{CampaignType: 53, BattleID: identifier}
+		battle := applicationcombat.BattleRequest{CampaignType: memoir.PlayerCampaignType, BattleID: identifier}
 		for _, identifier := range request.Formation {
 			if !slices.Contains(current.heroes, identifier) || !state.Alive(identifier) {
 				return nil, memoir.ErrRefused

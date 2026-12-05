@@ -8,6 +8,9 @@ import (
 const ContractID = "I9_MEMOIR_V1"
 const PolicyID = "I9_MEMOIR_PRIVATE_POLICY_V1"
 const TeamLimit = 5
+
+// PlayerCampaignType is the engine campaign type of a Memories of School player fight (application/memoir/player.go).
+const PlayerCampaignType int64 = 53
 const ResultWindowSeconds = 3600
 
 var (

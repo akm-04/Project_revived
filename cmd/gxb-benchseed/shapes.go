@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
 
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
 	appadventure "gxb.local/backend/v2/internal/application/adventure"
@@ -21,77 +22,124 @@ import (
 	dillusion "gxb.local/backend/v2/internal/domain/illusion"
 	dmemoir "gxb.local/backend/v2/internal/domain/memoir"
 	doccult "gxb.local/backend/v2/internal/domain/occult"
+	dtopfloor "gxb.local/backend/v2/internal/domain/topfloor"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// representativeBattle freezes the battle shape that each mode's own START
-// freezes: roster size per side (every member of a team mode), campaign type,
-// battle id, rental mode and the registered transform. Stand-in actors are
-// TEMPLATE source-param rows, so no player-owned facet is read; a TEMPLATE
-// actor has the same table and fighter class the mode's owned actor freezes.
-// Each case names the application file:line whose builder it mirrors. The
-// native test calls this same function to derive its expected shape.
+// representativeBattle freezes the largest battle each mode's own START
+// allows: every seat, its full hero roster, and every pet START admits.
+// Stand-in actors are TEMPLATE source-param rows, so no player-owned facet is
+// read; a TEMPLATE actor has the same table and fighter class the mode's owned
+// actor freezes. Each case names the application/domain file:line it mirrors.
 func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, service appcombat.Service, content contentstore.Store, revision string, player identity.PlayerID) (appcombat.BattleRequest, error) {
 	switch key {
 	case d.ModeChampionsLeague:
-		// mirrors internal/application/championsleague/fight.go:34-39,127:
-		// up to five heroes per lineup, one opponent wave, no pet.
+		// championsleague/fight.go:49-60,127: Lineup.Valid(false) allows
+		// MaxHeroes a side and one optional pet; participants freezes both.
+		petsA, err := templatePets(ctx, query, service, content, revision, 0, dchamp.MaxPets)
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
+		petsB, err := templatePets(ctx, query, service, content, revision, dchamp.MaxPets, dchamp.MaxPets)
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
+		heroes := templateHeroes(dchamp.MaxHeroes)
+		defenders, err := templateDefenders(service, dchamp.MaxHeroes, heroes)
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
 		return appcombat.BattleRequest{CampaignType: dchamp.CampaignType, BattleID: dchamp.BattleID,
-			TeamA: templateHeroes(5), WavesB: [][]appcombat.Participant{templateHeroes(5)}}, nil
+			TeamA: heroes, PetsA: petsA, WavesB: [][]appcombat.Participant{defenders}, PetsB: petsB}, nil
 	case d.ModeWorkplace:
-		// mirrors internal/application/workplace/jobs.go:109-150: the crew's
-		// allies (up to Policy.MaxCombatCrew) against one robot's hero wave.
+		// workplace/jobs.go:126-135: a full crew (Policy.MaxCombatCrew) and
+		// the robot WorkplaceOpponentTx selects from that crew's mean level.
+		// START builds no pet here.
 		catalog, err := content.WorkplaceCatalogTx(ctx, query, revision)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
-		allies := templateHeroes(catalog.Policy.MaxCombatCrew)
-		enemies, err := (topfloor.Service{Content: content}).WorkplaceOpponentTx(ctx, query, 42)
+		tops, err := content.TopFloorCatalogTx(ctx, query, revision)
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
+		enemies, err := (topfloor.Service{Content: content}).WorkplaceOpponentTx(ctx, query, largestRobotLevel(tops))
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
 		return appcombat.BattleRequest{CampaignType: catalog.Policy.CampaignType, BattleID: catalog.Policy.BattleID,
-			TeamA: allies, WavesB: [][]appcombat.Participant{enemies}}, nil
+			TeamA: templateHeroes(catalog.Policy.MaxCombatCrew), WavesB: [][]appcombat.Participant{enemies}}, nil
 	case d.ModeMemoirPlayer:
-		// mirrors internal/application/memoir/player.go:121-164: a full owned
-		// formation against one template enemy wave, with the mode's carry
-		// transform and its canonical status parameters.
-		parameters, err := d.CanonicalJSON(map[string]any{"heroes_status": map[string]any{}, "enemy_status": map[string]any{}})
+		// memoir/battle.go:40-48 and player.go:121-164: BattleID is the
+		// encounter id carried on the board, the formation has TeamLimit
+		// heroes and one optional pet, and the carry transform gets both
+		// carried status maps from the run state.
+		catalog, err := content.MemoirCatalogTx(ctx, query, revision)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
-		return appcombat.BattleRequest{CampaignType: 53, BattleID: 53,
-			TeamA:   templateHeroes(dmemoir.TeamLimit),
-			WavesB:  [][]appcombat.Participant{templateHeroes(dmemoir.TeamLimit)},
+		encounter := memoirEncounter(catalog)
+		if encounter == 0 {
+			return appcombat.BattleRequest{}, fmt.Errorf("memoir catalog has no encounter")
+		}
+		heroes := templateHeroes(dmemoir.TeamLimit)
+		enemies, err := templateDefenders(service, dmemoir.TeamLimit, heroes)
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
+		pets, err := templatePets(ctx, query, service, content, revision, 0, 1)
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
+		parameters, err := d.CanonicalJSON(map[string]any{"heroes_status": statusByPartner(heroIDs(heroes)), "enemy_status": statusByPartner(heroIDs(enemies))})
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
+		return appcombat.BattleRequest{CampaignType: dmemoir.PlayerCampaignType, BattleID: encounter,
+			TeamA: heroes, PetsA: pets, WavesB: [][]appcombat.Participant{enemies},
 			Context: &d.BattleContext{Transform: d.MustMode(key).Transform, Parameters: parameters}}, nil
 	case d.ModeEventCentreBoard:
-		// mirrors internal/application/eventcentre/board.go:449-489: the leader
-		// plus one partner against the mission's enemy table-id wave.
+		// eventcentre/board.go:149,465-469: the mission leader plus
+		// BoardMaxPartners partners, all from one logical server, against
+		// the mission's table-id wave. START builds no pet here.
 		catalog, err := content.WorkshopInputsTx(ctx, query, revision)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
-		mission, found := firstMission(catalog)
+		mission, found := largestMission(catalog)
 		if !found {
 			return appcombat.BattleRequest{}, fmt.Errorf("no board mission with enemies")
 		}
-		waves := tableHeroes(mission.EnemyIDs)
-		if len(waves[0]) == 0 {
-			return appcombat.BattleRequest{}, fmt.Errorf("board mission %d has no enemies", mission.ID)
-		}
 		return appcombat.BattleRequest{CampaignType: dec.BoardCampaignType, BattleID: mission.FightID,
-			TeamA: templateHeroes(2), WavesB: waves}, nil
+			TeamA: templateHeroes(1 + dec.BoardMaxPartners), WavesB: tableHeroes(mission.EnemyIDs)}, nil
 	case d.ModeAdventurePVP:
-		// mirrors internal/application/adventure/pvp.go:132-141: a full owned
-		// formation against one arena opponent wave, with the arena transform.
+		// adventure/pvp.go:132-143 and service.go:162-170: a full
+		// DefenseRoomCapacity formation with one pet against the opponent's
+		// full wave and its one defense pet.
+		petsA, err := templatePets(ctx, query, service, content, revision, 0, 1)
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
+		petsB, err := templatePets(ctx, query, service, content, revision, 1, 1)
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
+		heroes := templateHeroes(dadv.DefenseRoomCapacity)
+		defenders, err := templateDefenders(service, dadv.DefenseRoomCapacity, heroes)
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
 		return appcombat.BattleRequest{CampaignType: darena.CampaignType, BattleID: darena.BattleID,
-			TeamA:   templateHeroes(dadv.DefenseRoomCapacity),
-			WavesB:  [][]appcombat.Participant{templateHeroes(dadv.DefenseRoomCapacity)},
+			TeamA: heroes, PetsA: petsA, WavesB: [][]appcombat.Participant{defenders}, PetsB: petsB,
 			Context: &d.BattleContext{Transform: darena.Transform}}, nil
 	case d.ModeAdventureCoop:
-		// mirrors internal/application/adventure/coop.go:583-585 and :597-601:
-		// two room members, each fielding IllusionHeroes heroes, against the
-		// campaign's real monster wave.
+		// adventure/coop.go:411,583-608: IllusionCoopSeats members, each
+		// with IllusionHeroes heroes and one optional pet; START appends a
+		// pet for every member whose pick has one.
+		pets, err := templatePets(ctx, query, service, content, revision, 0, dadv.IllusionCoopSeats)
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
 		campaign, err := firstIllusionCampaign(ctx, query, content, revision)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
@@ -101,11 +149,15 @@ func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, 
 			return appcombat.BattleRequest{}, err
 		}
 		return appcombat.BattleRequest{CampaignType: appadventure.CoopCampaignType, BattleID: campaign.FightID,
-			TeamA: templateHeroes(2 * dadv.IllusionHeroes), WavesB: waves}, nil
+			TeamA: templateHeroes(dadv.IllusionCoopSeats * dadv.IllusionHeroes), PetsA: pets, WavesB: waves}, nil
 	case d.ModeIllusionTeam:
-		// mirrors internal/application/illusion/team_fight.go:333-336 and :303-324:
-		// a master's MasterHeroes and one mate's MateHeroes, against the
-		// campaign's real monster wave, under the rent-window campaign type.
+		// illusion/team_fight.go:287-349 and domain/illusion/team.go:28-55:
+		// TeamSeats seats with MasterHeroes + 2*MateHeroes heroes; the
+		// master's pet is mandatory and Validate refuses mate pets.
+		pets, err := templatePets(ctx, query, service, content, revision, 0, 1)
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
 		campaign, err := firstIllusionCampaign(ctx, query, content, revision)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
@@ -115,11 +167,16 @@ func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, 
 			return appcombat.BattleRequest{}, err
 		}
 		return appcombat.BattleRequest{CampaignType: campaign.CampaignType, RentalMode: dillusion.RentalCampaignType,
-			BattleID: campaign.FightID, TeamA: templateHeroes(dillusion.MasterHeroes + dillusion.MateHeroes), WavesB: waves}, nil
+			BattleID: campaign.FightID, TeamA: templateHeroes(dillusion.MasterHeroes + 2*dillusion.MateHeroes), PetsA: pets, WavesB: waves}, nil
 	case d.ModeOccultTeam:
-		// mirrors internal/application/occult/teamfight.go:460-472, :27-28:
-		// two members, each fielding TeamHeroSlots heroes, against one stage's
-		// real monster wave, with the mode's carry transform and parameters.
+		// occult/teamfight.go:436-478,592-606 and domain/occult/catalog.go:19:
+		// RoomCapacity members with TeamHeroSlots heroes and one pet each;
+		// the carry transform gets enemy_status and member_status from the
+		// room's carried state, not empty maps.
+		pets, err := templatePets(ctx, query, service, content, revision, 0, doccult.RoomCapacity)
+		if err != nil {
+			return appcombat.BattleRequest{}, err
+		}
 		campaign, err := firstOccultCampaign(ctx, query, content, revision)
 		if err != nil {
 			return appcombat.BattleRequest{}, err
@@ -131,25 +188,95 @@ func representativeBattle(ctx context.Context, query tx.Queryer, key d.ModeKey, 
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
-		parameters, err := d.CanonicalJSON(map[string]any{"enemy_status": map[string]any{}, "member_status": map[string]any{}})
+		heroes := templateHeroes(doccult.RoomCapacity * doccult.TeamHeroSlots)
+		memberStatus := map[string]any{}
+		for seat := 0; seat < doccult.RoomCapacity; seat++ {
+			for _, hero := range heroes[seat*doccult.TeamHeroSlots : (seat+1)*doccult.TeamHeroSlots] {
+				memberStatus[memberStatusKey(int64(player)+int64(seat), hero.Identity)] = carriedStatus()
+			}
+		}
+		parameters, err := d.CanonicalJSON(map[string]any{"enemy_status": statusByPartner(heroIDs(flatten(waves))), "member_status": memberStatus})
 		if err != nil {
 			return appcombat.BattleRequest{}, err
 		}
 		return appcombat.BattleRequest{CampaignType: appoccult.TeamCombatCampaignType, BattleID: campaign.FightIDs[0],
-			TeamA: templateHeroes(2 * doccult.TeamHeroSlots), WavesB: waves,
+			TeamA: heroes, PetsA: pets, WavesB: waves,
 			Context: &d.BattleContext{Transform: d.MustMode(key).Transform, Parameters: parameters}}, nil
 	default:
 		return appcombat.BattleRequest{}, fmt.Errorf("no representative battle for mode %s", key)
 	}
 }
 
+const attackerHeroBase int64 = 10001001
+
 // templateHeroes builds table-shaped TEMPLATE heroes with valid fighter classes.
 func templateHeroes(count int) []appcombat.Participant {
 	out := make([]appcombat.Participant, 0, count)
 	for index := 0; index < count; index++ {
-		out = append(out, templateHero(10001001+int64(index)))
+		out = append(out, templateHero(attackerHeroBase+int64(index)))
 	}
 	return out
+}
+
+// templateDefenders finds valid partner ids distinct from the attacker's, so
+// both sides freeze real table-shaped heroes under the deployed corpus.
+func templateDefenders(service appcombat.Service, count int, attackers []appcombat.Participant) ([]appcombat.Participant, error) {
+	taken := map[int64]bool{}
+	for _, actor := range attackers {
+		taken[actor.Identity] = true
+	}
+	out := make([]appcombat.Participant, 0, count)
+	for candidate := attackerHeroBase; len(out) < count && candidate < attackerHeroBase+1000; candidate++ {
+		if taken[candidate] {
+			continue
+		}
+		if _, present, _ := service.Rules.FighterClass("partner", candidate); present {
+			out = append(out, templateHero(candidate))
+		}
+	}
+	if len(out) != count {
+		return nil, fmt.Errorf("corpus has only %d free partner tables for a defender", len(out))
+	}
+	return out, nil
+}
+
+// petTables takes the pet ids from the active TopFloor catalog and keeps
+// only those the deployed corpus can freeze.
+func petTables(ctx context.Context, query tx.Queryer, service appcombat.Service, content contentstore.Store, revision string) ([]int64, error) {
+	catalog, err := content.TopFloorCatalogTx(ctx, query, revision)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]int64, 0, len(catalog.PetPool))
+	for _, pet := range catalog.PetPool {
+		if _, present, _ := service.Rules.FighterClass("pet", pet.TableID); present {
+			ids = append(ids, pet.TableID)
+		}
+	}
+	sort.Slice(ids, func(left, right int) bool { return ids[left] < ids[right] })
+	if len(ids) == 0 {
+		return nil, fmt.Errorf("corpus has no playable pet table in the active catalog")
+	}
+	return ids, nil
+}
+
+func templatePets(ctx context.Context, query tx.Queryer, service appcombat.Service, content contentstore.Store, revision string, start, count int) ([]appcombat.Participant, error) {
+	tables, err := petTables(ctx, query, service, content, revision)
+	if err != nil {
+		return nil, err
+	}
+	if start+count > len(tables) {
+		return nil, fmt.Errorf("corpus has only %d playable pet tables", len(tables))
+	}
+	out := make([]appcombat.Participant, 0, count)
+	for index := start; index < start+count; index++ {
+		id := tables[index]
+		params := map[string]any{"player_id": 0, "pet_id": id, "table_id": id, "star": 3, "lev": 20, "color": 2,
+			"birthday": 0, "is_born": 1, "equips": []any{0, 0, 0, 0, 0, 0}, "fumos": []any{0, 0, 0, 0, 0, 0},
+			"practice_attr": []any{0, 0, 0}, "skills": []any{1, 1, 1, 1, 1}}
+		out = append(out, appcombat.Participant{Origin: d.Template, Kind: d.PetActor, Identity: id, TemplateParams: params})
+	}
+	return out, nil
 }
 
 // tableHeroes builds the mission-style enemy wave: one table-id TEMPLATE hero
@@ -166,19 +293,78 @@ func tableHeroes(ids []int64) [][]appcombat.Participant {
 	return [][]appcombat.Participant{wave}
 }
 
-func firstMission(catalog dec.Catalog) (dec.MissionRule, bool) {
+func flatten(waves [][]appcombat.Participant) []appcombat.Participant {
+	out := []appcombat.Participant{}
+	for _, wave := range waves {
+		out = append(out, wave...)
+	}
+	return out
+}
+
+func heroIDs(actors []appcombat.Participant) []int64 {
+	out := make([]int64, 0, len(actors))
+	for _, actor := range actors {
+		out = append(out, actor.Identity)
+	}
+	return out
+}
+
+func carriedStatus() map[string]any {
+	return map[string]any{"hp": 100.5, "mp": 500, "is_reborn": 0}
+}
+
+func statusByPartner(ids []int64) map[string]any {
+	out := map[string]any{}
+	for _, id := range ids {
+		out[strconv.FormatInt(id, 10)] = carriedStatus()
+	}
+	return out
+}
+
+func memberStatusKey(playerID, heroID int64) string {
+	return strconv.FormatInt(playerID, 10) + ":" + strconv.FormatInt(heroID, 10)
+}
+
+// largestMission picks the mission with the most enemies, so the bench pays
+// for the largest wave the board can freeze.
+func largestMission(catalog dec.Catalog) (dec.MissionRule, bool) {
 	keys := make([]int64, 0, len(catalog.Missions))
 	for key := range catalog.Missions {
 		keys = append(keys, key)
 	}
 	sort.Slice(keys, func(left, right int) bool { return keys[left] < keys[right] })
+	mission, found := dec.MissionRule{}, false
 	for _, key := range keys {
-		mission := catalog.Missions[key]
-		if len(mission.EnemyIDs) > 0 && mission.FightID > 0 {
-			return mission, true
+		candidate := catalog.Missions[key]
+		if candidate.FightID <= 0 || len(candidate.EnemyIDs) == 0 {
+			continue
+		}
+		if !found || len(candidate.EnemyIDs) > len(mission.EnemyIDs) {
+			mission, found = candidate, true
 		}
 	}
-	return dec.MissionRule{}, false
+	return mission, found
+}
+
+// largestRobotLevel is the crew mean level that WorkplaceOpponentTx maps to
+// the robot with the largest roster: START selects the closest-level robot.
+func largestRobotLevel(catalog dtopfloor.Catalog) int64 {
+	best, size := int64(0), -1
+	for _, robot := range catalog.Robots {
+		if len(robot.Heroes) > size {
+			best, size = robot.Level, len(robot.Heroes)
+		}
+	}
+	return best
+}
+
+// memoirEncounter is a board enemy id from the active catalog: START passes
+// Board.Enemies[grid] as BattleID (memoir/battle.go:40-48).
+func memoirEncounter(catalog dmemoir.Catalog) int64 {
+	if len(catalog.Floors) == 0 || len(catalog.Floors[0].Opponents) == 0 {
+		return 0
+	}
+	return int64(catalog.Floors[0].Opponents[0])
 }
 
 func firstIllusionCampaign(ctx context.Context, query tx.Queryer, content contentstore.Store, revision string) (dillusion.Campaign, error) {
