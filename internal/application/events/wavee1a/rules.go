@@ -125,11 +125,13 @@ func BeginnerAssistTier(tier int64) (threshold, giftID int64, ok bool) {
 // FirstRechargeDetails is the 1001 MID 229/234 details object the windows
 // Activity1001.lua:36,71,77 and FirstStoreUnlimitWindow.lua:216-218 read.
 // charge is the lifetime qualifying charge the progress bar shows.
+// Activity1001.lua checks can_award == 0 before is_awarded == 1, so can_award
+// stays 1 once the player has charged even after claiming.
 func FirstRechargeDetails(charge int64, claimed bool) map[string]any {
 	return map[string]any{
 		"award_id":   firstRechargeGiftID,
 		"charge":     charge,
-		"can_award":  flag(charge > 0 && !claimed),
+		"can_award":  flag(charge > 0),
 		"is_awarded": flag(claimed),
 	}
 }

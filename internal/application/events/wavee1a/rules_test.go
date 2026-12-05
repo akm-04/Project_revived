@@ -49,7 +49,7 @@ func TestFirstRechargeDetails(t *testing.T) {
 		t.Fatalf("unrecharged details = %#v", got)
 	}
 	claimed := FirstRechargeDetails(980, true)
-	if claimed["can_award"] != int64(0) || claimed["is_awarded"] != int64(1) {
+	if claimed["can_award"] != int64(1) || claimed["is_awarded"] != int64(1) {
 		t.Fatalf("claimed details = %#v", claimed)
 	}
 }

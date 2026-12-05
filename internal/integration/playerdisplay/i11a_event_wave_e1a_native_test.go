@@ -267,7 +267,7 @@ func TestEventWaveE1ALeafANative(t *testing.T) {
 	if stackQuantity(t, p, a.PlayerID, 50001002) != itemAfter {
 		t.Fatal("1001 fresh duplicate granted again")
 	}
-	if details := waveE1ADetails(t, activity, a, wavee1a.FirstRechargeActivityID); details["is_awarded"] != int64(1) || details["can_award"] != int64(0) {
+	if details := waveE1ADetails(t, activity, a, wavee1a.FirstRechargeActivityID); details["is_awarded"] != int64(1) || details["can_award"] != int64(1) {
 		t.Fatalf("1001 claimed details = %#v", details)
 	}
 
