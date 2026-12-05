@@ -123,8 +123,8 @@ func TestClientBenchModeSelectionUsesTheServerResolverSet(t *testing.T) {
 		t.Fatal("no default modes")
 	}
 	for _, key := range defaults {
-		if key == d.ModeZhugeEnemy {
-			t.Fatal("ZHUGE_ENEMY is in the default set")
+		if key == fixtureExcludedModeKey {
+			t.Fatal("the excluded fixture is in the default set")
 		}
 		if !d.MustMode(key).Trust.ServerResolution() {
 			t.Fatalf("%s has no server resolver", key)
@@ -141,8 +141,8 @@ func TestClientBenchModeSelectionUsesTheServerResolverSet(t *testing.T) {
 	if err != nil || len(selected) != 2 || selected[0] != d.ModeTopFloor || selected[1] != d.ModeOneOnOne {
 		t.Fatalf("selection %v err %v", selected, err)
 	}
-	if _, err = BenchModeSelection([]string{string(d.ModeZhugeEnemy)}); !errors.Is(err, d.ErrBenchInvalidRequest) {
-		t.Fatalf("ZHUGE_ENEMY accepted: %v", err)
+	if _, err = BenchModeSelection([]string{string(fixtureExcludedModeKey)}); !errors.Is(err, d.ErrBenchInvalidRequest) {
+		t.Fatalf("the excluded fixture was accepted: %v", err)
 	}
 	if _, err = BenchModeSelection([]string{"NOT_A_MODE"}); !errors.Is(err, d.ErrBenchInvalidRequest) {
 		t.Fatalf("unknown mode accepted: %v", err)
@@ -236,7 +236,7 @@ func TestClientBenchSamplesRouteByTheModeRegistration(t *testing.T) {
 	store := &benchRoutingStore{}
 	service := ClientBenchService{Store: store}
 
-	ownerMode := d.MustMode(d.ModeLvbuTournament)
+	ownerMode := d.MustMode(fixtureExcludedModeKey)
 	if !ownerMode.Bench.OwnerScoped {
 		t.Fatalf("%s is not owner-scoped", ownerMode.Key)
 	}

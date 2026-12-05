@@ -389,6 +389,9 @@ func main() {
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}
+	if err := eventModules.RegisterBattleModes(); err != nil {
+		log.Fatalf("events battle modes: %v", err)
+	}
 	activityRegistrations = append(activityRegistrations, appevents.ActivityRegistrations(eventstore.Store{}, pool, appevents.DisplayUnsafeActivities(displayUnsafeActivities), eventModules, eventActivityIDs)...)
 	activityProviders, err := appactivity.NewRegistry(activityRegistrations, activityContentCapabilities)
 	if err != nil {

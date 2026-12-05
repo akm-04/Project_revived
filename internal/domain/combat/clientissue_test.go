@@ -29,31 +29,31 @@ func TestClientJobWindowKeepsFiveSecondMargin(t *testing.T) {
 // unflagged, and capability still outranks the explicit entry and default.
 func TestEffectiveRouteForUsesTheCallersRegistration(t *testing.T) {
 	base := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
-	registration, found := LookupMode(ModeZhugeEnemy)
+	registration, found := LookupMode(ModeArenaPlayoffs)
 	if !found {
-		t.Fatal("ZHUGE_ENEMY is not registered")
+		t.Fatal("ARENA_PLAYOFFS is not registered")
 	}
 	if registration.ClientCapable {
-		t.Fatal("the production registry already flags ZHUGE_ENEMY")
+		t.Fatal("the production registry already flags ARENA_PLAYOFFS")
 	}
 	tuning := DefaultRouteTuning()
-	tuning.Modes = map[ModeKey]Route{ModeZhugeEnemy: RouteClient}
+	tuning.Modes = map[ModeKey]Route{ModeArenaPlayoffs: RouteClient}
 	samples := RouteSampleSnapshot{Now: base}
-	if got := EffectiveRouteFor(registration, tuning, ModeZhugeEnemy, samples); got != RouteServer {
+	if got := EffectiveRouteFor(registration, tuning, ModeArenaPlayoffs, samples); got != RouteServer {
 		t.Fatalf("unflagged registration routed %s", got)
 	}
 	flagged := registration
 	flagged.ClientCapable = true
-	if got := EffectiveRouteFor(flagged, tuning, ModeZhugeEnemy, samples); got != RouteClient {
+	if got := EffectiveRouteFor(flagged, tuning, ModeArenaPlayoffs, samples); got != RouteClient {
 		t.Fatalf("flagged registration routed %s", got)
 	}
 	tuning.Modes = map[ModeKey]Route{}
 	tuning.Default = RouteAuto
-	if got := EffectiveRouteFor(flagged, tuning, ModeZhugeEnemy, samples); got != RouteServer {
+	if got := EffectiveRouteFor(flagged, tuning, ModeArenaPlayoffs, samples); got != RouteServer {
 		t.Fatalf("AUTO without evidence routed %s", got)
 	}
 	samples.AdmissionRefusals = []time.Time{base.Add(-time.Second)}
-	if got := EffectiveRouteFor(flagged, tuning, ModeZhugeEnemy, samples); got != RouteClient {
+	if got := EffectiveRouteFor(flagged, tuning, ModeArenaPlayoffs, samples); got != RouteClient {
 		t.Fatalf("AUTO with a refusal routed %s", got)
 	}
 }

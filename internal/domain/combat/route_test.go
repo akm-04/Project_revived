@@ -20,8 +20,9 @@ func withClientCapable(t *testing.T, key ModeKey) {
 // qualifiedClientCapableModes is CLIENT_BATTLE_ROUTE_V3 ruling 9's conformant
 // set: a mode is flagged only after its section-4 route conformance. Wave 1
 // (T0075) TOP_FLOOR, TOP_FLOOR_TASK, WORKPLACE, MEMOIR_PLAYER, ADVENTURE_PVP;
-// wave 2a (T0089) ONE_ON_ONE, LVBU_TOURNAMENT, EVENT_CENTRE_BOARD.
-var qualifiedClientCapableModes = []ModeKey{ModeAdventureCoop, ModeAdventurePVP, ModeArena, ModeChampionsLeague, ModeEventCentreBoard, ModeIllusionTeam, ModeLvbuTournament, ModeMemoirPlayer, ModeOccultTeam, ModeOneOnOne, ModeTopFloor, ModeTopFloorTask, ModeWorkplace}
+// wave 2a (T0089) ONE_ON_ONE, EVENT_CENTRE_BOARD; arena modes registered by
+// the composition root's event/LVBU bridge are covered by the event tests.
+var qualifiedClientCapableModes = []ModeKey{ModeAdventureCoop, ModeAdventurePVP, ModeArena, ModeChampionsLeague, ModeEventCentreBoard, ModeIllusionTeam, ModeMemoirPlayer, ModeOccultTeam, ModeOneOnOne, ModeTopFloor, ModeTopFloorTask, ModeWorkplace}
 
 func qualifiedClientCapable() map[ModeKey]bool {
 	qualified := make(map[ModeKey]bool, len(qualifiedClientCapableModes))
@@ -161,7 +162,7 @@ func TestDocumentRouteUsesExplicitEntryThenDefault(t *testing.T) {
 	if got := DocumentRoute(tuning, ModeTopFloor); got != RouteAuto {
 		t.Fatalf("explicit route=%s", got)
 	}
-	if got := DocumentRoute(tuning, ModeZhugeEnemy); got != RouteClient {
+	if got := DocumentRoute(tuning, ModeArenaPlayoffs); got != RouteClient {
 		t.Fatalf("default route=%s", got)
 	}
 }

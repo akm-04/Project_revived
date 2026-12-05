@@ -635,8 +635,8 @@ func (s Service) BattleReport(c context.Context, a identity.ActorContext, record
 	if !s.ready() || s.Combat == nil || !a.PlayerID.Valid() || recordID.IsZero() || op.ID.IsZero() {
 		return nil, d.ErrUnavailable
 	}
-	registration := cd.MustMode(cd.ModeLvbuTournament)
-	if registration.Retention == nil {
+	registration, found := cd.LookupMode(cd.ModeLvbuTournament)
+	if !found || registration.Retention == nil {
 		return nil, d.ErrUnavailable
 	}
 	var out map[string]any

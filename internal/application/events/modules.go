@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 
+	dcombat "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/events"
 )
 
@@ -28,6 +30,8 @@ type Module struct {
 	// RewardCounters names the additional top-level success fields the module
 	// may return. Declarations are validated once at startup.
 	RewardCounters []string
+	// BattleModes are the combat-mode rows this event declares. Modules derives each row's Source from ActivityID; a row must leave Source empty.
+	BattleModes []dcombat.ModeRegistration
 	// Disabled keeps the compiled request shape but stops serving, details,
 	// scheduling and fresh claims.
 	Disabled bool
@@ -56,6 +60,9 @@ func NewModules(modules ...Module) (Modules, error) {
 		}
 		if len(module.RewardCounters) != 0 {
 			module.RewardCounters = append([]string(nil), module.RewardCounters...)
+		}
+		if len(module.BattleModes) != 0 {
+			module.BattleModes = append([]dcombat.ModeRegistration(nil), module.BattleModes...)
 		}
 		built.byID[module.ActivityID] = module
 	}
@@ -105,6 +112,74 @@ func (module Module) validate(built map[int64]Module) error {
 	}
 	if err := module.validateRewardCounters(); err != nil {
 		return err
+	}
+	if err := validateBattleModes(module.ActivityID, module.BattleModes); err != nil {
+		return err
+	}
+	return nil
+}
+
+// legacyEventModeKeys are the two runtime rows whose keys predate the
+// EVT_<activity>_ convention; B5 keeps them stable for stored route documents.
+var legacyEventModeKeys = map[dcombat.ModeKey]struct{}{
+	dcombat.ModeLvbuTournament: {},
+	dcombat.ModeZhugeEnemy:     {},
+}
+
+// validateBattleModes refuses a declared row composition could not register
+// under this activity: it must be complete, must not name its own source, and
+// must carry the event key convention unless it is one of the two legacy keys.
+func validateBattleModes(activityID int64, rows []dcombat.ModeRegistration) error {
+	prefix := "EVT_" + strconv.FormatInt(activityID, 10) + "_"
+	seen := make(map[dcombat.ModeKey]struct{}, len(rows))
+	for _, row := range rows {
+		if row.Key == "" {
+			return fmt.Errorf("events: module activity %d declares a battle mode with no key", activityID)
+		}
+		if _, duplicate := seen[row.Key]; duplicate {
+			return fmt.Errorf("events: module activity %d repeats the battle mode %q", activityID, row.Key)
+		}
+		seen[row.Key] = struct{}{}
+		if row.Family == "" {
+			return fmt.Errorf("events: battle mode %s of activity %d names no family", row.Key, activityID)
+		}
+		if row.DisplayName == "" {
+			return fmt.Errorf("events: battle mode %s of activity %d names no display name", row.Key, activityID)
+		}
+		if row.Source != "" {
+			return fmt.Errorf("events: battle mode %s of activity %d names its own source %q; Modules derives it", row.Key, activityID, row.Source)
+		}
+		if _, legacy := legacyEventModeKeys[row.Key]; legacy {
+			continue
+		}
+		if !strings.HasPrefix(string(row.Key), prefix) {
+			return fmt.Errorf("events: battle mode %s of activity %d must start with %q", row.Key, activityID, prefix)
+		}
+	}
+	return nil
+}
+
+// RegisterBattleModes admits every enabled module's declared combat modes into
+// the domain registry before composition freezes it (EVENT_BATTLE_BRIDGE_V1 B2).
+func (modules Modules) RegisterBattleModes() error {
+	ids := make([]int64, 0, len(modules.byID))
+	for activityID := range modules.byID {
+		ids = append(ids, activityID)
+	}
+	sort.Slice(ids, func(left, right int) bool { return ids[left] < ids[right] })
+	for _, activityID := range ids {
+		module := modules.byID[activityID]
+		if module.Disabled || len(module.BattleModes) == 0 {
+			continue
+		}
+		rows := make([]dcombat.ModeRegistration, 0, len(module.BattleModes))
+		for _, row := range module.BattleModes {
+			row.Source = "event:" + strconv.FormatInt(activityID, 10)
+			rows = append(rows, row)
+		}
+		if err := dcombat.RegisterModes(rows...); err != nil {
+			return fmt.Errorf("events: activity %d battle modes: %w", activityID, err)
+		}
 	}
 	return nil
 }
