@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 479,
-  "window_sender_mid_count": 111,
+  "count": 476,
+  "window_sender_mid_count": 108,
   "non_window_sender_mid_count": 368,
   "registration_status_counts": {
-   "inactive_fallback": 471,
+   "inactive_fallback": 468,
    "no_registration": 1,
    "unattributed_registration": 7,
    "registration_without_dispatch_handler": 0
@@ -2184,19 +2184,6 @@
     "non_window_sender_files": [
      "app/model/DragonBoat2017.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2052,
-    "name": "BUY_FUND_NEW",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1128.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1128.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -6498,19 +6485,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 3105,
-    "name": "ACTIVITY_1124_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1124.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1124.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 3108,
     "name": "ACTIVITY_1206_AWARD",
     "registration_status": "inactive_fallback",
@@ -6519,19 +6493,6 @@
     ],
     "window_sender_files": [
      "app/windows/NewVipBoxDrawWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3109,
-    "name": "ACTIVITY_1231_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1231.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1231.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
@@ -6641,7 +6602,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 546,
+  "count": 543,
   "mids": [
    6,
    17,
@@ -6842,7 +6803,6 @@
    2049,
    2050,
    2051,
-   2052,
    2080,
    2081,
    2082,
@@ -7184,9 +7144,7 @@
    3096,
    3098,
    3104,
-   3105,
    3108,
-   3109,
    4097,
    8192
   ]
