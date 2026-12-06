@@ -19,15 +19,14 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 341,
+   "DELIVERED": 343,
    "ACTIVE": 374,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 354,
+   "LATER": 352,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
    "I9-11": 34,
-   "I10B": 3,
    "I9-10": 111,
    "I9-3": 17,
    "I9-4": 7,
@@ -36,7 +35,8 @@
    "I9-5": 24,
    "I9-8": 66,
    "I9-9": 28,
-   "I9-6": 30
+   "I9-6": 30,
+   "I10B": 3
   }
  },
  "mids": [
@@ -6983,18 +6983,18 @@
    "mid": 2407,
    "name": "ANNI_GIVE_GIFTS",
    "family": "TWO_YEARS",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 2408,
    "name": "GIVE_FRIEND_LIMIT",
    "family": "TWO_YEARS",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {

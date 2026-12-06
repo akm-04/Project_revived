@@ -64,6 +64,7 @@
   {"mid": 2485, "function": "Service.Report", "file": "internal/application/oneonone/reads.go"},
   {"mid": 2485, "function": "Service.DefenseReportKeys", "file": "internal/application/oneonone/reads.go"},
   {"mid": 2487, "function": "Service.Records", "file": "internal/application/oneonone/reads.go"},
+  {"mid": 2408, "function": "Child.FriendLimit", "file": "internal/application/events/wavee12a/service.go"},
   {"mid": 2550, "function": "Child.Rank", "file": "internal/application/events/wavee11b/service.go"},
   {"mid": 2552, "function": "Child.Rank", "file": "internal/application/events/wavee11b/service.go"},
   {"mid": 2565, "function": "Reader.read", "file": "internal/adapters/guildviewread/reader.go"},
