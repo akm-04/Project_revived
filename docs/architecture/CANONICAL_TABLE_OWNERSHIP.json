@@ -10799,10 +10799,14 @@
         "commerce-privilege"
       ],
       "allowed_read_paths": [
-        "internal/adapters/postgres/commerceprivilegestore/"
+        "internal/adapters/postgres/commerceprivilegestore/",
+        "internal/adapters/postgres/shopstore/",
+        "internal/adapters/postgres/summonstore/"
       ],
       "allowed_write_paths": [
-        "internal/adapters/postgres/commerceprivilegestore/"
+        "internal/adapters/postgres/commerceprivilegestore/",
+        "internal/adapters/postgres/shopstore/",
+        "internal/adapters/postgres/summonstore/"
       ],
       "migration": "migrations/00233_i10_tuning_recharge_history.sql",
       "owner": "commerce-privilege",

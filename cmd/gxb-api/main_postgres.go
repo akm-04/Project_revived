@@ -90,6 +90,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/restorestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/retentionstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/sharedroomstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/shopstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/socialexchangestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/socialgiftstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/socialinboxstore"
@@ -952,12 +953,18 @@ func main() {
 	tuningCommands := appcombat.RouteCommands{Store: combatstore.Store{}}
 	rechargeTuningCommands := commerceprivilege.RechargeCommands{Store: commerceprivilegestore.Store{}}
 	rechargeTuningReads := commerceprivilege.RechargeTuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: commerceprivilegestore.Store{}}
+	shopTuningCommands := appshop.TuningCommands{Store: shopstore.Store{}, Content: contentDB}
+	shopTuningReads := appshop.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: shopstore.Store{}}
+	summonTuningCommands := appsummon.TuningCommands{Store: summonstore.Store{}, Content: contentDB}
+	summonTuningReads := appsummon.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: summonstore.Store{}}
 	tuningHandlers := tuningCommands.Handlers()
-	for name, handler := range rechargeTuningCommands.Handlers() {
-		tuningHandlers[name] = handler
+	for _, overlay := range []map[string]operator.Handler{rechargeTuningCommands.Handlers(), shopTuningCommands.Handlers(), summonTuningCommands.Handlers()} {
+		for name, handler := range overlay {
+			tuningHandlers[name] = handler
+		}
 	}
 	tuningModule := bindModule(
-		operator.MergeModules([]operator.Module{tuningCommands.Module()}, []operator.Module{rechargeTuningCommands.Module()})[0],
+		operator.MergeModules([]operator.Module{tuningCommands.Module()}, []operator.Module{rechargeTuningCommands.Module(), shopTuningCommands.Module(), summonTuningCommands.Module()})[0],
 		tuningHandlers,
 		map[string]operator.ReadHandler{
 			appcombat.ReadRouteStatus:               operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures, Bench: benchRuns}),
@@ -965,6 +972,12 @@ func main() {
 			commerceprivilege.ReadRechargeGet:       operatorapi.RechargeTuningCurrent(rechargeTuningReads),
 			commerceprivilege.ReadRechargeStatus:    operatorapi.RechargeTuningCurrent(rechargeTuningReads),
 			commerceprivilege.ReadRechargeRevisions: operatorapi.RechargeTuningRevisions(rechargeTuningReads),
+			appshop.ReadTuningGet:                   operatorapi.ShopTuningCurrent(shopTuningReads),
+			appshop.ReadTuningStatus:                operatorapi.ShopTuningCurrent(shopTuningReads),
+			appshop.ReadTuningRevisions:             operatorapi.ShopTuningRevisions(shopTuningReads),
+			appsummon.ReadTuningGet:                 operatorapi.SummonTuningCurrent(summonTuningReads),
+			appsummon.ReadTuningStatus:              operatorapi.SummonTuningCurrent(summonTuningReads),
+			appsummon.ReadTuningRevisions:           operatorapi.SummonTuningRevisions(summonTuningReads),
 		})
 	// The L2 phase-timing harness: the run store is process-local (lost on
 	// restart), the reference engine is the shared corpus, and delivery goes to

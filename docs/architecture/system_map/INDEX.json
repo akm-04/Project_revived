@@ -1449,7 +1449,7 @@
   },
   {
    "callees": 9,
-   "callers": 11,
+   "callers": 13,
    "mids": 0,
    "name": "operator",
    "path": "internal/application/operator",
@@ -1655,7 +1655,7 @@
    "tables": 2
   },
   {
-   "callees": 8,
+   "callees": 9,
    "callers": 0,
    "mids": 6,
    "name": "shop",
@@ -1781,7 +1781,7 @@
    "tables": 3
   },
   {
-   "callees": 7,
+   "callees": 8,
    "callers": 1,
    "mids": 5,
    "name": "summon",

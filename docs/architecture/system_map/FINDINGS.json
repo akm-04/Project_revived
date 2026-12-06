@@ -7772,6 +7772,14 @@
    ]
   },
   {
+   "table": "operator_tuning_history",
+   "systems": [
+    "commerceprivilege",
+    "shop",
+    "summon"
+   ]
+  },
+  {
    "table": "player_directory_profiles",
    "systems": [
     "commerceprivilege",
@@ -7980,6 +7988,15 @@
    "packages": [
     "internal/adapters/postgres/herorecommendstore",
     "internal/adapters/postgres/retentionstore"
+   ],
+   "declared": true
+  },
+  {
+   "table": "operator_tuning_history",
+   "packages": [
+    "internal/adapters/postgres/commerceprivilegestore",
+    "internal/adapters/postgres/shopstore",
+    "internal/adapters/postgres/summonstore"
    ],
    "declared": true
   },

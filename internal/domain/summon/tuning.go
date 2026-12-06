@@ -31,21 +31,40 @@ type Tuning struct {
 
 var errTuning = errors.New("summon: operator tuning")
 
-// maxJuicePerPull bounds the overlay so a typo cannot flood backpacks (a 100-pull Small purchase pays 100 x this).
-const maxJuicePerPull = 100
+// MaxJuicePerPull bounds the overlay so a typo cannot flood backpacks (a 100-pull Small purchase pays 100 x this).
+const MaxJuicePerPull = 100
+
+// ValidateTuningDocument is the operator writer's strict gate: version 1 plus
+// the bounds no catalog is needed for. Hero ids and cohort sizes need the
+// compiled catalog, so Tune still rejects them on the gameplay read.
+func ValidateTuningDocument(t Tuning) error {
+	if t.Version != 1 {
+		return errTuning
+	}
+	return validateTuningValues(t)
+}
+
+// validateTuningValues is shared by Tune and the operator writer, so a stored
+// document never carries a value the gameplay read would reject.
+func validateTuningValues(t Tuning) error {
+	for _, chance := range []int64{t.SmallSuperChance, t.MediumSuperChance, t.FeaturedChance, t.SXHotspotShare} {
+		if chance < 0 || chance > 10000 {
+			return errTuning
+		}
+	}
+	if t.FeaturedPity < 0 || t.ExtensionWeight < 0 || t.SXHotspotPity < 0 || (t.JuicePerPull != nil && (*t.JuicePerPull < 0 || *t.JuicePerPull > MaxJuicePerPull)) {
+		return errTuning
+	}
+	if t.SXClassWeights != nil && validClassWeights(t.SXClassWeights) != nil {
+		return errTuning
+	}
+	return nil
+}
 
 // Tune returns the catalog with t applied; a rejected overlay leaves the source policy in force for the caller to report.
 func (c Catalog) Tune(t Tuning) (Catalog, error) {
-	for _, chance := range []int64{t.SmallSuperChance, t.MediumSuperChance, t.FeaturedChance, t.SXHotspotShare} {
-		if chance < 0 || chance > 10000 {
-			return c, errTuning
-		}
-	}
-	if t.FeaturedPity < 0 || t.ExtensionWeight < 0 || t.SXHotspotPity < 0 || (t.JuicePerPull != nil && (*t.JuicePerPull < 0 || *t.JuicePerPull > maxJuicePerPull)) {
-		return c, errTuning
-	}
-	if t.SXClassWeights != nil && validClassWeights(t.SXClassWeights) != nil {
-		return c, errTuning
+	if err := validateTuningValues(t); err != nil {
+		return c, err
 	}
 	p := c.Policy
 	p.Classic.Small.SuperChance = override(p.Classic.Small.SuperChance, t.SmallSuperChance)

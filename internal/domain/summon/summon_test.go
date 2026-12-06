@@ -246,7 +246,7 @@ func TestShowcaseRotatesApartFromTheRateUpAndJuicePerPull(t *testing.T) {
 	if _, amount := off.Juice(small); err != nil || amount != 0 {
 		t.Fatal("operator juice off", amount, err)
 	}
-	flood := int64(maxJuicePerPull + 1)
+	flood := int64(MaxJuicePerPull + 1)
 	if _, err = c.Tune(Tuning{JuicePerPull: &flood}); err == nil {
 		t.Fatal("unbounded juice accepted")
 	}
