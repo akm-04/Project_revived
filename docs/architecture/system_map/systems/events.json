@@ -6,11 +6,11 @@
  ],
  "contracts": [
   {
-   "count": 6,
+   "count": 9,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
-   "count": 8,
+   "count": 12,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
@@ -62,7 +62,7 @@
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
-   "count": 7,
+   "count": 11,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
   },
   {
@@ -78,6 +78,7 @@
  "dispatcher_files": [
   "internal/adapters/stockruntime/activity_reward_dispatcher.go",
   "internal/adapters/stockruntime/wavee10c_dispatcher.go",
+  "internal/adapters/stockruntime/wavee10h_dispatcher.go",
   "internal/adapters/stockruntime/wavee9c_dispatcher.go"
  ],
  "facts": {
@@ -217,11 +218,43 @@
   },
   {
    "handler": {
+    "file": "internal/adapters/stockruntime/wavee10h_dispatcher.go",
+    "line": 50
+   },
+   "mid": 1328,
+   "name": "FIREWORK_SEND"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10h_dispatcher.go",
+    "line": 50
+   },
+   "mid": 1329,
+   "name": "FIREWORK_TAKE_PHOTO"
+  },
+  {
+   "handler": {
     "file": "internal/adapters/stockruntime/wavee9c_dispatcher.go",
     "line": 35
    },
    "mid": 1330,
    "name": "EXCHANGE_FUSION_ITEM"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10h_dispatcher.go",
+    "line": 100
+   },
+   "mid": 1552,
+   "name": "YUANXIAO_START_COOK"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10h_dispatcher.go",
+    "line": 100
+   },
+   "mid": 1553,
+   "name": "YUANXIAO_FINISH_COOK"
   },
   {
    "handler": {
