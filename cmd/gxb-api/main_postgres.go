@@ -2219,7 +2219,7 @@ func main() {
 		log.Fatalf("events claim service: %v", err)
 	}
 	waveE10DD := stockruntime.WaveE10DDispatcher{Authority: authority, Lukang: eventWaveE10D1207, Treasure: eventWaveE10D1220, Contract: eventWaveE10D1223}
-	for _, mid := range []uint16{stockruntime.LukangSummonMID, stockruntime.LukangExtraMID, stockruntime.Activity1220SummonMID, stockruntime.ActivityContractTicketMID} {
+	for _, mid := range []uint16{stockruntime.LukangSummonMID, stockruntime.LukangExtraMID, stockruntime.Activity1220SummonMID, stockruntime.ActivityContractTicketMID, stockruntime.ActivityContractSummonMID} {
 		mustRegister(mid, waveE10DD)
 	}
 	waveE11BGift := stockruntime.WaveE11BGiftDispatcher{Authority: authority, Valentine: eventWaveE11B1142, WhiteDay: eventWaveE11B1153}

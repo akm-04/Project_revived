@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 348,
+   "DELIVERED": 349,
    "ACTIVE": 374,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 347,
+   "LATER": 346,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -10259,10 +10259,10 @@
    "mid": 3005,
    "name": "ACTIVITY_CONTRACT_SUMMON",
    "family": "SUMMON_GACHA",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3009,

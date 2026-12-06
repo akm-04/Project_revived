@@ -22,6 +22,9 @@ const (
 	// ActivityContractTicketMID is MID 3004 ACTIVITY_CONTRACT_BUG_TICKET
 	// (ActivityContractBuyTicketWindow.lua:196).
 	ActivityContractTicketMID uint16 = 3004
+	// ActivityContractSummonMID is MID 3005 ACTIVITY_CONTRACT_SUMMON
+	// (Activity1223.lua:136, :198).
+	ActivityContractSummonMID uint16 = 3005
 )
 
 // WaveE10DLukangPort is the 1207 application surface.
@@ -38,10 +41,11 @@ type WaveE10DTreasurePort interface {
 // WaveE10DContractPort is the 1223 application surface.
 type WaveE10DContractPort interface {
 	BuyTicket(context.Context, identity.ActorContext, int64, operation.Context) (map[string]any, error)
+	ContractSummon(context.Context, identity.ActorContext, int64, operation.Context) (map[string]any, error)
 }
 
-// WaveE10DDispatcher serves MIDs 2976, 2977, 2992 and 3004. Each field is
-// bound to its own activity's child.
+// WaveE10DDispatcher serves MIDs 2976, 2977, 2992, 3004 and 3005. Each field
+// is bound to its own activity's child.
 type WaveE10DDispatcher struct {
 	Authority rt.GameplayAuthorityPort
 	Lukang    WaveE10DLukangPort
@@ -91,6 +95,12 @@ func (d WaveE10DDispatcher) dispatch(c context.Context, actor identity.ActorCont
 			return nil, appevents.ErrClaimMalformed
 		}
 		return d.Contract.BuyTicket(c, actor, num, req.Envelope.Operation)
+	case ActivityContractSummonMID:
+		summonID, ok := topFloorInteger(params, "id", true)
+		if d.Contract == nil || !ok || summonID < 1 || summonID > 2 || !onlyStockGameplayParams(params, "id") {
+			return nil, appevents.ErrClaimMalformed
+		}
+		return d.Contract.ContractSummon(c, actor, summonID, req.Envelope.Operation)
 	default:
 		return nil, appevents.ErrClaimMalformed
 	}

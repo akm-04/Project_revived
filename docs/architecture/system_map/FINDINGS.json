@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 427,
-  "window_sender_mid_count": 86,
+  "count": 426,
+  "window_sender_mid_count": 85,
   "non_window_sender_mid_count": 341,
   "registration_status_counts": {
-   "inactive_fallback": 395,
+   "inactive_fallback": 394,
    "no_registration": 1,
    "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
@@ -5399,19 +5399,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 3005,
-    "name": "ACTIVITY_CONTRACT_SUMMON",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1223.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1223.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 3009,
     "name": "ACTIVITY_FISHING_GET_INFO",
     "registration_status": "inactive_fallback",
@@ -5965,7 +5952,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 470,
+  "count": 469,
   "mids": [
    6,
    17,
@@ -6393,7 +6380,6 @@
    2987,
    2988,
    3002,
-   3005,
    3009,
    3010,
    3011,
