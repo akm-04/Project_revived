@@ -90,7 +90,8 @@ func TestI9_3ETradingCardNative(t *testing.T) {
 	premium := summonMode(p)
 	premium.Privileges = fixedVIP(9)
 	i911cScalar(t, p, b, "crystal", 388)
-	body, e = premium.Summon(request(), b, app.Pull{Type: 4, Index: 1}, op())
+	sxOperation := op()
+	body, e = premium.Summon(request(), b, app.Pull{Type: 4, Index: 1}, sxOperation)
 	if e != nil || tradingCardCoin(t, p, b) != 5 {
 		t.Fatalf("one SX purchase paid %d tokens, want 5", tradingCardCoin(t, p, b))
 	}
@@ -102,6 +103,10 @@ func TestI9_3ETradingCardNative(t *testing.T) {
 		t.Fatalf("the SX reply does not report the new summon_coin balance: %v", body["economy_"])
 	}
 	replyconformance.Check(t, 50, body)
+	replay, e := premium.Summon(request(), b, app.Pull{Type: 4, Index: 1}, sxOperation)
+	if e != nil || tradingCardCoin(t, p, b) != 5 || fmt.Sprint(replay["stick_items"]) != fmt.Sprint(body["stick_items"]) {
+		t.Fatalf("the SX receipt replay paid again or changed the reply: balance %d, %v, %v", tradingCardCoin(t, p, b), replay["stick_items"], e)
+	}
 
 	catalog, e := (contentstore.Store{}).SummonCatalogTx(ctx, p, installed(t, p))
 	if e != nil {
