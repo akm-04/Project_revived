@@ -653,9 +653,21 @@ func TestGUIOTAPublishAndBackupControlsKeepTheirFix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, fragment := range []string{"stream: true", "input[type=checkbox]", "input[type=radio]"} {
+	for _, fragment := range []string{"stream: true", "input[type=radio]"} {
 		if !strings.Contains(string(backups), fragment) {
 			t.Fatalf("backups.js lost %q", fragment)
+		}
+	}
+	expandable, err := guiAssets.ReadFile("guiassets/components/expandable_list.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{
+		`control.type = mode === "single" ? "radio" : "checkbox";`,
+		`control.addEventListener("click", (event) => event.stopPropagation());`,
+	} {
+		if !strings.Contains(string(expandable), fragment) {
+			t.Fatalf("expandable_list.js lost %q", fragment)
 		}
 	}
 	styles, err := guiAssets.ReadFile("guiassets/app.css")
@@ -669,6 +681,94 @@ func TestGUIOTAPublishAndBackupControlsKeepTheirFix(t *testing.T) {
 
 // TestGUIIndexReferencesOnlySameOriginAssets keeps the page free of a CDN and
 // of inline script, so the CSP stays self-only.
+
+// TestGUIExpandableListCarriesTheC1Behaviour proves the shared list keeps the
+// C1 obligations: exclusive open rows, lazy detail built once, selection reset
+// on an action switch, action enabled state and paging.
+func TestGUIExpandableListCarriesTheC1Behaviour(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/components/expandable_list.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := string(contents)
+	required := []struct {
+		behaviour string
+		fragment  string
+	}{
+		{"exclusive open rows", `details.setAttribute("name", listIdentifier);`},
+		{"lazy detail built once", `if (view.detailState !== "idle") {`},
+		{"detail state marked before the call", `view.detailState = "loading";`},
+		{"selection reset on action switch", `function chooseAction(action) {`},
+		{"cleared selection", `selectedIndexes.clear();`},
+		{"controls rebuilt for the chosen action", `applySelectionMode();`},
+		{"action enabled state", `entry.button.disabled = busy || !selectionFits(entry.action);`},
+		{"paging load more", `actionButton("Load more", false, listIdentifier + "-load-more");`},
+		{"paging cursor", `nextAfter = answer && typeof answer.next === "string" ? answer.next : "";`},
+		{"one alert paragraph", `const failure = errorParagraph();`},
+		{"labelled selection control", `control.setAttribute("aria-label", "Select " + view.summary.title);`},
+		{"popup uses the wide modal", `wide: true,`},
+		{"popup mounts the shared list", `mountExpandableList(dialog.body, Object.assign({}, settings, { popup: true }));`},
+	}
+	for _, item := range required {
+		if !strings.Contains(list, item.fragment) {
+			t.Fatalf("expandable_list.js lost the %s wiring %q", item.behaviour, item.fragment)
+		}
+	}
+}
+
+// TestGUICollapsibleSectionRemembersItsOpenState proves C2 keeps one session
+// storage value per page and id.
+func TestGUICollapsibleSectionRemembersItsOpenState(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/components/section.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	section := string(contents)
+	for _, fragment := range []string{
+		`const storageKey = storagePrefix + ":" + page + ":" + identifier;`,
+		`element.className = "card section-card";`,
+		`element.open = stored === null ? settings.open === true : stored;`,
+		`element.addEventListener("toggle", () => writeOpenState(storageKey, element.open));`,
+		`sessionStorage.setItem(storageKey, open ? "open" : "closed");`,
+	} {
+		if !strings.Contains(section, fragment) {
+			t.Fatalf("section.js lost %q", fragment)
+		}
+	}
+}
+
+// TestGUIBackupsUsesTheSharedListAndRecordedFacts proves the G44 page composes
+// the shared list and section, and BR10 names old manifests "not recorded".
+func TestGUIBackupsUsesTheSharedListAndRecordedFacts(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/pages/backups.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(contents)
+	for _, fragment := range []string{
+		`import { mountExpandableList, openListPopup } from "../components/expandable_list.js";`,
+		`import { collapsibleSection } from "../components/section.js";`,
+		`collapsibleSection("Schedule and retention"`,
+		`collapsibleSection("Automatic snapshots"`,
+		`openListPopup({`,
+		`title: "Manual snapshots"`,
+		`manualOrder`,
+		`"Pin / Unpin"`,
+		`"Prune"`,
+		`stream: true`,
+		`return presentText(value, "not recorded");`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("backups.js lost %q", fragment)
+		}
+	}
+	for _, fragment := range []string{`presentText(entry.backend_version, "unknown")`, `presentNumber(entry.migration, "unknown")`} {
+		if strings.Contains(page, fragment) {
+			t.Fatalf("backups.js still calls an unrecorded manifest fact unknown: %q", fragment)
+		}
+	}
+}
+
 func TestGUIIndexReferencesOnlySameOriginAssets(t *testing.T) {
 	contents, err := guiAssets.ReadFile("guiassets/index.html")
 	if err != nil {
