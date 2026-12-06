@@ -317,6 +317,39 @@ func (c *Child) claimSpringDial(ctx context.Context, scope appevents.MutationSco
 		return appevents.ClaimResult{}, ruleError(err)
 	}
 	tier := draws + 1
+	loginDays, err := c.Logins.LoginDaysTx(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
+	if err != nil {
+		return appevents.ClaimResult{}, err
+	}
+	free := int64(0)
+	if loginDays > 0 {
+		free = d.SpringDialFreeChances
+	}
+	paid, err := c.paidRows(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence, cappedEnd(scope.Occurrence, at), d.SpringDialDiamondsPerChance)
+	if err != nil {
+		return appevents.ClaimResult{}, err
+	}
+	if row.GiftID > 0 {
+		result, err := c.Entitlements.ClaimTx(ctx, scope,
+			appevents.Entitlement{RowID: tier, Period: springDialDrawPeriod, Choice: int(row.Index)},
+			func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
+				if !read.Occurrence.Active(read.DecisionAt) {
+					return nil, refused("the activity is not running")
+				}
+				if d.SpringDialTimes(free, paid, draws, byChoice[7]) <= 0 {
+					return nil, refused("no spins left")
+				}
+				return c.giftLines(ctx, read.Query, read.ContentRevision, row.GiftID)
+			})
+		if err != nil {
+			return appevents.ClaimResult{}, err
+		}
+		return c.springDialResult(ctx, scope, int(row.Index), result.Awards, at)
+	}
+	// shortcut: Entitlements.ClaimTx refuses an empty reward (GrantLines
+	// requires a line), so the no-grant wheel rows stay on the local claim
+	// ledger. They store a lucky-star notice or an empty award list and never
+	// call the shared grant; upgrade if ClaimTx gains an empty-grant arm.
 	stored, inserted, err := c.reserveClaim(ctx, scope, tier, springDialDrawPeriod, int(row.Index), "spring-dial")
 	if err != nil {
 		return appevents.ClaimResult{}, err
@@ -331,34 +364,11 @@ func (c *Child) claimSpringDial(ctx context.Context, scope appevents.MutationSco
 	if !scope.Occurrence.Active(at) {
 		return appevents.ClaimResult{}, refused("the activity is not running")
 	}
-	loginDays, err := c.Logins.LoginDaysTx(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
-	if err != nil {
-		return appevents.ClaimResult{}, err
-	}
-	free := int64(0)
-	if loginDays > 0 {
-		free = d.SpringDialFreeChances
-	}
-	paid, err := c.paidRows(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence, cappedEnd(scope.Occurrence, at), d.SpringDialDiamondsPerChance)
-	if err != nil {
-		return appevents.ClaimResult{}, err
-	}
 	if d.SpringDialTimes(free, paid, draws, byChoice[7]) <= 0 {
 		return appevents.ClaimResult{}, refused("no spins left")
 	}
 	var awards []map[string]any
-	switch {
-	case row.GiftID > 0:
-		lines, err := c.giftLines(ctx, scope.Tx, scope.ContentRevision, row.GiftID)
-		if err != nil {
-			return appevents.ClaimResult{}, err
-		}
-		awards, err = c.Entitlements.Grant.GrantLines(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence,
-			lines, scope.ContentRevision, claimBusinessKey(scope, "spring-dial", tier))
-		if err != nil {
-			return appevents.ClaimResult{}, err
-		}
-	case row.LuckyStar:
+	if row.LuckyStar {
 		awards = []map[string]any{d.SpringDialStarAward()}
 	}
 	if err := c.finishClaim(ctx, scope, stored, awards); err != nil {
@@ -417,44 +427,31 @@ func (c *Child) claimGashapon(ctx context.Context, scope appevents.MutationScope
 		return appevents.ClaimResult{}, ruleError(err)
 	}
 	firstTier := draws + 1
-	stored, inserted, err := c.reserveClaim(ctx, scope, firstTier, gashaponDrawPeriod, 1, "gashapon-draw")
-	if err != nil {
-		return appevents.ClaimResult{}, err
-	}
-	if !inserted {
-		awards, err := decodeAwards(stored.AwardBody)
+	awards := make([]map[string]any, 0, count)
+	for offset := int64(0); offset < count; offset++ {
+		ordinal := uint64(offset)
+		result, err := c.Entitlements.ClaimTx(ctx, scope,
+			appevents.Entitlement{RowID: firstTier + offset, Period: gashaponDrawPeriod, Choice: 1},
+			func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
+				if !read.Occurrence.Active(read.DecisionAt) {
+					return nil, refused("the activity is not running")
+				}
+				line, err := gashaponLine(scope, ordinal)
+				if err != nil {
+					return nil, err
+				}
+				return []events.RewardLine{line}, nil
+			})
 		if err != nil {
 			return appevents.ClaimResult{}, err
 		}
-		return gashaponResult(awards, draws, pities), nil
+		awards = append(awards, result.Awards...)
 	}
-	for offset := int64(1); offset < count; offset++ {
-		if _, inserted, err := c.reserveClaim(ctx, scope, firstTier+offset, gashaponDrawPeriod, 1, "gashapon-draw"); err != nil {
-			return appevents.ClaimResult{}, err
-		} else if !inserted {
-			return appevents.ClaimResult{}, refused("the draw row is already claimed")
-		}
-	}
-	if !scope.Occurrence.Active(at) {
-		return appevents.ClaimResult{}, refused("the activity is not running")
-	}
-	lines, err := c.gashaponLines(scope, count)
+	draws, pities, err = c.gashaponCounts(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	awards, err := c.Entitlements.Grant.GrantLines(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence,
-		lines, scope.ContentRevision, claimBusinessKey(scope, "gashapon-draw", firstTier))
-	if err != nil {
-		return appevents.ClaimResult{}, err
-	}
-	for offset := int64(0); offset < count; offset++ {
-		row := stored
-		row.Tier = firstTier + offset
-		if err := c.finishClaim(ctx, scope, row, awards); err != nil {
-			return appevents.ClaimResult{}, err
-		}
-	}
-	return gashaponResult(awards, draws+count, pities), nil
+	return gashaponResult(awards, draws, pities), nil
 }
 
 func (c *Child) claimGashaponPity(ctx context.Context, scope appevents.MutationScope, request appevents.RewardRequest) (appevents.ClaimResult, error) {
@@ -470,36 +467,29 @@ func (c *Child) claimGashaponPity(ctx context.Context, scope appevents.MutationS
 		return appevents.ClaimResult{}, err
 	}
 	tier := pities + 1
-	stored, inserted, err := c.reserveClaim(ctx, scope, tier, gashaponPityPeriod, 1, "gashapon-pity")
+	result, err := c.Entitlements.ClaimTx(ctx, scope,
+		appevents.Entitlement{RowID: tier, Period: gashaponPityPeriod, Choice: 1},
+		func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
+			if !read.Occurrence.Active(read.DecisionAt) {
+				return nil, refused("the activity is not running")
+			}
+			if draws/d.GashaponPityThreshold <= pities {
+				return nil, refused("no guarantee gift is due")
+			}
+			drop, err := d.PickDrop(d.GashaponPityPool, drawValue(scope.TimedOperation.Operation(), "events.wavee10a.gashapon/pity/v1", 0))
+			if err != nil {
+				return nil, ruleError(err)
+			}
+			return []events.RewardLine{dropLine(drop)}, nil
+		})
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	if !inserted {
-		awards, err := decodeAwards(stored.AwardBody)
-		if err != nil {
-			return appevents.ClaimResult{}, err
-		}
-		return gashaponResult(awards, draws, pities), nil
-	}
-	if !scope.Occurrence.Active(at) {
-		return appevents.ClaimResult{}, refused("the activity is not running")
-	}
-	if draws/d.GashaponPityThreshold <= pities {
-		return appevents.ClaimResult{}, refused("no guarantee gift is due")
-	}
-	drop, err := d.PickDrop(d.GashaponPityPool, drawValue(scope.TimedOperation.Operation(), "events.wavee10a.gashapon/pity/v1", 0))
-	if err != nil {
-		return appevents.ClaimResult{}, ruleError(err)
-	}
-	awards, err := c.Entitlements.Grant.GrantLines(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence,
-		[]events.RewardLine{dropLine(drop)}, scope.ContentRevision, claimBusinessKey(scope, "gashapon-pity", tier))
+	draws, pities, err = c.gashaponCounts(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	if err := c.finishClaim(ctx, scope, stored, awards); err != nil {
-		return appevents.ClaimResult{}, err
-	}
-	return gashaponResult(awards, draws, pities+1), nil
+	return gashaponResult(result.Awards, draws, pities), nil
 }
 
 func gashaponResult(awards []map[string]any, draws, pities int64) appevents.ClaimResult {
@@ -507,16 +497,12 @@ func gashaponResult(awards []map[string]any, draws, pities int64) appevents.Clai
 	return appevents.ClaimResult{Awards: awards, RecordInfo: &appevents.RecordInfo{CurNum: curNum, Record: record}}
 }
 
-func (c *Child) gashaponLines(scope appevents.MutationScope, count int64) ([]events.RewardLine, error) {
-	lines := make([]events.RewardLine, 0, count)
-	for index := int64(0); index < count; index++ {
-		drop, err := d.PickDrop(d.GashaponNormalPool, drawValue(scope.TimedOperation.Operation(), "events.wavee10a.gashapon/draw/v1", uint64(index)))
-		if err != nil {
-			return nil, ruleError(err)
-		}
-		lines = append(lines, dropLine(drop))
+func gashaponLine(scope appevents.MutationScope, ordinal uint64) (events.RewardLine, error) {
+	drop, err := d.PickDrop(d.GashaponNormalPool, drawValue(scope.TimedOperation.Operation(), "events.wavee10a.gashapon/draw/v1", ordinal))
+	if err != nil {
+		return events.RewardLine{}, ruleError(err)
 	}
-	return lines, nil
+	return dropLine(drop), nil
 }
 
 func dropLine(drop d.Drop) events.RewardLine {
@@ -709,33 +695,18 @@ func (c *Child) claimAliceBox2(ctx context.Context, scope appevents.MutationScop
 		return appevents.ClaimResult{}, refused("not enough points")
 	}
 	tier := total + 1
-	stored, inserted, err := c.reserveClaim(ctx, scope, tier, period, int(row.ID), "alice-box2")
+	result, err := c.Entitlements.ClaimTx(ctx, scope,
+		appevents.Entitlement{RowID: tier, Period: period, Choice: int(row.ID)},
+		func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
+			if !read.Occurrence.Active(read.DecisionAt) {
+				return nil, refused("the activity is not running")
+			}
+			return c.giftLines(ctx, read.Query, read.ContentRevision, row.GiftID)
+		})
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	if !inserted {
-		awards, err := decodeAwards(stored.AwardBody)
-		if err != nil {
-			return appevents.ClaimResult{}, err
-		}
-		return c.aliceBox2Result(ctx, scope, awards, at)
-	}
-	if !scope.Occurrence.Active(at) {
-		return appevents.ClaimResult{}, refused("the activity is not running")
-	}
-	lines, err := c.giftLines(ctx, scope.Tx, scope.ContentRevision, row.GiftID)
-	if err != nil {
-		return appevents.ClaimResult{}, err
-	}
-	awards, err := c.Entitlements.Grant.GrantLines(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence,
-		lines, scope.ContentRevision, claimBusinessKey(scope, "alice-box2", tier))
-	if err != nil {
-		return appevents.ClaimResult{}, err
-	}
-	if err := c.finishClaim(ctx, scope, stored, awards); err != nil {
-		return appevents.ClaimResult{}, err
-	}
-	return c.aliceBox2Result(ctx, scope, awards, at)
+	return c.aliceBox2Result(ctx, scope, result.Awards, at)
 }
 
 func (c *Child) aliceBox2Result(ctx context.Context, scope appevents.MutationScope, awards []map[string]any, at time.Time) (appevents.ClaimResult, error) {
@@ -753,10 +724,14 @@ func (c *Child) aliceBox2Result(ctx context.Context, scope appevents.MutationSco
 
 func (c *Child) aliceBox2Points(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time, byChoice map[int]int64) (int64, error) {
 	to := cappedEnd(occurrence, at)
-	if !to.After(occurrence.StartsAt) {
+	from := modes.DayBegins(modes.Day(at))
+	if from.Before(occurrence.StartsAt) {
+		from = occurrence.StartsAt
+	}
+	if !to.After(from) {
 		return d.AliceBox2Points(0, byChoiceInt64(byChoice)), nil
 	}
-	spent, err := c.Spends.SpendWindowTx(ctx, q, playerID, appevents.ScalarSpendResource("crystal"), occurrence.StartsAt, to)
+	spent, err := c.Spends.SpendWindowTx(ctx, q, playerID, appevents.ScalarSpendResource("crystal"), from, to)
 	if err != nil {
 		return 0, err
 	}
@@ -834,17 +809,37 @@ func (c *Child) giftLines(ctx context.Context, q tx.Queryer, revision string, gi
 	return lines, nil
 }
 
-// reserveClaim inserts one new claim row with no body yet. An existing row is
-// returned so a replayed operation answers its stored awards before the
-// activity's Active check.
+// reserveClaim is the reservation half of Entitlements.ClaimTx for the two
+// flows that cannot use the whole method: 1037's no-grant rows (GrantLines
+// refuses an empty grant) and 1086 (a fresh hero-only draw has no fungible
+// restoration for ClaimPurchaseTx, and the hero lock must precede the i5
+// crystal debit). It keeps the shared full-key duplicate read and choice
+// validation; the caller writes the awards body itself.
 func (c *Child) reserveClaim(ctx context.Context, scope appevents.MutationScope, tier int64, period string, choice int, label string) (appevents.Claim, bool, error) {
+	playerID := int64(scope.Actor.PlayerID)
+	stored, err := c.Entitlements.Claims.ClaimTx(ctx, scope.Tx, playerID, scope.Occurrence.ID, tier, period)
+	if err != nil {
+		return appevents.Claim{}, false, err
+	}
+	if stored != nil {
+		if stored.Choice != choice {
+			return appevents.Claim{}, false, refused("the reward row is already claimed with another choice")
+		}
+		return *stored, false, nil
+	}
 	claim := appevents.Claim{
-		PlayerID: int64(scope.Actor.PlayerID), OccurrenceID: scope.Occurrence.ID, Tier: tier,
+		PlayerID: playerID, OccurrenceID: scope.Occurrence.ID, Tier: tier,
 		Period: period, Choice: choice, ClaimedAt: scope.TimedOperation.DecisionAt().UTC(),
 		GrantReceipt: claimBusinessKey(scope, label, tier),
 	}
-	stored, inserted, err := c.Entitlements.Claims.InsertClaimTx(ctx, scope.Tx, claim)
-	return stored, inserted, err
+	inserted, won, err := c.Entitlements.Claims.InsertClaimTx(ctx, scope.Tx, claim)
+	if err != nil {
+		return appevents.Claim{}, false, err
+	}
+	if !won && inserted.Choice != choice {
+		return appevents.Claim{}, false, refused("the reward row is already claimed with another choice")
+	}
+	return inserted, won, nil
 }
 
 func (c *Child) finishClaim(ctx context.Context, scope appevents.MutationScope, claim appevents.Claim, awards []map[string]any) error {

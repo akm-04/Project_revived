@@ -24,9 +24,6 @@ const (
 	// enums.lua:1867 xyd.Activities.AliceBox2).
 	AliceBox2ActivityID int64 = 1227
 
-	// PolicyID is the contract identity the claim receipts record.
-	PolicyID = "I11A_EVENT_WAVE_E10A_POLICY_V1"
-
 	// SpringDialFreeChances is rule 1 of NEWYEAR_TRUNTABLE_RULE_TEXT: logging in
 	// during the event earns one free Lucky Wheel time.
 	SpringDialFreeChances int64 = 1

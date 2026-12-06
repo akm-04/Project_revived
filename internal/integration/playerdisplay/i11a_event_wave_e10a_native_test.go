@@ -21,6 +21,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/stockruntime"
 	"gxb.local/backend/v2/internal/application/activitydirectory"
 	appevents "gxb.local/backend/v2/internal/application/events"
+	appeventssevenlogin "gxb.local/backend/v2/internal/application/events/sevenlogin"
 	appwavee10a "gxb.local/backend/v2/internal/application/events/wavee10a"
 	appgen "gxb.local/backend/v2/internal/application/generation"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
@@ -215,20 +216,33 @@ func TestEventWaveE10ANative(t *testing.T) {
 	a := bornActor(t, p)
 	f := waveE10AServices(t, p).forActor(a)
 	start := time.Now().UTC().Add(-time.Hour)
+	aliceBoxStart := time.Now().UTC().Add(-48 * time.Hour)
 	for _, activityID := range waveE10AActivityIDs {
-		waveE8D1DeployAndSchedule(t, p, f.modules, activityID, "7d", start)
-	}
-	occurrenceOf := func(activityID int64) int64 {
-		t.Helper()
-		var id int64
-		if err := p.Raw().QueryRow(ctx, "SELECT id FROM event_occurrences WHERE activity_id=$1 AND logical_server_id=$2 ORDER BY id DESC LIMIT 1", activityID, int64(a.LogicalServerID)).Scan(&id); err != nil {
-			t.Fatalf("occurrence %d: %v", activityID, err)
+		activityStart := start
+		if activityID == d.AliceBox2ActivityID {
+			activityStart = aliceBoxStart
 		}
-		return id
+		waveE8D1DeployAndSchedule(t, p, f.modules, activityID, "7d", activityStart)
 	}
-	for _, activityID := range []int64{d.SpringDialActivityID, d.GashaponActivityID} {
-		exec(t, p, "INSERT INTO event_sevenlogin_state(occurrence_id,player_id,login_days,last_login_day,updated_at)VALUES($1,$2,1,current_date,clock_timestamp()) ON CONFLICT(occurrence_id,player_id) DO UPDATE SET login_days=1,updated_at=clock_timestamp()", occurrenceOf(activityID), int64(a.PlayerID))
+	reconciler := appeventssevenlogin.LoginReconciler{
+		Store: eventstore.Store{}, Events: eventstore.Store{}, Players: i4store.PlayerRootLocker{},
+		ExtraActivityIDs: []int64{d.SpringDialActivityID, d.GashaponActivityID},
 	}
+	loginTransaction, err := p.Begin(ctx, tx.Options{Isolation: tx.Serializable})
+	if err != nil {
+		t.Fatalf("login tx: %v", err)
+	}
+	if err := reconciler.ReconcileCharacterLogin(ctx, loginTransaction, a, op(), time.Now().UTC()); err != nil {
+		_ = loginTransaction.Rollback(ctx)
+		t.Fatalf("login reconciler: %v", err)
+	}
+	if err := loginTransaction.Commit(ctx); err != nil {
+		t.Fatalf("login commit: %v", err)
+	}
+	// A prior-game-day crystal spend after the 1227 occurrence start must not
+	// earn points in today's window (05:00 GMT+8 reset).
+	priorDaySpend := modes.DayBegins(modes.Day(time.Now().UTC()) - 1).Add(12 * time.Hour)
+	exec(t, p, "INSERT INTO player_spend_events(player_id,resource,at,amount,state_version)VALUES($1,'scalar:crystal',$2,100000,100)", int64(a.PlayerID), priorDaySpend)
 
 	// Every window projects at once: 1037 one free spin, 1068 one login coin,
 	// 1086 no detail field, 1160 five unclaimed bags, 1175 no Magic target yet
@@ -293,6 +307,28 @@ func TestEventWaveE10ANative(t *testing.T) {
 		t.Fatalf("1068 second fresh draw = %d %#v, want 409", status, body)
 	}
 
+	// 1068: nine more charge coins exercise the multi-row draw loop; the 10x
+	// request pulls every remaining coin in one operation.
+	for index := 0; index < 9; index++ {
+		exec(t, p, "INSERT INTO commerce_charge_events(event_id,player_id,logical_server_id,charge_id,qualifying_diamonds,at,operation_id)VALUES($1,$2,$3,1,300,$4,$5)", uuid().String(), int64(a.PlayerID), int64(a.LogicalServerID), time.Now().UTC(), uuid().String())
+	}
+	tenOp := op()
+	tenBody, tenRaw := requireWaveE10AClaimOK(t, f.reward, a, map[string]any{"activity_id": d.GashaponActivityID, "sub_award_id": 2}, tenOp, "1068 ten draw")
+	if awards := waveE1BAwards(t, tenBody["awards"]); len(awards) != 9 {
+		t.Fatalf("1068 ten draw awards = %d, want 9", len(awards))
+	}
+	if record, ok := tenBody["record_info"].(map[string]any); !ok || waveE1BNumber(t, record["cur_num"]) != 10 {
+		t.Fatalf("1068 ten draw record_info = %#v", tenBody["record_info"])
+	}
+	replayTenStatus, replayTenBody := waveE10AClaim(t, f.reward, a, map[string]any{"activity_id": d.GashaponActivityID, "sub_award_id": 2}, tenOp)
+	replayTenRaw, _ := json.Marshal(replayTenBody)
+	if replayTenStatus != http.StatusOK || !bytes.Equal(tenRaw, replayTenRaw) {
+		t.Fatalf("1068 ten draw replay = %d %#v", replayTenStatus, replayTenBody)
+	}
+	if status, body := waveE10AClaim(t, f.reward, a, map[string]any{"activity_id": d.GashaponActivityID, "sub_award_id": 2}, op()); status != http.StatusConflict {
+		t.Fatalf("1068 ten draw after coins = %d %#v, want 409", status, body)
+	}
+
 	// 1086: seed VIP9 and crystal, then draw box 2 with a card-zero operation.
 	// The new hero is granted, the 4888 crystal is debited, and multiple is 0.
 	exec(t, p, "INSERT INTO commerce_privilege_roots(player_id,logical_server_id,qualifying_charge,vip_level,monthly_state,content_revision,policy_version,origin_class,issuer,reason,state_version,created_at,updated_at)VALUES($1,$2,20000,9,'QUALIFIED_ABSENT',$3,'C4A_MANUAL_PRIVILEGE_SNAPSHOT_V1','MANUAL_PRESERVATION','e10a-native','e10a vip',1,$4,$4) ON CONFLICT(player_id) DO UPDATE SET vip_level=9,logical_server_id=excluded.logical_server_id,content_revision=excluded.content_revision,state_version=commerce_privilege_roots.state_version+1,created_at=excluded.created_at,updated_at=excluded.updated_at", int64(a.PlayerID), int64(a.LogicalServerID), revision, time.Now().UTC().Add(-time.Hour))
@@ -338,7 +374,7 @@ func TestEventWaveE10ANative(t *testing.T) {
 
 	// 1227: tier 1 costs 250 of the window's spend points and records one
 	// redemption for the game day.
-	exec(t, p, "INSERT INTO player_spend_events(player_id,resource,at,amount,state_version)VALUES($1,'scalar:crystal',$2,3000,1)", int64(a.PlayerID), time.Now().UTC())
+	exec(t, p, "INSERT INTO player_spend_events(player_id,resource,at,amount,state_version)SELECT $1,'scalar:crystal',$2,3000,COALESCE(MAX(state_version),0)+1 FROM player_spend_events WHERE player_id=$1 AND resource='scalar:crystal'", int64(a.PlayerID), time.Now().UTC())
 	before := waveE10ADetails(t, f.activity, a, d.AliceBox2ActivityID)
 	beforePoint, ok := before["base_info"].(map[string]any)["point"].(int64)
 	if !ok || beforePoint < 250 {
