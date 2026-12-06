@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 260,
+   "DELIVERED": 263,
    "ACTIVE": 371,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 438,
+   "LATER": 435,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -3691,11 +3691,11 @@
    "mid": 1051,
    "name": "HERO_SELL_AWARD",
    "family": "HERO_ASSET_RESIDUAL",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null,
-   "note": "I9-11 V2: hero sell award moves to I10"
+   "note": "I10 paid offers: debits one owned hero-sell pack item and grants its choice gift (C2B)"
   },
   {
    "mid": 1056,

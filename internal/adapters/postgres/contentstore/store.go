@@ -470,6 +470,12 @@ func (Store) VerifyRevision(ctx context.Context, q tx.Queryer, b registry.Bundle
 		return registry.Verification{}, err
 	}
 	v.Exact = v.Exact && dailyBuyExact
+	var heroSellAwardExact bool
+	err = q.QueryRow(ctx, verifyHeroSellAwardSQL, b.RevisionID(), string(b.HeroSellAwardJSON())).Scan(&heroSellAwardExact, &v.HeroSellAwardCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && heroSellAwardExact
 	var shopExact bool
 	err = q.QueryRow(ctx, verifyShopSQL, b.RevisionID(), string(b.ShopJSON())).Scan(&shopExact, &v.ShopCount)
 	if err != nil {

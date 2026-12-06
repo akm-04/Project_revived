@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
-COMPILER_VERSION = "i11a-event-wave-e6-moonwheel-v1"
+COMPILER_VERSION = "i10-hero-sell-award-v1"
 PARSER_VERSION = "lua-generated-v18-guild-invite"
 EXPECTED_SOURCE_ARCHIVE_SHA256 = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 SOURCE_PREFIX = "app-assets/output/assets/src_64/"
@@ -495,6 +495,7 @@ ENABLED_CAPABILITIES = [
     "SOCIAL_GIFT_I7A7A",
     "SOCIAL_CONTENT_I9_10E",
     "DAILY_BUY_INPUTS_I9_11B",
+    "HERO_SELL_AWARD_I10",
     "CORE_SHOPS_I9_11C",
     "COMPAT_MESSAGE_PUSH_I9_11D",
 ]
@@ -1305,6 +1306,148 @@ def event_definition_gift_ids() -> list[int]:
             if isinstance(gift, int) and gift > 0:
                 ids.add(gift)
     return sorted(ids)
+
+
+HERO_SELL_AWARD_CAPABILITY = "HERO_SELL_AWARD_I10"
+# Gift scalars the items-energy box path already grants (box.go giftRewards); the
+# remaining gift scalar columns are refused there and keep a gift out of this
+# deterministic catalogue too.
+_HERO_SELL_AWARD_SCALARS = (
+    "crystal",
+    "mana",
+    "arena_coin",
+    "march_coin",
+    "friendship_coin",
+    "energy",
+    "spirit_energy",
+    "exp",
+)
+_HERO_SELL_AWARD_BLOCKED_SCALARS = (
+    "vip_exp",
+    "lucky_coin",
+    "skin_fragment",
+    "badge",
+    "soul",
+    "vip",
+    "ex_badge",
+    "tutor_coin",
+    "skin_coin",
+)
+
+
+def _pipe_ids(raw: str, label: str) -> list[int]:
+    text = (raw or "").strip()
+    if text in ("", "0"):
+        return []
+    out = []
+    for part in text.split("|"):
+        part = part.strip()
+        if part == "":
+            # item 50001188 carries empty slots in the stock gifts column.
+            continue
+        out.append(parse_int(part, label=label, allow_zero=False, allow_negative=False))
+    return out
+
+
+def build_hero_sell_award(items: list[dict[str, str]], gift_rows: list[dict[str, str]]) -> dict[str, Any]:
+    """Compile the MID 1051 HERO_SELL_AWARD reverse index.
+
+    item.lua's gifts column names the choice gifts each hero-sell pack can open;
+    gift.lua carries the deterministic reward of each choice. Gifts the box path
+    would refuse (random drops, equip/summon rows, blocked scalars, unusable item
+    rows) are counted and left out so the command refuses them instead of
+    silently losing part of the award.
+    """
+    items_by_id: dict[int, dict[str, str]] = {}
+    for index, row in enumerate(items, start=1):
+        item_id = parse_int(row["id"], label=f"item[{index}].id", allow_zero=False, allow_negative=False)
+        items_by_id[item_id] = row
+    owners: dict[int, list[int]] = {}
+    owner_items = 0
+    for item_id, row in items_by_id.items():
+        gifts = _pipe_ids(row.get("gifts", ""), f"item[{item_id}].gifts")
+        if gifts:
+            owner_items += 1
+        for gift_id in gifts:
+            owners.setdefault(gift_id, []).append(item_id)
+    gifts_by_id: dict[int, dict[str, str]] = {}
+    for index, row in enumerate(gift_rows, start=1):
+        raw = (row.get("id") or "").strip()
+        if raw == "":
+            continue
+        gift_id = parse_int(raw, label=f"gift[{index}].id", allow_zero=False, allow_negative=False)
+        gifts_by_id[gift_id] = row
+    rows: list[dict[str, Any]] = []
+    missing = 0
+    unusable = 0
+    duplicates = 0
+    for gift_id in sorted(owners):
+        item_ids = sorted(owners[gift_id])
+        if len(item_ids) > 1:
+            duplicates += 1
+        row = gifts_by_id.get(gift_id)
+        if row is None:
+            missing += 1
+            continue
+        item_lines = _pipe_ids(row.get("items", ""), f"gift[{gift_id}].items")
+        item_nums = _pipe_ids(row.get("item_nums", ""), f"gift[{gift_id}].item_nums")
+        if not item_lines or len(item_lines) != len(item_nums):
+            unusable += 1
+            continue
+        if _pipe_ids(row.get("drops", ""), f"gift[{gift_id}].drops"):
+            unusable += 1
+            continue
+        if (row.get("equip") or "0").strip() not in ("", "0"):
+            unusable += 1
+            continue
+        if parse_int(row.get("summon_id") or "0", label=f"gift[{gift_id}].summon_id", allow_zero=True, allow_negative=False) != 0:
+            unusable += 1
+            continue
+        if any(parse_int(row.get(key) or "0", label=f"gift[{gift_id}].{key}", allow_negative=False) != 0 for key in _HERO_SELL_AWARD_BLOCKED_SCALARS):
+            unusable += 1
+            continue
+        valid = True
+        for item_id in item_lines:
+            item = items_by_id.get(item_id)
+            if item is None:
+                valid = False
+                break
+            item_type = parse_int(item.get("type") or "0", label=f"item[{item_id}].type", allow_negative=True)
+            if item_type == 24:
+                valid = False
+                break
+            stack = parse_int(item.get("stack") or "0", label=f"item[{item_id}].stack", allow_zero=True, allow_negative=True)
+            if not (item_type == -1 and stack == 0) and stack <= 0:
+                valid = False
+                break
+        if not valid:
+            unusable += 1
+            continue
+        entry: dict[str, Any] = {
+            "gift_id": gift_id,
+            "owners": item_ids,
+            "items": item_lines,
+            "item_nums": item_nums,
+        }
+        for key in _HERO_SELL_AWARD_SCALARS:
+            entry[key] = parse_int(row.get(key) or "0", label=f"gift[{gift_id}].{key}", allow_negative=False)
+        rows.append(entry)
+    if not rows:
+        raise CompileError("hero-sell award catalogue is empty")
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "policy_id": HERO_SELL_AWARD_CAPABILITY,
+        "source": "data/tables/item.lua+data/tables/gift.lua",
+        "source_row_counts": {
+            "owner_items": owner_items,
+            "gift_links": len(owners),
+            "resolved_gifts": len(rows),
+            "missing_gift_rows": missing,
+            "unusable_gifts": unusable,
+            "duplicate_gift_owners": duplicates,
+        },
+        "gifts": rows,
+    }
 
 
 def build_item_presentation(items: list[dict[str, str]]) -> dict[str, Any]:
@@ -3009,6 +3152,7 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         "social_gift_catalog.json": social_gift_artifact,
         "social_input_catalog.json": build_social(blobs, parse_generated_lua_table, CompileError),
         "daily_buy_input_catalog.json": build_daily_buy_inputs(items, gift_rows, dropbox_rows, vip_rows, monthly_privilege_rows, refresh_cost_rows, misc_by_key, daily_consume_rows, CompileError, event_definition_gift_ids()),
+        "hero_sell_award_catalog.json": build_hero_sell_award(items, gift_rows),
         "shop_catalog.json": build_shop_catalog(
             parse_generated_lua_table(blobs["data/tables/shop_config.lua"].data),
             {table: parse_generated_lua_table(blobs[f"data/tables/{table}.lua"].data) for table in (

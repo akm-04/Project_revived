@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 487,
-  "window_sender_mid_count": 116,
+  "count": 486,
+  "window_sender_mid_count": 115,
   "non_window_sender_mid_count": 371,
   "registration_status_counts": {
-   "inactive_fallback": 484,
+   "inactive_fallback": 483,
    "no_registration": 1,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
@@ -1354,21 +1354,6 @@
     ],
     "window_sender_files": [
      "app/windows/WishCandleWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1051,
-    "name": "HERO_SELL_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ActivitySelectHeroWindow.lua",
-     "app/windows/SelectSXHeroWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivitySelectHeroWindow.lua",
-     "app/windows/SelectSXHeroWindow.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
@@ -6747,7 +6732,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 559,
+  "count": 558,
   "mids": [
    6,
    17,
@@ -6866,7 +6851,6 @@
    1048,
    1049,
    1050,
-   1051,
    1120,
    1121,
    1122,

@@ -47,6 +47,7 @@
    "100": "playerdisplay",
    "1025": "compat",
    "1026": "compat",
+   "1051": "itemsenergy",
    "1056": "bookskill",
    "1057": "bookskill",
    "1058": "bookskill",
@@ -1362,7 +1363,7 @@
   {
    "callees": 8,
    "callers": 2,
-   "mids": 9,
+   "mids": 10,
    "name": "itemsenergy",
    "path": "internal/application/itemsenergy",
    "purpose": "settles the stock item-use, sell, energy-buy, golden-hand and exchange-code commands",

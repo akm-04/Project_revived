@@ -1315,6 +1315,9 @@ func main() {
 	for _, mid := range stockruntime.ChargeMIDs {
 		mustRegister(mid, stockruntime.ChargeDispatcher{Authority: authority, Service: charge})
 	}
+	for _, mid := range stockruntime.HeroSellAwardMIDs {
+		mustRegister(mid, stockruntime.HeroSellAwardDispatcher{Authority: authority, Service: itemsEnergy.Service})
+	}
 	for _, mid := range stockruntime.AchievementMIDs {
 		mustRegister(mid, stockruntime.AchievementDispatcher{Authority: authority, Service: achievements})
 	}
