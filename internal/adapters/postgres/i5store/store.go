@@ -271,6 +271,17 @@ func (Store) LockScalarTx(ctx context.Context, t tx.Tx, pid identity.PlayerID, k
 	return b, err == nil, err
 }
 func (Store) SaveScalarTx(ctx context.Context, t tx.Tx, b economy.ScalarBalance, exists bool) error {
+	return saveScalarTx(ctx, t, b, exists, true)
+}
+
+// SaveScalarNonQualifyingTx changes a scalar balance without a spend or gain
+// ledger fact. An auction escrow reservation and its refund move crystal that
+// is neither qualifying spend nor earned income (D08).
+func (Store) SaveScalarNonQualifyingTx(ctx context.Context, t tx.Tx, b economy.ScalarBalance, exists bool) error {
+	return saveScalarTx(ctx, t, b, exists, false)
+}
+
+func saveScalarTx(ctx context.Context, t tx.Tx, b economy.ScalarBalance, exists, recordLedger bool) error {
 	if !exists {
 		tag, err := t.Exec(ctx, `INSERT INTO player_currency_balances(player_id,resource_key,amount,state_version,updated_at) VALUES($1,$2,$3,$4,$5)`, int64(b.PlayerID), b.ResourceKey, b.Amount, b.StateVersion, b.UpdatedAt.UTC())
 		if err != nil {
@@ -279,8 +290,10 @@ func (Store) SaveScalarTx(ctx context.Context, t tx.Tx, b economy.ScalarBalance,
 		if err := rowsOne(tag, "scalar insert"); err != nil {
 			return err
 		}
-		if err := appendGainTx(ctx, t, b.PlayerID, scalarGainResource(b.ResourceKey), b.UpdatedAt, b.Amount, b.StateVersion); err != nil {
-			return err
+		if recordLedger {
+			if err := appendGainTx(ctx, t, b.PlayerID, scalarGainResource(b.ResourceKey), b.UpdatedAt, b.Amount, b.StateVersion); err != nil {
+				return err
+			}
 		}
 		changes.Balance(ctx, b.ResourceKey, b.Amount)
 		return nil
@@ -295,18 +308,18 @@ func (Store) SaveScalarTx(ctx context.Context, t tx.Tx, b economy.ScalarBalance,
 	if err != nil {
 		return err
 	}
-	if b.ResourceKey == crystalKey && before > b.Amount {
+	if recordLedger && b.ResourceKey == crystalKey && before > b.Amount {
 		if _, err := t.Exec(ctx, `INSERT INTO player_crystal_spend_days(player_id,game_day,spent) VALUES($1,$2,$3)
 			ON CONFLICT(player_id,game_day) DO UPDATE SET spent=player_crystal_spend_days.spent+excluded.spent`, int64(b.PlayerID), modes.Day(b.UpdatedAt), before-b.Amount); err != nil {
 			return err
 		}
 	}
-	if before > b.Amount {
+	if recordLedger && before > b.Amount {
 		if err := appendSpendTx(ctx, t, b.PlayerID, scalarSpendResource(b.ResourceKey), b.UpdatedAt, before-b.Amount, b.StateVersion); err != nil {
 			return err
 		}
 	}
-	if b.Amount > before {
+	if recordLedger && b.Amount > before {
 		if err := appendGainTx(ctx, t, b.PlayerID, scalarGainResource(b.ResourceKey), b.UpdatedAt, b.Amount-before, b.StateVersion); err != nil {
 			return err
 		}

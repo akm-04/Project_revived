@@ -252,6 +252,10 @@ type GrantTxOptions struct {
 	// CommittedCampaignFirstClears names Campaign milestone nodes whose first
 	// clear commits in this same transaction (the caller owns that proof).
 	CommittedCampaignFirstClears []int64
+	// NonQualifying credits the resource without an earned-gain ledger fact. An
+	// auction escrow refund uses it: returning the bidder's own escrow is not
+	// new income (D08).
+	NonQualifying bool
 }
 
 // SettleGrantTx settles one semantic Grant inside a caller-owned Wave-A
@@ -411,7 +415,12 @@ func (s Service) applyPreparedGrantTx(ctx context.Context, t tx.Tx, actor identi
 				}
 				st.UpdatedAt = gen.EffectiveObservation(now, storedUpdatedAt)
 			}
-			if err := s.Store.SaveScalarTx(ctx, t, st, exists); err != nil {
+			if opts.NonQualifying {
+				err = s.Store.SaveScalarNonQualifyingTx(ctx, t, st, exists)
+			} else {
+				err = s.Store.SaveScalarTx(ctx, t, st, exists)
+			}
+			if err != nil {
 				return GrantResult{}, err
 			}
 
@@ -991,7 +1000,7 @@ func (s Service) ClaimMail(ctx context.Context, actor identity.ActorContext, add
 				return err
 			}
 			boundOp = prepared
-			gr, err := s.SettleGrantTx(txctx, scope.Tx, actor, plan, boundOp, GrantTxOptions{DropOverflow: true})
+			gr, err := s.SettleGrantTx(txctx, scope.Tx, actor, plan, boundOp, GrantTxOptions{DropOverflow: true, NonQualifying: nonQualifyingAttachments(r.Attachments)})
 			if err != nil {
 				return err
 			}
@@ -1059,6 +1068,17 @@ func (s Service) ClaimMail(ctx context.Context, actor identity.ActorContext, add
 	return out, nil
 }
 
+// nonQualifyingAttachments reports whether any attachment is a refund of
+// reserved value rather than earned income (grant.MetadataNonQualifying).
+func nonQualifyingAttachments(attachments []mail.Attachment) bool {
+	for _, attachment := range attachments {
+		if attachment.Line.Metadata[grant.MetadataNonQualifying] == "true" {
+			return true
+		}
+	}
+	return false
+}
+
 func (s Service) ClaimMailBatch(ctx context.Context, actor identity.ActorContext, addrs []mail.Address, op operation.Context) (MID370Result, error) {
 	ordered, err := mail.CanonicalAddresses(addrs)
 	if err != nil || len(ordered) == 0 {
@@ -1110,7 +1130,7 @@ func (s Service) ClaimMailBatch(ctx context.Context, actor identity.ActorContext
 				return err
 			}
 			boundOp = prepared
-			gr, err := s.SettleGrantTx(txctx, scope.Tx, actor, plan, boundOp, GrantTxOptions{DropOverflow: true})
+			gr, err := s.SettleGrantTx(txctx, scope.Tx, actor, plan, boundOp, GrantTxOptions{DropOverflow: true, NonQualifying: nonQualifyingAttachments(r.Attachments)})
 			if err != nil {
 				return err
 			}

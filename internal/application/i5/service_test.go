@@ -316,6 +316,9 @@ func (s *testStore) SaveScalarTx(_ context.Context, _ tx.Tx, b economy.ScalarBal
 	s.saveScalarCalls++
 	return nil
 }
+func (s *testStore) SaveScalarNonQualifyingTx(ctx context.Context, t tx.Tx, b economy.ScalarBalance, exists bool) error {
+	return s.SaveScalarTx(ctx, t, b, exists)
+}
 func (s *testStore) ReadScalarTx(_ context.Context, _ tx.Queryer, pid identity.PlayerID, key string) (economy.ScalarBalance, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

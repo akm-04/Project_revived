@@ -225,6 +225,9 @@ func (s *petEquipmentI5Store) SaveScalarTx(_ context.Context, _ tx.Tx, v economy
 	s.writes++
 	return nil
 }
+func (s *petEquipmentI5Store) SaveScalarNonQualifyingTx(ctx context.Context, t tx.Tx, v economy.ScalarBalance, exists bool) error {
+	return s.SaveScalarTx(ctx, t, v, exists)
+}
 func (s *petEquipmentI5Store) LockStackTx(_ context.Context, _ tx.Tx, _ identity.PlayerID, itemID int64, _ time.Time) (economy.StackState, bool, error) {
 	v, ok := s.stacks[itemID]
 	return v, ok, nil

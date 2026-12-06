@@ -222,6 +222,7 @@ type Store interface {
 	LockMailNamespaceCounterTx(context.Context, tx.Tx, identity.PlayerID, mail.Namespace) error
 	LockScalarTx(context.Context, tx.Tx, identity.PlayerID, string, time.Time) (economy.ScalarBalance, bool, error)
 	SaveScalarTx(context.Context, tx.Tx, economy.ScalarBalance, bool) error
+	SaveScalarNonQualifyingTx(context.Context, tx.Tx, economy.ScalarBalance, bool) error
 	LockTemporalTx(context.Context, tx.Tx, identity.PlayerID, string) (economy.TemporalState, bool, error)
 	SaveTemporalTx(context.Context, tx.Tx, economy.TemporalState) error
 	AppendTemporalSpendTx(context.Context, tx.Tx, identity.PlayerID, string, time.Time, int64, int64) error
