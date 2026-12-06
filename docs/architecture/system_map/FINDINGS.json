@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 448,
+  "count": 438,
   "window_sender_mid_count": 92,
-  "non_window_sender_mid_count": 356,
+  "non_window_sender_mid_count": 346,
   "registration_status_counts": {
-   "inactive_fallback": 416,
+   "inactive_fallback": 406,
    "no_registration": 1,
    "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
@@ -1537,71 +1537,6 @@
     "window_sender_files": [],
     "non_window_sender_files": [
      "app/model/SelfGuild.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1296,
-    "name": "STAR_TREASURE_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StarTreasure.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StarTreasure.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1297,
-    "name": "STAR_TREASURE_NEXT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StarTreasure.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StarTreasure.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1298,
-    "name": "STAR_TREASURE_BUY",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StarTreasure.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StarTreasure.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1299,
-    "name": "STAR_TREASURE_RESTART",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StarTreasure.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StarTreasure.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1300,
-    "name": "STAR_TREASURE_RECORD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StarTreasure.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StarTreasure.lua"
     ],
     "runtime_reachability": "unknown"
    },
@@ -3071,58 +3006,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2542,
-    "name": "STICK_BLESS_BUY",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StickBless.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StickBless.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2545,
-    "name": "STICK_BLESS_WORD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StickBless.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StickBless.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2546,
-    "name": "STICK_BLESS_BAN",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StickBless.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StickBless.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2547,
-    "name": "STICK_BLESS_RESET",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StickBless.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StickBless.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2549,
     "name": "VALENTINE_GIVE_GIFT",
     "registration_status": "unattributed_registration",
@@ -3172,19 +3055,6 @@
      "app/windows/activities/Activity1153.lua"
     ],
     "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2553,
-    "name": "STICK_BLESS_RANK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StickBless.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StickBless.lua"
-    ],
     "runtime_reachability": "unknown"
    },
    {
@@ -6238,7 +6108,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 491,
+  "count": 481,
   "mids": [
    6,
    17,
@@ -6365,11 +6235,6 @@
    1153,
    1154,
    1280,
-   1296,
-   1297,
-   1298,
-   1299,
-   1300,
    1304,
    1331,
    1332,
@@ -6501,11 +6366,6 @@
    2539,
    2540,
    2541,
-   2542,
-   2545,
-   2546,
-   2547,
-   2553,
    2560,
    2568,
    2569,

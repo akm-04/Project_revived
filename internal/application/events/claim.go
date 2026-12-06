@@ -200,6 +200,13 @@ type ClaimResult struct {
 	IsAwarded     []int64 `json:"is_awarded,omitempty"`
 	ScratchStatus []int64 `json:"scratch_status,omitempty"`
 	CardPos       []int64 `json:"card_pos,omitempty"`
+	// ShadowMap, AwardStatus and HoleLocation are event 1070's MID 231 dig
+	// reply: the 5x6 board, the current floor's special flags and the exit cell
+	// the client opens its next-floor window from (StarTreasureMainWindow.lua:430-452).
+	// They stay off the wire when nil.
+	ShadowMap    []int64 `json:"shadow_map,omitempty"`
+	AwardStatus  []int64 `json:"award_status,omitempty"`
+	HoleLocation *int64  `json:"hole_location,omitempty"`
 }
 
 // Prayer is event 1085's blessing author block: the stock window reads lev,
