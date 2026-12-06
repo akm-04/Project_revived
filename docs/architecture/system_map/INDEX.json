@@ -252,6 +252,9 @@
    "2313": "memoir",
    "2314": "memoir",
    "2315": "memoir",
+   "2336": "auction",
+   "2337": "auction",
+   "2338": "auction",
    "234": "activitydirectory",
    "2362": "occult",
    "2363": "occult",
@@ -633,6 +636,8 @@
    "arena_settlements": "arena",
    "arena_tournament_periods": "arena",
    "arena_tournament_rooms": "arena",
+   "auction_bids": "auction",
+   "auction_lots": "auction",
    "broadcast_outbox": "broadcast",
    "campaign_nodes": "campaign",
    "campaign_players": "campaign",
@@ -939,6 +944,15 @@
    "tables": 13
   },
   {
+   "callees": 7,
+   "callers": 0,
+   "mids": 3,
+   "name": "auction",
+   "path": "internal/application/auction",
+   "purpose": "owns the I10B auction commands: the global lot read (MID 2336), the bid history read (MID 2337), the escrowed bid (MID 2338) and the operator lot lifecycle",
+   "tables": 2
+  },
+  {
    "callees": 8,
    "callers": 0,
    "mids": 2,
@@ -1192,7 +1206,7 @@
   },
   {
    "callees": 5,
-   "callers": 64,
+   "callers": 65,
    "mids": 0,
    "name": "generation",
    "path": "internal/application/generation",
@@ -1327,7 +1341,7 @@
   },
   {
    "callees": 15,
-   "callers": 64,
+   "callers": 65,
    "mids": 25,
    "name": "i5",
    "path": "internal/application/i5",
@@ -1444,7 +1458,7 @@
   },
   {
    "callees": 3,
-   "callers": 10,
+   "callers": 11,
    "mids": 0,
    "name": "operator",
    "path": "internal/application/operator",

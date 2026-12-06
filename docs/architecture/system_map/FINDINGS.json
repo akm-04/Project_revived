@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 486,
+  "count": 483,
   "window_sender_mid_count": 115,
-  "non_window_sender_mid_count": 371,
+  "non_window_sender_mid_count": 368,
   "registration_status_counts": {
-   "inactive_fallback": 483,
+   "inactive_fallback": 480,
    "no_registration": 1,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
@@ -2560,45 +2560,6 @@
     "window_sender_files": [],
     "non_window_sender_files": [
      "app/model/Summer.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2336,
-    "name": "GET_AUCTION_INFO_BY_TYPE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Auction.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Auction.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2337,
-    "name": "GET_AUCTION_LOG",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Auction.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Auction.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2338,
-    "name": "AUCTION_BIDDING",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Auction.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Auction.lua"
     ],
     "runtime_reachability": "unknown"
    },
@@ -6732,7 +6693,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 558,
+  "count": 555,
   "mids": [
    6,
    17,
@@ -6966,9 +6927,6 @@
    2326,
    2327,
    2328,
-   2336,
-   2337,
-   2338,
    2352,
    2353,
    2354,
@@ -7610,6 +7568,7 @@
    "systems": [
     "achievement",
     "arena",
+    "auction",
     "awakeningbattle",
     "bookskill",
     "campaign",
@@ -7671,6 +7630,7 @@
    "systems": [
     "achievement",
     "arena",
+    "auction",
     "awakeningbattle",
     "bookskill",
     "campaign",
@@ -7732,6 +7692,7 @@
    "systems": [
     "achievement",
     "arena",
+    "auction",
     "awakeningbattle",
     "bookskill",
     "campaign",

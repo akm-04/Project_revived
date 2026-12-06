@@ -109,6 +109,9 @@ func (s *promotionI5Store) LockScalarTx(ctx context.Context, t tx.Tx, pid identi
 func (s *promotionI5Store) SaveScalarTx(ctx context.Context, t tx.Tx, v economy.ScalarBalance, exists bool) error {
 	return s.inner.SaveScalarTx(ctx, t, v, exists)
 }
+func (s *promotionI5Store) SaveScalarNonQualifyingTx(ctx context.Context, t tx.Tx, v economy.ScalarBalance, exists bool) error {
+	return s.inner.SaveScalarNonQualifyingTx(ctx, t, v, exists)
+}
 func (s *promotionI5Store) LockStackTx(ctx context.Context, t tx.Tx, pid identity.PlayerID, id int64, now time.Time) (economy.StackState, bool, error) {
 	return s.inner.LockStackTx(ctx, t, pid, id, now)
 }

@@ -55,6 +55,7 @@
     "*PublicHistoryTx"
    ]
   },
+  "auction": {},
   "awakeningbattle": {},
   "bookskill": {
    "achievement": [
@@ -764,6 +765,11 @@
     "Operation",
     "Run"
    ],
+   "auction": [
+    "DecisionAt",
+    "Operation",
+    "Run"
+   ],
    "awakeningbattle": [
     "DecisionAt",
     "Operation",
@@ -1217,6 +1223,13 @@
     "*RecordTx",
     "*SettleGrantTx",
     "Validate"
+   ],
+   "auction": [
+    "*ApplyMaterialDebitTx",
+    "*DeliverTx",
+    "*FenceActorTx",
+    "*LockRecipientsTx",
+    "*PrepareMaterialDebitTx"
    ],
    "awakeningbattle": [
     "*CompleteAwakeningBloodTx",
@@ -1923,6 +1936,12 @@
    ]
   },
   "operator": {
+   "auction": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "WithDefault"
+   ],
    "clientlog": [
     "Refuse"
    ],
@@ -2888,6 +2907,40 @@
    ],
    "workplace": [
     "*Now"
+   ]
+  },
+  "auction": {
+   "generation": [
+    "DecisionAt",
+    "Operation",
+    "Run"
+   ],
+   "i5": [
+    "*ApplyMaterialDebitTx",
+    "*DeliverTx",
+    "*FenceActorTx",
+    "*LockRecipientsTx",
+    "*PrepareMaterialDebitTx"
+   ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "WithDefault"
+   ],
+   "store:contentstore": [
+    "*ActiveRevision"
+   ],
+   "store:guildrentalread": [
+    "*ProfileTx"
+   ],
+   "store:i4store": [
+    "*ProfileTx",
+    "*ServerNameTx"
+   ],
+   "store:kernelstore": [
+    "*FindTx",
+    "*PutTx"
    ]
   },
   "awakeningbattle": {
@@ -7123,6 +7176,9 @@
   ],
   "arena": [
    "cmd/gxb-api/top_floor_postgres.go"
+  ],
+  "auction": [
+   "cmd/gxb-api/main_postgres.go"
   ],
   "awakeningbattle": [
    "cmd/gxb-api/main_postgres.go"

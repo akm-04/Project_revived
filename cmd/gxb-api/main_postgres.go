@@ -11,6 +11,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/dailyresetstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/leaguestore"
 	apparena "gxb.local/backend/v2/internal/application/arena"
+	appauction "gxb.local/backend/v2/internal/application/auction"
 	appawakeningbattle "gxb.local/backend/v2/internal/application/awakeningbattle"
 	appleague "gxb.local/backend/v2/internal/application/championsleague"
 	appclientlog "gxb.local/backend/v2/internal/application/clientlog"
@@ -963,7 +964,22 @@ func main() {
 	if err := dcombat.FreezeModes(combatresolver.RegisteredTransformIDs()); err != nil {
 		log.Fatalf("combat mode registry: %v", err)
 	}
-	modules := []operator.Module{otaModule, tuningModule, benchModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule}
+	auctionComposition := stockruntime.NewAuctionComposition(stockruntime.AuctionDependencies{
+		Timed:       appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner},
+		Fresh:       pool,
+		Content:     contentDB,
+		Values:      i5db,
+		Receipts:    receipts,
+		ReceiptRead: kernelstore.Reader{Queryer: pool},
+		Authority:   authority,
+	})
+	auctionDispatcher := stockruntime.AuctionDispatcher{Authority: authority, Service: auctionComposition.Service}
+	for _, mid := range stockruntime.AuctionMIDs {
+		mustRegister(mid, auctionDispatcher)
+	}
+	auctionCommands := appauction.Commands{Service: auctionComposition.Service, Runner: runner, Operations: operation.Factory{Clock: clock.System{}}}
+	auctionModule := bindModule(appauction.Module(), auctionCommands.Handlers(), auctionCommands.Reads())
+	modules := []operator.Module{otaModule, tuningModule, benchModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule, auctionModule}
 	modules = append(modules, operator.PlannedModules()...)
 	registry, err := operator.NewRegistry(modules...)
 	if err != nil {
