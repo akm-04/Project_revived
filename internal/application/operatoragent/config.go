@@ -37,8 +37,9 @@ const (
 	// DefaultBackupKeep is B1/F1: the last five automatic snapshots are kept
 	// with no operator input.
 	DefaultBackupKeep = 5
-	// DefaultBackupMax is the total snapshot cap. A manual snapshot beyond it is
-	// refused until an unpinned manual snapshot is deleted.
+	// DefaultBackupMax is the total snapshot cap. At it, the oldest unpinned
+	// snapshot of any kind is deleted to make room (BACKUP_AUTO_PRUNE_V1); a
+	// snapshot is refused only when nothing is removable.
 	DefaultBackupMax = 50
 	// DefaultBackupEveryHours is the scheduled automatic snapshot interval; 0
 	// turns the schedule off.

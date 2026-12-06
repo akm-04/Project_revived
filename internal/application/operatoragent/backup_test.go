@@ -987,17 +987,90 @@ func TestPruneNeverRemovesManualSnapshots(t *testing.T) {
 	}
 }
 
-func TestManualSnapshotRefusesAtTheTotalCap(t *testing.T) {
+func TestCapPlanRemovesTheOldestUnpinnedEntries(t *testing.T) {
+	at := func(minutes int) time.Time {
+		return time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC).Add(-time.Duration(minutes) * time.Minute)
+	}
+	entries := []BackupEntry{
+		{BackupManifest: BackupManifest{ID: "20260106T000000.000000000Z-manual", Kind: BackupKindManual, CreatedAt: at(0)}},
+		{BackupManifest: BackupManifest{ID: "20260105T000000.000000000Z-scheduled", Kind: BackupKindScheduled, CreatedAt: at(1)}},
+		{BackupManifest: BackupManifest{ID: "20260104T000000.000000000Z-manual", Kind: BackupKindManual, CreatedAt: at(2), Pinned: true}},
+		{BackupManifest: BackupManifest{ID: "20260103T000000.000000000Z-scheduled", Kind: BackupKindScheduled, CreatedAt: at(3)}},
+		{BackupManifest: BackupManifest{ID: "20260102T000000.000000000Z-manual", Kind: BackupKindManual, CreatedAt: at(4)}},
+		{BackupManifest: BackupManifest{ID: "20260101T000000.000000000Z-manual", Kind: BackupKindManual, CreatedAt: at(5)}},
+	}
+	if plan := capPlan(entries[:2], 5, ""); len(plan) != 0 {
+		t.Fatalf("under the cap: %+v", plan)
+	}
+	plan := capPlan(entries, 4, entries[3].ID)
+	want := []string{entries[5].ID, entries[4].ID, entries[1].ID}
+	if len(plan) != len(want) {
+		t.Fatalf("plan = %+v, want %v", plan, want)
+	}
+	for index, entry := range plan {
+		if entry.ID != want[index] {
+			t.Fatalf("plan[%d] = %s, want %s", index, entry.ID, want[index])
+		}
+	}
+	for index := range entries {
+		entries[index].Pinned = true
+	}
+	if plan := capPlan(entries, 3, ""); len(plan) != 0 {
+		t.Fatalf("all pinned: %+v", plan)
+	}
+}
+
+func TestScheduledSnapshotAtTheCapRemovesTheOldestUnpinnedManual(t *testing.T) {
+	service, _, _ := newBackupService(t)
+	service.Max = 2
+	base := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
+	oldID := "20260101T000000.000000000Z-manual"
+	newID := "20260102T000000.000000000Z-manual"
+	writeSnapshot(t, service.Directory, oldID, BackupKindManual, base, "old snapshot")
+	writeSnapshot(t, service.Directory, newID, BackupKindManual, base.Add(time.Minute), "new snapshot")
+	operation, err := service.Snapshot(context.Background(), SnapshotOptions{Kind: BackupKindScheduled, Reason: "scheduled"})
+	if err != nil || operation.State != OperationDone {
+		t.Fatalf("snapshot: %+v %v", operation, err)
+	}
+	if len(operation.Steps) == 0 || operation.Steps[0].Name != "make room under the cap" {
+		t.Fatalf("steps = %+v", operation.Steps)
+	}
+	for _, suffix := range []string{backupDumpSuffix, backupManifestSuffix} {
+		if _, err := os.Stat(filepath.Join(service.Directory, oldID+suffix)); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("the oldest manual %s was kept: %v", suffix, err)
+		}
+	}
+	entries, err := service.entries()
+	if err != nil || len(entries) != 2 {
+		t.Fatalf("entries = %+v %v", entries, err)
+	}
+	var result map[string]json.RawMessage
+	if err := json.Unmarshal(operation.Result, &result); err != nil {
+		t.Fatal(err)
+	}
+	var removed []string
+	if err := json.Unmarshal(result["removed_for_cap"], &removed); err != nil {
+		t.Fatalf("removed_for_cap = %s", result["removed_for_cap"])
+	}
+	if len(removed) != 1 || removed[0] != oldID {
+		t.Fatalf("removed = %v", removed)
+	}
+}
+
+func TestSnapshotRefusesAtTheCapWhenEverySnapshotIsPinned(t *testing.T) {
 	service, _, _ := newBackupService(t)
 	service.Max = 2
 	base := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
 	for index := range 2 {
 		id := "2026010" + string(rune('1'+index)) + "T000000.000000000Z-manual"
 		writeSnapshot(t, service.Directory, id, BackupKindManual, base.Add(time.Duration(index)*time.Minute), "snapshot-"+id)
+		if _, err := service.Pin(id, "keep "+id); err != nil {
+			t.Fatalf("pin %s: %v", id, err)
+		}
 	}
 	if _, err := service.Snapshot(context.Background(), SnapshotOptions{Kind: BackupKindManual, Reason: "cap"}); !backupRefusalCode(err, CodeBackupCap) {
 		t.Fatalf("snapshot at the cap: %v", err)
-	} else if !strings.Contains(err.Error(), "2 snapshots kept; delete or unpin one first") {
+	} else if !strings.Contains(err.Error(), "2 snapshots kept and all are pinned or in use; unpin or delete one first") {
 		t.Fatalf("cap message = %v", err)
 	}
 }

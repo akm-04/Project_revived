@@ -109,8 +109,11 @@ type BackupEntry struct {
 // BackupList is backup.list (B3): newest first plus the newest age for the
 // dashboard summary.
 type BackupList struct {
-	Directory        string        `json:"directory"`
-	Keep             int           `json:"keep"`
+	Directory string `json:"directory"`
+	Keep      int    `json:"keep"`
+	// Max is the total snapshot cap; at it the oldest unpinned snapshot is
+	// deleted to make room (BACKUP_AUTO_PRUNE_V1).
+	Max              int           `json:"max"`
 	Schedule         string        `json:"schedule"`
 	Backups          []BackupEntry `json:"backups"`
 	NewestAgeSeconds *int64        `json:"newest_age_seconds"`
@@ -298,7 +301,7 @@ type preRestoreRetention struct {
 
 // Settings reports the effective backup settings (P3, B1).
 func (service *BackupService) Settings() BackupList {
-	return BackupList{Directory: service.directory(), Keep: service.keep(), Schedule: service.scheduleLabel()}
+	return BackupList{Directory: service.directory(), Keep: service.keep(), Max: service.max(), Schedule: service.scheduleLabel()}
 }
 
 func (service *BackupService) scheduleInterval() time.Duration {
@@ -374,15 +377,6 @@ func (service *BackupService) Snapshot(ctx context.Context, options SnapshotOpti
 	if err := service.requireDirectory(); err != nil {
 		return Operation{}, err
 	}
-	if options.Kind == BackupKindManual {
-		entries, err := service.entries()
-		if err != nil {
-			return Operation{}, Temporarily(CodeBackupFailed, "the backup folder cannot be read")
-		}
-		if len(entries) >= service.max() {
-			return Operation{}, Refuse(CodeBackupCap, fmt.Sprintf("%d snapshots kept; delete or unpin one first", service.max()))
-		}
-	}
 	if !service.Guard.TryLock() {
 		return Operation{}, Refuse(CodeBackendBusy, "a backend operation is already running")
 	}
@@ -447,7 +441,16 @@ func (service *BackupService) snapshotKnownVersion(ctx context.Context, kind, re
 	var version operator.VersionInfo
 	var facts snapshotFacts
 	var manifest BackupManifest
-	steps := make([]Step, 0, 6)
+	removedForCap := []string{}
+	steps := make([]Step, 0, 8)
+	steps = append(steps, Step{Name: "make room under the cap", Run: func(context.Context) (any, error) {
+		result, err := service.makeRoom()
+		if err != nil {
+			return nil, err
+		}
+		removedForCap = result["removed"].([]string)
+		return result, nil
+	}})
 	if kind == BackupKindManual || kind == BackupKindScheduled {
 		steps = append(steps, Step{Name: "flush client log journal", Run: func(ctx context.Context) (any, error) {
 			return service.flushJournal(ctx), nil
@@ -523,7 +526,7 @@ func (service *BackupService) snapshotKnownVersion(ctx context.Context, kind, re
 			if err != nil {
 				return nil, err
 			}
-			return map[string]any{"manifest": manifest, "prune": pruned}, nil
+			return map[string]any{"manifest": manifest, "prune": pruned, "removed_for_cap": removedForCap}, nil
 		}},
 	)
 	operation, err := service.Operations.RunKeyed(ctx, "backup.snapshot", "", snapshotRequest(kind, reason, name, pinned), steps)
@@ -585,13 +588,13 @@ func snapshotRequest(kind, reason, name string, pinned bool) json.RawMessage {
 func (service *BackupService) List(ctx context.Context) (BackupList, error) {
 	directory := service.directory()
 	if directory == "" {
-		return BackupList{Directory: "", Keep: service.keep(), Schedule: service.scheduleLabel(), Backups: []BackupEntry{}}, nil
+		return BackupList{Directory: "", Keep: service.keep(), Max: service.max(), Schedule: service.scheduleLabel(), Backups: []BackupEntry{}}, nil
 	}
 	entries, err := service.entries()
 	if err != nil {
 		return BackupList{}, err
 	}
-	list := BackupList{Directory: directory, Keep: service.keep(), Schedule: service.scheduleLabel(), Backups: entries, KeepPrune: keepPruneCounts(entries, service.runningRequestText())}
+	list := BackupList{Directory: directory, Keep: service.keep(), Max: service.max(), Schedule: service.scheduleLabel(), Backups: entries, KeepPrune: keepPruneCounts(entries, service.runningRequestText())}
 	if len(entries) > 0 && !entries[0].CreatedAt.IsZero() {
 		age := int64(service.now().Sub(entries[0].CreatedAt).Seconds())
 		if age < 0 {
@@ -842,11 +845,71 @@ func (service *BackupService) saveBackupConfig(change func(config *Config)) erro
 	return nil
 }
 
+// capPlan returns the oldest removable entries to delete so one new snapshot
+// fits under max. The newest entry, a pinned one and one a running operation
+// references stay; any other snapshot is removable, manual included. It returns
+// nil when the entries cannot make enough room (BACKUP_AUTO_PRUNE_V1).
+func capPlan(entries []BackupEntry, max int, referenced string) []BackupEntry {
+	needed := len(entries) - max + 1
+	if needed <= 0 {
+		return nil
+	}
+	plan := make([]BackupEntry, 0, needed)
+	for index := len(entries) - 1; index > 0 && len(plan) < needed; index-- {
+		entry := entries[index]
+		if entry.Pinned || strings.Contains(referenced, entry.ID) || !backupIDPattern.MatchString(entry.ID) {
+			continue
+		}
+		plan = append(plan, entry)
+	}
+	if len(plan) < needed {
+		return nil
+	}
+	return plan
+}
+
+// makeRoom deletes the oldest removable snapshots until one new snapshot fits
+// under the cap; it refuses only when nothing is removable.
+func (service *BackupService) makeRoom() (map[string]any, error) {
+	removed := []string{}
+	for {
+		entries, err := service.entries()
+		if err != nil {
+			return nil, Temporarily(CodeBackupFailed, "the backup folder cannot be read")
+		}
+		max := service.max()
+		if len(entries) < max {
+			return map[string]any{"removed": removed}, nil
+		}
+		plan := capPlan(entries, max, service.runningRequestText())
+		if len(plan) == 0 {
+			return nil, Refuse(CodeBackupCap, fmt.Sprintf("%d snapshots kept and all are pinned or in use; unpin or delete one first", max))
+		}
+		removedAny := false
+		for _, entry := range plan {
+			// A pin written after the plan was computed must still win.
+			if manifest, recheckErr := readBackupManifest(filepath.Join(service.directory(), entry.ID+backupManifestSuffix)); recheckErr == nil && manifest.Pinned {
+				continue
+			}
+			if err := service.removeSnapshot(entry.ID); err != nil {
+				return nil, Temporarily(CodeBackupFailed, "the snapshot cannot be deleted: "+err.Error())
+			}
+			service.log("backup.snapshot", "make room", "removed", map[string]any{"id": entry.ID})
+			removed = append(removed, entry.ID)
+			removedAny = true
+		}
+		if !removedAny {
+			return nil, Refuse(CodeBackupCap, fmt.Sprintf("%d snapshots kept and all are pinned or in use; unpin or delete one first", max))
+		}
+	}
+}
+
 // Prune keeps the newest backup_keep automatic snapshots: the scheduled, safety,
-// pre-update and pre-delete kinds. Manual snapshots are never pruned. It never
-// deletes the newest snapshot, a pinned snapshot, a snapshot an unfinished
-// operation references, or a damaged dump without listing it. It also drops a
-// retained prerestore database once the backend is healthy again.
+// pre-update and pre-delete kinds. It never deletes the newest snapshot, a
+// pinned snapshot, a snapshot an unfinished operation references, or a damaged
+// dump without listing it. The separate cap makes room before every snapshot of
+// any kind. It also drops a retained prerestore database once the backend is
+// healthy again.
 func (service *BackupService) Prune(ctx context.Context) (Operation, error) {
 	if err := service.Guard.Acquire(); err != nil {
 		return Operation{}, err

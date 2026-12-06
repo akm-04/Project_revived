@@ -440,13 +440,16 @@ function buildSummaryCard() {
   keepText.className = "form-check-label";
   keepText.textContent = "Keep (pin): never pruned";
   keepLabel.append(snapshotPin, keepText);
+  const capNote = document.createElement("p");
+  capNote.className = "hint mb-2";
+  capNote.id = "backup-cap-note";
   const snapshotButton = actionButton("Back up now", true, "backup-snapshot-now");
   const snapshotStatus = document.createElement("p");
   snapshotStatus.className = "status mt-2";
   snapshotStatus.setAttribute("role", "status");
   const snapshotResult = document.createElement("pre");
   snapshotResult.className = "component-output";
-  create.append(nameLabel, snapshotName, keepLabel, snapshotButton, snapshotStatus, snapshotResult);
+  create.append(nameLabel, snapshotName, keepLabel, capNote, snapshotButton, snapshotStatus, snapshotResult);
 
   const status = document.createElement("p");
   status.className = "status mt-2";
@@ -466,6 +469,7 @@ function buildSummaryCard() {
     damaged,
     newest,
     manualButton,
+    capNote,
     snapshotName,
     snapshotPin,
     snapshotButton,
@@ -481,7 +485,7 @@ function buildSettingsCard() {
   const hint = document.createElement("p");
   hint.className = "hint";
   hint.textContent =
-    "The scheduled automatic snapshot runs while the backend is up. The automatic pool keeps the newest limit; manual backups are never pruned.";
+    "The scheduled automatic snapshot runs while the backend is up. The automatic pool keeps the newest limit; pinned snapshots are never pruned.";
   const schedule = buildRadioGroup("backup-schedule", "Automatic snapshot every", [
     ["1d", "1 day"],
     ["7d", "7 days"],
@@ -631,6 +635,11 @@ function fillSummary(summary, body, backups) {
   const damaged = backups.filter((backup) => backup && backup.damaged === true).length;
   summary.directory.textContent = presentText(body.directory, "No backup folder set");
   summary.keep.textContent = presentNumber(body.keep, "not recorded");
+  const capText = presentNumber(body.max, "");
+  summary.capNote.textContent =
+    capText === ""
+      ? "At the snapshot cap the oldest unpinned one is deleted to make room."
+      : "At " + capText + " snapshots the oldest unpinned one is deleted to make room.";
   summary.count.textContent = String(backups.length);
   summary.damaged.textContent = String(damaged);
   summary.newest.textContent = backups.length === 0 ? "No snapshots yet" : formatAge(body.newest_age_seconds);

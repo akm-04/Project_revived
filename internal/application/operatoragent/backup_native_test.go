@@ -112,6 +112,69 @@ func TestBackupSnapshotRestoreRenameNative(t *testing.T) {
 	}
 }
 
+// TestBackupSnapshotAtTheCapPrunesNative proves BACKUP_AUTO_PRUNE_V1 on a real
+// cluster: at the cap the oldest unpinned dump and manifest go, the pinned one
+// stays, and the new snapshot fits. GXB_I11A_BK_DSN names the fresh DB.
+func TestBackupSnapshotAtTheCapPrunesNative(t *testing.T) {
+	dsn := os.Getenv("GXB_I11A_BK_DSN")
+	if dsn == "" {
+		t.Skip("GXB_I11A_BK_DSN is not set")
+	}
+	tools, err := pgtoolchain.Resolve(os.Getenv("GXB_PG_TOOLCHAIN"))
+	if err != nil {
+		t.Skip("pg toolchain unavailable: " + err.Error())
+	}
+	ctx := context.Background()
+	now := time.Now
+	service := &BackupService{
+		Directory:  t.TempDir(),
+		Keep:       5,
+		Max:        3,
+		Tools:      tools,
+		Operator:   fakeVersionReader{version: operator.VersionInfo{Migration: 100000}},
+		Backend:    &fakeProcess{running: true},
+		Tokens:     &TokenHolder{},
+		Operations: NewOperations(filepath.Join(t.TempDir(), OperationsDirectory), nil, now),
+		Guard:      &BackendGuard{},
+		Now:        now,
+	}
+	t.Setenv(PostgresDSNVariable, dsn)
+
+	take := func(kind, reason string) string {
+		t.Helper()
+		operation, err := service.Snapshot(ctx, SnapshotOptions{Kind: kind, Reason: reason})
+		if err != nil || operation.State != OperationDone {
+			t.Fatalf("snapshot %s: %+v %v", reason, operation, err)
+		}
+		entries, err := service.entries()
+		if err != nil || len(entries) == 0 {
+			t.Fatalf("entries = %+v %v", entries, err)
+		}
+		return entries[0].ID
+	}
+
+	pinned := take(BackupKindManual, "pinned oldest")
+	if _, err := service.Pin(pinned, "keep me"); err != nil {
+		t.Fatalf("pin: %v", err)
+	}
+	removable := take(BackupKindManual, "oldest unpinned")
+	take(BackupKindManual, "newest")
+	take(BackupKindManual, "over the cap")
+
+	for _, suffix := range []string{backupDumpSuffix, backupManifestSuffix} {
+		if _, err := os.Stat(filepath.Join(service.Directory, removable+suffix)); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("the oldest unpinned %s was kept: %v", suffix, err)
+		}
+		if _, err := os.Stat(filepath.Join(service.Directory, pinned+suffix)); err != nil {
+			t.Fatalf("the pinned %s was removed: %v", suffix, err)
+		}
+	}
+	list, err := service.List(ctx)
+	if err != nil || len(list.Backups) != 3 || list.Max != 3 {
+		t.Fatalf("list = %+v %v", list, err)
+	}
+}
+
 // TestBackupRestoreLongDatabaseNameNative proves on a real cluster that a
 // restore of a database whose derived name would exceed 63 bytes renames to the
 // exact shortened name it records, instead of accepting PostgreSQL's silent
