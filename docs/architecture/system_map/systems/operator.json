@@ -116,6 +116,7 @@
    "envelope_test.go",
    "inventory_reads_test.go",
    "module_test.go",
+   "player_commands_test.go",
    "server_commands_test.go"
   ]
  }
