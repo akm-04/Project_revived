@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 474,
-  "window_sender_mid_count": 106,
+  "count": 471,
+  "window_sender_mid_count": 103,
   "non_window_sender_mid_count": 368,
   "registration_status_counts": {
-   "inactive_fallback": 466,
+   "inactive_fallback": 463,
    "no_registration": 1,
    "unattributed_registration": 7,
    "registration_without_dispatch_handler": 0
@@ -3315,19 +3315,6 @@
     "non_window_sender_files": [
      "app/model/StickBless.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2548,
-    "name": "ACTIVITY_ALICE_BOX",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1137.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1137.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -6446,32 +6433,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 3104,
-    "name": "ACTIVITY_1106_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ZhangheBoxWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ZhangheBoxWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3108,
-    "name": "ACTIVITY_1206_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/NewVipBoxDrawWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/NewVipBoxDrawWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 8192,
     "name": "SET_ILLUSION_BET",
     "registration_status": "inactive_fallback",
@@ -6576,7 +6537,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 541,
+  "count": 538,
   "mids": [
    6,
    17,
@@ -6867,7 +6828,6 @@
    2545,
    2546,
    2547,
-   2548,
    2549,
    2550,
    2551,
@@ -7115,8 +7075,6 @@
    3088,
    3096,
    3098,
-   3104,
-   3108,
    4097,
    8192
   ]
