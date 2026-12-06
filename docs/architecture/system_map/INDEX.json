@@ -1441,7 +1441,7 @@
    "tables": 8
   },
   {
-   "callees": 3,
+   "callees": 4,
    "callers": 9,
    "mids": 0,
    "name": "operator",
@@ -1513,8 +1513,8 @@
    "tables": 1
   },
   {
-   "callees": 1,
-   "callers": 0,
+   "callees": 3,
+   "callers": 1,
    "mids": 0,
    "name": "playerdata",
    "path": "internal/application/playerdata",

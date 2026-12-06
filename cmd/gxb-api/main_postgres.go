@@ -21,6 +21,7 @@ import (
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/application/operatorcatalog"
 	"gxb.local/backend/v2/internal/application/operatorgrant"
+	"gxb.local/backend/v2/internal/application/playerdata"
 	"gxb.local/backend/v2/internal/application/playerdisplay"
 	apptopfloor "gxb.local/backend/v2/internal/application/topfloor"
 	"log"
@@ -83,6 +84,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/otastore"
 	"gxb.local/backend/v2/internal/adapters/postgres/petcampaignstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/playerdatastore"
 	"gxb.local/backend/v2/internal/adapters/postgres/presencestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/publicationstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/restorestore"
@@ -844,6 +846,15 @@ func main() {
 		return operatorVersion.Version(ctx)
 	}
 	logoutCommands := appidentity.LogoutCommands{Store: identitystore.Store{}, DefaultHoldSeconds: appidentity.SessionHoldSecondsTunable()}
+	cloneRoot := os.Getenv("GXB_PLAYER_DATA_ROOT")
+	if cloneRoot == "" {
+		cloneRoot = "."
+	}
+	cloneCatalog, cloneCatalogErr := playerdata.LoadCloneCatalog(cloneRoot)
+	if cloneCatalogErr != nil {
+		log.Printf("accounts.clone: player data catalogue unavailable: %v", cloneCatalogErr)
+	}
+	cloneService := playerdata.CloneService{Store: playerdatastore.Store{}, Accounts: identitystore.Store{}, Players: i4store.ClonePlayerAllocator{}, Directory: i4store.RestoredDirectoryRebuilder{Canonical: i5store.Store{}, Conquer: conquerstore.Store{}}, Content: contentstore.Store{Queryer: pool}, Catalog: cloneCatalog}
 	grantCommands := operatorgrant.Commands{Catalogue: operatorCatalogue, Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}, Grants: i5svc, LineCap: grantLineCap}
 	mailCommands := operatorgrant.MailCommands{Catalogue: operatorCatalogue, Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}, Mail: i5svc, LineCap: grantLineCap}
 	redeemCommands := operatorgrant.RedeemCommands{Catalogue: operatorCatalogue, Redeem: i5svc, LineCap: grantLineCap}
@@ -928,6 +939,8 @@ func main() {
 	serverModule := bindModule(operator.ServerModule(),
 		map[string]operator.Handler{"server.rename": operator.ServerRenameHandler(i4store.ServerDirectoryReader{})},
 		map[string]operator.ReadHandler{"server.list": operatorapi.ServerList(serverReads)})
+	accountsModule := bindModule(operator.AccountsModule(),
+		map[string]operator.Handler{"accounts.clone": operator.CloneAccountHandler(cloneService)}, nil)
 	logoutModule := bindModule(logoutCommands.Module(), nil,
 		map[string]operator.ReadHandler{"session.online": operatorapi.SessionOnline(sessionReads)})
 	publicationModule := bindModule(publicationCommands.Module(), publicationCommands.Handlers(),
@@ -952,7 +965,7 @@ func main() {
 	if err := dcombat.FreezeModes(combatresolver.RegisteredTransformIDs()); err != nil {
 		log.Fatalf("combat mode registry: %v", err)
 	}
-	modules := []operator.Module{otaModule, tuningModule, benchModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule}
+	modules := []operator.Module{otaModule, tuningModule, benchModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, accountsModule, publicationModule, operatorModule, logsModule}
 	modules = append(modules, operator.PlannedModules()...)
 	registry, err := operator.NewRegistry(modules...)
 	if err != nil {

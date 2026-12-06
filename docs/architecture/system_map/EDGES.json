@@ -2023,7 +2023,11 @@
     "*MaxFloorTx"
    ]
   },
-  "playerdata": {},
+  "playerdata": {
+   "operator": [
+    "*Clone"
+   ]
+  },
   "playerdirectory": {
    "dormhouse": [
     "Validate"
@@ -5780,6 +5784,9 @@
    "i5": [
     "*OperatorWalletTx"
    ],
+   "playerdata": [
+    "*Clone"
+   ],
    "store:i4store": [
     "*FindPlayersTx",
     "*OperatorPlayerTx",
@@ -5954,9 +5961,18 @@
    ]
   },
   "playerdata": {
+   "store:contentstore": [
+    "*ActiveRevision",
+    "*ReadPlayerDisplayCatalogTx"
+   ],
    "store:i4store": [
+    "*AllocateClonePlayerTx",
     "*LockPlayerRootsTx",
     "*RebuildPlayerDirectoryTx"
+   ],
+   "store:identitystore": [
+    "*CloneLoginExistsTx",
+    "*CreateCloneAccountTx"
    ]
   },
   "playerdirectory": {},
