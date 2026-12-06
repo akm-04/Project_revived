@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 272,
+   "DELIVERED": 275,
    "ACTIVE": 374,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 423,
+   "LATER": 420,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -5777,9 +5777,9 @@
    "mid": 2052,
    "name": "BUY_FUND_NEW",
    "family": "CHARGE_VIP_GIFTPUSH",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -10817,10 +10817,10 @@
    "mid": 3105,
    "name": "ACTIVITY_1124_AWARD",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3106,
@@ -10853,10 +10853,10 @@
    "mid": 3109,
    "name": "ACTIVITY_1231_AWARD",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3112,
