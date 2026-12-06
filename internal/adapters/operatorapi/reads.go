@@ -162,7 +162,12 @@ func AuditList(service AuditListService) Read {
 }
 
 func parseAuditFilter(values url.Values) (operator.AuditFilter, error) {
+	source, err := operator.ParseAuditSource(values.Get("source"))
+	if err != nil {
+		return operator.AuditFilter{}, err
+	}
 	var filter operator.AuditFilter
+	filter.Source = source
 	filter.Module = values.Get("module")
 	filter.Principal = values.Get("principal")
 	filter.SemanticKey = values.Get("semantic_key")
@@ -183,13 +188,21 @@ func parseAuditFilter(values url.Values) (operator.AuditFilter, error) {
 		filter.Limit = limit
 	}
 	if rawCursor := values.Get("cursor"); rawCursor != "" {
-		cursor, err := operator.ParseAuditCursor(rawCursor)
-		if err != nil {
-			return operator.AuditFilter{}, err
+		if filter.Source == operator.AuditSourceAdmin {
+			cursor, cursorErr := operator.ParseAdminAuditCursor(rawCursor)
+			if cursorErr != nil {
+				return operator.AuditFilter{}, cursorErr
+			}
+			filter.AdminCursor = cursor
+		} else {
+			cursor, cursorErr := operator.ParseAuditCursor(rawCursor)
+			if cursorErr != nil {
+				return operator.AuditFilter{}, cursorErr
+			}
+			filter.Cursor = cursor
 		}
-		filter.Cursor = cursor
 	}
-	return filter, nil
+	return operator.NormalizeAuditFilter(filter)
 }
 
 func parseAuditTime(name, text string) (*time.Time, error) {

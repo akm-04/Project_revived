@@ -1009,7 +1009,7 @@ func main() {
 	otaCommands := appotarelease.Commands{Store: otaReleaseState, Root: cfg.OTARoot, Pins: eventstore.Store{}}
 	otaStatus := appotarelease.StatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: otaReleaseState, Ledger: otastore.Store{}, Live: otaSettingsValue}
 	otaReleaseLookup := appotarelease.ReleaseLookup{Store: otaReleaseState}
-	operatorAudit := operator.AuditService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Reader: operatorstore.Store{}}
+	operatorAudit := operator.AuditService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Reader: operatorstore.Store{}, AdminReader: auditstore.Store{}}
 	backendVersion, gitCommit := buildIdentity()
 	operatorCatalogue, err := opcatalogsource.Load(time.Now().UTC())
 	if err != nil {

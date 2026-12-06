@@ -1465,7 +1465,7 @@
    "tables": 8
   },
   {
-   "callees": 9,
+   "callees": 10,
    "callers": 18,
    "mids": 0,
    "name": "operator",

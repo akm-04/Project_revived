@@ -69,7 +69,8 @@ func OperatorModule() Module {
 		LogChannel: "operator",
 		Screen:     Screen{Tab: "Audit", Columns: []string{"created_at", "module_command", "principal", "state", "semantic_key"}},
 		Reads: []Read{
-			{Name: "operator.audit.list", Help: "Newest first audit rows of the command bus.", Fields: []Field{
+			{Name: "operator.audit.list", Help: "Newest first audit rows: the command bus (source=commands) or the admin and restore trail (source=admin).", Fields: []Field{
+				NewField("source", FieldString, false, "commands (default) or admin").WithEnum("commands", "admin"),
 				NewField("from", FieldString, false, "RFC3339 lower bound"),
 				NewField("to", FieldString, false, "RFC3339 upper bound"),
 				NewField("module", FieldString, false, "module or module.command filter"),

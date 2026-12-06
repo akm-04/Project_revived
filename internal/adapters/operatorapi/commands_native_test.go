@@ -16,6 +16,7 @@ import (
 
 	"gxb.local/backend/v2/internal/adapters/operatorapi"
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
+	"gxb.local/backend/v2/internal/adapters/postgres/auditstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
 	"gxb.local/backend/v2/internal/application/operator"
 	appota "gxb.local/backend/v2/internal/application/otarelease"
@@ -123,7 +124,7 @@ func nativeHandler(t *testing.T, pool *pg.Pool, root string) operatorapi.Handler
 	bus := operator.Bus{Runner: tx.Runner{DB: pool}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: appota.Commands{Store: state, Root: root}.Handlers()}
 	reads := map[string]operatorapi.Read{
 		"ota.status":          operatorapi.OTAStatus(appota.StatusService{Runner: tx.Runner{DB: pool}, Operations: operation.Factory{Clock: clock.System{}}, Store: state}),
-		"operator.audit.list": operatorapi.AuditList(operator.AuditService{Runner: tx.Runner{DB: pool}, Operations: operation.Factory{Clock: clock.System{}}, Reader: operatorstore.Store{}}),
+		"operator.audit.list": operatorapi.AuditList(operator.AuditService{Runner: tx.Runner{DB: pool}, Operations: operation.Factory{Clock: clock.System{}}, Reader: operatorstore.Store{}, AdminReader: auditstore.Store{}}),
 	}
 	return operatorapi.Handler{Bus: bus, Token: "secret", Reads: reads}
 }

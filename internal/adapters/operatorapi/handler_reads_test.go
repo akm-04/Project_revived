@@ -100,6 +100,51 @@ func TestAuditReadParsesTheBoundedQuery(t *testing.T) {
 	}
 }
 
+func TestAuditReadDefaultsToTheCommandSource(t *testing.T) {
+	service := &fakeAuditService{}
+	handler := Handler{Token: "secret", Reads: map[string]Read{"operator.audit.list": AuditList(service)}}
+	recorder := get(t, handler, "secret", "/operator/v1/reads/operator.audit.list")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("audit read: %d %s", recorder.Code, recorder.Body)
+	}
+	if service.filter.Source != operator.AuditSourceCommands || service.filter.AdminCursor != nil {
+		t.Fatalf("filter=%+v", service.filter)
+	}
+}
+
+func TestAuditReadParsesTheAdminSource(t *testing.T) {
+	service := &fakeAuditService{}
+	handler := Handler{Token: "secret", Reads: map[string]Read{"operator.audit.list": AuditList(service)}}
+	recorder := get(t, handler, "secret", "/operator/v1/reads/operator.audit.list?source=admin&principal=admin-7&limit=1&cursor=2026-11-22T00:00:01.5Z|42")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("admin audit read: %d %s", recorder.Code, recorder.Body)
+	}
+	if service.filter.Source != operator.AuditSourceAdmin || service.filter.Principal != "admin-7" || service.filter.AdminCursor == nil || service.filter.AdminCursor.ID != 42 {
+		t.Fatalf("filter=%+v", service.filter)
+	}
+	if got := service.filter.AdminCursor.String(); got != "2026-11-22T00:00:01.5Z|42" {
+		t.Fatalf("admin cursor round trip=%q", got)
+	}
+}
+
+func TestAuditReadRefusesAnUnknownSource(t *testing.T) {
+	handler := Handler{Token: "secret", Reads: map[string]Read{"operator.audit.list": AuditList(&fakeAuditService{})}}
+	recorder := get(t, handler, "secret", "/operator/v1/reads/operator.audit.list?source=everything")
+	if recorder.Code != http.StatusConflict || errorCode(t, recorder) != operator.CodeReadInvalid {
+		t.Fatalf("unknown source: %d %s", recorder.Code, recorder.Body)
+	}
+}
+
+func TestAuditReadRefusesCommandFiltersOnTheAdminSource(t *testing.T) {
+	handler := Handler{Token: "secret", Reads: map[string]Read{"operator.audit.list": AuditList(&fakeAuditService{})}}
+	for _, query := range []string{"?source=admin&module=ota.publish", "?source=admin&semantic_key=key-1"} {
+		recorder := get(t, handler, "secret", "/operator/v1/reads/operator.audit.list"+query)
+		if recorder.Code != http.StatusConflict || errorCode(t, recorder) != operator.CodeReadInvalid {
+			t.Fatalf("%s: %d %s", query, recorder.Code, recorder.Body)
+		}
+	}
+}
+
 func TestAuditReadRefusesAMalformedLimit(t *testing.T) {
 	handler := Handler{Token: "secret", Reads: map[string]Read{"operator.audit.list": AuditList(&fakeAuditService{})}}
 	recorder := get(t, handler, "secret", "/operator/v1/reads/operator.audit.list?limit=nope")
