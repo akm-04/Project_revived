@@ -63,6 +63,10 @@ FROM gxb_content_revisions WHERE revision_id=$2`, newer, pinned); err != nil {
 SELECT $1,payload,payload_version FROM content_daily_buy_input_catalogs WHERE revision_id=$2`, newer, pinned); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := transaction.Exec(ctx, `INSERT INTO content_hero_sell_award_catalogs(revision_id,payload,payload_version)
+SELECT $1,payload,payload_version FROM content_hero_sell_award_catalogs WHERE revision_id=$2`, newer, pinned); err != nil {
+		t.Fatal(err)
+	}
 	var raw string
 	if err := transaction.QueryRow(ctx, `SELECT payload::text FROM content_daily_buy_input_catalogs WHERE revision_id=$1`, newer).Scan(&raw); err != nil {
 		t.Fatal(err)
