@@ -791,7 +791,13 @@ func (jobs Jobs) settleMinigame(ctx context.Context, op operation.Context, occur
 		return nil
 	}
 	return jobs.write(ctx, op, "events-settlement-minigame", func(ctx context.Context, scope tx.Scope) error {
-		return child.SettleMinigameTx(ctx, scope.Tx, occurrence, at)
+		if err := child.SettleMinigameTx(ctx, scope.Tx, occurrence, at); err != nil {
+			return err
+		}
+		if ranked, ok := child.(RankedSettler); ok {
+			return ranked.SettleRankedTx(ctx, scope.Tx, occurrence, at)
+		}
+		return nil
 	})
 }
 
