@@ -64,7 +64,9 @@
   "ranks": [],
   "row_lock_methods": {
    "logical_servers": [
-    "i4store.RenameServersTx"
+    "i4store.CreateServerTx",
+    "i4store.RenameServersTx",
+    "i4store.RetireServerTx"
    ],
    "operator_commands": [
     "operatorstore.ClaimTx"
@@ -116,7 +118,8 @@
    "envelope_test.go",
    "inventory_reads_test.go",
    "module_test.go",
-   "server_commands_test.go"
+   "server_commands_test.go",
+   "server_lifecycle_test.go"
   ]
  }
 }

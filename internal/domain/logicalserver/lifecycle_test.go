@@ -55,3 +55,56 @@ func TestRetiredServerValidationRejectsAdmissionFlags(t *testing.T) {
 		t.Fatal("retired visible server validated")
 	}
 }
+
+func TestNewServerSeedsTheStockBand(t *testing.T) {
+	at := time.Unix(500, 0).UTC()
+	visible, err := NewServer(7, "Seven", true, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if visible.ID != 7 || visible.Name != "Seven" || !visible.DirectoryVisible || !visible.ExistingLoginAllowed || !visible.NewCharacterAllowed {
+		t.Fatalf("visible = %+v", visible)
+	}
+	if visible.FirstOpenedAt == nil || !visible.FirstOpenedAt.Equal(at) || !visible.CreatedAt.Equal(at) {
+		t.Fatalf("visible timestamps = %+v", visible)
+	}
+	if visible.NextPlayerID != BandMin(7) || visible.MaxPlayerID != BandMax(7) {
+		t.Fatalf("visible band = %+v", visible)
+	}
+	hidden, err := NewServer(8, "Eight", false, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hidden.DirectoryVisible || hidden.ExistingLoginAllowed || hidden.NewCharacterAllowed || hidden.FirstOpenedAt != nil {
+		t.Fatalf("hidden = %+v", hidden)
+	}
+	if _, err := NewServer(0, "None", true, at); err == nil {
+		t.Fatal("server id zero was accepted")
+	}
+}
+
+func TestPlanRetirementRefusesTheFourthVisibleServer(t *testing.T) {
+	at := time.Unix(600, 0).UTC()
+	server := Server{ID: 1, Name: "Server 1", DirectoryVisible: true, ExistingLoginAllowed: true, NewCharacterAllowed: true, NextPlayerID: 125001, MaxPlayerID: 199999, StateVersion: 1}
+	if _, err := PlanRetirement(server, MinimumVisibleServers, at); !errors.Is(err, ErrMinimumVisibleServers) {
+		t.Fatalf("err = %v", err)
+	}
+	retired, err := PlanRetirement(server, MinimumVisibleServers+1, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if retired.RetiredAt == nil || !retired.RetiredAt.Equal(at) || retired.DirectoryVisible || retired.ExistingLoginAllowed || retired.NewCharacterAllowed {
+		t.Fatalf("retired = %+v", retired)
+	}
+	again, err := PlanRetirement(retired, 1, at.Add(time.Hour))
+	if err != nil || again.StateVersion != retired.StateVersion {
+		t.Fatalf("repeat = %+v err=%v", again, err)
+	}
+	hidden := server
+	hidden.DirectoryVisible = false
+	hidden.ExistingLoginAllowed = false
+	hidden.NewCharacterAllowed = false
+	if _, err := PlanRetirement(hidden, 1, at); err != nil {
+		t.Fatalf("an invisible server hit the visible floor: %v", err)
+	}
+}

@@ -925,8 +925,10 @@ func main() {
 	playerModule := bindModule(operator.MergeModules([]operator.Module{operator.PlayerModule()}, []operator.Module{resetCommands.Module()})[0],
 		resetCommands.Handlers(),
 		map[string]operator.ReadHandler{"player.find": operatorapi.PlayerFind(playerReads), "player.summary": operatorapi.PlayerSummary(playerReads)})
-	serverModule := bindModule(operator.ServerModule(),
-		map[string]operator.Handler{"server.rename": operator.ServerRenameHandler(i4store.ServerDirectoryReader{})},
+	serverLifecycle := operator.ServerLifecycleCommands{Store: i4store.ServerDirectoryReader{}, Clock: clock.System{}.Now}
+	serverHandlers := serverLifecycle.Handlers()
+	serverHandlers["server.rename"] = operator.ServerRenameHandler(i4store.ServerDirectoryReader{})
+	serverModule := bindModule(operator.ServerModule(), serverHandlers,
 		map[string]operator.ReadHandler{"server.list": operatorapi.ServerList(serverReads)})
 	logoutModule := bindModule(logoutCommands.Module(), nil,
 		map[string]operator.ReadHandler{"session.online": operatorapi.SessionOnline(sessionReads)})
