@@ -11,7 +11,9 @@ import (
 	"gxb.local/backend/v2/internal/application/playerdirectory"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee11e"
+	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/mail"
 	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/payload"
@@ -42,7 +44,16 @@ const (
 	// code is not the client's -1/0/1 status; the projection maps it back.
 	stickChoiceDone = 1
 	stickChoiceBan  = 2
+
+	stickRankMailTitle  = "Stick Bless Ranking Reward"
+	stickRankMailSender = "System"
+	stickRankMailBody   = "Rewards for your Stick Bless ranking."
 )
+
+// SettlementMailer is the I5 settlement mail seam used by ranked settlement.
+type SettlementMailer interface {
+	DeliverTx(context.Context, tx.Tx, appi5.SettlementMailRequest) (mail.Record, bool, error)
+}
 
 // StickBless is activity 1138. Mutations is a pointer so composition can
 // attach the shared runner after the module list exists.
@@ -56,6 +67,7 @@ type StickBless struct {
 	Clock        Clock
 	Reads        tx.Runner
 	Costs        appi5.TxMaterialCostDebiter
+	Mail         SettlementMailer
 	Entitlements appevents.Entitlements
 	Mutations    *appevents.MutationRunner
 }
@@ -663,14 +675,56 @@ func normalizeStickState(state stickState, day int64) stickState {
 	return state
 }
 
-// SettleMinigameTx settles nothing: every reward grants at the action.
-// UNKNOWN: activity_sticker_rank.lua rank rewards have no client reply in this
-// wave's MID set, so they are not mailed here.
+// SettleMinigameTx performs the occurrence-level minigame settlement step;
+// per-player rank rewards (activity_sticker_rank.lua, ranks 1..50) are
+// delivered one recipient per transaction through RankedSettler.
 func (s *StickBless) SettleMinigameTx(ctx context.Context, t tx.Tx, occurrence events.Occurrence, at time.Time) error {
 	if s == nil || s.ActivityID != d.ActivityStickBlessID || t == nil || occurrence.ID <= 0 || at.IsZero() || occurrence.ActivityID != s.ActivityID {
 		return appevents.ErrUnavailable
 	}
 	return nil
+}
+
+// RankedPageTx reads one bounded page of ranked players up to
+// StickSettlementMaxRank (50, activity_sticker_rank.lua).
+func (s *StickBless) RankedPageTx(ctx context.Context, q tx.Queryer, occurrence events.Occurrence, afterRank, limit int64) ([]appevents.RankEntry, error) {
+	if s == nil || s.ActivityID != d.ActivityStickBlessID || s.Ranks == nil ||
+		q == nil || occurrence.ID <= 0 || afterRank < 0 || limit < 1 {
+		return nil, appevents.ErrUnavailable
+	}
+	if afterRank >= d.StickSettlementMaxRank {
+		return []appevents.RankEntry{}, nil
+	}
+	if remaining := d.StickSettlementMaxRank - afterRank; limit > remaining {
+		limit = remaining
+	}
+	return s.Ranks.WaveE11ERankPageTx(ctx, q, occurrence.ID, stickRankPeriod, afterRank, limit)
+}
+
+// SettleRankedRecipientTx mails one ranked player's activity_sticker_rank.lua
+// reward. The i5 source key makes reruns idempotent; the caller executes one
+// recipient per transaction (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 2).
+func (s *StickBless) SettleRankedRecipientTx(ctx context.Context, t tx.Tx, occurrence events.Occurrence, entry appevents.RankEntry, at time.Time) error {
+	if s == nil || s.ActivityID != d.ActivityStickBlessID || s.Mail == nil ||
+		t == nil || at.IsZero() || occurrence.ID <= 0 || !entry.PlayerID.Valid() || entry.Rank < 1 {
+		return appevents.ErrUnavailable
+	}
+	reward, found := d.StickRankRewardOf(entry.Rank)
+	if !found || len(reward.Items) == 0 {
+		return nil
+	}
+	lines := make([]grant.Line, 0, len(reward.Items))
+	for _, item := range reward.Items {
+		lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: item.ItemID, Amount: item.ItemNum})
+	}
+	request := appi5.SettlementMailRequest{
+		Recipient: entry.PlayerID, SourceKind: appevents.RankedSettlementMailSourceKind,
+		SourceKey: appevents.RankedSettlementMailKey(occurrence.ID, entry.PlayerID),
+		Title:     stickRankMailTitle, Sender: stickRankMailSender, Body: stickRankMailBody,
+		PolicyVersion: appevents.SettlementPolicyVersion, Lines: lines, At: at.UTC(),
+	}
+	_, _, err := s.Mail.DeliverTx(ctx, t, request)
+	return err
 }
 
 // PurgeMinigameTx deletes nothing: the activity keeps no state table.
@@ -690,6 +744,7 @@ var (
 	_ appevents.ActivityDetailBuilder      = (*StickBless)(nil)
 	_ appevents.ExactActivityDetailBuilder = (*StickBless)(nil)
 	_ appevents.MinigameChild              = (*StickBless)(nil)
+	_ appevents.RankedSettler              = (*StickBless)(nil)
 	_ appevents.CatalogueReadiness         = (*StickBless)(nil)
 	_ appevents.TransactionalClaims        = (*StickBless)(nil)
 )

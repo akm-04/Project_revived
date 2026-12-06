@@ -58,9 +58,10 @@ type Records interface {
 	OccurrencePeriodClaimsWithBodiesTx(context.Context, tx.Queryer, int64, string, int) ([]appevents.Claim, error)
 }
 
-// Ranks reads the occurrence rank rows the 2553 board shows.
+// Ranks reads the occurrence rank rows the 2553 board and settlement use.
 type Ranks interface {
 	WaveE11ERankTopTx(context.Context, tx.Queryer, int64, string, int) ([]appevents.RankEntry, error)
+	WaveE11ERankPageTx(context.Context, tx.Queryer, int64, string, int64, int64) ([]appevents.RankEntry, error)
 	WaveE11ERankOfTx(context.Context, tx.Queryer, int64, string, identity.PlayerID) (appevents.RankEntry, bool, error)
 }
 

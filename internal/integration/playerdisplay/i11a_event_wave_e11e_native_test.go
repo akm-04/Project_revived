@@ -19,6 +19,7 @@ import (
 	appwavee11e "gxb.local/backend/v2/internal/application/events/wavee11e"
 	appgen "gxb.local/backend/v2/internal/application/generation"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
+	domainevents "gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee11e"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -31,6 +32,7 @@ var waveE11EActivityIDs = []int64{d.ActivityStarTreasureID, d.ActivityStickBless
 
 type waveE11EFixture struct {
 	modules    appevents.Modules
+	stick      *appwavee11e.StickBless
 	activity   stockruntime.ActivityDispatcher
 	reward     stockruntime.ActivityRewardDispatcher
 	dispatcher stockruntime.WaveE11EDispatcher
@@ -51,7 +53,7 @@ func waveE11EServices(t *testing.T, p *pg.Pool) waveE11EFixture {
 		ActivityID: d.ActivityStickBlessID, Claims: eventstore.Store{}, Ranks: eventstore.Store{},
 		Rewards: eventstore.ContentCatalogue{}, Profiles: i4store.PlayerDirectoryReader{},
 		Events: eventstore.Store{}, Clock: pg.AuthoritativeTime{Queryer: p}, Reads: tx.Runner{DB: p},
-		Costs: costs, Entitlements: entitlements,
+		Costs: costs, Mail: appi5.SettlementMail{Store: i5store.Store{Queryer: p}}, Entitlements: entitlements,
 	}
 	modules, err := appevents.NewModules(appwavee11e.StarModule(star), appwavee11e.StickModule(stick))
 	if err != nil {
@@ -77,6 +79,7 @@ func waveE11EServices(t *testing.T, p *pg.Pool) waveE11EFixture {
 	runtime := activitydirectory.Runtime{Directory: activitydirectory.Directory{Registry: registry}, Time: pg.AuthoritativeTime{Queryer: p}}
 	return waveE11EFixture{
 		modules:    modules,
+		stick:      stick,
 		activity:   stockruntime.ActivityDispatcher{Service: runtime, Reads: tx.Runner{DB: p}, Levels: i4store.PlayerDirectoryReader{}},
 		reward:     stockruntime.ActivityRewardDispatcher{Service: claims},
 		dispatcher: stockruntime.WaveE11EDispatcher{Star: star, Stick: stick},
@@ -256,8 +259,12 @@ func TestEventWaveE11ENative(t *testing.T) {
 		t.Fatalf("MID 1300 reply conformance: %v", violations)
 	}
 	selfRecord := waveE11EList(t, record["self_record"])
-	if len(selfRecord) != 2 {
-		t.Fatalf("1300 self_record = %#v", record["self_record"])
+	wantSelf := 1
+	if len(waveE1BAwards(t, dug["awards"])) > 0 {
+		wantSelf = 2
+	}
+	if len(selfRecord) != wantSelf {
+		t.Fatalf("1300 self_record = %#v (want %d rows)", record["self_record"], wantSelf)
 	}
 	// The dig wrote the floor-one find and the seeded row carries floor two.
 	var seeded map[string]any
@@ -457,5 +464,39 @@ func TestEventWaveE11ENative(t *testing.T) {
 	myRank, _ := rank["my_rank"].(map[string]any)
 	if waveE10CNumber(t, myRank["rank"]) != 0 || waveE10CNumber(t, myRank["point"]) != 10 {
 		t.Fatalf("2553 my_rank = %#v", myRank)
+	}
+
+	// Ranked settlement mails activity_sticker_rank.lua rewards (ranks 1..3 ->
+	// 50035018 x1 + 50005165 x1) and is idempotent on rerun.
+	occ := domainevents.Occurrence{ID: stickOccurrence, ActivityID: d.ActivityStickBlessID, LogicalServerID: int64(a.LogicalServerID)}
+	settleAt := time.Now().UTC()
+	page, err := f.stick.RankedPageTx(ctx, p, occ, 0, 50)
+	if err != nil {
+		t.Fatalf("stick RankedPageTx: %v", err)
+	}
+	if len(page) != 2 || page[0].PlayerID != a.PlayerID || page[0].Rank != 1 || page[1].PlayerID != b.PlayerID || page[1].Rank != 2 {
+		t.Fatalf("stick RankedPageTx = %+v, want [a#1, b#2]", page)
+	}
+	for _, entry := range page {
+		for pass := 0; pass < 2; pass++ {
+			tTx, err := p.Begin(ctx, tx.Options{})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := f.stick.SettleRankedRecipientTx(ctx, tTx, occ, entry, settleAt); err != nil {
+				_ = tTx.Rollback(ctx)
+				t.Fatalf("stick SettleRankedRecipientTx rank=%d pass=%d: %v", entry.Rank, pass, err)
+			}
+			if err := tTx.Commit(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	var mailCount int
+	if err := p.QueryRow(ctx, "SELECT count(*) FROM mail_records WHERE recipient_player_id=$1 AND source_kind=$2", int64(a.PlayerID), appevents.RankedSettlementMailSourceKind).Scan(&mailCount); err != nil {
+		t.Fatal(err)
+	}
+	if mailCount != 1 {
+		t.Fatalf("rank settlement mail count for player A = %d, want 1", mailCount)
 	}
 }

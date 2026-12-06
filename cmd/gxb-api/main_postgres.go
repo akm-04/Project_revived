@@ -929,6 +929,7 @@ func main() {
 		Profiles: i4store.PlayerDirectoryReader{}, Events: eventstore.Store{},
 		Clock: postgres.AuthoritativeTime{Queryer: pool}, Reads: runner,
 		Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+		Mail:         appi5.SettlementMail{Store: i5store.Store{Queryer: pool}},
 		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},
 	}
 	// Wave E9A (T0076-E9A): 1028 New Year Gift Packs, 1031 Skin Sale,

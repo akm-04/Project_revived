@@ -137,3 +137,24 @@ func TestStickPurchaseAllowed(t *testing.T) {
 		t.Fatal("balance ignored")
 	}
 }
+
+func TestStickRankRewardOf(t *testing.T) {
+	if _, ok := StickRankRewardOf(0); ok {
+		t.Fatal("rank 0 should not match")
+	}
+	if _, ok := StickRankRewardOf(51); ok {
+		t.Fatal("rank 51 should not match")
+	}
+	r1, ok := StickRankRewardOf(1)
+	if !ok || len(r1.Items) != 2 || r1.Items[0].ItemID != 50035018 || r1.Items[1].ItemID != 50005165 {
+		t.Fatalf("rank 1 = %+v (ok=%v)", r1, ok)
+	}
+	r4, ok := StickRankRewardOf(4)
+	if !ok || len(r4.Items) != 1 || r4.Items[0].ItemID != 50005165 {
+		t.Fatalf("rank 4 = %+v (ok=%v)", r4, ok)
+	}
+	r50, ok := StickRankRewardOf(50)
+	if !ok || len(r50.Items) != 1 || r50.Items[0].ItemID != 50005164 {
+		t.Fatalf("rank 50 = %+v (ok=%v)", r50, ok)
+	}
+}

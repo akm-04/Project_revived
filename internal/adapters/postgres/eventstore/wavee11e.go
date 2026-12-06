@@ -93,6 +93,20 @@ FROM (
 	ORDER BY score DESC,player_id ASC LIMIT $3
 ) ranked`
 
+const selectWaveE11ERankPage = `SELECT COALESCE(jsonb_agg(jsonb_build_object('player_id',player_id,'rank',rank,'score',score) ORDER BY rank),'[]'::jsonb)::text
+FROM (
+	SELECT player_id,score,rank
+	FROM (
+		SELECT player_id,score,ROW_NUMBER() OVER (ORDER BY score DESC,player_id ASC) AS rank
+		FROM (
+			SELECT player_id,MAX(tier)-1 AS score FROM player_event_claims
+			WHERE occurrence_id=$1 AND period=$2 GROUP BY player_id
+		) latest
+	) all_ranked
+	WHERE rank > $3
+	ORDER BY rank ASC LIMIT $4
+) paged`
+
 const selectWaveE11ERankOf = `SELECT COALESCE(jsonb_agg(jsonb_build_object('player_id',player_id,'rank',rank,'score',score)),'[]'::jsonb)::text
 FROM (
 	SELECT player_id,score,ROW_NUMBER() OVER (ORDER BY score DESC,player_id ASC) AS rank
@@ -111,6 +125,27 @@ func (Store) WaveE11ERankTopTx(ctx context.Context, query tx.Queryer, occurrence
 	}
 	var raw string
 	if err := query.QueryRow(ctx, selectWaveE11ERankTop, occurrenceID, period, limit).Scan(&raw); err != nil {
+		return nil, err
+	}
+	var rows []waveE11ERankRow
+	if err := json.Unmarshal([]byte(raw), &rows); err != nil {
+		return nil, err
+	}
+	out := make([]appevents.RankEntry, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, appevents.RankEntry{PlayerID: identity.PlayerID(row.PlayerID), Rank: row.Rank, Score: row.Score})
+	}
+	return out, nil
+}
+
+// WaveE11ERankPageTx reads one bounded page of ranked players after afterRank
+// in ascending rank order, for settlement mail delivery.
+func (Store) WaveE11ERankPageTx(ctx context.Context, query tx.Queryer, occurrenceID int64, period string, afterRank, limit int64) ([]appevents.RankEntry, error) {
+	if query == nil || occurrenceID <= 0 || !validClaimPeriod(period) || afterRank < 0 || limit < 1 || limit > 500 {
+		return nil, errInvalid
+	}
+	var raw string
+	if err := query.QueryRow(ctx, selectWaveE11ERankPage, occurrenceID, period, afterRank, limit).Scan(&raw); err != nil {
 		return nil, err
 	}
 	var rows []waveE11ERankRow

@@ -509,3 +509,62 @@ var StickerShops = []StickerShop{
 	{ID: 25, ItemID: 50001513, ItemNum: 1, Point: 59, BuyLimit: 2},
 	{ID: 26, ItemID: 50001011, ItemNum: 1, Point: 1, BuyLimit: -1},
 }
+
+// StickSettlementMaxRank is the highest rank rewarded by activity_sticker_rank.lua.
+const StickSettlementMaxRank int64 = 50
+
+// StickerRankReward is one activity_sticker_rank.lua row.
+type StickerRankReward struct {
+	ID      int64
+	MinRank int64
+	MaxRank int64
+	Items   []struct {
+		ItemID  int64
+		ItemNum int64
+	}
+}
+
+// StickerRankRewards is the verbatim activity_sticker_rank.lua table.
+var StickerRankRewards = []StickerRankReward{
+	{
+		ID: 1, MinRank: 1, MaxRank: 3,
+		Items: []struct {
+			ItemID  int64
+			ItemNum int64
+		}{
+			{ItemID: 50035018, ItemNum: 1},
+			{ItemID: 50005165, ItemNum: 1},
+		},
+	},
+	{
+		ID: 2, MinRank: 4, MaxRank: 10,
+		Items: []struct {
+			ItemID  int64
+			ItemNum int64
+		}{
+			{ItemID: 50005165, ItemNum: 1},
+		},
+	},
+	{
+		ID: 3, MinRank: 11, MaxRank: 50,
+		Items: []struct {
+			ItemID  int64
+			ItemNum int64
+		}{
+			{ItemID: 50005164, ItemNum: 1},
+		},
+	},
+}
+
+// StickRankRewardOf returns the activity_sticker_rank.lua row matching rank.
+func StickRankRewardOf(rank int64) (StickerRankReward, bool) {
+	if rank < 1 || rank > StickSettlementMaxRank {
+		return StickerRankReward{}, false
+	}
+	for _, row := range StickerRankRewards {
+		if rank >= row.MinRank && rank <= row.MaxRank {
+			return row, true
+		}
+	}
+	return StickerRankReward{}, false
+}

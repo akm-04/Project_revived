@@ -86233,7 +86233,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11e/star.go",
-     "line": 216,
+     "line": 217,
      "value": "repeatable_read"
     }
    ],
@@ -86241,7 +86241,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11e/star.go",
-     "line": 216,
+     "line": 217,
      "value": "true"
     }
    ],
@@ -86249,7 +86249,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11e/star.go",
-     "line": 216,
+     "line": 217,
      "value": "1"
     }
    ],
@@ -86260,7 +86260,7 @@
      "file": "internal/application/events/wavee11e/star.go",
      "function": "StarTreasure.Info",
      "isolation": "repeatable_read",
-     "line": 216,
+     "line": 217,
      "read_only": "true",
      "retry": "1"
     }
@@ -86697,7 +86697,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11e/star.go",
-     "line": 249,
+     "line": 250,
      "value": "repeatable_read"
     }
    ],
@@ -86705,7 +86705,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11e/star.go",
-     "line": 249,
+     "line": 250,
      "value": "true"
     }
    ],
@@ -86713,7 +86713,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11e/star.go",
-     "line": 249,
+     "line": 250,
      "value": "1"
     }
    ],
@@ -86724,7 +86724,7 @@
      "file": "internal/application/events/wavee11e/star.go",
      "function": "StarTreasure.Record",
      "isolation": "repeatable_read",
-     "line": 249,
+     "line": 250,
      "read_only": "true",
      "retry": "1"
     }
@@ -150400,7 +150400,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11e/stick.go",
-     "line": 425,
+     "line": 437,
      "value": "repeatable_read"
     }
    ],
@@ -150408,7 +150408,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11e/stick.go",
-     "line": 425,
+     "line": 437,
      "value": "true"
     }
    ],
@@ -150416,7 +150416,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11e/stick.go",
-     "line": 425,
+     "line": 437,
      "value": "1"
     }
    ],
@@ -150427,7 +150427,7 @@
      "file": "internal/application/events/wavee11e/stick.go",
      "function": "StickBless.Rank",
      "isolation": "repeatable_read",
-     "line": 425,
+     "line": 437,
      "read_only": "true",
      "retry": "1"
     }
@@ -150435,22 +150435,22 @@
    "unbounded_read": [
     {
      "file": "internal/adapters/postgres/eventstore/wavee11e.go",
-     "line": 108,
+     "line": 122,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('player_id',player_id,'rank',rank,'score',score) ORDER BY rank),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/wavee11e.go",
-     "line": 108,
+     "line": 122,
      "statement": "SELECT player_id,score,ROW_NUMBER() OVER (ORDER BY score DESC,player_id ASC) AS rank FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/wavee11e.go",
-     "line": 128,
+     "line": 163,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('player_id',player_id,'rank',rank,'score',score)),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/wavee11e.go",
-     "line": 128,
+     "line": 163,
      "statement": "SELECT player_id,score,ROW_NUMBER() OVER (ORDER BY score DESC,player_id ASC) AS rank FROM ("
     },
     {
