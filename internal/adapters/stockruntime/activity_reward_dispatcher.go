@@ -166,6 +166,11 @@ func activityRewardReply(result appevents.ClaimResult, activityID int64) map[str
 	if result.RecordInfo != nil {
 		body["record_info"] = map[string]any{"cur_num": result.RecordInfo.CurNum, "record": result.RecordInfo.Record}
 	}
+	// Event 1066 assigns the refreshed act_info.award_flag after a claim
+	// (Activity1066.lua:186).
+	if result.AwardFlags != nil {
+		body["act_info"] = map[string]any{"award_flag": result.AwardFlags}
+	}
 	// The application validated every counter name against the module's
 	// declaration before returning it; the adapter only merges the values.
 	for name, value := range result.Counters {

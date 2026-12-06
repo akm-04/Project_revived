@@ -171,6 +171,10 @@ type ClaimResult struct {
 	// client assigns after a pull or a guarantee claim (Activity1187.lua:131,
 	// :221). It stays off the wire when absent.
 	RecordInfo *RecordInfo `json:"record_info,omitempty"`
+	// AwardFlags is the refreshed 1-based day vector event 1066 assigns from
+	// act_info.award_flag after eating a cake (Activity1066.lua:186). The
+	// adapter maps it as that one typed block; it stays off the wire when nil.
+	AwardFlags []int64 `json:"award_flags,omitempty"`
 }
 
 // RecordInfo is the stock draw-progress block: cur_num is the pull count
