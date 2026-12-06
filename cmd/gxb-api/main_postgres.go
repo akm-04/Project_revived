@@ -161,6 +161,7 @@ import (
 	appeventswavee8d1 "gxb.local/backend/v2/internal/application/events/wavee8d1"
 	appeventswavee8d2 "gxb.local/backend/v2/internal/application/events/wavee8d2"
 	appeventswavee8f "gxb.local/backend/v2/internal/application/events/wavee8f"
+	appeventswavee8g1 "gxb.local/backend/v2/internal/application/events/wavee8g1"
 	appeventszhuge "gxb.local/backend/v2/internal/application/events/zhuge"
 	"gxb.local/backend/v2/internal/application/frienddm"
 	"gxb.local/backend/v2/internal/application/generaldm"
@@ -219,6 +220,7 @@ import (
 	eventwavee8c1 "gxb.local/backend/v2/internal/domain/events/wavee8c1"
 	eventwavee8c2 "gxb.local/backend/v2/internal/domain/events/wavee8c2"
 	eventwavee8f "gxb.local/backend/v2/internal/domain/events/wavee8f"
+	eventwavee8g1 "gxb.local/backend/v2/internal/domain/events/wavee8g1"
 	"gxb.local/backend/v2/internal/domain/identity"
 	domainspirit "gxb.local/backend/v2/internal/domain/spirit"
 	"gxb.local/backend/v2/internal/foundation/clock"
@@ -541,6 +543,21 @@ func main() {
 			Privileges: privileges, Gifts: eventstore.ContentGifts{},
 		}
 	}
+	// Wave E8G1 (T0076): 1085 New Year Blessing (MID 231 plus 1397/1398), 1147
+	// Cao Zhi's Exam Paper (2566/2567) and 1170 Voice Actor Quiz (2657).
+	eventWaveE8G1Child := func(activityID int64) *appeventswavee8g1.Child {
+		return &appeventswavee8g1.Child{
+			ActivityID: activityID,
+			Claims:     eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+			Profiles: i4store.PlayerDirectoryReader{}, Wishes: eventstore.Store{}, Quiz: eventstore.Store{},
+			CvLink: eventstore.Store{}, Events: eventstore.Store{},
+			Clock: postgres.AuthoritativeTime{Queryer: pool}, Reads: runner,
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+		}
+	}
+	eventNewYearBlessing := eventWaveE8G1Child(eventwavee8g1.NewYearBlessingActivityID)
+	eventTextPaperQuiz := eventWaveE8G1Child(eventwavee8g1.TextPaperQuizActivityID)
+	eventCvLink := eventWaveE8G1Child(eventwavee8g1.CvLinkActivityID)
 	// Wave E8D2 (T0076): 1063 Pet Growth Gift Pack, 1098 Barley Bank and 1205
 	// Mi Zhu's Treasure Vault claim from the shared charge and claim ledgers;
 	// 1213 Xiao Qiao Supply Box is an item-only IAP pack resolved on the tap.
@@ -691,7 +708,7 @@ func main() {
 	// EA-17: the module list and its dependent activity registry are built
 	// after the completed lvbu/zhuge service values exist, so one validated
 	// registration source feeds MID 229/231, deploy/schedule and settlement.
-	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.FirstRechargeActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.SevenDayGoalActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.MondayPackActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.BeginnerAssistActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1022ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1208ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1023ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1131ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1209ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.SpendItem1224ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1074ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.CumulativeActivityID)), appeventswavee8d1.Module(eventWaveE8D1Child(1002)), appeventswavee8d1.Module(eventWaveE8D1Child(1019)), appeventswavee8d1.Module(eventWaveE8D1Child(1047)), appeventswavee8d1.Module(eventWaveE8D1Child(1093)), appeventswavee8d2.Module(eventWaveE8D2Child(1063)), appeventswavee8d2.Module(eventWaveE8D2Child(1098)), appeventswavee8d2.Module(eventWaveE8D2Child(1205)), appeventswavee8d2.Module(eventWaveE8D2SupplyBox), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.HalloweenActivityID)), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.LanternActivityID)), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.AnniversaryCakeActivityID)), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.AnniversaryShareActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.ZongziActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.SingleDogActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.ScholarshipActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.WipeRebateActivityID)), appeventssevenlogin.Module(eventSevenLogin), appeventsnewsevenlogin.Module(eventNewSevenLogin), appeventsnewdate.Module(eventNewDate1107), appeventsnewdate.Module(eventNewDate1126), appeventsnewopenservice.Module(eventNewOpenService), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventsgrowthfund.Module(eventGrowthFund), appeventsonlinegift.Module(eventOnlineGift), appeventsmonthgift.Module(eventMonthGift), appeventsvipweekly.Module(eventVIPWeekly), appeventssmallmonthcard.Module(eventSmallMonthCard), appeventsmonthcard.Module(eventMonthCard), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1115ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1176ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1191ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1150ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1172ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1204ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.Select1233ActivityID)), appeventspointexchange.Module(eventPointExchange), appeventsstoneexchange.Module(eventStoneExchange), appeventssecretshop.Module(eventSecretShop), appeventsacademymarket.Module(eventAcademyMarket), appeventsmoonwheel.Module(eventMoonWheel), appeventsflipgift.Module(eventConsumeGift), appeventsflipgift.Module(eventChargeGift), appeventsanniversarygacha.Module(eventAnniversaryGacha), appeventscardmatch.Module(eventCardMatch), appeventskitelogin.Module(eventKiteLogin), appeventswavee8a.Module(eventWaveE8ASpring), appeventswavee8a.Module(eventWaveE8APeace), appeventswavee8a.Module(eventWaveE8ASakura), appeventswavee8f.Module(eventWaveE8FChild(eventwavee8f.PreorderActivityID)), appeventswavee8f.Module(eventWaveE8FChild(eventwavee8f.SaleActivityID)), appeventswavee7.LevelChargeModule(eventLevelCharge), appeventswavee7.CultivateModule(eventCultivate), appeventswavee7.FundNewModule(eventFundNew), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.FirstRechargeActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.SevenDayGoalActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.MondayPackActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.BeginnerAssistActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1022ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1208ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1023ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1131ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1209ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.SpendItem1224ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1074ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.CumulativeActivityID)), appeventswavee8d1.Module(eventWaveE8D1Child(1002)), appeventswavee8d1.Module(eventWaveE8D1Child(1019)), appeventswavee8d1.Module(eventWaveE8D1Child(1047)), appeventswavee8d1.Module(eventWaveE8D1Child(1093)), appeventswavee8d2.Module(eventWaveE8D2Child(1063)), appeventswavee8d2.Module(eventWaveE8D2Child(1098)), appeventswavee8d2.Module(eventWaveE8D2Child(1205)), appeventswavee8d2.Module(eventWaveE8D2SupplyBox), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.HalloweenActivityID)), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.LanternActivityID)), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.AnniversaryCakeActivityID)), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.AnniversaryShareActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.ZongziActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.SingleDogActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.ScholarshipActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.WipeRebateActivityID)), appeventswavee8g1.Module(eventNewYearBlessing), appeventswavee8g1.Module(eventTextPaperQuiz), appeventswavee8g1.Module(eventCvLink), appeventssevenlogin.Module(eventSevenLogin), appeventsnewsevenlogin.Module(eventNewSevenLogin), appeventsnewdate.Module(eventNewDate1107), appeventsnewdate.Module(eventNewDate1126), appeventsnewopenservice.Module(eventNewOpenService), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventsgrowthfund.Module(eventGrowthFund), appeventsonlinegift.Module(eventOnlineGift), appeventsmonthgift.Module(eventMonthGift), appeventsvipweekly.Module(eventVIPWeekly), appeventssmallmonthcard.Module(eventSmallMonthCard), appeventsmonthcard.Module(eventMonthCard), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1115ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1176ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1191ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1150ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1172ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1204ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.Select1233ActivityID)), appeventspointexchange.Module(eventPointExchange), appeventsstoneexchange.Module(eventStoneExchange), appeventssecretshop.Module(eventSecretShop), appeventsacademymarket.Module(eventAcademyMarket), appeventsmoonwheel.Module(eventMoonWheel), appeventsflipgift.Module(eventConsumeGift), appeventsflipgift.Module(eventChargeGift), appeventsanniversarygacha.Module(eventAnniversaryGacha), appeventscardmatch.Module(eventCardMatch), appeventskitelogin.Module(eventKiteLogin), appeventswavee8a.Module(eventWaveE8ASpring), appeventswavee8a.Module(eventWaveE8APeace), appeventswavee8a.Module(eventWaveE8ASakura), appeventswavee8f.Module(eventWaveE8FChild(eventwavee8f.PreorderActivityID)), appeventswavee8f.Module(eventWaveE8FChild(eventwavee8f.SaleActivityID)), appeventswavee7.LevelChargeModule(eventLevelCharge), appeventswavee7.CultivateModule(eventCultivate), appeventswavee7.FundNewModule(eventFundNew), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}
@@ -703,6 +720,9 @@ func main() {
 	eventSolarwheel.Mutations = &eventMutations
 	eventAnniversaryGacha.Mutations = &eventMutations
 	eventCardMatch.Mutations = &eventMutations
+	eventNewYearBlessing.Mutations = &eventMutations
+	eventTextPaperQuiz.Mutations = &eventMutations
+	eventCvLink.Mutations = &eventMutations
 	eventGrowthFund.Mutations = &eventMutations
 	eventMonthGift.Mutations = &eventMutations
 	eventSmallMonthCard.Mutations = &eventMutations
@@ -1695,6 +1715,14 @@ func main() {
 	for _, mid := range stockruntime.NewDateMIDs {
 		mustRegister(mid, newDateD)
 	}
+	waveE8G1WishD := stockruntime.WaveE8G1Dispatcher{Authority: authority, Service: eventNewYearBlessing}
+	mustRegister(stockruntime.AddNewYearWishMID, waveE8G1WishD)
+	mustRegister(stockruntime.GetBulletScreenMID, waveE8G1WishD)
+	waveE8G1QuizD := stockruntime.WaveE8G1Dispatcher{Authority: authority, Service: eventTextPaperQuiz}
+	mustRegister(stockruntime.TextPaperQuizStartMID, waveE8G1QuizD)
+	mustRegister(stockruntime.TextPaperQuizAnswerMID, waveE8G1QuizD)
+	waveE8G1CvD := stockruntime.WaveE8G1Dispatcher{Authority: authority, Service: eventCvLink}
+	mustRegister(stockruntime.CvLinkAnswerMID, waveE8G1CvD)
 	savedPresetD := stockruntime.SavedPresetDispatcher{Authority: authority, Service: savedPresetSvc}
 	mustRegister(1793, savedPresetD)
 	bookmarkSvc := apphero.BookmarkService{Timed: heroSvc.Timed, Reads: runner, Store: heroDB, Players: i4store.PlayerRootLocker{}, Fence: i5db, Receipts: receipts}
