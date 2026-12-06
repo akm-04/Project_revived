@@ -1,7 +1,7 @@
 "use strict";
 
 import { describeReply, request } from "../transport.js";
-import { actionRow, navigateButton, pageHeader } from "../components/format.js";
+import { actionRow, formatBytes, navigateButton, pageHeader } from "../components/format.js";
 import { confirmAction } from "../components/confirm_action.js";
 
 const statusRead = "/agent/v1/reads/ota.status";
@@ -172,15 +172,8 @@ function createLaneCard(lane, reloadPage) {
     const allowed = stagedVersion !== "" && !blockedStale;
     publish.disabled = !allowed;
     publish.className = "btn " + (allowed ? "btn-warning" : "btn-secondary");
-    publishHint.hidden = allowed;
-    if (allowed) {
-      publishHint.textContent = "";
-    } else if (blockedStale) {
-      publishHint.textContent = "The staged " + stagedVersion + " is not newer than the active " + activeVersion +
-        ". A rollback is staged again with the rollback acknowledgement, then published.";
-    } else {
-      publishHint.textContent = "Stage a build first";
-    }
+    publishHint.hidden = allowed || blockedStale;
+    publishHint.textContent = allowed || blockedStale ? "" : "Stage a build first";
   }
 
   function refreshForm() {
@@ -305,7 +298,11 @@ function createLaneCard(lane, reloadPage) {
       if (stagedVersion !== "") {
         setLocalTime(values.get("staged_at"), summary && summary.built_at);
       }
-      values.get("size").textContent = stagedVersion === "" ? "Nothing staged" : sizeText(summary && summary.size);
+      if (stagedVersion === "") {
+        setSizeText(values.get("size"), 0, "Nothing staged");
+      } else {
+        setSizeText(values.get("size"), summary && summary.size, "unknown");
+      }
       nextVersionNote.textContent = nextVersionNoteText(nextVersion);
       refreshPublish();
       if (!userEdited) {
@@ -470,7 +467,7 @@ function activitySections(body) {
       field: listField(body, "built"),
       empty: "No builds are staged yet.",
       columns: ["Version", "Lane", "Size", "Built"],
-      row: (entry) => [stringField(entry, "version"), stringField(entry, "lane"), sizeText(entry && entry.total_size), timeText(entry && entry.built_at)],
+      row: (entry) => [stringField(entry, "version"), stringField(entry, "lane"), sizeValue(entry && entry.total_size), timeText(entry && entry.built_at)],
     },
     {
       title: "Publish and withdraw actions",
@@ -543,7 +540,14 @@ function activitySection(section) {
     const row = document.createElement("tr");
     for (const value of section.row(entry && typeof entry === "object" ? entry : {})) {
       const cell = document.createElement("td");
-      cell.textContent = value;
+      if (value !== null && typeof value === "object") {
+        cell.textContent = value.text;
+        if (value.title) {
+          cell.title = value.title;
+        }
+      } else {
+        cell.textContent = value;
+      }
       row.append(cell);
     }
     tableBody.append(row);
@@ -935,11 +939,23 @@ function setLocalTime(cell, value) {
   cell.title = value + " (UTC)";
 }
 
-function sizeText(size) {
-  if (!Number.isFinite(Number(size)) || Number(size) <= 0) {
+function sizeValue(size) {
+  const bytes = Number(size);
+  if (!Number.isFinite(bytes) || bytes <= 0) {
     return "unknown";
   }
-  return Number(size) + " bytes";
+  return { text: formatBytes(bytes), title: String(bytes) + " bytes" };
+}
+
+function setSizeText(cell, size, emptyText) {
+  cell.removeAttribute("title");
+  const bytes = Number(size);
+  if (!Number.isFinite(bytes) || bytes <= 0) {
+    cell.textContent = emptyText;
+    return;
+  }
+  cell.textContent = formatBytes(bytes);
+  cell.title = String(bytes) + " bytes";
 }
 
 function valueText(value) {

@@ -842,7 +842,7 @@ func TestGUIBrowserReviewFixesKeepTheirWiring(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, fragment := range []string{"blockedStale", "stagedRollback", "stage it again with the rollback acknowledgement", "A rollback is staged again"} {
+	for _, fragment := range []string{"blockedStale", "stagedRollback", "stage it again with the rollback acknowledgement", "publishHint.hidden = allowed || blockedStale"} {
 		if !strings.Contains(string(ota), fragment) {
 			t.Fatalf("ota.js lost the stale-publish guard %q", fragment)
 		}
@@ -954,12 +954,12 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 		`expected_revision: revision,`,
 		`mode.simulation === serverSimulation`,
 		`row.configured === autoRoute`,
-		`"Auto - effective "`,
-		`routeChoice(row, "AUTO", "Auto")`,
+		`"automatic (now "`,
+		`routeChoice(row, "AUTO", "Automatic")`,
 		`input.disabled = !row.client_capable;`,
 		`payload.modes[key] = route;`,
 		`"All on server"`,
-		`"All on client"`,
+		`"All on the player's phone"`,
 		`"Custom per mode"`,
 		`battleRouteGroup(state.status.modes)`,
 		`if (input.value === battleRouteCustom) {`,
@@ -982,7 +982,7 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 		`"Bench excluded: "`,
 		`benchStatusRead + "?bench_id=" + encodeURIComponent(benchID)`,
 		`payload: { account_id: account, per_mode: perMode }`,
-		`title: "Reset to factory"`,
+		`title: "Reset to shipped defaults"`,
 		`summary: changeSummary(changes)`,
 		`reset.disabled = false;`,
 	} {
@@ -996,6 +996,115 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 	}
 	if !strings.Contains(string(shell), `{ id: "battle_simulation", label: "Battle simulation engine", group: "Game" }`) {
 		t.Fatal("shell.js no longer registers the Battle simulation engine page")
+	}
+}
+
+// TestGUIWordingKeepsInternalValuesOffTheScreen pins BR18: the battle routes,
+// job states, revision commands and raw ISO timestamps read as operator words
+// and local time, the set uuid lives in a title, sizes read in KB or MB with
+// the byte count in a title, and the stale-staged note appears once per lane.
+func TestGUIWordingKeepsInternalValuesOffTheScreen(t *testing.T) {
+	battle, err := guiAssets.ReadFile("guiassets/pages/battle_simulation.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(battle)
+	for _, fragment := range []string{
+		`ISSUED: "waiting for the phone",`,
+		`UPLOADED: "simulated on the phone",`,
+		`FALLBACK: "fell back to the server",`,
+		`SERVER: "server",`,
+		`CLIENT: "player's phone",`,
+		`AUTO: "automatic",`,
+		`factory: "Shipped defaults",`,
+		`routeText(row.effective)`,
+		`jobStateText(count.state)`,
+		`applied.append(formatTime(revision.applied_at));`,
+		`time.append(formatTime(row.at));`,
+		`refusals.map(formatTimeText)`,
+		`command.title = revision.command;`,
+		`formatTimeText(auto.reset_at_restart)`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("battle_simulation.js lost the BR18 wording %q", fragment)
+		}
+	}
+	if strings.Contains(page, "revision.command, revision.applied_at") {
+		t.Fatal("battle_simulation.js still prints the raw revision command and ISO timestamp")
+	}
+
+	notices, err := guiAssets.ReadFile("guiassets/pages/notices.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(notices)
+	for _, fragment := range []string{
+		`formatTime(view.starts_at)`,
+		`line.title = "set " + view.set_id;`,
+		`"Start date (YYYY-MM-DD, for example 2026-12-06)"`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("notices.js lost the BR18 wording %q", fragment)
+		}
+	}
+	for _, lost := range []string{`"set " + view.set_id + " · "`, "format UNKNOWN"} {
+		if strings.Contains(page, lost) {
+			t.Fatalf("notices.js still shows the internal value %q", lost)
+		}
+	}
+
+	ota, err := guiAssets.ReadFile("guiassets/pages/ota.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(ota)
+	for _, fragment := range []string{
+		`formatBytes(bytes)`,
+		`cell.title = String(bytes) + " bytes";`,
+		`publishHint.hidden = allowed || blockedStale;`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("ota.js lost the BR18 wording %q", fragment)
+		}
+	}
+	if strings.Contains(page, `return Number(size) + " bytes";`) {
+		t.Fatal("ota.js still prints a size in raw bytes")
+	}
+}
+
+// TestGUIFormatBytesReadsAsKBOrMB evaluates the shared size helper the OTA page
+// prints: a byte count reads as KB, MB or GB (BR18).
+func TestGUIFormatBytesReadsAsKBOrMB(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/components/format.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	if err := os.WriteFile(filepath.Join(directory, "format.mjs"), contents, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	script := `
+import { formatBytes } from "./format.mjs";
+const cases = [
+  [0, "unknown"],
+  [512, "512 bytes"],
+  [1536, "1.5 KB"],
+  [1048576, "1 MB"],
+  [220200960, "210 MB"],
+  [1610612736, "1.5 GB"],
+];
+for (const [input, want] of cases) {
+  const got = formatBytes(input);
+  if (got !== want) {
+    console.error("formatBytes", input, "=", got, "want", want);
+    process.exit(1);
+  }
+}
+`
+	command := exec.Command("node", "--input-type=module", "-e", script)
+	command.Dir = directory
+	if output, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("formatBytes test failed: %v\n%s", err, output)
 	}
 }
 
@@ -1053,6 +1162,9 @@ func TestGUITerminalUsesOnePasswordModal(t *testing.T) {
 		`if (loginView !== null && loginView.hidden === false) {`,
 		`loginObserver.observe(loginView, { attributes: true, attributeFilter: ["hidden"] });`,
 		`closePasswordPrompt();`,
+		`connect.id = "terminal-connect";`,
+		`connect.addEventListener("click", () => {`,
+		"It runs gxb-operator commands only; it is not a system shell.",
 	} {
 		if !strings.Contains(page, fragment) {
 			t.Fatalf("terminal.js lost the single password modal wiring %q", fragment)
@@ -1060,6 +1172,9 @@ func TestGUITerminalUsesOnePasswordModal(t *testing.T) {
 	}
 	if strings.Count(page, "dialog.showModal()") != 1 {
 		t.Fatalf("terminal.js opens the password dialog from %d places, want one", strings.Count(page, "dialog.showModal()"))
+	}
+	if strings.Contains(page, "dialogPassword.value = \"\";\n  showPasswordPrompt();") {
+		t.Fatal("terminal.js still opens the password dialog when the page loads")
 	}
 	styles, err := guiAssets.ReadFile("guiassets/app.css")
 	if err != nil {

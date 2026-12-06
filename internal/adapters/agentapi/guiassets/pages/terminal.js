@@ -24,9 +24,10 @@ const blackTheme = { background: "#000000", foreground: "#e6e6e6", cursor: "#e6e
 const darkTheme = { background: "#1b1d21", foreground: "#e6e6e6", cursor: "#e6e6e6", selectionBackground: "#3a3f45" };
 const lightTheme = { background: "#ffffff", foreground: "#1b1d21", cursor: "#1b1d21", selectionBackground: "#cfe3f7" };
 
-// renderPage is the Terminal screen (G42): a shell as the agent's own user,
-// opened only after the root password is entered again and only while the
-// agent listens on loopback.
+// renderPage is the Terminal screen (G42, G45): the confined gxb-operator
+// terminal, which runs gxb-operator commands only and never a system shell. It
+// opens when the operator presses Connect and the root password is entered
+// again.
 export function renderPage(container) {
   container.replaceChildren();
   container.append(pageHeader("Terminal"));
@@ -52,6 +53,9 @@ export function renderPage(container) {
   identity.id = "terminal-identity";
   identity.className = "font-monospace me-auto";
   identity.textContent = "not connected";
+
+  const connect = createButton("Connect", "Open the operator terminal", "btn btn-sm btn-primary");
+  connect.id = "terminal-connect";
 
   const fontDecrease = createButton("−", "Decrease font size", "btn btn-sm btn-outline-secondary");
   fontDecrease.id = "terminal-font-decrease";
@@ -91,7 +95,7 @@ export function renderPage(container) {
 
   const reset = createButton("Reset", "Reset the terminal", "btn btn-sm btn-outline-secondary");
   reset.id = "terminal-reset";
-  bar.append(identity, fontGroup, appearanceGroup, reset);
+  bar.append(identity, connect, fontGroup, appearanceGroup, reset);
 
   const screen = document.createElement("div");
   screen.className = "card-body p-0";
@@ -280,6 +284,7 @@ export function renderPage(container) {
       return;
     }
     state.terminalID = opened.terminal_id;
+    connect.disabled = true;
     identity.textContent = terminalIdentityText(opened);
     setStatus("");
     if (state.terminal === null) {
@@ -415,8 +420,9 @@ export function renderPage(container) {
     if (state.terminal !== null) {
       state.terminal.write("\r\n[" + reason + "]\r\n");
     }
+    connect.disabled = false;
     identity.textContent = "not connected: " + reason;
-    setStatus("The terminal " + reason + ". Choose Reset to open a new one.");
+    setStatus("The terminal " + reason + ". Choose Connect to open a new one.");
   }
 
   async function resetTerminal() {
@@ -430,9 +436,10 @@ export function renderPage(container) {
       state.terminal.reset();
       state.terminal.clear();
     }
+    connect.disabled = false;
     identity.textContent = "not connected";
     if (state.password === "") {
-      showPasswordPrompt();
+      setStatus("The terminal is reset. Choose Connect to open a new one.");
       return;
     }
     await openTerminal();
@@ -451,6 +458,9 @@ export function renderPage(container) {
   });
   reset.addEventListener("click", () => {
     void resetTerminal();
+  });
+  connect.addEventListener("click", () => {
+    void openTerminal();
   });
 
   dialogForm.addEventListener("submit", (event) => {
@@ -492,7 +502,7 @@ export function renderPage(container) {
     }
     dialogPassword.value = "";
     dialogStatus.textContent = "";
-    setStatus("No terminal is open. Choose Reset to enter the password again.");
+    setStatus("No terminal is open. Choose Connect to enter the password.");
   }
 
   const resizeObserver = new ResizeObserver(() => {
@@ -544,7 +554,6 @@ export function renderPage(container) {
 
   applyFontSize();
   dialogPassword.value = "";
-  showPasswordPrompt();
   void loadCommands(commands);
 }
 
@@ -621,7 +630,7 @@ function buildPasswordDialog() {
   title.textContent = "Terminal password";
   const help = document.createElement("p");
   help.className = "module-help";
-  help.textContent = "Enter the root password again to open a shell as the agent's user.";
+  help.textContent = "Enter the root password again to open the operator terminal. It runs gxb-operator commands only; it is not a system shell.";
   const password = document.createElement("input");
   password.id = "terminal-password";
   password.type = "password";
