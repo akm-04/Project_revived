@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 479,
-  "window_sender_mid_count": 111,
+  "count": 475,
+  "window_sender_mid_count": 107,
   "non_window_sender_mid_count": 368,
   "registration_status_counts": {
-   "inactive_fallback": 471,
+   "inactive_fallback": 467,
    "no_registration": 1,
    "unattributed_registration": 7,
    "registration_without_dispatch_handler": 0
@@ -5737,32 +5737,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2976,
-    "name": "LUKANG_SUMMON",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1207.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1207.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2977,
-    "name": "LUKANG_EXTRA",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1207.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1207.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2980,
     "name": "SKIN_SHOP_INFO",
     "registration_status": "inactive_fallback",
@@ -5854,19 +5828,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2992,
-    "name": "ACTIVITY_1220_SUMMON",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1220.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1220.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2993,
     "name": "GIFT_PUSH_NEW",
     "registration_status": "inactive_fallback",
@@ -5929,19 +5890,6 @@
     "non_window_sender_files": [
      "app/model/SakuraWishes2.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3004,
-    "name": "ACTIVITY_CONTRACT_BUG_TICKET",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ActivityContractBuyTicketWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivityContractBuyTicketWindow.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -6641,7 +6589,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 546,
+  "count": 542,
   "mids": [
    6,
    17,
@@ -7118,8 +7066,6 @@
    2957,
    2958,
    2959,
-   2976,
-   2977,
    2980,
    2981,
    2984,
@@ -7127,14 +7073,12 @@
    2986,
    2987,
    2988,
-   2992,
    2993,
    2994,
    2995,
    2996,
    3002,
    3003,
-   3004,
    3005,
    3009,
    3010,
