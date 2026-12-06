@@ -133,6 +133,15 @@ func TestNewServerLoginDetailsAndOrder(t *testing.T) {
 	if err := NewServerLoginNextDay(3, []int64{1}, 3); !errors.Is(err, ErrRefused) {
 		t.Fatalf("out-of-order day err = %v", err)
 	}
+	if day, ok, err := NewServerLoginUnclaimedDay(2, []int64{1}); err != nil || !ok || day != 2 {
+		t.Fatalf("unclaimed day = %d, %v, %v", day, ok, err)
+	}
+	if day, ok, err := NewServerLoginUnclaimedDay(2, []int64{1, 2}); err != nil || ok || day != 0 {
+		t.Fatalf("complete unclaimed day = %d, %v, %v", day, ok, err)
+	}
+	if day, ok, err := NewServerLoginUnclaimedDay(0, nil); err != nil || ok || day != 0 {
+		t.Fatalf("empty unclaimed day = %d, %v, %v", day, ok, err)
+	}
 	if _, err := NewServerLoginDetails(1, []int64{2}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("claim beyond login err = %v", err)
 	}

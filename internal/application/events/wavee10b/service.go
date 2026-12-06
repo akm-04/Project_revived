@@ -503,10 +503,11 @@ func (c *Child) claimJuniorDate(ctx context.Context, scope appevents.MutationSco
 		Counters: map[string]int64{"step": d.JuniorDateNextStep(claimedTiers(refreshed, d.JuniorDateSteps))}}, nil
 }
 
-// claimLoginDay serves 1182's next counted login day
-// (SevenDayLoginWindow.lua:134-200).
+// claimLoginDay serves 1182's next counted login day. The stock window calls
+// getActivityReward(1182, nil) and omits award_id (SevenDayLoginWindow.lua:170);
+// an explicit award_id is still accepted for the counted day.
 func (c *Child) claimLoginDay(ctx context.Context, scope appevents.MutationScope, request appevents.RewardRequest) (appevents.ClaimResult, error) {
-	if !request.HasAward || request.Choice != 0 || len(request.ChoiceIDs) != 0 {
+	if request.Choice != 0 || len(request.ChoiceIDs) != 0 {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
 	at := scope.TimedOperation.DecisionAt()
@@ -521,12 +522,24 @@ func (c *Child) claimLoginDay(ctx context.Context, scope appevents.MutationScope
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	if err := d.NewServerLoginNextDay(loginDays, claimedTiers(claims, d.NewServerLoginDays), request.AwardID); err != nil {
+	claimed := claimedTiers(claims, d.NewServerLoginDays)
+	awardID := request.AwardID
+	if !request.HasAward {
+		day, claimable, err := d.NewServerLoginUnclaimedDay(loginDays, claimed)
+		if err != nil {
+			return appevents.ClaimResult{}, claimError(err)
+		}
+		if !claimable {
+			return appevents.ClaimResult{}, refused("no login day is claimable")
+		}
+		awardID = day
+	}
+	if err := d.NewServerLoginNextDay(loginDays, claimed, awardID); err != nil {
 		return appevents.ClaimResult{}, claimError(err)
 	}
-	giftID, _ := d.NewServerLoginGift(request.AwardID)
+	giftID, _ := d.NewServerLoginGift(awardID)
 	result, err := c.Entitlements.ClaimTx(ctx, scope,
-		appevents.Entitlement{RowID: request.AwardID, Period: appevents.PermanentPeriod(), Choice: 1},
+		appevents.Entitlement{RowID: awardID, Period: appevents.PermanentPeriod(), Choice: 1},
 		func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
 			return c.giftLines(ctx, read.Query, read.ContentRevision, giftID)
 		})
@@ -654,10 +667,12 @@ func (c *Child) PurgeMinigameTx(ctx context.Context, t tx.Tx, settledBefore time
 	}
 }
 
-// AllowsNoAwardClaim reports the stock MID 231 shape: only 1050 calls
-// getActivityReward with no award id (Activity1050.lua:131).
+// AllowsNoAwardClaim reports the stock MID 231 shape: 1050 and 1182 call
+// getActivityReward with no award id (Activity1050.lua:131,
+// SevenDayLoginWindow.lua:170).
 func (c *Child) AllowsNoAwardClaim() bool {
-	return c != nil && c.ActivityID == d.SakuraOutingActivityID
+	return c != nil &&
+		(c.ActivityID == d.SakuraOutingActivityID || c.ActivityID == d.NewServerLoginActivityID)
 }
 
 // Module is one activity's EA-17 registration.

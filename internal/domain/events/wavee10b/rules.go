@@ -460,6 +460,27 @@ func NewServerLoginNextDay(loginDays int64, claimed []int64, awardID int64) erro
 	return nil
 }
 
+// NewServerLoginUnclaimedDay is the day an award-less claim takes: the first
+// counted, unclaimed day. ok is false when every counted day is claimed.
+func NewServerLoginUnclaimedDay(loginDays int64, claimed []int64) (int64, bool, error) {
+	if loginDays < 0 || loginDays > NewServerLoginDays {
+		return 0, false, fmt.Errorf("%w: login days %d", ErrInvalid, loginDays)
+	}
+	if _, err := NewServerLoginClaimed(claimed); err != nil {
+		return 0, false, err
+	}
+	seen := make(map[int64]struct{}, len(claimed))
+	for _, day := range claimed {
+		seen[day] = struct{}{}
+	}
+	for day := int64(1); day <= loginDays; day++ {
+		if _, found := seen[day]; !found {
+			return day, true, nil
+		}
+	}
+	return 0, false, nil
+}
+
 // ------------------------------------------------ 1201 New First Charge -----
 
 // NewFirstChargeGiftID is activty_firstcharge_new.lua row 1's gift

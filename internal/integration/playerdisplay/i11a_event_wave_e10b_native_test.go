@@ -203,11 +203,14 @@ func TestEventWaveE10BNative(t *testing.T) {
 	service := extensionClaims(t, p, modules)
 	reward := stockruntime.ActivityRewardDispatcher{Authority: playtestAuthority{a}, Service: service}
 
-	if !service.DailyClaimAvailable(wavee10b.SakuraOutingActivityID) {
-		t.Fatal("1050 must accept a no-award MID 231 request")
+	for _, activityID := range []int64{wavee10b.SakuraOutingActivityID, wavee10b.NewServerLoginActivityID} {
+		if !service.DailyClaimAvailable(activityID) {
+			t.Fatalf("%d must accept a no-award MID 231 request", activityID)
+		}
 	}
 	for _, activityID := range waveE10BActivityIDs {
-		if activityID != wavee10b.SakuraOutingActivityID && service.DailyClaimAvailable(activityID) {
+		if activityID != wavee10b.SakuraOutingActivityID && activityID != wavee10b.NewServerLoginActivityID &&
+			service.DailyClaimAvailable(activityID) {
 			t.Fatalf("%d must require its award_id", activityID)
 		}
 	}
@@ -277,18 +280,18 @@ func TestEventWaveE10BNative(t *testing.T) {
 	if waveE10BNumber(t, login["login_day"]) != 2 || waveE10BNumber(t, login["award_id"]) != 0 {
 		t.Fatalf("1182 fresh details = %#v", login)
 	}
-	requireWaveE8D1Conflict(t, reward, a, map[string]any{"activity_id": int64(1182), "award_id": int64(3)}, "1182 uncounted day")
 	dayOne := stackQuantity(t, p, a.PlayerID, 50001011)
-	requireWaveE8D1ClaimOK(t, reward, a, map[string]any{"activity_id": int64(1182), "award_id": int64(1)}, "1182 day 1")
+	dayOneOp := op()
+	waveE10BClaimReplay(t, reward, a, dayOneOp, map[string]any{"activity_id": int64(1182)}, "1182 day 1")
 	if got := stackQuantity(t, p, a.PlayerID, 50001011) - dayOne; got != 1 {
 		t.Fatalf("1182 day 1 granted %d of 50001011, want 1", got)
 	}
-	requireWaveE8D1ClaimOK(t, reward, a, map[string]any{"activity_id": int64(1182), "award_id": int64(2)}, "1182 day 2")
+	requireWaveE8D1ClaimOK(t, reward, a, map[string]any{"activity_id": int64(1182)}, "1182 day 2")
 	login = waveE2Details(t, activity, a, wavee10b.NewServerLoginActivityID)
 	if waveE10BNumber(t, login["award_id"]) != 2 {
 		t.Fatalf("1182 claimed details = %#v", login)
 	}
-	requireWaveE8D1Conflict(t, reward, a, map[string]any{"activity_id": int64(1182), "award_id": int64(1)}, "1182 duplicate day")
+	requireWaveE8D1Conflict(t, reward, a, map[string]any{"activity_id": int64(1182)}, "1182 no unclaimed day")
 
 	// --- 1201 New First Charge --------------------------------------------
 	first := waveE2Details(t, activity, a, wavee10b.NewFirstChargeActivityID)
