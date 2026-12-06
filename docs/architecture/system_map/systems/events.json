@@ -10,7 +10,7 @@
    "file": "docs/architecture/CUMULATIVE_CONTENT_GENERATION_LOCK.json"
   },
   {
-   "count": 26,
+   "count": 30,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
@@ -18,7 +18,7 @@
    "file": "docs/architecture/popup_catalog/REVIEWED.json"
   },
   {
-   "count": 31,
+   "count": 35,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
@@ -55,6 +55,10 @@
   },
   {
    "count": 1,
+   "file": "docs/i9/I9_BROADCAST_PRIVATE_POLICY_V1.json"
+  },
+  {
+   "count": 1,
    "file": "docs/i9/I9_COMMERCE_CHARGE_V1.json"
   },
   {
@@ -74,7 +78,7 @@
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
-   "count": 30,
+   "count": 34,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
   },
   {
@@ -95,6 +99,7 @@
   "internal/adapters/stockruntime/wavee10h_dispatcher.go",
   "internal/adapters/stockruntime/wavee11c_dispatcher.go",
   "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+  "internal/adapters/stockruntime/wavee11h_dispatcher.go",
   "internal/adapters/stockruntime/wavee9c_dispatcher.go"
  ],
  "facts": {
@@ -370,6 +375,14 @@
   },
   {
    "handler": {
+    "file": "internal/adapters/stockruntime/wavee11h_dispatcher.go",
+    "line": 43
+   },
+   "mid": 2569,
+   "name": "SAKURA_WISHES_SUPER_BONUS"
+  },
+  {
+   "handler": {
     "file": "internal/adapters/stockruntime/wavee11c_dispatcher.go",
     "line": 44
    },
@@ -410,6 +423,14 @@
   },
   {
    "handler": {
+    "file": "internal/adapters/stockruntime/wavee11h_dispatcher.go",
+    "line": 43
+   },
+   "mid": 2848,
+   "name": "SAKURA_WISHES2_SUPER_BONUS"
+  },
+  {
+   "handler": {
     "file": "internal/adapters/stockruntime/wavee10d_dispatcher.go",
     "line": 52
    },
@@ -434,11 +455,27 @@
   },
   {
    "handler": {
+    "file": "internal/adapters/stockruntime/wavee11h_dispatcher.go",
+    "line": 43
+   },
+   "mid": 3003,
+   "name": "CHEST_US2_AWARD"
+  },
+  {
+   "handler": {
     "file": "internal/adapters/stockruntime/wavee10d_dispatcher.go",
     "line": 52
    },
    "mid": 3004,
    "name": "ACTIVITY_CONTRACT_BUG_TICKET"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11h_dispatcher.go",
+    "line": 43
+   },
+   "mid": 3035,
+   "name": "ACTIVITY_1151_AWARD"
   },
   {
    "handler": {

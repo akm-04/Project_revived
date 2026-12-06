@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 438,
+  "count": 434,
   "window_sender_mid_count": 92,
-  "non_window_sender_mid_count": 346,
+  "non_window_sender_mid_count": 342,
   "registration_status_counts": {
-   "inactive_fallback": 406,
+   "inactive_fallback": 402,
    "no_registration": 1,
    "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
@@ -3110,19 +3110,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2569,
-    "name": "SAKURA_WISHES_SUPER_BONUS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SakuraWishes.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SakuraWishes.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2570,
     "name": "ACTIVITY_NEW_CANDLE_WISH",
     "registration_status": "inactive_fallback",
@@ -4606,19 +4593,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2848,
-    "name": "SAKURA_WISHES2_SUPER_BONUS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SakuraWishes2.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SakuraWishes2.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2880,
     "name": "POLAR_NIGHT_INFO",
     "registration_status": "inactive_fallback",
@@ -5451,19 +5425,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 3003,
-    "name": "CHEST_US2_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SakuraWishes2.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SakuraWishes2.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 3005,
     "name": "ACTIVITY_CONTRACT_SUMMON",
     "registration_status": "inactive_fallback",
@@ -5697,19 +5658,6 @@
      "app/windows/ActivityBalloonBuyDartWindow.lua"
     ],
     "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3035,
-    "name": "ACTIVITY_1151_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SakuraWishes.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SakuraWishes.lua"
-    ],
     "runtime_reachability": "unknown"
    },
    {
@@ -6108,7 +6056,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 481,
+  "count": 477,
   "mids": [
    6,
    17,
@@ -6368,7 +6316,6 @@
    2541,
    2560,
    2568,
-   2569,
    2570,
    2571,
    2573,
@@ -6477,7 +6424,6 @@
    2844,
    2845,
    2846,
-   2848,
    2880,
    2881,
    2882,
@@ -6540,7 +6486,6 @@
    2987,
    2988,
    3002,
-   3003,
    3005,
    3009,
    3010,
@@ -6563,7 +6508,6 @@
    3027,
    3028,
    3034,
-   3035,
    3040,
    3041,
    3042,
