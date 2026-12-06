@@ -22,13 +22,13 @@ const logLevels = [
 ];
 
 const journalOutcomes = [
-  "",
-  "OK",
-  "CLIENT_ERROR",
-  "SERVER_ERROR",
-  "UNKNOWN_MID",
-  "UNDECODABLE",
-  "INACTIVE_MODE",
+  { value: "", label: "Any outcome" },
+  { value: "OK", label: "Handled" },
+  { value: "CLIENT_ERROR", label: "Client error" },
+  { value: "SERVER_ERROR", label: "Server error" },
+  { value: "UNKNOWN_MID", label: "Unknown message" },
+  { value: "UNDECODABLE", label: "Undecodable request" },
+  { value: "INACTIVE_MODE", label: "Inactive mode" },
 ];
 
 // renderPage is the Logs screen: an overview of the tool log, the Tail, Search
@@ -435,7 +435,7 @@ function buildTimelinePanel() {
   const to = inputControl("logs-timeline-to", "datetime-local", "");
   const outcome = selectControl(
     "logs-timeline-outcome",
-    journalOutcomes.map((value) => ({ value, label: value === "" ? "Any outcome" : value })),
+    journalOutcomes,
   );
   const level = selectControl("logs-timeline-level", logLevels);
   const mid = inputControl("logs-timeline-mid", "number", "");
@@ -450,7 +450,7 @@ function buildTimelinePanel() {
     field("To", to),
     field("Outcome", outcome),
     field("Level", level),
-    field("MID", mid),
+    field("Message id", mid),
     field("Limit", limit),
     field("Cursor", cursor),
   ]);
@@ -641,7 +641,7 @@ function describeJournalEntry(entry) {
     typeof entry.received_at === "string" && entry.received_at !== "" ? formatTimeText(entry.received_at) : "time unknown",
     presentText(entry.outcome, "outcome unknown"),
     "player=" + presentNumber(entry.player_id, "unknown"),
-    "mid=" + presentNumber(entry.mid, "unknown"),
+    "message=" + presentNumber(entry.mid, "unknown"),
     "http=" + presentNumber(entry.http_status, "unknown"),
     "latency_us=" + presentNumber(entry.latency_microseconds, "unknown"),
   ];

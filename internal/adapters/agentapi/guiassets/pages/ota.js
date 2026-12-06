@@ -151,6 +151,8 @@ function createLaneCard(lane, reloadPage) {
   let nextVersion = "";
   let activeVersion = "";
   let stagedVersion = "";
+  let observedStagedVersion = "";
+  let stagedRollback = false;
   let userEdited = false;
   let rollbackRequired = false;
   let checkGeneration = 0;
@@ -161,11 +163,24 @@ function createLaneCard(lane, reloadPage) {
   // refreshPublish makes the publish state obvious: an active warning button
   // with no hint, or a disabled secondary button with the reason beside it.
   function refreshPublish() {
-    const allowed = stagedVersion !== "";
+    const stale = isStale(stagedVersion, activeVersion);
+    const blockedStale = stale && !stagedRollback;
+    staleWarning.hidden = !blockedStale;
+    staleWarning.textContent = blockedStale
+      ? "The staged " + stagedVersion + " is not newer than the active " + activeVersion + ". It cannot be published as it is; stage it again with the rollback acknowledgement, or build a newer number. A rollback: " + rollbackWarningText + "."
+      : "";
+    const allowed = stagedVersion !== "" && !blockedStale;
     publish.disabled = !allowed;
     publish.className = "btn " + (allowed ? "btn-warning" : "btn-secondary");
     publishHint.hidden = allowed;
-    publishHint.textContent = allowed ? "" : "Stage a build first";
+    if (allowed) {
+      publishHint.textContent = "";
+    } else if (blockedStale) {
+      publishHint.textContent = "The staged " + stagedVersion + " is not newer than the active " + activeVersion +
+        ". A rollback is staged again with the rollback acknowledgement, then published.";
+    } else {
+      publishHint.textContent = "Stage a build first";
+    }
   }
 
   function refreshForm() {
@@ -260,8 +275,11 @@ function createLaneCard(lane, reloadPage) {
     if (stage.disabled) {
       return;
     }
-    await stageLane(lane, versionInput.value.trim(), rollbackRequired, activeVersion, log);
+    const staged = await stageLane(lane, versionInput.value.trim(), rollbackRequired, activeVersion, log);
     await reloadPage();
+    stagedRollback = staged && rollbackRequired;
+    refreshPublish();
+    refreshForm();
   }
   publish.addEventListener("click", () => {
     void publishLane(lane, stagedVersion, isStale(stagedVersion, activeVersion), log).finally(() => reloadPage());
@@ -275,6 +293,10 @@ function createLaneCard(lane, reloadPage) {
       nextVersion = typeof proposedNextVersion === "string" ? proposedNextVersion : "";
       activeVersion = optionalText(summary, "active_version").value;
       stagedVersion = optionalText(summary, "built_not_published").value;
+      if (stagedVersion !== observedStagedVersion) {
+        observedStagedVersion = stagedVersion;
+        stagedRollback = false;
+      }
       values.get("active").textContent = activeVersionText(summary);
       setPublishedTime(values.get("published"), summary);
       const stale = isStale(stagedVersion, activeVersion);
@@ -286,10 +308,6 @@ function createLaneCard(lane, reloadPage) {
       values.get("size").textContent = stagedVersion === "" ? "Nothing staged" : sizeText(summary && summary.size);
       nextVersionNote.textContent = nextVersionNoteText(nextVersion);
       refreshPublish();
-      staleWarning.hidden = !stale;
-      staleWarning.textContent = stale
-        ? "The staged " + stagedVersion + " is not newer than the active " + activeVersion + ". Publishing it is a rollback: " + rollbackWarningText + "."
-        : "";
       if (!userEdited) {
         versionInput.value = nextVersion;
         checkedVersion = nextVersion;
@@ -459,7 +477,7 @@ function activitySections(body) {
       field: listField(body, "activations"),
       empty: "Nothing has been published or withdrawn yet.",
       columns: ["Version", "Action", "When"],
-      row: (entry) => [stringField(entry, "version"), stringField(entry, "action"), timeText(entry && entry.at)],
+      row: (entry) => [stringField(entry, "version"), actionText(stringField(entry, "action")), timeText(entry && entry.at)],
     },
     {
       title: "Served asset requests",
@@ -545,6 +563,19 @@ function activityCountText(section) {
   return section.title + " (" + section.field.list.length + ")";
 }
 
+function actionText(action) {
+  switch (action) {
+    case "PUBLISH":
+      return "Published";
+    case "WITHDRAW":
+      return "Withdrawn";
+    case "":
+      return "unknown";
+    default:
+      return action;
+  }
+}
+
 function presentCount(value) {
   return typeof value === "number" && Number.isFinite(value) ? String(value) : "unknown";
 }
@@ -591,7 +622,7 @@ async function stageLane(lane, version, rollback, activeVersion, log) {
     summary,
   });
   if (confirmed === null) {
-    return;
+    return false;
   }
   log.replaceChildren();
   log.append(paragraph("status", "Building…"));
@@ -604,41 +635,42 @@ async function stageLane(lane, version, rollback, activeVersion, log) {
   }
   const reply = await request(buildPath, { method: "POST", body: requestBody });
   if (reply.unauthorized) {
-    return;
+    return false;
   }
   if (!reply.ok) {
     log.replaceChildren();
     log.append(paragraph("status", describeReply(reply)));
-    return;
+    return false;
   }
   const operationID = reply.body && typeof reply.body === "object" ? reply.body.operation_id : "";
   if (typeof operationID !== "string" || operationID === "") {
     log.replaceChildren();
     log.append(paragraph("status", describeReply(reply)));
-    return;
+    return false;
   }
   const operation = await pollOperation(operationID);
   if (operation === null) {
     log.replaceChildren();
     log.append(paragraph("status", "The operation did not finish; check it on the Logs page."));
-    return;
+    return false;
   }
   log.replaceChildren();
   if (operation.unauthorized) {
-    return;
+    return false;
   }
   if (!operation.ok) {
     log.append(paragraph("status", describeReply(operation)));
-    return;
+    return false;
   }
   const record = operation.body && typeof operation.body === "object" ? operation.body : {};
   if (record.state === "FAILED") {
     log.append(paragraph("status", "The build failed: " + valueText(record.error)));
-    return;
+    return false;
   }
   const builtVersion = stagedBuildVersion(record);
   log.append(paragraph("hint", builtVersion === "" ? "The backend finished the build." : "The backend registered version " + builtVersion + "."));
   log.append(logBox(record));
+  return true;
 }
 
 function stagedBuildVersion(operation) {

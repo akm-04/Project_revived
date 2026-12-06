@@ -3,8 +3,9 @@
 import { describeReply, request } from "../transport.js";
 import { confirmAction } from "../components/confirm_action.js";
 import { formatTime, pageHeader, setStatus } from "../components/format.js";
-import { openPlayerPicker } from "../components/player_picker.js";
 import { mountServerPicker } from "../components/server_picker.js";
+import { createTargetPicker } from "../target_picker.js";
+import { stateText } from "../state_text.js";
 
 const onlineRead = "/agent/v1/reads/session.online";
 const findRead = "/agent/v1/reads/player.find";
@@ -115,31 +116,11 @@ export function renderPage(container, context) {
   holdColumn.append(holdLabel, holdInput, holdHint);
   holdRow.append(holdColumn);
 
-  const scopeRow = document.createElement("fieldset");
-  scopeRow.className = "mb-3";
-  const scopeLegend = document.createElement("legend");
-  scopeLegend.className = "form-label";
-  scopeLegend.textContent = "Scope";
-  const selectedScope = radioChoice("players-logout-scope-selected", "players-logout-scope", "Selected players", true);
-  const serverScope = radioChoice("players-logout-scope-servers", "players-logout-scope", "Server or global", false);
-  scopeRow.append(scopeLegend, selectedScope.label, serverScope.label);
-
-  const selectedRow = document.createElement("div");
-  selectedRow.className = "d-flex gap-2 align-items-center mb-2";
-  const selectedButton = actionButton("Log out selected players", true, "players-logout-selected");
-  selectedRow.append(selectedButton);
-  const selectedResult = resultBox("players-logout-selected-result");
-
-  const serverRow = document.createElement("div");
-  serverRow.className = "mb-2";
-  const serverHost = document.createElement("div");
-  serverHost.className = "mb-2";
-  serverHost.id = "players-logout-server-filter";
-  const serverButton = actionButton("Log out selected servers", false, "players-logout-server");
-  serverRow.append(serverHost, serverButton);
-  const serverResult = resultBox("players-logout-server-result");
-
-  logoutSection.append(logoutTitle, holdRow, scopeRow, selectedRow, selectedResult, serverRow, serverResult);
+  const targetHost = document.createElement("div");
+  targetHost.id = "players-logout-target";
+  const logoutButton = actionButton("Log out", true, "players-logout-run");
+  const logoutResult = resultBox("players-logout-result");
+  logoutSection.append(logoutTitle, holdRow, targetHost, logoutButton, logoutResult);
 
   const resetSection = buildResetCounters();
 
@@ -157,14 +138,11 @@ export function renderPage(container, context) {
     summaryHost,
     summaryRequest: 0,
   };
-  const logoutPicker = mountServerPicker(serverHost, {
-    includeGlobal: true,
-    multiple: true,
-    idPrefix: "players-logout-server",
-    onChange: (value) => {
-      serverButton.textContent = value.global ? "Log out all servers" : "Log out selected servers";
-    },
+  const logoutTarget = createTargetPicker(targetHost, {
+    idPrefix: "players-logout",
+    selectedPlayers: () => Array.from(state.selected.values()),
   });
+  state.refreshTarget = () => logoutTarget.refresh();
 
   mountServerPicker(filterHost, {
     includeGlobal: true,
@@ -197,28 +175,9 @@ export function renderPage(container, context) {
       void runSearch(uidInput, nameInput, state, searchStatus, searchTable);
     }
   });
-  selectedButton.addEventListener("click", () => {
-    void logoutSelected(state, holdInput, selectedResult);
+  logoutButton.addEventListener("click", () => {
+    void logoutTargetValue(logoutTarget, holdInput, logoutResult);
   });
-  serverButton.addEventListener("click", () => {
-    if (logoutPicker.value().global) {
-      void logoutGlobal(holdInput, serverResult);
-      return;
-    }
-    void logoutServer(logoutPicker, holdInput, serverResult);
-  });
-  selectedScope.input.addEventListener("change", applyLogoutScope);
-  serverScope.input.addEventListener("change", applyLogoutScope);
-
-  function applyLogoutScope() {
-    const servers = serverScope.input.checked;
-    selectedRow.hidden = servers;
-    selectedResult.hidden = servers;
-    serverRow.hidden = !servers;
-    serverResult.hidden = !servers;
-  }
-
-  applyLogoutScope();
   void loadOverview(onlineCard.value, serverCard.value, status);
   void loadOnline(state, onlineStatus, onlineTable, loadMore, true);
   updateSelectedCount(state);
@@ -505,12 +464,24 @@ async function loadSummary(playerID, state) {
   state.summaryHost.append(list);
 }
 
-async function logoutSelected(state, holdInput, result) {
-  const players = Array.from(state.selected.values());
-  if (players.length === 0) {
-    result.replaceChildren(paragraph("status text-danger", "Select at least one player first."));
+async function logoutTargetValue(picker, holdInput, result) {
+  const target = picker.value();
+  if (target.error) {
+    result.replaceChildren(paragraph("status text-danger", target.error));
     return;
   }
+  if (target.kind === "players") {
+    await logoutPlayers(target.players, holdInput, result);
+    return;
+  }
+  if (target.kind === "server") {
+    await logoutServerIDs([target.serverID], holdInput, result);
+    return;
+  }
+  await logoutGlobal(holdInput, result);
+}
+
+async function logoutPlayers(players, holdInput, result) {
   const hold = parseHoldSeconds(holdInput);
   if (holdInput.value.trim() !== "" && hold === null) {
     result.replaceChildren(paragraph("status text-danger", "Hold seconds must be a whole number of seconds."));
@@ -518,7 +489,7 @@ async function logoutSelected(state, holdInput, result) {
   }
   const playerIDs = players.map((player) => Number(player.player_id));
   const confirmed = await confirmAction({
-    title: "Log out selected players",
+    title: "Log out " + playerIDs.length + " player(s)",
     confirmLabel: "Log out",
     summary: "Revoke every live session of " + playerIDs.length + " player(s). New logins are held for " + holdText(hold) + ".",
   });
@@ -532,18 +503,12 @@ async function logoutSelected(state, holdInput, result) {
   await runLogoutInto(result, logoutCommand, payload, confirmed.reason, confirmed.semantic_key, hold, "");
 }
 
-async function logoutServer(picker, holdInput, result) {
-  const value = picker.value();
-  if (value.global || value.server_ids.length === 0) {
-    result.replaceChildren(paragraph("status text-danger", "Select at least one server first."));
-    return;
-  }
+async function logoutServerIDs(serverIDs, holdInput, result) {
   const hold = parseHoldSeconds(holdInput);
   if (holdInput.value.trim() !== "" && hold === null) {
     result.replaceChildren(paragraph("status text-danger", "Hold seconds must be a whole number of seconds."));
     return;
   }
-  const serverIDs = value.server_ids;
   const confirmed = await confirmAction({
     title: "Log out " + serverIDs.length + " server(s)",
     confirmLabel: "Log out servers",
@@ -663,6 +628,9 @@ function selectionKey(row) {
 
 function updateSelectedCount(state) {
   state.selectedCount.textContent = String(state.selected.size);
+  if (typeof state.refreshTarget === "function") {
+    state.refreshTarget();
+  }
 }
 
 function durationFrom(startedAt) {
@@ -706,22 +674,6 @@ function labeledInput(container, identifier, label) {
   column.append(element, input);
   container.append(column);
   return input;
-}
-
-function radioChoice(identifier, name, labelText, checked) {
-  const label = document.createElement("label");
-  label.className = "form-check form-check-inline";
-  const input = document.createElement("input");
-  input.type = "radio";
-  input.className = "form-check-input";
-  input.id = identifier;
-  input.name = name;
-  input.checked = checked;
-  const text = document.createElement("span");
-  text.className = "form-check-label";
-  text.textContent = labelText;
-  label.append(input, text);
-  return { label, input };
 }
 
 function resultBox(identifier) {
@@ -820,28 +772,9 @@ function buildResetCounters() {
 
   const targetCard = document.createElement("div");
   targetCard.className = "mb-3";
-  const modeSelect = createResetSelect(targetCard, "reset-target-mode", "Target", [
-    { value: "players", label: "Selected players" },
-    { value: "servers", label: "Servers or global" },
-  ]);
-  const playersSection = document.createElement("div");
-  const pickPlayers = document.createElement("button");
-  pickPlayers.type = "button";
-  pickPlayers.className = "btn btn-outline-secondary";
-  pickPlayers.id = "reset-pick-players";
-  pickPlayers.textContent = "Choose players";
-  const playersSummary = paragraph("hint", "No players selected.");
-  playersSummary.id = "reset-players-selected";
-  const playersRow = document.createElement("div");
-  playersRow.className = "d-flex gap-2 align-items-center";
-  playersRow.append(pickPlayers, playersSummary);
-  playersSection.append(playersRow);
-  const serversSection = document.createElement("div");
-  serversSection.hidden = true;
-  const serverPickerHost = document.createElement("div");
-  serverPickerHost.id = "reset-server-picker";
-  serversSection.append(serverPickerHost);
-  targetCard.append(playersSection, serversSection);
+  const targetHost = document.createElement("div");
+  targetHost.id = "reset-target";
+  targetCard.append(targetHost);
 
   const submitButton = document.createElement("button");
   submitButton.type = "button";
@@ -855,80 +788,42 @@ function buildResetCounters() {
 
   sectionElement.append(title, help, countersFieldset, unbuilt, targetCard, submitButton, result);
 
-  const state = { players: [], serverPicker: null };
+  const targetPicker = createTargetPicker(targetHost, { idPrefix: "reset" });
 
   selectAll.addEventListener("change", () => {
     for (const entry of checkboxes) {
       entry.box.checked = selectAll.checked;
     }
   });
-  modeSelect.addEventListener("change", () => {
-    const servers = modeSelect.value === "servers";
-    playersSection.hidden = servers;
-    serversSection.hidden = !servers;
-    if (servers) {
-      ensureServerPicker();
-    }
-  });
-  pickPlayers.addEventListener("click", async () => {
-    const players = await openPlayerPicker({ title: "Reset counter recipients" });
-    if (players === null) {
-      return;
-    }
-    state.players = players;
-    playersSummary.textContent = players.length + " player(s) selected.";
-  });
   submitButton.addEventListener("click", () => {
     void submitReset();
   });
-
-  function ensureServerPicker() {
-    if (state.serverPicker !== null) {
-      return;
-    }
-    state.serverPicker = mountServerPicker(serverPickerHost, {
-      includeGlobal: true,
-      multiple: true,
-      idPrefix: "reset-server",
-    });
-  }
 
   function selectedCounters() {
     return checkboxes.filter((entry) => entry.box.checked);
   }
 
   function collectTargets() {
-    if (modeSelect.value === "players") {
-      if (state.players.length === 0) {
-        return { error: "Select at least one player." };
-      }
+    const target = targetPicker.value();
+    if (target.error) {
+      return { error: target.error };
+    }
+    if (target.kind === "players") {
+      const playerIDs = target.players.map((player) => Number(player.player_id));
       return {
         kind: "players",
-        label: state.players.length + " player(s)",
-        entries: [{
-          label: state.players.length + " player(s)",
-          target: { player_ids: state.players.map((player) => player.player_id) },
-        }],
+        label: target.label,
+        entries: [{ label: target.label, target: { player_ids: playerIDs } }],
       };
     }
-    if (state.serverPicker === null) {
-      return { error: "The server list has not loaded yet." };
+    if (target.kind === "server") {
+      return {
+        kind: "servers",
+        label: target.label,
+        entries: [{ label: target.label, target: { server_id: target.serverID } }],
+      };
     }
-    const value = state.serverPicker.value();
-    if (value.global) {
-      return { kind: "servers", label: "every player (global)", entries: [{ label: "global", target: { global: true } }] };
-    }
-    if (value.server_ids.length === 0) {
-      return { error: "Select at least one server or Global." };
-    }
-    return {
-      kind: "servers",
-      label: "server(s) " + value.server_ids.map((serverID) => "#" + serverID).join(", "),
-      entries: value.server_ids.map((serverID) => ({
-        label: "server #" + serverID,
-        target: { server_id: serverID },
-      })),
-    };
+    return { kind: "servers", label: "every player (global)", entries: [{ label: "global", target: { global: true } }] };
   }
 
   async function submitReset() {
@@ -1004,7 +899,7 @@ function describeResetReply(reply) {
   }
   const body = reply.body && typeof reply.body === "object" ? reply.body : {};
   const result = body.result && typeof body.result === "object" ? body.result : {};
-  const parts = ["state " + (typeof body.state === "string" && body.state !== "" ? body.state : "unknown")];
+  const parts = ["state " + stateText(body.state)];
   if (Number.isInteger(result.player_count)) {
     parts.push(result.player_count + " recipient(s)");
   }
@@ -1024,8 +919,7 @@ async function awaitBulkProgress(semanticKey) {
       return "progress unavailable";
     }
     const body = reply.body && typeof reply.body === "object" ? reply.body : {};
-    const state = typeof body.state === "string" && body.state !== "" ? body.state : "unknown";
-    const text = "state " + state +
+    const text = "state " + stateText(body.state) +
       ", processed " + presentCounter(body.processed) + " of " + presentCounter(body.player_count) +
       ", applied " + presentCounter(body.applied) +
       ", refused " + presentCounter(body.refused);
@@ -1041,23 +935,3 @@ function presentCounter(value) {
   return Number.isInteger(value) ? String(value) : "unknown";
 }
 
-function createResetSelect(parent, identifier, label, options) {
-  const wrapper = document.createElement("div");
-  wrapper.className = "mb-3";
-  const labelElement = document.createElement("label");
-  labelElement.className = "form-label";
-  labelElement.htmlFor = identifier;
-  labelElement.textContent = label;
-  const select = document.createElement("select");
-  select.className = "form-select";
-  select.id = identifier;
-  for (const option of options) {
-    const element = document.createElement("option");
-    element.value = option.value;
-    element.textContent = option.label;
-    select.append(element);
-  }
-  wrapper.append(labelElement, select);
-  parent.append(wrapper);
-  return select;
-}

@@ -1,11 +1,30 @@
 "use strict";
 
-import { request } from "./transport.js";
+import { describeReply, request } from "./transport.js";
 import { pageHeader } from "./components/format.js";
 import { openPathPicker } from "./components/path_picker.js";
 import { pictureElement } from "./pictures.js";
 
 const operationPollMilliseconds = 1000;
+
+// BR5: a command that replaces a settings document prefills the values the
+// owner currently holds, read through its existing get/status read, so running
+// the form unchanged cannot erase them.
+const prefillSources = {
+  "ota.settings.set": {
+    path: "/agent/v1/reads/ota.status",
+    values: (body) => (body.settings_invalid === true ? null : body.settings),
+  },
+  "agent.settings.set": { path: "/agent/v1/reads/agent.settings", values: (body) => body },
+  "server.url.set": { path: "/agent/v1/reads/agent.settings", values: (body) => ({ url: body.server_url }) },
+  "server.public_urls.set": {
+    path: "/agent/v1/reads/agent.settings",
+    values: (body) => {
+      const urls = body.public_urls && typeof body.public_urls === "object" ? body.public_urls : {};
+      return { sdk: urls.sdk, api: urls.api || body.server_url, assets: urls.assets };
+    },
+  },
+};
 
 // renderAdvanced is the full generic renderer: one tab per registered module,
 // every declared command and read for the selected module (behaviour moved
@@ -107,7 +126,55 @@ function renderCommand(command) {
   const output = section("result");
   card.append(output);
   button.addEventListener("click", () => runCommand(command, controls, reasonInput, output, button));
+  prefillCommand(command, controls, output, button);
   return card;
+}
+
+// prefillCommand keeps a settings replacement disabled until the current
+// document is loaded; a read failure leaves it disabled rather than sending
+// factory defaults over live values.
+function prefillCommand(command, controls, output, button) {
+  const source = prefillSources[command.name];
+  if (source === undefined) {
+    return;
+  }
+  button.disabled = true;
+  request(source.path).then((reply) => {
+    if (reply.unauthorized) {
+      return;
+    }
+    if (!reply.ok) {
+      output.replaceChildren(paragraph("status text-danger", "The current values could not be read, so this form cannot run: " + describeReply(reply)));
+      return;
+    }
+    const values = source.values(reply.body && typeof reply.body === "object" ? reply.body : {});
+    if (values === null || typeof values !== "object") {
+      output.replaceChildren(paragraph("status text-danger", "The current values are missing from the reply, so this form cannot run."));
+      return;
+    }
+    for (const control of controls) {
+      if (!Object.prototype.hasOwnProperty.call(values, control.field.name)) {
+        continue;
+      }
+      setControlValue(control, values[control.field.name]);
+    }
+    button.disabled = false;
+  });
+}
+
+function setControlValue(control, value) {
+  if (value === undefined || value === null) {
+    return;
+  }
+  if (control.field.type === "bool") {
+    control.element.checked = value === true;
+    return;
+  }
+  if (control.field.type === "object" || control.field.type === "array") {
+    control.element.value = JSON.stringify(value, null, 2);
+    return;
+  }
+  control.element.value = String(value);
 }
 
 function renderRead(read) {
@@ -237,7 +304,7 @@ function createFieldControl(field) {
   if (field.help) {
     row.append(paragraph("help", field.help));
   }
-  return { row, readValue, field };
+  return { row, readValue, field, element: control };
 }
 
 async function browseField(input, label, mode) {

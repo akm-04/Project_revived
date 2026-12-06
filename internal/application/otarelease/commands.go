@@ -401,6 +401,11 @@ func (commands Commands) Publish(ctx context.Context, transaction tx.Tx, command
 	if err := commands.verifyVolumes(release); err != nil {
 		return Activation{}, err
 	}
+	if lane != domain.LaneCatalog {
+		if err := commands.refuseStaleStaged(laneRows, locked, release.Version); err != nil {
+			return Activation{}, err
+		}
+	}
 	if err := commands.checkRunPins(ctx, transaction, locked, at); err != nil {
 		return Activation{}, err
 	}
@@ -425,6 +430,34 @@ func (commands Commands) Publish(ctx context.Context, transaction tx.Tx, command
 		return Activation{}, err
 	}
 	return Activation{ActivationID: activationID, Version: release.Version.String(), Action: "PUBLISH", State: string(domain.StateActive), Superseded: superseded, At: at}, nil
+}
+
+// refuseStaleStaged stops publishing a build the lane's active release has
+// already passed by (the stale "Publish staged" button, BR3). A deliberate
+// rollback is registered after the active release was published, so its
+// built_at is newer; a forward build that a later publication overtook keeps an
+// older built_at and must be staged again through the rollback path. A record
+// without both timestamps cannot prove staleness, so it is left to the
+// existing rollback rules.
+func (commands Commands) refuseStaleStaged(laneRows []domain.RawRelease, target domain.RawRelease, version domain.Version) error {
+	active, _, err := laneVersions(laneRows)
+	if err != nil {
+		return err
+	}
+	if active == nil || version.Compare(*active) >= 0 {
+		return nil
+	}
+	var publishedAt *time.Time
+	for _, row := range laneRows {
+		if row.State == string(domain.StateActive) && row.Version == active.String() {
+			publishedAt = row.PublishedAt
+			break
+		}
+	}
+	if target.BuiltAt != nil && publishedAt != nil && !target.BuiltAt.Before(*publishedAt) {
+		return nil
+	}
+	return operator.Refuse(CodeStateInvalid, fmt.Sprintf("the staged %s is not newer than the active %s and was not built as a rollback after it; stage it again with the rollback acknowledgement or build a newer number", version, *active), map[string]string{"version": version.String(), "active_version": active.String()})
 }
 
 // checkRunPins is rule 6b: a release that carries a skin-event run refuses to

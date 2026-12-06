@@ -681,6 +681,19 @@ textarea:not(.form-control) {
   white-space: nowrap;
 }
 
+/* BR7: the dashboard addresses stay on one line and scroll sideways instead
+   of breaking a URL mid-word. */
+.server-url {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-x: auto;
+}
+
+.server-url code {
+  white-space: nowrap;
+}
+
 .player-table-scroll {
   max-height: 320px;
   overflow: auto;
@@ -769,7 +782,10 @@ label.form-check,
   padding-inline-start: 0;
 }
 
-.form-check .form-check-input {
+.form-check .form-check-input,
+/* A checkbox used directly in a table cell carries no .form-check wrapper, so
+   it keeps Tabler's round 16px shape without this rule (BR9). */
+input[type="checkbox"].form-check-input {
   /* Tabler sets this from --tblr-border-radius (8px) on the input itself: a round 16px checkbox. */
   --tblr-form-check-border-radius: 4px;
   width: 1rem;

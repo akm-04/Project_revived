@@ -74,6 +74,22 @@ func TestGUIIndexAndAssetsCarryTheStrictPolicy(t *testing.T) {
 	}
 }
 
+// BR8: the browser asks for /favicon.ico before any session exists, so it must
+// answer without a token.
+func TestGUIFaviconNeedsNoSession(t *testing.T) {
+	handler, _, _ := newForwardingHandler(t)
+	recorder := serveAgent(handler, http.MethodGet, "/favicon.ico", "", "")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body)
+	}
+	if contentType := recorder.Header().Get("Content-Type"); contentType != "image/x-icon" {
+		t.Fatalf("content type = %q", contentType)
+	}
+	if recorder.Body.Len() == 0 {
+		t.Fatal("the favicon body is empty")
+	}
+}
+
 func TestGUIIndexRefusesUnknownAndNonGet(t *testing.T) {
 	handler, _, session := newForwardingHandler(t)
 	for _, target := range []string{
@@ -144,6 +160,24 @@ func TestGUIResServesAnImageForASession(t *testing.T) {
 	}
 	if recorder.Body.String() != string([]byte{0x89, 'P', 'N', 'G'}) {
 		t.Fatalf("body = %q", recorder.Body)
+	}
+}
+
+// BR11: the configurable-event tab text uses the client's own font, served
+// from the same res base as the pictures.
+func TestGUIResServesTheClientFont(t *testing.T) {
+	handler, session := newGUIResHandler(t)
+	roots, err := handler.resRoots()
+	if err != nil {
+		t.Fatal(err)
+	}
+	writePicture(t, roots[0], "res/fonts/main_font.ttf")
+	recorder := serveAgent(handler, http.MethodGet, "/agent/v1/res/res/fonts/main_font.ttf", session, "")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("font status = %d, body = %s", recorder.Code, recorder.Body)
+	}
+	if recorder.Header().Get("Content-Type") != "font/ttf" {
+		t.Fatalf("font content type = %q", recorder.Header().Get("Content-Type"))
 	}
 }
 
@@ -797,6 +831,70 @@ func TestGUIIndexReferencesOnlySameOriginAssets(t *testing.T) {
 	}
 	if !strings.Contains(contentSecurityPolicy, "script-src 'self'") {
 		t.Fatalf("the GUI policy is not self-only for scripts: %s", contentSecurityPolicy)
+	}
+}
+
+// TestGUIBrowserReviewFixesKeepTheirWiring proves the BR3/BR5/BR6/BR7/BR9/BR11
+// fixes stay wired after later page edits.
+func TestGUIBrowserReviewFixesKeepTheirWiring(t *testing.T) {
+	ota, err := guiAssets.ReadFile("guiassets/pages/ota.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"blockedStale", "stagedRollback", "stage it again with the rollback acknowledgement", "A rollback is staged again"} {
+		if !strings.Contains(string(ota), fragment) {
+			t.Fatalf("ota.js lost the stale-publish guard %q", fragment)
+		}
+	}
+
+	advanced, err := guiAssets.ReadFile("guiassets/advanced.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"prefillSources", "/agent/v1/reads/ota.status", "body.settings_invalid", "setControlValue"} {
+		if !strings.Contains(string(advanced), fragment) {
+			t.Fatalf("advanced.js lost the settings prefill %q", fragment)
+		}
+	}
+
+	dashboard, err := guiAssets.ReadFile("guiassets/pages/dashboard.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"serverURLCard", "dashboard-server-url-copy", "isLocalPingTarget", "dashboard-local-ports", "cloudflareText", "versionNote"} {
+		if !strings.Contains(string(dashboard), fragment) {
+			t.Fatalf("dashboard.js lost the BR6/BR7 fix %q", fragment)
+		}
+	}
+
+	players, err := guiAssets.ReadFile("guiassets/pages/players.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"../target_picker.js", "players-logout-target", "reset-target", "logoutTargetValue"} {
+		if !strings.Contains(string(players), fragment) {
+			t.Fatalf("players.js lost the shared target picker %q", fragment)
+		}
+	}
+	if strings.Contains(string(players), "radioChoice(") {
+		t.Fatal("players.js still builds its own scope radios")
+	}
+
+	staging, err := guiAssets.ReadFile("guiassets/pages/events_configurable.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(staging), "assetBasePath + \"fonts/main_font.ttf\"") {
+		t.Fatal("events_configurable.js no longer reads the font from the shared asset base")
+	}
+	pictures, err := guiAssets.ReadFile("guiassets/pictures.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"export const assetBasePath", "pictureRequests", "requestPicture"} {
+		if !strings.Contains(string(pictures), fragment) {
+			t.Fatalf("pictures.js lost the cached asset base %q", fragment)
+		}
 	}
 }
 

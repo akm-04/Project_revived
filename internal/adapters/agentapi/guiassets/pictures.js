@@ -2,6 +2,25 @@
 
 import { loadPicture } from "./transport.js";
 
+// BR11: every catalogue and activity picture resolves from this one asset base;
+// the font uses the same base, so no page-relative res/ path is requested.
+export const assetBasePath = "/agent/v1/res/";
+
+export function assetURL(relativePath) {
+  return assetBasePath + relativePath.split("/").map(encodeURIComponent).join("/");
+}
+
+// One fetch per path per page life. A missing picture therefore shows its
+// placeholder once and is not requested again on every render.
+const pictureRequests = new Map();
+
+function requestPicture(targetPath) {
+  if (!pictureRequests.has(targetPath)) {
+    pictureRequests.set(targetPath, loadPicture(targetPath));
+  }
+  return pictureRequests.get(targetPath);
+}
+
 // pictureElement draws one catalogue picture; a missing or unreadable file
 // keeps a neat placeholder instead of a broken image (G24).
 export function pictureElement(iconPath) {
@@ -19,8 +38,7 @@ export function pictureElement(iconPath) {
   if (iconPath === "") {
     return wrapper;
   }
-  const targetPath = "/agent/v1/res/" + iconPath.split("/").map(encodeURIComponent).join("/");
-  loadPicture(targetPath).then((objectURL) => {
+  requestPicture(assetURL(iconPath)).then((objectURL) => {
     if (objectURL === null) {
       return;
     }

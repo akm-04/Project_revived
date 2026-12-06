@@ -207,7 +207,7 @@ func (handler Handler) serve(writer http.ResponseWriter, request *http.Request) 
 		return
 	}
 	switch {
-	case request.URL.Path == "/" || strings.HasPrefix(request.URL.Path, "/gui/"):
+	case request.URL.Path == "/" || request.URL.Path == "/favicon.ico" || strings.HasPrefix(request.URL.Path, "/gui/"):
 		handler.serveGUI(writer, request)
 		return
 	case request.URL.Path == setupPath && request.Method == http.MethodPost:
