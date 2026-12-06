@@ -32,12 +32,20 @@ func ServerModule() Module {
 		Title:      "Server",
 		Role:       RoleRoot,
 		LogChannel: "server",
-		Screen:     Screen{Tab: "Server", Columns: []string{"server_id", "name", "open", "online_count"}},
+		Screen:     Screen{Tab: "Server", Columns: []string{"server_id", "name", "open", "online_count", "time_zone"}},
 		Commands: []CommandSpec{
 			{Name: "server.rename", Class: ClassLive, Help: "Rename registered logical servers; the client server-select popup and server.list read the new names. Send either server_id+name or names.", Fields: []Field{
 				NewField("server_id", FieldInt, false, "logical server id for the single form").Bounded(1, 999_999_999),
 				NewField("name", FieldString, false, "single form: 1 to 16 display characters; a non-ASCII character counts as two"),
 				NewField("names", FieldArray, false, "batch form: [{server_id, name}], one transaction, all or nothing"),
+			}},
+			{Name: "server.create", Class: ClassLive, Help: "Create the next logical server with the same bootstrap the seeded servers have. A visible server appears in the client server list (MID 18) at once; an invisible one stays provisioned. Its time zone is fixed at creation (GMT+8 05:00 today).", Fields: []Field{
+				NewField("name", FieldString, true, "1 to 16 display characters; a non-ASCII character counts as two"),
+				NewField("visible", FieldBool, true, "true lists the server in MID 18 and admits logins; false keeps it provisioned"),
+			}},
+			{Name: "server.retire", Class: ClassMaintenance, Help: "Retire a logical server: take a backup.snapshot first on the Backups page (kind pre-delete), then run this. It hides the server from MID 18, stops new logins to it and keeps every player row. Refused when it would leave fewer than 4 visible servers. Send server_id and confirm_name (the server's current name).", Fields: []Field{
+				NewField("server_id", FieldInt, true, "logical server id").Bounded(1, 999_999_999),
+				NewField("confirm_name", FieldString, true, "the server's current name, typed exactly"),
 			}},
 		},
 		Reads: []Read{

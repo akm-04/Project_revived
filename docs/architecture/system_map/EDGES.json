@@ -5781,11 +5781,13 @@
     "*OperatorWalletTx"
    ],
    "store:i4store": [
+    "*CreateServerTx",
     "*FindPlayersTx",
     "*OperatorPlayerTx",
     "*OperatorServersTx",
     "*PlayerNamesTx",
-    "*RenameServersTx"
+    "*RenameServersTx",
+    "*RetireServerTx"
    ],
    "store:identitystore": [
     "*ListOnlineSessionsTx",
