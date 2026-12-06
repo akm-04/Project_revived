@@ -10725,6 +10725,29 @@
         "retention": null
       }
     },
+    "operator_tuning_history": {
+      "allowed_query_owners": [
+        "commerce-privilege"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/commerceprivilegestore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/commerceprivilegestore/"
+      ],
+      "migration": "migrations/00230_i10_tuning_recharge_history.sql",
+      "owner": "commerce-privilege",
+      "write_exceptions": [],
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
     "ota_releases": {
       "owner": "otarelease",
       "allowed_query_owners": [

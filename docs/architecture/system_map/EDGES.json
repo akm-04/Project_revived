@@ -1934,6 +1934,14 @@
     "WithDefault",
     "WithEnum"
    ],
+   "commerceprivilege": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault",
+    "WithEnum"
+   ],
    "events": [
     "*ClaimTx",
     "*FinishTx",
@@ -3676,6 +3684,14 @@
     "DefaultProfile",
     "SnapshotTx",
     "Validate"
+   ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault",
+    "WithEnum"
    ],
    "playerroot": [
     "Validate"
