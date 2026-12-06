@@ -14,7 +14,7 @@ const (
 	ActivitySakuraPacketID int64 = 1051
 
 	// PolicyID is the contract identity the receipts and grants record.
-	PolicyID = "I11A_EVENTS_WAVE_E11G_V1"
+	PolicyID = "I11A_EVENTS_V1"
 
 	// RewardResourceCrystal is the client "crystal" scalar the grab pays.
 	// TOPUP_TOKEN_CURRENCY_V1 reserves asset -8 (spirit stone) for top-up
