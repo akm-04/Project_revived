@@ -111,6 +111,16 @@ const MoonWheelStateLockRank uint16 = 374
 // sibling event states, before Character 400 and the i5 ranks 610+.
 const FlipGiftStateLockRank uint16 = 373
 
+// AnniversaryGachaStateLockRank is the 1187 child state row
+// (I11A_EVENTS_WAVE_E7B_V1 section 1): after the occurrence root and the
+// sibling event states, before Character 400 and the i5 ranks 610+.
+const AnniversaryGachaStateLockRank uint16 = 375
+
+// CardMatchStateLockRank is the 1161 child state row
+// (I11A_EVENTS_WAVE_E7B_V1 section 2): after the occurrence root and the
+// sibling event states, before Character 400 and the i5 ranks 610+.
+const CardMatchStateLockRank uint16 = 376
+
 // DefinitionRecord is one stored immutable revision. SyncConflictSHA256 is the
 // shipped file sha that last conflicted with it (EA-13), empty when none.
 // ContentRevision pins the catalogue revision a catalogue-aware module

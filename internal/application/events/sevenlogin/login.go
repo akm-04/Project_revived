@@ -19,9 +19,10 @@ import (
 
 // LoginReconciler advances events 1003 and 1200 once per distinct 05:00 GMT+8
 // game day inside the MID 1 transaction (D1). ExtraActivityIDs are further
-// events that key the same per-occurrence login-day state, such as 1167's
-// seven login-day tasks. It writes only while a RUNNING occurrence exists on
-// the player's own logical server; MID 229/234 reads never call it.
+// events that key the same per-occurrence login-day state, such as 1054's kite
+// login and 1167's seven login-day tasks. It writes only while a RUNNING
+// occurrence exists on the player's own logical server; MID 229/234 reads never
+// call it.
 type LoginReconciler struct {
 	Store            Store
 	Events           Occurrences

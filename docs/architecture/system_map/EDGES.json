@@ -4225,6 +4225,9 @@
    "interface:events.TransactionalClaims": [
     "*ClaimRewardTx"
    ],
+   "interface:events.TransactionalDailyClaims": [
+    "*AllowsNoAwardClaim"
+   ],
    "operator": [
     "*ClaimTx",
     "*FinishTx",

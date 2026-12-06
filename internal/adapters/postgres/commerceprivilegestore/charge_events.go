@@ -41,6 +41,21 @@ func (Store) PlayerChargeTx(c context.Context, q tx.Queryer, player identity.Pla
 	return total, nil
 }
 
+// PlayerChargeCoinCountTx counts one event coin per full diamondsPerCoin block
+// of each separate paid row: event 1187 rule 4 says 400 and 200 diamonds
+// charged separately earn one coin, not two, so the division is per row and
+// never over the window total.
+func (Store) PlayerChargeCoinCountTx(c context.Context, q tx.Queryer, player identity.PlayerID, from, to time.Time, diamondsPerCoin int64) (int64, error) {
+	if q == nil || !player.Valid() || !validChargeWindow(from, to) || diamondsPerCoin <= 0 {
+		return 0, d.ErrUnavailable
+	}
+	var total int64
+	if e := q.QueryRow(c, `SELECT COALESCE(SUM(qualifying_diamonds / $4),0) FROM commerce_charge_events WHERE player_id=$1 AND at>=$2 AND at<$3`, int64(player), from.UTC(), to.UTC(), diamondsPerCoin).Scan(&total); e != nil {
+		return 0, e
+	}
+	return total, nil
+}
+
 // ServerChargeTx sums every player's qualifying diamonds on one logical server
 // in [from, to), the event 1102 "whole" counter (I11A_EVENT_RECHARGE_V1 2.2).
 func (Store) ServerChargeTx(c context.Context, q tx.Queryer, server identity.LogicalServerID, from, to time.Time) (int64, error) {

@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 487,
-  "window_sender_mid_count": 116,
+  "count": 484,
+  "window_sender_mid_count": 113,
   "non_window_sender_mid_count": 371,
   "registration_status_counts": {
-   "inactive_fallback": 484,
+   "inactive_fallback": 481,
    "no_registration": 1,
    "unattributed_registration": 2,
    "registration_without_dispatch_handler": 0
@@ -3634,32 +3634,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2580,
-    "name": "CARD_MATCH_NEW_TURN",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1161.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1161.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2581,
-    "name": "CARD_MATCH_FLIP",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1161.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1161.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2592,
     "name": "GET_GARDEN_INFO",
     "registration_status": "inactive_fallback",
@@ -6604,19 +6578,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 3107,
-    "name": "ACTIVITY_1187_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1187.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1187.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 3108,
     "name": "ACTIVITY_1206_AWARD",
     "registration_status": "inactive_fallback",
@@ -6747,7 +6708,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 559,
+  "count": 556,
   "mids": [
    6,
    17,
@@ -7065,8 +7026,6 @@
    2574,
    2577,
    2578,
-   2580,
-   2581,
    2592,
    2593,
    2594,
@@ -7303,7 +7262,6 @@
    3098,
    3104,
    3105,
-   3107,
    3108,
    3109,
    4097,

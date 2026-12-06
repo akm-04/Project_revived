@@ -656,6 +656,8 @@
    "commerce_recharge_tuning": "commerceprivilege",
    "commerce_vip_awards": "commerceprivilege",
    "dodgeball_players": "dodgeball",
+   "event_anniversary_gacha_state": "events",
+   "event_card_match_state": "events",
    "event_cycle_settings": "events",
    "event_definition_sync_conflicts": "events",
    "event_definitions": "events",
@@ -1165,13 +1167,13 @@
    "tables": 2
   },
   {
-   "callees": 18,
+   "callees": 19,
    "callers": 3,
    "mids": 2,
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 24
+   "tables": 26
   },
   {
    "callees": 7,
