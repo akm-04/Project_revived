@@ -49,9 +49,20 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 	if firstErr != nil || activityID <= 0 {
 		return failureReply(malformed("invalid_activity_reward_parameter"))
 	}
-	if _, present := req.Envelope.Params["award_id"]; !present {
+	awardID := int64(0)
+	_, awardPresent := req.Envelope.Params["award_id"]
+	if awardPresent {
+		parsed, awardErr := requiredInt64(req.Envelope.Params, "award_id")
+		if awardErr != nil || parsed < 0 {
+			return failureReply(malformed("invalid_activity_reward_parameter"))
+		}
+		awardID = parsed
+	}
+	if awardID == 0 {
 		// The owner decides which MINIGAME child serves a no-award request;
-		// every other activity still needs award_id (ZR R18).
+		// every other activity still needs a positive award_id (ZR R18). The
+		// Snow Fight background swing is award_id 0 with sub_award_id = type
+		// (SnowBallWindow.lua:412).
 		if !d.Service.DailyClaimAvailable(activityID) {
 			return failureReply(malformed("invalid_activity_reward_parameter"))
 		}
@@ -59,14 +70,16 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 		// (Activity1187.lua:77,112). The draw arm keeps both fields apart.
 		if _, present := req.Envelope.Params["sub_award_id"]; present {
 			subAwardID, subErr := requiredInt64(req.Envelope.Params, "sub_award_id")
-			if subErr != nil || subAwardID <= 0 {
+			if subErr != nil || subAwardID < 0 || (!awardPresent && subAwardID == 0) {
 				return failureReply(malformed("invalid_activity_reward_parameter"))
 			}
-			result, err := d.Service.ClaimDraw(c, actor, req.Envelope.Operation, activityID, subAwardID)
-			if err != nil {
-				return failureFromRows(activityRewardFailureRows, err)
+			if subAwardID > 0 {
+				result, err := d.Service.ClaimDraw(c, actor, req.Envelope.Operation, activityID, subAwardID)
+				if err != nil {
+					return failureFromRows(activityRewardFailureRows, err)
+				}
+				return httpedge.Response{HTTPStatus: http.StatusOK, Body: activityRewardReply(result, activityID)}
 			}
-			return httpedge.Response{HTTPStatus: http.StatusOK, Body: activityRewardReply(result, activityID)}
 		}
 		result, err := d.Service.ClaimDaily(c, actor, req.Envelope.Operation, activityID)
 		if err != nil {
@@ -74,10 +87,7 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 		}
 		return httpedge.Response{HTTPStatus: http.StatusOK, Body: activityRewardReply(result, activityID)}
 	}
-	tierID, secondErr := requiredInt64(req.Envelope.Params, "award_id")
-	if secondErr != nil || tierID <= 0 {
-		return failureReply(malformed("invalid_activity_reward_parameter"))
-	}
+	tierID := awardID
 	choice := int64(0)
 	if _, present := req.Envelope.Params["sub_award_id"]; present {
 		parsed, choiceErr := requiredInt64(req.Envelope.Params, "sub_award_id")

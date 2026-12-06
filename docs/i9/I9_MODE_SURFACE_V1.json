@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 288,
+   "DELIVERED": 292,
    "ACTIVE": 374,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 407,
+   "LATER": 403,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -7444,19 +7444,19 @@
    "mid": 2466,
    "name": "ACTIVITY_BUY_SNOW_BALL",
    "family": "SNOW",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2467,
    "name": "GET_SNOW_BALL_RANK",
    "family": "SNOW",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2480,
@@ -7916,10 +7916,10 @@
    "mid": 2544,
    "name": "ACTIVITY_DA_CALL",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2545,
@@ -8116,10 +8116,10 @@
    "mid": 2572,
    "name": "ACTIVITY_PARTY_STAR_AWARD",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2573,

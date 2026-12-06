@@ -78,6 +78,7 @@
   {"mid": 2762, "function": "Child.GetCart", "file": "internal/application/events/academymarket/service.go"},
   {"mid": 2336, "function": "Service.read", "file": "internal/application/auction/service.go"},
   {"mid": 2337, "function": "Service.read", "file": "internal/application/auction/service.go"},
-  {"mid": 1398, "function": "Child.BulletScreen", "file": "internal/application/events/wavee8g1/service.go"}
+  {"mid": 1398, "function": "Child.BulletScreen", "file": "internal/application/events/wavee8g1/service.go"},
+  {"mid": 2467, "function": "Child.SnowBallRank", "file": "internal/application/events/wavee11c/service.go"}
  ]
 }
