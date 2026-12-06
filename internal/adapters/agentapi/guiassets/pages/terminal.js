@@ -192,6 +192,7 @@ export function renderPage(container) {
       body: { data: encodeBase64(new TextEncoder().encode(data)) },
     });
     if (reply.unauthorized) {
+      closePasswordPrompt();
       return;
     }
     if (reply.ok) {
@@ -245,9 +246,7 @@ export function renderPage(container) {
       return;
     }
     if (state.password === "") {
-      dialogPassword.value = "";
-      dialog.showModal();
-      dialogPassword.focus();
+      showPasswordPrompt();
       return;
     }
     setStatus("Opening the terminal…");
@@ -261,6 +260,7 @@ export function renderPage(container) {
     }
     const reply = await request(openPath, { method: "POST", body: { password: state.password } });
     if (reply.unauthorized) {
+      closePasswordPrompt();
       return;
     }
     if (!reply.ok) {
@@ -268,8 +268,7 @@ export function renderPage(container) {
       if (code === "AGENT_LOGIN_REFUSED") {
         state.password = "";
         setStatus("Wrong password. Enter the root password to open the terminal.", "error");
-        dialog.showModal();
-        dialogPassword.focus();
+        showPasswordPrompt();
         return;
       }
       setStatus(describeReply(reply), "error");
@@ -335,6 +334,7 @@ export function renderPage(container) {
       if (response.status === 401) {
         // Route the expiry through the shared transport handler, which drops
         // the token and shows the login view.
+        closePasswordPrompt();
         void request("/agent/v1/modules");
         setStatus("Session expired; log in again.", "error");
         return;
@@ -432,9 +432,7 @@ export function renderPage(container) {
     }
     identity.textContent = "not connected";
     if (state.password === "") {
-      dialogPassword.value = "";
-      dialog.showModal();
-      dialogPassword.focus();
+      showPasswordPrompt();
       return;
     }
     await openTerminal();
@@ -474,10 +472,26 @@ export function renderPage(container) {
     closePasswordPrompt();
   });
 
+  function showPasswordPrompt() {
+    if (dialog.open || state.terminalID !== "") {
+      return;
+    }
+    const loginView = document.getElementById("login-view");
+    if (loginView !== null && loginView.hidden === false) {
+      setStatus("Session expired; log in again.", "error");
+      return;
+    }
+    dialogPassword.value = "";
+    dialog.showModal();
+    dialogPassword.focus();
+  }
+
   function closePasswordPrompt() {
+    if (dialog.open) {
+      dialog.close();
+    }
     dialogPassword.value = "";
     dialogStatus.textContent = "";
-    dialog.close();
     setStatus("No terminal is open. Choose Reset to enter the password again.");
   }
 
@@ -493,6 +507,16 @@ export function renderPage(container) {
   });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme"] });
 
+  const loginView = document.getElementById("login-view");
+  const loginObserver = new MutationObserver(() => {
+    if (loginView !== null && loginView.hidden === false) {
+      closePasswordPrompt();
+    }
+  });
+  if (loginView !== null) {
+    loginObserver.observe(loginView, { attributes: true, attributeFilter: ["hidden"] });
+  }
+
   const removalObserver = new MutationObserver(() => {
     if (container.isConnected) {
       return;
@@ -500,6 +524,10 @@ export function renderPage(container) {
     removalObserver.disconnect();
     resizeObserver.disconnect();
     themeObserver.disconnect();
+    loginObserver.disconnect();
+    if (dialog.open) {
+      dialog.close();
+    }
     const terminalID = state.terminalID;
     state.password = "";
     stopStream();
@@ -516,8 +544,7 @@ export function renderPage(container) {
 
   applyFontSize();
   dialogPassword.value = "";
-  dialog.showModal();
-  dialogPassword.focus();
+  showPasswordPrompt();
   void loadCommands(commands);
 }
 

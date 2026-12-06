@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -957,6 +958,21 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 		`routeChoice(row, "AUTO", "Auto")`,
 		`input.disabled = !row.client_capable;`,
 		`payload.modes[key] = route;`,
+		`"All on server"`,
+		`"All on client"`,
+		`"Custom per mode"`,
+		`battleRouteGroup(state.status.modes)`,
+		`if (input.value === battleRouteCustom) {`,
+		`void applyAllModes(input.value);`,
+		`const route = group === battleRouteServer ? "SERVER" : "CLIENT";`,
+		`for (const mode of switchableModes()) {`,
+		`payload.modes[mode.mode] = route;`,
+		`editableDocument()`,
+		`delete payload.modes[entry.mode];`,
+		`Array.isArray(state.status.unregistered)`,
+		`benchAccountLabel.htmlFor = "battle-simulation-bench-account";`,
+		`benchPerModeLabel.htmlFor = "battle-simulation-bench-per-mode";`,
+		`benchForm.append(benchAccountLabel, benchAccount, benchPerModeLabel, benchPerMode, benchStart, benchRefresh);`,
 		`"These modes already run the battle on the player's device and cannot be changed: "`,
 		`"battle-simulation-bench-results"`,
 		`"battle-simulation-bench-refresh"`,
@@ -980,6 +996,77 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 	}
 	if !strings.Contains(string(shell), `{ id: "battle_simulation", label: "Battle simulation engine", group: "Game" }`) {
 		t.Fatal("shell.js no longer registers the Battle simulation engine page")
+	}
+}
+
+// TestGUIBattleRouteGroupShowsCustomWhenMixed evaluates the page's pure switch
+// helper: server when every switchable mode is SERVER, client when every one is
+// CLIENT, and custom for a mixed document, AUTO or an empty set.
+func TestGUIBattleRouteGroupShowsCustomWhenMixed(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/pages/battle_route_group.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	if err := os.WriteFile(filepath.Join(directory, "battle_route_group.mjs"), contents, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	script := `
+import { battleRouteGroup } from "./battle_route_group.mjs";
+const server = (configured) => ({ simulation: "SERVER", client_capable: true, configured });
+const cases = [
+  { modes: [server("SERVER"), server("SERVER")], want: "server" },
+  { modes: [server("CLIENT"), server("CLIENT")], want: "client" },
+  { modes: [server("SERVER"), server("CLIENT")], want: "custom" },
+  { modes: [server("AUTO"), server("SERVER")], want: "custom" },
+  { modes: [server("SERVER"), { simulation: "CLIENT", client_capable: true, configured: "CLIENT" }], want: "server" },
+  { modes: [{ simulation: "SERVER", client_capable: false, configured: "SERVER" }], want: "custom" },
+  { modes: [], want: "custom" },
+];
+for (const item of cases) {
+  const got = battleRouteGroup(item.modes);
+  if (got !== item.want) {
+    console.error("battleRouteGroup", JSON.stringify(item.modes), "=", got, "want", item.want);
+    process.exit(1);
+  }
+}
+`
+	command := exec.Command("node", "--input-type=module", "-e", script)
+	command.Dir = directory
+	if output, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("battle route group test failed: %v\n%s", err, output)
+	}
+}
+
+// TestGUITerminalUsesOnePasswordModal proves the page owns one password dialog,
+// closes it when the login view appears, and styles a viewport backdrop (BR4).
+func TestGUITerminalUsesOnePasswordModal(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/pages/terminal.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(contents)
+	for _, fragment := range []string{
+		`dialog.id = "terminal-password-dialog";`,
+		`function showPasswordPrompt() {`,
+		`if (dialog.open || state.terminalID !== "") {`,
+		`if (loginView !== null && loginView.hidden === false) {`,
+		`loginObserver.observe(loginView, { attributes: true, attributeFilter: ["hidden"] });`,
+		`closePasswordPrompt();`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("terminal.js lost the single password modal wiring %q", fragment)
+		}
+	}
+	if strings.Count(page, "dialog.showModal()") != 1 {
+		t.Fatalf("terminal.js opens the password dialog from %d places, want one", strings.Count(page, "dialog.showModal()"))
+	}
+	styles, err := guiAssets.ReadFile("guiassets/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(styles), "#terminal-password-dialog::backdrop") {
+		t.Fatal("app.css does not style the terminal password backdrop")
 	}
 }
 

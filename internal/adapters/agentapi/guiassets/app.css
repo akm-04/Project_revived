@@ -1002,4 +1002,16 @@ input[type="checkbox"].form-check-input {
 
 .backup-create {
   margin-top: 0.75rem;
+/* G45/BR4: the terminal password prompt is the only modal on the page; its
+   native backdrop covers the whole viewport. */
+#terminal-password-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#terminal-password-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
 }

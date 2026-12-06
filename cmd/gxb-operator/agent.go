@@ -48,6 +48,7 @@ func runAgent(root string, args []string) error {
 	terminalService := operatoragent.NewTerminalService(toolLog, time.Now)
 	if executable, err := os.Executable(); err == nil {
 		terminalService.Environment = operatoragent.TerminalEnvironmentWithCLI(os.Environ(), filepath.Dir(executable), root)
+		terminalService.CommandPath = executable
 	}
 	defer terminalService.Shutdown()
 	operations := operatoragent.NewOperations(operationsDirectory, toolLog, time.Now)
