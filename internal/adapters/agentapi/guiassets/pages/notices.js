@@ -2,8 +2,9 @@
 
 import { describeReply, loadPicture, request } from "../transport.js";
 import { confirmAction } from "../components/confirm_action.js";
-import { actionRow, pageHeader, setStatus } from "../components/format.js";
+import { actionRow, formatTime, pageHeader, setStatus } from "../components/format.js";
 import { mountServerPicker } from "../components/server_picker.js";
+import { stateText } from "../state_text.js";
 
 const readPublicationShow = "publication.show";
 const commandInstall = "publication.install";
@@ -156,13 +157,27 @@ export function renderPage(container, context) {
       if (view === undefined) {
         section.append(paragraph("hint mb-0", "No set installed."));
       } else {
-        section.append(paragraph("hint", "set " + view.set_id + " · " + (view.visible ? "visible" : "not visible") +
-          " · " + (view.source === "automatic" ? "automatic, with the manual entries merged" : "manual") +
-          " · starts " + view.starts_at + " · ends " + (view.ends_at === null || view.ends_at === undefined ? "never" : view.ends_at)));
+        section.append(liveSummary(view));
         appendItems(section, view);
       }
       liveHost.append(section);
     }
+  }
+
+  // liveSummary keeps the set uuid off the screen and in the title (BR18);
+  // the schedule shows local time and each time keeps its raw value in a title.
+  function liveSummary(view) {
+    const line = document.createElement("p");
+    line.className = "hint";
+    line.title = "set " + view.set_id;
+    line.append(
+      (view.visible ? "visible" : "not visible") + " · " +
+        (view.source === "automatic" ? "automatic, with the manual entries merged" : "manual") + " · starts ",
+      formatTime(view.starts_at),
+      " · ends ",
+      view.ends_at === null || view.ends_at === undefined ? "never" : formatTime(view.ends_at),
+    );
+    return line;
   }
 
   function appendItems(parent, view) {
@@ -385,6 +400,7 @@ export function renderPage(container, context) {
     if (reply.unauthorized) {
       return;
     }
+    resultBox.title = reply.ok ? publicationSetTitle(reply) : "";
     setStatus(resultBox, describePublicationReply(reply) + "\nreason: " + confirmation.reason, reply.ok ? "success" : "error");
     if (reply.ok) {
       await loadLive();
@@ -477,7 +493,7 @@ export function renderPage(container, context) {
     row.className = "border rounded p-2 mb-2 notice-board-row";
     createRowField(row, "Entry id", "id", "number");
     createRowField(row, "Title", "title", "text");
-    createRowField(row, "Start date (as the client table shows it; format UNKNOWN)", "start_date", "text");
+    createRowField(row, "Start date (YYYY-MM-DD, for example 2026-12-06)", "start_date", "text");
     createRowField(row, "Content", "content", "textarea");
     attachMediaChooser(createRowField(row, "Image URL (" + acceptedSchemes + "..., optional)", "img_url", "text"));
     const remove = actionButton("Remove entry", false, "");
@@ -797,12 +813,9 @@ function describePublicationReply(reply) {
   }
   const body = reply.body && typeof reply.body === "object" ? reply.body : {};
   const result = body.result && typeof body.result === "object" ? body.result : {};
-  const parts = ["state " + (typeof body.state === "string" && body.state !== "" ? body.state : "unknown")];
+  const parts = ["state " + stateText(typeof body.state === "string" ? body.state : "")];
   if (typeof result.family === "string" && result.family !== "") {
     parts.push("family " + result.family);
-  }
-  if (typeof result.set_id === "string" && result.set_id !== "") {
-    parts.push("set " + result.set_id);
   }
   if (typeof result.visible === "boolean") {
     parts.push(result.visible ? "visible" : "not visible");
@@ -811,6 +824,12 @@ function describePublicationReply(reply) {
     parts.push("event " + result.activity_id + (result.hidden === true ? " hidden" : " shown"));
   }
   return parts.join(", ");
+}
+
+function publicationSetTitle(reply) {
+  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+  const result = body.result && typeof body.result === "object" ? body.result : {};
+  return typeof result.set_id === "string" && result.set_id !== "" ? "set " + result.set_id : "";
 }
 
 function createCard(title, identifier) {

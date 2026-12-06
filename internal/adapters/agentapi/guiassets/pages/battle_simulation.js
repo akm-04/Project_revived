@@ -1,7 +1,8 @@
 "use strict";
 
 import { confirmAction } from "../components/confirm_action.js";
-import { pageHeader, setStatus } from "../components/format.js";
+import { formatTime, formatTimeText, pageHeader, setStatus } from "../components/format.js";
+import { stateText } from "../state_text.js";
 import { describeReply, request } from "../transport.js";
 import {
   battleRouteClient,
@@ -21,6 +22,24 @@ const staleRevisionCode = "OPERATOR_REVISION_STALE";
 const serverSimulation = "SERVER";
 const autoRoute = "AUTO";
 const revisionLimit = 20;
+const routeWords = {
+  SERVER: "server",
+  CLIENT: "player's phone",
+  AUTO: "automatic",
+};
+const jobWords = {
+  ISSUED: "waiting for the phone",
+  UPLOADED: "simulated on the phone",
+  DECLINED: "declined by the phone",
+  EXPIRED: "expired before an answer",
+  FALLBACK: "fell back to the server",
+};
+const revisionActionWords = {
+  factory: "Shipped defaults",
+  "tuning.combat_route.set": "Routes changed",
+  "tuning.combat_route.restore": "Earlier revision restored",
+  "tuning.combat_route.reset": "Shipped defaults restored",
+};
 
 // renderPage is the Battle simulation engine page (CLIENT_BATTLE_ROUTE_V3
 // ruling 4, CPO-41): per bench-qualified mode the operator picks whether the
@@ -33,7 +52,7 @@ export function renderPage(container, context) {
   const heading = pageHeader(context.page.label);
   const help = document.createElement("p");
   help.className = "module-help";
-  help.textContent = "Choose, for each bench-qualified mode, whether the server, the player's phone or AUTO simulates the battle. Changes affect new battles only.";
+  help.textContent = "Choose, for each bench-qualified mode, whether the server, the player's phone or automatic switching decides the battle. Changes affect new battles only.";
   const status = document.createElement("p");
   status.className = "status";
   status.id = "battle-simulation-status";
@@ -59,7 +78,7 @@ export function renderPage(container, context) {
   const routeInputs = {};
   for (const [value, labelText] of [
     [battleRouteServer, "All on server"],
-    [battleRouteClient, "All on client"],
+    [battleRouteClient, "All on the player's phone"],
     [battleRouteCustom, "Custom per mode"],
   ]) {
     const label = document.createElement("label");
@@ -123,7 +142,7 @@ export function renderPage(container, context) {
   reset.type = "button";
   reset.className = "btn btn-outline-danger";
   reset.id = "battle-simulation-reset";
-  reset.textContent = "Reset to factory (all Server)";
+  reset.textContent = "Reset to shipped defaults (all server)";
   const apply = document.createElement("button");
   apply.type = "button";
   apply.className = "btn btn-primary";
@@ -324,7 +343,7 @@ export function renderPage(container, context) {
       return;
     }
     if (group === battleRouteClient) {
-      routeStatus.textContent = "Every switchable mode resolves on the client.";
+      routeStatus.textContent = "Every switchable mode resolves on the player's phone.";
       return;
     }
     routeStatus.textContent = "The modes use different routes; choose Custom per mode to change one.";
@@ -332,9 +351,9 @@ export function renderPage(container, context) {
 
   function configuredLabel(row) {
     if (row.configured === autoRoute) {
-      return "Auto - effective " + row.effective;
+      return "automatic (now " + routeText(row.effective) + ")";
     }
-    return row.configured;
+    return routeText(row.configured);
   }
 
   function benchPolicyLabel(row) {
@@ -370,9 +389,9 @@ export function renderPage(container, context) {
       const configured = document.createElement("td");
       configured.textContent = configuredLabel(row);
       const effective = document.createElement("td");
-      effective.textContent = row.effective;
+      effective.textContent = routeText(row.effective);
       const choose = document.createElement("td");
-      choose.append(routeChoice(row, "SERVER", "Server"), document.createTextNode(" "), routeChoice(row, "CLIENT", "Client"), document.createTextNode(" "), routeChoice(row, "AUTO", "Auto"));
+      choose.append(routeChoice(row, "SERVER", "Server"), document.createTextNode(" "), routeChoice(row, "CLIENT", "Player's phone"), document.createTextNode(" "), routeChoice(row, "AUTO", "Automatic"));
       if (row.reason) {
         const reason = document.createElement("div");
         reason.className = "hint";
@@ -413,26 +432,28 @@ export function renderPage(container, context) {
   function fillSummary() {
     const document = state.status.document && typeof state.status.document === "object" ? state.status.document : {};
     const auto = state.status.auto && typeof state.status.auto === "object" ? state.status.auto : {};
-    const autoState = typeof auto.state === "string" ? auto.state : "unknown";
-    summary.textContent = "Tuning revision " + state.status.revision + " · default route " + present(document.default) +
-      " · AUTO " + autoState + " (process-local, " + (auto.reset || "resets at restart") + ")";
+    const autoState = typeof auto.state === "string" && auto.state !== "" ? auto.state : "unknown";
+    summary.textContent = "Tuning revision " + state.status.revision + " · default route " + routeText(document.default) +
+      " · automatic switching " + autoState + " · this process only, counting from " + formatTimeText(auto.reset_at_restart);
     fillJobs();
     fillBenchLast();
   }
 
   function fillJobs() {
     const jobs = state.status.jobs && typeof state.status.jobs === "object" ? state.status.jobs : {};
+    jobsLine.removeAttribute("title");
     if (jobs.available && Array.isArray(jobs.counts)) {
       jobsLine.textContent = (jobs.note ? jobs.note + ": " : "") + jobs.counts
-        .map((count) => count.state + " " + count.producer + " " + count.count)
+        .map((count) => jobStateText(count.state) + ": " + count.count)
         .join(" · ");
+      jobsLine.title = jobs.counts.map((count) => count.state + " " + count.producer + " " + count.count).join(" · ");
     } else {
       jobsLine.textContent = typeof jobs.note === "string" ? jobs.note : "Job counts are not available.";
     }
     const auto = state.status.auto && typeof state.status.auto === "object" ? state.status.auto : {};
     const refusals = Array.isArray(auto.last_refusals) ? auto.last_refusals : [];
     refusalsLine.textContent = refusals.length === 0 ? "Last admission refusals: none in this process." :
-      "Last admission refusals (newest first): " + refusals.join(", ");
+      "Last admission refusals (newest first): " + refusals.map(formatTimeText).join(", ");
   }
 
   function fillBenchLast() {
@@ -450,12 +471,15 @@ export function renderPage(container, context) {
     }
     for (const row of rows) {
       const line = document.createElement("tr");
-      const values = [row.mode, row.client_median_ms, row.server_median_ms, row.matches, row.mismatches, row.samples, row.at];
+      const values = [row.mode, row.client_median_ms, row.server_median_ms, row.matches, row.mismatches, row.samples];
       for (const value of values) {
         const cell = document.createElement("td");
         cell.textContent = String(value);
         line.append(cell);
       }
+      const time = document.createElement("td");
+      time.append(formatTime(row.at));
+      line.append(time);
       benchLastBody.append(line);
     }
   }
@@ -497,12 +521,16 @@ export function renderPage(container, context) {
     revisionsBody.replaceChildren();
     for (const revision of state.revisions) {
       const line = document.createElement("tr");
-      const values = [revision.revision, revision.command, revision.applied_at, revision.restored_from || ""];
-      for (const value of values) {
-        const cell = document.createElement("td");
-        cell.textContent = String(value);
-        line.append(cell);
-      }
+      const number = document.createElement("td");
+      number.textContent = String(revision.revision);
+      const command = document.createElement("td");
+      command.textContent = revisionActionText(revision.command);
+      command.title = revision.command;
+      const applied = document.createElement("td");
+      applied.append(formatTime(revision.applied_at));
+      const restored = document.createElement("td");
+      restored.textContent = revision.restored_from ? "revision " + revision.restored_from : "";
+      line.append(number, command, applied, restored);
       const action = document.createElement("td");
       const restore = document.createElement("button");
       restore.type = "button";
@@ -538,7 +566,8 @@ export function renderPage(container, context) {
     const parts = [];
     for (const [key, route] of changes) {
       const row = modeRow(key);
-      parts.push((row === null ? key : row.name) + " " + (row === null ? "" : row.configured) + " -> " + route);
+      const from = row === null ? "unknown" : routeText(row.configured);
+      parts.push((row === null ? key : row.name) + " from " + from + " to " + routeText(route));
     }
     return "Change " + parts.length + " mode" + (parts.length === 1 ? ": " : "s: ") + parts.join("; ") + ".";
   }
@@ -548,8 +577,8 @@ export function renderPage(container, context) {
   }
 
   function allModesSummary(changes, route) {
-    const parts = changes.map((mode) => mode.name + " (" + mode.configured + " -> " + route + ")");
-    return "Set " + parts.length + " switchable mode" + (parts.length === 1 ? "" : "s") + " to " + route + ": " + parts.join("; ") + ".";
+    const parts = changes.map((mode) => mode.name + " (" + routeText(mode.configured) + " to " + routeText(route) + ")");
+    return "Set " + parts.length + " switchable mode" + (parts.length === 1 ? "" : "s") + " to " + routeText(route) + ": " + parts.join("; ") + ".";
   }
 
   async function applyAllModes(group) {
@@ -560,13 +589,13 @@ export function renderPage(container, context) {
     const changes = switchableModes().filter((mode) => mode.configured !== route);
     if (changes.length === 0) {
       showRouteGroup(battleRouteGroup(state.status.modes));
-      setStatus(routeStatus, "Every switchable mode is already " + route + ".", "");
+      setStatus(routeStatus, "Every switchable mode is already " + routeText(route) + ".", "");
       return;
     }
     const confirmation = await confirmAction({
-      title: route === "SERVER" ? "Resolve every battle on the server" : "Resolve every battle on the client",
+      title: route === "SERVER" ? "Resolve every battle on the server" : "Resolve every battle on the player's phone",
       summary: allModesSummary(changes, route),
-      confirmLabel: "Set " + changes.length + " mode" + (changes.length === 1 ? "" : "s") + " to " + route,
+      confirmLabel: "Set " + changes.length + " mode" + (changes.length === 1 ? "" : "s") + " to " + routeText(route),
     });
     if (confirmation === null) {
       showRouteGroup(battleRouteGroup(state.status.modes));
@@ -579,7 +608,7 @@ export function renderPage(container, context) {
     routeInputs[group].disabled = true;
     const reply = await request(routeSetCommand, commandBody(payload, confirmation, state.status.revision));
     routeInputs[group].disabled = false;
-    await settle(reply, "Applied: " + changes.length + " switchable mode" + (changes.length === 1 ? "" : "s") + " set to " + route + ".");
+    await settle(reply, "Applied: " + changes.length + " switchable mode" + (changes.length === 1 ? "" : "s") + " set to " + routeText(route) + ".");
   }
 
   async function applyChanges() {
@@ -625,16 +654,16 @@ export function renderPage(container, context) {
       return;
     }
     const confirmation = await confirmAction({
-      title: "Reset to factory",
-      summary: "Write the factory document: every mode resolves on the server (default SERVER, no per-mode entries).",
-      confirmLabel: "Reset to factory",
+      title: "Reset to shipped defaults",
+      summary: "Write the shipped defaults: every mode resolves on the server (default server, no per-mode entries).",
+      confirmLabel: "Reset to shipped defaults",
     });
     if (confirmation === null) {
       return;
     }
     reset.disabled = true;
     const reply = await request(routeResetCommand, commandBody({}, confirmation, state.status.revision));
-    await settle(reply, "Reset to the factory document.");
+    await settle(reply, "Reset to the shipped defaults.");
   }
 
   async function startBench() {
@@ -708,7 +737,7 @@ export function renderPage(container, context) {
     }
     const body = reply.body && typeof reply.body === "object" ? reply.body : {};
     const modes = Array.isArray(body.modes) ? body.modes.map((mode) => mode.mode + " " + mode.done + "/" + mode.jobs).join(" · ") : "";
-    setStatus(benchStatusLine, "Bench " + present(body.bench_id) + " · " + present(body.state) + " · done " + body.done +
+    setStatus(benchStatusLine, "Bench " + present(body.bench_id) + " · " + stateText(typeof body.state === "string" ? body.state : "") + " · done " + body.done +
       " · declined " + body.declined + " · pending " + body.pending + (modes === "" ? "" : " · " + modes), "");
   }
 
@@ -756,4 +785,16 @@ function refusalCode(reply) {
 
 function present(value) {
   return typeof value === "string" && value !== "" ? value : "unknown";
+}
+
+function routeText(route) {
+  return routeWords[route] || "unknown";
+}
+
+function jobStateText(jobState) {
+  return jobWords[jobState] || "unknown";
+}
+
+function revisionActionText(command) {
+  return revisionActionWords[command] || "unknown";
 }
