@@ -17,7 +17,6 @@ import (
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee10g"
 	"gxb.local/backend/v2/internal/domain/identity"
-	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/domain/objective"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -41,6 +40,7 @@ type Gifts interface {
 // Facts reads the append-only event fact ledger (PVP battles and medal days).
 type Facts interface {
 	SumFactDeltaTx(context.Context, tx.Queryer, identity.PlayerID, string, time.Time, time.Time) (int64, error)
+	CountFactDaysTx(context.Context, tx.Queryer, identity.PlayerID, string, int64, time.Time, time.Time) (int64, error)
 }
 
 // Spends reads the append-only spend ledger (diamond spends).
@@ -96,6 +96,9 @@ func (c *Child) ExactDetailsTx(ctx context.Context, q tx.Queryer, playerID ident
 		occurrence.ActivityID != c.ActivityID {
 		return nil, appevents.ErrUnavailable
 	}
+	if definition.ContentRevision == "" {
+		return nil, appevents.ErrCatalogueMissing
+	}
 	records, err := c.records(ctx, q, playerID, occurrence)
 	if err != nil {
 		return nil, err
@@ -111,6 +114,9 @@ func (c *Child) ExactDetailsTx(ctx context.Context, q tx.Queryer, playerID ident
 
 // counts reads the five mission producers once over the occurrence window.
 func (c *Child) counts(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, revision string, at time.Time) (d.Counts, error) {
+	if revision == "" {
+		return d.Counts{}, appevents.ErrCatalogueMissing
+	}
 	from, to := occurrenceWindow(occurrence, at)
 	if !to.After(from) {
 		return d.Counts{}, nil
@@ -153,14 +159,7 @@ func (c *Child) pendants(ctx context.Context, q tx.Queryer, playerID identity.Pl
 // scrolls sums every hero scroll the pinned content maps to a partner.
 func (c *Child) scrolls(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, revision string, from, to time.Time) (int64, error) {
 	if revision == "" {
-		var err error
-		revision, err = c.Content.ActiveRevision(ctx, q)
-		if err != nil {
-			return 0, err
-		}
-	}
-	if revision == "" {
-		return 0, nil
+		return 0, appevents.ErrCatalogueMissing
 	}
 	pieces, err := c.Content.HeroPieceMappingsTx(ctx, q, revision)
 	if err != nil {
@@ -179,34 +178,10 @@ func (c *Child) scrolls(ctx context.Context, q tx.Queryer, playerID identity.Pla
 }
 
 // medalDays counts the game days in [from, to) that earned at least
-// d.MedalThreshold daily activity medals.
+// d.MedalThreshold daily activity medals. The store groups the whole window in
+// one read, so a permanent occurrence never loses its recent days to a scan cap.
 func (c *Child) medalDays(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, from, to time.Time) (int64, error) {
-	const boundedDays = 400
-	days := int64(0)
-	for day, scanned := modes.Day(from), 0; scanned < boundedDays; day, scanned = day+1, scanned+1 {
-		dayStart := modes.DayBegins(day)
-		if !dayStart.Before(to) {
-			break
-		}
-		dayEnd := modes.DayBegins(day + 1)
-		if dayStart.Before(from) {
-			dayStart = from
-		}
-		if dayEnd.After(to) {
-			dayEnd = to
-		}
-		if !dayEnd.After(dayStart) {
-			continue
-		}
-		medals, err := c.Facts.SumFactDeltaTx(ctx, q, playerID, objective.DailyQuestMedalKind, dayStart, dayEnd)
-		if err != nil {
-			return 0, err
-		}
-		if medals >= d.MedalThreshold {
-			days++
-		}
-	}
-	return days, nil
+	return c.Facts.CountFactDaysTx(ctx, q, playerID, objective.DailyQuestMedalKind, d.MedalThreshold, from, to)
 }
 
 func (c *Child) records(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence) ([]d.Record, error) {

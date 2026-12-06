@@ -181,6 +181,17 @@ func waveE10GCells(t *testing.T, value any) []map[string]any {
 	return out
 }
 
+func waveE10GWantAwards(t *testing.T, body map[string]any, want map[int64]int64, label string) {
+	t.Helper()
+	got := map[int64]int64{}
+	for _, award := range waveE10GCells(t, body["awards"]) {
+		got[waveE10BNumber(t, award["table_id"])] += waveE10BNumber(t, award["item_num"])
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("%s awards = %v, want %v", label, got, want)
+	}
+}
+
 // TestEventWaveE10GNative drives both anniversary jigsaw activities through the
 // real operator deploy, the real content revision, the gain/spend/fact ledgers
 // and the shared claim ledger. It covers column unlock, full puzzle unlock,
@@ -194,14 +205,18 @@ func TestEventWaveE10GNative(t *testing.T) {
 	a := bornActor(t, p)
 	modules, first, second := waveE10GModules(t, p)
 	start := time.Now().UTC().Add(-10 * 24 * time.Hour)
-	for _, activityID := range waveE10GActivityIDs {
-		waveE8D1DeployAndSchedule(t, p, modules, activityID, "30d", start)
-	}
+	longStart := time.Now().UTC().Add(-500 * 24 * time.Hour)
+	waveE8D1DeployAndSchedule(t, p, modules, wavee10g.Activity1064ID, "30d", start)
+	waveE8D1DeployAndSchedule(t, p, modules, wavee10g.Activity1186ID, "permanent", longStart)
 	service := extensionClaims(t, p, modules)
 	mutations := service.Mutations
 	first.Mutations = &mutations
 	second.Mutations = &mutations
-	load := stockruntime.WaveE10GLoadDispatcher{Activity: waveE10GActivity(t, p, a, modules)}
+	activity := waveE10GActivity(t, p, a, modules)
+	load := func(child *appwavee10g.Child) stockruntime.WaveE10GLoadDispatcher {
+		return stockruntime.WaveE10GLoadDispatcher{Activity: activity, Events: appwavee10g.Module(child)}
+	}
+	load1064, load1186 := load(first), load(second)
 	put := func(child *appwavee10g.Child) stockruntime.WaveE10GPutDispatcher {
 		return stockruntime.WaveE10GPutDispatcher{Authority: playtestAuthority{a}, Service: child}
 	}
@@ -219,12 +234,12 @@ func TestEventWaveE10GNative(t *testing.T) {
 	waveE10GFund(t, p, a, "gain", appevents.ItemGainResource(pieces[0].ItemID), "", 500, start.Add(time.Hour))
 	waveE10GFund(t, p, a, "fact", "", objective.PVPFightKind, 50, start.Add(time.Hour))
 	waveE10GFund(t, p, a, "spend", appevents.ScalarSpendResource("crystal"), "", 12000, start.Add(time.Hour))
-	firstDay := modes.Day(start) + 1
+	firstDay := modes.Day(time.Now().UTC()) - 5
 	for day := firstDay; day < firstDay+5; day++ {
 		waveE10GFund(t, p, a, "fact", "", objective.DailyQuestMedalKind, 90, modes.DayBegins(day).Add(time.Hour))
 	}
 
-	details := waveE10GDetails(t, load, a, stockruntime.LoadJigsawInfoMID)
+	details := waveE10GDetails(t, load1064, a, stockruntime.LoadJigsawInfoMID)
 	infos := waveE10GCells(t, details["jig_infos"])
 	if len(infos) != int(wavee10g.PieceCount) {
 		t.Fatalf("1064 jig_infos = %d", len(infos))
@@ -238,6 +253,9 @@ func TestEventWaveE10GNative(t *testing.T) {
 	if got := waveE10BNumber(t, infos[19]["count"]); got != 10000 {
 		t.Fatalf("piece 20 displayed count = %d, want 10000", got)
 	}
+	if got := waveE10BNumber(t, infos[15]["count"]); got != 5 {
+		t.Fatalf("medal day count = %d, want 5", got)
+	}
 	waveE10GWantVector(t, details["can_award"], []int64{0, 0, 0, 0, 0, 0}, "1064 fresh can_award")
 	waveE10GWantVector(t, details["is_awards"], []int64{0, 0, 0, 0, 0, 0}, "1064 fresh is_awards")
 
@@ -250,7 +268,7 @@ func TestEventWaveE10GNative(t *testing.T) {
 			t.Fatalf("1064 put %d awards = %#v", jigsawID, body["awards"])
 		}
 	}
-	details = waveE10GDetails(t, load, a, stockruntime.LoadJigsawInfoMID)
+	details = waveE10GDetails(t, load1064, a, stockruntime.LoadJigsawInfoMID)
 	waveE10GWantVector(t, details["can_award"], []int64{1, 0, 0, 0, 0, 0}, "1064 column can_award")
 
 	// Same operation replays the stored placement reply; a new operation on a
@@ -271,10 +289,8 @@ func TestEventWaveE10GNative(t *testing.T) {
 
 	// --- MID 231 claims reward row 1 and repaints is_awards -----------------
 	claimed, _ := waveE10BClaimReplay(t, reward, a, op(), map[string]any{"activity_id": int64(1064), "award_id": int64(1)}, "1064 row 1")
-	if waveE10GListLength(claimed["awards"]) == 0 {
-		t.Fatalf("1064 claim awards = %#v", claimed["awards"])
-	}
-	details = waveE10GDetails(t, load, a, stockruntime.LoadJigsawInfoMID)
+	waveE10GWantAwards(t, claimed, map[int64]int64{60001512: 10, 50001015: 2, 60001449: 10}, "1064 row 1")
+	details = waveE10GDetails(t, load1064, a, stockruntime.LoadJigsawInfoMID)
 	waveE10GWantVector(t, details["can_award"], []int64{1, 0, 0, 0, 0, 0}, "1064 claimed can_award")
 	waveE10GWantVector(t, details["is_awards"], []int64{1, 0, 0, 0, 0, 0}, "1064 claimed is_awards")
 
@@ -285,25 +301,39 @@ func TestEventWaveE10GNative(t *testing.T) {
 		}
 		waveE10GPut(t, put1064, a, stockruntime.PutJigsawMID, jigsawID, op())
 	}
-	details = waveE10GDetails(t, load, a, stockruntime.LoadJigsawInfoMID)
+	details = waveE10GDetails(t, load1064, a, stockruntime.LoadJigsawInfoMID)
 	waveE10GWantVector(t, details["can_award"], []int64{1, 1, 1, 1, 1, 1}, "1064 full can_award")
 	full, _ := requireWaveE8D1ClaimOK(t, reward, a, map[string]any{"activity_id": int64(1064), "award_id": int64(5)}, "1064 row 5")
 	if waveE10GListLength(full["awards"]) == 0 {
 		t.Fatalf("1064 row 5 awards = %#v", full["awards"])
 	}
-	details = waveE10GDetails(t, load, a, stockruntime.LoadJigsawInfoMID)
+	details = waveE10GDetails(t, load1064, a, stockruntime.LoadJigsawInfoMID)
 	waveE10GWantVector(t, details["is_awards"], []int64{1, 0, 0, 0, 1, 0}, "1064 full is_awards")
 
 	// --- 1186 keeps its own placements and rows ----------------------------
-	details = waveE10GDetails(t, load, a, stockruntime.LoadJigsaw2InfoMID)
+	details = waveE10GDetails(t, load1186, a, stockruntime.LoadJigsaw2InfoMID)
 	for index, cell := range waveE10GCells(t, details["jig_infos"]) {
 		if waveE10BNumber(t, cell["is_put"]) != 0 {
 			t.Fatalf("1186 piece %d is_put = %#v", index+1, cell["is_put"])
 		}
 	}
+	if got := waveE10BNumber(t, waveE10GCells(t, details["jig_infos"])[15]["count"]); got != 5 {
+		t.Fatalf("1186 medal day count = %d, want 5 across the permanent window", got)
+	}
 	waveE10GWantVector(t, details["can_award"], []int64{0, 0, 0, 0, 0, 0}, "1186 fresh can_award")
 	waveE10GPut(t, put1186, a, stockruntime.PutJigsaw2MID, 1, op())
-	details = waveE10GDetails(t, load, a, stockruntime.LoadJigsaw2InfoMID)
+	details = waveE10GDetails(t, load1186, a, stockruntime.LoadJigsaw2InfoMID)
 	waveE10GWantVector(t, details["can_award"], []int64{0, 0, 0, 0, 0, 0}, "1186 one piece can_award")
 	requireWaveE8D1Conflict(t, reward, a, map[string]any{"activity_id": int64(1186), "award_id": int64(1)}, "1186 unlocked early")
+
+	// --- 1186 row 1 unlocks and grants its own gift ------------------------
+	for _, jigsawID := range []int64{5, 9, 13, 17} {
+		waveE10GPut(t, put1186, a, stockruntime.PutJigsaw2MID, jigsawID, op())
+	}
+	details = waveE10GDetails(t, load1186, a, stockruntime.LoadJigsaw2InfoMID)
+	waveE10GWantVector(t, details["can_award"], []int64{1, 0, 0, 0, 0, 0}, "1186 column can_award")
+	claimed, _ = waveE10BClaimReplay(t, reward, a, op(), map[string]any{"activity_id": int64(1186), "award_id": int64(1)}, "1186 row 1")
+	waveE10GWantAwards(t, claimed, map[int64]int64{60001352: 20, 50001002: 5}, "1186 row 1")
+	details = waveE10GDetails(t, load1186, a, stockruntime.LoadJigsaw2InfoMID)
+	waveE10GWantVector(t, details["is_awards"], []int64{1, 0, 0, 0, 0, 0}, "1186 claimed is_awards")
 }

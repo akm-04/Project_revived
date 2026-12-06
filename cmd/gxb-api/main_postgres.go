@@ -1946,10 +1946,10 @@ func main() {
 	for _, mid := range []uint16{229, 234} {
 		mustRegister(mid, activityD)
 	}
-	waveE10GLoadD := stockruntime.WaveE10GLoadDispatcher{Activity: activityD}
-	for _, mid := range stockruntime.WaveE10GLoadMIDs {
-		mustRegister(mid, waveE10GLoadD)
-	}
+	waveE10G1064LoadD := stockruntime.WaveE10GLoadDispatcher{Activity: activityD, Events: appeventswavee10g.Module(eventWaveE10G1064)}
+	waveE10G1186LoadD := stockruntime.WaveE10GLoadDispatcher{Activity: activityD, Events: appeventswavee10g.Module(eventWaveE10G1186)}
+	mustRegister(stockruntime.LoadJigsawInfoMID, waveE10G1064LoadD)
+	mustRegister(stockruntime.LoadJigsaw2InfoMID, waveE10G1186LoadD)
 	waveE10G1064PutD := stockruntime.WaveE10GPutDispatcher{Authority: authority, Service: eventWaveE10G1064}
 	waveE10G1186PutD := stockruntime.WaveE10GPutDispatcher{Authority: authority, Service: eventWaveE10G1186}
 	mustRegister(stockruntime.PutJigsawMID, waveE10G1064PutD)

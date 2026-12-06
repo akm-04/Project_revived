@@ -21,38 +21,23 @@ const (
 	PutJigsaw2MID uint16 = 1174
 )
 
-// WaveE10GLoadMIDs are the two jigsaw load MIDs. Their client models read the
-// same activity row MID 234 answers, so the dispatcher delegates to it.
-var WaveE10GLoadMIDs = []uint16{LoadJigsawInfoMID, LoadJigsaw2InfoMID}
-
 // WaveE10GPutMIDs are the two jigsaw placement MIDs.
 var WaveE10GPutMIDs = []uint16{PutJigsawMID, PutJigsaw2MID}
 
-// WaveE10GLoadDispatcher maps MID 1168/1173 to the MID 234 activity lookup of
-// 1064/1186.
+// WaveE10GLoadDispatcher serves one jigsaw window's load MID by delegating to
+// the MID 234 activity lookup. Events is the module whose activity id it reads.
 type WaveE10GLoadDispatcher struct {
 	Activity ActivityDispatcher
+	Events   appevents.Module
 }
 
 func (d WaveE10GLoadDispatcher) Dispatch(c context.Context, req httpedge.DispatchRequest) httpedge.Response {
-	activityID, known := waveE10GLoadActivity(req.Envelope.MID)
-	if !known {
-		return failureReply(malformed("wave_e10g_invalid_parameter"))
+	if d.Events.ActivityID <= 0 || d.Events.Details == nil {
+		return failureReply(defect(nil))
 	}
 	req.Envelope.MID = 234
-	req.Envelope.Params = map[string]any{"activity_id": activityID}
+	req.Envelope.Params = map[string]any{"activity_id": d.Events.ActivityID}
 	return d.Activity.Dispatch(c, req)
-}
-
-func waveE10GLoadActivity(mid uint16) (int64, bool) {
-	switch mid {
-	case LoadJigsawInfoMID:
-		return 1064, true
-	case LoadJigsaw2InfoMID:
-		return 1186, true
-	default:
-		return 0, false
-	}
 }
 
 // WaveE10GPutPort is one jigsaw activity's placement command.

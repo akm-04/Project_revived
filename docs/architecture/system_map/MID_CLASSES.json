@@ -84368,7 +84368,7 @@
     }
    ],
    "state_writes": [],
-   "system": "identitylifecycle",
+   "system": "events",
    "transactions": [
     {
      "file": "internal/adapters/stockruntime/activity_dispatcher.go",
@@ -84489,19 +84489,9 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 659,
-     "statement": "SELECT EXISTS(SELECT 1 FROM a) AS exists, COALESCE((SELECT revision_id FROM a),'') AS revision_id, COALESCE((SELECT activation_version FROM a),0)::bigint AS activation_version, COALESCE((SELECT activated_at FROM a),'epoch'::timestamptz) AS activated_at, COALESCE((SELECT activated_by FROM a),'') AS activated_by"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 659,
-     "statement": "SELECT revision_id, activation_version, activated_at, activated_by FROM gxb_content_activation WHERE slot='content' )"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 659,
-     "statement": "WITH a AS ("
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 109,
+     "statement": "SELECT COUNT(*) FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
@@ -84591,7 +84581,7 @@
     }
    ],
    "state_writes": [],
-   "system": "identitylifecycle",
+   "system": "events",
    "transactions": [
     {
      "file": "internal/adapters/stockruntime/activity_dispatcher.go",
@@ -84712,19 +84702,9 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
     },
     {
-     "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 659,
-     "statement": "SELECT EXISTS(SELECT 1 FROM a) AS exists, COALESCE((SELECT revision_id FROM a),'') AS revision_id, COALESCE((SELECT activation_version FROM a),0)::bigint AS activation_version, COALESCE((SELECT activated_at FROM a),'epoch'::timestamptz) AS activated_at, COALESCE((SELECT activated_by FROM a),'') AS activated_by"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 659,
-     "statement": "SELECT revision_id, activation_version, activated_at, activated_by FROM gxb_content_activation WHERE slot='content' )"
-    },
-    {
-     "file": "internal/adapters/postgres/contentstore/store.go",
-     "line": 659,
-     "statement": "WITH a AS ("
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 109,
+     "statement": "SELECT COUNT(*) FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",

@@ -70,6 +70,11 @@ EVIDENCE_READ_MIDS = {
     # write; the trace only gives up at the event-module DetailsTx fan-out.
     229: "activitydirectory read-only activity list (read_only transaction)",
     234: "activitydirectory read-only activity lookup (read_only transaction)",
+    # Event 1064/1186 jigsaw load MIDs remap to the read-only MID 234 lookup;
+    # the trace stops at the shared DetailsTx fan-out although both transactions
+    # are read_only=true repeatable-read.
+    1168: "event jigsaw load remaps to the read-only MID 234 activity lookup",
+    1173: "event jigsaw load remaps to the read-only MID 234 activity lookup",
     # Event 1185 MID 2762 runs GetCart in a read_only=true repeatable-read
     # transaction (I11A_EVENTS_WAVE_E5_V1 section 1.2): it reads the cart and the
     # two buy-counter vectors and writes nothing. The trace cannot follow the
