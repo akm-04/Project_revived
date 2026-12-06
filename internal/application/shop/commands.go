@@ -57,7 +57,8 @@ func (s Service) List(c context.Context, actor identity.ActorContext, op operati
 	return s.run(c, actor, op, true, func(c context.Context, sc gen.TimedScope, catalog d.Catalog) (map[string]any, error) {
 		list := make([]int64, 0, len(catalog.Shops))
 		for _, shop := range catalog.Shops {
-			if shop.Type == d.CourseBooksShopType {
+			// Standalone shops open from their own windows; listed here the client shows them as general-shop tabs.
+			if shop.Alone {
 				continue
 			}
 			eligible, err := s.available(c, sc, actor.PlayerID, shop)
