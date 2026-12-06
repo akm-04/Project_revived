@@ -38,6 +38,11 @@ type Content interface {
 	HeroPieceMappingsTx(context.Context, tx.Queryer, string) ([]character.HeroPieceMapping, error)
 }
 
+// RevisionRewards checks reward lines against the caller's exact pinned content revision.
+type RevisionRewards interface {
+	CheckRewardsTxAtRevision(context.Context, tx.Queryer, string, []events.RewardLine) error
+}
+
 // Child is event 1179's module: exact MID 229 details, the MID 231
 // transactional claim and the pinned catalogue gate.
 type Child struct {
@@ -48,7 +53,7 @@ type Child struct {
 	Spends       appevents.SpendReads
 	Gains        appevents.GainReads
 	Content      Content
-	Rewards      appevents.RewardCatalogue
+	Rewards      RevisionRewards
 	Entitlements appevents.Entitlements
 }
 
@@ -268,7 +273,7 @@ func (c Child) CheckCatalogueTx(ctx context.Context, query tx.Queryer, activityI
 	for _, itemID := range d.SkinItems() {
 		lines = append(lines, events.RewardLine{Kind: events.RewardKindItem, ItemID: itemID, Amount: 1})
 	}
-	if err := c.Rewards.CheckRewardsTx(ctx, query, lines); err != nil {
+	if err := c.Rewards.CheckRewardsTxAtRevision(ctx, query, revision, lines); err != nil {
 		if errors.Is(err, economy.ErrUnknownResource) {
 			return appevents.ErrCatalogueMissing
 		}

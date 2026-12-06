@@ -126,7 +126,12 @@ func (f fakeGifts) GiftTxAtRevision(context.Context, tx.Queryer, string, int64) 
 
 type fakeRewards struct{}
 
-func (fakeRewards) CheckRewardsTx(context.Context, tx.Queryer, []events.RewardLine) error { return nil }
+func (fakeRewards) CheckRewardsTxAtRevision(_ context.Context, _ tx.Queryer, revision string, _ []events.RewardLine) error {
+	if revision == "" {
+		return appevents.ErrCatalogueMissing
+	}
+	return nil
+}
 
 type fakeEntitlementStore struct {
 	stored   *appevents.Claim
