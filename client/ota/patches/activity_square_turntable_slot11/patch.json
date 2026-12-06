@@ -1,0 +1,8 @@
+{
+  "target": "data/tables/activity_square_turntable.lua",
+  "stock_sha256": "53d5bd4844e577d6d4d27b3c522f9e5c32841d437d23e31ddcd7d0534006cb54",
+  "kind": "replace_exact",
+  "anchor": "\t\t\t\"11\",\n\t\t\t\"40001066\",\n",
+  "insert": "overlay.lua",
+  "origin": "1090 Lucky Wheel-Moon (events T0072, Luna flag): board slot 11 shows 40001066 but dropbox.lua pool 560002 drops 40001093; Activity1090.lua:329-333 stops the wheel on the board slot whose item_id matches the drop, so the display table follows the drop table."
+}

@@ -130,5 +130,18 @@ go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
   client/ota/patches/zz_client_timing/tests/test_client_timing.lua
 ```
 
+`task_mission_ontime_cache` (Task.lua) makes the UPDATE_MISSION_ONTIME listener drop the task load cache instead of
+sending the event table as `mission_type` (`payload=nil`, 400/35028 on every app resume). Test:
+
+```sh
+GXB_STOCK_TASK=<stock source>/app/model/Task.lua \
+GXB_TASK_ONTIME_PATCH=client/ota/patches/task_mission_ontime_cache \
+go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
+  client/ota/patches/task_mission_ontime_cache/tests/test_task_mission_ontime_cache.lua
+```
+
+The two `activity_square_turntable_slot*` table patches align the 1090 board slots 1 and 11 with the item ids
+`dropbox.lua` pool 560002 drops (40001115, 40001093), so the wheel stops on the dropped item.
+
 No symlinks (Windows). `stock_baseline` still feeds the catalogue and the origin carriers; `stock_source` is the
 decompiled Lua tree every patch is pinned to.

@@ -1,0 +1,8 @@
+{
+  "target": "app/model/Task.lua",
+  "stock_sha256": "d454ae7cb1e28d95d366aae30ba88d83432c974415f263991af6c4190d54bee5",
+  "kind": "replace_exact",
+  "anchor": "\targ_2_0:registerEvent(xyd.event.UPDATE_MISSION_ONTIME, handler(arg_2_0, arg_2_0.loadTaskByType))\n",
+  "insert": "overlay.lua",
+  "origin": "owner phone 2026-12-05 (inbox 2232Z): Task.lua:12 binds UPDATE_MISSION_ONTIME straight to loadTaskByType, so the event table becomes mission_type, json.encode fails and every app resume POSTs payload=nil -> 400/35028 'Not Available'. The listener now only drops the load cache: the next task window open reloads, and an open TaskWindow already reloads DAILY on the same event (TaskWindow.lua:967)."
+}
