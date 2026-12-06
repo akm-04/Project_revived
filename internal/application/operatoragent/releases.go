@@ -143,6 +143,10 @@ func (service *BackupService) buildSourceRelease(ctx context.Context, sourceDire
 		builder = buildReleaseBinaries
 	}
 	if err := builder(ctx, sourceDirectory, config.ToolchainPath, binDirectory); err != nil {
+		var refusal *Refusal
+		if errors.As(err, &refusal) {
+			return releaseFolder{}, refusal
+		}
 		return releaseFolder{}, Temporarily(CodeBackupFailed, "the release build failed: "+MaskString(err.Error()))
 	}
 	if err := copyDirectory(filepath.Join(sourceDirectory, "migrations"), filepath.Join(staging, "migrations")); err != nil {
@@ -164,6 +168,10 @@ func (service *BackupService) buildSourceRelease(ctx context.Context, sourceDire
 // buildReleaseBinaries builds the five server binaries with the configured Go
 // toolchain and the postgres,river tags.
 func buildReleaseBinaries(ctx context.Context, sourceDirectory, toolchainDirectory, binDirectory string) error {
+	diagnosis := DiagnoseToolchain(toolchainDirectory, sourceDirectory)
+	if problem := diagnosis.Problem(); problem != "" {
+		return Refuse(CodeSetupIncomplete, "setup is incomplete: Toolchain: "+problem)
+	}
 	goPath, err := resolveGoExecutable(toolchainDirectory)
 	if err != nil {
 		return err

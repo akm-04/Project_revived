@@ -4,6 +4,7 @@ import "fmt"
 
 const (
 	CodeSetupRequired        = "AGENT_SETUP_REQUIRED"
+	CodeSetupIncomplete      = "AGENT_SETUP_INCOMPLETE"
 	CodeAlreadySetUp         = "AGENT_ALREADY_SET_UP"
 	CodeLoginRefused         = "AGENT_LOGIN_REFUSED"
 	CodeUnauthorized         = "AGENT_UNAUTHORIZED"

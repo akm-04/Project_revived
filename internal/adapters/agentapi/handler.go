@@ -27,6 +27,7 @@ import (
 
 const (
 	setupPath          = "/agent/v1/setup"
+	setupStatusPath    = "/agent/v1/setup/status"
 	loginPath          = "/agent/v1/login"
 	logoutPath         = "/agent/v1/logout"
 	passwordPath       = "/agent/v1/password"
@@ -245,6 +246,8 @@ func (handler Handler) serve(writer http.ResponseWriter, request *http.Request) 
 		status := handler.Backend.Status()
 		handler.record("backend.status", "status", "ok", status)
 		writeJSON(writer, http.StatusOK, status)
+	case request.URL.Path == setupStatusPath && request.Method == http.MethodGet:
+		handler.serveSetupStatus(writer)
 	case strings.HasPrefix(request.URL.Path, commandPrefix) && request.Method == http.MethodPost:
 		handler.serveCommand(writer, request, strings.TrimPrefix(request.URL.Path, commandPrefix))
 	case strings.HasPrefix(request.URL.Path, readPrefix) && request.Method == http.MethodGet:
@@ -536,6 +539,22 @@ func (handler Handler) servePings(writer http.ResponseWriter) {
 	}
 	report := handler.Pings.Read()
 	handler.record("dashboard.pings", "read", "ok", map[string]any{"targets": len(report.Targets)})
+	writeJSON(writer, http.StatusOK, report)
+}
+
+// serveSetupStatus answers the P1/P2 readiness report the dashboard warning and
+// the CLI setup status read; agent.json and settings.json belong to the agent.
+func (handler Handler) serveSetupStatus(writer http.ResponseWriter) {
+	if handler.Settings == nil {
+		writeRefusal(writer, http.StatusServiceUnavailable, operatoragent.CodeFailed, "the agent settings are not configured")
+		return
+	}
+	report := operatoragent.CheckSetup(handler.Settings.Root)
+	outcome := "incomplete"
+	if report.Ready {
+		outcome = "ok"
+	}
+	handler.record("setup.status", "read", outcome, map[string]any{"items": report.Items})
 	writeJSON(writer, http.StatusOK, report)
 }
 
@@ -1327,6 +1346,7 @@ var exchangeRoutes = []exchangeRoute{
 	{Name: "backend.stop", Method: http.MethodPost, Sample: backendStopPath, Match: exactPath(backendStopPath)},
 	{Name: "backend.restart", Method: http.MethodPost, Sample: backendRestartPath, Match: exactPath(backendRestartPath)},
 	{Name: "backend.status", Method: http.MethodGet, Sample: backendStatusPath, Match: exactPath(backendStatusPath)},
+	{Name: "setup.status", Method: http.MethodGet, Sample: setupStatusPath, Match: exactPath(setupStatusPath)},
 	{Name: "command", Method: http.MethodPost, Sample: commandPrefix + "ota.publish", Match: prefixPath(commandPrefix)},
 	{Name: "read", Method: http.MethodGet, Sample: readPrefix + "player.find", Match: prefixPath(readPrefix)},
 	{Name: "ota.publish", Method: http.MethodPost, Sample: publishPath, Match: exactPath(publishPath)},

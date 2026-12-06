@@ -109,6 +109,8 @@ type Maintenance struct {
 	Tokens     *TokenHolder
 	Operations *Operations
 	Guard      *BackendGuard
+	// Root is the agent root holding agent.json; the P1/P2 setup gate reads it.
+	Root string
 }
 
 // StartBackend mints the per-start operator token and launches the backend. The
@@ -181,6 +183,9 @@ func (maintenance Maintenance) Start(ctx context.Context, closed bool, reason st
 		return Operation{}, err
 	}
 	defer maintenance.Guard.Unlock()
+	if err := requireSetup(CheckSetup(maintenance.Root), setupKeysBackend...); err != nil {
+		return Operation{}, err
+	}
 
 	steps := []Step{
 		{Name: "start backend", Run: func(context.Context) (any, error) {
@@ -199,6 +204,9 @@ func (maintenance Maintenance) Restart(ctx context.Context, closed bool, reason 
 		return Operation{}, err
 	}
 	defer maintenance.Guard.Unlock()
+	if err := requireSetup(CheckSetup(maintenance.Root), setupKeysBackend...); err != nil {
+		return Operation{}, err
+	}
 
 	steps := []Step{
 		{Name: "stop backend", Run: func(context.Context) (any, error) {
@@ -242,6 +250,11 @@ func (maintenance Maintenance) run(ctx context.Context, command, version, reason
 		return Operation{}, err
 	}
 	defer maintenance.Guard.Unlock()
+	if command == "ota.publish" {
+		if err := requireSetup(CheckSetup(maintenance.Root), setupKeysPublish...); err != nil {
+			return Operation{}, err
+		}
+	}
 
 	var revision int64
 	steps := make([]Step, 0, 7)
