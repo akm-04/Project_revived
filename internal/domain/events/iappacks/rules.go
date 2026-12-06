@@ -20,6 +20,8 @@ const (
 	MonthLimit1172ActivityID int64 = 1172
 	MonthLimit1204ActivityID int64 = 1204
 	Select1233ActivityID     int64 = 1233
+	// GoogleAd1163ActivityID is the two Google-ad gift bags (Activity1163.lua).
+	GoogleAd1163ActivityID int64 = 1163
 )
 
 // Kinds are the three window shapes of the family.
@@ -27,6 +29,7 @@ const (
 	KindSingle = "iap_single" // details.is_can_buy (1115/1176/1191)
 	KindRows   = "iap_rows"   // details.base_info.award_ids + buy_times
 	KindSelect = "iap_select" // details.buy_id (1233)
+	KindCount  = "iap_count"  // details.buy_count (1163)
 )
 
 // Pack is one charge id of an activity. Diamond is the gift's crystal scalar,
@@ -62,6 +65,13 @@ var rules = []Rule{
 	}},
 	{ActivityID: Select1233ActivityID, Kind: KindSelect, Packs: []Pack{
 		{81006001, 91199400, 0, 1}, {81006002, 91199401, 0, 1},
+	}},
+	// 1163's charge ids and gifts come from misc.lua
+	// activity_google_ad_charge_id 80007016|80007017 and charge_list.lua rows
+	// 80007016/90009801 and 80007017/90009802. The gift rows carry no crystal,
+	// so the product diamond stays 0 and the pack grants its items only.
+	{ActivityID: GoogleAd1163ActivityID, Kind: KindCount, Packs: []Pack{
+		{80007016, 90009801, 0, 1}, {80007017, 90009802, 0, 1},
 	}},
 }
 
@@ -137,6 +147,12 @@ func (r Rule) Details(counts map[int64]int64) map[string]any {
 			}
 		}
 		return map[string]any{"buy_id": int64(0)}
+	case KindCount:
+		buyCount := make([]int64, len(r.Packs))
+		for index, pack := range r.Packs {
+			buyCount[index] = counts[pack.ChargeID]
+		}
+		return map[string]any{"buy_count": buyCount}
 	}
 	return map[string]any{}
 }

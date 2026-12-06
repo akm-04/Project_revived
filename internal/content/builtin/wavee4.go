@@ -68,6 +68,7 @@ var waveE4Expected = []waveE4Spec{
 	{1172, "activity_month_limit2", "iap_rows", 14, 2, 80007032, 90003022, 800},
 	{1204, "activity_month_limit3", "iap_rows", 14, 3, 80007041, 90095001, 200},
 	{1233, "activity_select_gift", "iap_select", 3, 2, 81006001, 91199400, 0},
+	{1163, "charge_list", "iap_count", 7, 2, 80007016, 90009801, 0},
 }
 
 // Validate pins the Wave E4 catalogue census.
