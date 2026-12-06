@@ -361,7 +361,7 @@ func (s Service) state(c context.Context, sc gen.TimedScope, catalog d.Catalog, 
 		return row, true, true, nil
 	}
 	changed := row.NormaliseDay(day)
-	if d.NeedsScheduledReroll(shop, row.Stock, now) {
+	if d.NeedsScheduledReroll(shop, row.Stock, now) || d.NeedsForcedReroll(catalog.Tuning, shop.Type, row.Stock, now) {
 		if err = s.regenerate(c, sc, catalog, shop, &row, row.Generation+1); err != nil {
 			return d.Row{}, false, false, err
 		}
@@ -372,14 +372,16 @@ func (s Service) state(c context.Context, sc gen.TimedScope, catalog d.Catalog, 
 
 // currentState loads the player's frozen generation without generating one. A
 // purchase never generates stock (A-139): a missing row or a generation that a
-// source mark or game-day change would replace refuses as stale so the client
-// reloads MID 32. The player root lock taken by begin serialises the check.
-func (s Service) currentState(c context.Context, sc gen.TimedScope, shop d.Shop, pid identity.PlayerID) (d.Row, error) {
+// source mark, an operator forced refresh or a game-day change would replace
+// refuses as stale so the client reloads MID 32. The player root lock taken by
+// begin serialises the check.
+func (s Service) currentState(c context.Context, sc gen.TimedScope, catalog d.Catalog, shop d.Shop, pid identity.PlayerID) (d.Row, error) {
 	row, found, err := s.Store.LockShopTx(c, sc.Tx, pid, shop.Type)
 	if err != nil {
 		return d.Row{}, err
 	}
-	if !found || d.NeedsScheduledReroll(shop, row.Stock, sc.Operation.DecisionAt()) {
+	now := sc.Operation.DecisionAt()
+	if !found || d.NeedsScheduledReroll(shop, row.Stock, now) || d.NeedsForcedReroll(catalog.Tuning, shop.Type, row.Stock, now) {
 		return d.Row{}, d.ErrStaleState
 	}
 	return row, nil
@@ -406,7 +408,7 @@ func (s Service) regenerate(c context.Context, sc gen.TimedScope, catalog d.Cata
 	}
 	day, mark := d.ScheduledMark(shop, sc.Operation.DecisionAt())
 	row.Generation = generation
-	row.Stock = d.Stock{ScheduleDay: day, ScheduleMark: mark, Slots: slots}
+	row.Stock = d.Stock{ScheduleDay: day, ScheduleMark: mark, Slots: slots, GeneratedAt: sc.Operation.DecisionAt().UTC()}
 	return nil
 }
 

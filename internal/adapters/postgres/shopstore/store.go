@@ -91,5 +91,5 @@ func (Store) TuningTx(c context.Context, q tx.Queryer) (d.Tuning, bool, error) {
 		return d.Tuning{}, false, err
 	}
 	digest := sha256.Sum256([]byte(raw))
-	return d.Tuning{Revision: strconv.FormatInt(revision, 10), Digest: hex.EncodeToString(digest[:]), Rows: stored.Rows}, true, nil
+	return d.Tuning{Revision: strconv.FormatInt(revision, 10), Digest: hex.EncodeToString(digest[:]), Rows: stored.Rows, Refreshes: stored.Refreshes}, true, nil
 }

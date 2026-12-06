@@ -146,7 +146,7 @@ func (Store) InsertTuningRevisionTx(c context.Context, t tx.Tx, row app.TuningRe
 
 func validTuningCommand(name string) bool {
 	switch name {
-	case app.CommandTuningSet, app.CommandTuningRestore, app.CommandTuningReset:
+	case app.CommandTuningSet, app.CommandTuningRestore, app.CommandTuningReset, app.CommandTuningRefresh:
 		return true
 	}
 	return false

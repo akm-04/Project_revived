@@ -37,6 +37,7 @@ func summonTuningPool(t *testing.T) *pg.Pool {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
+	preserveOverlaySingleton(t, pool, "summon_tuning")
 	return pool
 }
 
