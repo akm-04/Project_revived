@@ -11,8 +11,8 @@ const (
 	// Activity1055ID is event 1055 (xyd.Activities.ScratchCard, Activity1055.lua).
 	Activity1055ID int64 = 1055
 
-	// PolicyID is the contract identity the receipts and grants record.
-	PolicyID = "I11A_EVENTS_WAVE_E11D_V1"
+	// PolicyID is the in-force contract identity the receipts and grants record.
+	PolicyID = "I11A_EVENTS_V1"
 
 	// DecodeCells is misc.lua activity_decode_num.
 	DecodeCells = 36
