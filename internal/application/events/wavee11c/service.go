@@ -32,24 +32,24 @@ import (
 )
 
 const (
-	snowBallHitPeriod   = "snowball"
-	snowBallHitChoice   = 1
-	snowBallMissChoice  = 2
-	snowBallBuyAction   = "snowball-buy"
-	snowBallBuySchema   = "gxb.events.wavee11c.snowball_buy.v1"
-	snowBallHitAction   = "snowball-hit"
-	snowBallHitSchema   = "gxb.events.wavee11c.snowball_hit.v1"
-	snowBallRankLimit   = int(d.SnowBallRankRange)
-	supportPeriod       = "support"
-	supportAction       = "da-call"
-	supportSchema       = "gxb.events.wavee11c.da_call.v1"
-	supportClaimAction  = "da-call-claim"
-	supportClaimSchema  = "gxb.events.wavee11c.da_call_claim.v1"
-	partyExtraPeriod    = "party-star-extra"
-	partyMissionAction  = "party-mission"
-	partyMissionSchema  = "gxb.events.wavee11c.party_mission.v1"
-	partyStarAction     = "party-star-award"
-	partyStarSchema     = "gxb.events.wavee11c.party_star_award.v1"
+	snowBallHitPeriod  = "snowball"
+	snowBallHitChoice  = 1
+	snowBallMissChoice = 2
+	snowBallBuyAction  = "snowball-buy"
+	snowBallBuySchema  = "gxb.events.wavee11c.snowball_buy.v1"
+	snowBallHitAction  = "snowball-hit"
+	snowBallHitSchema  = "gxb.events.wavee11c.snowball_hit.v1"
+	snowBallRankLimit  = int(d.SnowBallRankRange)
+	supportPeriod      = "support"
+	supportAction      = "da-call"
+	supportSchema      = "gxb.events.wavee11c.da_call.v1"
+	supportClaimAction = "da-call-claim"
+	supportClaimSchema = "gxb.events.wavee11c.da_call_claim.v1"
+	partyExtraPeriod   = "party-star-extra"
+	partyMissionAction = "party-mission"
+	partyMissionSchema = "gxb.events.wavee11c.party_mission.v1"
+	partyStarAction    = "party-star-award"
+	partyStarSchema    = "gxb.events.wavee11c.party_star_award.v1"
 )
 
 // Claims reads the shared claim ledger counts and rows of one occurrence.
@@ -1029,11 +1029,11 @@ func (c *Child) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, 
 // Module is one activity's EA-17 registration.
 func Module(child *Child) appevents.Module {
 	module := appevents.Module{
-		ActivityID: child.ActivityID,
-		Archetype:  events.ArchetypeMinigame,
-		Details:    child,
-		Minigame:   child,
-		Catalogue:  child,
+		ActivityID:          child.ActivityID,
+		Archetype:           events.ArchetypeMinigame,
+		Details:             child,
+		Minigame:            child,
+		Catalogue:           child,
 		TransactionalClaims: child,
 	}
 	if child.ActivityID == d.Activity1125ID {
