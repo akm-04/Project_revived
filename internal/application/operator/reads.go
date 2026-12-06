@@ -150,7 +150,7 @@ type AuditPage struct {
 func (page AuditPage) MarshalJSON() ([]byte, error) {
 	if page.AdminEvents != nil {
 		return json.Marshal(struct {
-			AdminEvents []AdminEvent `json:"admin_events,omitempty"`
+			AdminEvents []AdminEvent `json:"admin_events"`
 			NextCursor  string       `json:"next_cursor,omitempty"`
 		}{page.AdminEvents, page.NextCursor})
 	}
