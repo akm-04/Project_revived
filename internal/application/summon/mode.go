@@ -162,6 +162,13 @@ func (s Mode) catalog(c context.Context, q tx.Queryer, revision string) (d.Catal
 	return tuned, nil
 }
 
+// GachaponTradingCardsTx is the summon_coin one event gachapon pull pays under the
+// operator overlay (TRADING_CARD_SUMMON_GRANT_V1); the events lane grants it in its pull transaction.
+func (s Mode) GachaponTradingCardsTx(c context.Context, q tx.Queryer, revision string) (int64, error) {
+	catalog, err := s.catalog(c, q, revision)
+	return catalog.Policy.TradingCard.GachaponPerPull, err
+}
+
 func info(catalog *d.Catalog, s d.State, day int64) map[string]any {
 	rotation := catalog.Rotation(day)
 	out := map[string]any{

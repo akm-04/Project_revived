@@ -29,6 +29,7 @@ type Tuning struct {
 	TradingCardMediumFreePerPull *int64           `json:"trading_card_medium_free_per_pull"`
 	TradingCardSXPerPull         *int64           `json:"trading_card_sx_per_pull"`
 	TradingCardMagicPerPull      *int64           `json:"trading_card_magic_per_pull"`
+	TradingCardGachaponPerPull   *int64           `json:"trading_card_gachapon_per_pull"`
 	Main                         []int64          `json:"main_ids"`
 	Second                       []int64          `json:"second_ids"`
 	SXClassWeights               map[string]int64 `json:"sx_class_weights"`
@@ -65,7 +66,7 @@ func validateTuningValues(t Tuning) error {
 	if t.FeaturedPity < 0 || t.ExtensionWeight < 0 || t.SXHotspotPity < 0 || (t.JuicePerPull != nil && (*t.JuicePerPull < 0 || *t.JuicePerPull > MaxJuicePerPull)) {
 		return errTuning
 	}
-	for _, rate := range []*int64{t.TradingCardSmallPerTenPulls, t.TradingCardMediumPaidPerPull, t.TradingCardTicketPerPull, t.TradingCardMediumFreePerPull, t.TradingCardSXPerPull, t.TradingCardMagicPerPull} {
+	for _, rate := range []*int64{t.TradingCardSmallPerTenPulls, t.TradingCardMediumPaidPerPull, t.TradingCardTicketPerPull, t.TradingCardMediumFreePerPull, t.TradingCardSXPerPull, t.TradingCardMagicPerPull, t.TradingCardGachaponPerPull} {
 		if rate != nil && (*rate < 0 || *rate > MaxTradingCardPerPull) {
 			return errTuning
 		}
@@ -104,6 +105,7 @@ func (c Catalog) Tune(t Tuning) (Catalog, error) {
 	p.TradingCard.MediumFreePerPull = overridePointer(p.TradingCard.MediumFreePerPull, t.TradingCardMediumFreePerPull)
 	p.TradingCard.SXPerPull = overridePointer(p.TradingCard.SXPerPull, t.TradingCardSXPerPull)
 	p.TradingCard.MagicPerPull = overridePointer(p.TradingCard.MagicPerPull, t.TradingCardMagicPerPull)
+	p.TradingCard.GachaponPerPull = overridePointer(p.TradingCard.GachaponPerPull, t.TradingCardGachaponPerPull)
 	if err := c.summonable([]int64{t.Partner, t.Pet}, false); err != nil {
 		return c, err
 	}

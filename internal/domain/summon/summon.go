@@ -121,13 +121,15 @@ type Policy struct {
 
 // TradingCardPolicy is the source policy's trading_card block; 0 disables a family.
 type TradingCardPolicy struct {
-	SmallPerTenPulls  int64  `json:"small_per_10_pulls"`
-	MediumPaidPerPull int64  `json:"medium_paid_per_pull"`
-	TicketPerPull     int64  `json:"ticket_per_pull"`
-	MediumFreePerPull int64  `json:"medium_free_per_pull"`
-	SXPerPull         int64  `json:"sx_per_pull"`
-	MagicPerPull      int64  `json:"magic_per_pull"`
-	Rule              string `json:"rule"`
+	SmallPerTenPulls  int64 `json:"small_per_10_pulls"`
+	MediumPaidPerPull int64 `json:"medium_paid_per_pull"`
+	TicketPerPull     int64 `json:"ticket_per_pull"`
+	MediumFreePerPull int64 `json:"medium_free_per_pull"`
+	SXPerPull         int64 `json:"sx_per_pull"`
+	MagicPerPull      int64 `json:"magic_per_pull"`
+	// GachaponPerPull is read by the events lane for the 1068/1187 gachapon pulls.
+	GachaponPerPull int64  `json:"gachapon_per_pull"`
+	Rule            string `json:"rule"`
 }
 
 type Catalog struct {
@@ -213,7 +215,7 @@ func (c *Catalog) Validate() error {
 		return errors.New("summon: policy profile")
 	}
 	rates := c.Policy.TradingCard
-	if rates.SmallPerTenPulls < 0 || rates.MediumPaidPerPull < 0 || rates.TicketPerPull < 0 || rates.MediumFreePerPull < 0 || rates.SXPerPull < 0 || rates.MagicPerPull < 0 {
+	if rates.SmallPerTenPulls < 0 || rates.MediumPaidPerPull < 0 || rates.TicketPerPull < 0 || rates.MediumFreePerPull < 0 || rates.SXPerPull < 0 || rates.MagicPerPull < 0 || rates.GachaponPerPull < 0 {
 		return errors.New("summon: trading card rates")
 	}
 	return c.validatePremium()

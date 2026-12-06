@@ -52,6 +52,7 @@ func TuningDocumentFields() []operator.Field {
 		operator.NewField("trading_card_medium_free_per_pull", operator.FieldInt, false, "trading card tokens per daily free Medium pull; 0 disables, omit to keep the source").Bounded(0, d.MaxTradingCardPerPull),
 		operator.NewField("trading_card_sx_per_pull", operator.FieldInt, false, "trading card tokens per SX purchase; 0 disables, omit to keep the source").Bounded(0, d.MaxTradingCardPerPull),
 		operator.NewField("trading_card_magic_per_pull", operator.FieldInt, false, "trading card tokens per Magic pull; 0 disables, omit to keep the source").Bounded(0, d.MaxTradingCardPerPull),
+		operator.NewField("trading_card_gachapon_per_pull", operator.FieldInt, false, "trading card tokens per event gachapon pull (1068, 1187); 0 disables, omit to keep the source").Bounded(0, d.MaxTradingCardPerPull),
 		operator.NewField("main_ids", operator.FieldArray, false, "rotation main ids: exactly two when set"),
 		operator.NewField("second_ids", operator.FieldArray, false, "rotation second ids: exactly three when set"),
 		operator.NewField("sx_class_weights", operator.FieldObject, false, "per SX class weight; every class key is required when set"),

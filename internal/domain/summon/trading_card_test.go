@@ -95,6 +95,12 @@ func TestTradingCardTuningOverlay(t *testing.T) {
 			t.Fatalf("%s overlay paid %d, want %d", want.family, tokens, want.tokens)
 		}
 	}
+	if c.Policy.TradingCard.GachaponPerPull != 1 {
+		t.Fatalf("source gachapon rate %d, want 1", c.Policy.TradingCard.GachaponPerPull)
+	}
+	if tuned, err = c.Tune(Tuning{Version: 1, TradingCardGachaponPerPull: &disabled}); err != nil || tuned.Policy.TradingCard.GachaponPerPull != 0 {
+		t.Fatalf("gachapon overlay: %d %v", tuned.Policy.TradingCard.GachaponPerPull, err)
+	}
 	flood := int64(MaxTradingCardPerPull + 1)
 	for _, rate := range []*int64{&flood} {
 		if _, err = c.Tune(Tuning{Version: 1, TradingCardSmallPerTenPulls: rate}); err == nil {
