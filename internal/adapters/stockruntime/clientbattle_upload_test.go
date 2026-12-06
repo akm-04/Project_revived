@@ -123,6 +123,43 @@ func TestDecodeClientUploadPreservesRawReportBytes(t *testing.T) {
 	}
 }
 
+// The OTA overlay sends the report as the JSON text inside a string
+// (overlay.lua gxbBattleUploadBody), so the decoder must accept exactly that.
+func TestDecodeClientUploadAcceptsOverlayStringReport(t *testing.T) {
+	const report = `{"winner":1,"log":[]}`
+	payload := clientBattleUploadedPayload(t, func(fields map[string]any) { fields["report"] = report })
+	upload, err := decodeClientUpload(payload)
+	if err != nil {
+		t.Fatalf("string report refused: %v", err)
+	}
+	if string(upload.Report) != report {
+		t.Fatalf("report bytes %q want %q", upload.Report, report)
+	}
+}
+
+func TestDecodeClientUploadRejectsBadStringReport(t *testing.T) {
+	overBudget := `{"log":[` + strings.Repeat("0,", 100000) + `0]}`
+	cases := []struct {
+		name   string
+		report string
+	}{
+		{"number", `123`},
+		{"array", `[1,2]`},
+		{"invalid json", `{"winner":1`},
+		{"duplicate keys", `{"winner":1,"winner":2}`},
+		{"trailing data", `{"winner":1}{"winner":2}`},
+		{"over the node budget", overBudget},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			payload := clientBattleUploadedPayload(t, func(fields map[string]any) { fields["report"] = testCase.report })
+			if _, err := decodeClientUpload(payload); err == nil {
+				t.Fatal("accepted an invalid string report")
+			}
+		})
+	}
+}
+
 func TestDecodeClientUploadBounds(t *testing.T) {
 	cases := []struct {
 		name   string
@@ -192,7 +229,6 @@ func TestDecodeClientUploadRejectsStrictWire(t *testing.T) {
 		{"uppercase corpus", strings.Replace(base, clientBattleTestCorpus, strings.ToUpper(clientBattleTestCorpus), 1)},
 		{"short corpus", strings.Replace(base, clientBattleTestCorpus, "abc", 1)},
 		{"bad engine abi", strings.Replace(base, clientBattleTestABI, "GXB_CLIENT_ENGINE_LATEST", 1)},
-		{"report string", strings.Replace(base, `"report":`+clientBattleTestReport, `"report":"{}"`, 1)},
 		{"report array", strings.Replace(base, `"report":`+clientBattleTestReport, `"report":[]`, 1)},
 		{"report null", strings.Replace(base, `"report":`+clientBattleTestReport, `"report":null`, 1)},
 		{"outcome timed out string", strings.Replace(base, `"timed_out":false`, `"timed_out":"false"`, 1)},

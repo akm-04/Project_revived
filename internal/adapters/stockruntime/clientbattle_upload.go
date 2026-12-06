@@ -116,7 +116,8 @@ var errClientBattleUploadDecode = errors.New("client battle upload: invalid wire
 
 // decodeClientUpload is MID 9901's strict tagged-union decoder. It rejects
 // duplicate keys, unknown fields, non-integer or out-of-range numbers, a
-// numeric attempt id and a report that is not a JSON object. The report's own
+// numeric attempt id and a report that is not a JSON object, either directly or
+// as the JSON text inside a string. The report's own
 // REPLAY_REPORT_SCHEMA_V1 validation stays in the service, under the attempt
 // lock, because an invalid report records a durable fallback.
 func decodeClientUpload(raw []byte) (appcombat.ClientUpload, error) {
@@ -186,12 +187,16 @@ func decodeClientBattleUploaded(upload appcombat.ClientUpload, envelope clientBa
 		return appcombat.ClientUpload{}, errClientBattleUploadDecode
 	}
 	reseeds, ok := exactInteger(envelope.Reseeds, 0, maxClientBattleCounter)
-	if !ok || !isJSONObject(envelope.Report) {
+	if !ok {
+		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+	}
+	report, ok := clientBattleReportBytes(envelope.Report)
+	if !ok {
 		return appcombat.ClientUpload{}, errClientBattleUploadDecode
 	}
 	upload.Result = appcombat.ClientUploadUploaded
 	upload.Outcome = outcome
-	upload.Report = append([]byte(nil), envelope.Report...)
+	upload.Report = report
 	upload.Draws = uint64(draws)
 	upload.Reseeds = uint64(reseeds)
 	return upload, nil
@@ -240,6 +245,35 @@ func exactInteger(raw json.RawMessage, minimum, maximum int64) (int64, bool) {
 func isJSONObject(raw json.RawMessage) bool {
 	trimmed := bytes.TrimSpace(raw)
 	return len(trimmed) >= 2 && trimmed[0] == '{' && trimmed[len(trimmed)-1] == '}'
+}
+
+// clientBattleReportBytes returns the report object bytes from either the
+// object form or the JSON-string form the shipped OTA overlay sends. The
+// string's inner document gets the same strict walk as the outer payload,
+// because the outer walk sees only one string token.
+func clientBattleReportBytes(raw json.RawMessage) ([]byte, bool) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return nil, false
+	}
+	if isJSONObject(trimmed) {
+		return append([]byte(nil), trimmed...), true
+	}
+	if trimmed[0] != '"' {
+		return nil, false
+	}
+	var text string
+	if err := json.Unmarshal(trimmed, &text); err != nil {
+		return nil, false
+	}
+	inner := []byte(text)
+	if len(inner) == 0 || len(inner) > 1<<20 || !isJSONObject(inner) {
+		return nil, false
+	}
+	if err := validateClientBattlePayload(inner); err != nil {
+		return nil, false
+	}
+	return inner, true
 }
 
 // validateClientBattlePayload refuses duplicate member names at every depth
