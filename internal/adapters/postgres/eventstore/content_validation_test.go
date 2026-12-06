@@ -55,10 +55,17 @@ func TestExpandGiftRollingDrawsDrops(t *testing.T) {
 		t.Fatalf("hero drop = %+v found=%v err=%v", heroLines, found, err)
 	}
 	// A generated horcrux instance has no event-claim owner: the gift stays
-	// refused whole instead of silently dropping the drawn row.
+	// refused whole instead of silently dropping the drawn row or granting a stack.
 	horcruxGift := itemsenergy.Gift{ID: 90001066, Drops: []int64{190015}}
 	if _, found, err := expandGiftRolling(horcruxGift, catalog, fixedStream{}); err != nil || found {
 		t.Fatalf("a horcrux drop must stay refused: found=%v err=%v", found, err)
+	}
+	fixedHorcruxGift := itemsenergy.Gift{ID: 90001067, Items: []int64{250000161}, ItemNums: []int64{1}}
+	if _, found, err := expandGiftRolling(fixedHorcruxGift, catalog, fixedStream{}); err != nil || found {
+		t.Fatalf("a fixed horcrux row must stay refused: found=%v err=%v", found, err)
+	}
+	if _, found, err := expandGift(fixedHorcruxGift, catalog); err != nil || found {
+		t.Fatalf("a fixed horcrux row without stream must stay refused: found=%v err=%v", found, err)
 	}
 	if _, found, err := expandGift(catalog.Gifts[90001064], catalog); err != nil || found {
 		t.Fatalf("a random drop row must stay refused without a stream: found=%v err=%v", found, err)

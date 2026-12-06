@@ -530,12 +530,12 @@ func TestI911BBoxScheduleAndReplay(t *testing.T) {
 	}
 }
 
-// TestI911BBoxHorcruxRefusesBeforeMutation pins stock box 50002145: every roll
+// TestI911BBoxHorcruxMaterializesAndReplays pins stock box 50002145: every roll
 // of its gift's only drop group is a type-24 horcrux, so the open is accepted and
 // every drawn horcrux becomes a durable generated spirit instance reported under
 // spirit_awards. The same seed replays the stored answer without minting again,
 // and a composition without the spirit owner rolls the whole open back.
-func TestI911BBoxHorcruxRefusesBeforeMutation(t *testing.T) {
+func TestI911BBoxHorcruxMaterializesAndReplays(t *testing.T) {
 	database := pool(t)
 	a, _, catalog := i911bFixture(t, database)
 	dispatcher := itemsEnergyComposition(database, database, a).Dispatcher
@@ -1118,6 +1118,7 @@ func TestI911BAtomicRollbackEveryWriteMID(t *testing.T) {
 	i911bStack(t, database, a, secondSell, 3)
 	i911bStack(t, database, a, magicItem.ID, 2)
 	i911bStack(t, database, a, 50002102, 3)
+	i911bStack(t, database, a, 50002145, 2)
 	i911bScalarSet(t, database, a, "crystal", 1000)
 	i911bScalarSet(t, database, a, "mana", 5000)
 	dispatch := func(mid uint16, params map[string]any) {
@@ -1154,6 +1155,18 @@ func TestI911BAtomicRollbackEveryWriteMID(t *testing.T) {
 	dispatch(241, map[string]any{"item_id": int64(50002102), "gift_id": int64(90040391), "num": int64(1)})
 	if i911bStackQuantity(t, database, a, 50002102) != 3 || i911bScalarBalance(t, database, a, "crystal") != 1000 {
 		t.Fatal("MID 241 rollback leaked")
+	}
+	spiritBefore, err := (spiritstore.Store{}).ReadRootTx(ctx, database, a.PlayerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dispatch(241, map[string]any{"item_id": int64(50002145), "gift_id": int64(90040414), "num": int64(1)})
+	spiritAfter, err := (spiritstore.Store{}).ReadRootTx(ctx, database, a.PlayerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if i911bStackQuantity(t, database, a, 50002145) != 2 || spiritAfter.Version != spiritBefore.Version || spiritAfter.Facts.NextID != spiritBefore.Facts.NextID || len(spiritAfter.Facts.Instances) != len(spiritBefore.Facts.Instances) {
+		t.Fatalf("MID 241 horcrux rollback leaked: stack=%d before=%+v after=%+v", i911bStackQuantity(t, database, a, 50002145), spiritBefore, spiritAfter)
 	}
 	dispatch(29, map[string]any{"consume_id": int64(1)})
 	if i911bScalarBalance(t, database, a, "crystal") != 1000 || i911bScalarBalance(t, database, a, "mana") != 5000 {

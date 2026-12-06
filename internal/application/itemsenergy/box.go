@@ -2,7 +2,9 @@ package itemsenergy
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 
 	gen "gxb.local/backend/v2/internal/application/generation"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
@@ -241,10 +243,16 @@ func (s Service) resolveEquipmentRewards(c context.Context, sc gen.TimedScope, c
 	amounts := map[int64]int64{}
 	order := []int64{}
 	for _, request := range equipment {
+		if request.HeroTableID <= 0 || request.Color < 1 || request.Color > 16 {
+			return nil, nil, d.ErrRefused
+		}
 		for slot := int64(1); slot <= character.HeroEquipmentSlotCount; slot++ {
 			position, err := s.EquipmentPositions.HeroEquipmentPositionTx(c, sc.Tx, catalog.Revision, request.HeroTableID, request.Color, slot)
 			if err != nil {
-				return nil, nil, d.ErrRefused
+				if errors.Is(err, sql.ErrNoRows) {
+					return nil, nil, d.ErrRefused
+				}
+				return nil, nil, err
 			}
 			itemID := int64(position.ItemID)
 			if itemID == 0 {

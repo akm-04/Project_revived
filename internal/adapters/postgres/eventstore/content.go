@@ -104,6 +104,11 @@ func expandGiftRolling(gift itemsenergy.Gift, catalog itemsenergy.Catalog, strea
 			lines = append(lines, events.RewardLine{Kind: events.RewardKindHero, ItemID: itemID, Amount: 1})
 			continue
 		}
+		// A fixed horcrux row (type 24) is a generated Spirit entity this claim
+		// path cannot settle as a stack grant; refuse the whole gift.
+		if item.Type == 24 {
+			return nil, false, nil
+		}
 		lines = append(lines, events.RewardLine{Kind: events.RewardKindItem, ItemID: itemID, Amount: amount})
 	}
 	if gift.Mana > 0 {
