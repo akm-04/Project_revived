@@ -133,11 +133,6 @@ func LogsModule() Module {
 func PlannedModules() []Module {
 	later := "later leaf"
 	return []Module{
-		{ID: "gm", Title: "GM questions", LogChannel: "gm", Planned: later, Commands: []CommandSpec{
-			{Name: "gm.list", Class: ClassLive, Help: "Player questions inbox."},
-			{Name: "gm.answer", Class: ClassLive, Help: "Answer one stored question."},
-			{Name: "gm.catcher_mode", Class: ClassLive, Help: "Off, allow-list or everyone."},
-		}},
 		{ID: "apk", Title: "APK build", LogChannel: "apk", Planned: later, Commands: []CommandSpec{
 			{Name: "apk.build", Class: ClassMaintenance, Help: "Build the Android client APK."},
 		}},

@@ -23,6 +23,10 @@ func (fake playerRenameFakeDirectory) FindPlayersTx(context.Context, tx.Queryer,
 	return nil, errors.New("unused")
 }
 
+func (playerRenameFakeDirectory) OperatorPlayersTx(context.Context, tx.Queryer, []identity.PlayerID) ([]playerdirectory.OperatorPlayer, error) {
+	return nil, nil
+}
+
 func (fake playerRenameFakeDirectory) OperatorPlayerTx(context.Context, tx.Queryer, identity.PlayerID) (playerdirectory.OperatorPlayer, bool, error) {
 	return fake.player, fake.exists, fake.err
 }

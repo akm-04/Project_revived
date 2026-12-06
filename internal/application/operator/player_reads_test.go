@@ -22,6 +22,10 @@ func (fake summaryDirectory) FindPlayersTx(context.Context, tx.Queryer, playerdi
 	return nil, errors.New("unused fake directory")
 }
 
+func (summaryDirectory) OperatorPlayersTx(context.Context, tx.Queryer, []identity.PlayerID) ([]playerdirectory.OperatorPlayer, error) {
+	return nil, nil
+}
+
 func (fake summaryDirectory) OperatorPlayerTx(context.Context, tx.Queryer, identity.PlayerID) (playerdirectory.OperatorPlayer, bool, error) {
 	return fake.player, fake.exists, fake.err
 }

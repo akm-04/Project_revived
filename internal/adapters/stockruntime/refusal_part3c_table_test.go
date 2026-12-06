@@ -96,6 +96,7 @@ func TestPart3CCourseFailureRows(t *testing.T) {
 func TestPart3CGMQuestionFailureRows(t *testing.T) {
 	assertPart2FailureCases(t, []part2FailureCase{
 		{"question refused", failQuestionRows(gmquestion.ErrQuestion), http.StatusConflict, unprovenRefusalCode, ""},
+		{"catcher not allowed", failQuestionRows(gmquestion.ErrNotAllowed), http.StatusConflict, unprovenRefusalCode, ""},
 		{"conflict", failQuestionRows(&receipt.ConflictError{}), http.StatusConflict, staleConflictCode, ""},
 		{"missing service", (GMQuestionDispatcher{Authority: httpAuthority{actorForHTTP(t)}}).Dispatch(context.Background(), heroReq(t, 4, map[string]any{})), http.StatusInternalServerError, unprovenRefusalCode, ""},
 	})

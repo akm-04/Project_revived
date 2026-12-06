@@ -157,6 +157,10 @@ func (stubDirectory) OperatorPlayerTx(context.Context, tx.Queryer, identity.Play
 	return playerdirectory.OperatorPlayer{}, false, errors.New("unused fake directory")
 }
 
+func (stubDirectory) OperatorPlayersTx(context.Context, tx.Queryer, []identity.PlayerID) ([]playerdirectory.OperatorPlayer, error) {
+	return nil, errors.New("unused fake directory")
+}
+
 type stubBeginner struct{}
 
 func (stubBeginner) Begin(context.Context, tx.Options) (tx.Tx, error) {
