@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
-	"math"
 	ca "gxb.local/backend/v2/internal/application/characterasset"
 	cb "gxb.local/backend/v2/internal/application/combat"
 	gen "gxb.local/backend/v2/internal/application/generation"
@@ -17,6 +16,7 @@ import (
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/receipt"
 	"gxb.local/backend/v2/internal/foundation/tx"
+	"math"
 	"sort"
 	"time"
 )
@@ -35,7 +35,7 @@ func (s Mode) Dispatch(c context.Context, a identity.ActorContext, q Dispatch, o
 	return s.run(c, a, "dispatch", q, q.Partners, op, func(c context.Context, sc gen.TimedScope, v view, r *d.State) (map[string]any, error) {
 		if old := r.Slots[q.Team]; old != nil {
 			if old.Fingerprint != fingerprint {
-				return nil, d.ErrRefused
+				return nil, fmt.Errorf("%w: slot %d occupied by a different team", d.ErrRefused, q.Team)
 			}
 			return team(v, r, q.Team), nil
 		}
@@ -48,14 +48,23 @@ func (s Mode) Dispatch(c context.Context, a identity.ActorContext, q Dispatch, o
 			return nil, d.ErrInvalid
 		}
 		if !v.eligible[q.Job] {
-			return nil, d.ErrRefused
+			if job.RequireType == 2 {
+				return nil, fmt.Errorf("%w: job %d requires campaign %d", d.ErrRefused, q.Job, job.Require)
+			}
+			return nil, fmt.Errorf("%w: job %d requires level %d, player level %d", d.ErrRefused, q.Job, job.Require, v.level)
 		}
 		workers := []d.Worker{}
 		for _, id := range q.Partners {
 			h := v.locked[id]
 			crew, ok := v.catalog.Girl(h.OriginTableID)
-			if !ok || crew.Location != q.Team || r.Busy(id) {
-				return nil, d.ErrRefused
+			if !ok {
+				return nil, fmt.Errorf("%w: partner %d origin %d not in the crew catalogue", d.ErrRefused, id, h.OriginTableID)
+			}
+			if crew.Location != q.Team {
+				return nil, fmt.Errorf("%w: partner %d at location %d, team %d", d.ErrRefused, id, crew.Location, q.Team)
+			}
+			if slot := r.BusySlot(id); slot != 0 {
+				return nil, fmt.Errorf("%w: partner %d busy in slot %d", d.ErrRefused, id, slot)
 			}
 			force, err := s.force(c, sc, a, h.Ref(), v.revision)
 			if err != nil {

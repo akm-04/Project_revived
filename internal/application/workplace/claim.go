@@ -63,7 +63,7 @@ func (s Mode) Claim(c context.Context, a identity.ActorContext, teamID int64, op
 		}
 		pending = r.Slots[teamID]
 		if pending != nil && !pending.Ready(sc.Operation.DecisionAt().Unix()) {
-			return d.ErrRefused
+			return fmt.Errorf("%w: slot %d job not ready before %d", d.ErrRefused, teamID, pending.Start+pending.Quote.Seconds)
 		}
 		return nil
 	})
@@ -102,10 +102,13 @@ func (s Mode) Claim(c context.Context, a identity.ActorContext, teamID int64, op
 			if last := r.Last[teamID]; last != nil {
 				return last, nil
 			}
-			return nil, d.ErrRefused
+			return nil, fmt.Errorf("%w: slot %d has no job to claim", d.ErrRefused, teamID)
 		}
-		if o.ID != generation || !o.Ready(sc.Operation.DecisionAt().Unix()) {
-			return nil, d.ErrRefused
+		if o.ID != generation {
+			return nil, fmt.Errorf("%w: slot %d was replaced by a new job", d.ErrRefused, teamID)
+		}
+		if !o.Ready(sc.Operation.DecisionAt().Unix()) {
+			return nil, fmt.Errorf("%w: slot %d job not ready before %d", d.ErrRefused, teamID, o.Start+o.Quote.Seconds)
 		}
 		cat, err := s.Content.WorkplaceCatalogTx(c, sc.Tx, o.Revision)
 		if err != nil {
