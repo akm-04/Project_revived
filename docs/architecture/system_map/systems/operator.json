@@ -88,6 +88,7 @@
  "pushes": [],
  "stores": [
   "internal/adapters/postgres/adventurestore",
+  "internal/adapters/postgres/auditstore",
   "internal/adapters/postgres/guildstore",
   "internal/adapters/postgres/i4store",
   "internal/adapters/postgres/identitystore",
@@ -107,6 +108,7 @@
    "guild_memberships",
    "guilds",
    "logical_servers",
+   "operator_audit_events",
    "operator_commands",
    "player_directory_profiles",
    "player_guild_activity_days",

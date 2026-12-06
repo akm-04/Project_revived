@@ -5967,6 +5967,9 @@
    "playerdisplay": [
     "*OperatorRenameTx"
    ],
+   "store:auditstore": [
+    "*ListEventsTx"
+   ],
    "store:guildstore": [
     "*OperatorGuildPageTx"
    ],
