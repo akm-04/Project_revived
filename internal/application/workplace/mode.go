@@ -61,7 +61,7 @@ func withRevision(op operation.Context, rev string) (operation.Context, error) {
 	return op, err
 }
 func (s Mode) pin(c context.Context, op operation.Context) (operation.Context, error) {
-	if s.Fresh == nil || s.Store == nil || s.Content == nil || s.Fence == nil || s.Functions == nil || s.Directory == nil || s.Campaigns == nil || s.Heroes == nil || s.HeroLocks == nil || s.Values == nil || s.Privileges == nil || s.Facts == nil || s.Combat == nil || s.Stats == nil || s.Opponents == nil || s.HeroWire == nil || s.Receipts == nil || s.ReceiptRead == nil || s.Broadcast == nil || s.BattleObserver == nil {
+	if s.Fresh == nil || s.Store == nil || s.Content == nil || s.Fence == nil || s.Functions == nil || s.Directory == nil || s.Campaigns == nil || s.Heroes == nil || s.HeroLocks == nil || s.Values == nil || s.Counters == nil || s.Privileges == nil || s.Facts == nil || s.Combat == nil || s.Stats == nil || s.Opponents == nil || s.HeroWire == nil || s.Receipts == nil || s.ReceiptRead == nil || s.Broadcast == nil || s.BattleObserver == nil {
 		return op, d.ErrUnavailable
 	}
 	if _, ok := op.Policies.Get("content"); ok {
@@ -268,15 +268,15 @@ func (s Mode) Load(c context.Context, a identity.ActorContext, op operation.Cont
 		if err != nil {
 			return nil, err
 		}
-		anchor := int64(0)
-		if sp.State.RegenAnchorAt != nil {
-			anchor = sp.State.RegenAnchorAt.Unix()
+		counters, err := s.Counters.ReadBuyTx(c, sc.Tx, a.PlayerID, modes.Day(sc.Operation.DecisionAt()))
+		if err != nil {
+			return nil, err
 		}
 		teams := []map[string]any{}
 		for _, l := range v.catalog.Locations {
 			teams = append(teams, team(v, r, l.ID))
 		}
-		return map[string]any{"teams_info": teams, "sp_info": map[string]any{"sp": sp.Amount, "sp_last_refresh_time": anchor, "refresh_sp_times": int64(0)}}, nil
+		return map[string]any{"teams_info": teams, "sp_info": spWire(sp, counters.WorkplaceSP)}, nil
 	})
 }
 func (s Mode) SP(c context.Context, a identity.ActorContext, op operation.Context) (map[string]any, error) {

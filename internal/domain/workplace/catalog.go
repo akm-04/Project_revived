@@ -1,6 +1,10 @@
 package workplace
 
-import "errors"
+import (
+	"errors"
+
+	"gxb.local/backend/v2/internal/domain/modes"
+)
 
 var ErrUnavailable = errors.New("workplace unavailable")
 var ErrRefused = errors.New("workplace refused")
@@ -24,6 +28,15 @@ type Policy struct {
 	AttemptLifetime int64 `json:"attempt_lifetime_seconds"`
 	ExcludeSX       bool  `json:"exclude_sx_scrolls"`
 }
+
+// SPPurchase is the stock treasure SP purchase ladder: the daily amount, the
+// regeneration limit and the crystal price of each daily purchase.
+type SPPurchase struct {
+	Amount int64   `json:"treasure_buy_sp_num"`
+	Limit  int64   `json:"treasure_sp_limit"`
+	Costs  []int64 `json:"treasure_buy_sp"`
+}
+
 type Catalog struct {
 	Schema       int64             `json:"schema_version"`
 	Contract     string            `json:"contract_id"`
@@ -38,10 +51,11 @@ type Catalog struct {
 	Formula      Formula           `json:"formula"`
 	VIP          []Rate            `json:"vip"`
 	Policy       Policy            `json:"policy"`
+	SPPurchase   SPPurchase        `json:"sp_purchase"`
 }
 
 func (c Catalog) Validate() error {
-	if c.Schema != 1 || c.Contract != "I9_WORKPLACE_V1" || c.PolicyID != "I9_WORKPLACE_PRIVATE_POLICY_V1" || len(c.PolicySHA) != 64 || len(c.Locations) != 6 || len(c.Jobs) != 35 || len(c.Crew) != 114 || len(c.Scrolls) != 109 || len(c.VIP) != 16 || len(c.Sources) != 7 {
+	if c.Schema != 1 || c.Contract != "I9_WORKPLACE_V1" || c.PolicyID != "I9_WORKPLACE_PRIVATE_POLICY_V1" || len(c.PolicySHA) != 64 || len(c.Locations) != 6 || len(c.Jobs) != 35 || len(c.Crew) != 114 || len(c.Scrolls) != 109 || len(c.VIP) != 16 || len(c.Sources) != 8 {
 		return ErrInvalid
 	}
 	p := c.Policy
@@ -90,10 +104,22 @@ func (c Catalog) Validate() error {
 			}
 		}
 	}
-	for _, r := range c.VIP {
-		if r.Numerator <= 0 || r.Denominator <= 0 {
+	for level, r := range c.VIP {
+		if r.Numerator <= 0 || r.Denominator <= 0 || r.TreasureNumSP != int64(level)+1 {
 			return ErrInvalid
 		}
+	}
+	if c.SPPurchase.Amount != 10 || c.SPPurchase.Limit != 50 || len(c.SPPurchase.Costs) != 330 {
+		return ErrInvalid
+	}
+	for _, cost := range c.SPPurchase.Costs {
+		if cost <= 0 {
+			return ErrInvalid
+		}
+	}
+	if c.SPPurchase.Costs[0] != 50 || c.SPPurchase.Costs[1] != 50 || c.SPPurchase.Costs[2] != 100 ||
+		c.SPPurchase.Costs[13] != 1000 || c.SPPurchase.Costs[len(c.SPPurchase.Costs)-1] != 1000 {
+		return ErrInvalid
 	}
 	for _, id := range c.Scrolls {
 		if id <= 0 {
@@ -118,6 +144,25 @@ func (c Catalog) Job(id int64) (Job, bool) {
 	}
 	return Job{}, false
 }
+
+// SPBuyLimit is the daily purchase allowance of the player's VIP level.
+func (c Catalog) SPBuyLimit(vipLevel int64) (int64, error) {
+	if vipLevel < 0 || vipLevel >= int64(len(c.VIP)) {
+		return 0, ErrInvalid
+	}
+	return c.VIP[vipLevel].TreasureNumSP, nil
+}
+
+// SPBuyCost is the crystal price of the day's ordinal purchase, 1-based.
+// The refresh_cost column clamps past its last row (modes.ClampLast).
+func (c Catalog) SPBuyCost(ordinal int64) (int64, error) {
+	cost, ok := (modes.Ladder{Prices: c.SPPurchase.Costs, Beyond: modes.ClampLast}).Price(ordinal)
+	if !ok {
+		return 0, ErrInvalid
+	}
+	return cost, nil
+}
+
 func (c Catalog) Girl(id int64) (Crew, bool) {
 	for _, r := range c.Crew {
 		if r.BaseID == id {

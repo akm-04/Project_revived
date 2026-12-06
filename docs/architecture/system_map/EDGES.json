@@ -689,6 +689,11 @@
    ],
    "operatorgrant": [
     "*ResetOperatorDailyBuys"
+   ],
+   "workplace": [
+    "*AdvanceBuyTx",
+    "*LockBuyTx",
+    "*ReadBuyTx"
    ]
   },
   "dailyreset": {},
@@ -1759,8 +1764,10 @@
     "Validate"
    ],
    "workplace": [
+    "*ApplyMaterialExchangeTx",
     "*DebitTemporalTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*RecordTx",
@@ -7235,14 +7242,21 @@
    "commerceprivilege": [
     "*SnapshotTx"
    ],
+   "dailyconsume": [
+    "*AdvanceBuyTx",
+    "*LockBuyTx",
+    "*ReadBuyTx"
+   ],
    "generation": [
     "DecisionAt",
     "Operation",
     "Run"
    ],
    "i5": [
+    "*ApplyMaterialExchangeTx",
     "*DebitTemporalTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*RecordTx",

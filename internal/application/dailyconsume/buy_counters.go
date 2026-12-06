@@ -12,23 +12,26 @@ import (
 // Reserved named counters (LEAD_SEAMS_I9-11 V2 section 3). Ids 1..10 stay the
 // daily_consume table ids.
 const (
-	CounterBuyMana   int64 = 1001
-	CounterBuyEnergy int64 = 1002
-	CounterBuySkill  int64 = 1003
+	CounterBuyMana        int64 = 1001
+	CounterBuyEnergy      int64 = 1002
+	CounterBuySkill       int64 = 1003
+	CounterBuyWorkplaceSP int64 = 1004
 )
 
-// BuyCounters is the three named purchase counters normalised to one game day.
+// BuyCounters is the named purchase counters normalised to one game day.
 type BuyCounters struct {
-	Mana   int64
-	Energy int64
-	Skill  int64
+	Mana        int64
+	Energy      int64
+	Skill       int64
+	WorkplaceSP int64
 }
 
 func buyCounters(counts Counts, day int64) BuyCounters {
 	return BuyCounters{
-		Mana:   counts[CounterBuyMana].In(day).Used,
-		Energy: counts[CounterBuyEnergy].In(day).Used,
-		Skill:  counts[CounterBuySkill].In(day).Used,
+		Mana:        counts[CounterBuyMana].In(day).Used,
+		Energy:      counts[CounterBuyEnergy].In(day).Used,
+		Skill:       counts[CounterBuySkill].In(day).Used,
+		WorkplaceSP: counts[CounterBuyWorkplaceSP].In(day).Used,
 	}
 }
 
@@ -68,7 +71,7 @@ func (s Service) LockBuyTx(c context.Context, t tx.Tx, p identity.PlayerID, day 
 // AdvanceBuyTx advances one named buy counter in the locked row, enforcing the
 // caller's allowance, and saves the whole counter map.
 func (s Service) AdvanceBuyTx(c context.Context, t tx.Tx, p identity.PlayerID, locked LockedCounters, id, limit int64) (BuyCounters, error) {
-	if (id != CounterBuyMana && id != CounterBuyEnergy && id != CounterBuySkill) || limit <= 0 {
+	if (id != CounterBuyMana && id != CounterBuyEnergy && id != CounterBuySkill && id != CounterBuyWorkplaceSP) || limit <= 0 {
 		return BuyCounters{}, ErrRefused
 	}
 	counts, err := advanceLocked(locked, id, limit)

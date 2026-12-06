@@ -457,6 +457,7 @@
    "515": "frienddm",
    "52": "characterhero",
    "528": "workplace",
+   "529": "workplace",
    "53": "characterhero",
    "530": "workplace",
    "531": "workplace",
@@ -1124,7 +1125,7 @@
   },
   {
    "callees": 2,
-   "callers": 5,
+   "callers": 6,
    "mids": 0,
    "name": "dailyconsume",
    "path": "internal/application/dailyconsume",
@@ -1816,9 +1817,9 @@
    "tables": 17
   },
   {
-   "callees": 15,
+   "callees": 16,
    "callers": 18,
-   "mids": 5,
+   "mids": 6,
    "name": "workplace",
    "path": "internal/application/workplace",
    "purpose": "",

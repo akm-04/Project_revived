@@ -9,8 +9,9 @@ import (
 var ErrInvalid = errors.New("workplace invalid input")
 
 type Rate struct {
-	Numerator   int64 `json:"numerator"`
-	Denominator int64 `json:"denominator"`
+	Numerator     int64 `json:"numerator"`
+	Denominator   int64 `json:"denominator"`
+	TreasureNumSP int64 `json:"treasure_num_sp"`
 }
 
 type Location struct {

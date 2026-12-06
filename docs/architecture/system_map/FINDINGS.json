@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 480,
-  "window_sender_mid_count": 112,
+  "count": 479,
+  "window_sender_mid_count": 111,
   "non_window_sender_mid_count": 368,
   "registration_status_counts": {
-   "inactive_fallback": 472,
+   "inactive_fallback": 471,
    "no_registration": 1,
    "unattributed_registration": 7,
    "registration_without_dispatch_handler": 0
@@ -713,19 +713,6 @@
     "non_window_sender_files": [
      "app/model/GetRequestPlayers.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 529,
-    "name": "TREASURE_BUY_SP",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/TreasureTeamInfoWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/TreasureTeamInfoWindow.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -6654,7 +6641,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 547,
+  "count": 546,
   "mids": [
    6,
    17,
@@ -6716,7 +6703,6 @@
    302,
    435,
    517,
-   529,
    534,
    535,
    536,
