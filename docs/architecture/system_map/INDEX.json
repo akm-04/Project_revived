@@ -920,7 +920,7 @@
   },
   {
    "callees": 16,
-   "callers": 1,
+   "callers": 2,
    "mids": 20,
    "name": "adventure",
    "path": "internal/application/adventure",
@@ -1235,7 +1235,7 @@
   },
   {
    "callees": 9,
-   "callers": 2,
+   "callers": 3,
    "mids": 20,
    "name": "guildcore",
    "path": "internal/application/guildcore",
@@ -1441,7 +1441,7 @@
    "tables": 8
   },
   {
-   "callees": 4,
+   "callees": 8,
    "callers": 9,
    "mids": 0,
    "name": "operator",
@@ -1802,7 +1802,7 @@
   },
   {
    "callees": 12,
-   "callers": 2,
+   "callers": 3,
    "mids": 5,
    "name": "worldboss",
    "path": "internal/application/worldboss",

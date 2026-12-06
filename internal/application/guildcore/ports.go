@@ -38,6 +38,7 @@ type Store interface {
 	ReadGuild(context.Context, guild.ID) (guild.Guild, bool, error)
 	GuildNameInUseTx(context.Context, tx.Queryer, identity.LogicalServerID, string, guild.ID) (bool, error)
 	SaveGuildTx(context.Context, tx.Tx, guild.Guild, int64) error
+	ReadUnfoldedActivityTx(context.Context, tx.Queryer, guild.ID) (int64, error)
 	ListGuilds(context.Context, identity.LogicalServerID, int) ([]guild.Guild, error)
 	LockMembershipTx(context.Context, tx.Tx, identity.PlayerID) (guild.Membership, bool, error)
 	ReadMembership(context.Context, identity.PlayerID) (guild.Membership, bool, error)

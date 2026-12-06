@@ -366,6 +366,7 @@
    "account_sessions",
    "accounts",
    "gameplay_contexts",
+   "guild_activity_awards",
    "guild_applications",
    "guild_audit_log",
    "guild_invite_send_events",

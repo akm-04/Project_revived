@@ -3,7 +3,7 @@
  "content": [],
  "contracts": [
   {
-   "count": 1,
+   "count": 2,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
@@ -33,6 +33,10 @@
   {
    "count": 1,
    "file": "docs/i9/I9_COMMERCE_CHARGE_V1.json"
+  },
+  {
+   "count": 3,
+   "file": "docs/i9/I9_GUILD_ACTIVITY_V1.json"
   },
   {
    "count": 1,
@@ -83,6 +87,8 @@
  "name": "operator",
  "pushes": [],
  "stores": [
+  "internal/adapters/postgres/adventurestore",
+  "internal/adapters/postgres/guildstore",
   "internal/adapters/postgres/i4store",
   "internal/adapters/postgres/identitystore",
   "internal/adapters/postgres/operatorstore"
@@ -95,14 +101,20 @@
   "read": [
    "account_sessions",
    "accounts",
+   "adventure_occurrences",
    "gameplay_contexts",
+   "guild_activity_awards",
+   "guild_memberships",
+   "guilds",
    "logical_servers",
    "operator_commands",
    "player_directory_profiles",
+   "player_guild_activity_days",
    "player_login_observations",
    "players"
   ],
   "written": [
+   "adventure_occurrences",
    "logical_servers",
    "operator_commands"
   ]
@@ -121,7 +133,8 @@
    "player_commands_test.go",
    "player_reads_test.go",
    "server_commands_test.go",
-   "server_lifecycle_test.go"
+   "server_lifecycle_test.go",
+   "world_commands_test.go"
   ]
  }
 }

@@ -30283,9 +30283,9 @@
     "internal/adapters/postgres/illusionstore/store.go:28",
     "internal/adapters/postgres/illusionstore/store.go:51",
     "internal/adapters/postgres/illusionstore/store.go:59",
-    "internal/adapters/postgres/worldbossstore/store.go:25",
-    "internal/adapters/postgres/worldbossstore/store.go:74",
-    "internal/adapters/postgres/worldbossstore/store.go:82"
+    "internal/adapters/postgres/worldbossstore/store.go:27",
+    "internal/adapters/postgres/worldbossstore/store.go:82",
+    "internal/adapters/postgres/worldbossstore/store.go:90"
    ],
    "system": "events/growthfund",
    "transactions": [
@@ -30422,8 +30422,8 @@
     },
     {
      "file": "internal/adapters/postgres/worldbossstore/store.go",
-     "line": 25,
-     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE"
+     "line": 27,
+     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day,cycle_mode,cycle_boss_ids FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE"
     }
    ],
    "unknown": [
@@ -32109,8 +32109,8 @@
     },
     {
      "file": "internal/adapters/postgres/worldbossstore/store.go",
-     "line": 21,
-     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day FROM worldboss_occurrences WHERE logical_server_id=$1"
+     "line": 23,
+     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day,cycle_mode,cycle_boss_ids FROM worldboss_occurrences WHERE logical_server_id=$1"
     }
    ],
    "writes": "none"
@@ -50172,8 +50172,8 @@
     },
     {
      "file": "internal/adapters/postgres/worldbossstore/store.go",
-     "line": 21,
-     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day FROM worldboss_occurrences WHERE logical_server_id=$1"
+     "line": 23,
+     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day,cycle_mode,cycle_boss_ids FROM worldboss_occurrences WHERE logical_server_id=$1"
     }
    ],
    "writes": "none"
@@ -50212,9 +50212,9 @@
     "internal/adapters/postgres/i5store/store.go:389",
     "internal/adapters/postgres/i5store/store.go:499",
     "internal/adapters/postgres/i5store/store.go:549",
-    "internal/adapters/postgres/worldbossstore/store.go:25",
-    "internal/adapters/postgres/worldbossstore/store.go:74",
-    "internal/adapters/postgres/worldbossstore/store.go:82"
+    "internal/adapters/postgres/worldbossstore/store.go:27",
+    "internal/adapters/postgres/worldbossstore/store.go:82",
+    "internal/adapters/postgres/worldbossstore/store.go:90"
    ],
    "system": "worldboss",
    "transactions": [
@@ -50320,8 +50320,8 @@
     },
     {
      "file": "internal/adapters/postgres/worldbossstore/store.go",
-     "line": 25,
-     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE"
+     "line": 27,
+     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day,cycle_mode,cycle_boss_ids FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE"
     }
    ],
    "unknown": [
@@ -50375,9 +50375,9 @@
     "internal/adapters/postgres/i5store/store.go:549",
     "internal/adapters/postgres/librarystore/facets.go:89",
     "internal/adapters/postgres/librarystore/missions.go:12",
-    "internal/adapters/postgres/worldbossstore/store.go:25",
-    "internal/adapters/postgres/worldbossstore/store.go:74",
-    "internal/adapters/postgres/worldbossstore/store.go:82"
+    "internal/adapters/postgres/worldbossstore/store.go:27",
+    "internal/adapters/postgres/worldbossstore/store.go:82",
+    "internal/adapters/postgres/worldbossstore/store.go:90"
    ],
    "system": "worldboss",
    "transactions": [
@@ -50723,8 +50723,8 @@
     },
     {
      "file": "internal/adapters/postgres/worldbossstore/store.go",
-     "line": 25,
-     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE"
+     "line": 27,
+     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day,cycle_mode,cycle_boss_ids FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE"
     }
    ],
    "unknown": [
@@ -50777,13 +50777,13 @@
     "internal/adapters/postgres/i5store/store.go:702",
     "internal/adapters/postgres/librarystore/battle_counts.go:15",
     "internal/adapters/postgres/librarystore/logs.go:32",
-    "internal/adapters/postgres/worldbossstore/store.go:101",
-    "internal/adapters/postgres/worldbossstore/store.go:108",
-    "internal/adapters/postgres/worldbossstore/store.go:142",
-    "internal/adapters/postgres/worldbossstore/store.go:25",
-    "internal/adapters/postgres/worldbossstore/store.go:33",
-    "internal/adapters/postgres/worldbossstore/store.go:74",
-    "internal/adapters/postgres/worldbossstore/store.go:82"
+    "internal/adapters/postgres/worldbossstore/store.go:109",
+    "internal/adapters/postgres/worldbossstore/store.go:116",
+    "internal/adapters/postgres/worldbossstore/store.go:150",
+    "internal/adapters/postgres/worldbossstore/store.go:27",
+    "internal/adapters/postgres/worldbossstore/store.go:35",
+    "internal/adapters/postgres/worldbossstore/store.go:82",
+    "internal/adapters/postgres/worldbossstore/store.go:90"
    ],
    "system": "worldboss",
    "transactions": [
@@ -50884,12 +50884,12 @@
     },
     {
      "file": "internal/adapters/postgres/worldbossstore/store.go",
-     "line": 25,
-     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE"
+     "line": 27,
+     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day,cycle_mode,cycle_boss_ids FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE"
     },
     {
      "file": "internal/adapters/postgres/worldbossstore/store.go",
-     "line": 152,
+     "line": 160,
      "statement": "SELECT damage FROM worldboss_attempt_settlements WHERE attempt_id=$1"
     }
    ],
@@ -50929,12 +50929,12 @@
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:668",
     "internal/adapters/postgres/i5store/store.go:702",
-    "internal/adapters/postgres/worldbossstore/store.go:101",
-    "internal/adapters/postgres/worldbossstore/store.go:108",
-    "internal/adapters/postgres/worldbossstore/store.go:25",
-    "internal/adapters/postgres/worldbossstore/store.go:33",
-    "internal/adapters/postgres/worldbossstore/store.go:74",
-    "internal/adapters/postgres/worldbossstore/store.go:82"
+    "internal/adapters/postgres/worldbossstore/store.go:109",
+    "internal/adapters/postgres/worldbossstore/store.go:116",
+    "internal/adapters/postgres/worldbossstore/store.go:27",
+    "internal/adapters/postgres/worldbossstore/store.go:35",
+    "internal/adapters/postgres/worldbossstore/store.go:82",
+    "internal/adapters/postgres/worldbossstore/store.go:90"
    ],
    "system": "worldboss",
    "transactions": [
@@ -51005,8 +51005,8 @@
     },
     {
      "file": "internal/adapters/postgres/worldbossstore/store.go",
-     "line": 25,
-     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE"
+     "line": 27,
+     "statement": "SELECT logical_server_id,generation,current_boss,courage,courage_day,cycle_mode,cycle_boss_ids FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE"
     }
    ],
    "unknown": [

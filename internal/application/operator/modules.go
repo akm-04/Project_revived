@@ -143,3 +143,66 @@ func PlannedModules() []Module {
 		}},
 	}
 }
+
+// GuildModule is the guild module (I11A-3 M6/M7, CONTROL_PLANE_OBLIGATIONS_V1
+// CPO-29): the per-server guild list and the audited activity-points edit.
+func GuildModule() Module {
+	return Module{
+		ID:         "guild",
+		Title:      "Guilds",
+		Role:       RoleRoot,
+		LogChannel: "guild",
+		Screen:     Screen{Tab: "Guilds", Columns: []string{"guild_id", "name", "level", "members", "leader", "activity_points"}},
+		Reads: []Read{
+			{Name: "guild.list", Help: "Guilds of one server with their join level, member count, leader and activity points; pages of 100.", Fields: []Field{
+				NewField("server", FieldInt, true, "logical server id"),
+				NewField("search", FieldString, false, "guild name contains"),
+				NewField("page", FieldInt, false, "page number, starting at 1").Bounded(1, 1_000_000).WithDefault(1),
+			}},
+		},
+		Commands: []CommandSpec{
+			{Name: "guild.set_points", Class: ClassLive, Help: "Set a guild's activity points, the value the guild list and guild window show.", Fields: []Field{
+				NewField("guild_id", FieldInt, true, "guild id").Bounded(1, 9_999_999_999),
+				NewField("points", FieldInt, true, "activity points to set").Bounded(0, 280000),
+			}},
+		},
+	}
+}
+
+// AdventureModule is the adventure module (I11A-3 M9, CPO-27): the debug
+// trigger that forces one adventure event.
+func AdventureModule() Module {
+	return Module{
+		ID:         "adventure",
+		Title:      "Adventure",
+		Role:       RoleRoot,
+		LogChannel: "adventure",
+		Screen:     Screen{Tab: "Adventure", Columns: []string{"player_id", "event_type", "occurred_at", "end_time"}},
+		Commands: []CommandSpec{
+			{Name: "adventure.trigger", Class: ClassLive, Help: "Debug: force the next Adventure event for a player. Pick the event id or let the server choose the next idle one.", Fields: []Field{
+				NewField("player_id", FieldInt, true, "player id").Bounded(1, 9_999_999_999),
+				NewField("adventure_id", FieldInt, false, "event id; leave out for the next idle event").Bounded(10001, 10006),
+			}},
+		},
+	}
+}
+
+// WorldBossModule is the world boss module (I11A-3 M10, CPO-28): the current
+// boss and the fixed cycle.
+func WorldBossModule() Module {
+	return Module{
+		ID:         "worldboss",
+		Title:      "World Boss",
+		Role:       RoleRoot,
+		LogChannel: "worldboss",
+		Screen:     Screen{Tab: "World Boss", Columns: []string{"server_id", "mode", "boss_ids", "previous_boss", "current_boss"}},
+		Commands: []CommandSpec{
+			{Name: "worldboss.set_cycle", Class: ClassLive, Help: "Set the World Boss now, pin a fixed boss order, or restore the shipped order. Changing the current boss starts it fresh: the running boss loses its courage and progress.", Fields: []Field{
+				NewField("server", FieldInt, false, "logical server id").Bounded(1, 999_999_999),
+				NewField("all", FieldBool, false, "every registered server instead of one"),
+				NewField("mode", FieldString, true, "default restores the shipped order").WithEnum("default", "current_boss", "fixed_cycle"),
+				NewField("boss_ids", FieldArray, false, "boss ids in cycle order, 10011..10015"),
+			}},
+		},
+	}
+}
