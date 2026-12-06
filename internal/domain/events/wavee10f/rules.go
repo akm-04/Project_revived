@@ -24,9 +24,10 @@ const (
 	// CombatPowerRankLimit is the stock window's max_num = 50
 	// (Activity1196.lua:63; CommonRankWindow.lua:5).
 	CombatPowerRankLimit int64 = 50
-	// CombatPowerSettlementRankLimit is the largest page the shared events
-	// rank port serves (eventstore.MaxRankedSettlementLimit).
-	CombatPowerSettlementRankLimit int64 = 100
+	// CombatPowerSettlementMaxRank is the highest rank
+	// activity_attr_range_reward.lua rewards: its last row reaches 10000
+	// (activity_attr_range_reward.lua:52-57).
+	CombatPowerSettlementMaxRank int64 = 10000
 
 	// NewServerPushWindowSeconds is the stock 259200-second window after
 	// details.lev_time (MainSceneTopWindow.lua:755,766,959,3334).
@@ -63,7 +64,8 @@ var attrRangeRewards = []AttrRangeReward{
 func AttrRangeRewards() []AttrRangeReward { return append([]AttrRangeReward(nil), attrRangeRewards...) }
 
 // AttrRangeRewardOf returns the row whose range reaches rank. A rank above the
-// last row's 10000 has no reward; a rank below 1 is invalid.
+// last row's CombatPowerSettlementMaxRank has no reward; a rank below 1 is
+// invalid.
 func AttrRangeRewardOf(rank int64) (AttrRangeReward, bool) {
 	if rank < 1 {
 		return AttrRangeReward{}, false

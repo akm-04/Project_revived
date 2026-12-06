@@ -33,14 +33,21 @@ type RankEntry struct {
 // imports the ranking owner and never writes its tables.
 type RankSource interface {
 	TopRanksTx(context.Context, tx.Queryer, string, identity.LogicalServerID, int64) ([]RankEntry, error)
+	RankPageTx(context.Context, tx.Queryer, string, identity.LogicalServerID, int64, int64) ([]RankEntry, error)
 	MyRankTx(context.Context, tx.Queryer, string, identity.LogicalServerID, identity.PlayerID) (RankEntry, bool, error)
 }
 
 // RankedSettler is the optional capability of a MINIGAME child that settles
-// rank rewards at occurrence end. settleMinigame calls it after the child's own
-// settlement inside the same transaction; a child without it settles as before.
+// rank rewards at occurrence end. settleMinigame pages the ranked recipients
+// through it and delivers each one in its own transaction
+// (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 2); a child without it settles as before.
 type RankedSettler interface {
-	SettleRankedTx(context.Context, tx.Tx, events.Occurrence, time.Time) error
+	// RankedPageTx returns the eligible recipients ranked after afterRank, in
+	// rank order, at most limit. It is a lock-free read.
+	RankedPageTx(context.Context, tx.Queryer, events.Occurrence, int64, int64) ([]RankEntry, error)
+	// SettleRankedRecipientTx delivers one recipient's rank reward inside its
+	// own atomic transaction.
+	SettleRankedRecipientTx(context.Context, tx.Tx, events.Occurrence, RankEntry, time.Time) error
 }
 
 // RankedSettlementMailKey is the i5 source key of one player's rank reward.

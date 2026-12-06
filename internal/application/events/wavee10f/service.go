@@ -37,6 +37,7 @@ const (
 // Rankings is the events owner's read-only ranking port (RankSource).
 type Rankings interface {
 	TopRanksTx(context.Context, tx.Queryer, string, identity.LogicalServerID, int64) ([]appevents.RankEntry, error)
+	RankPageTx(context.Context, tx.Queryer, string, identity.LogicalServerID, int64, int64) ([]appevents.RankEntry, error)
 	MyRankTx(context.Context, tx.Queryer, string, identity.LogicalServerID, identity.PlayerID) (appevents.RankEntry, bool, error)
 }
 
@@ -254,38 +255,50 @@ func (*Child) SettleMinigameTx(context.Context, tx.Tx, events.Occurrence, time.T
 	return nil
 }
 
-// SettleRankedTx mails the activity_attr_range_reward row of every ranked
-// player once. The i5 source key makes a rerun send nothing a second time.
-func (c *Child) SettleRankedTx(ctx context.Context, t tx.Tx, occurrence events.Occurrence, at time.Time) error {
-	if c == nil || c.ActivityID != d.CombatPowerRankingActivityID || c.Rankings == nil || c.Mail == nil ||
-		t == nil || at.IsZero() || occurrence.ID <= 0 || c.BoardPolicy == "" {
-		return appevents.ErrUnavailable
+// RankedPageTx reads one bounded page of the eligible ranked recipients,
+// starting after afterRank and stopping at CombatPowerSettlementMaxRank.
+// activity_attr_range_reward.lua rewards every rank through 10000, so the
+// settlement must not stop at the stock board's top 100.
+func (c *Child) RankedPageTx(ctx context.Context, q tx.Queryer, occurrence events.Occurrence, afterRank, limit int64) ([]appevents.RankEntry, error) {
+	if c == nil || c.ActivityID != d.CombatPowerRankingActivityID || c.Rankings == nil ||
+		q == nil || occurrence.ID <= 0 || c.BoardPolicy == "" || afterRank < 0 || limit < 1 {
+		return nil, appevents.ErrUnavailable
+	}
+	if afterRank >= d.CombatPowerSettlementMaxRank {
+		return []appevents.RankEntry{}, nil
+	}
+	if remaining := d.CombatPowerSettlementMaxRank - afterRank; limit > remaining {
+		limit = remaining
 	}
 	server := identity.LogicalServerID(occurrence.LogicalServerID)
-	entries, err := c.Rankings.TopRanksTx(ctx, t, c.BoardPolicy, server, d.CombatPowerSettlementRankLimit)
-	if err != nil {
-		return err
+	return c.Rankings.RankPageTx(ctx, q, c.BoardPolicy, server, afterRank, limit)
+}
+
+// SettleRankedRecipientTx mails one ranked player's activity_attr_range_reward
+// row. The i5 source key makes a rerun send nothing a second time; the caller
+// runs it in the recipient's own transaction (EVENTS_SETTLEMENT_OVERFLOW_V1
+// ruling 2).
+func (c *Child) SettleRankedRecipientTx(ctx context.Context, t tx.Tx, occurrence events.Occurrence, entry appevents.RankEntry, at time.Time) error {
+	if c == nil || c.ActivityID != d.CombatPowerRankingActivityID || c.Mail == nil ||
+		t == nil || at.IsZero() || occurrence.ID <= 0 || !entry.PlayerID.Valid() || entry.Rank < 1 {
+		return appevents.ErrUnavailable
 	}
-	for _, entry := range entries {
-		reward, found := d.AttrRangeRewardOf(entry.Rank)
-		if !found {
-			continue
-		}
-		lines := rankRewardLines(reward)
-		if len(lines) == 0 {
-			continue
-		}
-		request := appi5.SettlementMailRequest{
-			Recipient: entry.PlayerID, SourceKind: appevents.RankedSettlementMailSourceKind,
-			SourceKey: appevents.RankedSettlementMailKey(occurrence.ID, entry.PlayerID),
-			Title:     rankMailTitle, Sender: rankMailSender, Body: rankMailBody,
-			PolicyVersion: appevents.SettlementPolicyVersion, Lines: lines, At: at.UTC(),
-		}
-		if _, _, err := c.Mail.DeliverTx(ctx, t, request); err != nil {
-			return err
-		}
+	reward, found := d.AttrRangeRewardOf(entry.Rank)
+	if !found {
+		return nil
 	}
-	return nil
+	lines := rankRewardLines(reward)
+	if len(lines) == 0 {
+		return nil
+	}
+	request := appi5.SettlementMailRequest{
+		Recipient: entry.PlayerID, SourceKind: appevents.RankedSettlementMailSourceKind,
+		SourceKey: appevents.RankedSettlementMailKey(occurrence.ID, entry.PlayerID),
+		Title:     rankMailTitle, Sender: rankMailSender, Body: rankMailBody,
+		PolicyVersion: appevents.SettlementPolicyVersion, Lines: lines, At: at.UTC(),
+	}
+	_, _, err := c.Mail.DeliverTx(ctx, t, request)
+	return err
 }
 
 func rankRewardLines(reward d.AttrRangeReward) []grant.Line {

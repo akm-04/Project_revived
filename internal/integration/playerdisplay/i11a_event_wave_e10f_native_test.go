@@ -251,9 +251,14 @@ func TestEventWaveE10FNative(t *testing.T) {
 	for _, itemID := range []int64{50001015, 50001013, 50001403, 40001004, 50001010} {
 		firstItems[itemID] = waveE10FItemQuantity(t, p, viewer, itemID)
 	}
+	var firstSix map[string]any
 	for index := 0; index < 3; index++ {
-		if _, err := charge.Tap(ctx, viewer, commerceprivilege.TapRequest{ChargeID: 80006006, IntentID: "e10f-1155-6-" + strconv.Itoa(index)}, opPinned(revision)); err != nil {
+		tapBody, err := charge.Tap(ctx, viewer, commerceprivilege.TapRequest{ChargeID: 80006006, IntentID: "e10f-1155-6-" + strconv.Itoa(index)}, opPinned(revision))
+		if err != nil {
 			t.Fatalf("tap 80006006 #%d: %v", index, err)
+		}
+		if index == 0 {
+			firstSix = tapBody
 		}
 	}
 	if _, err := charge.Tap(ctx, viewer, commerceprivilege.TapRequest{ChargeID: 80006006, IntentID: "e10f-1155-6-over"}, opPinned(revision)); err == nil {
@@ -291,6 +296,38 @@ func TestEventWaveE10FNative(t *testing.T) {
 	details = waveE2Details(t, activity, viewer, wavee10f.NewServerPushActivityID)
 	if details["buy_times"] != "3|1|0|0|0|0" {
 		t.Fatalf("1155 bought details = %#v", details)
+	}
+
+	// The same intent replays the stored reply and grants nothing: no crystal,
+	// no item and no extra buy_times position.
+	replayCrystal := crystalBalance(t, p, viewer)
+	replayStack := waveE10FItemQuantity(t, p, viewer, 50001015)
+	replay, err := charge.Tap(ctx, viewer, commerceprivilege.TapRequest{ChargeID: 80006006, IntentID: "e10f-1155-6-0"}, opPinned(revision))
+	if err != nil {
+		t.Fatalf("replay 80006006: %v", err)
+	}
+	// The stored reply round-trips through JSON, so compare its encoded form
+	// rather than Go's int64/float64 decode types.
+	replayJSON, err := json.Marshal(replay)
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstJSON, err := json.Marshal(firstSix)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(replayJSON) != string(firstJSON) {
+		t.Fatalf("replay reply = %s, want the original %s", replayJSON, firstJSON)
+	}
+	if got := crystalBalance(t, p, viewer); got != replayCrystal {
+		t.Fatalf("replay crystal = %d, want %d", got, replayCrystal)
+	}
+	if got := waveE10FItemQuantity(t, p, viewer, 50001015); got != replayStack {
+		t.Fatalf("replay stack = %d, want %d", got, replayStack)
+	}
+	details = waveE2Details(t, activity, viewer, wavee10f.NewServerPushActivityID)
+	if details["buy_times"] != "3|1|0|0|0|0" {
+		t.Fatalf("replayed 1155 details = %#v, want buy_times 3|1|0|0|0|0", details)
 	}
 
 	// 1196 on server 2 ended 25 hours ago: settlement mails each ranked player's
@@ -386,5 +423,92 @@ func TestEventWaveE10FNative(t *testing.T) {
 		if mails != 1 {
 			t.Fatalf("a rerun mailed rank %q again: %d", key, mails)
 		}
+	}
+}
+
+// waveE10FRankMailAttachment reads one rank mail's crystal and item totals.
+func waveE10FRankMailAttachment(t *testing.T, p *postgres.Pool, key string) (crystal, items int64) {
+	t.Helper()
+	rows, err := p.Raw().Query(ctx, `SELECT grant_line_kind, COALESCE(item_id,0), amount FROM mail_attachments attachment JOIN mail_records record ON record.mail_uuid=attachment.mail_uuid WHERE record.source_key=$1 ORDER BY ordinal`, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var kind string
+		var itemID, amount int64
+		if err := rows.Scan(&kind, &itemID, &amount); err != nil {
+			t.Fatal(err)
+		}
+		switch kind {
+		case "SCALAR_CURRENCY":
+			crystal += amount
+		case "STACK_ITEM":
+			if itemID != 40001040 {
+				t.Fatalf("rank mail %q item %d, want 40001040", key, itemID)
+			}
+			items += amount
+		default:
+			t.Fatalf("rank mail %q line %q", key, kind)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return crystal, items
+}
+
+// TestEventWaveE10FSettlesRankPastHundredNative proves 1196 settles every rank
+// activity_attr_range_reward.lua rewards (rows reach 10000), not only the top
+// 100 the shared board read serves. 101 ranked players force a second page, and
+// rank 101 must receive the range-10000 row (50 crystal, 20 items).
+func TestEventWaveE10FSettlesRankPastHundredNative(t *testing.T) {
+	p := pool(t)
+	installed(t, p)
+	modules := waveE10FModules(t, p)
+	rankBridgeServer(t, p, 3)
+	now := time.Now().UTC().Truncate(time.Second)
+	waveE10FDeployAndSchedule(t, p, modules, wavee10f.CombatPowerRankingActivityID, 3, "1h", now.Add(-26*time.Hour))
+	ranked := make([]identity.ActorContext, 0, 101)
+	for index := 0; index < 101; index++ {
+		player := bornActorOn(t, p, 3)
+		waveE10FScore(t, p, 3, player.PlayerID, int64(101-index))
+		ranked = append(ranked, player)
+	}
+	var occurrenceID int64
+	if err := p.Raw().QueryRow(ctx, `SELECT id FROM event_occurrences WHERE activity_id=$1 AND logical_server_id=3 AND settled_at IS NULL ORDER BY id DESC LIMIT 1`, wavee10f.CombatPowerRankingActivityID).Scan(&occurrenceID); err != nil {
+		t.Fatal(err)
+	}
+	stored, err := (eventstore.Store{}).OccurrenceTx(ctx, p, occurrenceID)
+	if err != nil || stored == nil || stored.ClaimUntil == nil {
+		t.Fatalf("occurrence %d: %v %#v", occurrenceID, err, stored)
+	}
+	jobs := appevents.Jobs{Runner: tx.Runner{DB: p}, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{},
+		Clock: clock.System{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5store.Store{Queryer: p}},
+		Content: contentstore.Store{Queryer: p}, Modules: modules}
+	operationContext, err := (operation.Factory{Clock: clock.Fixed{T: stored.ClaimUntil.Add(time.Minute)}}).New(policy.Set{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := jobs.SettleOccurrence(ctx, operationContext, *stored, stored.ClaimUntil.Add(time.Minute)); err != nil {
+		t.Fatalf("settle: %v", err)
+	}
+	for _, testCase := range []struct {
+		rank    int
+		crystal int64
+		items   int64
+	}{{100, 100, 30}, {101, 50, 20}} {
+		key := appevents.RankedSettlementMailKey(occurrenceID, ranked[testCase.rank-1].PlayerID)
+		crystal, items := waveE10FRankMailAttachment(t, p, key)
+		if crystal != testCase.crystal || items != testCase.items {
+			t.Fatalf("rank %d mail crystal %d items %d, want %d %d", testCase.rank, crystal, items, testCase.crystal, testCase.items)
+		}
+	}
+	var settledAt *time.Time
+	if err := p.Raw().QueryRow(ctx, `SELECT settled_at FROM event_occurrences WHERE id=$1`, occurrenceID).Scan(&settledAt); err != nil {
+		t.Fatal(err)
+	}
+	if settledAt == nil {
+		t.Fatal("occurrence must settle after every eligible recipient was mailed")
 	}
 }

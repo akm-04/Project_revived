@@ -25,7 +25,10 @@ const (
 	DefaultServerPageSize        = 100
 	DefaultSettlementOccurrences = 50
 	DefaultSettlementPlayers     = 200
-	DefaultGlobalGroupPageSize   = 100
+	// SettlementRankPage is one ranked settlement page. Each page is a bounded
+	// read and every recipient on it settles in its own transaction.
+	SettlementRankPage         = 100
+	DefaultGlobalGroupPageSize = 100
 	// MinigamePurgeAfter is the EA-16 ruling 13 progress CLEAR window.
 	MinigamePurgeAfter = 15 * 24 * time.Hour
 	MinigamePurgeBatch = 500
@@ -821,22 +824,60 @@ func settlementSourceKey(occurrenceID int64, playerID identity.PlayerID, tier in
 // settleMinigame calls the built child settler of the occurrence's activity.
 // Event 1083 settles nothing before L3: the child only proves it exists. A
 // module removed from the composition root settles as nothing, so a stale
-// occurrence never wedges the job (EA-17 section 6).
+// occurrence never wedges the job (EA-17 section 6). The child's own settlement
+// runs in its own transaction; ranked rewards follow tuple by tuple.
 func (jobs Jobs) settleMinigame(ctx context.Context, op operation.Context, occurrence events.Occurrence, at time.Time) error {
 	child := jobs.Modules.Minigame(occurrence.ActivityID)
 	if child == nil {
 		log.Printf("events: settlement occurrence %d activity %d has no MINIGAME module; nothing to settle", occurrence.ID, occurrence.ActivityID)
 		return nil
 	}
-	return jobs.write(ctx, op, "events-settlement-minigame", func(ctx context.Context, scope tx.Scope) error {
-		if err := child.SettleMinigameTx(ctx, scope.Tx, occurrence, at); err != nil {
+	if err := jobs.write(ctx, op, "events-settlement-minigame", func(ctx context.Context, scope tx.Scope) error {
+		return child.SettleMinigameTx(ctx, scope.Tx, occurrence, at)
+	}); err != nil {
+		return err
+	}
+	ranked, ok := child.(RankedSettler)
+	if !ok {
+		return nil
+	}
+	return jobs.settleRanked(ctx, op, occurrence, ranked, at)
+}
+
+// settleRanked walks every eligible ranked recipient in bounded pages and
+// delivers one recipient per transaction. No transaction mixes two players, so
+// a transient failure aborts only its recipient and leaves the occurrence
+// unsettled for the next run (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 2). The
+// source key of each mail keeps a rerun idempotent.
+func (jobs Jobs) settleRanked(ctx context.Context, op operation.Context, occurrence events.Occurrence, ranked RankedSettler, at time.Time) error {
+	after := int64(0)
+	for {
+		var page []RankEntry
+		err := jobs.read(ctx, op, "events-settlement-ranked-page", func(ctx context.Context, scope tx.Scope) error {
+			loaded, err := ranked.RankedPageTx(ctx, scope.Tx, occurrence, after, SettlementRankPage)
+			page = loaded
+			return err
+		})
+		if err != nil {
 			return err
 		}
-		if ranked, ok := child.(RankedSettler); ok {
-			return ranked.SettleRankedTx(ctx, scope.Tx, occurrence, at)
+		if len(page) == 0 {
+			return nil
 		}
-		return nil
-	})
+		for _, entry := range page {
+			recipient := entry
+			err := jobs.write(ctx, op, "events-settlement-ranked-recipient", func(ctx context.Context, scope tx.Scope) error {
+				return ranked.SettleRankedRecipientTx(ctx, scope.Tx, occurrence, recipient, at)
+			})
+			if err != nil {
+				return err
+			}
+		}
+		after = page[len(page)-1].Rank
+		if len(page) < SettlementRankPage {
+			return nil
+		}
+	}
 }
 
 // purgeMinigames deletes one bounded batch of each child's progress rows whose
