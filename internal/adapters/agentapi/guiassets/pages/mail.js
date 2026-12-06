@@ -1,7 +1,7 @@
 "use strict";
 
 import { describeReply, request } from "../transport.js";
-import { confirmAction } from "../components/confirm_action.js";
+import { newSemanticKey } from "../components/confirm_action.js";
 import { openDurationPicker } from "../components/duration_picker.js";
 import { actionRow, formatTimeText, pageHeader, setStatus } from "../components/format.js";
 import { openPlayerPicker } from "../components/player_picker.js";
@@ -11,6 +11,8 @@ import { mountServerPicker } from "../components/server_picker.js";
 const commandMailSend = "mail.send";
 const maximumAfterReadDays = 36500;
 const secondsPerDay = 86400;
+const sendMailLabel = "Send mail";
+const confirmSendLabel = "Confirm send";
 
 // Mail (M1, M11, G10): recipients from the shared pickers, custom title, body,
 // sender, attachments and the three delivery expiry forms mail.send declares
@@ -26,11 +28,6 @@ export function renderPage(container, context) {
     expiry: null,
     serverPicker: null,
   };
-
-  const overview = createCard("Mail overview", "mail-overview");
-  const overviewText = paragraph("hint mb-0", "");
-  overviewText.id = "mail-overview-text";
-  overview.body.append(overviewText);
 
   const targetCard = createCard("Recipients", "mail-target");
   const modeSelect = createSelect(targetCard.body, "mail-target-mode", "Target", [
@@ -86,27 +83,54 @@ export function renderPage(container, context) {
   expiryCard.body.append(fixedSection, afterReadSection, onReadSection);
 
   const sendCard = createCard("Send", "mail-send-card");
+  const reasonInput = createInput(sendCard.body, "mail-reason", "Reason (required)", "text");
+  reasonInput.maxLength = 500;
+  reasonInput.autocomplete = "off";
+  const preview = buildPreview(sendCard.body);
   const sendButton = actionButton("Send mail", true, "mail-send");
   const sendResult = errorParagraph();
   sendResult.id = "mail-result";
   sendCard.body.append(actionRow(sendButton), sendResult);
 
-  container.append(overview.card, targetCard.card, contentCard.card, attachmentCard.card, expiryCard.card, sendCard.card);
+  container.append(targetCard.card, contentCard.card, attachmentCard.card, expiryCard.card, sendCard.card);
 
-  modeSelect.addEventListener("change", () => updateTargetMode());
+  // G38: the send form carries its own live preview; any edit drops the
+  // pending confirm step, so a changed mail can never be sent by a stale press.
+  let pendingConfirmation = null;
+
+  function resetConfirmation() {
+    const wasPending = pendingConfirmation !== null;
+    pendingConfirmation = null;
+    sendButton.textContent = sendMailLabel;
+    if (wasPending) {
+      sendResult.textContent = "";
+    }
+  }
+
+  function editDetected() {
+    resetConfirmation();
+    updatePreview();
+  }
+
+  modeSelect.addEventListener("change", () => {
+    updateTargetMode();
+    editDetected();
+  });
   pickPlayers.addEventListener("click", choosePlayers);
   pickAttachments.addEventListener("click", chooseAttachments);
   pickExpiry.addEventListener("click", chooseFixedExpiry);
-  expiryMode.addEventListener("change", updateExpiryMode);
-  expiryMode.addEventListener("change", updateOverview);
-  afterReadDays.addEventListener("input", updateOverview);
-  senderInput.addEventListener("input", updateOverview);
-  titleInput.addEventListener("input", updateOverview);
+  expiryMode.addEventListener("change", () => {
+    updateExpiryMode();
+    editDetected();
+  });
+  for (const input of [afterReadDays, senderInput, titleInput, bodyInput, reasonInput]) {
+    input.addEventListener("input", editDetected);
+  }
   sendButton.addEventListener("click", sendMail);
 
   updateTargetMode();
   updateExpiryMode();
-  updateOverview();
+  updatePreview();
 
   function updateTargetMode() {
     const servers = modeSelect.value === "servers";
@@ -115,7 +139,7 @@ export function renderPage(container, context) {
     if (servers) {
       ensureServerPicker();
     }
-    updateOverview();
+    updatePreview();
   }
 
   function ensureServerPicker() {
@@ -126,7 +150,7 @@ export function renderPage(container, context) {
       includeGlobal: true,
       multiple: true,
       idPrefix: "mail-server",
-      onChange: updateOverview,
+      onChange: editDetected,
     });
   }
 
@@ -144,7 +168,7 @@ export function renderPage(container, context) {
     }
     state.players = players;
     playersSummary.textContent = players.length + " player(s) selected.";
-    updateOverview();
+    editDetected();
   }
 
   async function chooseAttachments() {
@@ -154,7 +178,7 @@ export function renderPage(container, context) {
     }
     state.attachments = lines;
     attachmentSummary.textContent = describeLines(lines);
-    updateOverview();
+    editDetected();
   }
 
   async function chooseFixedExpiry() {
@@ -164,7 +188,7 @@ export function renderPage(container, context) {
     }
     state.expiry = duration.end;
     fixedSummary.textContent = "Expires at " + formatTimeText(duration.end) + ".";
-    updateOverview();
+    editDetected();
   }
 
   function currentExpire() {
@@ -202,23 +226,36 @@ export function renderPage(container, context) {
     return "server(s) " + value.server_ids.map((serverID) => "#" + serverID).join(", ");
   }
 
-  function updateOverview() {
+  function updatePreview() {
     const expire = currentExpire();
-    const expiryText = expire.error ? "not set" : describeExpire(expire.expire);
-    overviewText.textContent =
-      "Recipients: " + describeTarget() +
-      " · Attachments: " + (state.attachments.length === 0 ? "none" : describeLines(state.attachments)) +
-      " · Expiry: " + expiryText;
+    preview.title.textContent = titleInput.value.trim() === "" ? "No title yet" : titleInput.value.trim();
+    preview.body.textContent = bodyInput.value === "" ? "No body yet." : bodyInput.value;
+    preview.meta.textContent =
+      "To " + describeTarget() +
+      " · " + (state.attachments.length === 0 ? "no attachments" : state.attachments.length + " attachment(s): " + describeLines(state.attachments)) +
+      " · Expiry " + (expire.error ? "not set" : describeExpire(expire.expire)) +
+      " · Sender " + (senderInput.value.trim() === "" ? "default GM" : senderInput.value.trim());
   }
 
   async function sendMail() {
     sendResult.textContent = "";
-    if (titleInput.value.trim() === "") {
+    const title = titleInput.value.trim();
+    const body = bodyInput.value.trim();
+    const reason = reasonInput.value.trim();
+    if (title === "") {
       setStatus(sendResult, "Enter a mail title.", "error");
       return;
     }
-    if (bodyInput.value.trim() === "") {
+    if (body === "") {
       setStatus(sendResult, "Enter a mail body.", "error");
+      return;
+    }
+    if (reason === "") {
+      setStatus(sendResult, "Enter a reason for the send.", "error");
+      return;
+    }
+    if (reason.length > 500) {
+      setStatus(sendResult, "The reason must hold at most 500 characters.", "error");
       return;
     }
     const expire = currentExpire();
@@ -231,16 +268,23 @@ export function renderPage(container, context) {
       setStatus(sendResult, targets.error, "error");
       return;
     }
-    const confirmation = await confirmAction({
-      title: "Send mail",
-      summary: "Send \"" + titleInput.value.trim() + "\" to " + describeTarget() +
-        " with " + (state.attachments.length === 0 ? "no attachments" : state.attachments.length + " attachment line(s)") +
-        " and expiry " + describeExpire(expire.expire) + ".",
-      confirmLabel: "Send mail",
+    const signature = JSON.stringify({
+      title,
+      body,
+      reason,
+      expire: expire.expire,
+      targets: targets.entries.map((entry) => entry.target),
+      attachments: state.attachments,
+      sender: senderInput.value.trim(),
     });
-    if (confirmation === null) {
+    if (pendingConfirmation === null || pendingConfirmation.signature !== signature) {
+      pendingConfirmation = { signature, semanticKey: newSemanticKey() };
+      sendButton.textContent = confirmSendLabel;
+      sendResult.textContent = confirmationText(title);
       return;
     }
+    const semanticKey = pendingConfirmation.semanticKey;
+    resetConfirmation();
     sendButton.disabled = true;
     const outcomes = [];
     let allApplied = true;
@@ -248,8 +292,8 @@ export function renderPage(container, context) {
       const entry = targets.entries[index];
       const payload = {
         target: entry.target,
-        title: titleInput.value.trim(),
-        body: bodyInput.value.trim(),
+        title,
+        body,
         expire: expire.expire,
       };
       const sender = senderInput.value.trim();
@@ -259,12 +303,10 @@ export function renderPage(container, context) {
       if (state.attachments.length > 0) {
         payload.attachments = state.attachments;
       }
-      const semanticKey = targets.entries.length === 1
-        ? confirmation.semantic_key
-        : confirmation.semantic_key + "-" + index;
+      const entryKey = targets.entries.length === 1 ? semanticKey : semanticKey + "-" + index;
       const reply = await request("/agent/v1/commands/" + encodeURIComponent(commandMailSend), {
         method: "POST",
-        body: { reason: confirmation.reason, semantic_key: semanticKey, payload },
+        body: { reason, semantic_key: entryKey, payload },
       });
       if (reply.unauthorized) {
         sendButton.disabled = false;
@@ -279,9 +321,36 @@ export function renderPage(container, context) {
     setStatus(
       sendResult,
       (targets.entries.length > 1 ? "One command per selected server.\n" : "") +
-        outcomes.join("\n") + "\nreason: " + confirmation.reason,
+        outcomes.join("\n") + "\nreason: " + reason,
       allApplied ? "success" : "error",
     );
+  }
+
+  function confirmationText(title) {
+    return "Mail " + title + " with " + attachmentCountText() + " will be sent to " +
+      recipientCountText() + ". Press Send again to confirm.";
+  }
+
+  function attachmentCountText() {
+    return state.attachments.length + (state.attachments.length === 1 ? " attachment" : " attachments");
+  }
+
+  function recipientCountText() {
+    if (modeSelect.value === "players") {
+      return state.players.length + (state.players.length === 1 ? " player" : " players");
+    }
+    if (state.serverPicker === null) {
+      return "no players";
+    }
+    const value = state.serverPicker.value();
+    if (value.global) {
+      return "every player";
+    }
+    if (value.server_ids.length === 0) {
+      return "no players";
+    }
+    return "every player on " + value.server_ids.length +
+      (value.server_ids.length === 1 ? " server" : " servers");
   }
 
   function collectTargets() {
@@ -349,6 +418,29 @@ function describeMailReply(reply) {
     parts.push(result.refused + " refused");
   }
   return parts.join(", ");
+}
+
+// buildPreview is the live view of the mail being composed: it shows the title
+// and body as typed plus the counts the operator is about to send (G38).
+function buildPreview(parent) {
+  const block = document.createElement("div");
+  block.className = "mb-3";
+  block.id = "mail-preview";
+  const label = document.createElement("div");
+  label.className = "text-secondary";
+  label.textContent = "Preview";
+  const title = document.createElement("div");
+  title.className = "fw-bold";
+  title.id = "mail-preview-title";
+  const body = document.createElement("pre");
+  body.className = "component-output";
+  body.id = "mail-preview-body";
+  const meta = document.createElement("p");
+  meta.className = "hint mb-0";
+  meta.id = "mail-preview-meta";
+  block.append(label, title, body, meta);
+  parent.append(block);
+  return { block, title, body, meta };
 }
 
 function createCard(title, identifier) {

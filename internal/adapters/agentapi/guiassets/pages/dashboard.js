@@ -19,8 +19,10 @@ const chartTop = 12;
 const chartBottom = 76;
 
 // renderPage draws dashboard.summary as overview cards (G7, G20, G21). The
-// refresh choice is kept per browser; a tick is skipped while a request is in
-// flight, and the timer stops once the page is left.
+// facts render as soon as that one read answers and the ping graphs follow it,
+// so the first open never waits for both (G33). The auto-refresh choice is kept
+// per browser; a tick is skipped while a request is in flight, and the timer
+// stops once the page is left.
 export function renderPage(container, context) {
   container.replaceChildren();
   const heading = pageHeader(context.page.label);
@@ -29,7 +31,6 @@ export function renderPage(container, context) {
   help.textContent = "Server URL, backend version, configured paths, servers, events, OTA lanes and lazy asset downloads at a glance.";
   const controls = document.createElement("div");
   controls.className = "d-flex flex-wrap gap-2 align-items-center mb-2";
-  const refresh = actionButton("Refresh", true, "dashboard-refresh");
   const refreshLabel = document.createElement("label");
   refreshLabel.className = "form-label mb-0";
   refreshLabel.htmlFor = "dashboard-refresh-seconds";
@@ -44,7 +45,7 @@ export function renderPage(container, context) {
     refreshSelect.append(option);
   }
   refreshSelect.value = String(readRefreshSeconds());
-  controls.append(refresh, refreshLabel, refreshSelect);
+  controls.append(refreshLabel, refreshSelect);
   const status = document.createElement("p");
   status.className = "status";
   status.id = "dashboard-status";
@@ -63,6 +64,8 @@ export function renderPage(container, context) {
   let timer = null;
   let inFlight = false;
 
+  // The overview cards (server URL, versions, paths, online count) paint before
+  // the network charts are requested, so the cheap facts never wait for them.
   async function tick() {
     if (inFlight) {
       return;
@@ -72,12 +75,11 @@ export function renderPage(container, context) {
       return;
     }
     inFlight = true;
-    refresh.disabled = true;
     try {
-      await load(overview, pings, details, status);
+      await loadSummary(overview, details, status);
+      await loadPings(pings);
     } finally {
       inFlight = false;
-      refresh.disabled = false;
     }
   }
 
@@ -97,9 +99,6 @@ export function renderPage(container, context) {
     }
   }
 
-  refresh.addEventListener("click", () => {
-    void tick();
-  });
   refreshSelect.addEventListener("change", () => {
     const seconds = readChoice(refreshSelect.value);
     writeRefreshSeconds(seconds);
@@ -110,12 +109,11 @@ export function renderPage(container, context) {
   schedule(readRefreshSeconds());
 }
 
-async function load(overview, pings, details, status) {
-  const [reply, pingsReply] = await Promise.all([request(summaryRead), request(pingsRead)]);
-  if (reply.unauthorized || pingsReply.unauthorized) {
+async function loadSummary(overview, details, status) {
+  const reply = await request(summaryRead);
+  if (reply.unauthorized) {
     return;
   }
-  renderPings(pings, pingsReply);
   if (!reply.ok) {
     status.textContent = describeReply(reply);
     return;
@@ -155,6 +153,14 @@ async function load(overview, pings, details, status) {
     list.append(item);
   }
   details.append(heading, list);
+}
+
+async function loadPings(section) {
+  const reply = await request(pingsRead);
+  if (reply.unauthorized) {
+    return;
+  }
+  renderPings(section, reply);
 }
 
 function card(title, value, identifier, note) {
@@ -600,15 +606,4 @@ function writeRefreshSeconds(seconds) {
   } catch (error) {
     // A browser that refuses storage keeps the default for this session.
   }
-}
-
-function actionButton(label, primary, identifier) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn " + (primary ? "btn-primary" : "btn-secondary");
-  button.textContent = label;
-  if (identifier) {
-    button.id = identifier;
-  }
-  return button;
 }

@@ -829,3 +829,106 @@ func scriptDirective(policy string) string {
 	}
 	return directive
 }
+
+// TestGUIOperatorReviewFixesKeepTheirWiring proves the 2026-12-05 owner review
+// fixes stay in the pages: the dashboard paints the facts first and lost its
+// Refresh button (G33), Backups saves through an Apply button (G34), the player
+// summary names a failed read (G36), the OTA asset lists stay collapsed (G37),
+// and Mail previews live with a two-step Send (G38).
+func TestGUIOperatorReviewFixesKeepTheirWiring(t *testing.T) {
+	dashboard, err := guiAssets.ReadFile("guiassets/pages/dashboard.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(dashboard)
+	if strings.Contains(page, `id = "dashboard-refresh"`) || strings.Contains(page, `actionButton("Refresh"`) {
+		t.Fatal("dashboard.js brought the Refresh button back")
+	}
+	if !strings.Contains(page, "await loadSummary(overview, details, status);") ||
+		!strings.Contains(page, "await loadPings(pings);") {
+		t.Fatal("dashboard.js no longer loads the facts before the graphs")
+	}
+	if strings.Index(page, "await loadSummary(") > strings.Index(page, "await loadPings(") {
+		t.Fatal("dashboard.js requests the graphs before the facts")
+	}
+	if !strings.Contains(page, "dashboard-refresh-seconds") {
+		t.Fatal("dashboard.js lost the auto-refresh interval control")
+	}
+
+	backups, err := guiAssets.ReadFile("guiassets/pages/backups.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(backups)
+	for _, fragment := range []string{
+		`apply.id = "backup-settings-apply";`,
+		`/agent/v1/backup/schedule`,
+		`/agent/v1/backup/keep`,
+		`"Saved: " + storedSettingsText()`,
+		`"backup-settings-stored"`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("backups.js lost the Apply wiring %q", fragment)
+		}
+	}
+	if strings.Contains(page, "settings.schedule.addEventListener(\"change\"") ||
+		strings.Contains(page, "settings.keep.addEventListener(\"change\"") {
+		t.Fatal("backups.js still saves a radio on change instead of on Apply")
+	}
+
+	players, err := guiAssets.ReadFile("guiassets/pages/players.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(players)
+	for _, fragment := range []string{
+		"The player summary could not be read: ",
+		`player.wallet_error`,
+		"Identity shown; the wallet and VIP read failed: ",
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("players.js lost the summary failure message %q", fragment)
+		}
+	}
+
+	ota, err := guiAssets.ReadFile("guiassets/pages/ota.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(ota)
+	for _, fragment := range []string{
+		`collapsed: true,`,
+		`document.createElement(section.collapsed ? "details" : "section")`,
+		`section.collapsed ? "summary" : "h4"`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("ota.js lost the collapsed asset list %q", fragment)
+		}
+	}
+
+	mail, err := guiAssets.ReadFile("guiassets/pages/mail.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(mail)
+	if strings.Contains(page, "Mail overview") {
+		t.Fatal("mail.js still renders the separate overview block")
+	}
+	for _, fragment := range []string{
+		`"mail-preview"`,
+		`"mail-preview-title"`,
+		`"mail-preview-body"`,
+		`"mail-preview-meta"`,
+		"Press Send again to confirm.",
+		"will be sent to ",
+		`const confirmSendLabel = "Confirm send";`,
+		"resetConfirmation()",
+		`createInput(sendCard.body, "mail-reason", "Reason (required)", "text")`,
+		`body: { reason, semantic_key: entryKey, payload }`,
+		"pendingConfirmation.semanticKey",
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("mail.js lost the live preview or two-step send %q", fragment)
+		}
+	}
+}

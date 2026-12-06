@@ -82,7 +82,7 @@ export function confirmAction(options) {
   });
 }
 
-function newSemanticKey() {
+export function newSemanticKey() {
   if (window.crypto && typeof window.crypto.randomUUID === "function") {
     return window.crypto.randomUUID();
   }

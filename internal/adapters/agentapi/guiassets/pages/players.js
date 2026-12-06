@@ -83,7 +83,7 @@ export function renderPage(container, context) {
   const summaryTitle = document.createElement("h3");
   summaryTitle.className = "card-title";
   summaryTitle.textContent = "Player summary";
-  const summaryStatus = paragraph("module-help", "Click a player row to load its summary.");
+  const summaryStatus = paragraph("module-help", "Click a player row, or select it, to load its summary.");
   summaryStatus.id = "players-summary-status";
   const summaryHost = document.createElement("div");
   summaryHost.id = "players-summary";
@@ -401,6 +401,7 @@ function createRowTable(state, rows, columns, selectAllIdentifier) {
     box.addEventListener("change", () => {
       if (box.checked) {
         state.selected.set(key, { player_id: row.player_id, name: row.name, server_id: row.server_id });
+        void loadSummary(row.player_id, state);
       } else {
         state.selected.delete(key);
       }
@@ -464,11 +465,16 @@ async function loadSummary(playerID, state) {
     return;
   }
   if (!reply.ok) {
-    setStatus(state.summaryStatus, describeReply(reply), "error");
+    // G36: the reason stays inside the card, never as an empty summary.
+    state.summaryStatus.textContent = "";
+    state.summaryHost.replaceChildren(paragraph("status text-danger", "The player summary could not be read: " + describeReply(reply)));
     return;
   }
   const player = reply.body && typeof reply.body === "object" ? reply.body : {};
-  state.summaryStatus.textContent = "";
+  const walletError = typeof player.wallet_error === "string" ? player.wallet_error : "";
+  // A partial reply still shows the identity; the named wallet failure is
+  // visible instead of leaving the card blank.
+  setStatus(state.summaryStatus, walletError === "" ? "" : "Identity shown; the wallet and VIP read failed: " + walletError, walletError === "" ? "" : "error");
   const list = document.createElement("dl");
   list.className = "row mb-0";
   list.id = "players-summary-table";

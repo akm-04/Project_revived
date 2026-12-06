@@ -467,6 +467,7 @@ function activitySections(body) {
       empty: "No asset requests have been served yet.",
       columns: ["Path", "Hits"],
       row: (entry) => [stringField(entry, "path"), presentCount(entry && entry.hits)],
+      collapsed: true,
     },
     {
       title: "Missed asset requests",
@@ -474,6 +475,7 @@ function activitySections(body) {
       empty: "No asset request has been missed yet.",
       columns: ["Path", "Hits", "Last seen"],
       row: (entry) => [stringField(entry, "path"), presentCount(entry && entry.hits), timeText(entry && entry.last_seen)],
+      collapsed: true,
     },
   ];
 }
@@ -485,12 +487,14 @@ function listField(body, key) {
   return { known: true, list: Array.isArray(body[key]) ? body[key] : [] };
 }
 
+// The asset request lists grow with every served file, so they stay collapsed
+// in a native details element and expand on click (G37, G26).
 function activitySection(section) {
-  const block = document.createElement("section");
-  block.className = "mt-3";
-  const title = document.createElement("h4");
-  title.className = "module-title";
-  title.textContent = section.title;
+  const block = document.createElement(section.collapsed ? "details" : "section");
+  block.className = section.collapsed ? "border rounded p-2 mt-3" : "mt-3";
+  const title = document.createElement(section.collapsed ? "summary" : "h4");
+  title.className = section.collapsed ? "fw-bold" : "module-title";
+  title.textContent = section.collapsed ? activityCountText(section) : section.title;
   block.append(title);
   if (!section.field.known) {
     const unknown = document.createElement("p");
@@ -532,6 +536,13 @@ function activitySection(section) {
   wrap.append(table);
   block.append(wrap);
   return block;
+}
+
+function activityCountText(section) {
+  if (!section.field.known) {
+    return section.title;
+  }
+  return section.title + " (" + section.field.list.length + ")";
 }
 
 function presentCount(value) {
