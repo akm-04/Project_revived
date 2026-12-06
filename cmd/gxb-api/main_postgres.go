@@ -626,7 +626,7 @@ func main() {
 	// participation.
 	eventWaveE8EChild := func(activityID int64) appeventswavee8e.Child {
 		return appeventswavee8e.Child{
-			ActivityID: activityID, Claims: eventstore.Store{}, Facts: eventstore.Store{},
+			ActivityID: activityID, Claims: eventstore.Store{},
 			Heroes: characterstore.Store{Queryer: pool}, Gifts: eventstore.ContentGifts{},
 			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
 		}

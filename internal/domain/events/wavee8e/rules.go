@@ -172,21 +172,15 @@ func GiftIDs(activityID int64) []int64 {
 // Facts are the counters one read produced. Every counter is either an existing
 // owner read or 0 for a producer this server does not have yet.
 type Facts struct {
-	// PVPFights is one player's finished Top Floor and 1on1 fights in the
-	// occurrence window (objective.PVPFightKind). It is not partner-scoped:
-	// the fact carries no formation.
-	PVPFights int64
-	// CampaignWins is one player's won Normal campaign nodes in the occurrence
-	// window (campaign/mode.go:181 CAMPAIGN_NORMAL_WIN).
-	CampaignWins int64
 	// PartnerStar, PartnerLevel and PartnerColor are the best owned hero row of
 	// the activity partner; HasPartner is false when the player owns none.
 	PartnerStar  int64
 	PartnerLevel int64
 	PartnerColor int64
 	HasPartner   bool
-	// ServerCount is the server-wide player count 1146 displays and its server
-	// rows compare. No producer exists yet, so it stays 0.
+	// ServerCount is the number of players on the occurrence's logical server
+	// who completed all of 1146's personal missions, read from the shared claim
+	// ledger. 1140/1197's population rows have no producer, so they stay 0.
 	ServerCount int64
 	// Claimed is the claim ledger's 1-based mission rows.
 	Claimed []int64
@@ -194,12 +188,12 @@ type Facts struct {
 	ShareClaimed bool
 }
 
-// Progress is a mission's current counter. The server-population and comment
-// producers are UNKNOWN and report 0, so those missions never complete here.
+// Progress is a mission's current counter. Producers the server does not have
+// report 0, so those missions never complete here.
 //
-// shortcut: the fact bridge carries no formation, so PVPFights and CampaignWins
-// count every fight of the player instead of only the partner/faction fights the
-// client description names; tighten when the battle fact carries the hero.
+// UNKNOWN: event_player_facts records no formation or faction, so the server
+// cannot prove the activity partner or the 1146 faction joined a battle. The
+// partner/faction battle rows report 0 instead of counting every fight.
 func Progress(activityID int64, mission Mission, facts Facts) int64 {
 	switch activityID {
 	case TrainingActivityID, Training2ActivityID:
@@ -210,10 +204,8 @@ func Progress(activityID int64, mission Mission, facts Facts) int64 {
 			return 0
 		}
 		switch mission.ReqType {
-		case 1:
-			return facts.PVPFights
-		case 2:
-			return facts.CampaignWins
+		case 1, 2:
+			return 0
 		case 3:
 			return facts.PartnerStar
 		case 4:
@@ -223,17 +215,20 @@ func Progress(activityID int64, mission Mission, facts Facts) int64 {
 		case 6:
 			// "Promote to orange" compares the hero color on the 1..16 quality
 			// scale (xyd.EquipQuality.ORANGE = 12, enums.lua:741; the same
-			// scale campaign/mode.go:376 reads purple from).
+			// scale campaign/mode.go:376 reads purple from). 1197 excludes a
+			// girl already orange and no promotion history exists, so its row
+			// stays UNKNOWN.
+			if activityID == Training2ActivityID {
+				return 0
+			}
 			return facts.PartnerColor
 		default:
 			return 0
 		}
 	case SkinWarmup2ActivityID:
 		switch mission.ReqType {
-		case 1:
-			return facts.PVPFights
-		case 2:
-			return facts.CampaignWins
+		case 1, 2:
+			return 0
 		case 3:
 			return PersonalCompleteCount(activityID, facts)
 		case 4:
@@ -247,7 +242,12 @@ func Progress(activityID int64, mission Mission, facts Facts) int64 {
 }
 
 // IsComplete reports whether one mission's progress reaches its requirement.
+// 1197's table exceptions are exact matches: "level is 80(Except lv>80)" and
+// "Promote to orange(Except been orange)" exclude rows above the requirement.
 func IsComplete(activityID int64, mission Mission, facts Facts) bool {
+	if activityID == Training2ActivityID && mission.ID == 9 {
+		return facts.HasPartner && facts.PartnerLevel == mission.Req
+	}
 	return Progress(activityID, mission, facts) >= mission.Req
 }
 
@@ -332,16 +332,32 @@ func cvWarmupDetails(facts Facts) map[string]any {
 	}
 }
 
-// BaseInfo is the refreshed base_info block 1164 assigns after its claim
-// (Activity1164.lua:98-102).
+// BaseInfo is the refreshed base_info block a window assigns after its claim:
+// 1164 reads is_awarded (Activity1164.lua:98-102) and the threshold windows read
+// is_awards (Activity1140.lua:125-133, Activity1146.lua:174-176).
 func BaseInfo(activityID int64, facts Facts) (map[string]any, error) {
-	if activityID != CvWarmupActivityID {
-		return nil, fmt.Errorf("%w: activity %d", ErrInvalid, activityID)
+	if activityID == CvWarmupActivityID {
+		return map[string]any{"is_awarded": flag(facts.ShareClaimed)}, nil
 	}
-	return map[string]any{"is_awarded": flag(facts.ShareClaimed)}, nil
+	details, err := thresholdDetails(activityID, facts)
+	if err != nil {
+		return nil, err
+	}
+	base, _ := details["base_info"].(map[string]any)
+	return base, nil
 }
 
-// Claimable is the fresh-claim gate of one mission row.
+// PersonalClaimTiers are the 1146 personal rows whose claims prove a player
+// completed all personal missions; row 3 completes once rows 1 and 2 do.
+func PersonalClaimTiers(activityID int64) []int64 {
+	if activityID != SkinWarmup2ActivityID {
+		return nil
+	}
+	return []int64{1, 2}
+}
+
+// Claimable is the fresh-claim gate of one mission row. The claim ledger owns
+// "already claimed", so this gate only proves the row and its completion.
 func Claimable(activityID, missionID int64, facts Facts) (Mission, error) {
 	mission, found := MissionOf(activityID, missionID)
 	if !found {
@@ -349,9 +365,6 @@ func Claimable(activityID, missionID int64, facts Facts) (Mission, error) {
 	}
 	if mission.GiftID <= 0 {
 		return Mission{}, fmt.Errorf("%w: mission %d has no award", ErrRefused, missionID)
-	}
-	if IsClaimed(facts, missionID) {
-		return Mission{}, fmt.Errorf("%w: mission %d is already claimed", ErrRefused, missionID)
 	}
 	if !IsComplete(activityID, mission, facts) {
 		return Mission{}, fmt.Errorf("%w: mission %d is not complete", ErrRefused, missionID)

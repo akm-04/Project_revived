@@ -8,7 +8,6 @@ package wavee8e
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -17,22 +16,18 @@ import (
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee8e"
 	"gxb.local/backend/v2/internal/domain/identity"
-	"gxb.local/backend/v2/internal/domain/objective"
 	"gxb.local/backend/v2/internal/foundation/payload"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// campaignNormalWinKind is campaign/mode.go:181's won-Normal-node fact kind.
-// The domain package cannot import the campaign application owner, so the fact
-// name is repeated here rather than coupling an events child to it.
-const campaignNormalWinKind = "CAMPAIGN_NORMAL_WIN"
-
-// Claims is the shared claim ledger: the bounded player page for details and the
-// full-key reservation 1164's participation row needs.
+// Claims is the shared claim ledger: the bounded player page for details, the
+// full-key reservation 1164's participation row needs and the server-wide count
+// 1146 displays.
 type Claims interface {
 	ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]appevents.Claim, error)
 	ClaimTx(context.Context, tx.Queryer, int64, int64, int64, string) (*appevents.Claim, error)
 	InsertClaimTx(context.Context, tx.Tx, appevents.Claim) (appevents.Claim, bool, error)
+	CountOccurrenceTierPlayersTx(context.Context, tx.Queryer, int64, string, []int64) (int64, error)
 }
 
 // Gifts expands one gift row of the caller-pinned content revision.
@@ -49,7 +44,6 @@ type Heroes interface {
 type Child struct {
 	ActivityID   int64
 	Claims       Claims
-	Facts        appevents.FactReads
 	Heroes       Heroes
 	Gifts        Gifts
 	Entitlements appevents.Entitlements
@@ -62,7 +56,7 @@ func (c Child) detailsReady() bool {
 	if c.ActivityID == d.CvWarmupActivityID {
 		return true
 	}
-	return c.Facts != nil && (d.PartnerID(c.ActivityID) == 0 || c.Heroes != nil)
+	return d.PartnerID(c.ActivityID) == 0 || c.Heroes != nil
 }
 
 func (c Child) claimReady() bool {
@@ -78,6 +72,13 @@ func (c Child) claimReady() bool {
 // DetailsTx builds the MID 229 object from indexed reads. It never writes and
 // never advances shared state.
 func (c Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time) (map[string]any, error) {
+	return c.ExactDetailsTx(ctx, q, playerID, occurrence, appevents.DefinitionRecord{}, at)
+}
+
+// ExactDetailsTx is the pinned-catalogue arm: the directory serves it only
+// after ExactDefinitionTx has proved the occurrence's exact revision and content
+// pin. The projection itself is the same indexed read.
+func (c Child) ExactDetailsTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, _ appevents.DefinitionRecord, at time.Time) (map[string]any, error) {
 	if !c.detailsReady() || q == nil || !playerID.Valid() || occurrence.ID <= 0 || at.IsZero() || occurrence.ActivityID != c.ActivityID {
 		return nil, appevents.ErrUnavailable
 	}
@@ -100,15 +101,11 @@ func (c Child) readFacts(ctx context.Context, q tx.Queryer, playerID identity.Pl
 		facts.ShareClaimed = hasTier(claims, d.ShareRowID)
 		return facts, nil
 	}
-	from, to := factWindow(occurrence, at)
-	if to.After(from) {
-		facts.PVPFights, err = c.Facts.SumFactDeltaByDomainsTx(ctx, q, playerID, objective.PVPFightKind,
-			[]string{"top-floor", "one-on-one"}, from, to)
-		if err != nil {
-			return d.Facts{}, err
-		}
-		facts.CampaignWins, err = c.Facts.SumFactDeltaByDomainsTx(ctx, q, playerID, campaignNormalWinKind,
-			[]string{"campaign"}, from, to)
+	if c.ActivityID == d.SkinWarmup2ActivityID {
+		// UNKNOWN: no fact carries the 1146 faction, so the personal battle
+		// rows cannot complete and this count stays 0 until such a fact exists.
+		facts.ServerCount, err = c.Claims.CountOccurrenceTierPlayersTx(ctx, q, occurrence.ID,
+			appevents.PermanentPeriod(), d.PersonalClaimTiers(c.ActivityID))
 		if err != nil {
 			return d.Facts{}, err
 		}
@@ -133,15 +130,6 @@ func (c Child) readFacts(ctx context.Context, q tx.Queryer, playerID identity.Pl
 	return facts, nil
 }
 
-// factWindow is the occurrence's own run clipped to the decision instant.
-func factWindow(occurrence events.Occurrence, at time.Time) (time.Time, time.Time) {
-	to := at
-	if occurrence.EndsAt != nil && occurrence.EndsAt.Before(to) {
-		to = *occurrence.EndsAt
-	}
-	return occurrence.StartsAt, to
-}
-
 // ClaimRewardTx serves the MID 231 arm. The client sends award_id for the
 // training and skin windows and no award_id for 1164's share row.
 func (c Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope, request appevents.RewardRequest) (appevents.ClaimResult, error) {
@@ -161,26 +149,41 @@ func (c Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope,
 	if !request.HasAward || request.AwardID <= 0 || request.Choice != 0 || request.SubAwardID != 0 || len(request.ChoiceIDs) != 0 {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
-	facts, err := c.readFacts(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence, at)
-	if err != nil {
-		return appevents.ClaimResult{}, err
+	mission, found := d.MissionOf(c.ActivityID, request.AwardID)
+	if !found {
+		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
-	mission, err := d.Claimable(c.ActivityID, request.AwardID, facts)
-	if err != nil {
-		if errors.Is(err, d.ErrInvalid) {
-			return appevents.ClaimResult{}, appevents.ErrClaimMalformed
-		}
-		return appevents.ClaimResult{}, refused("the mission is not complete")
+	if mission.GiftID <= 0 {
+		return appevents.ClaimResult{}, refused("the mission has no award")
 	}
+	// Eligibility runs inside the reservation callback: an existing entitlement
+	// must answer its stored awards before this gate, and a losing inserter must
+	// never evaluate it. A fresh operation that hits an existing entitlement
+	// therefore replays the complete projection instead of a 409.
 	result, err := c.Entitlements.ClaimTx(ctx, scope, appevents.Entitlement{
 		RowID: mission.ID, Period: appevents.PermanentPeriod(), Choice: 1,
 	}, func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
+		facts, err := c.readFacts(ctx, read.Query, read.Actor.PlayerID, read.Occurrence, read.DecisionAt)
+		if err != nil {
+			return nil, err
+		}
+		if _, err := d.Claimable(c.ActivityID, mission.ID, facts); err != nil {
+			return nil, refused("the mission is not complete")
+		}
 		return c.giftLines(ctx, read, mission.GiftID)
 	})
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	return appevents.ClaimResult{Awards: result.Awards}, nil
+	facts, err := c.readFacts(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence, at)
+	if err != nil {
+		return appevents.ClaimResult{}, err
+	}
+	base, err := d.BaseInfo(c.ActivityID, facts)
+	if err != nil {
+		return appevents.ClaimResult{}, err
+	}
+	return appevents.ClaimResult{Awards: result.Awards, BaseInfo: base}, nil
 }
 
 // claimShare records 1164's one participation row. Its activity row has no gift
@@ -331,9 +334,10 @@ func refused(reason string) error {
 }
 
 var (
-	_ appevents.ActivityDetailBuilder    = Child{}
-	_ appevents.MinigameChild            = Child{}
-	_ appevents.TransactionalClaims      = Child{}
-	_ appevents.TransactionalDailyClaims = Child{}
-	_ appevents.CatalogueReadiness       = Child{}
+	_ appevents.ActivityDetailBuilder      = Child{}
+	_ appevents.ExactActivityDetailBuilder = Child{}
+	_ appevents.MinigameChild              = Child{}
+	_ appevents.TransactionalClaims        = Child{}
+	_ appevents.TransactionalDailyClaims   = Child{}
+	_ appevents.CatalogueReadiness         = Child{}
 )

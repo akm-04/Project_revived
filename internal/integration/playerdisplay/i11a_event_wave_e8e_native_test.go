@@ -41,7 +41,7 @@ func waveE8EModules(t *testing.T, p *pg.Pool) appevents.Modules {
 	t.Helper()
 	child := func(activityID int64) appeventswavee8e.Child {
 		return appeventswavee8e.Child{
-			ActivityID: activityID, Claims: eventstore.Store{}, Facts: eventstore.Store{},
+			ActivityID: activityID, Claims: eventstore.Store{},
 			Heroes: characterstore.Store{Queryer: p}, Gifts: eventstore.ContentGifts{},
 			Entitlements: extensionEntitlements(p),
 		}
@@ -167,79 +167,92 @@ func TestEventWaveE8ENative(t *testing.T) {
 		t.Fatalf("1140 without battles: %d %#v", response.HTTPStatus, response.Body)
 	}
 
-	// Five Top Floor fights complete mission 1 of 1140 and 1197.
+	// Five Top Floor fights and five campaign clears carry no formation, so
+	// they must not complete the partner or faction battle rows; only the
+	// partner-state rows (born at 5 stars) are complete.
 	waveE8EFacts(t, p, a, objective.PVPFightKind, "top-floor", 5)
+	waveE8EFacts(t, p, a, "CAMPAIGN_NORMAL_WIN", "campaign", 5)
 	for _, activityID := range []int64{d.TrainingActivityID, d.Training2ActivityID} {
 		details := waveE2Details(t, activity, a, activityID)
 		list := details["mission_list"].([]any)
-		first := list[0].(map[string]any)
-		if waveE8BNumber(t, first["count"]) != 5 || waveE8BNumber(t, first["is_complete"]) != 1 {
-			t.Fatalf("%d mission 1 = %#v", activityID, first)
+		for index := 0; index < 2; index++ {
+			row := list[index].(map[string]any)
+			if waveE8BNumber(t, row["count"]) != 0 || waveE8BNumber(t, row["is_complete"]) != 0 {
+				t.Fatalf("%d unscoped battle row %d = %#v", activityID, index+1, row)
+			}
 		}
-		if awards := details["base_info"].(map[string]any)["is_awards"].([]any); waveE8BNumber(t, awards[0]) != 0 {
-			t.Fatalf("%d is_awards = %#v", activityID, awards)
+		for index := 2; index < 4; index++ {
+			if waveE8BNumber(t, list[index].(map[string]any)["is_complete"]) != 1 {
+				t.Fatalf("%d star row %d = %#v", activityID, index+1, list[index])
+			}
 		}
 	}
-	// The gift grants 50001006 x5 for 1140 and 1197.
+	details1146 := waveE2Details(t, activity, a, d.SkinWarmup2ActivityID)
+	list1146 := details1146["mission_list"].([]any)
+	for index := 0; index < 3; index++ {
+		row := list1146[index].(map[string]any)
+		if waveE8BNumber(t, row["count"]) != 0 || waveE8BNumber(t, row["is_complete"]) != 0 {
+			t.Fatalf("1146 faction row %d = %#v", index+1, row)
+		}
+	}
+	if waveE8BNumber(t, details1146["server_count"]) != 0 {
+		t.Fatalf("1146 server_count = %#v", details1146["server_count"])
+	}
+	for _, awardID := range []int64{3, 4} {
+		if response := waveE8EClaim(t, reward, a, map[string]any{"activity_id": d.SkinWarmup2ActivityID, "award_id": awardID}); response.HTTPStatus != http.StatusConflict {
+			t.Fatalf("1146 row %d without scoped facts = %d", awardID, response.HTTPStatus)
+		}
+	}
+
+	var trainingClaimOp operation.Context
+	var trainingFirst httpedge.Response
+	// The gift of mission 3 grants 40001277 x20 for 1140 and 40001276 x20 for
+	// 1197. A fresh operation that hits the stored entitlement returns its
+	// complete projection, and the exact operation replay returns the frozen
+	// snapshot.
 	for _, spec := range []struct {
 		activityID int64
 		item       int64
 	}{
-		{d.TrainingActivityID, 50001006},
-		{d.Training2ActivityID, 50001006},
+		{d.TrainingActivityID, 40001277},
+		{d.Training2ActivityID, 40001276},
 	} {
 		before := waveE8AStackQuantity(t, p, a.PlayerID, spec.item)
 		claimOp := op()
-		first := waveE8EClaimOp(t, reward, a, map[string]any{"activity_id": spec.activityID, "award_id": 1}, claimOp)
+		first := waveE8EClaimOp(t, reward, a, map[string]any{"activity_id": spec.activityID, "award_id": 3}, claimOp)
 		body := waveE1BReply(t, first)
-		if len(body) < 2 || body["awards"] == nil {
-			t.Fatalf("%d reply = %#v", spec.activityID, body)
-		}
 		awards := waveE8AAwards(t, body["awards"])
-		if _, amount := waveE8AAwardItem(t, awards, spec.item); amount != 5 {
+		if _, amount := waveE8AAwardItem(t, awards, spec.item); amount != 20 {
 			t.Fatalf("%d awards = %#v", spec.activityID, awards)
 		}
-		if got := waveE8AStackQuantity(t, p, a.PlayerID, spec.item) - before; got != 5 {
+		if got := waveE8AStackQuantity(t, p, a.PlayerID, spec.item) - before; got != 20 {
 			t.Fatalf("%d granted %d of %d", spec.activityID, got, spec.item)
 		}
-		replay := waveE8EClaimOp(t, reward, a, map[string]any{"activity_id": spec.activityID, "award_id": 1}, claimOp)
+		if awards := body["base_info"].(map[string]any)["is_awards"].([]any); waveE8BNumber(t, awards[2]) != 1 {
+			t.Fatalf("%d base_info = %#v", spec.activityID, body["base_info"])
+		}
+		replay := waveE8EClaimOp(t, reward, a, map[string]any{"activity_id": spec.activityID, "award_id": 3}, claimOp)
 		if replay.HTTPStatus != http.StatusOK || !reflect.DeepEqual(replay.Body, first.Body) {
 			t.Fatalf("%d replay status=%d body=%#v first=%#v", spec.activityID, replay.HTTPStatus, replay.Body, first.Body)
 		}
-		if response := waveE8EClaim(t, reward, a, map[string]any{"activity_id": spec.activityID, "award_id": 1}); response.HTTPStatus != http.StatusConflict {
-			t.Fatalf("%d fresh replay = %d", spec.activityID, response.HTTPStatus)
+		duplicate := waveE8EClaim(t, reward, a, map[string]any{"activity_id": spec.activityID, "award_id": 3})
+		duplicateBody := waveE1BReply(t, duplicate)
+		if duplicate.HTTPStatus != http.StatusOK {
+			t.Fatalf("%d fresh duplicate = %d %#v", spec.activityID, duplicate.HTTPStatus, duplicate.Body)
+		}
+		if _, amount := waveE8AAwardItem(t, waveE8AAwards(t, duplicateBody["awards"]), spec.item); amount != 20 {
+			t.Fatalf("%d fresh duplicate awards = %#v", spec.activityID, duplicateBody["awards"])
+		}
+		if awards := duplicateBody["base_info"].(map[string]any)["is_awards"].([]any); waveE8BNumber(t, awards[2]) != 1 {
+			t.Fatalf("%d fresh duplicate base_info = %#v", spec.activityID, duplicateBody["base_info"])
+		}
+		if spec.activityID == d.TrainingActivityID {
+			trainingClaimOp, trainingFirst = claimOp, first
 		}
 	}
 	details := waveE2Details(t, activity, a, d.TrainingActivityID)
-	if waveE8BNumber(t, details["base_info"].(map[string]any)["is_awards"].([]any)[0]) != 1 {
+	if waveE8BNumber(t, details["base_info"].(map[string]any)["is_awards"].([]any)[2]) != 1 {
 		t.Fatalf("1140 after claim = %#v", details)
-	}
-
-	// 1146: five campaign clears complete missions 1 and 2, which completes
-	// the personal chain mission 3; the server rows stay at 0 because no
-	// server-wide population producer exists.
-	waveE8EFacts(t, p, a, "CAMPAIGN_NORMAL_WIN", "campaign", 5)
-	details = waveE2Details(t, activity, a, d.SkinWarmup2ActivityID)
-	list := details["mission_list"].([]any)
-	if waveE8BNumber(t, list[0].(map[string]any)["is_complete"]) != 1 ||
-		waveE8BNumber(t, list[1].(map[string]any)["is_complete"]) != 1 ||
-		waveE8BNumber(t, list[2].(map[string]any)["count"]) != 2 ||
-		waveE8BNumber(t, list[2].(map[string]any)["is_complete"]) != 1 {
-		t.Fatalf("1146 completed details = %#v", list[:3])
-	}
-	if waveE8BNumber(t, list[3].(map[string]any)["is_complete"]) != 0 || waveE8BNumber(t, details["server_count"]) != 0 {
-		t.Fatalf("1146 server rows = %#v", details)
-	}
-	before1146 := waveE8AStackQuantity(t, p, a.PlayerID, 50001010)
-	body := waveE1BReply(t, waveE8EClaim(t, reward, a, map[string]any{"activity_id": d.SkinWarmup2ActivityID, "award_id": 3}))
-	if _, amount := waveE8AAwardItem(t, waveE8AAwards(t, body["awards"]), 50001010); amount != 2 {
-		t.Fatalf("1146 mission 3 awards = %#v", body["awards"])
-	}
-	if got := waveE8AStackQuantity(t, p, a.PlayerID, 50001010) - before1146; got != 2 {
-		t.Fatalf("1146 granted %d of 50001010", got)
-	}
-	if response := waveE8EClaim(t, reward, a, map[string]any{"activity_id": d.SkinWarmup2ActivityID, "award_id": 4}); response.HTTPStatus != http.StatusConflict {
-		t.Fatalf("1146 display-only server row = %d", response.HTTPStatus)
 	}
 
 	// 1164 has no award: the claim records one participation row and returns
@@ -262,6 +275,17 @@ func TestEventWaveE8ENative(t *testing.T) {
 	replayShare := waveE8EClaimOp(t, reward, a, map[string]any{"activity_id": d.CvWarmupActivityID}, shareOp)
 	if replayShare.HTTPStatus != http.StatusOK || !reflect.DeepEqual(replayShare.Body, firstShare.Body) {
 		t.Fatalf("1164 replay status=%d body=%#v first=%#v", replayShare.HTTPStatus, replayShare.Body, firstShare.Body)
+	}
+
+	// The exact operation replay answers its frozen snapshot after the
+	// occurrence has ended; a new operation on a new row is refused.
+	exec(t, p, `UPDATE event_occurrences SET ends_at=now()-interval '2 minutes', claim_until=now()-interval '1 minute' WHERE activity_id=$1`, d.TrainingActivityID)
+	postEnd := waveE8EClaimOp(t, reward, a, map[string]any{"activity_id": d.TrainingActivityID, "award_id": 3}, trainingClaimOp)
+	if postEnd.HTTPStatus != http.StatusOK || !reflect.DeepEqual(postEnd.Body, trainingFirst.Body) {
+		t.Fatalf("post-end replay status=%d body=%#v first=%#v", postEnd.HTTPStatus, postEnd.Body, trainingFirst.Body)
+	}
+	if response := waveE8EClaim(t, reward, a, map[string]any{"activity_id": d.TrainingActivityID, "award_id": 4}); response.HTTPStatus != http.StatusConflict {
+		t.Fatalf("post-end fresh claim = %d %#v", response.HTTPStatus, response.Body)
 	}
 }
 
