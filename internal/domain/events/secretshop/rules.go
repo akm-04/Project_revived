@@ -10,7 +10,9 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"time"
 
+	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/foundation/eventwavee5"
 )
 
@@ -28,6 +30,9 @@ const (
 	TicketItemID int64 = 50005221
 )
 
+// dailyStockSalt separates a game-day draw from every manual refresh index.
+const dailyStockSalt int64 = 1180
+
 var (
 	// ErrInvalid is a request the compiled tables cannot express.
 	ErrInvalid = errors.New("secretshop: invalid request")
@@ -44,10 +49,13 @@ type ItemInfo struct {
 	IsBuy    int64 `json:"is_buy"`
 }
 
-// State is one player's event 1180 progress in one occurrence.
+// State is one player's event 1180 progress in one occurrence. Bucket is the
+// game day (05:00 GMT+8) of the stored stock, so a read can tell whether the
+// shop is due for its daily restock.
 type State struct {
 	RefreshTimes int64
 	BuyCount     int64
+	Bucket       int64
 	ItemInfo     []ItemInfo
 }
 
@@ -64,15 +72,52 @@ func (state State) Normalized() State {
 	return out
 }
 
-// InitialState is the deterministic shop a player sees before the first write.
-// It is a pure projection of the occurrence and player identity, so a read path
-// never inserts a row to show the same slots twice.
-func InitialState(occurrenceID, playerID int64) (State, error) {
-	items, err := Generate(occurrenceID, playerID, 0)
+// InitialState is the deterministic shop a player sees before the first write,
+// restocked for the game day of at. It is a pure projection of the occurrence,
+// player identity and day, so a read path never inserts a row to show the same
+// slots twice.
+func InitialState(occurrenceID, playerID int64, at time.Time) (State, error) {
+	if at.IsZero() {
+		return State{}, ErrInvalid
+	}
+	bucket := modes.Day(at)
+	items, err := DailyStock(occurrenceID, playerID, bucket)
 	if err != nil {
 		return State{}, err
 	}
-	return State{ItemInfo: items}, nil
+	return State{Bucket: bucket, ItemInfo: items}, nil
+}
+
+// DailyStock builds the ten slots of one daily auto-restock bucket. The seed
+// carries a salt so a game day never reproduces a manual refresh draw.
+//
+// The client schedules the restock at math.ceil(now/86400)*86400 - 28800 +
+// activity_sp_shop_refresh_time (Activity1180.lua:569,590), and misc.lua:7702
+// holds 18000, i.e. the 05:00 GMT+8 game day boundary of modes.Day.
+func DailyStock(occurrenceID, playerID, bucket int64) ([]ItemInfo, error) {
+	if bucket < 0 {
+		return nil, ErrInvalid
+	}
+	return generateSlots(newGenerator(occurrenceID, playerID, bucket, dailyStockSalt), bucket)
+}
+
+// Rollover applies the daily auto-restock: when day is newer than the stored
+// stock's game day it re-rolls the ten slots and clears their purchase flags.
+// The buy count (mission progress) and the manual refresh counter stay
+// cumulative for the occurrence. A read path calls it to project the restock;
+// a mutation calls it before Buy or Refresh so it persists the restocked state.
+func Rollover(state State, occurrenceID, playerID, day int64) (State, error) {
+	if day <= state.Bucket {
+		return state, nil
+	}
+	items, err := DailyStock(occurrenceID, playerID, day)
+	if err != nil {
+		return State{}, err
+	}
+	next := state.Normalized()
+	next.Bucket = day
+	next.ItemInfo = items
+	return next, nil
 }
 
 // Generate builds the ten slots of one refresh index. The first five come from
@@ -84,13 +129,19 @@ func InitialState(occurrenceID, playerID int64) (State, error) {
 // stable per (occurrence, player, refresh) and uses the compiled discount
 // weights. Revisit if a source artifact settles the original roll.
 func Generate(occurrenceID, playerID, refreshTimes int64) ([]ItemInfo, error) {
-	if refreshTimes < 0 || len(normalPool) < NormalSlots || len(lockedPool) < Slots-NormalSlots || len(discountRows) == 0 {
+	if refreshTimes < 0 {
 		return nil, ErrUnavailable
 	}
-	draw := newGenerator(occurrenceID, playerID, refreshTimes)
+	return generateSlots(newGenerator(occurrenceID, playerID, refreshTimes), refreshTimes)
+}
+
+func generateSlots(draw *generator, rowIndex int64) ([]ItemInfo, error) {
+	if len(normalPool) < NormalSlots || len(lockedPool) < Slots-NormalSlots || len(discountRows) == 0 {
+		return nil, ErrUnavailable
+	}
 	normal := pick(draw, normalPool, NormalSlots)
 	locked := pick(draw, lockedPool, Slots-NormalSlots)
-	row := discountRows[int(refreshTimes%int64(len(discountRows)))]
+	row := discountRows[int(rowIndex%int64(len(discountRows)))]
 	items := make([]ItemInfo, 0, Slots)
 	for _, item := range normal {
 		items = append(items, ItemInfo{ItemID: item.ItemID, Discount: weightedLevel(draw, row.Rates)})

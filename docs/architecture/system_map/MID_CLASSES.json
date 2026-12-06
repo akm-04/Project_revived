@@ -153646,8 +153646,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:36",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:61",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:37",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:62",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -153878,8 +153878,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:36",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:61",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:37",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:62",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:284",
     "internal/adapters/postgres/i5store/store.go:347",
@@ -154088,7 +154088,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/store.go:805",
     "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:36",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:37",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -154367,7 +154367,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/wave_e5_shops.go",
-     "line": 224,
+     "line": 230,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('slot_id',slot_id,'buy_count',buy_count)),'[]'::jsonb) FROM event_market_server_buys WHERE occurrence_id=$1"
     },
     {
@@ -154416,8 +154416,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:141",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:162"
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:147",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:168"
    ],
    "system": "events/academymarket",
    "transactions": [
@@ -154448,7 +154448,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/wave_e5_shops.go",
-     "line": 224,
+     "line": 230,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('slot_id',slot_id,'buy_count',buy_count)),'[]'::jsonb) FROM event_market_server_buys WHERE occurrence_id=$1"
     },
     {
@@ -154512,8 +154512,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:141",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:162"
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:147",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:168"
    ],
    "system": "events/academymarket",
    "transactions": [
@@ -154544,7 +154544,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/wave_e5_shops.go",
-     "line": 224,
+     "line": 230,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('slot_id',slot_id,'buy_count',buy_count)),'[]'::jsonb) FROM event_market_server_buys WHERE occurrence_id=$1"
     },
     {
@@ -154611,12 +154611,12 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:141",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:162",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:191",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:210",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:233",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:251",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:147",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:168",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:197",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:216",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:239",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:257",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -154775,7 +154775,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/wave_e5_shops.go",
-     "line": 233,
+     "line": 239,
      "statement": "WITH locked AS (SELECT slot_id,buy_count FROM event_market_server_buys WHERE occurrence_id=$1 AND slot_id = ANY($2) ORDER BY slot_id FOR UPDATE) SELECT COALESCE(jsonb_agg(jsonb_build_object('slot_id',slot_id,'buy_count',buy_count) ORDER BY slot_id),'[]'::jsonb) FROM locked"
     },
     {
@@ -154857,8 +154857,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:141",
-    "internal/adapters/postgres/eventstore/wave_e5_shops.go:162"
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:147",
+    "internal/adapters/postgres/eventstore/wave_e5_shops.go:168"
    ],
    "system": "events/academymarket",
    "transactions": [
@@ -154889,7 +154889,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/wave_e5_shops.go",
-     "line": 224,
+     "line": 230,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('slot_id',slot_id,'buy_count',buy_count)),'[]'::jsonb) FROM event_market_server_buys WHERE occurrence_id=$1"
     },
     {

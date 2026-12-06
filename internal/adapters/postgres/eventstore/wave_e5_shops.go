@@ -12,6 +12,7 @@ import (
 	d "gxb.local/backend/v2/internal/domain/events/academymarket"
 	s "gxb.local/backend/v2/internal/domain/events/secretshop"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/foundation/tx"
 
 	"github.com/jackc/pgx/v5"
@@ -26,7 +27,7 @@ func (Store) ReadSecretShopStateTx(ctx context.Context, q tx.Queryer, occurrence
 		return s.State{}, false, errInvalid
 	}
 	return readSecretShopState(q.QueryRow(ctx,
-		"SELECT refresh_times,buy_count,item_info FROM event_secret_shop_state WHERE occurrence_id=$1 AND player_id=$2",
+		"SELECT refresh_times,buy_count,item_info,updated_at FROM event_secret_shop_state WHERE occurrence_id=$1 AND player_id=$2",
 		occurrenceID, int64(playerID)))
 }
 
@@ -46,7 +47,7 @@ func (Store) LockSecretShopStateTx(ctx context.Context, t tx.Tx, occurrenceID in
 		return s.State{}, err
 	}
 	state, found, err := readSecretShopState(t.QueryRow(ctx,
-		"SELECT refresh_times,buy_count,item_info FROM event_secret_shop_state WHERE occurrence_id=$1 AND player_id=$2 FOR UPDATE",
+		"SELECT refresh_times,buy_count,item_info,updated_at FROM event_secret_shop_state WHERE occurrence_id=$1 AND player_id=$2 FOR UPDATE",
 		occurrenceID, int64(playerID)))
 	if err != nil {
 		return s.State{}, err
@@ -90,10 +91,14 @@ func (Store) PurgeSecretShopSettledTx(ctx context.Context, t tx.Tx, settledBefor
 	return tag.RowsAffected(), nil
 }
 
+// readSecretShopState derives the stock's game day from updated_at: every
+// write applies the daily rollover before it saves, so the last write's day is
+// the day the stored slots belong to.
 func readSecretShopState(row pgx.Row) (s.State, bool, error) {
 	var state s.State
 	var items []byte
-	err := row.Scan(&state.RefreshTimes, &state.BuyCount, &items)
+	var updatedAt time.Time
+	err := row.Scan(&state.RefreshTimes, &state.BuyCount, &items, &updatedAt)
 	if errors.Is(err, kernelstore.ErrNoRows) {
 		return s.State{}, false, nil
 	}
@@ -103,6 +108,7 @@ func readSecretShopState(row pgx.Row) (s.State, bool, error) {
 	if err := json.Unmarshal(items, &state.ItemInfo); err != nil {
 		return s.State{}, false, err
 	}
+	state.Bucket = modes.Day(updatedAt.UTC())
 	return state, true, nil
 }
 

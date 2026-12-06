@@ -10,6 +10,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/secretshop"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -103,5 +104,55 @@ func TestSecretShopCatalogueGateRequiresMissionGifts(t *testing.T) {
 	}
 	if err := child.CheckCatalogueTx(context.Background(), detailsQuery{}, d.ActivityID, ""); !errors.Is(err, appevents.ErrCatalogueMissing) {
 		t.Fatalf("empty revision = %v", err)
+	}
+}
+
+func TestSecretShopDetailsProjectsDailyRestock(t *testing.T) {
+	at := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	stored, err := d.InitialState(21, 100001, at.AddDate(0, 0, -1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored.BuyCount = 9
+	stored.RefreshTimes = 2
+	stored.ItemInfo[0].IsBuy = 1
+	store := &secretShopStoreFake{state: stored, found: true}
+	child := &Child{Store: store, Claims: &secretShopClaimsFake{}}
+	occurrence := events.Occurrence{ID: 21, ActivityID: d.ActivityID}
+
+	body, err := child.DetailsTx(context.Background(), detailsQuery{}, 100001, occurrence, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, ok := body["item_info"].([]d.ItemInfo)
+	if !ok || len(items) != d.Slots {
+		t.Fatalf("item_info = %#v", body["item_info"])
+	}
+	want, err := d.DailyStock(21, 100001, modes.Day(at))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for index := range want {
+		if items[index] != want[index] {
+			t.Fatalf("slot %d = %+v, want the current day's stock %+v", index+1, items[index], want[index])
+		}
+	}
+	if body["buy_count"] != int64(9) || body["refresh_times"] != int64(2) {
+		t.Fatalf("counters = %#v, want cumulative 9/2", body)
+	}
+
+	sameDayState, err := d.InitialState(21, 100001, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameDayState.ItemInfo[0].IsBuy = 1
+	store.state = sameDayState
+	sameDay, err := child.DetailsTx(context.Background(), detailsQuery{}, 100001, occurrence, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sameItems := sameDay["item_info"].([]d.ItemInfo)
+	if sameItems[0].IsBuy != 1 {
+		t.Fatalf("a same-day read cleared the purchase flag: %+v", sameItems[0])
 	}
 }
