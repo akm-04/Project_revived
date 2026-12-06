@@ -483,3 +483,26 @@ func parseJournalFilter(values url.Values) (appclientlog.JournalFilter, error) {
 	}
 	return filter, nil
 }
+
+// GuildListService is the guild.list read.
+type GuildListService interface {
+	List(context.Context, int64, string, int) (operator.GuildListPage, error)
+}
+
+// GuildList adapts guild.list to the read registry.
+func GuildList(service GuildListService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		server, err := strconv.ParseInt(values.Get("server"), 10, 64)
+		if err != nil || server <= 0 {
+			return nil, operator.Refuse(operator.CodeReadInvalid, "server must be a positive id", nil)
+		}
+		page := 1
+		if rawPage := values.Get("page"); rawPage != "" {
+			page, err = strconv.Atoi(rawPage)
+			if err != nil || page < 1 {
+				return nil, operator.Refuse(operator.CodeReadInvalid, "page must be a positive number", nil)
+			}
+		}
+		return service.List(ctx, server, values.Get("search"), page)
+	}
+}

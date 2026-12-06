@@ -39,6 +39,10 @@
   "adventure": {
    "i5": [
     "*ObserveTx"
+   ],
+   "operator": [
+    "*ActiveTypesTx",
+    "*InsertOccurrenceTx"
    ]
   },
   "arena": {
@@ -1113,6 +1117,9 @@
    "guildbroadcast": [
     "DefaultProfile",
     "NewLockPlan"
+   ],
+   "operator": [
+    "*SetActivityPointsTx"
    ],
    "publicprofile": [
     "*ReadPublicGuildTx"
@@ -2622,6 +2629,9 @@
   "worldboss": {
    "activitydirectory": [
     "*Project"
+   ],
+   "operator": [
+    "*SetCycleTx"
    ],
    "operatorgrant": [
     "*ResetOperatorWorldBoss"
@@ -4593,6 +4603,7 @@
     "*ReadInviteIssueIDTx",
     "*ReadMembership",
     "*ReadMembershipTx",
+    "*ReadUnfoldedActivityTx",
     "*SaveGuildTx",
     "*SaveMembershipRoleTx",
     "*UpsertInviteForProjectionTx",
@@ -5777,8 +5788,18 @@
    ]
   },
   "operator": {
+   "adventure": [
+    "*ActiveTypesTx",
+    "*InsertOccurrenceTx"
+   ],
+   "guildcore": [
+    "*SetActivityPointsTx"
+   ],
    "i5": [
     "*OperatorWalletTx"
+   ],
+   "store:guildstore": [
+    "*OperatorGuildPageTx"
    ],
    "store:i4store": [
     "*FindPlayersTx",
@@ -5790,6 +5811,9 @@
    "store:identitystore": [
     "*ListOnlineSessionsTx",
     "*OnlineCountsByServerTx"
+   ],
+   "worldboss": [
+    "*SetCycleTx"
    ]
   },
   "operatoragent": {

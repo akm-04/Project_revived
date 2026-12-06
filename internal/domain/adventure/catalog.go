@@ -89,6 +89,9 @@ var sourceEvents = [...]Event{
 	{ID: EventIllusion, Rate: 10, TimeLimitSeconds: 10800, WindowName: "adventure_illusion"},
 }
 
+// Profiles returns the source trigger profiles in statement order.
+func Profiles() []Event { return slices.Clone(sourceEvents[:]) }
+
 // Profile answers the source trigger profile of one event type.
 func Profile(id int64) (Event, bool) {
 	index := slices.IndexFunc(sourceEvents[:], func(event Event) bool { return event.ID == id })

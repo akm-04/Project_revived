@@ -308,6 +308,10 @@ func (s *memStore) CountGuildApplicationsTx(_ context.Context, _ tx.Queryer, g g
 	}
 	return n, nil
 }
+func (s *memStore) ReadUnfoldedActivityTx(context.Context, tx.Queryer, guild.ID) (int64, error) {
+	return 0, nil
+}
+
 func (s *memStore) SaveGuildTx(_ context.Context, _ tx.Tx, g guild.Guild, _ int64) error {
 	s.guilds[g.ID] = g
 	return nil
