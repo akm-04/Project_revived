@@ -114,6 +114,11 @@ func expandGiftRolling(gift itemsenergy.Gift, catalog itemsenergy.Catalog, strea
 	}
 	lines := make([]events.RewardLine, 0, len(gift.Items)+2)
 	for index, itemID := range gift.Items {
+		// Client gift rows use item id 0 with amount 0 as the empty slot of a
+		// scalar-only gift (for example 90010008's 50000 crystal).
+		if itemID == 0 {
+			continue
+		}
 		amount := gift.ItemNums[index]
 		if amount <= 0 {
 			return nil, false, nil

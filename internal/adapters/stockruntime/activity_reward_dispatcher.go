@@ -200,6 +200,21 @@ func activityRewardReply(result appevents.ClaimResult, activityID int64) map[str
 	if result.BuyTimes != nil {
 		body["buy_times"] = result.BuyTimes
 	}
+	// Event 1171 assigns the refreshed num_map/is_awarded and event 1055 the
+	// refreshed scratch_status/card_pos after a claim (Activity1171.lua:95-118,
+	// Activity1055.lua:432-434).
+	if result.NumMap != nil {
+		body["num_map"] = result.NumMap
+	}
+	if result.IsAwarded != nil {
+		body["is_awarded"] = result.IsAwarded
+	}
+	if result.ScratchStatus != nil {
+		body["scratch_status"] = result.ScratchStatus
+	}
+	if result.CardPos != nil {
+		body["card_pos"] = result.CardPos
+	}
 	if result.WrapAwardBlock {
 		body["award"] = map[string]any{"awards": awards}
 	}

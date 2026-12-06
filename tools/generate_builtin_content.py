@@ -1707,7 +1707,12 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         else:
             cls = "SCALAR_CURRENCY"
             status = "QUALIFIED" if name in economy_names else "SOURCE_KNOWN"
-            activation = "ENABLED_R4" if name in {"mana", "crystal", "arena_coin", "march_coin", "guild_coin"} else "OWNER_REQUIRED"
+            # I11A_EVENTS_WAVE_E11D_V1: activity 1055's scratch card is the
+            # income owner and spender of lucky_coin (ScratchCard.lua
+            # buyLuckyCoins, misc.scratchCardCost), so it settles like the
+            # other event currencies.
+            settlement_enabled = {"mana", "crystal", "arena_coin", "march_coin", "guild_coin", "lucky_coin"}
+            activation = "ENABLED_R4" if name in settlement_enabled else "OWNER_REQUIRED"
         resources.append({
             "catalog_status": status,
             "class": cls,

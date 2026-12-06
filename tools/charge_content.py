@@ -9,7 +9,8 @@ GIFTBAG_PAGE = 2
 # The scalars a gift bag can settle through the resource catalog today: crystal
 # and mana are ENABLED_R4 scalar currencies. Any other nonzero gift scalar
 # (energy, skin_coin, arena_coin, ...) has no enabled settlement path, so the bag
-# fails closed instead of silently dropping part of its reward.
+# fails closed instead of silently dropping part of its reward. (lucky_coin is
+# ENABLED_R4 for activity 1055 but no gift bag pays it.)
 GIFTBAG_SCALARS = ('crystal', 'mana')
 GIFTBAG_OTHER_SCALARS = (
     'energy', 'skin_coin', 'arena_coin', 'march_coin', 'lucky_coin',
