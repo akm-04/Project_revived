@@ -277,7 +277,7 @@ func parseCommandArguments(args []string) (string, map[string]any, error) {
 
 func runBackup(root string, args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: backup snapshot|list|prune|pin|unpin|delete|path|schedule|keep|restore|recover")
+		return errors.New("usage: backup snapshot|list|prune|pin|unpin|delete|path|schedule|keep|restore|restore-player|recover")
 	}
 	client, err := newAgentClient(root, true)
 	if err != nil {
@@ -413,6 +413,8 @@ func runBackup(root string, args []string) error {
 		return printResult(status, body)
 	case "restore":
 		return runBackupRestore(client, args[1:])
+	case "restore-player":
+		return runBackupRestorePlayer(client, args[1:])
 	case "recover":
 		if len(args) != 1 {
 			return errors.New("usage: backup recover")
@@ -510,6 +512,27 @@ func backupRestoreFlags(args []string) (string, bool, error) {
 		return "", false, errors.New("--reason is required")
 	}
 	return *reason, *yes, nil
+}
+
+// runBackupRestorePlayer restores one player from a snapshot while the backend
+// keeps running; the live player's data is exported first as the safety file.
+func runBackupRestorePlayer(client *agentClient, args []string) error {
+	if len(args) < 2 {
+		return errors.New("usage: backup restore-player <snapshot id> <player id> --reason <text>")
+	}
+	playerID, err := strconv.ParseInt(args[1], 10, 64)
+	if err != nil || playerID <= 0 {
+		return errors.New("the player id must be a positive whole number")
+	}
+	reason, err := backupReasonFlag(args[2:])
+	if err != nil {
+		return err
+	}
+	status, body, err := client.request(http.MethodPost, "/agent/v1/backup/restore-player", map[string]any{"id": args[0], "player_id": playerID, "reason": reason})
+	if err != nil {
+		return err
+	}
+	return printResult(status, body)
 }
 
 func backupReasonFlag(args []string) (string, error) {

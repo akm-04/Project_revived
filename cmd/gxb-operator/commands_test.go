@@ -103,6 +103,33 @@ func TestRunBackupRestorePrintsPreviewAndNeedsYes(t *testing.T) {
 	}
 }
 
+func TestRunBackupRestorePlayerSendsThePlayerAndReason(t *testing.T) {
+	var body map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.Method != http.MethodPost || request.URL.Path != "/agent/v1/backup/restore-player" {
+			writer.WriteHeader(http.StatusNotFound)
+			return
+		}
+		if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
+			t.Errorf("body: %v", err)
+		}
+		writer.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(writer, `{"id":"op","state":"DONE"}`)
+	}))
+	defer server.Close()
+	client := &agentClient{baseURL: server.URL, http: server.Client()}
+	id := "20260101T000000.000000000Z-manual"
+	if err := runBackupRestorePlayer(client, []string{id, "42", "--reason", "give the player back"}); err != nil {
+		t.Fatal(err)
+	}
+	if body["id"] != id || body["player_id"] != float64(42) || body["reason"] != "give the player back" {
+		t.Fatalf("body = %v", body)
+	}
+	if err := runBackupRestorePlayer(client, []string{id, "0", "--reason", "restore"}); err == nil {
+		t.Fatal("a zero player id was accepted")
+	}
+}
+
 // TestParseBenchStartSendsTheInterpretedState is T51 A-261: the bench only
 // runs interpreted job slices, so the CLI sends jit=false by default and
 // refuses the unsupported request locally instead of advertising a state the

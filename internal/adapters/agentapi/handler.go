@@ -169,6 +169,14 @@ type backupRestoreRequest struct {
 	Stream bool `json:"stream"`
 }
 
+type backupRestorePlayerRequest struct {
+	ID       string `json:"id"`
+	PlayerID int64  `json:"player_id"`
+	Reason   string `json:"reason"`
+	// Stream answers with the RUNNING operation at once, like backup.restore.
+	Stream bool `json:"stream"`
+}
+
 type backupDeleteRequest struct {
 	IDs    []string `json:"ids"`
 	Reason string   `json:"reason"`
@@ -1165,6 +1173,35 @@ func (handler Handler) serveBackup(writer http.ResponseWriter, request *http.Req
 			return
 		}
 		handler.record("backup.restore", "restore", "ok", map[string]any{"operation_id": operation.ID})
+		writeJSON(writer, http.StatusOK, operation)
+	case action == "restore-player" && request.Method == http.MethodPost:
+		var body backupRestorePlayerRequest
+		if err := decodeBody(writer, request, maxBodyBytes, &body); err != nil {
+			handler.writeBodyError(writer, err)
+			return
+		}
+		if body.ID == "" || body.PlayerID <= 0 || body.Reason == "" {
+			writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, "id, player_id and reason are required")
+			return
+		}
+		if body.Stream {
+			operation, err := handler.Backup.StartRestorePlayer(context.WithoutCancel(request.Context()), body.ID, body.PlayerID, body.Reason)
+			if err != nil {
+				handler.record("backup.restore_player", "restore", "failed", map[string]any{"operation_id": operation.ID, "failed_step": operation.FailedStep})
+				handler.writeAgentError(writer, "backup.restore_player", err)
+				return
+			}
+			handler.record("backup.restore_player", "restore", "running", map[string]any{"operation_id": operation.ID})
+			writeJSON(writer, http.StatusAccepted, operation)
+			return
+		}
+		operation, err := handler.Backup.RestorePlayer(request.Context(), body.ID, body.PlayerID, body.Reason)
+		if err != nil {
+			handler.record("backup.restore_player", "restore", "failed", map[string]any{"operation_id": operation.ID, "failed_step": operation.FailedStep})
+			handler.writeAgentError(writer, "backup.restore_player", err)
+			return
+		}
+		handler.record("backup.restore_player", "restore", "ok", map[string]any{"operation_id": operation.ID})
 		writeJSON(writer, http.StatusOK, operation)
 	case action == "update-backend" && request.Method == http.MethodPost:
 		var body backendUpdateRequest

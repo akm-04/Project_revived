@@ -760,6 +760,15 @@ func TestBackupRoutesUseTheAgentService(t *testing.T) {
 		t.Fatalf("streaming restore without tools: %d %s", streamRestore.Code, streamRestore.Body)
 	}
 
+	restorePlayerMissingFields := serveAgent(handler, http.MethodPost, "/agent/v1/backup/restore-player", session, `{"id":"20260101T000000.000000000Z-manual","reason":"r"}`)
+	if restorePlayerMissingFields.Code != http.StatusConflict || refusalCodeOf(t, restorePlayerMissingFields) != operatoragent.CodeBodyInvalid {
+		t.Fatalf("player restore without player id: %d %s", restorePlayerMissingFields.Code, restorePlayerMissingFields.Body)
+	}
+	streamRestorePlayer := serveAgent(handler, http.MethodPost, "/agent/v1/backup/restore-player", session, `{"id":"20260101T000000.000000000Z-manual","player_id":7,"reason":"r","stream":true}`)
+	if streamRestorePlayer.Code != http.StatusConflict || refusalCodeOf(t, streamRestorePlayer) != operatoragent.CodeBackupToolsMissing {
+		t.Fatalf("streaming player restore without tools: %d %s", streamRestorePlayer.Code, streamRestorePlayer.Body)
+	}
+
 	previewWithoutName := serveAgent(handler, http.MethodGet, "/agent/v1/backup/restore-preview", session, "")
 	if previewWithoutName.Code != http.StatusConflict || refusalCodeOf(t, previewWithoutName) != operatoragent.CodeBodyInvalid {
 		t.Fatalf("preview without name: %d %s", previewWithoutName.Code, previewWithoutName.Body)
