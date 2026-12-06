@@ -311,7 +311,8 @@
    "player_heroes",
    "player_item_stacks",
    "player_spend_events",
-   "players"
+   "players",
+   "ranking_board_scores"
   ],
   "written": [
    "event_cycle_settings",
