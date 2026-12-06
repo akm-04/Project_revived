@@ -1282,6 +1282,22 @@ NEWOPENSERVICE_CLIENT_ACTIVITY_GIFT_IDS = (
     90034231, 90034232, 90034233, 90034234, 90034235,
 )
 
+# The fifteen paid recall packs of event 1159 carry gift.vip_exp equal to their
+# crystal and are expanded by the commerce tap, not by a claim, so 1159's
+# definition names only the free binding gifts. Source: vip.lua recall_gift and
+# charge_list.lua 80007001-80007015 -> gifts 90001855-90001869.
+WAVE_E8I1B_PAID_RECALL_GIFT_IDS = (
+    90001855, 90001856, 90001857, 90001858, 90001859,
+    90001860, 90001861, 90001862, 90001863, 90001864,
+    90001865, 90001866, 90001867, 90001868, 90001869,
+)
+
+# Event 1195's VIP 9 welfare gift carries five skin fragments, which the
+# deterministic gift path refuses because skin_fragment has no settled backend
+# scalar owner. The row stays in the exported catalogue so the client table is
+# complete, but 1195.json leaves it out of the deploy gift set.
+WAVE_E8I1B_UNSETTLED_WELFARE_GIFT_IDS = (99002166,)
+
 
 def event_definition_gift_ids() -> list[int]:
     """Gift ids named by the shipped event definitions (EA-11). The definitions
@@ -1295,6 +1311,8 @@ def event_definition_gift_ids() -> list[int]:
     ids.update(WAVE_E4_CLIENT_ACTIVITY_GIFT_IDS)
     ids.update(WAVE_E5_CLIENT_ACTIVITY_GIFT_IDS)
     ids.update(NEWOPENSERVICE_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(WAVE_E8I1B_PAID_RECALL_GIFT_IDS)
+    ids.update(WAVE_E8I1B_UNSETTLED_WELFARE_GIFT_IDS)
     if not directory.is_dir():
         return sorted(ids)
     for path in sorted(directory.glob("*.json")):

@@ -67,6 +67,31 @@ func (ContentGifts) GiftLinesTxAtRevision(ctx context.Context, query tx.Queryer,
 	return expandGiftRolling(gift, catalog, stream)
 }
 
+// PurchaseGiftTxAtRevision expands one paid purchase gift whose vip_exp is the
+// same crystal amount its charge product carries once. The recall packs'
+// client shows the gift's crystal as the pack's diamonds and the tap grants
+// VIP xp from the product, so the row is accepted only when vip_exp equals
+// crystal and vip_exp is positive; the caller strips the crystal line back
+// into the product's Diamond and must not grant it twice.
+func (ContentGifts) PurchaseGiftTxAtRevision(ctx context.Context, query tx.Queryer, revision string, giftID int64) ([]events.RewardLine, bool, error) {
+	if query == nil || revision == "" || giftID <= 0 {
+		return nil, false, errInvalid
+	}
+	catalog, err := (contentstore.Store{}).DailyBuyInputsTx(ctx, query, revision)
+	if err != nil {
+		return nil, false, err
+	}
+	gift, found := catalog.Gifts[giftID]
+	if !found {
+		return nil, false, nil
+	}
+	if gift.VipExp <= 0 || gift.VipExp != gift.Crystal {
+		return nil, false, nil
+	}
+	gift.VipExp = 0
+	return expandGift(gift, catalog)
+}
+
 // expandGift turns one deterministic gift row into reward lines. A gift with
 // a random drop group is not deterministically expandable and stays refused.
 func expandGift(gift itemsenergy.Gift, catalog itemsenergy.Catalog) ([]events.RewardLine, bool, error) {
