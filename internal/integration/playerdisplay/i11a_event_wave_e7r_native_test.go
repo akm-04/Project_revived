@@ -179,8 +179,9 @@ func TestEventWaveE7RNative(t *testing.T) {
 	}
 
 	// Nothing produces a Polar Night damage or fish-gambling score yet, so both
-	// rank MIDs must stay unserved until the I10 minigame wave lands a source.
-	for _, mid := range []uint16{2892, 3011} {
+	// entry MIDs (2880/3009) and rank MIDs (2892/3011) must stay unserved until
+	// the I10 minigame wave lands a source.
+	for _, mid := range []uint16{2880, 2892, 3009, 3011} {
 		served := false
 		for _, inactive := range stockruntime.InactiveModeMIDs {
 			if inactive == mid {
