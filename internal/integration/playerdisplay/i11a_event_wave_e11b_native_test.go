@@ -4,7 +4,9 @@ package playerdisplay_test
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
+	"math"
 	"net/http"
 	"testing"
 	"time"
@@ -325,6 +327,36 @@ func TestEventWaveE11BNative(t *testing.T) {
 			}
 			if got := waveE11BClaims(t, p, empty.PlayerID, occurrenceID, d.GivePeriod); got != 0 {
 				t.Fatalf("%s empty wallet left %d give rows", wave.name, got)
+			}
+
+			// The receiver claim is inserted after the sender debit, so a receiver
+			// key collision must still roll the debit and the give row back. The
+			// tier mirrors receiveTier (wavee11b/service.go:224-232) from the same
+			// operation entropy, so the pre-inserted row owns the exact claim key
+			// the receiver claim insert (wavee11b/service.go:197-205) will use.
+			collisionOp := op()
+			derived := collisionOp.Derive("events.wavee11b.receive/v1", uint64(b.PlayerID))
+			collisionTier := int64(binary.BigEndian.Uint64(derived[:8]) & uint64(math.MaxInt64))
+			if collisionTier == 0 {
+				collisionTier = 1
+			}
+			exec(t, p, `INSERT INTO player_event_claims(player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt)
+				VALUES($1,$2,$3,$4,$5,clock_timestamp(),$6)`,
+				int64(b.PlayerID), occurrenceID, collisionTier, d.ReceivePeriod, 1, "collision-"+wave.name)
+			itemBefore := waveE8AStackQuantity(t, p, a.PlayerID, wave.firstItem)
+			giveBefore := waveE11BClaims(t, p, a.PlayerID, occurrenceID, d.GivePeriod)
+			collision := sender.send(t, a, wave.giveMID, map[string]any{"player_id": int64(b.PlayerID), "gift_index": int64(1), "msg": ""}, collisionOp)
+			if collision.HTTPStatus != http.StatusConflict {
+				t.Fatalf("%s receiver collision = %d %#v, want 409", wave.name, collision.HTTPStatus, collision.Body)
+			}
+			if got := waveE8AStackQuantity(t, p, a.PlayerID, wave.firstItem); got != itemBefore {
+				t.Fatalf("%s receiver collision left sender item = %d, want %d", wave.name, got, itemBefore)
+			}
+			if got := waveE11BClaims(t, p, a.PlayerID, occurrenceID, d.GivePeriod); got != giveBefore {
+				t.Fatalf("%s receiver collision left %d give rows, want %d", wave.name, got, giveBefore)
+			}
+			if got := scalar(t, p, `SELECT count(*) FROM gxb_operation_receipts WHERE operation_id=$1::uuid`, collisionOp.ID.String()); got != 0 {
+				t.Fatalf("%s receiver collision left %d operation receipts", wave.name, got)
 			}
 		})
 	}
