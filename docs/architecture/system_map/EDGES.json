@@ -1992,6 +1992,20 @@
     "Refuse",
     "WithDefault"
    ],
+   "itemsenergy": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "memoir": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
    "operatoragent": [
     "*Version",
     "Bounded",
@@ -2029,6 +2043,20 @@
     "WithEnum"
    ],
    "shop": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "socialexchange": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "socialinvite": [
     "Bounded",
     "NewField",
     "Refuse",
@@ -5447,6 +5475,13 @@
     "PrepareTx",
     "RecordTx"
    ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
    "store:contentstore": [
     "*ActiveRevision",
     "*DailyBuyInputsTx",
@@ -5688,6 +5723,13 @@
    ],
    "librarylocal": [
     "*ObserveBattleTx"
+   ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
    ],
    "store:contentstore": [
     "*ActiveRevision",
@@ -6662,6 +6704,13 @@
     "*FenceActorTx",
     "*PrepareMaterialExchangeTx"
    ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
    "playerroot": [
     "Validate"
    ],
@@ -6787,6 +6836,13 @@
    "i5": [
     "*FenceActorTx",
     "*SettleGrantTx"
+   ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
    ],
    "playerroot": [
     "Validate"

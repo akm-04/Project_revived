@@ -77,6 +77,10 @@
    {
     "lock_timeout_ms": 5000,
     "name": "social-exchange"
+   },
+   {
+    "lock_timeout_ms": 500,
+    "name": "social-exchange-tuning"
    }
   ],
   "ranks": [],
@@ -90,15 +94,23 @@
    "gameplay_contexts": [
     "i5store.FenceActorTx"
    ],
+   "operator_tuning_history": [
+    "socialexchangestore.TuningRevisionCurrentTx"
+   ],
    "players": [
     "i4store.LockPlayerRootsTx"
+   ],
+   "social_exchange_tuning": [
+    "socialexchangestore.TuningRevisionCurrentTx"
    ]
   },
   "row_locks": [
    "account_sessions",
    "accounts",
    "gameplay_contexts",
-   "players"
+   "operator_tuning_history",
+   "players",
+   "social_exchange_tuning"
   ],
   "unresolved_methods": []
  },
@@ -134,12 +146,15 @@
    "gxb_content_activation",
    "gxb_content_revisions",
    "gxb_operation_receipts",
+   "operator_tuning_history",
    "players",
    "social_exchange_tuning",
    "social_invite_tuning"
   ],
   "written": [
-   "gxb_operation_receipts"
+   "gxb_operation_receipts",
+   "operator_tuning_history",
+   "social_exchange_tuning"
   ]
  },
  "tests": {
@@ -151,7 +166,8 @@
   ],
   "unit": [
    "override_test.go",
-   "service_test.go"
+   "service_test.go",
+   "tuning_commands_test.go"
   ]
  }
 }

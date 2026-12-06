@@ -7731,7 +7731,11 @@
    "table": "operator_tuning_history",
    "systems": [
     "commerceprivilege",
+    "itemsenergy",
+    "memoir",
     "shop",
+    "socialexchange",
+    "socialinvite",
     "summon"
    ]
   },
@@ -7951,10 +7955,15 @@
    "table": "operator_tuning_history",
    "packages": [
     "internal/adapters/postgres/commerceprivilegestore",
+    "internal/adapters/postgres/i5store",
+    "internal/adapters/postgres/itemsenergystore",
+    "internal/adapters/postgres/memoirstore",
     "internal/adapters/postgres/shopstore",
+    "internal/adapters/postgres/socialexchangestore",
+    "internal/adapters/postgres/socialinvitestore",
     "internal/adapters/postgres/summonstore"
    ],
-   "declared": true
+   "declared": false
   },
   {
    "table": "ota_asset_misses",

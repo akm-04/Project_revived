@@ -1384,7 +1384,7 @@
    "tables": 4
   },
   {
-   "callees": 8,
+   "callees": 9,
    "callers": 2,
    "mids": 10,
    "name": "itemsenergy",
@@ -1420,7 +1420,7 @@
    "tables": 1
   },
   {
-   "callees": 11,
+   "callees": 12,
    "callers": 1,
    "mids": 12,
    "name": "memoir",
@@ -1466,7 +1466,7 @@
   },
   {
    "callees": 9,
-   "callers": 14,
+   "callers": 18,
    "mids": 0,
    "name": "operator",
    "path": "internal/application/operator",
@@ -1690,7 +1690,7 @@
    "tables": 0
   },
   {
-   "callees": 7,
+   "callees": 8,
    "callers": 1,
    "mids": 1,
    "name": "socialexchange",
@@ -1726,7 +1726,7 @@
    "tables": 3
   },
   {
-   "callees": 8,
+   "callees": 9,
    "callers": 1,
    "mids": 3,
    "name": "socialinvite",

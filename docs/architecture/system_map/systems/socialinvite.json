@@ -97,6 +97,10 @@
    {
     "lock_timeout_ms": 2000,
     "name": "social-invite-read"
+   },
+   {
+    "lock_timeout_ms": 500,
+    "name": "social-invite-tuning"
    }
   ],
   "ranks": [],
@@ -110,15 +114,23 @@
    "gameplay_contexts": [
     "i5store.FenceActorTx"
    ],
+   "operator_tuning_history": [
+    "socialinvitestore.TuningRevisionCurrentTx"
+   ],
    "players": [
     "i4store.LockPlayerRootsTx"
+   ],
+   "social_invite_tuning": [
+    "socialinvitestore.TuningRevisionCurrentTx"
    ]
   },
   "row_locks": [
    "account_sessions",
    "accounts",
    "gameplay_contexts",
-   "players"
+   "operator_tuning_history",
+   "players",
+   "social_invite_tuning"
   ],
   "unresolved_methods": []
  },
@@ -173,6 +185,7 @@
    "gxb_content_revisions",
    "gxb_operation_receipts",
    "logical_servers",
+   "operator_tuning_history",
    "player_directory_profiles",
    "player_hero_roots",
    "player_heroes",
@@ -185,8 +198,10 @@
   ],
   "written": [
    "gxb_operation_receipts",
+   "operator_tuning_history",
    "social_invite_bindings",
-   "social_invite_mission_claims"
+   "social_invite_mission_claims",
+   "social_invite_tuning"
   ]
  },
  "tests": {
@@ -196,7 +211,8 @@
   ],
   "unit": [
    "bind_test.go",
-   "projection_test.go"
+   "projection_test.go",
+   "tuning_commands_test.go"
   ]
  }
 }

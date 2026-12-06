@@ -14,13 +14,23 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/commerceprivilegestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
+	"gxb.local/backend/v2/internal/adapters/postgres/itemsenergystore"
+	"gxb.local/backend/v2/internal/adapters/postgres/memoirstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/shopstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/socialexchangestore"
+	"gxb.local/backend/v2/internal/adapters/postgres/socialinvitestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/summonstore"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appcommerce "gxb.local/backend/v2/internal/application/commerceprivilege"
+	appmailtuning "gxb.local/backend/v2/internal/application/i5/mailtuning"
+	appitemsenergy "gxb.local/backend/v2/internal/application/itemsenergy"
+	appmemoir "gxb.local/backend/v2/internal/application/memoir"
 	"gxb.local/backend/v2/internal/application/operator"
 	appshop "gxb.local/backend/v2/internal/application/shop"
+	socialexchange "gxb.local/backend/v2/internal/application/socialexchange"
+	socialinvite "gxb.local/backend/v2/internal/application/socialinvite"
 	appsummon "gxb.local/backend/v2/internal/application/summon"
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -36,13 +46,18 @@ func mergedTuningHandler(t *testing.T, pool *pg.Pool) operatorapi.Handler {
 	rechargeCommands := appcommerce.RechargeCommands{Store: commerceprivilegestore.Store{}}
 	shopCommands := appshop.TuningCommands{Store: shopstore.Store{}, Content: content}
 	summonCommands := appsummon.TuningCommands{Store: summonstore.Store{}, Content: content}
+	memoirCommands := appmemoir.TuningCommands{Store: memoirstore.Store{}, Content: content}
+	itemsenergyCommands := appitemsenergy.TuningCommands{Store: itemsenergystore.Store{}, Content: content}
+	mailCommands := appmailtuning.TuningCommands{Store: i5store.Store{}}
+	socialexchangeCommands := socialexchange.TuningCommands{Store: socialexchangestore.Store{}, Content: content}
+	socialinviteCommands := socialinvite.TuningCommands{Store: socialinvitestore.Store{}}
 	handlers := combatCommands.Handlers()
-	for _, overlay := range []map[string]operator.Handler{rechargeCommands.Handlers(), shopCommands.Handlers(), summonCommands.Handlers()} {
+	for _, overlay := range []map[string]operator.Handler{rechargeCommands.Handlers(), shopCommands.Handlers(), summonCommands.Handlers(), memoirCommands.Handlers(), itemsenergyCommands.Handlers(), mailCommands.Handlers(), socialexchangeCommands.Handlers(), socialinviteCommands.Handlers()} {
 		for name, handler := range overlay {
 			handlers[name] = handler
 		}
 	}
-	module := operator.MergeModules([]operator.Module{combatCommands.Module()}, []operator.Module{rechargeCommands.Module(), shopCommands.Module(), summonCommands.Module()})[0]
+	module := operator.MergeModules([]operator.Module{combatCommands.Module()}, []operator.Module{rechargeCommands.Module(), shopCommands.Module(), summonCommands.Module(), memoirCommands.Module(), itemsenergyCommands.Module(), mailCommands.Module(), socialexchangeCommands.Module(), socialinviteCommands.Module()})[0]
 	module, err := module.BindCommands(handlers)
 	if err != nil {
 		t.Fatal(err)
@@ -80,6 +95,8 @@ func TestShopTuningMergedProductionModuleCarriesEveryOverlay(t *testing.T) {
 		nativePost(t, handler, appshop.CommandTuningReset, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "cleanup", SemanticKey: newKey(t), ExpectedRevision: &shopHead}, map[string]any{}))
 		summonHead := tuningHistoryHead(t, pool, "summon")
 		nativePost(t, handler, appsummon.CommandTuningReset, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "cleanup", SemanticKey: newKey(t), ExpectedRevision: &summonHead}, map[string]any{}))
+		mailHead := tuningHistoryHead(t, pool, "mail")
+		nativePost(t, handler, appmailtuning.CommandTuningReset, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "cleanup", SemanticKey: newKey(t), ExpectedRevision: &mailHead}, map[string]any{}))
 	})
 
 	recorder := nativeGet(t, handler, "/operator/v1/modules")
@@ -105,6 +122,11 @@ func TestShopTuningMergedProductionModuleCarriesEveryOverlay(t *testing.T) {
 		appcommerce.CommandRechargeSet, appcommerce.CommandRechargeRestore, appcommerce.CommandRechargeReset,
 		appshop.CommandTuningSet, appshop.CommandTuningRestore, appshop.CommandTuningReset,
 		appsummon.CommandTuningSet, appsummon.CommandTuningRestore, appsummon.CommandTuningReset,
+		appmemoir.CommandTuningSet, appmemoir.CommandTuningRestore, appmemoir.CommandTuningReset,
+		appitemsenergy.CommandTuningSet, appitemsenergy.CommandTuningRestore, appitemsenergy.CommandTuningReset,
+		appmailtuning.CommandTuningSet, appmailtuning.CommandTuningRestore, appmailtuning.CommandTuningReset,
+		socialexchange.CommandTuningSet, socialexchange.CommandTuningRestore, socialexchange.CommandTuningReset,
+		socialinvite.CommandTuningSet, socialinvite.CommandTuningRestore, socialinvite.CommandTuningReset,
 	} {
 		if !commands[name] {
 			t.Fatalf("the merged tuning module lost %q", name)
@@ -129,5 +151,15 @@ func TestShopTuningMergedProductionModuleCarriesEveryOverlay(t *testing.T) {
 	summonDocument, found, err := (summonstore.Store{}).TuningTx(context.Background(), pool)
 	if err != nil || !found || summonDocument.SmallSuperChance != 5000 || summonDocument.Partner != 10001001 {
 		t.Fatalf("merged summon overlay found=%v err=%v document=%+v", found, err, summonDocument)
+	}
+
+	mailRevision := tuningHistoryHead(t, pool, "mail")
+	mailSet := nativePost(t, handler, appmailtuning.CommandTuningSet, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "merged mail set", SemanticKey: newKey(t), ExpectedRevision: &mailRevision}, map[string]any{"version": 1, "overflow_after_login_seconds": 11}))
+	if mailSet.Code != http.StatusOK {
+		t.Fatalf("merged mail set: %d %s", mailSet.Code, mailSet.Body)
+	}
+	mailDocument, found, err := (i5store.Store{}).MailTuningTx(context.Background(), pool)
+	if err != nil || !found || mailDocument.OverflowAfterLoginSeconds != 11 {
+		t.Fatalf("merged mail overlay found=%v err=%v document=%+v", found, err, mailDocument)
 	}
 }

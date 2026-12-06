@@ -149,6 +149,10 @@
    {
     "lock_timeout_ms": 5000,
     "name": "items-energy"
+   },
+   {
+    "lock_timeout_ms": 500,
+    "name": "items-energy-tuning"
    }
   ],
   "ranks": [],
@@ -162,6 +166,12 @@
    "gameplay_contexts": [
     "i5store.FenceActorTx"
    ],
+   "items_energy_tuning": [
+    "itemsenergystore.TuningRevisionCurrentTx"
+   ],
+   "operator_tuning_history": [
+    "itemsenergystore.TuningRevisionCurrentTx"
+   ],
    "players": [
     "i4store.LockPlayerRootsTx"
    ]
@@ -170,6 +180,8 @@
    "account_sessions",
    "accounts",
    "gameplay_contexts",
+   "items_energy_tuning",
+   "operator_tuning_history",
    "players"
   ],
   "unresolved_methods": []
@@ -283,6 +295,7 @@
    "gxb_content_revisions",
    "gxb_operation_receipts",
    "items_energy_tuning",
+   "operator_tuning_history",
    "player_currency_balances",
    "player_item_stacks",
    "player_progression",
@@ -290,7 +303,9 @@
    "players"
   ],
   "written": [
-   "gxb_operation_receipts"
+   "gxb_operation_receipts",
+   "items_energy_tuning",
+   "operator_tuning_history"
   ]
  },
  "tests": {
@@ -300,7 +315,8 @@
    "i9_3d_trials.json"
   ],
   "unit": [
-   "commands_test.go"
+   "commands_test.go",
+   "tuning_commands_test.go"
   ]
  }
 }

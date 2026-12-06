@@ -193,6 +193,10 @@
    },
    {
     "lock_timeout_ms": 500,
+    "name": "mail-tuning"
+   },
+   {
+    "lock_timeout_ms": 500,
     "name": "operator-redeem-read-v1"
    }
   ],
