@@ -26,6 +26,7 @@ type claimSnapshot struct {
 	ServerTime *int64           `json:"server_time,omitempty"`
 	Counters   map[string]int64 `json:"counters,omitempty"`
 	RecordInfo *RecordInfo      `json:"record_info,omitempty"`
+	AwardFlags []int64          `json:"award_flags,omitempty"`
 }
 
 // encodeClaimSnapshot validates and encodes the terminal 231 application data.
@@ -44,7 +45,7 @@ func encodeClaimSnapshot(result ClaimResult) (json.RawMessage, error) {
 		Version: claimSnapshotVersion, Awards: result.Awards, BaseInfo: result.BaseInfo,
 		SignTimes: result.SignTimes, LuckyStar: result.LuckyStar,
 		GiftTimes: result.GiftTimes, AwardTime: result.AwardTime, ServerTime: result.ServerTime,
-		Counters: result.Counters, RecordInfo: result.RecordInfo,
+		Counters: result.Counters, RecordInfo: result.RecordInfo, AwardFlags: result.AwardFlags,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("events: claim snapshot: %w", err)
@@ -73,7 +74,8 @@ func decodeClaimSnapshot(raw json.RawMessage) (ClaimResult, error) {
 	}
 	return ClaimResult{Awards: snapshot.Awards, BaseInfo: snapshot.BaseInfo, SignTimes: snapshot.SignTimes,
 		LuckyStar: snapshot.LuckyStar, GiftTimes: snapshot.GiftTimes, AwardTime: snapshot.AwardTime,
-		ServerTime: snapshot.ServerTime, Counters: snapshot.Counters, RecordInfo: snapshot.RecordInfo}, nil
+		ServerTime: snapshot.ServerTime, Counters: snapshot.Counters, RecordInfo: snapshot.RecordInfo,
+		AwardFlags: snapshot.AwardFlags}, nil
 }
 
 // validateRewardCounters refuses any counter the compiled module did not
