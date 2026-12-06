@@ -153,7 +153,6 @@ func runAgent(root string, args []string) error {
 		Sessions:    operatoragent.NewSessions(time.Now),
 		Backend:     backend,
 		Operator:    operator,
-		Tokens:      tokens,
 		Maintenance: operatoragent.Maintenance{Backend: backend, Operator: operator, Tokens: tokens, Operations: operations, Guard: backendGuard},
 		Backup:      backup,
 		Operations:  operations,
@@ -169,7 +168,6 @@ func runAgent(root string, args []string) error {
 		Media:       media,
 		OTARoot:     config.OTARoot,
 		Listen:      config.Listen,
-		Guard:       backendGuard,
 		Terminal:    terminalService,
 	}
 	listener, err := net.Listen("tcp", config.Listen)

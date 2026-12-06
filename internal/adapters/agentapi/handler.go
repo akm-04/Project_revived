@@ -63,7 +63,6 @@ type Handler struct {
 	Sessions    *operatoragent.Sessions
 	Backend     operatoragent.BackendControl
 	Operator    operatoragent.OperatorClient
-	Tokens      *operatoragent.TokenHolder
 	Maintenance operatoragent.Maintenance
 	Backup      *operatoragent.BackupService
 	Operations  *operatoragent.Operations
@@ -91,8 +90,6 @@ type Handler struct {
 	// Listen is the exact host:port the agent listens on; every route refuses
 	// any other Host header (a browser must not reach the loopback API).
 	Listen string
-	// Guard serializes every backend lifecycle action across routes.
-	Guard *operatoragent.BackendGuard
 	// Terminal runs the operator's shells (G42); nil disables the feature.
 	Terminal *operatoragent.TerminalService
 }
@@ -241,7 +238,7 @@ func (handler Handler) serve(writer http.ResponseWriter, request *http.Request) 
 	case request.URL.Path == backendStartPath && request.Method == http.MethodPost:
 		handler.serveBackendStart(writer, request)
 	case request.URL.Path == backendStopPath && request.Method == http.MethodPost:
-		handler.serveBackendStop(writer)
+		handler.serveBackendStop(writer, request)
 	case request.URL.Path == backendRestartPath && request.Method == http.MethodPost:
 		handler.serveBackendRestart(writer, request)
 	case request.URL.Path == backendStatusPath && request.Method == http.MethodGet:
@@ -389,12 +386,7 @@ func (handler Handler) serveBackendStart(writer http.ResponseWriter, request *ht
 		handler.writeBodyError(writer, err)
 		return
 	}
-	if err := handler.Guard.Acquire(); err != nil {
-		handler.writeAgentError(writer, "backend.start", err)
-		return
-	}
-	defer handler.Guard.Unlock()
-	if err := operatoragent.StartBackend(handler.Backend, handler.Tokens, body.Closed); err != nil {
+	if _, err := handler.Maintenance.Start(request.Context(), body.Closed, "backend start"); err != nil {
 		handler.writeAgentError(writer, "backend.start", err)
 		return
 	}
@@ -403,13 +395,8 @@ func (handler Handler) serveBackendStart(writer http.ResponseWriter, request *ht
 	writeJSON(writer, http.StatusOK, status)
 }
 
-func (handler Handler) serveBackendStop(writer http.ResponseWriter) {
-	if err := handler.Guard.Acquire(); err != nil {
-		handler.writeAgentError(writer, "backend.stop", err)
-		return
-	}
-	defer handler.Guard.Unlock()
-	if err := handler.Backend.Stop(); err != nil {
+func (handler Handler) serveBackendStop(writer http.ResponseWriter, request *http.Request) {
+	if _, err := handler.Maintenance.Stop(request.Context(), "backend stop"); err != nil {
 		handler.writeAgentError(writer, "backend.stop", err)
 		return
 	}
@@ -426,12 +413,7 @@ func (handler Handler) serveBackendRestart(writer http.ResponseWriter, request *
 		handler.writeBodyError(writer, err)
 		return
 	}
-	if err := handler.Guard.Acquire(); err != nil {
-		handler.writeAgentError(writer, "backend.restart", err)
-		return
-	}
-	defer handler.Guard.Unlock()
-	if err := operatoragent.RestartBackend(handler.Backend, handler.Tokens, body.Closed); err != nil {
+	if _, err := handler.Maintenance.Restart(request.Context(), body.Closed, "backend restart"); err != nil {
 		handler.writeAgentError(writer, "backend.restart", err)
 		return
 	}

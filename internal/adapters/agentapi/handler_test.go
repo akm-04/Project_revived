@@ -66,8 +66,13 @@ func newForwardingHandler(t *testing.T) (Handler, *backendRecorder, string) {
 		Credentials: credentials,
 		Sessions:    sessions,
 		Operator:    operatorclient.New(backend.URL, tokens),
-		Listen:      testListen,
-		Guard:       &operatoragent.BackendGuard{},
+		Maintenance: operatoragent.Maintenance{
+			Operator:   operatorclient.New(backend.URL, tokens),
+			Tokens:     tokens,
+			Operations: operatoragent.NewOperations(t.TempDir(), nil, time.Now),
+			Guard:      &operatoragent.BackendGuard{},
+		},
+		Listen: testListen,
 	}
 	return handler, recorder, session
 }
@@ -505,17 +510,15 @@ func TestBackendStartRefusedWhileMaintenanceRuns(t *testing.T) {
 	tokens := &operatoragent.TokenHolder{}
 	operations := operatoragent.NewOperations(t.TempDir(), nil, time.Now)
 	blocking := &blockingOperator{entered: make(chan struct{}), release: make(chan struct{})}
-	maintenance := operatoragent.Maintenance{Operator: blocking, Operations: operations, Guard: guard}
+	maintenance := operatoragent.Maintenance{Backend: coverageBackend{}, Operator: blocking, Tokens: tokens, Operations: operations, Guard: guard}
 	handler := Handler{
 		Credentials: credentials,
 		Sessions:    sessions,
 		Backend:     coverageBackend{},
 		Operator:    blocking,
-		Tokens:      tokens,
 		Maintenance: maintenance,
 		Operations:  operations,
 		Listen:      testListen,
-		Guard:       guard,
 	}
 
 	finished := make(chan error, 1)
@@ -682,7 +685,7 @@ func TestBackupRoutesUseTheAgentService(t *testing.T) {
 		Guard:      guard,
 		Now:        time.Now,
 	}
-	handler := Handler{Credentials: credentials, Sessions: sessions, Backup: backup, Listen: testListen, Guard: guard}
+	handler := Handler{Credentials: credentials, Sessions: sessions, Backup: backup, Listen: testListen}
 
 	listed := serveAgent(handler, http.MethodGet, "/agent/v1/backup/list", session, "")
 	if listed.Code != http.StatusOK || !strings.Contains(listed.Body.String(), `"keep":5`) {
