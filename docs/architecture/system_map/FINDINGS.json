@@ -286,9 +286,9 @@
   "window_sender_mid_count": 103,
   "non_window_sender_mid_count": 368,
   "registration_status_counts": {
-   "inactive_fallback": 463,
+   "inactive_fallback": 459,
    "no_registration": 1,
-   "unattributed_registration": 7,
+   "unattributed_registration": 11,
    "registration_without_dispatch_handler": 0
   },
   "runtime_reachability": "unknown from source-file references alone",
@@ -3385,7 +3385,7 @@
    {
     "mid": 2562,
     "name": "SAKURA2018_COMPOSE_ITEM",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/Sakura2018.lua"
     ],
@@ -4407,7 +4407,7 @@
    {
     "mid": 2725,
     "name": "LOVE_LETTER_RAFFLE",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/LoveLetterSummonWindow.lua",
      "app/windows/activities/Activity1183.lua"
@@ -4422,7 +4422,7 @@
    {
     "mid": 2726,
     "name": "LOVE_LETTER_CHANGE",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/LoveLetterHeroChangeWindow.lua"
     ],
@@ -4435,7 +4435,7 @@
    {
     "mid": 2727,
     "name": "LOVE_LETTER_GUARANTEE",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/activities/Activity1183.lua"
     ],
@@ -6537,7 +6537,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 538,
+  "count": 534,
   "mids": [
    6,
    17,
@@ -6834,7 +6834,6 @@
    2552,
    2553,
    2560,
-   2562,
    2568,
    2569,
    2570,
@@ -6911,9 +6910,6 @@
    2720,
    2721,
    2722,
-   2725,
-   2726,
-   2727,
    2755,
    2757,
    2758,
@@ -7924,6 +7920,14 @@
    "reason": "no application package resolves from the dispatcher or its wiring"
   },
   {
+   "mid": 2562,
+   "name": "SAKURA2018_COMPOSE_ITEM",
+   "client_files": [
+    "app/model/Sakura2018.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
    "mid": 2566,
    "name": "TEXT_PAPER_QUIZ_START",
    "client_files": [
@@ -7944,6 +7948,31 @@
    "name": "CV_LINK_ANSWER",
    "client_files": [
     "app/model/CvLink.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2725,
+   "name": "LOVE_LETTER_RAFFLE",
+   "client_files": [
+    "app/windows/LoveLetterSummonWindow.lua",
+    "app/windows/activities/Activity1183.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2726,
+   "name": "LOVE_LETTER_CHANGE",
+   "client_files": [
+    "app/windows/LoveLetterHeroChangeWindow.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2727,
+   "name": "LOVE_LETTER_GUARANTEE",
+   "client_files": [
+    "app/windows/activities/Activity1183.lua"
    ],
    "reason": "no application package resolves from the dispatcher or its wiring"
   },

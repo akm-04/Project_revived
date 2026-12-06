@@ -31,6 +31,7 @@ type claimSnapshot struct {
 	PrayMsg        *string          `json:"pray_msg,omitempty"`
 	PrayPlayer     *Prayer          `json:"pray_player,omitempty"`
 	WrapAwardBlock bool             `json:"wrap_award_block,omitempty"`
+	BuyTimes       map[string]int64 `json:"buy_times,omitempty"`
 }
 
 // encodeClaimSnapshot validates and encodes the terminal 231 application data.
@@ -51,7 +52,7 @@ func encodeClaimSnapshot(result ClaimResult) (json.RawMessage, error) {
 		GiftTimes: result.GiftTimes, AwardTime: result.AwardTime, ServerTime: result.ServerTime,
 		Counters: result.Counters, RecordInfo: result.RecordInfo, AwardFlags: result.AwardFlags,
 		ActivityInfo: result.ActivityInfo, PrayMsg: result.PrayMsg, PrayPlayer: result.PrayPlayer,
-		WrapAwardBlock: result.WrapAwardBlock,
+		WrapAwardBlock: result.WrapAwardBlock, BuyTimes: result.BuyTimes,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("events: claim snapshot: %w", err)
@@ -82,7 +83,7 @@ func decodeClaimSnapshot(raw json.RawMessage) (ClaimResult, error) {
 		LuckyStar: snapshot.LuckyStar, GiftTimes: snapshot.GiftTimes, AwardTime: snapshot.AwardTime,
 		ServerTime: snapshot.ServerTime, Counters: snapshot.Counters, RecordInfo: snapshot.RecordInfo,
 		AwardFlags: snapshot.AwardFlags, ActivityInfo: snapshot.ActivityInfo, PrayMsg: snapshot.PrayMsg,
-		PrayPlayer: snapshot.PrayPlayer, WrapAwardBlock: snapshot.WrapAwardBlock}, nil
+		PrayPlayer: snapshot.PrayPlayer, WrapAwardBlock: snapshot.WrapAwardBlock, BuyTimes: snapshot.BuyTimes}, nil
 }
 
 // validateRewardCounters refuses any counter the compiled module did not
