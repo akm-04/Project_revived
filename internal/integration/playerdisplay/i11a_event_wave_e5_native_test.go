@@ -355,7 +355,7 @@ func TestEventWaveE5Native(t *testing.T) {
 			"use_item": int64(0),
 		}, op()))
 		if respBuy.HTTPStatus != http.StatusOK {
-			t.Fatalf("1180 MID 2752 slot %d failed: status=%d body=%#v", slot, respBuy.HTTPStatus, respBuy.Body)
+			t.Fatalf("1180 MID 2752 slot %d (item=%d cost=%d) failed: status=%d body=%#v cause=%v", slot, itemID, cost, respBuy.HTTPStatus, respBuy.Body, respBuy.Cause)
 		}
 	}
 	respTask := f.secretShop.Dispatch(ctx, playtestRequestOp(a, 2759, map[string]any{

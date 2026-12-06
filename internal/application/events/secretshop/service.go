@@ -166,9 +166,11 @@ func (c *Child) Buy(ctx context.Context, actor identity.ActorContext, request Bu
 		if err != nil {
 			return nil, claimError(err)
 		}
-		cost := appi5.MaterialCost{Scalars: []appi5.ScalarMaterialCost{{ResourceKey: "crystal", Amount: purchase.CrystalCost}}}
+		var cost appi5.MaterialCost
 		if purchase.TicketCost > 0 {
 			cost = appi5.MaterialCost{Stacks: []appi5.StackMaterialCost{{ItemID: d.TicketItemID, Amount: purchase.TicketCost}}}
+		} else if purchase.CrystalCost > 0 {
+			cost = appi5.MaterialCost{Scalars: []appi5.ScalarMaterialCost{{ResourceKey: "crystal", Amount: purchase.CrystalCost}}}
 		}
 		lines := []events.RewardLine{{Kind: events.RewardKindItem, ItemID: purchase.AwardItemID, Amount: purchase.AwardNum}}
 		awards, err := c.Grant.SettlePurchaseTx(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence, lines, cost,
