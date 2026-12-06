@@ -31,7 +31,6 @@ const (
 	summonSchema = "gxb.events.wavee11h.sakura_summon.v1"
 	superAction  = "sakura-super"
 	superSchema  = "gxb.events.wavee11h.sakura_super.v1"
-	rareRarity   = int64(3)
 )
 
 // Claims reads the draw streak the details projection and both mutations need.
@@ -164,7 +163,7 @@ func (c *Child) summonBody(ctx context.Context, scope appevents.MutationScope, a
 		tier := draws + int64(index) + 1
 		claim := appevents.Claim{
 			PlayerID: int64(scope.Actor.PlayerID), OccurrenceID: scope.Occurrence.ID, Tier: tier,
-			Period: d.DrawPeriod, Choice: int(drop.Rarity), ClaimedAt: at.UTC(),
+			Period: d.DrawPeriod, Choice: drop.ClaimChoice(), ClaimedAt: at.UTC(),
 			GrantReceipt: claimBusinessKey(scope, summonAction, tier),
 		}
 		if _, inserted, err := c.Entitlements.Claims.InsertClaimTx(ctx, scope.Tx, claim); err != nil {
@@ -271,14 +270,14 @@ func (c *Child) superBody(ctx context.Context, scope appevents.MutationScope) (j
 	return json.Marshal(map[string]any{"awards": awards, "extra": progress})
 }
 
-// progressTx is the one pity projection: draws since the last rarity-3 drop or
-// super-chest claim.
+// progressTx is the one pity projection: draws since the last is_rarest (SX)
+// drop or super-chest claim.
 func (c *Child) progressTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64) (int64, error) {
 	draws, _, err := c.Claims.ClaimChoiceCountsTx(ctx, q, int64(playerID), occurrenceID, d.DrawPeriod)
 	if err != nil {
 		return 0, err
 	}
-	lastRare, err := c.Claims.LastClaimTierTx(ctx, q, int64(playerID), occurrenceID, d.DrawPeriod, int(rareRarity))
+	lastRare, err := c.Claims.LastClaimTierTx(ctx, q, int64(playerID), occurrenceID, d.DrawPeriod, d.RarestChoice)
 	if err != nil {
 		return 0, err
 	}

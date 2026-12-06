@@ -32,6 +32,31 @@ func TestTablesMatchClientChests(t *testing.T) {
 	}
 }
 
+func TestRarestClaimChoiceDistinction(t *testing.T) {
+	countRarest := func(drops []Drop) (rarest, unflaggedR3 int) {
+		for _, drop := range drops {
+			if drop.IsRarest {
+				rarest++
+				if drop.ClaimChoice() != RarestChoice {
+					t.Fatalf("rarest drop %d choice = %d, want %d", drop.ItemID, drop.ClaimChoice(), RarestChoice)
+				}
+			} else if drop.Rarity == 3 {
+				unflaggedR3++
+				if drop.ClaimChoice() != 3 {
+					t.Fatalf("unflagged rarity-3 drop %d choice = %d, want 3", drop.ItemID, drop.ClaimChoice())
+				}
+			}
+		}
+		return rarest, unflaggedR3
+	}
+	if r, u := countRarest(Activity1151.Drops); r != 2 || u != 3 {
+		t.Fatalf("1151 rarest=%d unflaggedR3=%d, want 2/3", r, u)
+	}
+	if r, u := countRarest(Activity1198.Drops); r != 1 || u != 14 {
+		t.Fatalf("1198 rarest=%d unflaggedR3=%d, want 1/14", r, u)
+	}
+}
+
 func TestMethodCosts(t *testing.T) {
 	one, err := Activity1151.Method(OneDraw)
 	if err != nil || one.Count != 1 || one.Ticket || one.CrystalPrice != 350 {

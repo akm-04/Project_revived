@@ -33,10 +33,15 @@ const (
 	TenDraw       int64 = 2
 	OneTicketDraw int64 = 3
 	TenTicketDraw int64 = 4
+	// RarestChoice is the claim choice recorded for is_rarest (SX girl) drops,
+	// distinguishing them from unflagged rarity-3 drops so pity only resets on
+	// an SX drop (activity_chest_us.lua, activity_chest_us2.lua).
+	RarestChoice = 4
 )
 
 // Drop is one activity_chest_us.lua or activity_chest_us2.lua row. Rarity is
-// the row's rarity column; Hero is item.lua type -1 (a partner acquisition).
+// the row's rarity column; Hero is item.lua type -1 (a partner acquisition);
+// IsRarest is the is_rarest column (1 for SX girls that reset the pity chest).
 type Drop struct {
 	Rarity   int64
 	ItemID   int64
@@ -44,6 +49,16 @@ type Drop struct {
 	Rate     int64
 	VIPLimit int64
 	Hero     bool
+	IsRarest bool
+}
+
+// ClaimChoice returns the claim ledger choice value for this drop: RarestChoice
+// for is_rarest rows, otherwise its 1..3 rarity.
+func (drop Drop) ClaimChoice() int {
+	if drop.IsRarest {
+		return RarestChoice
+	}
+	return int(drop.Rarity)
 }
 
 // Method is one award_id request: how many draws it buys and how it pays.
@@ -92,8 +107,8 @@ var Activity1151 = Table{
 		{Rarity: 2, ItemID: 10001126, Amount: 1, Rate: 130, Hero: true},
 		{Rarity: 2, ItemID: 10001248, Amount: 1, Rate: 130, Hero: true},
 		{Rarity: 2, ItemID: 10001134, Amount: 1, Rate: 130, Hero: true},
-		{Rarity: 3, ItemID: 10001218, Amount: 1, Rate: 270, VIPLimit: 9, Hero: true},
-		{Rarity: 3, ItemID: 10001230, Amount: 1, Rate: 260, VIPLimit: 9, Hero: true},
+		{Rarity: 3, ItemID: 10001218, Amount: 1, Rate: 270, VIPLimit: 9, Hero: true, IsRarest: true},
+		{Rarity: 3, ItemID: 10001230, Amount: 1, Rate: 260, VIPLimit: 9, Hero: true, IsRarest: true},
 		{Rarity: 3, ItemID: 10001126, Amount: 1, Rate: 130, VIPLimit: 9, Hero: true},
 		{Rarity: 3, ItemID: 10001248, Amount: 1, Rate: 130, VIPLimit: 9, Hero: true},
 		{Rarity: 3, ItemID: 10001134, Amount: 1, Rate: 130, VIPLimit: 9, Hero: true},
@@ -109,7 +124,7 @@ var Activity1198 = Table{
 	TicketItemID:  TicketItemID,
 	PityThreshold: 20,
 	Drops: []Drop{
-		{Rarity: 3, ItemID: 10001236, Amount: 1, Rate: 400, Hero: true},
+		{Rarity: 3, ItemID: 10001236, Amount: 1, Rate: 400, Hero: true, IsRarest: true},
 		{Rarity: 3, ItemID: 10001216, Amount: 1, Rate: 30, Hero: true},
 		{Rarity: 3, ItemID: 10001201, Amount: 1, Rate: 30, Hero: true},
 		{Rarity: 3, ItemID: 10001192, Amount: 1, Rate: 30, Hero: true},

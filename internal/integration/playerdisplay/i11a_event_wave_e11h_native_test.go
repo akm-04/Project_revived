@@ -307,4 +307,21 @@ func TestEventWaveE11HNative(t *testing.T) {
 	if got := waveE10EClaimCount(t, p, b, occ1198, d.SuperPeriod); got != 1 {
 		t.Fatalf("1198 super rows = %d", got)
 	}
+
+	// Unflagged rarity-3 draw (choice 3) must NOT reset pity; only is_rarest
+	// (choice RarestChoice=4) resets pity back to 0.
+	exec(t, p, `INSERT INTO player_event_claims(player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt)
+		VALUES($1,$2,21,$3,3,$4,'wave-e11h-unflagged-r3')`,
+		int64(b.PlayerID), occ1198, d.DrawPeriod, time.Now().UTC())
+	details = waveE2Details(t, fb.activity, b, d.Activity1198ID)
+	if got := waveE1BNumber(t, details["extra"]); got != 1 {
+		t.Fatalf("1198 pity after unflagged rarity-3 = %d, want 1", got)
+	}
+	exec(t, p, `INSERT INTO player_event_claims(player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt)
+		VALUES($1,$2,22,$3,$4,$5,'wave-e11h-flagged-rarest')`,
+		int64(b.PlayerID), occ1198, d.DrawPeriod, d.RarestChoice, time.Now().UTC())
+	details = waveE2Details(t, fb.activity, b, d.Activity1198ID)
+	if got := waveE1BNumber(t, details["extra"]); got != 0 {
+		t.Fatalf("1198 pity after is_rarest = %d, want 0", got)
+	}
 }
