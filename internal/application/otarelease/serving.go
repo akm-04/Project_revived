@@ -12,6 +12,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -65,6 +66,7 @@ type resSidecar struct {
 type servingSnapshot struct {
 	volumes            map[domain.Lane]map[string]struct{}
 	resources          map[string][]resAsset
+	activityBanners    map[string][]resAsset
 	assetsActive       bool
 	assetsIndexEntries int
 	resPathUsable      bool
@@ -96,9 +98,10 @@ func (s *Serving) Refresh(ctx context.Context) error {
 		return err
 	}
 	snapshot := &servingSnapshot{
-		volumes:   map[domain.Lane]map[string]struct{}{},
-		resources: map[string][]resAsset{},
-		active:    active,
+		volumes:         map[domain.Lane]map[string]struct{}{},
+		resources:       map[string][]resAsset{},
+		activityBanners: map[string][]resAsset{},
+		active:          active,
 	}
 	winners := map[string]sidecarWinner{}
 	for _, release := range releases {
@@ -124,6 +127,10 @@ func (s *Serving) Refresh(ctx context.Context) error {
 		for _, entry := range winner.assets {
 			key := resourceKey(entry.Path, entry.MD5)
 			snapshot.resources[key] = append(snapshot.resources[key], entry)
+			if strings.HasSuffix(path.Dir(entry.Path), "images/activities") {
+				name := path.Base(entry.Path)
+				snapshot.activityBanners[name] = append(snapshot.activityBanners[name], entry)
+			}
 		}
 	}
 	if resPath := s.resPath(); resPath != "" {
@@ -280,6 +287,44 @@ func (s *Serving) OpenVolume(ctx context.Context, laneText, name string) (io.Rea
 		return nil, time.Time{}, false, err
 	}
 	return file, modTime, true, nil
+}
+
+// ActivityBanner returns the public /res URLs of an activity's recovered
+// banner and its selected variant. ok is false when the res index does not
+// carry verified bytes, so a notice never invents art.
+func (s *Serving) ActivityBanner(ctx context.Context, activityID int64) (string, string, bool) {
+	if s == nil || s.Root == "" || activityID <= 0 || s.lazyFetchOff() || strings.TrimSpace(s.PublicEngineURL) == "" {
+		return "", "", false
+	}
+	snapshot, err := s.current(ctx)
+	if err != nil {
+		return "", "", false
+	}
+	picture := s.activityBannerURL(snapshot, activityID, false)
+	if picture == "" {
+		return "", "", false
+	}
+	small := s.activityBannerURL(snapshot, activityID, true)
+	if small == "" {
+		small = picture
+	}
+	return picture, small, true
+}
+
+func (s *Serving) activityBannerURL(snapshot *servingSnapshot, activityID int64, selected bool) string {
+	basename := strconv.FormatInt(activityID, 10) + ".png"
+	if selected {
+		basename = strconv.FormatInt(activityID, 10) + "_0.png"
+	}
+	for _, candidate := range snapshot.activityBanners[basename] {
+		file, _, err := s.openVerified(s.resourceRoot(candidate.Lane), candidate)
+		if err != nil {
+			continue
+		}
+		file.Close()
+		return strings.TrimRight(s.PublicEngineURL, "/") + resourceURLPathPart + basename + "." + candidate.MD5
+	}
+	return ""
 }
 
 // OpenResource resolves the client's "<basename>.<md5>" against the union res

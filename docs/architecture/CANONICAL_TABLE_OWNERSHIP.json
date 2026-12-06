@@ -3712,6 +3712,29 @@
         "retention": null
       }
     },
+    "publication_auto_hidden": {
+      "allowed_query_owners": [
+        "Publication"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/publicationstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/publicationstore/"
+      ],
+      "migration": "migrations/00227_i11a_auto_notices.sql",
+      "owner": "Publication",
+      "write_exceptions": [],
+      "data": {
+        "scope": "server",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "publication_items": {
       "allowed_query_owners": [
         "Publication"

@@ -837,6 +837,7 @@
    "player_spirit_heroes": "spirit",
    "player_spirit_roots": "spirit",
    "players": "bootstrap",
+   "publication_auto_hidden": "publication",
    "publication_items": "publication",
    "publication_picture_reads": "publication",
    "publication_sets": "publication",
@@ -1162,8 +1163,8 @@
    "tables": 2
   },
   {
-   "callees": 17,
-   "callers": 2,
+   "callees": 18,
+   "callers": 3,
    "mids": 2,
    "name": "events",
    "path": "internal/application/events",
@@ -1576,13 +1577,13 @@
    "tables": 5
   },
   {
-   "callees": 5,
-   "callers": 0,
+   "callees": 6,
+   "callers": 1,
    "mids": 4,
    "name": "publication",
    "path": "internal/application/publication",
    "purpose": "",
-   "tables": 3
+   "tables": 4
   },
   {
    "callees": 26,

@@ -400,6 +400,27 @@ func (Store) ActiveOccurrencesTx(ctx context.Context, query tx.Queryer, server i
 	return decodeOccurrences(raw)
 }
 
+// selectNoticeWindow is T0080's lobby-notice source: every occurrence that is
+// running or claimable now, or still scheduled, including a global group's
+// occurrence. Cancelled and settled rows stay in the result and publication
+// applies the lifecycle state, keeping this read free of policy.
+const selectNoticeWindow = `SELECT COALESCE(jsonb_agg(` + occurrenceColumns + ` ORDER BY activity_id, (logical_server_id=$1) DESC, starts_at, id),'[]'::jsonb)::text
+FROM event_occurrences
+WHERE (logical_server_id=$1 OR global_group_id IS NOT NULL)
+AND (starts_at > $2 OR ends_at IS NULL OR ends_at > $2 OR claim_until > $2)`
+
+// NoticeWindowTx reads the lobby-notice window of one server.
+func (Store) NoticeWindowTx(ctx context.Context, query tx.Queryer, server int64, at time.Time) ([]events.Occurrence, error) {
+	if query == nil || server <= 0 || at.IsZero() {
+		return nil, errInvalid
+	}
+	var raw string
+	if err := query.QueryRow(ctx, selectNoticeWindow, server, at.UTC()).Scan(&raw); err != nil {
+		return nil, err
+	}
+	return decodeOccurrences(raw)
+}
+
 const selectClaimOccurrence = `SELECT ` + occurrenceColumns + ` FROM event_occurrences
 WHERE logical_server_id=$1 AND activity_id=$2 AND cancelled_at IS NULL
 AND starts_at <= $3
