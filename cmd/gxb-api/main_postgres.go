@@ -985,7 +985,8 @@ func main() {
 	eventWaveE11DChild := func(activityID int64) *appeventswavee11d.Child {
 		return &appeventswavee11d.Child{
 			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
-			Stacks:       i5store.Store{Queryer: pool},
+			Stacks: i5store.Store{Queryer: pool}, Facts: eventstore.Store{},
+			Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}, Content: contentDB,
 			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
 			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},
 		}

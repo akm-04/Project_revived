@@ -29,12 +29,14 @@ const (
 	decodeFullCell    = 36
 )
 
-// DecodeState is the mutable 1171 board: the point balance, the decoder energy
-// and which of the 36 numbers the player has decoded.
+// DecodeState is the mutable 1171 board: the point balance, the decoder draws
+// already spent and which of the 36 numbers the player has decoded. Earned
+// energy is derived from the completed activity_decode_mission rows, so the
+// state stores only the spent side and a draw can never be counted twice.
 type DecodeState struct {
-	Score   int64   `json:"score"`
-	Energy  int64   `json:"energy"`
-	Numbers []int64 `json:"numbers"`
+	Score       int64   `json:"score"`
+	SpentEnergy int64   `json:"spent_energy"`
+	Numbers     []int64 `json:"numbers"`
 }
 
 // NewDecodeState is an untouched 1171 board.
@@ -50,8 +52,8 @@ func (s DecodeState) Normalize() DecodeState {
 	if s.Score < 0 {
 		s.Score = 0
 	}
-	if s.Energy < 0 {
-		s.Energy = 0
+	if s.SpentEnergy < 0 {
+		s.SpentEnergy = 0
 	}
 	return s
 }
@@ -72,16 +74,16 @@ func DecodeNumberMap(state DecodeState, pendantKinds int64) []int64 {
 }
 
 // DecodeDetails is the MID 234 object Activity1171.lua reads. owned is the
-// player's distinct pendant ids; mission_list is empty because no claim MID
-// grants decoder energy and the 17-task table has no server source yet.
-func DecodeDetails(state DecodeState, owned []int64, awarded []int64) map[string]any {
+// player's distinct pendant ids, awarded the bingo reward flags and counts the
+// live mission producers. energy is the earned energy minus spent_energy.
+func DecodeDetails(state DecodeState, owned []int64, awarded []int64, counts DecodeMissionCounts) map[string]any {
 	return map[string]any{
 		"num_map":       intList(DecodeNumberMap(state, int64(len(owned)))),
 		"score":         state.Score,
-		"energy":        state.Energy,
+		"energy":        DecodeAvailableEnergy(counts, state.SpentEnergy),
 		"is_awarded":    intList(flagList(awarded, DecodeRewardRows)),
 		"collect_items": stringList(owned),
-		"mission_list":  []any{},
+		"mission_list":  DecodeMissionList(counts),
 	}
 }
 
@@ -102,14 +104,15 @@ func DecodePick(state DecodeState, number int64) (DecodeState, error) {
 	return next, nil
 }
 
-// DecodeRandom spends one decoder and returns the drawn number. A number the
-// board already holds becomes one point instead.
-func DecodeRandom(state DecodeState, value uint64) (DecodeState, int64, error) {
+// DecodeRandom spends one earned decoder and returns the drawn number. The
+// caller computes available from the live mission counts inside the same
+// transaction, so a draw is refused before it can spend energy not yet earned.
+func DecodeRandom(state DecodeState, available int64, value uint64) (DecodeState, int64, error) {
 	next := state.Normalize()
-	if next.Energy < 1 {
+	if available < 1 {
 		return next, 0, fmt.Errorf("%w: no decoder energy", ErrRefused)
 	}
-	next.Energy--
+	next.SpentEnergy++
 	number := int64(2 + value%uint64(DecodeCells-2))
 	if next.Numbers[number-1] != 0 {
 		next.Score++

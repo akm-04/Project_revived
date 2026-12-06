@@ -44,7 +44,8 @@ func waveE11DServices(t *testing.T, p *pg.Pool) waveE11DFixture {
 	child := func(activityID int64) *appwavee11d.Child {
 		return &appwavee11d.Child{
 			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
-			Stacks:       i5store.Store{Queryer: p},
+			Stacks: i5store.Store{Queryer: p}, Facts: eventstore.Store{},
+			Spends: i5store.Store{Queryer: p}, Gains: i5store.Store{Queryer: p}, Content: content,
 			Costs:        appi5.MaterialCostDebiter{Store: i5store.Store{Queryer: p}, Content: content},
 			Entitlements: extensionEntitlements(p),
 		}
@@ -225,7 +226,7 @@ func TestEventWaveE11DNative(t *testing.T) {
 		}
 		encoded, _ := json.Marshal(numbers)
 		occurrence := waveE1BOccurrence(t, p, a.LogicalServerID, d.Activity1171ID)
-		exec(t, p, "UPDATE player_event_claims SET award_body=jsonb_build_object('score',0,'energy',0,'numbers',$3::jsonb) WHERE player_id=$1 AND occurrence_id=$2 AND period='state'", int64(a.PlayerID), occurrence, string(encoded))
+		exec(t, p, "UPDATE player_event_claims SET award_body=jsonb_build_object('score',0,'spent_energy',0,'numbers',$3::jsonb) WHERE player_id=$1 AND occurrence_id=$2 AND period='state'", int64(a.PlayerID), occurrence, string(encoded))
 		claim := waveE11DReply(t, f.claim(t, a, d.Activity1171ID, 1, op()), 231)
 		if waveE11DNumbers(t, claim["is_awarded"])[0] != 1 {
 			t.Fatalf("1171 is_awarded = %v", claim["is_awarded"])
@@ -235,6 +236,66 @@ func TestEventWaveE11DNative(t *testing.T) {
 		}
 		if response := f.claim(t, a, d.Activity1171ID, 1, op()); response.HTTPStatus != http.StatusConflict {
 			t.Fatalf("1171 second bingo claim = %d %#v, want 409", response.HTTPStatus, response.Body)
+		}
+	})
+
+	t.Run("1171-decode-missions", func(t *testing.T) {
+		missionActor := bornActor(t, p)
+		mf := waveE11DServices(t, p).forActor(missionActor)
+		exec(t, p, "INSERT INTO player_gain_events(player_id,resource,at,amount,state_version)VALUES($1,'scalar:mana',clock_timestamp(),500000,1)", int64(missionActor.PlayerID))
+		details := waveE11DDetails(t, mf, missionActor, d.Activity1171ID)
+		missions, ok := details["mission_list"].([]any)
+		if !ok || len(missions) != d.DecodeMissionRows {
+			t.Fatalf("1171 mission_list = %#v", details["mission_list"])
+		}
+		third, ok := missions[2].(map[string]any)
+		if !ok || waveE10DNumber(t, third["mission_id"]) != 3 || waveE10DNumber(t, third["count"]) != 500000 || waveE10DNumber(t, third["is_award"]) != 1 {
+			t.Fatalf("1171 mission 3 = %#v", missions[2])
+		}
+		if earned := waveE10DNumber(t, details["energy"]); earned != 2 {
+			t.Fatalf("1171 mission energy = %d, want 2", earned)
+		}
+
+		list := waveE1BReply(t, mf.activity.Dispatch(ctx, playtestRequest(missionActor, 229, map[string]any{})))
+		var listed1171 map[string]any
+		for _, element := range list["list"].([]any) {
+			row := element.(map[string]any)
+			if waveE10DNumber(t, row["table_id"]) == d.Activity1171ID {
+				listed1171 = row
+			}
+		}
+		if listed1171 == nil {
+			t.Fatalf("MID 229 does not list 1171: %#v", list["list"])
+		}
+		listedDetails, ok := listed1171["details"].(map[string]any)
+		if !ok {
+			t.Fatalf("MID 229 1171 details = %#v", listed1171["details"])
+		}
+		listedMissions, ok := listedDetails["mission_list"].([]any)
+		if !ok || len(listedMissions) != d.DecodeMissionRows {
+			t.Fatalf("MID 229 1171 mission_list = %#v", listedDetails["mission_list"])
+		}
+		if waveE10DNumber(t, listedDetails["energy"]) < 2 {
+			t.Fatalf("MID 229 1171 energy = %v, want at least 2", listedDetails["energy"])
+		}
+		drawOp := op()
+		draw := waveE11DReply(t, mf.send(t, missionActor, stockruntime.DecodeRandomMID, nil, drawOp), stockruntime.DecodeRandomMID)
+		drawEnergy := waveE10DNumber(t, draw["energy"])
+		if drawEnergy != 1 {
+			t.Fatalf("2689 energy = %d, want 1 after one earned draw", drawEnergy)
+		}
+		drawRaw, _ := json.Marshal(draw)
+		replayRaw, _ := json.Marshal(waveE11DReply(t, mf.send(t, missionActor, stockruntime.DecodeRandomMID, nil, drawOp), stockruntime.DecodeRandomMID))
+		if !bytes.Equal(drawRaw, replayRaw) {
+			t.Fatalf("2689 exact replay = %s", replayRaw)
+		}
+		afterReplay := waveE11DDetails(t, mf, missionActor, d.Activity1171ID)
+		if got := waveE10DNumber(t, afterReplay["energy"]); got != 1 {
+			t.Fatalf("1171 energy after replay = %d, want the replay to spend nothing", got)
+		}
+		waveE11DReply(t, mf.send(t, missionActor, stockruntime.DecodeRandomMID, nil, op()), stockruntime.DecodeRandomMID)
+		if response := mf.send(t, missionActor, stockruntime.DecodeRandomMID, nil, op()); response.HTTPStatus != http.StatusConflict {
+			t.Fatalf("2689 without earned energy = %d %#v, want 409", response.HTTPStatus, response.Body)
 		}
 	})
 

@@ -17,7 +17,6 @@ func TestWeightedIndexEdges(t *testing.T) {
 func TestDecodeRules(t *testing.T) {
 	state := NewDecodeState()
 	state.Score = 10
-	state.Energy = 1
 
 	next, err := DecodePick(state, 5)
 	if err != nil || next.Score != 5 || next.Numbers[4] != 1 {
@@ -30,11 +29,11 @@ func TestDecodeRules(t *testing.T) {
 		t.Fatal("the pendant cell must refuse a pick")
 	}
 
-	next, number, err := DecodeRandom(next, 100)
-	if err != nil || number < 2 || number > 35 || next.Energy != 0 {
+	next, number, err := DecodeRandom(next, 1, 100)
+	if err != nil || number < 2 || number > 35 || next.SpentEnergy != 1 {
 		t.Fatalf("random = %+v %d %v", next, number, err)
 	}
-	if _, _, err := DecodeRandom(next, 0); err == nil {
+	if _, _, err := DecodeRandom(next, 0, 0); err == nil {
 		t.Fatal("a random draw without energy must refuse")
 	}
 	if got := DecodeBuyScore(next).Score; got != next.Score+1 {
@@ -131,5 +130,47 @@ func TestScratchGiftIDs(t *testing.T) {
 		if gift < 90010001 || gift > 90010080 {
 			t.Fatalf("unexpected scratch gift %d", gift)
 		}
+	}
+}
+
+func TestDecodeMissionEnergy(t *testing.T) {
+	counts := DecodeMissionCounts{CoinsGained: 600000}
+	mission, found := DecodeMissionOf(3)
+	if !found || mission.Target != 500000 || mission.Energy != 2 {
+		t.Fatalf("mission 3 = %+v %v", mission, found)
+	}
+	if !DecodeMissionComplete(mission, counts) {
+		t.Fatal("mission 3 must complete at 500000 coins")
+	}
+	if got := DecodeMissionDisplayed(mission, counts); got != 500000 {
+		t.Fatalf("displayed count = %d, want the target cap", got)
+	}
+	if DecodeMissionComplete(DecodeMissionTable[5], counts) {
+		t.Fatal("the Horcrux mission has no producer and must stay incomplete")
+	}
+	if earned := DecodeEarnedEnergy(counts); earned != 2 {
+		t.Fatalf("earned energy = %d, want 2", earned)
+	}
+	list := DecodeMissionList(counts)
+	if len(list) != DecodeMissionRows || list[2]["mission_id"] != int64(3) || list[2]["is_award"] != int64(1) {
+		t.Fatalf("mission list = %#v", list)
+	}
+	if list[3]["is_award"] != int64(0) {
+		t.Fatalf("mission 4 is not complete: %#v", list[3])
+	}
+
+	state := NewDecodeState()
+	if available := DecodeAvailableEnergy(counts, state.SpentEnergy); available != 2 {
+		t.Fatalf("available energy = %d, want 2", available)
+	}
+	next, number, err := DecodeRandom(state, 2, 100)
+	if err != nil || number < 2 || number > 35 || next.SpentEnergy != 1 {
+		t.Fatalf("random = %+v %d %v", next, number, err)
+	}
+	if available := DecodeAvailableEnergy(counts, next.SpentEnergy); available != 1 {
+		t.Fatalf("available after one draw = %d, want 1", available)
+	}
+	if _, _, err := DecodeRandom(next, 0, 0); err == nil {
+		t.Fatal("a draw beyond the earned energy must refuse")
 	}
 }

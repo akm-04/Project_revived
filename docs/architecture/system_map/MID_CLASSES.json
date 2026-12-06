@@ -68884,6 +68884,11 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
      "line": 246,
      "statement": "SELECT h.table_id,h.origin_table_id,h.kind,h.initial_star,h.fragment_item_id FROM gxb_content_resource_definitions r JOIN gxb_content_hero_templates h ON h.revision_id=r.revision_id AND h.table_id=r.partner_id WHERE r.revision_id=$1 AND r.item_id=$2 AND r.partner_id IS NOT NULL AND h.table_id=h.origin_table_id"
     },
@@ -69122,6 +69127,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_origin_catalog.go",
      "line": 14,
      "statement": "SELECT COALESCE(jsonb_agg(table_id ORDER BY table_id),'[]'::jsonb)::text FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=origin_table_id"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -69366,6 +69376,11 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
      "line": 246,
      "statement": "SELECT h.table_id,h.origin_table_id,h.kind,h.initial_star,h.fragment_item_id FROM gxb_content_resource_definitions r JOIN gxb_content_hero_templates h ON h.revision_id=r.revision_id AND h.table_id=r.partner_id WHERE r.revision_id=$1 AND r.item_id=$2 AND r.partner_id IS NOT NULL AND h.table_id=h.origin_table_id"
     },
@@ -69604,6 +69619,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_origin_catalog.go",
      "line": 14,
      "statement": "SELECT COALESCE(jsonb_agg(table_id ORDER BY table_id),'[]'::jsonb)::text FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=origin_table_id"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -153487,6 +153507,11 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
      "line": 246,
      "statement": "SELECT h.table_id,h.origin_table_id,h.kind,h.initial_star,h.fragment_item_id FROM gxb_content_resource_definitions r JOIN gxb_content_hero_templates h ON h.revision_id=r.revision_id AND h.table_id=r.partner_id WHERE r.revision_id=$1 AND r.item_id=$2 AND r.partner_id IS NOT NULL AND h.table_id=h.origin_table_id"
     },
@@ -153728,6 +153753,11 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
      "line": 246,
      "statement": "SELECT h.table_id,h.origin_table_id,h.kind,h.initial_star,h.fragment_item_id FROM gxb_content_resource_definitions r JOIN gxb_content_hero_templates h ON h.revision_id=r.revision_id AND h.table_id=r.partner_id WHERE r.revision_id=$1 AND r.item_id=$2 AND r.partner_id IS NOT NULL AND h.table_id=h.origin_table_id"
     },
@@ -153966,6 +153996,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_origin_catalog.go",
      "line": 14,
      "statement": "SELECT COALESCE(jsonb_agg(table_id ORDER BY table_id),'[]'::jsonb)::text FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=origin_table_id"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",

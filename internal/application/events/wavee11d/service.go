@@ -16,11 +16,13 @@ import (
 
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
+	"gxb.local/backend/v2/internal/domain/character"
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee11d"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/modes"
+	"gxb.local/backend/v2/internal/domain/objective"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -65,6 +67,12 @@ type Costs interface {
 	DebitMaterialCostTx(context.Context, tx.Tx, identity.PlayerID, appi5.MaterialCost, operation.Context) (appi5.MaterialDebitResult, error)
 }
 
+// DecodeContent resolves the hero-scroll item set the gain mission sums.
+type DecodeContent interface {
+	ActiveRevision(context.Context, tx.Queryer) (string, error)
+	HeroPieceMappingsTx(context.Context, tx.Queryer, string) ([]character.HeroPieceMapping, error)
+}
+
 // Child is one Wave E11D activity. Mutations is a pointer so composition can
 // attach the shared runner after the module list exists.
 type Child struct {
@@ -73,6 +81,10 @@ type Child struct {
 	Gifts        Gifts
 	Stacks       Stacks
 	Costs        Costs
+	Facts        appevents.FactReads
+	Spends       appevents.SpendReads
+	Gains        appevents.GainReads
+	Content      DecodeContent
 	Entitlements appevents.Entitlements
 	Mutations    *appevents.MutationRunner
 }
@@ -83,7 +95,7 @@ func (c *Child) detailsReady() bool {
 	}
 	switch c.ActivityID {
 	case d.Activity1171ID:
-		return c.Stacks != nil
+		return c.Stacks != nil && c.Facts != nil && c.Spends != nil && c.Gains != nil && c.Content != nil
 	case d.Activity1055ID:
 		return true
 	default:
@@ -110,19 +122,7 @@ func (c *Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.P
 	}
 	switch c.ActivityID {
 	case d.Activity1171ID:
-		state, _, _, err := c.loadDecodeState(ctx, q, playerID, occurrence.ID)
-		if err != nil {
-			return nil, err
-		}
-		owned, err := c.pendantIDs(ctx, q, playerID)
-		if err != nil {
-			return nil, err
-		}
-		awarded, err := c.bingoFlags(ctx, q, playerID, occurrence.ID)
-		if err != nil {
-			return nil, err
-		}
-		return d.DecodeDetails(state, owned, awarded), nil
+		return c.decodeDetails(ctx, q, playerID, occurrence, "", at)
 	case d.Activity1055ID:
 		state, _, found, err := c.loadScratchState(ctx, q, playerID, occurrence.ID)
 		if err != nil {
@@ -150,7 +150,134 @@ func (c *Child) ExactDetailsTx(ctx context.Context, q tx.Queryer, playerID ident
 	if err := c.CheckCatalogueTx(ctx, q, occurrence.ActivityID, definition.ContentRevision); err != nil {
 		return nil, err
 	}
+	if occurrence.ActivityID == d.Activity1171ID {
+		return c.decodeDetails(ctx, q, playerID, occurrence, definition.ContentRevision, at)
+	}
 	return c.DetailsTx(ctx, q, playerID, occurrence, at)
+}
+
+// decodeDetails builds the 1171 details projection from indexed reads, pinned
+// to revision when the caller has an exact definition.
+func (c *Child) decodeDetails(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, revision string, at time.Time) (map[string]any, error) {
+	state, _, _, err := c.loadDecodeState(ctx, q, playerID, occurrence.ID)
+	if err != nil {
+		return nil, err
+	}
+	owned, err := c.pendantIDs(ctx, q, playerID)
+	if err != nil {
+		return nil, err
+	}
+	awarded, err := c.bingoFlags(ctx, q, playerID, occurrence.ID)
+	if err != nil {
+		return nil, err
+	}
+	counts, err := c.decodeMissionCounts(ctx, q, playerID, occurrence, revision, at)
+	if err != nil {
+		return nil, err
+	}
+	return d.DecodeDetails(state, owned, awarded, counts), nil
+}
+
+// pvpMissionDomains are the two lobby modes mission 9 and 12 name ("Top floor
+// or 1 on 1"); arena and champion fights of the same fact kinds do not count.
+var pvpMissionDomains = []string{"top-floor", "one-on-one"}
+
+// decodeMissionCounts reads every live mission producer once over the
+// occurrence window. A producer the server has no fact or ledger for is left
+// zero and the mission reports 0 progress.
+func (c *Child) decodeMissionCounts(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, revision string, at time.Time) (d.DecodeMissionCounts, error) {
+	from, to := eventWindow(occurrence, at)
+	if !to.After(from) {
+		return d.DecodeMissionCounts{}, nil
+	}
+	var out d.DecodeMissionCounts
+	var err error
+	if out.StaminaSpent, err = c.Spends.SpendWindowTx(ctx, q, playerID, appevents.TemporalSpendResource("energy"), from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.DiamondsSpent, err = c.Spends.SpendWindowTx(ctx, q, playerID, appevents.ScalarSpendResource("crystal"), from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.CoinsGained, err = c.Gains.GainWindowTx(ctx, q, playerID, appevents.ScalarGainResource("mana"), from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.DiamondsGained, err = c.Gains.GainWindowTx(ctx, q, playerID, appevents.ScalarGainResource("crystal"), from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.NormalCampaignWins, err = c.Facts.SumFactDeltaTx(ctx, q, playerID, "CAMPAIGN_NORMAL_WIN", from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.EliteCampaignWins, err = c.Facts.SumFactDeltaTx(ctx, q, playerID, "CAMPAIGN_SUPER_WIN", from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.GodsTrailClears, err = c.Facts.SumFactDeltaTx(ctx, q, playerID, "GODS_TRIAL_CLEARED", from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.SkyTowerBattles, err = c.Facts.SumFactDeltaTx(ctx, q, playerID, "SKY_CITY_BATTLE", from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.TopFloorOrOneOnOneFinishes, err = c.Facts.SumFactDeltaByDomainsTx(ctx, q, playerID, objective.PVPFightKind, pvpMissionDomains, from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.StorePurchases, err = c.Facts.CountFactsTx(ctx, q, playerID, objective.ShopPurchaseKind, from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.ChampionBlock, err = c.Facts.MaxFactValueTx(ctx, q, playerID, objective.ChampionStageClearKind, from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.TopFloorOrOneOnOneWins, err = c.Facts.SumFactDeltaByDomainsTx(ctx, q, playerID, objective.PVPWinKind, pvpMissionDomains, from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.ScrollsGained, err = c.scrollGains(ctx, q, playerID, revision, from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.ScrollsSent, err = c.Facts.SumFactDeltaTx(ctx, q, playerID, "TEA_PARTY_DONATED", from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	if out.Voyages, err = c.Facts.SumFactDeltaTx(ctx, q, playerID, objective.VoyageFinishedKind, from, to); err != nil {
+		return d.DecodeMissionCounts{}, err
+	}
+	return out, nil
+}
+
+// scrollGains sums every hero scroll the pinned content maps to a partner. It
+// is the same mapping wavee8g2 and zhuge/missions.go copy: the shared gain
+// ledger exposes the read but not the content mapping.
+func (c *Child) scrollGains(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, revision string, from, to time.Time) (int64, error) {
+	if revision == "" {
+		var err error
+		revision, err = c.Content.ActiveRevision(ctx, q)
+		if err != nil {
+			return 0, err
+		}
+	}
+	if revision == "" {
+		return 0, nil
+	}
+	pieces, err := c.Content.HeroPieceMappingsTx(ctx, q, revision)
+	if err != nil {
+		return 0, err
+	}
+	resources := make([]string, 0, len(pieces))
+	for _, piece := range pieces {
+		if piece.ItemID > 0 {
+			resources = append(resources, appevents.ItemGainResource(piece.ItemID))
+		}
+	}
+	if len(resources) == 0 {
+		return 0, nil
+	}
+	return c.Gains.GainResourcesWindowTx(ctx, q, playerID, resources, from, to)
+}
+
+// eventWindow clips the occurrence's own run to the decision instant.
+func eventWindow(occurrence events.Occurrence, at time.Time) (time.Time, time.Time) {
+	from := occurrence.StartsAt.UTC()
+	to := at.UTC()
+	if occurrence.EndsAt != nil && occurrence.EndsAt.Before(to) {
+		to = occurrence.EndsAt.UTC()
+	}
+	return from, to
 }
 
 // CheckCatalogueTx is the pinned-catalogue gate. 1171 grants compiled item rows;
@@ -204,7 +331,11 @@ func (c *Child) Pick(ctx context.Context, actor identity.ActorContext, number in
 		if err := c.saveState(ctx, scope, next, stored, found); err != nil {
 			return nil, err
 		}
-		return c.decodeReply(ctx, scope, next)
+		counts, err := c.decodeMissionCounts(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence, scope.ContentRevision, scope.TimedOperation.DecisionAt())
+		if err != nil {
+			return nil, err
+		}
+		return c.decodeReply(ctx, scope, next, counts)
 	})
 }
 
@@ -224,14 +355,19 @@ func (c *Child) Random(ctx context.Context, actor identity.ActorContext, op oper
 		if err != nil {
 			return nil, err
 		}
-		next, number, err := d.DecodeRandom(state, drawValue(scope.GrantOperation, "events.wavee11d.decode.number/v1", 0))
+		counts, err := c.decodeMissionCounts(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence, scope.ContentRevision, scope.TimedOperation.DecisionAt())
+		if err != nil {
+			return nil, err
+		}
+		available := d.DecodeAvailableEnergy(counts, state.SpentEnergy)
+		next, number, err := d.DecodeRandom(state, available, drawValue(scope.GrantOperation, "events.wavee11d.decode.number/v1", 0))
 		if err != nil {
 			return nil, ruleError(err)
 		}
 		if err := c.saveState(ctx, scope, next, stored, found); err != nil {
 			return nil, err
 		}
-		raw, err := c.decodeReply(ctx, scope, next)
+		raw, err := c.decodeReply(ctx, scope, next, counts)
 		if err != nil {
 			return nil, err
 		}
@@ -268,7 +404,11 @@ func (c *Child) BuyScore(ctx context.Context, actor identity.ActorContext, op op
 		if err := c.saveState(ctx, scope, next, stored, found); err != nil {
 			return nil, err
 		}
-		return c.decodeReply(ctx, scope, next)
+		counts, err := c.decodeMissionCounts(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence, scope.ContentRevision, scope.TimedOperation.DecisionAt())
+		if err != nil {
+			return nil, err
+		}
+		return c.decodeReply(ctx, scope, next, counts)
 	})
 }
 
@@ -473,9 +613,13 @@ func (c *Child) claimDecode(ctx context.Context, scope appevents.MutationScope, 
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
+	counts, err := c.decodeMissionCounts(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence, scope.ContentRevision, scope.TimedOperation.DecisionAt())
+	if err != nil {
+		return appevents.ClaimResult{}, err
+	}
 	return appevents.ClaimResult{
 		Awards:    result.Awards,
-		Counters:  map[string]int64{"score": state.Score, "energy": state.Energy},
+		Counters:  map[string]int64{"score": state.Score, "energy": d.DecodeAvailableEnergy(counts, state.SpentEnergy)},
 		NumMap:    numbers,
 		IsAwarded: awarded,
 	}, nil
@@ -559,7 +703,7 @@ func (c *Child) cardLines(ctx context.Context, scope appevents.MutationScope, gi
 	return out, nil
 }
 
-func (c *Child) decodeReply(ctx context.Context, scope appevents.MutationScope, state d.DecodeState) (json.RawMessage, error) {
+func (c *Child) decodeReply(ctx context.Context, scope appevents.MutationScope, state d.DecodeState, counts d.DecodeMissionCounts) (json.RawMessage, error) {
 	owned, err := c.pendantIDs(ctx, scope.Tx, scope.Actor.PlayerID)
 	if err != nil {
 		return nil, err
@@ -568,7 +712,7 @@ func (c *Child) decodeReply(ctx context.Context, scope appevents.MutationScope, 
 	if err != nil {
 		return nil, err
 	}
-	return json.Marshal(d.DecodeDetails(state, owned, awarded))
+	return json.Marshal(d.DecodeDetails(state, owned, awarded, counts))
 }
 
 func (c *Child) active(scope appevents.MutationScope) error {
