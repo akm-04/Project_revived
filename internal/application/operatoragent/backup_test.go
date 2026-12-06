@@ -277,7 +277,7 @@ func TestSnapshotWritesManifestAndVerifiesTheDump(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if manifest.Kind != BackupKindManual || manifest.Database != "gxb_bk" || manifest.Migration != 183 || manifest.BackendCommit != "abc123" {
+	if manifest.Kind != BackupKindManual || manifest.Database != "gxb_bk" || manifest.BackendVersion != "v0.167.0" || manifest.Migration != 183 || manifest.BackendCommit != "abc123" {
 		t.Fatalf("manifest = %+v", manifest)
 	}
 	dumpIndex, verifyIndex := -1, -1
