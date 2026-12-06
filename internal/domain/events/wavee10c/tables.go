@@ -165,6 +165,16 @@ var AliceBoxRows = []AliceBoxRow{
 	{ID: 3, Cost: 9888, Limit: 3, GiftID: 90001770},
 }
 
+// AliceBoxDailySlots is the sum of the three tiers' daily limits: the most
+// claims one game day can hold (6).
+func AliceBoxDailySlots() int64 {
+	slots := int64(0)
+	for _, row := range AliceBoxRows {
+		slots += row.Limit
+	}
+	return slots
+}
+
 // AliceBoxGiftIDs lists the three gifts the boxes pay.
 func AliceBoxGiftIDs() []int64 {
 	out := make([]int64, 0, len(AliceBoxRows))

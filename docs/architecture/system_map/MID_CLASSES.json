@@ -29603,12 +29603,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 934,
+     "line": 972,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 966,
+     "line": 1004,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -30579,12 +30579,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 934,
+     "line": 972,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 966,
+     "line": 1004,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -148049,8 +148049,8 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
+     "line": 937,
+     "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -148098,7 +148098,8 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/events/mutation.go:162",
-    "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
+    "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
+    "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:137"
    ],
    "writes": "state"
   },
@@ -170867,8 +170868,8 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
+     "line": 937,
+     "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -170916,7 +170917,8 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/events/mutation.go:162",
-    "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
+    "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
+    "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:137"
    ],
    "writes": "state"
   },
@@ -171772,8 +171774,8 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
+     "line": 937,
+     "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -171821,7 +171823,8 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/events/mutation.go:162",
-    "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
+    "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
+    "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:137"
    ],
    "writes": "state"
   },

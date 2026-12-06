@@ -4,6 +4,7 @@ package playerdisplay_test
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"net/http"
 	"testing"
@@ -24,6 +25,7 @@ import (
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	d "gxb.local/backend/v2/internal/domain/events/wavee10c"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
@@ -145,6 +147,18 @@ func waveE10CNumber(t *testing.T, value any) int64 {
 	}
 }
 
+// waveE10CFixedSeedOp pins the operation entropy so a chest's derived hero and
+// magic card are reproducible.
+func waveE10CFixedSeedOp(seed byte) operation.Context {
+	fixed := op()
+	var entropy [32]byte
+	for index := range entropy {
+		entropy[index] = seed
+	}
+	fixed.EntropySeed = entropy
+	return fixed
+}
+
 func waveE10CFlags(t *testing.T, value any) []int64 {
 	t.Helper()
 	switch flags := value.(type) {
@@ -263,6 +277,66 @@ func TestEventWaveE10CNative(t *testing.T) {
 		t.Fatalf("1206 second Golden Chest = %d %#v, want 409", response.HTTPStatus, response.Body)
 	}
 
+	// A VIP chest with a nonzero card must debit its tickets and grant the hero
+	// and bonus scroll in one i5 union. Seed 1 makes the card 4 and a fresh
+	// 1206 pool-2 hero no earlier 1106 draw can own.
+	exec(t, p, "INSERT INTO player_item_stacks(player_id,item_id,quantity,state_version,acquired_at,updated_at)VALUES($1,$2,11,1,clock_timestamp(),clock_timestamp()) ON CONFLICT(player_id,item_id) DO UPDATE SET quantity=11,state_version=player_item_stacks.state_version+1,updated_at=clock_timestamp()", int64(a.PlayerID), d.TicketItemID)
+	bonusOp := waveE10CFixedSeedOp(1)
+	bonusPool, known := d.BoxPool(d.Activity1206ID, 2)
+	if !known {
+		t.Fatal("1206 pool 2 missing")
+	}
+	bonusHeroValue := bonusOp.Derive("events.wavee10c.hero/v1", 0)
+	bonusHero, err := d.PickHero(bonusPool, binary.BigEndian.Uint64(bonusHeroValue[:8]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bonusCardValue := bonusOp.Derive("events.wavee10c.card/v1", 0)
+	bonusCard := d.MagicCard(binary.BigEndian.Uint64(bonusCardValue[:8]))
+	if bonusCard == 0 {
+		t.Fatalf("1206 bonus card = 0, want nonzero")
+	}
+	bonus := f.award(t, a, d.Activity1206ID, 2, bonusOp)
+	replyconformance.Check(t, stockruntime.Activity1206AwardMID, waveE1BReply(t, bonus))
+	if got := waveE1BNumber(t, bonus.Body["multiple"]); got != bonusCard {
+		t.Fatalf("1206 bonus multiple = %d, want %d", got, bonusCard)
+	}
+	bonusAwards := waveE8AAwards(t, bonus.Body["awards"])
+	if len(bonusAwards) != 2 {
+		t.Fatalf("1206 bonus awards = %#v", bonus.Body["awards"])
+	}
+	if got := waveE1BNumber(t, bonusAwards[0]["table_id"]); got != bonusHero.HeroID {
+		t.Fatalf("1206 bonus hero = %d, want %d", got, bonusHero.HeroID)
+	}
+	if toStone, _ := bonusAwards[0]["to_stone"].(bool); toStone {
+		t.Fatalf("1206 bonus hero was converted to a stone: %#v", bonusAwards[0])
+	}
+	if owned := scalar(t, p, `SELECT count(*) FROM player_heroes WHERE player_id=$1 AND origin_table_id=$2`, int64(a.PlayerID), bonusHero.HeroID); owned != 1 {
+		t.Fatalf("1206 bonus hero owned = %d, want 1", owned)
+	}
+	bonusScroll := d.ScrollItem(bonusHero.HeroID)
+	if _, amount := waveE8AAwardItem(t, bonusAwards, bonusScroll); amount != 2*bonusCard {
+		t.Fatalf("1206 bonus scroll award = %d, want %d", amount, 2*bonusCard)
+	}
+	if got := waveE8AStackQuantity(t, p, a.PlayerID, d.TicketItemID); got != 2 {
+		t.Fatalf("1206 bonus tickets = %d, want 2", got)
+	}
+	if got := waveE8AStackQuantity(t, p, a.PlayerID, bonusScroll); got != 2*bonusCard {
+		t.Fatalf("1206 bonus scroll stack = %d, want %d", got, 2*bonusCard)
+	}
+	replayBonus := f.award(t, a, d.Activity1206ID, 2, bonusOp)
+	bonusRaw, _ := json.Marshal(bonus.Body)
+	replayBonusRaw, _ := json.Marshal(replayBonus.Body)
+	if replayBonus.HTTPStatus != http.StatusOK || !bytes.Equal(bonusRaw, replayBonusRaw) {
+		t.Fatalf("1206 bonus exact replay = %d %#v", replayBonus.HTTPStatus, replayBonus.Body)
+	}
+	if got := waveE8AStackQuantity(t, p, a.PlayerID, d.TicketItemID); got != 2 {
+		t.Fatalf("1206 bonus replay tickets = %d, want 2", got)
+	}
+	if got := waveE8AStackQuantity(t, p, a.PlayerID, bonusScroll); got != 2*bonusCard {
+		t.Fatalf("1206 bonus replay scroll stack = %d, want %d", got, 2*bonusCard)
+	}
+
 	// 1137: one charged diamond is one point. Tier 1 costs 2588 points and
 	// records one redemption; the daily limit then refuses another tier 1 and
 	// the remaining 412 points cannot pay tier 3.
@@ -296,4 +370,62 @@ func TestEventWaveE10CNative(t *testing.T) {
 	if replayBox.HTTPStatus != http.StatusOK || !bytes.Equal(boxRaw, replayBoxRaw) {
 		t.Fatalf("1137 exact replay = %d %#v", replayBox.HTTPStatus, replayBox.Body)
 	}
+
+	// A player with more than one bounded claim page of history must still see
+	// today's redemption: the daily count filters by period in the database
+	// instead of walking the oldest 1,000 rows.
+	t.Run("alice-box-history", func(t *testing.T) {
+		extensionReset(t, p, d.Activity1137ID)
+		historyActor := bornActor(t, p)
+		history := waveE10CServices(t, p).forActor(historyActor)
+		waveE8D1DeployAndSchedule(t, p, history.modules, d.Activity1137ID, "1d", time.Now().UTC().Add(-time.Hour))
+		var occurrenceID int64
+		if err := p.Raw().QueryRow(ctx, `SELECT id FROM event_occurrences WHERE activity_id=$1 ORDER BY id DESC LIMIT 1`, d.Activity1137ID).Scan(&occurrenceID); err != nil {
+			t.Fatal(err)
+		}
+		exec(t, p, `INSERT INTO player_event_claims(player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt,payload_version)
+			SELECT $1,$2,1,'day:'||($3::bigint - history),1,clock_timestamp(),'history-'||history,0
+			FROM generate_series(1,1200) AS history`, int64(historyActor.PlayerID), occurrenceID, modes.Day(time.Now().UTC()))
+		exec(t, p, "INSERT INTO commerce_charge_events(event_id,player_id,logical_server_id,charge_id,qualifying_diamonds,at,operation_id)VALUES(gen_random_uuid(),$1,$2,80001003,13000,$3,gen_random_uuid())", int64(historyActor.PlayerID), int64(historyActor.LogicalServerID), time.Now().UTC())
+		historyBase, ok := waveE10CDetails(t, history, historyActor, d.Activity1137ID)["base_info"].(map[string]any)
+		if !ok || waveE10CNumber(t, historyBase["charge_count"]) != 13000 {
+			t.Fatalf("1137 history details = %#v", historyBase)
+		}
+		historyOp := op()
+		historyClaim := history.award(t, historyActor, d.Activity1137ID, 1, historyOp)
+		replyconformance.Check(t, stockruntime.ActivityAliceBoxMID, waveE1BReply(t, historyClaim))
+		historyBox, ok := historyClaim.Body["base_info"].(map[string]any)
+		if !ok || waveE1BNumber(t, historyBox["charge_count"]) != 13000-2588 {
+			t.Fatalf("1137 history base_info = %#v", historyClaim.Body["base_info"])
+		}
+		if flags := waveE10CFlags(t, historyBox["is_awarded"]); len(flags) != 3 || flags[0] != 1 || flags[1] != 0 || flags[2] != 0 {
+			t.Fatalf("1137 history is_awarded = %v", flags)
+		}
+		// Two tier-2 redemptions prove the count follows the choice column: the
+		// second claim stores purchase tier 3 but must still count on tier 2.
+		for attempt := 1; attempt <= 2; attempt++ {
+			historyTier2 := history.award(t, historyActor, d.Activity1137ID, 2, op())
+			replyconformance.Check(t, stockruntime.ActivityAliceBoxMID, waveE1BReply(t, historyTier2))
+			historyTier2Box, ok := historyTier2.Body["base_info"].(map[string]any)
+			if !ok || waveE1BNumber(t, historyTier2Box["charge_count"]) != 13000-2588-5188*int64(attempt) {
+				t.Fatalf("1137 history tier 2 claim %d base_info = %#v", attempt, historyTier2.Body["base_info"])
+			}
+			flags := waveE10CFlags(t, historyTier2Box["is_awarded"])
+			if len(flags) != 3 || flags[0] != 1 || flags[1] != int64(attempt) || flags[2] != 0 {
+				t.Fatalf("1137 history tier 2 claim %d is_awarded = %v", attempt, flags)
+			}
+		}
+		if response := history.award(t, historyActor, d.Activity1137ID, 1, op()); response.HTTPStatus != http.StatusConflict {
+			t.Fatalf("1137 history second tier 1 = %d %#v, want 409", response.HTTPStatus, response.Body)
+		}
+		if response := history.award(t, historyActor, d.Activity1137ID, 2, op()); response.HTTPStatus != http.StatusConflict {
+			t.Fatalf("1137 history third tier 2 = %d %#v, want 409", response.HTTPStatus, response.Body)
+		}
+		historyRaw, _ := json.Marshal(historyClaim.Body)
+		replayHistory := history.award(t, historyActor, d.Activity1137ID, 1, historyOp)
+		replayHistoryRaw, _ := json.Marshal(replayHistory.Body)
+		if replayHistory.HTTPStatus != http.StatusOK || !bytes.Equal(historyRaw, replayHistoryRaw) {
+			t.Fatalf("1137 history exact replay = %d %#v", replayHistory.HTTPStatus, replayHistory.Body)
+		}
+	})
 }

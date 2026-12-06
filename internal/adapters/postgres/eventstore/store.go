@@ -920,6 +920,44 @@ func (Store) ClaimsForPlayerTx(ctx context.Context, query tx.Queryer, playerID, 
 	return out, nil
 }
 
+const selectPlayerPeriodClaimCounts = `SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text
+FROM (
+	SELECT choice,COUNT(*) AS count FROM player_event_claims
+	WHERE player_id=$1 AND occurrence_id=$2 AND period=$3
+	GROUP BY choice
+	ORDER BY choice
+	LIMIT $4
+) grouped`
+
+// PlayerPeriodClaimCountsTx counts one player's claims of one occurrence in one
+// period per choice, the client tier a caller records in that column. It is one
+// bounded aggregate over the shared claim ledger, never a truncated page, so
+// claims stored on earlier days can never push today's rows past a page
+// boundary.
+func (Store) PlayerPeriodClaimCountsTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID int64, period string, limit int) (map[int64]int64, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 || limit < 1 || limit > 64 ||
+		!utf8.ValidString(period) || utf8.RuneCountInString(period) < 1 || utf8.RuneCountInString(period) > 32 {
+		return nil, errInvalid
+	}
+	var raw string
+	if err := query.QueryRow(ctx, selectPlayerPeriodClaimCounts, playerID, occurrenceID, period, limit).Scan(&raw); err != nil {
+		return nil, err
+	}
+	grouped := make(map[string]int64)
+	if err := json.Unmarshal([]byte(raw), &grouped); err != nil {
+		return nil, err
+	}
+	out := make(map[int64]int64, len(grouped))
+	for key, count := range grouped {
+		choice, err := strconv.ParseInt(key, 10, 64)
+		if err != nil {
+			return nil, err
+		}
+		out[choice] = count
+	}
+	return out, nil
+}
+
 const selectPlayerAwardCounts = `SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text
 FROM (
 	SELECT tier,COUNT(*) AS count FROM player_event_claims

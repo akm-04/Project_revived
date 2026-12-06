@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	appevents "gxb.local/backend/v2/internal/application/events"
@@ -32,9 +33,9 @@ const (
 	boxSchema  = "gxb.events.wavee10c.alice_box.v1"
 )
 
-// Claims reads the shared claim ledger rows of one occurrence.
+// Claims reads the shared claim ledger counts of one occurrence and period.
 type Claims interface {
-	ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]appevents.Claim, error)
+	PlayerPeriodClaimCountsTx(context.Context, tx.Queryer, int64, int64, string, int) (map[int64]int64, error)
 }
 
 // Gifts expands one gift row of the caller-pinned content revision.
@@ -84,7 +85,7 @@ func (c *Child) claimReady() bool {
 		return false
 	}
 	if chestActivity(c.ActivityID) {
-		return c.Privileges != nil && c.Costs != nil
+		return c.Privileges != nil && c.Costs != nil && c.Entitlements.Grant.Exchange != nil
 	}
 	return c.Gifts != nil
 }
@@ -231,20 +232,36 @@ func (c *Child) drawBody(ctx context.Context, scope appevents.MutationScope, awa
 	if err != nil {
 		return nil, err
 	}
-	if _, err := c.Costs.DebitMaterialCostTx(ctx, scope.Tx, scope.Actor.PlayerID, cost, scope.GrantOperation); err != nil {
+	// A fresh hero has no fungible line, so its debit follows the roster lock
+	// (rank 400 -> 700/722). A scroll or duplicate-hero line settles debit and
+	// grant in one i5 union whose locks close in ascending item order, so the
+	// ticket and the bonus scroll are never taken in separate transactions.
+	if len(fungible) == 0 {
+		if _, err := c.Costs.DebitMaterialCostTx(ctx, scope.Tx, scope.Actor.PlayerID, cost, scope.GrantOperation); err != nil {
+			return nil, err
+		}
+		return json.Marshal(map[string]any{"awards": awards, "multiple": card})
+	}
+	exchange := c.Entitlements.Grant.Exchange
+	if exchange == nil {
+		return nil, appevents.ErrUnavailable
+	}
+	prepared, err := exchange.PrepareMaterialExchangeGrantTx(ctx, scope.Tx, scope.Actor, appi5.MaterialExchangeRequest{
+		Cost: cost,
+		Restoration: grant.Plan{
+			PlayerID: scope.Actor.PlayerID,
+			Source: grant.SourceIdentity{
+				Domain: "events", Operation: "draw", BusinessKey: claimBusinessKey(scope, "draw", awardID),
+				Occurrence: strconv.FormatInt(scope.Occurrence.ID, 10), PolicyVersion: appevents.ClaimPolicyVersion,
+			},
+			Lines: fungible,
+		},
+	}, scope.GrantOperation)
+	if err != nil {
 		return nil, err
 	}
-	// A duplicate hero becomes a stone and the bonus card adds scrolls; both
-	// arrive as fungible lines ResolveLinesTx did not write.
-	if len(fungible) > 0 {
-		bonus, err := fungibleRewardLines(fungible)
-		if err != nil {
-			return nil, err
-		}
-		if _, err := c.Entitlements.Grant.GrantLines(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence,
-			bonus, scope.ContentRevision, claimBusinessKey(scope, "draw", awardID)); err != nil {
-			return nil, err
-		}
+	if _, err := exchange.ApplyMaterialExchangeTx(ctx, scope.Tx, prepared); err != nil {
+		return nil, err
 	}
 	return json.Marshal(map[string]any{"awards": awards, "multiple": card})
 }
@@ -352,22 +369,19 @@ func (c *Child) aliceBoxReply(ctx context.Context, scope appevents.MutationScope
 }
 
 // todayClaims counts the claims stored under the decision day's period and per
-// tier. The read is the shared bounded ledger page, so no extra store method or
-// SQL is added for one projection.
+// tier. The period-filtered aggregate never walks the player's earlier claim
+// history, so a long history cannot truncate today's rows at a page boundary.
 func (c *Child) todayClaims(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time) (int64, map[int64]int64, error) {
-	rows, err := c.Claims.ClaimsForPlayerTx(ctx, q, int64(playerID), occurrence.ID, appevents.MaxClaimsLimit)
+	counts, err := c.Claims.PlayerPeriodClaimCountsTx(ctx, q, int64(playerID), occurrence.ID,
+		appevents.GameDayPeriod(at), int(d.AliceBoxDailySlots()))
 	if err != nil {
 		return 0, nil, err
 	}
-	period := appevents.GameDayPeriod(at)
 	total := int64(0)
-	byTier := make(map[int64]int64, len(d.AliceBoxRows))
-	for _, row := range rows {
-		if row.Period != period {
-			continue
-		}
-		total++
-		byTier[int64(row.Choice)]++
+	byTier := make(map[int64]int64, len(counts))
+	for choice, count := range counts {
+		total += count
+		byTier[choice] = count
 	}
 	return total, byTier, nil
 }
@@ -420,23 +434,6 @@ func storedAwards(claim appevents.Claim) ([]map[string]any, error) {
 		return nil, err
 	}
 	return body.Awards, nil
-}
-
-// fungibleRewardLines turns the grant lines ResolveLinesTx left for the settler
-// back into reward lines.
-func fungibleRewardLines(lines []grant.Line) ([]events.RewardLine, error) {
-	out := make([]events.RewardLine, 0, len(lines))
-	for _, line := range lines {
-		switch line.Kind {
-		case grant.StackItem:
-			out = append(out, events.RewardLine{Kind: events.RewardKindItem, ItemID: line.ItemID, Amount: line.Amount})
-		case grant.ScalarCurrency:
-			out = append(out, events.RewardLine{Kind: events.RewardKindCurrency, ResourceKey: line.ResourceKey, Amount: line.Amount})
-		default:
-			return nil, appevents.ErrUnavailable
-		}
-	}
-	return out, nil
 }
 
 func cappedEnd(occurrence events.Occurrence, at time.Time) time.Time {
