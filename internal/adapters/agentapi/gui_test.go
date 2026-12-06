@@ -1444,6 +1444,8 @@ func TestGUIT0091OperatorPagesKeepTheirWiring(t *testing.T) {
 		`const catcherCommand = "/agent/v1/commands/gm.catcher_mode";`,
 		"body.questions",
 		"body.catcher_mode",
+		"body.allow_list",
+		"The stored list is loaded from the server",
 		"body.next_cursor",
 		"payload: { question_id: row.question_id, text: answer }",
 		"payload.players = players;",
@@ -1474,6 +1476,9 @@ func TestGUIT0091OperatorPagesKeepTheirWiring(t *testing.T) {
 		"OPERATOR_SERVER_MINIMUM_VISIBLE",
 		"at least four visible servers must remain",
 		"pre-delete snapshot on Backups",
+		`"Time zone"`,
+		"entry.time_zone",
+		"noRowsRow(5",
 	} {
 		if !strings.Contains(string(server), fragment) {
 			t.Fatalf("server.js lost the BR14 wiring %q", fragment)
