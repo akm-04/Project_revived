@@ -52,6 +52,8 @@
   {"mid": 621, "function": "Reader.readTx", "file": "internal/application/guildrental/reads.go"},
   {"mid": 623, "function": "Reader.readTx", "file": "internal/application/guildrental/reads.go"},
   {"mid": 624, "function": "Mode.Info", "file": "internal/application/worldboss/service.go"},
+  {"mid": 629, "function": "Child.Info", "file": "internal/application/events/wavee13a/service.go"},
+  {"mid": 635, "function": "Child.ThiefRank", "file": "internal/application/events/wavee13a/service.go"},
   {"mid": 769, "function": "Service.Partners", "file": "internal/application/arena/reads.go"},
   {"mid": 776, "function": "Service.Records", "file": "internal/application/arena/reads.go"},
   {"mid": 777, "function": "Service.Report", "file": "internal/application/arena/reads.go"},

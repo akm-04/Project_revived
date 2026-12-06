@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 431,
-  "window_sender_mid_count": 90,
-  "non_window_sender_mid_count": 341,
+  "count": 424,
+  "window_sender_mid_count": 88,
+  "non_window_sender_mid_count": 336,
   "registration_status_counts": {
-   "inactive_fallback": 399,
+   "inactive_fallback": 392,
    "no_registration": 1,
    "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
@@ -950,99 +950,6 @@
     "window_sender_files": [],
     "non_window_sender_files": [
      "app/model/SelfGuild.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 629,
-    "name": "NIAN_BOSS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/NianBoss.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/NianBoss.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 630,
-    "name": "NIAN_BOSS_BUY_TIMES",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/NianBoss.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/NianBoss.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 631,
-    "name": "NIAN_BOSS_START_FIGHT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/SelectTeamNewWindow.lua",
-     "app/windows/SelectTeamWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/SelectTeamNewWindow.lua",
-     "app/windows/SelectTeamWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 632,
-    "name": "NIAN_BOSS_FIGHT_RESULT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/scenes/BattleCreate.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/scenes/BattleCreate.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 633,
-    "name": "NIAN_BOSS_SWEEP",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/NianBoss.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/NianBoss.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 634,
-    "name": "NIAN_BOSS_FIRE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1038.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1038.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 635,
-    "name": "THIEF_BOSS_RANK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/NianBoss.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/NianBoss.lua"
     ],
     "runtime_reachability": "unknown"
    },
@@ -6017,7 +5924,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 474,
+  "count": 467,
   "mids": [
    6,
    17,
@@ -6095,13 +6002,6 @@
    596,
    617,
    622,
-   629,
-   630,
-   631,
-   632,
-   633,
-   634,
-   635,
    784,
    788,
    800,
