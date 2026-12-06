@@ -1024,8 +1024,11 @@ func TestExtensionCounterReservedUnknownRefusesBeforeCommit(t *testing.T) {
 func TestExtensionCounterSnapshotRoundTrip(t *testing.T) {
 	zero, big := int64(0), int64(9007199254740993)
 	result := ClaimResult{Awards: []map[string]any{{"table_id": int64(50001003), "item_num": int64(2)}},
-		BaseInfo: map[string]any{"big": big, "zero": zero, "label": "kept"}, SignTimes: &zero,
-		Counters: map[string]int64{"gift_times": zero, "award_time": big}}
+		BaseInfo:       map[string]any{"big": big, "zero": zero, "label": "kept"},
+		SignTimes:      &zero,
+		Counters:       map[string]int64{"gift_times": zero, "award_time": big, "zongzi_id": 3},
+		ActivityInfo:   map[string]any{"day_count": int64(1)},
+		WrapAwardBlock: true}
 	raw, err := encodeClaimSnapshot(result)
 	if err != nil {
 		t.Fatal(err)
@@ -1037,7 +1040,7 @@ func TestExtensionCounterSnapshotRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if decoded.Counters["gift_times"] != 0 || decoded.Counters["award_time"] != big {
+	if decoded.Counters["gift_times"] != 0 || decoded.Counters["award_time"] != big || decoded.Counters["zongzi_id"] != 3 {
 		t.Fatalf("counters = %v", decoded.Counters)
 	}
 	if decoded.SignTimes == nil || *decoded.SignTimes != 0 {
@@ -1046,9 +1049,20 @@ func TestExtensionCounterSnapshotRoundTrip(t *testing.T) {
 	if fmt.Sprint(decoded.BaseInfo["big"]) != "9007199254740993" || fmt.Sprint(decoded.BaseInfo["zero"]) != "0" || decoded.BaseInfo["label"] != "kept" {
 		t.Fatalf("base_info numeric round trip = %#v", decoded.BaseInfo)
 	}
+	if fmt.Sprint(decoded.ActivityInfo["day_count"]) != "1" || !decoded.WrapAwardBlock {
+		t.Fatalf("typed zongzi fields = %#v wrap=%v", decoded.ActivityInfo, decoded.WrapAwardBlock)
+	}
 	for _, corrupt := range []json.RawMessage{json.RawMessage(`{"v":2,"awards":[]}`), json.RawMessage(`{"v":1,"awards":[],"extra":1}`), json.RawMessage(`{"v":1}`)} {
 		if _, err := decodeClaimSnapshot(corrupt); err == nil {
 			t.Fatalf("corrupt snapshot %s accepted", corrupt)
+		}
+	}
+}
+
+func TestExtensionReservedRewardCountersIncludeTypedFields(t *testing.T) {
+	for _, name := range []string{"award", "activity_info"} {
+		if _, err := NewModules(append(CoreModules(), Module{ActivityID: 5000, Archetype: domainevents.ArchetypeTieredClaim, RewardCounters: []string{name}})...); err == nil {
+			t.Fatalf("reserved counter %q was accepted", name)
 		}
 	}
 }

@@ -175,6 +175,14 @@ type ClaimResult struct {
 	// act_info.award_flag after eating a cake (Activity1066.lua:186). The
 	// adapter maps it as that one typed block; it stays off the wire when nil.
 	AwardFlags []int64 `json:"award_flags,omitempty"`
+	// ActivityInfo carries the refreshed details object for children whose
+	// stock client assigns reply.activity_info after a claim (Activity1061.lua:233),
+	// parallel to BaseInfo for 1103.
+	ActivityInfo map[string]any `json:"activity_info,omitempty"`
+	// WrapAwardBlock tells the MID 231 adapter to also emit reply.award =
+	// {"awards": awards} for stock windows that read arg.award.awards
+	// (Activity1061.lua:225-227).
+	WrapAwardBlock bool `json:"wrap_award_block,omitempty"`
 }
 
 // RecordInfo is the stock draw-progress block: cur_num is the pull count

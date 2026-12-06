@@ -176,6 +176,12 @@ func activityRewardReply(result appevents.ClaimResult, activityID int64) map[str
 	for name, value := range result.Counters {
 		body[name] = value
 	}
+	if result.ActivityInfo != nil {
+		body["activity_info"] = result.ActivityInfo
+	}
+	if result.WrapAwardBlock {
+		body["award"] = map[string]any{"awards": awards}
+	}
 	return body
 }
 

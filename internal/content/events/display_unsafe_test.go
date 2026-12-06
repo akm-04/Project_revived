@@ -13,15 +13,15 @@ func TestDisplayUnsafeActivityIDs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(entries) != 35 {
-		t.Fatalf("display unsafe entries = %d, want 35", len(entries))
+	if len(entries) != 36 {
+		t.Fatalf("display unsafe entries = %d, want 36", len(entries))
 	}
 	for _, entry := range entries {
 		if entry.ActivityID == 1136 {
 			t.Fatal("1136 ships details.award_infos and must not be refused")
 		}
 	}
-	wanted := map[int64]bool{1109: false, 1083: true}
+	wanted := map[int64]bool{1081: false, 1109: false, 1083: true}
 	for _, entry := range entries {
 		if _, found := wanted[entry.ActivityID]; found {
 			if entry.ActivityID == 1083 {
@@ -30,8 +30,8 @@ func TestDisplayUnsafeActivityIDs(t *testing.T) {
 			wanted[entry.ActivityID] = true
 		}
 	}
-	if !wanted[1109] {
-		t.Fatal("1109 must be refused for DISPLAY")
+	if !wanted[1081] || !wanted[1109] {
+		t.Fatal("1081 and 1109 must be refused for DISPLAY")
 	}
 }
 
@@ -42,8 +42,8 @@ func TestDisplayUnsafeActivityMap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(catalogue) != 35 {
-		t.Fatalf("display unsafe map entries = %d, want 35", len(catalogue))
+	if len(catalogue) != 36 {
+		t.Fatalf("display unsafe map entries = %d, want 36", len(catalogue))
 	}
 	explanation, found := catalogue[1109]
 	if !found {
