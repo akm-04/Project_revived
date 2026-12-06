@@ -122,11 +122,13 @@
  "tests": {
   "integration": [
    "identitylogout",
+   "playerdata",
    "playerdisplay",
    "publication"
   ],
   "scenarios_naming": [],
   "unit": [
+   "account_clone_test.go",
    "envelope_test.go",
    "inventory_reads_test.go",
    "module_test.go",

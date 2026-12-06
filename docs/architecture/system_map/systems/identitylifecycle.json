@@ -123,6 +123,7 @@
  "tests": {
   "integration": [
    "identitylogout",
+   "playerdata",
    "playerdisplay"
   ],
   "scenarios_naming": [],

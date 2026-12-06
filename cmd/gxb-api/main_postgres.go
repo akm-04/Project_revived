@@ -21,6 +21,7 @@ import (
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/application/operatorcatalog"
 	"gxb.local/backend/v2/internal/application/operatorgrant"
+	"gxb.local/backend/v2/internal/application/playerdata"
 	"gxb.local/backend/v2/internal/application/playerdisplay"
 	apptopfloor "gxb.local/backend/v2/internal/application/topfloor"
 	"log"
@@ -83,6 +84,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/otastore"
 	"gxb.local/backend/v2/internal/adapters/postgres/petcampaignstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/playerdatastore"
 	"gxb.local/backend/v2/internal/adapters/postgres/presencestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/publicationstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/restorestore"
@@ -855,6 +857,15 @@ func main() {
 	logoutCommands := appidentity.LogoutCommands{Store: identitystore.Store{}, DefaultHoldSeconds: appidentity.SessionHoldSecondsTunable()}
 	accountsReads := appidentity.AccountsReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: identitystore.Store{}}
 	setPasswordCommands := appidentity.SetPasswordCommands{Store: identitystore.Store{}}
+	cloneRoot := os.Getenv("GXB_PLAYER_DATA_ROOT")
+	if cloneRoot == "" {
+		cloneRoot = "."
+	}
+	cloneCatalog, cloneCatalogErr := playerdata.LoadCloneCatalog(cloneRoot)
+	if cloneCatalogErr != nil {
+		log.Printf("accounts.clone: player data catalogue unavailable: %v", cloneCatalogErr)
+	}
+	cloneService := playerdata.CloneService{Store: playerdatastore.Store{}, Accounts: identitystore.Store{}, Players: i4store.ClonePlayerAllocator{}, Directory: i4store.RestoredDirectoryRebuilder{Canonical: i5store.Store{}, Conquer: conquerstore.Store{}}, Content: contentstore.Store{Queryer: pool}, Catalog: cloneCatalog}
 	grantCommands := operatorgrant.Commands{Catalogue: operatorCatalogue, Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}, Grants: i5svc, LineCap: grantLineCap}
 	mailCommands := operatorgrant.MailCommands{Catalogue: operatorCatalogue, Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}, Mail: i5svc, LineCap: grantLineCap}
 	redeemCommands := operatorgrant.RedeemCommands{Catalogue: operatorCatalogue, Redeem: i5svc, LineCap: grantLineCap}
@@ -938,7 +949,10 @@ func main() {
 	playerModule := bindModule(operator.MergeModules([]operator.Module{operator.PlayerModule()}, []operator.Module{resetCommands.Module()})[0],
 		playerCommandHandlers,
 		map[string]operator.ReadHandler{"player.find": operatorapi.PlayerFind(playerReads), "player.summary": operatorapi.PlayerSummary(playerReads)})
-	accountsModule := bindModule(setPasswordCommands.Module(), setPasswordCommands.Handlers(),
+	accountHandlers := setPasswordCommands.Handlers()
+	accountHandlers["accounts.clone"] = operator.CloneAccountHandler(cloneService)
+	accountsModule := bindModule(operator.MergeModules([]operator.Module{setPasswordCommands.Module()}, []operator.Module{operator.AccountsModule()})[0],
+		accountHandlers,
 		map[string]operator.ReadHandler{"accounts.logins": operatorapi.AccountsLogins(accountsReads)})
 	serverLifecycle := operator.ServerLifecycleCommands{Store: i4store.ServerDirectoryReader{}, Clock: clock.System{}.Now}
 	serverHandlers := serverLifecycle.Handlers()
