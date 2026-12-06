@@ -132,7 +132,6 @@ func startChoiceMode(at time.Time, store *startChoiceStore, combat *startChoiceC
 		Facts:          startChoiceFacts{},
 		Receipts:       startChoiceReceipts{},
 		ReceiptRead:    startChoiceReceiptRead{},
-		Rental:         startChoiceRental{},
 		Broadcast:      startChoiceBroadcast{},
 		BattleObserver: startChoiceObserver{},
 	}
@@ -271,12 +270,6 @@ func (startChoiceFacts) PrepareTx(context.Context, tx.Tx, identity.PlayerID, gen
 
 func (startChoiceFacts) RecordTx(context.Context, tx.Tx, operation.Context, ...objective.Fact) error {
 	return nil
-}
-
-type startChoiceRental struct{}
-
-func (startChoiceRental) HeroOfferedTx(context.Context, tx.Queryer, identity.PlayerID, int64) (bool, error) {
-	return false, nil
 }
 
 type startChoiceBroadcast struct{}

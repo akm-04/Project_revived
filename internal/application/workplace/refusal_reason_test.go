@@ -45,15 +45,6 @@ func (g closedFunctionGate) ReadFunctionEligibilityTx(context.Context, tx.Querye
 	return player.FunctionEligibility{EligibleAt: g.eligibleAt}, true, nil
 }
 
-type lenderOfferedRental struct {
-	startChoiceRental
-	partner int64
-}
-
-func (r lenderOfferedRental) HeroOfferedTx(_ context.Context, _ tx.Queryer, _ identity.PlayerID, partner int64) (bool, error) {
-	return partner == r.partner, nil
-}
-
 // swappedClaimStore answers the claim's first read and its locking read from
 // different states, the shape a concurrent dispatch leaves behind.
 type swappedClaimStore struct {
@@ -130,12 +121,6 @@ func TestDispatchRefusalNamesTheFailedCheck(t *testing.T) {
 		mode.Functions = closedFunctionGate{eligibleAt: refusalAt.Add(time.Hour)}
 		_, err := mode.Dispatch(context.Background(), refusalActor(), request, startChoiceOperation(t, ids.UUID{1}, refusalAt))
 		assertRefused(t, err, "function 9")
-	})
-	t.Run("partner offered for guild rental", func(t *testing.T) {
-		mode := startChoiceMode(refusalAt, &startChoiceStore{}, &startChoiceCombat{})
-		mode.Rental = lenderOfferedRental{partner: 101}
-		_, err := mode.Dispatch(context.Background(), refusalActor(), request, startChoiceOperation(t, ids.UUID{1}, refusalAt))
-		assertRefused(t, err, "partner 101", "guild rental")
 	})
 }
 

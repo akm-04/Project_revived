@@ -81,7 +81,6 @@ type Reader struct {
 	Levels     Levels
 	Mana       Mana
 	Privileges i5.PrivilegeSnapshotProvider
-	Workplace  Workplace
 	Policy     Policy
 	Content    Content
 	Now        func(context.Context, tx.Queryer) (time.Time, error)
@@ -99,37 +98,25 @@ func (r Reader) readTx(c context.Context, op operation.Context, body func(contex
 	return err
 }
 
-// UsedPartners is 623: units the stock hero picker must not offer. It is the
-// union of the player's workplace workers and their own hero offers.
+// UsedPartners is 623: units the stock hero picker must not offer. It lists the
+// caller's own hero offers; Workplace workers are a separate system and never
+// excluded (WORKPLACE_RENTAL_DISJOINT_V1).
 func (r Reader) UsedPartners(c context.Context, a identity.ActorContext, op operation.Context) ([]int64, error) {
 	if err := r.validate(); err != nil {
 		return nil, err
 	}
-	if r.Workplace == nil {
-		return nil, ErrUnavailable
-	}
-	seen := map[int64]bool{}
 	out := []int64{}
-	add := func(id int64) {
-		if id > 0 && !seen[id] {
-			seen[id] = true
-			out = append(out, id)
-		}
-	}
+	seen := map[int64]bool{}
 	err := r.readTx(c, op, func(c context.Context, sc tx.Scope) error {
-		workers, err := r.Workplace.BusyPartnersTx(c, sc.Tx, a.PlayerID)
-		if err != nil {
-			return err
-		}
-		for _, worker := range workers {
-			add(worker)
-		}
 		offers, err := r.Store.ListLenderRentalOffersTx(c, sc.Tx, a.PlayerID, guild.RentalHero, listLimit)
 		if err != nil {
 			return err
 		}
 		for _, offer := range offers {
-			add(offer.Unit)
+			if offer.Unit > 0 && !seen[offer.Unit] {
+				seen[offer.Unit] = true
+				out = append(out, offer.Unit)
+			}
 		}
 		return nil
 	})
@@ -253,24 +240,6 @@ func (r Reader) GuildOffers(c context.Context, a identity.ActorContext, kind gui
 		return nil
 	})
 	return list, err
-}
-
-// HeroOfferedTx is the workplace admission read: a girl with a live offer
-// cannot be sent to a workplace (C14).
-func (r Reader) HeroOfferedTx(c context.Context, q tx.Queryer, pid identity.PlayerID, unit int64) (bool, error) {
-	if r.Store == nil || q == nil || !pid.Valid() || unit <= 0 {
-		return false, ErrUnavailable
-	}
-	offers, err := r.Store.ListLenderRentalOffersTx(c, q, pid, guild.RentalHero, listLimit)
-	if err != nil {
-		return false, err
-	}
-	for _, offer := range offers {
-		if offer.Unit == unit {
-			return true, nil
-		}
-	}
-	return false, nil
 }
 
 func (r Reader) unit(c context.Context, q tx.Queryer, revision string, observedAt time.Time, thresholds []character.HeroExpThreshold, offer guild.RentalOffer, row *Row) (int64, bool, error) {
