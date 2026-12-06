@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 432,
-  "window_sender_mid_count": 91,
+  "count": 427,
+  "window_sender_mid_count": 86,
   "non_window_sender_mid_count": 341,
   "registration_status_counts": {
-   "inactive_fallback": 400,
+   "inactive_fallback": 395,
    "no_registration": 1,
    "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
@@ -5570,71 +5570,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 3024,
-    "name": "BALLOON_DRAW_POOL",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1225.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1225.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3025,
-    "name": "BALLOON_NEXT_POOL",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1225.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1225.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3026,
-    "name": "BALLOON_REFRESH_POOL",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1225.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1225.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3027,
-    "name": "BALLOON_MISSION_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1225.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1225.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3028,
-    "name": "BALLOON_BUY",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ActivityBalloonBuyDartWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivityBalloonBuyDartWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 3040,
     "name": "FIFTH_ANNI_GET_INFO",
     "registration_status": "inactive_fallback",
@@ -6030,7 +5965,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 475,
+  "count": 470,
   "mids": [
    6,
    17,
@@ -6474,11 +6409,6 @@
    3021,
    3022,
    3023,
-   3024,
-   3025,
-   3026,
-   3027,
-   3028,
    3034,
    3040,
    3041,
