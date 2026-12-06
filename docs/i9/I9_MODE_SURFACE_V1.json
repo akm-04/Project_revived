@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 275,
+   "DELIVERED": 277,
    "ACTIVE": 374,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 420,
+   "LATER": 418,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -4467,9 +4467,9 @@
    "mid": 1330,
    "name": "EXCHANGE_FUSION_ITEM",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -8521,9 +8521,9 @@
    "mid": 2656,
    "name": "ACTIVITY_CONSUME_EXCHANGE",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
