@@ -85,6 +85,10 @@
   {"mid": 2336, "function": "Service.read", "file": "internal/application/auction/service.go"},
   {"mid": 2337, "function": "Service.read", "file": "internal/application/auction/service.go"},
   {"mid": 1398, "function": "Child.BulletScreen", "file": "internal/application/events/wavee8g1/service.go"},
-  {"mid": 2467, "function": "Child.SnowBallRank", "file": "internal/application/events/wavee11c/service.go"}
+  {"mid": 2467, "function": "Child.SnowBallRank", "file": "internal/application/events/wavee11c/service.go"},
+  {"mid": 2755, "function": "Child.GiftPushInfo", "file": "internal/application/events/wavee11f/service.go"},
+  {"mid": 2755, "function": "Child.TutorInfo", "file": "internal/application/events/wavee11f/service.go"},
+  {"mid": 2995, "function": "Child.GiftPushInfo", "file": "internal/application/events/wavee11f/service.go"},
+  {"mid": 2995, "function": "Child.TutorInfo", "file": "internal/application/events/wavee11f/service.go"}
  ]
 }
