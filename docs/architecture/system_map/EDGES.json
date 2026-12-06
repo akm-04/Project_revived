@@ -6921,7 +6921,8 @@
     "*SocialRecallRulesTx"
    ],
    "store:i4store": [
-    "*LockPlayerRootsTx"
+    "*LockPlayerRootsTx",
+    "*ServerTx"
    ],
    "store:kernelstore": [
     "*Find",
