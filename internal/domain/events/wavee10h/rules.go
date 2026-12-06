@@ -36,6 +36,15 @@ func FireworkLevel(fever int64) int64 {
 	return level
 }
 
+// FireworkSharedFireID names one launch occurrence-wide: the player that sent
+// the unit and the tier of its send claim row. The client treats the id as
+// opaque and echoes it to the photo request.
+// shortcut: the send ordinal sits in the low 20 bits; an occurrence with more
+// than 1048575 sends by one player would need a stored global id.
+func FireworkSharedFireID(playerID, tier int64) int64 {
+	return playerID<<FireworkFireIDShift | tier
+}
+
 // FireworkRemainingPhotos applies FIREWORK_RULE_TEXT rule 2: five free photos
 // a day plus one for every firework sent today, never above the client's ten.
 func FireworkRemainingPhotos(sentToday, attemptsToday int64) int64 {

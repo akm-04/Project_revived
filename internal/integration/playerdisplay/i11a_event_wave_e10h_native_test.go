@@ -103,6 +103,31 @@ func waveE10HDetails(t *testing.T, f waveE10HFixture, a identity.ActorContext, a
 	return details
 }
 
+func waveE10HListDetails(t *testing.T, f waveE10HFixture, a identity.ActorContext, activityID int64) map[string]any {
+	t.Helper()
+	body := waveE1BReply(t, f.activity.Dispatch(ctx, playtestRequestOp(a, 229, map[string]any{}, op())))
+	if violations := (replyconformance.Checker{}).Check(229, body); len(violations) != 0 {
+		t.Fatalf("MID 229 reply conformance for %d: %v", activityID, violations)
+	}
+	rows, ok := body["list"].([]any)
+	if !ok {
+		t.Fatalf("MID 229 list = %#v", body["list"])
+	}
+	for _, entry := range rows {
+		row, _ := entry.(map[string]any)
+		if waveE10CNumber(t, row["table_id"]) != activityID {
+			continue
+		}
+		details, ok := row["details"].(map[string]any)
+		if !ok {
+			t.Fatalf("MID 229 details for %d = %#v", activityID, row["details"])
+		}
+		return details
+	}
+	t.Fatalf("MID 229 did not list activity %d: %#v", activityID, body["list"])
+	return nil
+}
+
 func waveE10HItem(t *testing.T, p *pg.Pool, playerID, itemID int64) int64 {
 	t.Helper()
 	var quantity int64
@@ -164,7 +189,7 @@ func TestEventWaveE10HNative(t *testing.T) {
 	waveE8D1DeployAndSchedule(t, p, f.modules, d.ActivityYuanxiaoID, "7d", start)
 	fireworkOccurrence := waveE10HOccurrence(t, p, d.ActivityFireworkID)
 
-	initial := waveE10HDetails(t, f, a, d.ActivityFireworkID)
+	initial := waveE10HListDetails(t, f, a, d.ActivityFireworkID)
 	if waveE10CNumber(t, initial["exchange_ticket"]) != 0 || waveE10CNumber(t, initial["photo_times"]) != 5 ||
 		waveE10CNumber(t, initial["lev"]) != 1 || waveE10CNumber(t, initial["fever"]) != 0 {
 		t.Fatalf("1075 initial details = %#v", initial)
@@ -216,6 +241,57 @@ func TestEventWaveE10HNative(t *testing.T) {
 		t.Fatalf("send claim rows = %d, want 2", got)
 	}
 
+	// Player B on the same logical server sees A's launches in the shared sky
+	// through MID 229 and MID 234, photographs one, and a refused send leaves
+	// no item debit, heat grant or launch behind.
+	b := bornActor(t, p)
+	exec(t, p, "INSERT INTO player_directory_profiles(player_id,name,lev,avatar_id,avatar_frame_id,vip,conquer_lev,state_version,created_at,updated_at)VALUES($1,'E10H-B',1,110001001,0,0,0,1,clock_timestamp(),clock_timestamp()) ON CONFLICT(player_id) DO UPDATE SET name=excluded.name,state_version=player_directory_profiles.state_version+1,updated_at=clock_timestamp()", int64(b.PlayerID))
+	bFixture := f.forActor(b)
+	bInitial := waveE10HListDetails(t, bFixture, b, d.ActivityFireworkID)
+	bFires, _ := bInitial["fires"].([]any)
+	if len(bFires) != 2 {
+		t.Fatalf("B fires from MID 229 = %#v, want A's two", bInitial["fires"])
+	}
+	for _, entry := range bFires {
+		fire, _ := entry.(map[string]any)
+		if fire["player_name"] != "E10H" {
+			t.Fatalf("B shared fire = %#v, want A's launch", fire)
+		}
+	}
+	bFocus, _ := bFires[0].(map[string]any)
+	bPhotoed := waveE1BReply(t, bFixture.firework.Dispatch(ctx, playtestRequestOp(b, stockruntime.FireworkTakePhotoMID, map[string]any{"fire_id": waveE10CNumber(t, bFocus["fire_id"]), "fire_times": []any{0.1, 0.9}}, op())))
+	if success, _ := bPhotoed["is_succ"].(bool); !success {
+		t.Fatalf("B photo of A's fire = %#v, want success", bPhotoed)
+	}
+	bPhotoDetails, _ := bPhotoed["details"].(map[string]any)
+	if waveE10CNumber(t, bPhotoDetails["exchange_ticket"]) != 2 {
+		t.Fatalf("B tickets after photographing A's fire = %#v", bPhotoDetails)
+	}
+	failedSend := bFixture.firework.Dispatch(ctx, playtestRequestOp(b, stockruntime.FireworkSendMID, map[string]any{"fire_type": int64(1), "fire_num": int64(1)}, op()))
+	if failedSend.HTTPStatus == http.StatusOK {
+		t.Fatalf("B send without firework items = %#v, want a refusal", failedSend.Body)
+	}
+	if got := waveE10HItem(t, p, int64(b.PlayerID), 50001165); got != 0 {
+		t.Fatalf("B firework item after refused send = %d, want 0", got)
+	}
+	if got := waveE10HClaimCount(t, p, int64(b.PlayerID), fireworkOccurrence, d.FireworkSendPeriod); got != 0 {
+		t.Fatalf("B send claims after refused send = %d, want 0", got)
+	}
+	bAfter := waveE10HDetails(t, bFixture, b, d.ActivityFireworkID)
+	if waveE10CNumber(t, bAfter["fever"]) != 0 || waveE10CNumber(t, bAfter["lev"]) != 1 {
+		t.Fatalf("B heat after refused send = %#v", bAfter)
+	}
+	afterFires, _ := bAfter["fires"].([]any)
+	if len(afterFires) != 2 {
+		t.Fatalf("B fires after refused send = %#v", bAfter["fires"])
+	}
+	for _, entry := range afterFires {
+		fire, _ := entry.(map[string]any)
+		if fire["player_name"] != "E10H" {
+			t.Fatalf("B fire after refused send = %#v, want only A's launches", fire)
+		}
+	}
+
 	// The first firework blooms in [0.9, 1.1): the photo pays two tickets and
 	// consumes one of the five free chances.
 	photoOp := op()
@@ -248,7 +324,11 @@ func TestEventWaveE10HNative(t *testing.T) {
 	// redemption pays its gift, and the eighteen-slot count string advances.
 	buyOp := op()
 	bought := waveE1BReply(t, f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": d.ActivityFireworkID, "award_id": int64(12)}, buyOp)))
-	if awards, _ := bought["awards"].([]map[string]any); len(awards) == 0 {
+	if violations := (replyconformance.Checker{}).Check(231, bought); len(violations) != 0 {
+		t.Fatalf("MID 231 shop reply conformance: %v", violations)
+	}
+	awards := waveE1BAwards(t, bought["awards"])
+	if len(awards) == 0 || waveE10CNumber(t, awards[0]["table_id"]) != 50001016 || waveE10CNumber(t, awards[0]["item_num"]) != 1 {
 		t.Fatalf("shop row 12 awards = %#v", bought["awards"])
 	}
 	afterBuy := waveE10HDetails(t, f, a, d.ActivityFireworkID)

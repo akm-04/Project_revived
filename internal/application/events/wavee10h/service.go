@@ -53,6 +53,7 @@ type Claims interface {
 	UpdateClaimReplyTx(context.Context, tx.Tx, appevents.Claim, json.RawMessage) error
 	PlayerPeriodClaimCountsTx(context.Context, tx.Queryer, int64, int64, string, int) (map[int64]int64, error)
 	ClaimCountsByAwardTx(context.Context, tx.Queryer, int64, int64) (map[int64]int64, error)
+	RecentOccurrencePeriodClaimsTx(context.Context, tx.Queryer, int64, string, int) ([]appevents.Claim, error)
 }
 
 // Gifts expands one gift row of the caller-pinned content revision. Lines rolls
@@ -300,11 +301,6 @@ func (c *Child) fireworkSendBody(ctx context.Context, scope appevents.MutationSc
 	}
 	state.Day = modes.Day(at)
 	state.SentUnitsToday = sentToday + amount
-	for index := int64(0); index < amount; index++ {
-		state.NextFireID++
-		state.Fires = append(state.Fires, fireworkStateEntry{FireID: state.NextFireID, FireType: firework.ID})
-	}
-	state.trimFires()
 	if err := c.saveFireworkState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, at, state); err != nil {
 		return nil, err
 	}
@@ -350,11 +346,14 @@ func (c *Child) fireworkPhotoBody(ctx context.Context, scope appevents.MutationS
 	if err != nil {
 		return nil, err
 	}
-	entry, found := state.findFire(fireID)
+	fire, found, err := c.sharedFirework(ctx, scope.Tx, scope.Occurrence.ID, fireID)
+	if err != nil {
+		return nil, err
+	}
 	if !found {
 		return nil, refused("the firework is no longer in the sky")
 	}
-	firework, known := d.FireworkTypeOf(entry.FireType)
+	firework, known := d.FireworkTypeOf(fire.fireType)
 	if !known {
 		return nil, appevents.ErrUnavailable
 	}
@@ -389,10 +388,6 @@ func (c *Child) fireworkPhotoBody(ctx context.Context, scope appevents.MutationS
 		}); err != nil {
 			return nil, err
 		}
-	}
-	state.removeFire(fireID)
-	if err := c.saveFireworkState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, at, state); err != nil {
-		return nil, err
 	}
 	details, err := c.fireworkDetails(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence, at)
 	if err != nil {
@@ -582,10 +577,16 @@ func (c *Child) fireworkDetails(ctx context.Context, q tx.Queryer, playerID iden
 	}
 	purchasedByRow := shopPurchases(purchases)
 	successByType := photoSuccesses(successes)
-	name := c.playerName(ctx, q, playerKey)
-	fires := make([]map[string]any, 0, len(state.Fires))
-	for _, fire := range state.Fires {
-		fires = append(fires, map[string]any{"fire_id": fire.FireID, "fire_type": fire.FireType, "player_name": name})
+	launches, err := c.sharedFireworks(ctx, q, occurrence.ID)
+	if err != nil {
+		return nil, err
+	}
+	names := c.fireworkPlayerNames(ctx, q, launches)
+	fires := make([]any, 0, len(launches))
+	for _, launch := range launches {
+		fires = append(fires, map[string]any{
+			"fire_id": launch.fireID, "fire_type": launch.fireType, "player_name": names[launch.playerID],
+		})
 	}
 	fever := d.FireworkFever(units)
 	return map[string]any{
@@ -610,16 +611,19 @@ func (c *Child) yuanxiaoDetails(ctx context.Context, q tx.Queryer, playerID iden
 	return map[string]any{"times": d.YuanxiaoTimes(sumCounts(started)), "pots": d.YuanxiaoPots(starts)}, nil
 }
 
+// fireworkStateEntry and the two legacy fields below decode state rows that
+// an earlier build wrote when one player carried the whole firework queue. The
+// sky is now shared, so new rows leave them empty.
 type fireworkStateEntry struct {
 	FireID   int64 `json:"fire_id"`
 	FireType int64 `json:"fire_type"`
 }
 
 type fireworkState struct {
-	NextFireID     int64                `json:"next_fire_id"`
 	Day            int64                `json:"day"`
 	SentUnitsToday int64                `json:"sent_units_today"`
-	Fires          []fireworkStateEntry `json:"fires"`
+	NextFireID     int64                `json:"next_fire_id,omitempty"`
+	Fires          []fireworkStateEntry `json:"fires,omitempty"`
 }
 
 func (state fireworkState) sentToday(at time.Time) int64 {
@@ -629,29 +633,57 @@ func (state fireworkState) sentToday(at time.Time) int64 {
 	return state.SentUnitsToday
 }
 
-func (state *fireworkState) trimFires() {
-	if len(state.Fires) > d.FireworkFiresCap {
-		state.Fires = append([]fireworkStateEntry(nil), state.Fires[len(state.Fires)-d.FireworkFiresCap:]...)
-	}
+// fireworkLaunch is one active send claim in the occurrence-wide sky.
+type fireworkLaunch struct {
+	fireID   int64
+	fireType int64
+	playerID int64
 }
 
-func (state fireworkState) findFire(fireID int64) (fireworkStateEntry, bool) {
-	for _, fire := range state.Fires {
-		if fire.FireID == fireID {
-			return fire, true
-		}
+// sharedFireworks projects the recent send claims of every player into the
+// shared sky, newest first.
+func (c *Child) sharedFireworks(ctx context.Context, q tx.Queryer, occurrenceID int64) ([]fireworkLaunch, error) {
+	claims, err := c.Claims.RecentOccurrencePeriodClaimsTx(ctx, q, occurrenceID, d.FireworkSendPeriod, d.FireworkFiresLimit)
+	if err != nil {
+		return nil, err
 	}
-	return fireworkStateEntry{}, false
+	out := make([]fireworkLaunch, 0, len(claims))
+	for _, claim := range claims {
+		fireworkType := int64(claim.Choice)
+		if _, known := d.FireworkTypeOf(fireworkType); !known {
+			continue
+		}
+		out = append(out, fireworkLaunch{
+			fireID: d.FireworkSharedFireID(claim.PlayerID, claim.Tier), fireType: fireworkType, playerID: claim.PlayerID,
+		})
+	}
+	return out, nil
 }
 
-func (state *fireworkState) removeFire(fireID int64) {
-	out := state.Fires[:0]
-	for _, fire := range state.Fires {
-		if fire.FireID != fireID {
-			out = append(out, fire)
+func (c *Child) sharedFirework(ctx context.Context, q tx.Queryer, occurrenceID, fireID int64) (fireworkLaunch, bool, error) {
+	launches, err := c.sharedFireworks(ctx, q, occurrenceID)
+	if err != nil {
+		return fireworkLaunch{}, false, err
+	}
+	for _, launch := range launches {
+		if launch.fireID == fireID {
+			return launch, true, nil
 		}
 	}
-	state.Fires = out
+	return fireworkLaunch{}, false, nil
+}
+
+func (c *Child) fireworkPlayerNames(ctx context.Context, q tx.Queryer, launches []fireworkLaunch) map[int64]string {
+	ids := make([]int64, 0, len(launches))
+	seen := make(map[int64]struct{}, len(launches))
+	for _, launch := range launches {
+		if _, ok := seen[launch.playerID]; ok {
+			continue
+		}
+		seen[launch.playerID] = struct{}{}
+		ids = append(ids, launch.playerID)
+	}
+	return c.playerNames(ctx, q, ids)
 }
 
 type potState struct {
@@ -765,15 +797,15 @@ func (c *Child) fireworkTickets(ctx context.Context, q tx.Queryer, playerID, occ
 	return d.FireworkTicketBalance(units, photoSuccesses(successes), purchases), nil
 }
 
-func (c *Child) playerName(ctx context.Context, q tx.Queryer, playerID int64) string {
-	if c.Names == nil {
-		return ""
+func (c *Child) playerNames(ctx context.Context, q tx.Queryer, playerIDs []int64) map[int64]string {
+	if c.Names == nil || len(playerIDs) == 0 {
+		return map[int64]string{}
 	}
-	names, err := c.Names.PlayerNamesTx(ctx, q, []int64{playerID})
+	names, err := c.Names.PlayerNamesTx(ctx, q, playerIDs)
 	if err != nil {
-		return ""
+		return map[int64]string{}
 	}
-	return names[playerID]
+	return names
 }
 
 func shopPurchases(counts map[int64]int64) map[int64]int64 {

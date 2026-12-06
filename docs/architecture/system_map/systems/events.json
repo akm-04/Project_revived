@@ -219,7 +219,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/wavee10h_dispatcher.go",
-    "line": 50
+    "line": 55
    },
    "mid": 1328,
    "name": "FIREWORK_SEND"
@@ -227,7 +227,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/wavee10h_dispatcher.go",
-    "line": 50
+    "line": 55
    },
    "mid": 1329,
    "name": "FIREWORK_TAKE_PHOTO"
@@ -243,7 +243,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/wavee10h_dispatcher.go",
-    "line": 100
+    "line": 105
    },
    "mid": 1552,
    "name": "YUANXIAO_START_COOK"
@@ -251,7 +251,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/wavee10h_dispatcher.go",
-    "line": 100
+    "line": 105
    },
    "mid": 1553,
    "name": "YUANXIAO_FINISH_COOK"

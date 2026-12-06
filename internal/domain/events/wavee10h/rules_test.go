@@ -33,6 +33,18 @@ func TestFireworkTablesAndHelpers(t *testing.T) {
 	}
 }
 
+func TestFireworkSharedFireIDPacksPlayerAndSendOrdinal(t *testing.T) {
+	if got := FireworkSharedFireID(1, 2); got == FireworkSharedFireID(2, 2) || got == FireworkSharedFireID(1, 1) {
+		t.Fatalf("packed id %d is not distinct", got)
+	}
+	if got := FireworkSharedFireID(1, 2); got != 1<<FireworkFireIDShift|2 {
+		t.Fatalf("packed id = %d", got)
+	}
+	if got := FireworkSharedFireID(1000, FireworkFiresLimit); got >= 1<<53 {
+		t.Fatalf("packed id %d loses float precision", got)
+	}
+}
+
 func TestFireworkHeatTicketsAndLevel(t *testing.T) {
 	units := map[int64]int64{1: 2, 2: 3, 3: 1}
 	if got := FireworkFever(units); got != 2*1+3*2+1*7 {

@@ -22,8 +22,12 @@ const (
 	FireworkFreePhotos int64 = 5
 	// FireworkMaxSend bounds one send to the item's stock stack cap.
 	FireworkMaxSend int64 = 999
-	// FireworkFiresCap bounds the firework queue one player carries.
-	FireworkFiresCap = 50
+	// FireworkFiresLimit bounds the shared firework list one details answer
+	// carries.
+	FireworkFiresLimit = 50
+	// FireworkFireIDShift packs a send ordinal under its player id in the
+	// occurrence-wide fire id the client echoes back to the photo request.
+	FireworkFireIDShift = 20
 
 	// FireworkStatePeriod stores the firework queue and today's sent units.
 	FireworkStatePeriod = "fires"

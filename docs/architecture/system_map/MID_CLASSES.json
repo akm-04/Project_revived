@@ -87057,6 +87057,11 @@
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
+     "file": "internal/adapters/postgres/eventstore/wavee10h.go",
+     "line": 32,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'tier',tier,'choice',choice,'claimed_at',claimed_at) ORDER BY claimed_at DESC,tier DESC),'[]'::jsonb)::text FROM ("
+    },
+    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -87134,8 +87139,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879"
+    "internal/adapters/postgres/eventstore/store.go:842"
    ],
    "system": "events",
    "transactions": [
@@ -87168,6 +87172,11 @@
      "file": "internal/adapters/postgres/eventstore/store.go",
      "line": 972,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/wavee10h.go",
+     "line": 32,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'tier',tier,'choice',choice,'claimed_at',claimed_at) ORDER BY claimed_at DESC,tier DESC),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",

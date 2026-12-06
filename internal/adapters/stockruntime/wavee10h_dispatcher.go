@@ -26,6 +26,11 @@ const (
 	YuanxiaoFinishCookMID uint16 = 1553
 )
 
+// The client's live firework announcement (Activities.lua:1477-1499
+// activityBroadcast_) is a server push. I11A_EVENTS_EXTENSION_RUNTIME_V1 X0
+// excludes push from this scope, so no broadcast path is invented here: the
+// shared sky is served by the MID 229/234 details and the 1328/1329 replies.
+//
 // WaveE10HMIDs are the dedicated wire surfaces of activities 1075 and 1089.
 var WaveE10HMIDs = []uint16{FireworkSendMID, FireworkTakePhotoMID, YuanxiaoStartCookMID, YuanxiaoFinishCookMID}
 
