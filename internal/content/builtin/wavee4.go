@@ -9,9 +9,12 @@ import (
 // client buys, its gift, the diamonds the charge ledger records (the gift's
 // crystal, so a diamond is never granted twice) and the per-occurrence limit.
 type EventWaveE4Pack struct {
-	ChargeID      int64  `json:"charge_id"`
-	GiftID        int64  `json:"gift_id"`
-	Diamond       int64  `json:"diamond"`
+	ChargeID int64 `json:"charge_id"`
+	GiftID   int64 `json:"gift_id"`
+	Diamond  int64 `json:"diamond"`
+	// VIPExp is the charge row's vip_exp when it differs from the diamonds
+	// (1163's 120/300 gift bags over zero diamonds).
+	VIPExp        int64  `json:"vip_exp,omitempty"`
 	BuyLimit      int64  `json:"buy_limit"`
 	VIPLimit      int64  `json:"vip_limit"`
 	Price         string `json:"price"`
@@ -68,7 +71,12 @@ var waveE4Expected = []waveE4Spec{
 	{1172, "activity_month_limit2", "iap_rows", 14, 2, 80007032, 90003022, 800},
 	{1204, "activity_month_limit3", "iap_rows", 14, 3, 80007041, 90095001, 200},
 	{1233, "activity_select_gift", "iap_select", 3, 2, 81006001, 91199400, 0},
+	{1163, "charge_list", "iap_count", 7, 2, 80007016, 90009801, 0},
 }
+
+// waveE4VIPExp pins the two 1163 charge rows whose vip_exp is not their zero
+// diamonds (charge_list.lua vip_exp).
+var waveE4VIPExp = map[int64]int64{80007016: 120, 80007017: 300}
 
 // Validate pins the Wave E4 catalogue census.
 func (c EventWaveE4Catalog) Validate() error {
@@ -93,8 +101,11 @@ func (c EventWaveE4Catalog) Validate() error {
 			return fmt.Errorf("builtin content: wave e4 activity %d first pack", spec.id)
 		}
 		for _, pack := range activity.Packs {
-			if pack.ChargeID <= 0 || pack.GiftID <= 0 || pack.Diamond < 0 || pack.BuyLimit <= 0 {
+			if pack.ChargeID <= 0 || pack.GiftID <= 0 || pack.Diamond < 0 || pack.VIPExp < 0 || pack.BuyLimit <= 0 {
 				return fmt.Errorf("builtin content: wave e4 activity %d pack values", spec.id)
+			}
+			if want, pinned := waveE4VIPExp[pack.ChargeID]; pinned && pack.VIPExp != want {
+				return fmt.Errorf("builtin content: wave e4 activity %d pack %d vip exp", spec.id, pack.ChargeID)
 			}
 		}
 	}

@@ -45,12 +45,9 @@ var e4Anchor = time.Date(2025, 12, 31, 21, 0, 0, 0, time.UTC)
 
 func e4Pool(t *testing.T) *pg.Pool {
 	t.Helper()
-	dsn := os.Getenv("GXB_TEST_DATABASE_URL")
+	dsn := os.Getenv("GXB_I11A_E4_DSN")
 	if dsn == "" {
-		dsn = os.Getenv("GXB_I11A_E4_DSN")
-	}
-	if dsn == "" {
-		t.Skip("GXB_TEST_DATABASE_URL or GXB_I11A_E4_DSN required (ops/testing/fresh_db.sh)")
+		t.Skip("GXB_I11A_E4_DSN required (ops/testing/fresh_db.sh)")
 	}
 	pool, err := pg.Open(context.Background(), dsn, pg.PoolSettings{MaxConns: 8, MaxConnLifetime: time.Hour, MaxConnIdleTime: time.Minute, HealthCheckPeriod: time.Minute})
 	if err != nil {

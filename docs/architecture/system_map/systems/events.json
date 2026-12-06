@@ -6,16 +6,28 @@
  ],
  "contracts": [
   {
-   "count": 2,
+   "count": 1,
+   "file": "docs/architecture/CUMULATIVE_CONTENT_GENERATION_LOCK.json"
+  },
+  {
+   "count": 30,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
-   "count": 3,
+   "count": 2,
+   "file": "docs/architecture/popup_catalog/REVIEWED.json"
+  },
+  {
+   "count": 35,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
    "count": 1,
    "file": "docs/i9/I9_10A_EVENT_CENTRE_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_10H_H2_STRUCTURED_KINDS.md"
   },
   {
    "count": 1,
@@ -43,11 +55,19 @@
   },
   {
    "count": 1,
+   "file": "docs/i9/I9_BROADCAST_PRIVATE_POLICY_V1.json"
+  },
+  {
+   "count": 1,
    "file": "docs/i9/I9_COMMERCE_CHARGE_V1.json"
   },
   {
    "count": 1,
    "file": "docs/i9/I9_GACHA_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_GUILD_POLICY_V1.json"
   },
   {
    "count": 1,
@@ -58,7 +78,7 @@
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
-   "count": 2,
+   "count": 34,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
   },
   {
@@ -72,7 +92,15 @@
  ],
  "decorated_by": [],
  "dispatcher_files": [
-  "internal/adapters/stockruntime/activity_reward_dispatcher.go"
+  "internal/adapters/stockruntime/activity_reward_dispatcher.go",
+  "internal/adapters/stockruntime/wavee10c_dispatcher.go",
+  "internal/adapters/stockruntime/wavee10d_dispatcher.go",
+  "internal/adapters/stockruntime/wavee10g_dispatcher.go",
+  "internal/adapters/stockruntime/wavee10h_dispatcher.go",
+  "internal/adapters/stockruntime/wavee11c_dispatcher.go",
+  "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+  "internal/adapters/stockruntime/wavee11h_dispatcher.go",
+  "internal/adapters/stockruntime/wavee9c_dispatcher.go"
  ],
  "facts": {
   "consumers": {},
@@ -211,11 +239,267 @@
   },
   {
    "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 1040,
+   "name": "SHUFFLE_SCRATCH_CARD"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 1041,
+   "name": "CHANGE_CARDS_GROUP"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 1042,
+   "name": "BUY_LUCKY_COINS"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 1043,
+   "name": "CHANGE_AUTO_STATUS"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10g_dispatcher.go",
+    "line": 34
+   },
+   "mid": 1168,
+   "name": "Load_Jigsaw_Info"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10g_dispatcher.go",
+    "line": 54
+   },
+   "mid": 1169,
+   "name": "Put_Jigsaw"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10g_dispatcher.go",
+    "line": 34
+   },
+   "mid": 1173,
+   "name": "LOAD_JIGSAW2_INFO"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10g_dispatcher.go",
+    "line": 54
+   },
+   "mid": 1174,
+   "name": "PUT_JIGSAW2"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10h_dispatcher.go",
+    "line": 55
+   },
+   "mid": 1328,
+   "name": "FIREWORK_SEND"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10h_dispatcher.go",
+    "line": 55
+   },
+   "mid": 1329,
+   "name": "FIREWORK_TAKE_PHOTO"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee9c_dispatcher.go",
+    "line": 35
+   },
+   "mid": 1330,
+   "name": "EXCHANGE_FUSION_ITEM"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10h_dispatcher.go",
+    "line": 105
+   },
+   "mid": 1552,
+   "name": "YUANXIAO_START_COOK"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10h_dispatcher.go",
+    "line": 105
+   },
+   "mid": 1553,
+   "name": "YUANXIAO_FINISH_COOK"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11c_dispatcher.go",
+    "line": 44
+   },
+   "mid": 2466,
+   "name": "ACTIVITY_BUY_SNOW_BALL"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11c_dispatcher.go",
+    "line": 44
+   },
+   "mid": 2467,
+   "name": "GET_SNOW_BALL_RANK"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11c_dispatcher.go",
+    "line": 44
+   },
+   "mid": 2544,
+   "name": "ACTIVITY_DA_CALL"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10c_dispatcher.go",
+    "line": 35
+   },
+   "mid": 2548,
+   "name": "ACTIVITY_ALICE_BOX"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11h_dispatcher.go",
+    "line": 43
+   },
+   "mid": 2569,
+   "name": "SAKURA_WISHES_SUPER_BONUS"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11c_dispatcher.go",
+    "line": 44
+   },
+   "mid": 2572,
+   "name": "ACTIVITY_PARTY_STAR_AWARD"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee9c_dispatcher.go",
+    "line": 35
+   },
+   "mid": 2656,
+   "name": "ACTIVITY_CONSUME_EXCHANGE"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 2688,
+   "name": "DECODE_PICK_NUM"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 2689,
+   "name": "DECODE_RANDOM_NUM"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 2690,
+   "name": "DECODE_BUY_SCORE"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11h_dispatcher.go",
+    "line": 43
+   },
+   "mid": 2848,
+   "name": "SAKURA_WISHES2_SUPER_BONUS"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10d_dispatcher.go",
+    "line": 52
+   },
+   "mid": 2976,
+   "name": "LUKANG_SUMMON"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10d_dispatcher.go",
+    "line": 52
+   },
+   "mid": 2977,
+   "name": "LUKANG_EXTRA"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10d_dispatcher.go",
+    "line": 52
+   },
+   "mid": 2992,
+   "name": "ACTIVITY_1220_SUMMON"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11h_dispatcher.go",
+    "line": 43
+   },
+   "mid": 3003,
+   "name": "CHEST_US2_AWARD"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10d_dispatcher.go",
+    "line": 52
+   },
+   "mid": 3004,
+   "name": "ACTIVITY_CONTRACT_BUG_TICKET"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11h_dispatcher.go",
+    "line": 43
+   },
+   "mid": 3035,
+   "name": "ACTIVITY_1151_AWARD"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10c_dispatcher.go",
+    "line": 35
+   },
+   "mid": 3104,
+   "name": "ACTIVITY_1106_AWARD"
+  },
+  {
+   "handler": {
     "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
     "line": 40
    },
    "mid": 3106,
    "name": "ACTIVITY_1149_AWARD"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10c_dispatcher.go",
+    "line": 35
+   },
+   "mid": 3108,
+   "name": "ACTIVITY_1206_AWARD"
   }
  ],
  "name": "events",
@@ -290,7 +574,8 @@
    "player_heroes",
    "player_item_stacks",
    "player_spend_events",
-   "players"
+   "players",
+   "ranking_board_scores"
   ],
   "written": [
    "event_cycle_settings",

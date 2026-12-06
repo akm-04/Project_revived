@@ -90,6 +90,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/playerdatastore"
 	"gxb.local/backend/v2/internal/adapters/postgres/presencestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/publicationstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/rankingstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/restorestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/retentionstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/sharedroomstore"
@@ -156,6 +157,22 @@ import (
 	appeventssolarwheel "gxb.local/backend/v2/internal/application/events/solarwheel"
 	appeventsstoneexchange "gxb.local/backend/v2/internal/application/events/stoneexchange"
 	appeventsvipweekly "gxb.local/backend/v2/internal/application/events/vipweekly"
+	appeventswavee10a "gxb.local/backend/v2/internal/application/events/wavee10a"
+	appeventswavee10b "gxb.local/backend/v2/internal/application/events/wavee10b"
+	appeventswavee10c "gxb.local/backend/v2/internal/application/events/wavee10c"
+	appeventswavee10d "gxb.local/backend/v2/internal/application/events/wavee10d"
+	appeventswavee10e "gxb.local/backend/v2/internal/application/events/wavee10e"
+	appeventswavee10f "gxb.local/backend/v2/internal/application/events/wavee10f"
+	appeventswavee10g "gxb.local/backend/v2/internal/application/events/wavee10g"
+	appeventswavee10h "gxb.local/backend/v2/internal/application/events/wavee10h"
+	appeventswavee11b "gxb.local/backend/v2/internal/application/events/wavee11b"
+	appeventswavee11c "gxb.local/backend/v2/internal/application/events/wavee11c"
+	appeventswavee11d "gxb.local/backend/v2/internal/application/events/wavee11d"
+	appeventswavee11e "gxb.local/backend/v2/internal/application/events/wavee11e"
+	appeventswavee11f "gxb.local/backend/v2/internal/application/events/wavee11f"
+	appeventswavee11g "gxb.local/backend/v2/internal/application/events/wavee11g"
+	appeventswavee11h "gxb.local/backend/v2/internal/application/events/wavee11h"
+	appeventswavee12a "gxb.local/backend/v2/internal/application/events/wavee12a"
 	appeventswavee1a "gxb.local/backend/v2/internal/application/events/wavee1a"
 	appeventswavee2 "gxb.local/backend/v2/internal/application/events/wavee2"
 	appeventswavee7 "gxb.local/backend/v2/internal/application/events/wavee7"
@@ -168,6 +185,13 @@ import (
 	appeventswavee8f "gxb.local/backend/v2/internal/application/events/wavee8f"
 	appeventswavee8g1 "gxb.local/backend/v2/internal/application/events/wavee8g1"
 	appeventswavee8g2 "gxb.local/backend/v2/internal/application/events/wavee8g2"
+	appeventswavee8h "gxb.local/backend/v2/internal/application/events/wavee8h"
+	appeventswavee8i1a "gxb.local/backend/v2/internal/application/events/wavee8i1a"
+	appeventswavee8i1b "gxb.local/backend/v2/internal/application/events/wavee8i1b"
+	appeventswavee8i2 "gxb.local/backend/v2/internal/application/events/wavee8i2"
+	appeventswavee9a "gxb.local/backend/v2/internal/application/events/wavee9a"
+	appeventswavee9b "gxb.local/backend/v2/internal/application/events/wavee9b"
+	appeventswavee9c "gxb.local/backend/v2/internal/application/events/wavee9c"
 	appeventszhuge "gxb.local/backend/v2/internal/application/events/zhuge"
 	"gxb.local/backend/v2/internal/application/frienddm"
 	"gxb.local/backend/v2/internal/application/generaldm"
@@ -225,13 +249,35 @@ import (
 	domainevents "gxb.local/backend/v2/internal/domain/events"
 	eventflipgift "gxb.local/backend/v2/internal/domain/events/flipgift"
 	eventiappacks "gxb.local/backend/v2/internal/domain/events/iappacks"
+	eventwavee10a "gxb.local/backend/v2/internal/domain/events/wavee10a"
+	eventwavee10b "gxb.local/backend/v2/internal/domain/events/wavee10b"
+	eventwavee10c "gxb.local/backend/v2/internal/domain/events/wavee10c"
+	eventwavee10d "gxb.local/backend/v2/internal/domain/events/wavee10d"
+	eventwavee10e "gxb.local/backend/v2/internal/domain/events/wavee10e"
+	eventwavee10f "gxb.local/backend/v2/internal/domain/events/wavee10f"
+	eventwavee10g "gxb.local/backend/v2/internal/domain/events/wavee10g"
+	eventwavee10h "gxb.local/backend/v2/internal/domain/events/wavee10h"
+	eventwavee11b "gxb.local/backend/v2/internal/domain/events/wavee11b"
+	eventwavee11c "gxb.local/backend/v2/internal/domain/events/wavee11c"
+	eventwavee11d "gxb.local/backend/v2/internal/domain/events/wavee11d"
+	eventwavee11e "gxb.local/backend/v2/internal/domain/events/wavee11e"
+	eventwavee11f "gxb.local/backend/v2/internal/domain/events/wavee11f"
+	eventwavee11g "gxb.local/backend/v2/internal/domain/events/wavee11g"
+	eventwavee11h "gxb.local/backend/v2/internal/domain/events/wavee11h"
+	eventwavee12a "gxb.local/backend/v2/internal/domain/events/wavee12a"
 	eventwavee8a "gxb.local/backend/v2/internal/domain/events/wavee8a"
 	eventwavee8c1 "gxb.local/backend/v2/internal/domain/events/wavee8c1"
 	eventwavee8c2 "gxb.local/backend/v2/internal/domain/events/wavee8c2"
 	eventwavee8e "gxb.local/backend/v2/internal/domain/events/wavee8e"
 	eventwavee8f "gxb.local/backend/v2/internal/domain/events/wavee8f"
 	eventwavee8g1 "gxb.local/backend/v2/internal/domain/events/wavee8g1"
+	eventwavee8h "gxb.local/backend/v2/internal/domain/events/wavee8h"
+	eventwavee8i1b "gxb.local/backend/v2/internal/domain/events/wavee8i1b"
+	eventwavee9a "gxb.local/backend/v2/internal/domain/events/wavee9a"
+	eventwavee9b "gxb.local/backend/v2/internal/domain/events/wavee9b"
+	eventwavee9c "gxb.local/backend/v2/internal/domain/events/wavee9c"
 	"gxb.local/backend/v2/internal/domain/identity"
+	eventranking "gxb.local/backend/v2/internal/domain/ranking"
 	domainspirit "gxb.local/backend/v2/internal/domain/spirit"
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/config"
@@ -568,6 +614,99 @@ func main() {
 	eventNewYearBlessing := eventWaveE8G1Child(eventwavee8g1.NewYearBlessingActivityID)
 	eventTextPaperQuiz := eventWaveE8G1Child(eventwavee8g1.TextPaperQuizActivityID)
 	eventCvLink := eventWaveE8G1Child(eventwavee8g1.CvLinkActivityID)
+	// Wave E9B (T0076): 1135 Find Gambler Doll, 1139 Multi-Skin Discount,
+	// 1212 Mystery Gift, 1230 Charge Skin Rerun and 1087 EN SX Hero Exchange.
+	// Every child reserves shared claim rows; 1135/1087 additionally settle a
+	// priced purchase through ChoiceGrant and i5.
+	eventWaveE9BChild := func(activityID int64) *appeventswavee9b.Child {
+		return &appeventswavee9b.Child{
+			ActivityID: activityID,
+			Claims:     eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+			Charges: commerceprivilegestore.Store{}, Heroes: contentDB,
+			Roster:  characterstore.Store{Queryer: pool},
+			Rewards: eventstore.ContentCatalogue{},
+			Costs:   appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Entitlements: appevents.Entitlements{
+				Claims: eventstore.Store{},
+				Grant:  eventChoiceGrant,
+			},
+		}
+	}
+	eventWaveE9BZhangheDoll := eventWaveE9BChild(eventwavee9b.ZhangheDollActivityID)
+	eventWaveE9BMultiskin := eventWaveE9BChild(eventwavee9b.MultiskinActivityID)
+	eventWaveE9BMysteryGift := eventWaveE9BChild(eventwavee9b.MysteryGiftActivityID)
+	eventWaveE9BChargeSkin := eventWaveE9BChild(eventwavee9b.ChargeSkinActivityID)
+	eventWaveE9BHeroExchange := eventWaveE9BChild(eventwavee9b.HeroExchangeActivityID)
+	// Wave E10B (T0076): 1050 Sakura Outing, 1069 Junior Date, 1182 New Server
+	// Seven-Day Login, 1201 New First Charge and 1214 Five Blessings. Every
+	// child reserves shared claim rows; 1050/1069/1214 read the shared login,
+	// charge, spend, gain and fact ledgers. 1110 and 1215 are DISPLAY.
+	eventWaveE10BChild := func(activityID int64) *appeventswavee10b.Child {
+		return &appeventswavee10b.Child{
+			ActivityID: activityID,
+			Claims:     eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+			Charges: commerceprivilegestore.Store{}, Logins: eventstore.Store{},
+			Stacks: i5store.Store{Queryer: pool}, Facts: eventstore.Store{},
+			Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool},
+			Rewards: eventstore.ContentCatalogue{},
+			Entitlements: appevents.Entitlements{
+				Claims: eventstore.Store{},
+				Grant:  eventChoiceGrant,
+			},
+		}
+	}
+	eventWaveE10BSakuraOuting := eventWaveE10BChild(eventwavee10b.SakuraOutingActivityID)
+	eventWaveE10BJuniorDate := eventWaveE10BChild(eventwavee10b.JuniorDateActivityID)
+	eventWaveE10BNewServerLogin := eventWaveE10BChild(eventwavee10b.NewServerLoginActivityID)
+	eventWaveE10BNewFirstCharge := eventWaveE10BChild(eventwavee10b.NewFirstChargeActivityID)
+	eventWaveE10BWufu := eventWaveE10BChild(eventwavee10b.WufuActivityID)
+	// Wave E10F (T0076): 1196 Combat Power Ranking reads the stored top-five
+	// force board through the events rank bridge and mails its reward ranges at
+	// occurrence end; 1155 New Server Push Pack serves details and buys through
+	// the commerce tap with occurrence-scoped claim rows.
+	eventWaveE10FRankings := eventstore.RankingBridge{Store: rankingstore.Store{}}
+	eventWaveE10FCombatPower := &appeventswavee10f.Child{
+		ActivityID: eventwavee10f.CombatPowerRankingActivityID, BoardPolicy: eventranking.TopForceBoard.Policy,
+		Rankings: eventWaveE10FRankings, Profiles: i4store.PlayerDirectoryReader{},
+		Rewards: eventstore.ContentCatalogue{}, Mail: appi5.SettlementMail{Store: i5store.Store{Queryer: pool}},
+	}
+	eventWaveE10FNewServerPush := &appeventswavee10f.Child{
+		ActivityID: eventwavee10f.NewServerPushActivityID,
+		Claims:     eventstore.Store{}, Gifts: eventstore.ContentGifts{}, Rewards: eventstore.ContentCatalogue{},
+		Definitions: eventstore.Store{}, Occurrences: eventstore.Store{},
+	}
+	// Wave E9C (T0076): 1076 Element Fusion Exchange (MID 1330) and 1168
+	// Consume Pool (MID 2656). Both keep their state in player_event_claims:
+	// fusion recipes and reward levels from the fx:/aw: rows, pool draws,
+	// points and exchange limits from the draw:/day:/ex: rows.
+	eventWaveE9CGrant := appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc,
+		HeroWire: heroproj.StockAwardHero, Exchange: i5svc}
+	eventWaveE9CChild := func(activityID int64) *appeventswavee9c.Child {
+		return &appeventswavee9c.Child{
+			ActivityID: activityID,
+			Claims:     eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventWaveE9CGrant},
+		}
+	}
+	eventWaveE9CFusion := eventWaveE9CChild(eventwavee9c.ElementFusionActivityID)
+	eventWaveE9CPool := eventWaveE9CChild(eventwavee9c.ConsumePoolActivityID)
+	// Wave E10E (T0076): 1183 Love Letter Delivery (MIDs 2725/2726/2727) and
+	// 1144 Sakura Festival 3 (MID 2562 compose, MID 231 shop exchange). Every
+	// counter is an aggregate over the shared claim ledger.
+	eventWaveE10EChild := func(activityID int64) *appeventswavee10e.Child {
+		return &appeventswavee10e.Child{
+			ActivityID: activityID, ClaimCounts: eventstore.Store{}, ClaimResets: eventstore.Store{},
+			Privileges: privileges, Rewards: eventstore.ContentCatalogue{},
+			Costs: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Entitlements: appevents.Entitlements{
+				Claims: eventstore.Store{},
+				Grant:  eventChoiceGrant,
+			},
+		}
+	}
+	eventWaveE10ELoveLetter := eventWaveE10EChild(eventwavee10e.LoveLetterActivityID)
+	eventWaveE10ESakuraFestival := eventWaveE10EChild(eventwavee10e.SakuraFestivalActivityID)
 	// Wave E8D2 (T0076): 1063 Pet Growth Gift Pack, 1098 Barley Bank and 1205
 	// Mi Zhu's Treasure Vault claim from the shared charge and claim ledgers;
 	// 1213 Xiao Qiao Supply Box is an item-only IAP pack resolved on the tap.
@@ -603,8 +742,9 @@ func main() {
 		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
 	}
 	// Wave E4 (I11A_EVENTS_WAVE_E4_V1): 1044 VIP weekly packs, 1097 Growing
-	// Mushroom (MID 1888 + MID 231), 1173 month-card gift, and the seven IAP
-	// purchase-pack activities (1115/1176/1191/1150/1172/1204/1233).
+	// Mushroom (MID 1888 + MID 231), 1173 month-card gift, and the IAP
+	// purchase-pack activities (1115/1176/1191/1150/1172/1204/1233) plus the
+	// 1163 Google-ad gift bags (Wave E9A).
 	eventVIPWeekly := appeventsvipweekly.Child{
 		Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{}, Privileges: privileges, Balances: i5db,
 		Grant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero, Exchange: i5svc},
@@ -617,7 +757,7 @@ func main() {
 		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
 	}
 	eventIAPPackResolver := appeventsiappacks.Resolver{
-		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Gifts: eventstore.ContentGifts{}, Grant: eventChoiceGrant,
+		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Gifts: eventstore.ContentGifts{}, Definitions: eventstore.Store{}, Grant: eventChoiceGrant,
 	}
 	eventIAPPackChild := func(activityID int64) appeventsiappacks.Child {
 		return appeventsiappacks.Child{ActivityID: activityID, Resolver: eventIAPPackResolver}
@@ -715,6 +855,293 @@ func main() {
 		Content: contentDB, Rewards: eventstore.ContentCatalogue{},
 		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
 	}
+	// Wave E8I1A (T0076): 1024 Server Recharge, 1040 Rare Hero Giveaway, 1108
+	// Skin Charge, 1130 Skin Discount, 1133 Moegirls Battle Gift and 1143
+	// Goddess Blessing. Every counter is the commerceprivilege charge ledger,
+	// the shared claim ledger, the i5 spend ledger or the privilege root; 1133
+	// buys its gift through i5's union settler. No window keeps state.
+	eventWaveE8I1AGrant := appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc,
+		HeroWire: heroproj.StockAwardHero, Exchange: i5svc}
+	eventWaveE8I1AChild := func(activityID int64) appeventswavee8i1a.Child {
+		return appeventswavee8i1a.Child{
+			ActivityID:   activityID,
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventWaveE8I1AGrant},
+			Claims:       eventstore.Store{}, Charges: commerceprivilegestore.Store{},
+			ServerPlayers: commerceprivilegestore.Store{}, Privileges: privileges,
+			Spends: i5store.Store{Queryer: pool}, Occurrences: eventstore.Store{},
+			Gifts: eventstore.ContentGifts{},
+		}
+	}
+	// Wave E8H (T0076): 1178 Returning Player Event reads the socialrecall
+	// completed-task projection and records the returning player's confirmed
+	// summoner through the socialrecall owner (MID 2730).
+	eventWaveE8H := &appeventswavee8h.Child{
+		ActivityID: eventwavee8h.ActivityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+		Recalls: socialrecallstore.ReturningReader{},
+		Bindings: socialrecall.ReturningBinder{
+			Players: i4store.PlayerRootLocker{}, Directory: i4store.PlayerDirectoryReader{}, Owner: socialrecallstore.Store{},
+			Rules: contentDB, Presence: presencestore.Store{},
+		},
+		Names:        i4store.PlayerDirectoryReader{},
+		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+	}
+	// Wave E10C (T0076-E10C): 1106 and 1206 are the two Zhanghe chest
+	// windows (dedicated MIDs 3104/3108) and 1137 Alice Candy Box (MID 2548).
+	// The chests settle a priced hero draw through ChoiceGrant and i5; 1137
+	// keeps its daily recharge-point redemptions in the shared claim ledger.
+	eventWaveE10CChild := func(activityID int64) *appeventswavee10c.Child {
+		return &appeventswavee10c.Child{
+			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+			Charges: commerceprivilegestore.Store{}, Privileges: privileges,
+			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},
+		}
+	}
+	eventWaveE10C1106 := eventWaveE10CChild(eventwavee10c.Activity1106ID)
+	eventWaveE10C1206 := eventWaveE10CChild(eventwavee10c.Activity1206ID)
+	eventWaveE10C1137 := eventWaveE10CChild(eventwavee10c.Activity1137ID)
+	// Wave E10G (T0076-E10G): 1064 Anniversary Jigsaw (MIDs 1168/1169) and
+	// 1186 Jigsaw 2 (1173/1174). Both windows read the five shared producers
+	// (gain, fact, spend and content scroll mapping) and keep placements and
+	// reward rows in the shared claim ledger.
+	eventWaveE10GChild := func(activityID int64) *appeventswavee10g.Child {
+		return &appeventswavee10g.Child{
+			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+			Facts: eventstore.Store{}, Gains: i5store.Store{Queryer: pool},
+			Spends: i5store.Store{Queryer: pool}, Content: contentDB,
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+		}
+	}
+	eventWaveE10G1064 := eventWaveE10GChild(eventwavee10g.Activity1064ID)
+	eventWaveE10G1186 := eventWaveE10GChild(eventwavee10g.Activity1186ID)
+	// Wave E10H (T0076-E10H): 1075 Firework Display (dedicated MIDs 1328 send
+	// and 1329 photo) and 1089 Lantern Festival Yuanxiao Cooking (dedicated
+	// MIDs 1552 start and 1553 finish). Both keep their progress and their small
+	// mutable state in the shared claim ledger; 1075 redeems its shop and 1089
+	// feeds its cooked yuanxiao through MID 231.
+	eventWaveE10HChild := func(activityID int64) *appeventswavee10h.Child {
+		return &appeventswavee10h.Child{
+			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+			Names:        i4store.PlayerDirectoryReader{},
+			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},
+		}
+	}
+	eventWaveE10H1075 := eventWaveE10HChild(eventwavee10h.ActivityFireworkID)
+	eventWaveE10H1089 := eventWaveE10HChild(eventwavee10h.ActivityYuanxiaoID)
+	// Wave E11F (T0076): 1222 Gift Pack Push (MIDs 2993/2994/2995/2996) and
+	// 1184 Tutoring (MIDs 2755/2757/2758). Pushes, clicks, condition increments,
+	// attempts and daily resets are shared claim rows; no state table is added.
+	eventWaveE11FChild := func(activityID int64) *appeventswavee11f.Child {
+		return &appeventswavee11f.Child{
+			ActivityID: activityID, Claims: eventstore.Store{},
+			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Occurrences:  eventstore.Store{},
+			Clock:        postgres.AuthoritativeTime{Queryer: pool},
+			Reads:        runner,
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}},
+		}
+	}
+	eventWaveE11F1222 := eventWaveE11FChild(eventwavee11f.ActivityGiftPushID)
+	eventWaveE11F1184 := eventWaveE11FChild(eventwavee11f.ActivityTutorID)
+	// Wave E11G (T0076-E11G): 1036 New Year Red Envelope (MIDs 235-238 and
+	// 1795) and 1051 Sakura Lucky Packet (MIDs 249-252). Packets, grabs and
+	// logs are claim rows; the sendable stock is an occurrence-scoped fact.
+	eventWaveE11GChild := func(activityID int64) *appeventswavee11g.Child {
+		return &appeventswavee11g.Child{
+			ActivityID: activityID, Claims: eventstore.Store{}, Facts: eventstore.Store{},
+			Directory: i4store.PlayerDirectoryReader{}, Occurrences: eventstore.Store{},
+			Clock: postgres.AuthoritativeTime{Queryer: pool}, Reads: runner,
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+		}
+	}
+	eventWaveE11G1036 := eventWaveE11GChild(eventwavee11g.ActivityRedEnvelopeID)
+	eventWaveE11G1051 := eventWaveE11GChild(eventwavee11g.ActivitySakuraPacketID)
+	// Wave E11E (T0076-E11E): 1070 Star Treasure Hunt (MIDs 1296-1300 plus its
+	// MID 231 dig) and 1138 Stick Bless (MIDs 2542/2545/2546/2547/2553 plus its
+	// MID 231 exchange). The board, floors, points and rank rows all live in the
+	// shared claim ledger, so the wave adds no migration; the record and rank
+	// arrows are read-only projections of the same rows.
+	eventWaveE11EStar := &appeventswavee11e.StarTreasure{
+		ActivityID: eventwavee11e.ActivityStarTreasureID, Claims: eventstore.Store{},
+		Records: eventstore.Store{}, Rewards: eventstore.ContentCatalogue{},
+		Profiles: i4store.PlayerDirectoryReader{}, Events: eventstore.Store{},
+		Clock: postgres.AuthoritativeTime{Queryer: pool}, Reads: runner,
+		Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},
+	}
+	eventWaveE11EStick := &appeventswavee11e.StickBless{
+		ActivityID: eventwavee11e.ActivityStickBlessID, Claims: eventstore.Store{},
+		Ranks: eventstore.Store{}, Rewards: eventstore.ContentCatalogue{},
+		Profiles: i4store.PlayerDirectoryReader{}, Events: eventstore.Store{},
+		Clock: postgres.AuthoritativeTime{Queryer: pool}, Reads: runner,
+		Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+		Mail:         appi5.SettlementMail{Store: i5store.Store{Queryer: pool}},
+		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},
+	}
+	// Wave E9A (T0076-E9A): 1028 New Year Gift Packs, 1031 Skin Sale,
+	// 1039 Spring Festival Packs and 1046 Sakura Sale sell the compiled
+	// activity tables for crystal through the shared entitlement ledger.
+	eventWaveE9AChild := func(activityID int64) appeventswavee9a.Child {
+		return appeventswavee9a.Child{
+			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+			Privileges: privileges, Levels: i4store.PlayerDirectoryReader{},
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},
+		}
+	}
+	eventWaveE9ANewYear := eventWaveE9AChild(eventwavee9a.NewYearActivityID)
+	eventWaveE9ASkin := eventWaveE9AChild(eventwavee9a.SkinActivityID)
+	eventWaveE9ASpringFestival := eventWaveE9AChild(eventwavee9a.SpringFestivalActivityID)
+	eventWaveE9ASakuraSell := eventWaveE9AChild(eventwavee9a.SakuraSellActivityID)
+	// Wave E8I1B (T0076): 1174 Katy's Tour Souvenirs and 1181 Lily's Pledge and
+	// Oath sell one paid souvenir calendar each, 1234 Chenshou's Travel Training
+	// sells a chapter board with an all-player bonus, 1159 binds one VIP recall
+	// level and sells its paid pack, and 1195 grants the VIP welfare gift. Every
+	// details projection reads the shared claim ledger, the per-product purchase
+	// counter, the campaign clear facts and the privilege snapshot.
+	eventWaveE8I1BChild := func(activityID int64) *appeventswavee8i1b.Child {
+		return &appeventswavee8i1b.Child{
+			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+			Purchases: commerceprivilegestore.Store{}, Campaigns: campaignstore.TutorialMilestones{},
+			Privileges: privileges, Profiles: i4store.PlayerDirectoryReader{}, Occurrences: eventstore.Store{},
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+		}
+	}
+	eventKatySouvenir := eventWaveE8I1BChild(eventwavee8i1b.KatySouvenirActivityID)
+	eventLilySouvenir := eventWaveE8I1BChild(eventwavee8i1b.LilySouvenirActivityID)
+	eventChenshouTravel := eventWaveE8I1BChild(eventwavee8i1b.ChenshouTravelActivityID)
+	eventVipRecall := eventWaveE8I1BChild(eventwavee8i1b.VipRecallActivityID)
+	eventVipFreeGift := eventWaveE8I1BChild(eventwavee8i1b.VipFreeGiftActivityID)
+	// Wave E10A (T0076): 1037 Spring Dial, 1068 Gashapon, 1086 VIP Box Draw,
+	// 1160 Pet Grow Up, 1175 Magic Vending Machine and 1227 Alice Box 2. The
+	// five claiming activities keep every progress row in the shared claim
+	// ledger; 1175 only projects the summon owner's Magic target.
+	eventWaveE10AChild := func(activityID int64) *appeventswavee10a.Child {
+		return &appeventswavee10a.Child{
+			ActivityID: activityID, Claims: eventstore.Store{}, ClaimCounts: eventstore.Store{},
+			Gifts: eventstore.ContentGifts{}, Logins: eventstore.Store{}, Facts: eventstore.Store{},
+			ChargeCoins: commerceprivilegestore.Store{}, Spends: i5store.Store{Queryer: pool},
+			Privileges: privileges, MagicTarget: summonstore.Store{},
+			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+		}
+	}
+	eventWaveE10A1037 := eventWaveE10AChild(eventwavee10a.SpringDialActivityID)
+	eventWaveE10A1068 := eventWaveE10AChild(eventwavee10a.GashaponActivityID)
+	eventWaveE10A1086 := eventWaveE10AChild(eventwavee10a.VIPBoxDrawActivityID)
+	eventWaveE10A1160 := eventWaveE10AChild(eventwavee10a.PetGrowUpActivityID)
+	eventWaveE10A1175 := eventWaveE10AChild(eventwavee10a.MagicVendingActivityID)
+	eventWaveE10A1227 := eventWaveE10AChild(eventwavee10a.AliceBox2ActivityID)
+	// Wave E8I2 (T0076): 1124 and 1231 Hot Spring gift sheets claim from the
+	// window charge through dedicated MID 3105/3109; 1128 New Growth Fund buys
+	// with crystal through MID 2052 and claims its level rebates through MID
+	// 231. Every effect lands in the shared claim ledger, so the wave adds no
+	// migration.
+	eventHotSpring1124 := &appeventswavee8i2.HotSpring{
+		ActivityID: 1124, Claims: eventstore.Store{}, Charges: commerceprivilegestore.Store{},
+		Gifts:        eventstore.ContentGifts{},
+		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+	}
+	eventHotSpring1231 := &appeventswavee8i2.HotSpring{
+		ActivityID: 1231, Claims: eventstore.Store{}, Charges: commerceprivilegestore.Store{},
+		Gifts:        eventstore.ContentGifts{},
+		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+	}
+	eventFundNew1128 := &appeventswavee8i2.Fund{
+		Claims: eventstore.Store{}, Levels: i4store.PlayerDirectoryReader{}, Privileges: privileges,
+		Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
+	}
+	// Wave E10D (T0076): 1207 Lukang's paper-card house (MIDs 2976/2977),
+	// 1220 Girls' Treasure (MID 2992) and 1223 the Contract bug-ticket shop
+	// (MID 3004). Progress, pity and the purchase count are shared claim rows.
+	eventWaveE10DChild := func(activityID int64) *appeventswavee10d.Child {
+		return &appeventswavee10d.Child{
+			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},
+		}
+	}
+	eventWaveE10D1207 := eventWaveE10DChild(eventwavee10d.Activity1207ID)
+	eventWaveE10D1220 := eventWaveE10DChild(eventwavee10d.Activity1220ID)
+	eventWaveE10D1223 := eventWaveE10DChild(eventwavee10d.Activity1223ID)
+	// Wave E11B (T0076): 1142 Valentine's gift (MIDs 2549/2550) and 1153 New
+	// White Day gift (MIDs 2551/2552). Gives and receives are claim rows and
+	// the two boards are bounded aggregates over them.
+	eventWaveE11BChild := func(activityID int64) *appeventswavee11b.Child {
+		return &appeventswavee11b.Child{
+			ActivityID: activityID, Claims: eventstore.Store{},
+			Costs:       appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Catalogue:   eventstore.ContentCatalogue{},
+			Directory:   i4store.PlayerDirectoryReader{},
+			Ledger:      eventstore.Store{},
+			Mail:        appi5.SettlementMail{Store: i5store.Store{Queryer: pool}},
+			Occurrences: eventstore.Store{},
+			Clock:       postgres.AuthoritativeTime{Queryer: pool},
+			Reads:       runner,
+		}
+	}
+	eventWaveE11B1142 := eventWaveE11BChild(eventwavee11b.Activity1142ID)
+	eventWaveE11B1153 := eventWaveE11BChild(eventwavee11b.Activity1153ID)
+	// Wave E11C (T0076): 1125 Snow Fight (MIDs 2466/2467 and the MID 231 hit),
+	// 1129 Da Call (MID 2544 and the MID 231 personal rows) and 1152 Party Star
+	// Award (MID 2572 and the MID 231 missions). Every count is a claim-ledger
+	// aggregate, so the wave adds no migration.
+	eventWaveE11CChild := func(activityID int64) *appeventswavee11c.Child {
+		return &appeventswavee11c.Child{
+			ActivityID: activityID,
+			Claims:     eventstore.Store{}, Support: eventstore.Store{}, Scores: eventstore.Store{},
+			Profiles: i4store.PlayerDirectoryReader{}, Gifts: eventstore.ContentGifts{},
+			Charges: commerceprivilegestore.Store{}, Rankings: eventstore.RankingBridge{Store: rankingstore.Store{}},
+			BoardPolicy:  eventranking.TopForceBoard.Policy,
+			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},
+			Occurrences:  eventstore.Store{}, Reader: runner,
+		}
+	}
+	eventWaveE11C1125 := eventWaveE11CChild(eventwavee11c.Activity1125ID)
+	eventWaveE11C1129 := eventWaveE11CChild(eventwavee11c.Activity1129ID)
+	eventWaveE11C1152 := eventWaveE11CChild(eventwavee11c.Activity1152ID)
+	// Wave E11D (T0076-E11D): 1171 Decode (MIDs 2688/2689/2690) and 1055 Lucky
+	// Scratch Card (MIDs 1040/1041/1042/1043). Each board is one mutable state
+	// row in the shared claim ledger; every reward is a shared claim row.
+	eventWaveE11DChild := func(activityID int64) *appeventswavee11d.Child {
+		return &appeventswavee11d.Child{
+			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
+			Stacks: i5store.Store{Queryer: pool}, Facts: eventstore.Store{},
+			Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}, Content: contentDB,
+			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},
+		}
+	}
+	eventWaveE11D1171 := eventWaveE11DChild(eventwavee11d.Activity1171ID)
+	eventWaveE11D1055 := eventWaveE11DChild(eventwavee11d.Activity1055ID)
+	// Wave E11H (T0076): 1151 Sakura Wishes (MIDs 3035/2569) and 1198 Sakura
+	// Wishes 2 (MIDs 3003/2848). The two chests draw from their compiled
+	// activity_chest_us tables; the pity counter and the super-chest claims are
+	// shared claim rows, so the wave adds no migration.
+	eventWaveE11HChild := func(activityID int64) *appeventswavee11h.Child {
+		return &appeventswavee11h.Child{
+			ActivityID: activityID, Claims: eventstore.Store{}, Privileges: privileges,
+			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},
+		}
+	}
+	eventWaveE11H1151 := eventWaveE11HChild(eventwavee11h.Activity1151ID)
+	eventWaveE11H1198 := eventWaveE11HChild(eventwavee11h.Activity1198ID)
+	// Wave E12A (T0076): 1117 the Two Years senior's gift (MID 2407) and its
+	// per-friend received read (MID 2408). The give counter and one receive row
+	// per gift unit are shared claim rows, so the wave adds no migration.
+	eventWaveE12A := &appeventswavee12a.Child{
+		ActivityID: eventwavee12a.Activity1117ID, Claims: eventstore.Store{},
+		Costs:       appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+		Catalogue:   eventstore.ContentCatalogue{},
+		Directory:   i4store.PlayerDirectoryReader{},
+		Mail:        appi5.SettlementMail{Store: i5store.Store{Queryer: pool}},
+		Occurrences: eventstore.Store{},
+		Clock:       postgres.AuthoritativeTime{Queryer: pool},
+		Reads:       runner,
+	}
 	eventLevelCharge := &appeventswavee7.LevelCharge{
 		Occurrences: eventstore.Store{}, Purchases: commerceprivilegestore.Store{},
 		Levels: i4store.PlayerDirectoryReader{}, Gifts: eventstore.ContentGifts{}, Grant: eventExchangeGrant,
@@ -736,10 +1163,28 @@ func main() {
 	eventWaveE8D2Router := appeventswavee8d2.Router{
 		Resolvers: []appeventswavee8d2.PackResolver{eventWaveE8D2SupplyBox}, Fallback: eventWaveE7Router,
 	}
+	// Wave E8I1B resolves its fifteen recall pack ids and three souvenir/travel
+	// pack ids before the Wave E8D2/E7 routers and the generic IAP resolver.
+	eventWaveE8I1BResolver := appeventswavee8i1b.Resolver{
+		Occurrences: eventstore.Store{}, Claims: eventstore.Store{},
+		Purchases: commerceprivilegestore.Store{}, Gifts: eventstore.ContentGifts{},
+	}
+	eventWaveE8I1BRouter := appeventswavee8d2.Router{
+		Resolvers: []appeventswavee8d2.PackResolver{eventWaveE8I1BResolver}, Fallback: eventWaveE8D2Router,
+	}
+	// Wave E10F resolves 1155's six new-server push charge ids before the other
+	// event pack routers and the generic IAP resolver.
+	eventWaveE10FPacks := appeventswavee10f.PackResolver{
+		Occurrences: eventstore.Store{}, Claims: eventstore.Store{},
+		Gifts: eventstore.ContentGifts{}, Definitions: eventstore.Store{},
+	}
+	eventWaveE10FRouter := appeventswavee8d2.Router{
+		Resolvers: []appeventswavee8d2.PackResolver{eventWaveE10FPacks}, Fallback: eventWaveE8I1BRouter,
+	}
 	// EA-17: the module list and its dependent activity registry are built
 	// after the completed lvbu/zhuge service values exist, so one validated
 	// registration source feeds MID 229/231, deploy/schedule and settlement.
-	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.FirstRechargeActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.SevenDayGoalActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.MondayPackActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.BeginnerAssistActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1022ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1208ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1023ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1131ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1209ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.SpendItem1224ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1074ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.CumulativeActivityID)), appeventswavee8d1.Module(eventWaveE8D1Child(1002)), appeventswavee8d1.Module(eventWaveE8D1Child(1019)), appeventswavee8d1.Module(eventWaveE8D1Child(1047)), appeventswavee8d1.Module(eventWaveE8D1Child(1093)), appeventswavee8d2.Module(eventWaveE8D2Child(1063)), appeventswavee8d2.Module(eventWaveE8D2Child(1098)), appeventswavee8d2.Module(eventWaveE8D2Child(1205)), appeventswavee8d2.Module(eventWaveE8D2SupplyBox), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.HalloweenActivityID)), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.LanternActivityID)), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.AnniversaryCakeActivityID)), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.AnniversaryShareActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.ZongziActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.SingleDogActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.ScholarshipActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.WipeRebateActivityID)), appeventswavee8e.Module(eventWaveE8EChild(eventwavee8e.TrainingActivityID)), appeventswavee8e.Module(eventWaveE8EChild(eventwavee8e.SkinWarmup2ActivityID)), appeventswavee8e.Module(eventWaveE8EChild(eventwavee8e.CvWarmupActivityID)), appeventswavee8e.Module(eventWaveE8EChild(eventwavee8e.Training2ActivityID)), appeventswavee8g1.Module(eventNewYearBlessing), appeventswavee8g1.Module(eventTextPaperQuiz), appeventswavee8g1.Module(eventCvLink), appeventssevenlogin.Module(eventSevenLogin), appeventsnewsevenlogin.Module(eventNewSevenLogin), appeventsnewdate.Module(eventNewDate1107), appeventsnewdate.Module(eventNewDate1126), appeventsnewopenservice.Module(eventNewOpenService), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventsgrowthfund.Module(eventGrowthFund), appeventsonlinegift.Module(eventOnlineGift), appeventsmonthgift.Module(eventMonthGift), appeventsvipweekly.Module(eventVIPWeekly), appeventssmallmonthcard.Module(eventSmallMonthCard), appeventsmonthcard.Module(eventMonthCard), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1115ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1176ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1191ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1150ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1172ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1204ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.Select1233ActivityID)), appeventspointexchange.Module(eventPointExchange), appeventsstoneexchange.Module(eventStoneExchange), appeventssecretshop.Module(eventSecretShop), appeventsacademymarket.Module(eventAcademyMarket), appeventsmoonwheel.Module(eventMoonWheel), appeventsflipgift.Module(eventConsumeGift), appeventsflipgift.Module(eventChargeGift), appeventsanniversarygacha.Module(eventAnniversaryGacha), appeventscardmatch.Module(eventCardMatch), appeventskitelogin.Module(eventKiteLogin), appeventswavee8a.Module(eventWaveE8ASpring), appeventswavee8a.Module(eventWaveE8APeace), appeventswavee8a.Module(eventWaveE8ASakura), appeventswavee8f.Module(eventWaveE8FChild(eventwavee8f.PreorderActivityID)), appeventswavee8f.Module(eventWaveE8FChild(eventwavee8f.SaleActivityID)), appeventswavee8g2.Module(eventWaveE8G2), appeventswavee7.LevelChargeModule(eventLevelCharge), appeventswavee7.CultivateModule(eventCultivate), appeventswavee7.FundNewModule(eventFundNew), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
+	eventModules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &eventLvbu), appeventsrecharge.Module(eventRechargeMizhu), appeventsrecharge.Module(eventRechargeGoddess), appeventsrechargeboard.Module(eventRechargeboardPetDay), appeventsrechargeboard.Module(eventRechargeboardNewDay), appeventsrechargeboard.Module(eventRechargeboardNew), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.FirstRechargeActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.SevenDayGoalActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.MondayPackActivityID)), appeventswavee1a.Module(eventWaveE1AChild(appeventswavee1a.BeginnerAssistActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1022ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Recharge1208ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1023ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1131ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1209ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.SpendItem1224ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.Spend1074ActivityID)), appeventswavee2.Module(eventWaveE2Child(appeventswavee2.CumulativeActivityID)), appeventswavee8d1.Module(eventWaveE8D1Child(1002)), appeventswavee8d1.Module(eventWaveE8D1Child(1019)), appeventswavee8d1.Module(eventWaveE8D1Child(1047)), appeventswavee8d1.Module(eventWaveE8D1Child(1093)), appeventswavee8d2.Module(eventWaveE8D2Child(1063)), appeventswavee8d2.Module(eventWaveE8D2Child(1098)), appeventswavee8d2.Module(eventWaveE8D2Child(1205)), appeventswavee8d2.Module(eventWaveE8D2SupplyBox), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.HalloweenActivityID)), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.LanternActivityID)), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.AnniversaryCakeActivityID)), appeventswavee8c1.Module(eventWaveE8C1Child(eventwavee8c1.AnniversaryShareActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.ZongziActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.SingleDogActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.ScholarshipActivityID)), appeventswavee8c2.Module(eventWaveE8C2Child(eventwavee8c2.WipeRebateActivityID)), appeventswavee8e.Module(eventWaveE8EChild(eventwavee8e.TrainingActivityID)), appeventswavee8e.Module(eventWaveE8EChild(eventwavee8e.SkinWarmup2ActivityID)), appeventswavee8e.Module(eventWaveE8EChild(eventwavee8e.CvWarmupActivityID)), appeventswavee8e.Module(eventWaveE8EChild(eventwavee8e.Training2ActivityID)), appeventswavee8g1.Module(eventNewYearBlessing), appeventswavee8g1.Module(eventTextPaperQuiz), appeventswavee8g1.Module(eventCvLink), appeventswavee9a.Module(eventWaveE9ANewYear), appeventswavee9a.Module(eventWaveE9ASkin), appeventswavee9a.Module(eventWaveE9ASpringFestival), appeventswavee9a.Module(eventWaveE9ASakuraSell), appeventswavee9b.Module(eventWaveE9BZhangheDoll), appeventswavee9b.Module(eventWaveE9BMultiskin), appeventswavee9b.Module(eventWaveE9BMysteryGift), appeventswavee9b.Module(eventWaveE9BChargeSkin), appeventswavee9b.Module(eventWaveE9BHeroExchange), appeventswavee9c.Module(eventWaveE9CFusion), appeventswavee9c.Module(eventWaveE9CPool), appeventswavee10b.Module(eventWaveE10BSakuraOuting), appeventswavee10b.Module(eventWaveE10BJuniorDate), appeventswavee10b.Module(eventWaveE10BNewServerLogin), appeventswavee10b.Module(eventWaveE10BNewFirstCharge), appeventswavee10b.Module(eventWaveE10BWufu), appeventswavee10a.Module(eventWaveE10A1037), appeventswavee10a.Module(eventWaveE10A1068), appeventswavee10a.Module(eventWaveE10A1086), appeventswavee10a.Module(eventWaveE10A1160), appeventswavee10a.Module(eventWaveE10A1175), appeventswavee10a.Module(eventWaveE10A1227), appeventswavee10c.Module(eventWaveE10C1106), appeventswavee10c.Module(eventWaveE10C1206), appeventswavee10c.Module(eventWaveE10C1137), appeventswavee10d.Module(eventWaveE10D1207), appeventswavee10d.Module(eventWaveE10D1220), appeventswavee10d.Module(eventWaveE10D1223), appeventswavee10e.Module(eventWaveE10ELoveLetter), appeventswavee10e.Module(eventWaveE10ESakuraFestival), appeventswavee10f.Module(eventWaveE10FCombatPower), appeventswavee10f.Module(eventWaveE10FNewServerPush), appeventswavee10g.Module(eventWaveE10G1064), appeventswavee10g.Module(eventWaveE10G1186), appeventswavee10h.Module(eventWaveE10H1075), appeventswavee10h.Module(eventWaveE10H1089), appeventssevenlogin.Module(eventSevenLogin), appeventsnewsevenlogin.Module(eventNewSevenLogin), appeventsnewdate.Module(eventNewDate1107), appeventsnewdate.Module(eventNewDate1126), appeventsnewopenservice.Module(eventNewOpenService), appeventsskinconsume.Module(eventSkinconsume), appeventspetgift.Module(eventPetgift), appeventssolarwheel.Module(eventSolarwheel), appeventsgrowthfund.Module(eventGrowthFund), appeventsonlinegift.Module(eventOnlineGift), appeventsmonthgift.Module(eventMonthGift), appeventsvipweekly.Module(eventVIPWeekly), appeventssmallmonthcard.Module(eventSmallMonthCard), appeventsmonthcard.Module(eventMonthCard), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1115ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1176ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.TimeLimit1191ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1150ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1172ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.MonthLimit1204ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.Select1233ActivityID)), appeventsiappacks.Module(eventIAPPackChild(eventiappacks.GoogleAd1163ActivityID)), appeventspointexchange.Module(eventPointExchange), appeventsstoneexchange.Module(eventStoneExchange), appeventssecretshop.Module(eventSecretShop), appeventsacademymarket.Module(eventAcademyMarket), appeventsmoonwheel.Module(eventMoonWheel), appeventsflipgift.Module(eventConsumeGift), appeventsflipgift.Module(eventChargeGift), appeventsanniversarygacha.Module(eventAnniversaryGacha), appeventscardmatch.Module(eventCardMatch), appeventskitelogin.Module(eventKiteLogin), appeventswavee8a.Module(eventWaveE8ASpring), appeventswavee8a.Module(eventWaveE8APeace), appeventswavee8a.Module(eventWaveE8ASakura), appeventswavee8f.Module(eventWaveE8FChild(eventwavee8f.PreorderActivityID)), appeventswavee8f.Module(eventWaveE8FChild(eventwavee8f.SaleActivityID)), appeventswavee8g2.Module(eventWaveE8G2), appeventswavee8h.Module(eventWaveE8H), appeventswavee8i1a.Module(eventWaveE8I1AChild(1024)), appeventswavee8i1a.Module(eventWaveE8I1AChild(1040)), appeventswavee8i1a.Module(eventWaveE8I1AChild(1108)), appeventswavee8i1a.Module(eventWaveE8I1AChild(1130)), appeventswavee8i1a.Module(eventWaveE8I1AChild(1133)), appeventswavee8i1a.Module(eventWaveE8I1AChild(1143)), appeventswavee8i2.HotSpringModule(eventHotSpring1124), appeventswavee8i2.HotSpringModule(eventHotSpring1231), appeventswavee8i2.FundModule(eventFundNew1128), appeventswavee8i1b.Module(eventKatySouvenir), appeventswavee8i1b.Module(eventLilySouvenir), appeventswavee8i1b.Module(eventChenshouTravel), appeventswavee8i1b.Module(eventVipRecall), appeventswavee8i1b.Module(eventVipFreeGift), appeventswavee7.LevelChargeModule(eventLevelCharge), appeventswavee7.CultivateModule(eventCultivate), appeventswavee7.FundNewModule(eventFundNew), appeventswavee11b.Module(eventWaveE11B1142), appeventswavee11b.Module(eventWaveE11B1153), appeventswavee11c.Module(eventWaveE11C1125), appeventswavee11c.Module(eventWaveE11C1129), appeventswavee11c.Module(eventWaveE11C1152), appeventswavee11f.Module(eventWaveE11F1222), appeventswavee11f.Module(eventWaveE11F1184), appeventswavee11d.Module(eventWaveE11D1171), appeventswavee11d.Module(eventWaveE11D1055), appeventswavee11g.Module(eventWaveE11G1036), appeventswavee11g.Module(eventWaveE11G1051), appeventswavee11e.StarModule(eventWaveE11EStar), appeventswavee11e.StickModule(eventWaveE11EStick), appeventswavee11h.Module(eventWaveE11H1151), appeventswavee11h.Module(eventWaveE11H1198), appeventswavee12a.Module(eventWaveE12A), appeventszhuge.Module(eventstore.Store{}, contentDB, eventZhuge, appeventszhuge.NotebookReads{Facts: eventstore.Store{}, Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}}))...)
 	if err != nil {
 		log.Fatalf("events modules: %v", err)
 	}
@@ -754,6 +1199,17 @@ func main() {
 	eventNewYearBlessing.Mutations = &eventMutations
 	eventTextPaperQuiz.Mutations = &eventMutations
 	eventCvLink.Mutations = &eventMutations
+	eventWaveE10A1037.Mutations = &eventMutations
+	eventWaveE10A1068.Mutations = &eventMutations
+	eventWaveE10A1086.Mutations = &eventMutations
+	eventWaveE10A1160.Mutations = &eventMutations
+	eventWaveE10A1227.Mutations = &eventMutations
+	eventWaveE10D1207.Mutations = &eventMutations
+	eventWaveE10D1220.Mutations = &eventMutations
+	eventWaveE10D1223.Mutations = &eventMutations
+	eventWaveE11C1125.Mutations = &eventMutations
+	eventWaveE11C1129.Mutations = &eventMutations
+	eventWaveE11C1152.Mutations = &eventMutations
 	eventGrowthFund.Mutations = &eventMutations
 	eventMonthGift.Mutations = &eventMutations
 	eventSmallMonthCard.Mutations = &eventMutations
@@ -765,6 +1221,34 @@ func main() {
 	eventMoonWheel.Mutations = &eventMutations
 	eventConsumeGift.Mutations = &eventMutations
 	eventChargeGift.Mutations = &eventMutations
+	eventWaveE8H.Mutations = &eventMutations
+	eventHotSpring1124.Mutations = &eventMutations
+	eventHotSpring1231.Mutations = &eventMutations
+	eventFundNew1128.Mutations = &eventMutations
+	eventWaveE9CFusion.Mutations = &eventMutations
+	eventWaveE9CPool.Mutations = &eventMutations
+	eventWaveE10C1106.Mutations = &eventMutations
+	eventWaveE10C1206.Mutations = &eventMutations
+	eventWaveE10C1137.Mutations = &eventMutations
+	eventWaveE10ELoveLetter.Mutations = &eventMutations
+	eventWaveE10ESakuraFestival.Mutations = &eventMutations
+	eventWaveE10G1064.Mutations = &eventMutations
+	eventWaveE10G1186.Mutations = &eventMutations
+	eventWaveE10H1075.Mutations = &eventMutations
+	eventWaveE10H1089.Mutations = &eventMutations
+	eventWaveE11B1142.Mutations = &eventMutations
+	eventWaveE11B1153.Mutations = &eventMutations
+	eventWaveE11F1222.Mutations = &eventMutations
+	eventWaveE11F1184.Mutations = &eventMutations
+	eventWaveE11D1171.Mutations = &eventMutations
+	eventWaveE11D1055.Mutations = &eventMutations
+	eventWaveE11G1036.Mutations = &eventMutations
+	eventWaveE11G1051.Mutations = &eventMutations
+	eventWaveE11EStar.Mutations = &eventMutations
+	eventWaveE11EStick.Mutations = &eventMutations
+	eventWaveE11H1151.Mutations = &eventMutations
+	eventWaveE11H1198.Mutations = &eventMutations
+	eventWaveE12A.Mutations = &eventMutations
 	if err := eventModules.RegisterBattleModes(); err != nil {
 		log.Fatalf("events battle modes: %v", err)
 	}
@@ -875,7 +1359,7 @@ func main() {
 		Facts:       appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appi5.FactObservers{appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}, newEventFactObserver()}},
 		Store:       commerceprivilegestore.Store{},
 		Content:     contentDB,
-		EventPacks:  eventWaveE8D2Router,
+		EventPacks:  eventWaveE10FRouter,
 		Grants:      i5svc,
 		Effects:     appi5.PrivilegeTransitionOwner{Store: i5db, Content: contentDB},
 		Directory:   i4store.DirectoryLevelProjection{},
@@ -894,7 +1378,7 @@ func main() {
 		BootstrapProfileVersion: "i4-wave-s-v1",
 		PersistenceContributors: characterbirth.Contributors(contentstore.Store{Queryer: pool}, privileges, dormBundle.RevisionID()),
 		LoginTime:               postgres.AuthoritativeTime{Queryer: pool},
-		LoginReconcilers:        []appboot.CharacterLoginReconciler{i4store.PlayerLoginActivity{}, appeventssevenlogin.LoginReconciler{Store: eventSevenLoginOwner, Events: eventSevenLoginOwner, Players: i4store.PlayerRootLocker{}, ExtraActivityIDs: []int64{appeventskitelogin.ActivityID, appeventsnewopenservice.ActivityID, appeventsanniversarygacha.ActivityID, eventwavee8a.SpringLoginActivityID, eventwavee8a.PeaceLoginActivityID, eventwavee8a.SakuraLoginActivityID}}, socialrecall.LoginReconciler{Owner: socialrecallstore.Store{}, Players: i4store.PlayerRootLocker{}}, appi5.MailExpiryLoginReconciler{Store: i5db}, appi5.SignInBootstrap{Owner: i5svc}, appi5.MissionBootstrap{Owner: i5svc}, appi5.AwakeningBootstrap{Owner: i5svc}, appi5.PetStarterLoginReconciler{Store: i5db, Content: contentDB}, achievementstore.NoticeLoginReconciler{}},
+		LoginReconcilers:        []appboot.CharacterLoginReconciler{i4store.PlayerLoginActivity{}, appeventssevenlogin.LoginReconciler{Store: eventSevenLoginOwner, Events: eventSevenLoginOwner, Players: i4store.PlayerRootLocker{}, ExtraActivityIDs: []int64{appeventskitelogin.ActivityID, appeventsnewopenservice.ActivityID, appeventsanniversarygacha.ActivityID, eventwavee8a.SpringLoginActivityID, eventwavee8a.PeaceLoginActivityID, eventwavee8a.SakuraLoginActivityID, eventwavee10a.SpringDialActivityID, eventwavee10a.GashaponActivityID, eventwavee10b.SakuraOutingActivityID, eventwavee10b.NewServerLoginActivityID, eventwavee10b.WufuActivityID}}, socialrecall.LoginReconciler{Owner: socialrecallstore.Store{}, Players: i4store.PlayerRootLocker{}}, appi5.MailExpiryLoginReconciler{Store: i5db}, appi5.SignInBootstrap{Owner: i5svc}, appi5.MissionBootstrap{Owner: i5svc}, appi5.AwakeningBootstrap{Owner: i5svc}, appi5.PetStarterLoginReconciler{Store: i5db, Content: contentDB}, achievementstore.NoticeLoginReconciler{}},
 		OperationBinder:         contentstore.Store{},
 		DetailContributors:      []appboot.MID1DetailContributor{appdorm.GlueBootstrap{Owner: dormstore.Store{}}, appi5.AwakeningBootstrap{Owner: i5svc}, appi5.SignInBootstrap{Owner: i5svc}, appi5.MissionBootstrap{Owner: i5svc}, commerceprivilege.BootstrapProjection{Provider: privileges}, i5store.BootstrapProjection{Display: displayService, Content: contentstore.Store{Queryer: pool}, Privileges: privileges, MaxHeroColor: maxHeroColorPolicy, Spirit: spiritSvc, BackpackSort: heroDB}, activitystore.BootstrapProjection{Directory: activityDirectory}, guildprojection.BootstrapProjection{}, guildprojection.TeaProjection{}, mentorstore.BootstrapProjection{Service: mentorSvc}, heroBootstrap, librarystore.BootstrapProjection{Service: librarySvc}, bookstore.BootstrapProjection{Service: bookSvc, Content: contentDB}, coursestore.BootstrapProjection{Service: courseSvc, Content: contentDB}, characterstore.PetBootstrapProjection{Content: contentDB}, characterstore.SavedPresetBootstrapProjection{}, conquerstore.BootstrapProjection{Content: contentDB}, campaignWorld, vending, appmarch.Mode{Store: marchstore.Store{}, Roster: heroBootstrap}, apppetcampaign.Mode{Store: petcampaignstore.Store{}}, appgodstrial.Mode{Store: godstrialstore.Store{}}, appworldboss.Mode{Store: worldbossstore.Store{}}, appadventure.Mode{Store: adventurestore.Store{}, Content: contentDB, Functions: i5db, Directory: i4store.PlayerDirectoryReader{}}, appcompat.BootstrapProjection{Store: compatstore.Store{}}, achievementstore.BootstrapProjection{Store: achievementstore.Store{}, Content: contentDB, Active: contentDB}, herorecommendstore.BootstrapProjection{Service: heroRecommend}},
 		DirectoryReconciler:     appdir.Reconciler{Source: i5db, Sink: i4store.DirectoryLevelProjection{}},
@@ -1736,6 +2220,14 @@ func main() {
 	for _, mid := range []uint16{229, 234} {
 		mustRegister(mid, activityD)
 	}
+	waveE10G1064LoadD := stockruntime.WaveE10GLoadDispatcher{Activity: activityD, Events: appeventswavee10g.Module(eventWaveE10G1064)}
+	waveE10G1186LoadD := stockruntime.WaveE10GLoadDispatcher{Activity: activityD, Events: appeventswavee10g.Module(eventWaveE10G1186)}
+	mustRegister(stockruntime.LoadJigsawInfoMID, waveE10G1064LoadD)
+	mustRegister(stockruntime.LoadJigsaw2InfoMID, waveE10G1186LoadD)
+	waveE10G1064PutD := stockruntime.WaveE10GPutDispatcher{Authority: authority, Service: eventWaveE10G1064}
+	waveE10G1186PutD := stockruntime.WaveE10GPutDispatcher{Authority: authority, Service: eventWaveE10G1186}
+	mustRegister(stockruntime.PutJigsawMID, waveE10G1064PutD)
+	mustRegister(stockruntime.PutJigsaw2MID, waveE10G1186PutD)
 	eventClaims, err := appevents.NewClaimService(appevents.ClaimService{
 		Runner: runner, Store: eventstore.Store{}, Fence: i5db, Players: i4store.PlayerRootLocker{},
 		Levels: i4store.PlayerDirectoryReader{}, Content: contentDB,
@@ -1745,6 +2237,53 @@ func main() {
 	})
 	if err != nil {
 		log.Fatalf("events claim service: %v", err)
+	}
+	waveE10DD := stockruntime.WaveE10DDispatcher{Authority: authority, Lukang: eventWaveE10D1207, Treasure: eventWaveE10D1220, Contract: eventWaveE10D1223}
+	for _, mid := range []uint16{stockruntime.LukangSummonMID, stockruntime.LukangExtraMID, stockruntime.Activity1220SummonMID, stockruntime.ActivityContractTicketMID} {
+		mustRegister(mid, waveE10DD)
+	}
+	waveE11BGift := stockruntime.WaveE11BGiftDispatcher{Authority: authority, Valentine: eventWaveE11B1142, WhiteDay: eventWaveE11B1153}
+	for _, mid := range stockruntime.WaveE11BGiftMIDs {
+		mustRegister(mid, waveE11BGift)
+	}
+	waveE11BRank := stockruntime.WaveE11BRankDispatcher{Authority: authority, Valentine: eventWaveE11B1142, WhiteDay: eventWaveE11B1153}
+	for _, mid := range stockruntime.WaveE11BRankMIDs {
+		mustRegister(mid, waveE11BRank)
+	}
+	waveE11CD := stockruntime.WaveE11CDispatcher{Authority: authority, Snow: eventWaveE11C1125, Support: eventWaveE11C1129, Party: eventWaveE11C1152}
+	for _, mid := range []uint16{stockruntime.SnowBallBuyMID, stockruntime.SnowBallRankMID, stockruntime.DaCallMID, stockruntime.PartyStarAwardMID} {
+		mustRegister(mid, waveE11CD)
+	}
+	waveE11DD := stockruntime.WaveE11DDispatcher{Authority: authority, Decode: eventWaveE11D1171, Scratch: eventWaveE11D1055}
+	for _, mid := range []uint16{
+		stockruntime.DecodePickMID, stockruntime.DecodeRandomMID, stockruntime.DecodeBuyScoreMID,
+		stockruntime.ScratchShuffleMID, stockruntime.ScratchChangeGroupMID, stockruntime.ScratchBuyCoinsMID, stockruntime.ScratchAutoMID,
+	} {
+		mustRegister(mid, waveE11DD)
+	}
+	waveE11GWrite := stockruntime.WaveE11GWriteDispatcher{Authority: authority, Red: eventWaveE11G1036, Sakura: eventWaveE11G1051}
+	for _, mid := range stockruntime.WaveE11GWriteMIDs {
+		mustRegister(mid, waveE11GWrite)
+	}
+	waveE11GRead := stockruntime.WaveE11GReadDispatcher{Authority: authority, Red: eventWaveE11G1036, Sakura: eventWaveE11G1051}
+	for _, mid := range stockruntime.WaveE11GReadMIDs {
+		mustRegister(mid, waveE11GRead)
+	}
+	waveE11GRank := stockruntime.WaveE11GRankDispatcher{Authority: authority, Service: eventWaveE11G1036}
+	for _, mid := range stockruntime.WaveE11GRankMIDs {
+		mustRegister(mid, waveE11GRank)
+	}
+	waveE12AGiftD := stockruntime.WaveE12AGiftDispatcher{Authority: authority, Gifts: eventWaveE12A}
+	for _, mid := range stockruntime.WaveE12AGiftMIDs {
+		mustRegister(mid, waveE12AGiftD)
+	}
+	waveE12AFriendD := stockruntime.WaveE12AFriendLimitDispatcher{Authority: authority, Gifts: eventWaveE12A}
+	for _, mid := range stockruntime.WaveE12AFriendLimitMIDs {
+		mustRegister(mid, waveE12AFriendD)
+	}
+	waveE11HD := stockruntime.WaveE11HDispatcher{Authority: authority, Sakura: eventWaveE11H1151, Sakura2: eventWaveE11H1198}
+	for _, mid := range []uint16{stockruntime.SakuraWishesAwardMID, stockruntime.SakuraWishesSuperMID, stockruntime.ChestUS2AwardMID, stockruntime.SakuraWishes2SuperMID} {
+		mustRegister(mid, waveE11HD)
 	}
 	eventRewardD := stockruntime.ActivityRewardDispatcher{Authority: authority, Service: eventClaims}
 	for _, mid := range stockruntime.ActivityRewardMIDs {
@@ -1806,6 +2345,48 @@ func main() {
 	mustRegister(stockruntime.TextPaperQuizAnswerMID, waveE8G1QuizD)
 	waveE8G1CvD := stockruntime.WaveE8G1Dispatcher{Authority: authority, Service: eventCvLink}
 	mustRegister(stockruntime.CvLinkAnswerMID, waveE8G1CvD)
+	waveE8HD := stockruntime.WaveE8HDispatcher{Authority: authority, Service: eventWaveE8H}
+	mustRegister(stockruntime.RecallPlayerSureMID, waveE8HD)
+	hotSpring1124D := stockruntime.HotSpringAwardDispatcher{Authority: authority, Service: eventHotSpring1124}
+	mustRegister(stockruntime.HotSpring1124AwardMID, hotSpring1124D)
+	hotSpring1231D := stockruntime.HotSpringAwardDispatcher{Authority: authority, Service: eventHotSpring1231}
+	mustRegister(stockruntime.HotSpring1231AwardMID, hotSpring1231D)
+	fundNew1128D := stockruntime.BuyFundNewDispatcher{Authority: authority, Service: eventFundNew1128}
+	mustRegister(stockruntime.BuyFundNewMID, fundNew1128D)
+	waveE9CFusionD := stockruntime.WaveE9CDispatcher{Authority: authority, Service: eventWaveE9CFusion}
+	waveE9CPoolD := stockruntime.WaveE9CDispatcher{Authority: authority, Service: eventWaveE9CPool}
+	mustRegister(stockruntime.ExchangeFusionItemMID, waveE9CFusionD)
+	mustRegister(stockruntime.ActivityConsumeExchangeMID, waveE9CPoolD)
+	waveE10C1106D := stockruntime.WaveE10CDispatcher{Authority: authority, Service: eventWaveE10C1106}
+	mustRegister(stockruntime.Activity1106AwardMID, waveE10C1106D)
+	waveE10C1206D := stockruntime.WaveE10CDispatcher{Authority: authority, Service: eventWaveE10C1206}
+	mustRegister(stockruntime.Activity1206AwardMID, waveE10C1206D)
+	waveE10C1137D := stockruntime.WaveE10CDispatcher{Authority: authority, Service: eventWaveE10C1137}
+	mustRegister(stockruntime.ActivityAliceBoxMID, waveE10C1137D)
+	waveE10ELoveLetterD := stockruntime.WaveE10EDispatcher{Authority: authority, Service: eventWaveE10ELoveLetter}
+	for _, mid := range []uint16{stockruntime.LoveLetterRaffleMID, stockruntime.LoveLetterChangeMID, stockruntime.LoveLetterGuaranteeMID} {
+		mustRegister(mid, waveE10ELoveLetterD)
+	}
+	waveE10ESakuraD := stockruntime.WaveE10EDispatcher{Authority: authority, Service: eventWaveE10ESakuraFestival}
+	mustRegister(stockruntime.SakuraComposeItemMID, waveE10ESakuraD)
+	waveE10HFireworkD := stockruntime.WaveE10HFireworkDispatcher{Authority: authority, Service: eventWaveE10H1075}
+	mustRegister(stockruntime.FireworkSendMID, waveE10HFireworkD)
+	mustRegister(stockruntime.FireworkTakePhotoMID, waveE10HFireworkD)
+	waveE10HYuanxiaoD := stockruntime.WaveE10HYuanxiaoDispatcher{Authority: authority, Service: eventWaveE10H1089}
+	mustRegister(stockruntime.YuanxiaoStartCookMID, waveE10HYuanxiaoD)
+	mustRegister(stockruntime.YuanxiaoFinishCookMID, waveE10HYuanxiaoD)
+	waveE11FD := stockruntime.WaveE11FDispatcher{Authority: authority, GiftPush: eventWaveE11F1222, Tutor: eventWaveE11F1184}
+	for _, mid := range stockruntime.WaveE11FWriteMIDs {
+		mustRegister(mid, waveE11FD)
+	}
+	waveE11FReadD := stockruntime.WaveE11FReadDispatcher{Authority: authority, GiftPush: eventWaveE11F1222, Tutor: eventWaveE11F1184}
+	for _, mid := range stockruntime.WaveE11FReadMIDs {
+		mustRegister(mid, waveE11FReadD)
+	}
+	waveE11ED := stockruntime.WaveE11EDispatcher{Authority: authority, Star: eventWaveE11EStar, Stick: eventWaveE11EStick}
+	for _, mid := range stockruntime.WaveE11EMIDs {
+		mustRegister(mid, waveE11ED)
+	}
 	savedPresetD := stockruntime.SavedPresetDispatcher{Authority: authority, Service: savedPresetSvc}
 	mustRegister(1793, savedPresetD)
 	bookmarkSvc := apphero.BookmarkService{Timed: heroSvc.Timed, Reads: runner, Store: heroDB, Players: i4store.PlayerRootLocker{}, Fence: i5db, Receipts: receipts}

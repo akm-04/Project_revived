@@ -49,9 +49,20 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 	if firstErr != nil || activityID <= 0 {
 		return failureReply(malformed("invalid_activity_reward_parameter"))
 	}
-	if _, present := req.Envelope.Params["award_id"]; !present {
+	awardID := int64(0)
+	_, awardPresent := req.Envelope.Params["award_id"]
+	if awardPresent {
+		parsed, awardErr := requiredInt64(req.Envelope.Params, "award_id")
+		if awardErr != nil || parsed < 0 {
+			return failureReply(malformed("invalid_activity_reward_parameter"))
+		}
+		awardID = parsed
+	}
+	if awardID == 0 {
 		// The owner decides which MINIGAME child serves a no-award request;
-		// every other activity still needs award_id (ZR R18).
+		// every other activity still needs a positive award_id (ZR R18). The
+		// Snow Fight background swing is award_id 0 with sub_award_id = type
+		// (SnowBallWindow.lua:412).
 		if !d.Service.DailyClaimAvailable(activityID) {
 			return failureReply(malformed("invalid_activity_reward_parameter"))
 		}
@@ -59,14 +70,16 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 		// (Activity1187.lua:77,112). The draw arm keeps both fields apart.
 		if _, present := req.Envelope.Params["sub_award_id"]; present {
 			subAwardID, subErr := requiredInt64(req.Envelope.Params, "sub_award_id")
-			if subErr != nil || subAwardID <= 0 {
+			if subErr != nil || subAwardID < 0 || (!awardPresent && subAwardID == 0) {
 				return failureReply(malformed("invalid_activity_reward_parameter"))
 			}
-			result, err := d.Service.ClaimDraw(c, actor, req.Envelope.Operation, activityID, subAwardID)
-			if err != nil {
-				return failureFromRows(activityRewardFailureRows, err)
+			if subAwardID > 0 {
+				result, err := d.Service.ClaimDraw(c, actor, req.Envelope.Operation, activityID, subAwardID)
+				if err != nil {
+					return failureFromRows(activityRewardFailureRows, err)
+				}
+				return httpedge.Response{HTTPStatus: http.StatusOK, Body: activityRewardReply(result, activityID)}
 			}
-			return httpedge.Response{HTTPStatus: http.StatusOK, Body: activityRewardReply(result, activityID)}
 		}
 		result, err := d.Service.ClaimDaily(c, actor, req.Envelope.Operation, activityID)
 		if err != nil {
@@ -74,10 +87,7 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 		}
 		return httpedge.Response{HTTPStatus: http.StatusOK, Body: activityRewardReply(result, activityID)}
 	}
-	tierID, secondErr := requiredInt64(req.Envelope.Params, "award_id")
-	if secondErr != nil || tierID <= 0 {
-		return failureReply(malformed("invalid_activity_reward_parameter"))
-	}
+	tierID := awardID
 	choice := int64(0)
 	if _, present := req.Envelope.Params["sub_award_id"]; present {
 		parsed, choiceErr := requiredInt64(req.Envelope.Params, "sub_award_id")
@@ -194,6 +204,38 @@ func activityRewardReply(result appevents.ClaimResult, activityID int64) map[str
 	}
 	if result.ActivityInfo != nil {
 		body["activity_info"] = result.ActivityInfo
+	}
+	// Event 1144 assigns the refreshed per-row purchase counter after an
+	// exchange (Sakura2018.lua:92-94).
+	if result.BuyTimes != nil {
+		body["buy_times"] = result.BuyTimes
+	}
+	// Event 1171 assigns the refreshed num_map/is_awarded and event 1055 the
+	// refreshed scratch_status/card_pos after a claim (Activity1171.lua:95-118,
+	// Activity1055.lua:432-434).
+	if result.NumMap != nil {
+		body["num_map"] = result.NumMap
+	}
+	if result.IsAwarded != nil {
+		body["is_awarded"] = result.IsAwarded
+	}
+	if result.ScratchStatus != nil {
+		body["scratch_status"] = result.ScratchStatus
+	}
+	if result.CardPos != nil {
+		body["card_pos"] = result.CardPos
+	}
+	// Event 1070's dig reply carries the refreshed board, its special flags and
+	// the exit cell (StarTreasureMainWindow.lua:430-452). They stay off the wire
+	// when absent.
+	if result.ShadowMap != nil {
+		body["shadow_map"] = result.ShadowMap
+	}
+	if result.AwardStatus != nil {
+		body["award_status"] = result.AwardStatus
+	}
+	if result.HoleLocation != nil {
+		body["hole_location"] = *result.HoleLocation
 	}
 	if result.WrapAwardBlock {
 		body["award"] = map[string]any{"awards": awards}

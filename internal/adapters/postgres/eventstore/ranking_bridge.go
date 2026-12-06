@@ -10,9 +10,9 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// MaxRankedSettlementLimit caps one ranked settlement read. The client ranks
-// at most the top 100 places, so a larger request is clamped instead of
-// turning into an unbounded scan.
+// MaxRankedSettlementLimit caps one ranked read: a display page (the stock
+// board shows 50) and one settlement page. A larger request is clamped instead
+// of turning into an unbounded scan; settlement pages the board by rank.
 const MaxRankedSettlementLimit int64 = 100
 
 // RankingBridge is the events rank port over the ranking owner's lock-free
@@ -45,6 +45,43 @@ func (bridge RankingBridge) TopRanksTx(ctx context.Context, q tx.Queryer, policy
 			return nil, appevents.ErrRankUnavailable
 		}
 		entries = append(entries, appevents.RankEntry{PlayerID: row.Player, Rank: int64(index + 1), Score: row.Score})
+	}
+	return entries, nil
+}
+
+// RankPageTx reads one bounded page of the board: the entries ranked strictly
+// after afterRank, in rank order, at most limit. The board is read from the top
+// each page, so the read never scans more than afterRank+limit rows and a
+// settlement of every eligible rank stays bounded (EVENTS_SETTLEMENT_OVERFLOW_V1
+// ruling 2).
+func (bridge RankingBridge) RankPageTx(ctx context.Context, q tx.Queryer, policy string, server identity.LogicalServerID, afterRank, limit int64) ([]appevents.RankEntry, error) {
+	entries := make([]appevents.RankEntry, 0)
+	if bridge.Store == nil || q == nil || !server.Valid() || afterRank < 0 || limit < 1 {
+		return nil, appevents.ErrRankUnavailable
+	}
+	if _, ok := rankingdomain.BoardOf(policy); !ok {
+		return nil, appevents.ErrRankUnavailable
+	}
+	if limit > MaxRankedSettlementLimit {
+		limit = MaxRankedSettlementLimit
+	}
+	fetch := afterRank + limit
+	if fetch < afterRank {
+		return nil, appevents.ErrRankUnavailable
+	}
+	rows, err := bridge.Store.TopScoreRowsTx(ctx, q, policy, server, fetch)
+	if err != nil {
+		return nil, err
+	}
+	for index, row := range rows {
+		if row.Policy != policy || row.Server != server || !row.Player.Valid() {
+			return nil, appevents.ErrRankUnavailable
+		}
+		rank := int64(index + 1)
+		if rank <= afterRank {
+			continue
+		}
+		entries = append(entries, appevents.RankEntry{PlayerID: row.Player, Rank: rank, Score: row.Score})
 	}
 	return entries, nil
 }

@@ -355,7 +355,7 @@ func TestEventWaveE5Native(t *testing.T) {
 			"use_item": int64(0),
 		}, op()))
 		if respBuy.HTTPStatus != http.StatusOK {
-			t.Fatalf("1180 MID 2752 slot %d failed: status=%d body=%#v", slot, respBuy.HTTPStatus, respBuy.Body)
+			t.Fatalf("1180 MID 2752 slot %d (item=%d cost=%d) failed: status=%d body=%#v cause=%v", slot, itemID, cost, respBuy.HTTPStatus, respBuy.Body, respBuy.Cause)
 		}
 	}
 	respTask := f.secretShop.Dispatch(ctx, playtestRequestOp(a, 2759, map[string]any{
@@ -367,6 +367,75 @@ func TestEventWaveE5Native(t *testing.T) {
 	respRefresh := f.secretShop.Dispatch(ctx, playtestRequestOp(a, 2753, map[string]any{}, op()))
 	if respRefresh.HTTPStatus != http.StatusOK {
 		t.Fatalf("1180 MID 2753 refresh failed: status=%d body=%#v", respRefresh.HTTPStatus, respRefresh.Body)
+	}
+
+	// 1180 daily auto-restock (owner 2026-12-06): Activity1180.lua:569,590
+	// reloads the shop when the countdown to activity_sp_shop_refresh_time
+	// (misc.lua:7702, 18000 s, i.e. 05:00 GMT+8) hits zero. Age the stored restock day
+	// by one day and MID 234 must project the next day's stock: purchase flags
+	// reset, mission progress and refresh counter kept, and the restocked slot
+	// buyable and refreshable with an idempotent receipt replay.
+	var shopOccurrence, shopRefreshes, shopBuys int64
+	if err := p.Raw().QueryRow(ctx,
+		`SELECT state.occurrence_id,state.refresh_times,state.buy_count FROM event_secret_shop_state state JOIN event_occurrences occurrence ON occurrence.id=state.occurrence_id WHERE occurrence.activity_id=$1 AND state.player_id=$2 AND occurrence.settled_at IS NULL ORDER BY state.occurrence_id LIMIT 1`,
+		int64(1180), int64(a.PlayerID)).Scan(&shopOccurrence, &shopRefreshes, &shopBuys); err != nil {
+		t.Fatalf("1180 state read: %v", err)
+	}
+	if shopBuys != int64(secretshop.NormalSlots) || shopRefreshes != 1 {
+		t.Fatalf("1180 day 1 state = buy %d refresh %d, want %d/1", shopBuys, shopRefreshes, secretshop.NormalSlots)
+	}
+	exec(t, p, `UPDATE event_secret_shop_state SET updated_at = updated_at - interval '1 day' WHERE occurrence_id=$1 AND player_id=$2`, shopOccurrence, int64(a.PlayerID))
+	restocked := detailsOf(1180)
+	restockedItems := restocked["item_info"].([]any)
+	if len(restockedItems) != secretshop.Slots {
+		t.Fatalf("1180 restocked item_info len=%d want %d", len(restockedItems), secretshop.Slots)
+	}
+	for index, rawCell := range restockedItems {
+		if asInt64(rawCell.(map[string]any)["is_buy"]) != 0 {
+			t.Fatalf("1180 slot %d still sold after the daily restock", index+1)
+		}
+	}
+	if asInt64(restocked["buy_count"]) != shopBuys || asInt64(restocked["refresh_times"]) != shopRefreshes {
+		t.Fatalf("1180 restock counters = %#v, want buy %d refresh %d", restocked, shopBuys, shopRefreshes)
+	}
+	dayTwoCell := restockedItems[0].(map[string]any)
+	dayTwoItem := asInt64(dayTwoCell["item_id"])
+	dayTwoPrice, known := normalPrices[dayTwoItem]
+	if !known {
+		t.Fatalf("1180 day 2 slot 1 item %d is not a normal pool row", dayTwoItem)
+	}
+	dayTwoRequest := playtestRequestOp(a, 2752, map[string]any{
+		"id": int64(1), "cost": secretshop.Cost(dayTwoPrice, asInt64(dayTwoCell["discount"])), "item_id": dayTwoItem, "use_item": int64(0),
+	}, op())
+	dayTwoBuy := f.secretShop.Dispatch(ctx, dayTwoRequest)
+	if dayTwoBuy.HTTPStatus != http.StatusOK {
+		t.Fatalf("1180 day 2 MID 2752 failed: status=%d body=%#v", dayTwoBuy.HTTPStatus, dayTwoBuy.Body)
+	}
+	firstBody, err := json.Marshal(dayTwoBuy.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	replay := f.secretShop.Dispatch(ctx, dayTwoRequest)
+	if replay.HTTPStatus != http.StatusOK {
+		t.Fatalf("1180 day 2 replay failed: status=%d body=%#v", replay.HTTPStatus, replay.Body)
+	}
+	replayBody, err := json.Marshal(replay.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(firstBody) != string(replayBody) {
+		t.Fatalf("1180 day 2 replay body = %s, want %s", replayBody, firstBody)
+	}
+	dayTwoDetails := detailsOf(1180)
+	if asInt64(dayTwoDetails["buy_count"]) != shopBuys+1 {
+		t.Fatalf("1180 day 2 buy_count=%d want %d", asInt64(dayTwoDetails["buy_count"]), shopBuys+1)
+	}
+	if asInt64(dayTwoDetails["refresh_times"]) != shopRefreshes {
+		t.Fatalf("1180 day 2 refresh_times=%d want %d", asInt64(dayTwoDetails["refresh_times"]), shopRefreshes)
+	}
+	dayTwoRefresh := waveE1BReply(t, f.secretShop.Dispatch(ctx, playtestRequestOp(a, 2753, map[string]any{}, op())))
+	if asInt64(dayTwoRefresh["refresh_times"]) != shopRefreshes+1 || asInt64(dayTwoRefresh["buy_count"]) != shopBuys+1 {
+		t.Fatalf("1180 day 2 MID 2753 = %#v, want refresh %d buy %d", dayTwoRefresh, shopRefreshes+1, shopBuys+1)
 	}
 
 	// 4. Event 1185 (Academy Supermarket): MID 2762 get cart, 2763 add slot 2 (hero Sonya) & slot 13 (item x2), 2766 remove 1 of slot 13, 2765 pay bill, 2764 clear cart.

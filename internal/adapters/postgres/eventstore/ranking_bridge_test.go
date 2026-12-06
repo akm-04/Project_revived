@@ -86,6 +86,52 @@ func TestRankingBridgeTopRanksCapsLimit(t *testing.T) {
 	}
 }
 
+func TestRankingBridgeRankPage(t *testing.T) {
+	store := &rankStore{top: []d.ScoreRow{
+		rankRow(1, 11, 500), rankRow(1, 22, 400), rankRow(1, 33, 300),
+		rankRow(1, 44, 200), rankRow(1, 55, 100),
+	}}
+	bridge := eventstore.RankingBridge{Store: store}
+	entries, err := bridge.RankPageTx(context.Background(), rankQueryer{}, d.GirlsBoard.Policy, 1, 2, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if store.topLimit != 5 {
+		t.Fatalf("query limit = %d, want after rank 2 plus page 3", store.topLimit)
+	}
+	want := []appevents.RankEntry{{PlayerID: 33, Rank: 3, Score: 300}, {PlayerID: 44, Rank: 4, Score: 200}, {PlayerID: 55, Rank: 5, Score: 100}}
+	if len(entries) != len(want) {
+		t.Fatalf("page = %+v", entries)
+	}
+	for index := range want {
+		if entries[index] != want[index] {
+			t.Fatalf("page entry %d = %+v, want %+v", index, entries[index], want[index])
+		}
+	}
+	empty, err := bridge.RankPageTx(context.Background(), rankQueryer{}, d.GirlsBoard.Policy, 1, 5, 3)
+	if err != nil || empty == nil || len(empty) != 0 {
+		t.Fatalf("page past the board = %#v err=%v, want a non-nil empty page", empty, err)
+	}
+}
+
+func TestRankingBridgeRankPageRejectsInvalidInput(t *testing.T) {
+	bridge := eventstore.RankingBridge{Store: &rankStore{}}
+	for _, testCase := range []struct {
+		name      string
+		afterRank int64
+		limit     int64
+	}{
+		{"negative after rank", -1, 10},
+		{"no limit", 0, 0},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			if _, err := bridge.RankPageTx(context.Background(), rankQueryer{}, d.GirlsBoard.Policy, 1, testCase.afterRank, testCase.limit); !errors.Is(err, appevents.ErrRankUnavailable) {
+				t.Fatalf("err = %v, want ErrRankUnavailable", err)
+			}
+		})
+	}
+}
+
 func TestRankingBridgeRejectsInvalidInput(t *testing.T) {
 	valid := eventstore.RankingBridge{Store: &rankStore{}}
 	cases := []struct {

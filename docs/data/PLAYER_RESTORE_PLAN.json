@@ -72,6 +72,26 @@
      ]
     },
     {
+     "constraint": "auction_bids_player_id_fkey",
+     "table": "auction_bids",
+     "columns": [
+      "player_id"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
+     "constraint": "auction_lots_current_buyer_fkey",
+     "table": "auction_lots",
+     "columns": [
+      "current_buyer"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
      "constraint": "broadcast_outbox_enemy_player_id_fkey",
      "table": "broadcast_outbox",
      "columns": [
@@ -1508,6 +1528,36 @@
    "inbound": []
   },
   {
+   "table": "event_anniversary_gacha_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_anniversary_gacha_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_card_match_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_card_match_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_cv_link_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_cv_link_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
    "table": "event_flip_gift_state",
    "action": "restore",
    "select": "SELECT * FROM \"event_flip_gift_state\" WHERE \"player_id\" = $1::bigint",
@@ -1568,6 +1618,16 @@
    "inbound": []
   },
   {
+   "table": "event_newyear_blessing_wish",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_newyear_blessing_wish\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
    "table": "event_onlinegift_state",
    "action": "restore",
    "select": "SELECT * FROM \"event_onlinegift_state\" WHERE \"player_id\" = $1::bigint",
@@ -1621,6 +1681,16 @@
    "table": "event_solarwheel_state",
    "action": "restore",
    "select": "SELECT * FROM \"event_solarwheel_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_text_paper_quiz_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_text_paper_quiz_state\" WHERE \"player_id\" = $1::bigint",
    "versioned": {
     "state_version": false,
     "updated_at": true

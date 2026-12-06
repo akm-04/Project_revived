@@ -1302,7 +1302,7 @@ func validateManifest(raw []byte, manifest *Manifest) error {
 		expectedSources, expectedArtifacts = 666, 78
 	}
 	if manifest.CompilerVersion == "i10-vip-giftbag-v1" {
-		expectedSources, expectedArtifacts = 669, 78
+		expectedSources, expectedArtifacts = 670, 78
 	}
 	if len(manifest.Sources) != expectedSources {
 		return fmt.Errorf("builtin content: expected %d source records, got %d", expectedSources, len(manifest.Sources))

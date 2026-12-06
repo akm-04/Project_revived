@@ -33,17 +33,25 @@ type Gifts interface {
 	GiftTxAtRevision(context.Context, tx.Queryer, string, int64) ([]events.RewardLine, bool, error)
 }
 
+// Definitions is the events owner's exact definition read: the occurrence's
+// pinned definition revision answers the content revision its gifts expand
+// from, never the tap's active one.
+type Definitions interface {
+	DefinitionTx(context.Context, tx.Queryer, int64, int64) (*appevents.DefinitionRecord, error)
+}
+
 // Resolver is the shared tap resolver of every Wave E4 pack activity: the
 // charge id alone picks the activity, so commerceprivilege holds one value.
 type Resolver struct {
 	Occurrences Occurrences
 	Charges     ProductCharges
 	Gifts       Gifts
+	Definitions Definitions
 	Grant       appevents.ChoiceGrant
 }
 
 func (r Resolver) ready() bool {
-	return r.Occurrences != nil && r.Charges != nil && r.Gifts != nil
+	return r.Occurrences != nil && r.Charges != nil && r.Gifts != nil && r.Definitions != nil
 }
 
 // Child is one Wave E4 IAP pack activity: the shared resolver plus the activity
@@ -73,8 +81,9 @@ func (c Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.Pl
 
 // ResolveEventPackTx answers the commerceprivilege tap for one Wave E4 charge
 // id: the active occurrence on the actor's server, the remaining per-occurrence
-// limit and the pack's gift lines at the caller's pinned revision. It returns
-// dp.ErrChargeRefused for a pack that is not running or already sold out.
+// limit and the pack's gift lines at the occurrence's pinned content revision.
+// It returns dp.ErrChargeRefused for a pack that is not running or already sold
+// out.
 func (r Resolver) ResolveEventPackTx(ctx context.Context, t tx.Tx, a identity.ActorContext, chargeID int64, revision string, at time.Time, op operation.Context) (dp.ChargeProduct, []grant.Line, error) {
 	rule, pack, found := d.RuleOfCharge(chargeID)
 	if !r.ready() || !found || t == nil || revision == "" || at.IsZero() || !a.PlayerID.Valid() || !a.LogicalServerID.Valid() {
@@ -87,6 +96,10 @@ func (r Resolver) ResolveEventPackTx(ctx context.Context, t tx.Tx, a identity.Ac
 	if occurrence == nil || occurrence.State(at) != events.PhaseRunning {
 		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
 	}
+	pinned, err := r.pinnedRevision(ctx, t, occurrence)
+	if err != nil {
+		return dp.ChargeProduct{}, nil, err
+	}
 	counts, err := r.countsTx(ctx, t, a.PlayerID, rule, *occurrence, at)
 	if err != nil {
 		return dp.ChargeProduct{}, nil, err
@@ -94,7 +107,7 @@ func (r Resolver) ResolveEventPackTx(ctx context.Context, t tx.Tx, a identity.Ac
 	if !rule.Buyable(counts, chargeID) {
 		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
 	}
-	rewardLines, expanded, err := r.Gifts.GiftTxAtRevision(ctx, t, revision, pack.GiftID)
+	rewardLines, expanded, err := r.Gifts.GiftTxAtRevision(ctx, t, pinned, pack.GiftID)
 	if err != nil {
 		return dp.ChargeProduct{}, nil, err
 	}
@@ -106,17 +119,34 @@ func (r Resolver) ResolveEventPackTx(ctx context.Context, t tx.Tx, a identity.Ac
 		return dp.ChargeProduct{}, nil, appevents.ErrUnavailable
 	}
 	if hasHero {
-		_, fungible, err := r.Grant.ResolveLinesTx(ctx, t, a, op, nonCrystal, revision)
+		_, fungible, err := r.Grant.ResolveLinesTx(ctx, t, a, op, nonCrystal, pinned)
 		if err != nil {
 			return dp.ChargeProduct{}, nil, err
 		}
-		return dp.ChargeProduct{ID: chargeID, Diamond: pack.Diamond}, fungible, nil
+		return dp.ChargeProduct{ID: chargeID, Diamond: pack.Diamond, VIPExp: pack.VIPExp}, fungible, nil
 	}
 	lines, err := fungiblePackLines(nonCrystal)
 	if err != nil {
 		return dp.ChargeProduct{}, nil, err
 	}
-	return dp.ChargeProduct{ID: chargeID, Diamond: pack.Diamond}, lines, nil
+	return dp.ChargeProduct{ID: chargeID, Diamond: pack.Diamond, VIPExp: pack.VIPExp}, lines, nil
+}
+
+// pinnedRevision is the content revision the occurrence was scheduled with.
+// The tap's own content policy is the active revision, so a pack must never
+// expand (or grant a hero) from it: the occurrence keeps what it shipped with.
+func (r Resolver) pinnedRevision(ctx context.Context, q tx.Queryer, occurrence *events.Occurrence) (string, error) {
+	if occurrence.DefinitionRevision <= 0 {
+		return "", dp.ErrChargeRefused
+	}
+	definition, err := r.Definitions.DefinitionTx(ctx, q, occurrence.ActivityID, occurrence.DefinitionRevision)
+	if err != nil {
+		return "", err
+	}
+	if definition == nil || definition.ContentRevision == "" {
+		return "", dp.ErrChargeRefused
+	}
+	return definition.ContentRevision, nil
 }
 
 // splitPackLines separates crystal (paid by the product's own crystal line)
@@ -207,6 +237,28 @@ func (r Resolver) countsTx(ctx context.Context, q tx.Queryer, playerID identity.
 	return counts, nil
 }
 
+// CheckCatalogueTx is the pinned-readiness gate: every gift a pack grants must
+// expand from the caller's exact content revision.
+func (c Child) CheckCatalogueTx(ctx context.Context, q tx.Queryer, activityID int64, revision string) error {
+	if c.Gifts == nil || q == nil || activityID != c.ActivityID || revision == "" {
+		return appevents.ErrCatalogueMissing
+	}
+	rule, known := d.RuleOf(activityID)
+	if !known {
+		return appevents.ErrCatalogueMissing
+	}
+	for _, giftID := range rule.GiftIDs() {
+		lines, found, err := c.Gifts.GiftTxAtRevision(ctx, q, revision, giftID)
+		if err != nil {
+			return err
+		}
+		if !found || len(lines) == 0 {
+			return appevents.ErrCatalogueMissing
+		}
+	}
+	return nil
+}
+
 // SettleMinigameTx settles nothing: the pack is granted by the tap, not by an
 // occurrence settlement.
 func (Child) SettleMinigameTx(context.Context, tx.Tx, events.Occurrence, time.Time) error {
@@ -220,6 +272,7 @@ func (Child) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, err
 
 var (
 	_ appevents.ActivityDetailBuilder = Child{}
+	_ appevents.CatalogueReadiness    = Child{}
 	_ appevents.MinigameChild         = Child{}
 	_ EventPackResolver               = Resolver{}
 )

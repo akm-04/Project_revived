@@ -282,13 +282,13 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 479,
-  "window_sender_mid_count": 111,
-  "non_window_sender_mid_count": 368,
+  "count": 431,
+  "window_sender_mid_count": 90,
+  "non_window_sender_mid_count": 341,
   "registration_status_counts": {
-   "inactive_fallback": 471,
+   "inactive_fallback": 399,
    "no_registration": 1,
-   "unattributed_registration": 7,
+   "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
   },
   "runtime_reachability": "unknown from source-file references alone",
@@ -504,7 +504,7 @@
    {
     "mid": 235,
     "name": "SEND_RED_ENVELOPE",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/RedEnvelope.lua"
     ],
@@ -517,7 +517,7 @@
    {
     "mid": 236,
     "name": "GRAB_RED_ENVELOPE",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/RedEnvelope.lua"
     ],
@@ -530,7 +530,7 @@
    {
     "mid": 237,
     "name": "LOAD_RED_ENVELOPE_INFO",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/RedEnvelope.lua"
     ],
@@ -543,7 +543,7 @@
    {
     "mid": 238,
     "name": "LOAD_RED_ENVELOPE_LOG",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/RedEnvelope.lua"
     ],
@@ -640,7 +640,7 @@
    {
     "mid": 249,
     "name": "SEND_GIFT_PACKETS",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/SakuraLuckyPacket.lua"
     ],
@@ -653,7 +653,7 @@
    {
     "mid": 250,
     "name": "GRAB_GIFT_PACKETS",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/SakuraLuckyPacket.lua"
     ],
@@ -666,7 +666,7 @@
    {
     "mid": 251,
     "name": "LOAD_GIFT_PACKETS_INFO",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/SakuraLuckyPacket.lua"
     ],
@@ -679,7 +679,7 @@
    {
     "mid": 252,
     "name": "LOAD_GIFT_PACKETS_LOG",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/SakuraLuckyPacket.lua"
     ],
@@ -1216,58 +1216,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 1040,
-    "name": "SHUFFLE_SCRATCH_CARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ScratchCard.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ScratchCard.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1041,
-    "name": "CHANGE_CARDS_GROUP",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ScratchCard.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ScratchCard.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1042,
-    "name": "BUY_LUCKY_COINS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ScratchCard.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ScratchCard.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1043,
-    "name": "CHANGE_AUTO_STATUS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ScratchCard.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ScratchCard.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 1045,
     "name": "DRAGON_BOAT_START",
     "registration_status": "inactive_fallback",
@@ -1580,123 +1528,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 1168,
-    "name": "Load_Jigsaw_Info",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Jigsaw.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Jigsaw.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1169,
-    "name": "Put_Jigsaw",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Jigsaw.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Jigsaw.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1173,
-    "name": "LOAD_JIGSAW2_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Jigsaw2.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Jigsaw2.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1174,
-    "name": "PUT_JIGSAW2",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Jigsaw2.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Jigsaw2.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1296,
-    "name": "STAR_TREASURE_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StarTreasure.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StarTreasure.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1297,
-    "name": "STAR_TREASURE_NEXT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StarTreasure.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StarTreasure.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1298,
-    "name": "STAR_TREASURE_BUY",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StarTreasure.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StarTreasure.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1299,
-    "name": "STAR_TREASURE_RESTART",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StarTreasure.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StarTreasure.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1300,
-    "name": "STAR_TREASURE_RECORD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StarTreasure.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StarTreasure.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 1304,
     "name": "GET_OFFLINE_INFO",
     "registration_status": "inactive_fallback",
@@ -1707,45 +1538,6 @@
     "non_window_sender_files": [
      "app/model/Achievement.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1328,
-    "name": "FIREWORK_SEND",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Firework.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Firework.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1329,
-    "name": "FIREWORK_TAKE_PHOTO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Firework.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Firework.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1330,
-    "name": "EXCHANGE_FUSION_ITEM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1076.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1076.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -2055,32 +1847,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 1552,
-    "name": "YUANXIAO_START_COOK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1089.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1089.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1553,
-    "name": "YUANXIAO_FINISH_COOK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1089.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1089.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 1794,
     "name": "FB_SHARE_WEEKLY",
     "registration_status": "inactive_fallback",
@@ -2096,7 +1862,7 @@
    {
     "mid": 1795,
     "name": "RED_PACKETS_RANK",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/RedEnvelope.lua"
     ],
@@ -2171,19 +1937,6 @@
     "non_window_sender_files": [
      "app/model/DragonBoat2017.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2052,
-    "name": "BUY_FUND_NEW",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1128.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1128.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -2720,32 +2473,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2407,
-    "name": "ANNI_GIVE_GIFTS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/TwoYearsGiveAlertWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/TwoYearsGiveAlertWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2408,
-    "name": "GIVE_FRIEND_LIMIT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/TwoYearsModel.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/TwoYearsModel.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2432,
     "name": "NEW_TERMS_MAKE_GIFT",
     "registration_status": "inactive_fallback",
@@ -3071,32 +2798,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2466,
-    "name": "ACTIVITY_BUY_SNOW_BALL",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowBall.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowBall.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2467,
-    "name": "GET_SNOW_BALL_RANK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowBall.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowBall.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2529,
     "name": "SNOW_GACHA",
     "registration_status": "inactive_fallback",
@@ -3266,87 +2967,9 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2542,
-    "name": "STICK_BLESS_BUY",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StickBless.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StickBless.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2544,
-    "name": "ACTIVITY_DA_CALL",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1129.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1129.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2545,
-    "name": "STICK_BLESS_WORD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StickBless.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StickBless.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2546,
-    "name": "STICK_BLESS_BAN",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StickBless.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StickBless.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2547,
-    "name": "STICK_BLESS_RESET",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StickBless.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StickBless.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2548,
-    "name": "ACTIVITY_ALICE_BOX",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1137.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1137.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2549,
     "name": "VALENTINE_GIVE_GIFT",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/ValentineGiveGiftAlertWindow.lua"
     ],
@@ -3359,7 +2982,7 @@
    {
     "mid": 2550,
     "name": "VALENTINE_GIFT_RANK",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/activities/Activity1142.lua"
     ],
@@ -3372,7 +2995,7 @@
    {
     "mid": 2551,
     "name": "NEW_WHITE_DAY_GIFT",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/Valentine2GiveGiftAlertWindow.lua"
     ],
@@ -3385,7 +3008,7 @@
    {
     "mid": 2552,
     "name": "NEW_WHITE_DAY_RANK",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/activities/Activity1153.lua"
     ],
@@ -3396,22 +3019,9 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2553,
-    "name": "STICK_BLESS_RANK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/StickBless.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/StickBless.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2562,
     "name": "SAKURA2018_COMPOSE_ITEM",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/Sakura2018.lua"
     ],
@@ -3461,19 +3071,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2569,
-    "name": "SAKURA_WISHES_SUPER_BONUS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SakuraWishes.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SakuraWishes.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2570,
     "name": "ACTIVITY_NEW_CANDLE_WISH",
     "registration_status": "inactive_fallback",
@@ -3495,19 +3092,6 @@
     ],
     "window_sender_files": [
      "app/windows/activities/Activity1154.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2572,
-    "name": "ACTIVITY_PARTY_STAR_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1152.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1152.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
@@ -4026,19 +3610,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2656,
-    "name": "ACTIVITY_CONSUME_EXCHANGE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ActivityConsumeExchangeWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivityConsumeExchangeWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2657,
     "name": "CV_LINK_ANSWER",
     "registration_status": "unattributed_registration",
@@ -4179,45 +3750,6 @@
     "non_window_sender_files": [
      "app/model/SuperRich.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2688,
-    "name": "DECODE_PICK_NUM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1171.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1171.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2689,
-    "name": "DECODE_RANDOM_NUM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1171.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1171.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2690,
-    "name": "DECODE_BUY_SCORE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1171.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1171.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -4446,7 +3978,7 @@
    {
     "mid": 2725,
     "name": "LOVE_LETTER_RAFFLE",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/LoveLetterSummonWindow.lua",
      "app/windows/activities/Activity1183.lua"
@@ -4461,7 +3993,7 @@
    {
     "mid": 2726,
     "name": "LOVE_LETTER_CHANGE",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/LoveLetterHeroChangeWindow.lua"
     ],
@@ -4474,25 +4006,12 @@
    {
     "mid": 2727,
     "name": "LOVE_LETTER_GUARANTEE",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/activities/Activity1183.lua"
     ],
     "window_sender_files": [
      "app/windows/activities/Activity1183.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2730,
-    "name": "RECALL_PLAYER_SURE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ActivityRecallWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivityRecallWindow.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
@@ -4513,7 +4032,7 @@
    {
     "mid": 2755,
     "name": "TUTOR_INFO",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/Tutor.lua"
     ],
@@ -4526,7 +4045,7 @@
    {
     "mid": 2757,
     "name": "TUTOR_END_CAMPAIGN",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/Tutor.lua"
     ],
@@ -4539,7 +4058,7 @@
    {
     "mid": 2758,
     "name": "TUTOR_RESET_HERO",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/Tutor.lua"
     ],
@@ -5031,19 +4550,6 @@
     "window_sender_files": [],
     "non_window_sender_files": [
      "app/model/FourthAnniversaryModel.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2848,
-    "name": "SAKURA_WISHES2_SUPER_BONUS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SakuraWishes2.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SakuraWishes2.lua"
     ],
     "runtime_reachability": "unknown"
    },
@@ -5737,32 +5243,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2976,
-    "name": "LUKANG_SUMMON",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1207.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1207.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2977,
-    "name": "LUKANG_EXTRA",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1207.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1207.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2980,
     "name": "SKIN_SHOP_INFO",
     "registration_status": "inactive_fallback",
@@ -5854,22 +5334,9 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2992,
-    "name": "ACTIVITY_1220_SUMMON",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1220.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1220.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2993,
     "name": "GIFT_PUSH_NEW",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/GiftPush.lua"
     ],
@@ -5882,7 +5349,7 @@
    {
     "mid": 2994,
     "name": "GIFT_PUSH_CONDITION_COUNT",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/GiftPush.lua"
     ],
@@ -5895,7 +5362,7 @@
    {
     "mid": 2995,
     "name": "GIFT_PUSH_INFO",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/GiftPush.lua"
     ],
@@ -5908,7 +5375,7 @@
    {
     "mid": 2996,
     "name": "GIFT_PUSH_NEW_CLICK",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/GiftPush.lua"
     ],
@@ -5916,32 +5383,6 @@
     "non_window_sender_files": [
      "app/model/GiftPush.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3003,
-    "name": "CHEST_US2_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SakuraWishes2.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SakuraWishes2.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3004,
-    "name": "ACTIVITY_CONTRACT_BUG_TICKET",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ActivityContractBuyTicketWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivityContractBuyTicketWindow.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -6178,19 +5619,6 @@
      "app/windows/ActivityBalloonBuyDartWindow.lua"
     ],
     "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3035,
-    "name": "ACTIVITY_1151_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SakuraWishes.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SakuraWishes.lua"
-    ],
     "runtime_reachability": "unknown"
    },
    {
@@ -6485,58 +5913,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 3104,
-    "name": "ACTIVITY_1106_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ZhangheBoxWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ZhangheBoxWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3105,
-    "name": "ACTIVITY_1124_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1124.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1124.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3108,
-    "name": "ACTIVITY_1206_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/NewVipBoxDrawWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/NewVipBoxDrawWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3109,
-    "name": "ACTIVITY_1231_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1231.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1231.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 8192,
     "name": "SET_ILLUSION_BET",
     "registration_status": "inactive_fallback",
@@ -6641,7 +6017,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 546,
+  "count": 474,
   "mids": [
    6,
    17,
@@ -6678,10 +6054,6 @@
    224,
    225,
    233,
-   235,
-   236,
-   237,
-   238,
    239,
    240,
    242,
@@ -6691,10 +6063,6 @@
    246,
    247,
    248,
-   249,
-   250,
-   251,
-   252,
    253,
    254,
    274,
@@ -6749,10 +6117,6 @@
    865,
    868,
    869,
-   1040,
-   1041,
-   1042,
-   1043,
    1045,
    1046,
    1047,
@@ -6778,20 +6142,8 @@
    1145,
    1153,
    1154,
-   1168,
-   1169,
-   1173,
-   1174,
    1280,
-   1296,
-   1297,
-   1298,
-   1299,
-   1300,
    1304,
-   1328,
-   1329,
-   1330,
    1331,
    1332,
    1348,
@@ -6828,10 +6180,7 @@
    1417,
    1418,
    1419,
-   1552,
-   1553,
    1794,
-   1795,
    1824,
    1825,
    1826,
@@ -6841,7 +6190,6 @@
    2049,
    2050,
    2051,
-   2052,
    2080,
    2081,
    2082,
@@ -6885,8 +6233,6 @@
    2404,
    2405,
    2406,
-   2407,
-   2408,
    2432,
    2433,
    2434,
@@ -6912,8 +6258,6 @@
    2460,
    2461,
    2463,
-   2466,
-   2467,
    2527,
    2529,
    2530,
@@ -6928,24 +6272,10 @@
    2539,
    2540,
    2541,
-   2542,
-   2544,
-   2545,
-   2546,
-   2547,
-   2548,
-   2549,
-   2550,
-   2551,
-   2552,
-   2553,
    2560,
-   2562,
    2568,
-   2569,
    2570,
    2571,
-   2572,
    2573,
    2574,
    2577,
@@ -6985,7 +6315,6 @@
    2653,
    2654,
    2655,
-   2656,
    2672,
    2673,
    2674,
@@ -6996,9 +6325,6 @@
    2680,
    2681,
    2682,
-   2688,
-   2689,
-   2690,
    2691,
    2704,
    2705,
@@ -7018,13 +6344,6 @@
    2720,
    2721,
    2722,
-   2725,
-   2726,
-   2727,
-   2730,
-   2755,
-   2757,
-   2758,
    2760,
    2769,
    2770,
@@ -7063,7 +6382,6 @@
    2844,
    2845,
    2846,
-   2848,
    2880,
    2881,
    2882,
@@ -7118,8 +6436,6 @@
    2957,
    2958,
    2959,
-   2976,
-   2977,
    2980,
    2981,
    2984,
@@ -7127,14 +6443,7 @@
    2986,
    2987,
    2988,
-   2992,
-   2993,
-   2994,
-   2995,
-   2996,
    3002,
-   3003,
-   3004,
    3005,
    3009,
    3010,
@@ -7157,7 +6466,6 @@
    3027,
    3028,
    3034,
-   3035,
    3040,
    3041,
    3042,
@@ -7183,10 +6491,6 @@
    3088,
    3096,
    3098,
-   3104,
-   3105,
-   3108,
-   3109,
    4097,
    8192
   ]
@@ -8028,6 +7332,72 @@
    "reason": "no application package resolves from the dispatcher or its wiring"
   },
   {
+   "mid": 235,
+   "name": "SEND_RED_ENVELOPE",
+   "client_files": [
+    "app/model/RedEnvelope.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 236,
+   "name": "GRAB_RED_ENVELOPE",
+   "client_files": [
+    "app/model/RedEnvelope.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 237,
+   "name": "LOAD_RED_ENVELOPE_INFO",
+   "client_files": [
+    "app/common/network/Backend.lua",
+    "app/model/RedEnvelope.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 238,
+   "name": "LOAD_RED_ENVELOPE_LOG",
+   "client_files": [
+    "app/model/RedEnvelope.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 249,
+   "name": "SEND_GIFT_PACKETS",
+   "client_files": [
+    "app/model/SakuraLuckyPacket.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 250,
+   "name": "GRAB_GIFT_PACKETS",
+   "client_files": [
+    "app/model/SakuraLuckyPacket.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 251,
+   "name": "LOAD_GIFT_PACKETS_INFO",
+   "client_files": [
+    "app/common/network/Backend.lua",
+    "app/model/SakuraLuckyPacket.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 252,
+   "name": "LOAD_GIFT_PACKETS_LOG",
+   "client_files": [
+    "app/model/SakuraLuckyPacket.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
    "mid": 1397,
    "name": "ADD_NEWYEAR_WISH",
    "client_files": [
@@ -8041,6 +7411,54 @@
    "name": "GET_BULLET_SCREEN",
    "client_files": [
     "app/windows/activities/Activity1085.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 1795,
+   "name": "RED_PACKETS_RANK",
+   "client_files": [
+    "app/model/RedEnvelope.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2549,
+   "name": "VALENTINE_GIVE_GIFT",
+   "client_files": [
+    "app/windows/ValentineGiveGiftAlertWindow.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2550,
+   "name": "VALENTINE_GIFT_RANK",
+   "client_files": [
+    "app/windows/activities/Activity1142.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2551,
+   "name": "NEW_WHITE_DAY_GIFT",
+   "client_files": [
+    "app/windows/Valentine2GiveGiftAlertWindow.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2552,
+   "name": "NEW_WHITE_DAY_RANK",
+   "client_files": [
+    "app/windows/activities/Activity1153.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2562,
+   "name": "SAKURA2018_COMPOSE_ITEM",
+   "client_files": [
+    "app/model/Sakura2018.lua"
    ],
    "reason": "no application package resolves from the dispatcher or its wiring"
   },
@@ -8069,10 +7487,91 @@
    "reason": "no application package resolves from the dispatcher or its wiring"
   },
   {
+   "mid": 2725,
+   "name": "LOVE_LETTER_RAFFLE",
+   "client_files": [
+    "app/windows/LoveLetterSummonWindow.lua",
+    "app/windows/activities/Activity1183.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2726,
+   "name": "LOVE_LETTER_CHANGE",
+   "client_files": [
+    "app/windows/LoveLetterHeroChangeWindow.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2727,
+   "name": "LOVE_LETTER_GUARANTEE",
+   "client_files": [
+    "app/windows/activities/Activity1183.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
    "mid": 2754,
    "name": "CHECK_GAME_STAT",
    "client_files": [
     "app/windows/MainSceneTopWindow.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2755,
+   "name": "TUTOR_INFO",
+   "client_files": [
+    "app/model/Tutor.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2757,
+   "name": "TUTOR_END_CAMPAIGN",
+   "client_files": [
+    "app/model/Tutor.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2758,
+   "name": "TUTOR_RESET_HERO",
+   "client_files": [
+    "app/model/Tutor.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2993,
+   "name": "GIFT_PUSH_NEW",
+   "client_files": [
+    "app/model/GiftPush.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2994,
+   "name": "GIFT_PUSH_CONDITION_COUNT",
+   "client_files": [
+    "app/model/GiftPush.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2995,
+   "name": "GIFT_PUSH_INFO",
+   "client_files": [
+    "app/model/GiftPush.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2996,
+   "name": "GIFT_PUSH_NEW_CLICK",
+   "client_files": [
+    "app/model/GiftPush.lua"
    ],
    "reason": "no application package resolves from the dispatcher or its wiring"
   }

@@ -6976,12 +6976,16 @@
     "*SocialRecallRulesTx"
    ],
    "store:i4store": [
-    "*LockPlayerRootsTx"
+    "*LockPlayerRootsTx",
+    "*ServerTx"
    ],
    "store:kernelstore": [
     "*Find",
     "*FindTx",
     "*PutTx"
+   ],
+   "store:presencestore": [
+    "*LastSeenAtTx"
    ]
   },
   "socialrelation": {
@@ -7423,6 +7427,7 @@
    "cmd/gxb-api/main_postgres.go"
   ],
   "events": [
+   "cmd/gxb-api/main_postgres.go",
    "internal/application/events/modules.go"
   ],
   "frienddm": [

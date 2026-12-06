@@ -239,7 +239,7 @@ func TestDeployIdempotentAndImmutable(t *testing.T) {
 
 func TestReplayedCommandKeyReturnsStoredResult(t *testing.T) {
 	bus := e1Bus(t, e1Pool(t))
-	command := e1Command(t, "events.definition.deploy", nil, "global", json.RawMessage(e1DefinitionJSON(1072, 1, 2)))
+	command := e1Command(t, "events.definition.deploy", nil, "global", json.RawMessage(e1DefinitionJSON(99072, 1, 2)))
 	first := e1Execute(t, bus, command)
 	if first.State != operator.StateApplied || first.Replayed {
 		t.Fatalf("first: %+v", first)
@@ -898,15 +898,34 @@ func TestDefinitionSyncIsIdempotentAndKeepsStoredRevision(t *testing.T) {
 
 func TestDefinitionReloadDeploysShippedFilesThroughTheBus(t *testing.T) {
 	pool := e1Pool(t)
+	if _, err := pool.Raw().Exec(context.Background(), `TRUNCATE event_definition_sync_conflicts, event_occurrences, event_definitions, operator_commands CASCADE`); err != nil {
+		t.Fatal(err)
+	}
 	hooks, err := appevents.NewHookRegistry(domainevents.HookCampaignDropMultiplier)
 	if err != nil {
 		t.Fatal(err)
 	}
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &appeventslvbu.Service{}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.MizhuActivityID}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.GoddessActivityID}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.PetDayActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.NewDayChargeActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.NewChargeActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsskinconsume.Module(appeventsskinconsume.Child{}), appevents.Module{ActivityID: 1057, Archetype: domainevents.ArchetypeMinigame, Minigame: shippedOnlyMinigame{}}, appevents.Module{ActivityID: 1100, Archetype: domainevents.ArchetypeMinigame, Minigame: shippedOnlyMinigame{}}, appeventszhuge.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appeventszhuge.Service{}))...)
+	shippedFiles := e1ShippedFiles(t)
+	baseModules := append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appi5.SettlementMail{Store: i5store.Store{Queryer: pool}}, &appeventslvbu.Service{}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.MizhuActivityID}), appeventsrecharge.Module(appeventsrecharge.Child{ActivityID: eventrecharge.GoddessActivityID}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.PetDayActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.NewDayChargeActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsrechargeboard.Module(appeventsrechargeboard.Child{ActivityID: eventrechargeboard.NewChargeActivityID, Content: contentstore.Store{Queryer: pool}}), appeventsskinconsume.Module(appeventsskinconsume.Child{}), appeventszhuge.Module(eventstore.Store{}, contentstore.Store{Queryer: pool}, appeventszhuge.Service{}))
+	haveModule := map[int64]bool{}
+	for _, m := range baseModules {
+		haveModule[m.ActivityID] = true
+	}
+	for _, f := range shippedFiles {
+		var hdr struct {
+			ActivityID int64  `json:"activity_id"`
+			Archetype  string `json:"archetype"`
+		}
+		if err := json.Unmarshal(f.Body, &hdr); err == nil && hdr.ActivityID > 0 && hdr.Archetype == string(domainevents.ArchetypeMinigame) && !haveModule[hdr.ActivityID] {
+			haveModule[hdr.ActivityID] = true
+			baseModules = append(baseModules, appevents.Module{ActivityID: hdr.ActivityID, Archetype: domainevents.ArchetypeMinigame, Minigame: shippedOnlyMinigame{}})
+		}
+	}
+	modules, err := appevents.NewModules(baseModules...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, DisplayUnsafe: e1DisplayUnsafe(t), Content: contentstore.Store{Queryer: pool}, Shipped: e1ShippedFiles(t), Modules: modules}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, DisplayUnsafe: e1DisplayUnsafe(t), Content: contentstore.Store{Queryer: pool}, Shipped: shippedFiles, Modules: modules}
 	bus := operator.Bus{Runner: tx.Runner{DB: pool}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 	outcome := e1Execute(t, bus, e1Command(t, "events.definition.reload", nil, "global", map[string]any{}))
 	if outcome.State != operator.StateApplied {
@@ -965,15 +984,15 @@ func TestDefinitionListShowsLatestRevisionAndClearsSupersededConflict(t *testing
 		t.Fatal(err)
 	}
 	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: fakeGifts{}, Catalogue: fakeCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, DisplayUnsafe: e1DisplayUnsafe(t), Content: &fakeContentRevision{revision: strings.Repeat("a", 64)}}
-	activityID := int64(1196)
-	first := []byte(`{"activity_id":1196,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":3}`)
-	conflicting := []byte(`{"activity_id":1196,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":9}`)
-	upgraded := []byte(`{"activity_id":1196,"revision":2,"archetype":"DISPLAY","client_requirements":{},"default_days":5}`)
+	activityID := int64(99196)
+	first := []byte(`{"activity_id":99196,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":3}`)
+	conflicting := []byte(`{"activity_id":99196,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":9}`)
+	upgraded := []byte(`{"activity_id":99196,"revision":2,"archetype":"DISPLAY","client_requirements":{},"default_days":5}`)
 
-	if results := e1SyncFiles(t, pool, commands, []appevents.DefinitionFile{{Name: "1196.json", Body: first}}); len(results) != 1 || results[0].Outcome != appevents.SyncDeployed {
+	if results := e1SyncFiles(t, pool, commands, []appevents.DefinitionFile{{Name: "99196.json", Body: first}}); len(results) != 1 || results[0].Outcome != appevents.SyncDeployed {
 		t.Fatalf("first sync = %+v", results)
 	}
-	if results := e1SyncFiles(t, pool, commands, []appevents.DefinitionFile{{Name: "1196.json", Body: conflicting}}); len(results) != 1 || results[0].Outcome != appevents.SyncConflict {
+	if results := e1SyncFiles(t, pool, commands, []appevents.DefinitionFile{{Name: "99196.json", Body: conflicting}}); len(results) != 1 || results[0].Outcome != appevents.SyncConflict {
 		t.Fatalf("conflicting sync = %+v", results)
 	}
 	rows, err := (eventstore.Store{}).ListDefinitionsTx(context.Background(), pool, activityID, 10)
@@ -981,7 +1000,7 @@ func TestDefinitionListShowsLatestRevisionAndClearsSupersededConflict(t *testing
 		t.Fatalf("latest revision with its conflict = %+v %v", rows, err)
 	}
 
-	if results := e1SyncFiles(t, pool, commands, []appevents.DefinitionFile{{Name: "1196.json", Body: upgraded}}); len(results) != 1 || results[0].Outcome != appevents.SyncDeployed {
+	if results := e1SyncFiles(t, pool, commands, []appevents.DefinitionFile{{Name: "99196.json", Body: upgraded}}); len(results) != 1 || results[0].Outcome != appevents.SyncDeployed {
 		t.Fatalf("upgraded sync = %+v", results)
 	}
 	rows, err = (eventstore.Store{}).ListDefinitionsTx(context.Background(), pool, activityID, 10)
@@ -1005,8 +1024,8 @@ func TestDefinitionSyncRetriesAfterContentRevisionChange(t *testing.T) {
 	}
 	content := &fakeContentRevision{revision: strings.Repeat("a", 64)}
 	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: fakeCoverage{}, Gifts: fakeGifts{}, Catalogue: fakeCatalogue{}, Hooks: hooks, Audit: operatorstore.Store{}, DisplayUnsafe: e1DisplayUnsafe(t), Content: content}
-	body := []byte(`{"activity_id":1197,"revision":1,"archetype":"TIERED_CLAIM","client_requirements":{},"default_days":-1,"tiers":[{"id":1,"requirement":{"kind":"player_level","value":10},"choices":[{"gift_id":90001428}]}]}`)
-	files := []appevents.DefinitionFile{{Name: "1197.json", Body: body}}
+	body := []byte(`{"activity_id":99197,"revision":1,"archetype":"TIERED_CLAIM","client_requirements":{},"default_days":-1,"tiers":[{"id":1,"requirement":{"kind":"player_level","value":10},"choices":[{"gift_id":90001428}]}]}`)
+	files := []appevents.DefinitionFile{{Name: "99197.json", Body: body}}
 
 	if results := e1SyncFiles(t, pool, commands, files); len(results) != 1 || results[0].Outcome != appevents.SyncInvalid || results[0].Error == "" {
 		t.Fatalf("a gift the content cannot expand must be invalid: %+v", results)
@@ -1016,7 +1035,7 @@ func TestDefinitionSyncRetriesAfterContentRevisionChange(t *testing.T) {
 		t.Fatalf("the retried sync must run again: %+v", results)
 	}
 
-	rows, err := pool.Raw().Query(context.Background(), `SELECT semantic_key FROM operator_commands WHERE semantic_key LIKE 'sync:1197:%' ORDER BY created_at, semantic_key`)
+	rows, err := pool.Raw().Query(context.Background(), `SELECT semantic_key FROM operator_commands WHERE semantic_key LIKE 'sync:99197:%' ORDER BY created_at, semantic_key`)
 	if err != nil {
 		t.Fatal(err)
 	}

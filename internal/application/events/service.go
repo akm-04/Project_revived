@@ -14,6 +14,7 @@ import (
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/application/operatorcatalog"
 	"gxb.local/backend/v2/internal/domain/events"
+	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/modes"
 	otadomain "gxb.local/backend/v2/internal/domain/otarelease"
 	"gxb.local/backend/v2/internal/foundation/clock"
@@ -309,6 +310,14 @@ type Claim struct {
 	GrantReceipt   string
 	AwardBody      json.RawMessage
 	PayloadVersion int16
+}
+
+// OccurrenceScore is one bounded claim-ledger aggregate: a player's row count
+// of one occurrence's period and choice. The Snow Fight board (MID 2467) reads
+// it; it is never a second gameplay authority.
+type OccurrenceScore struct {
+	PlayerID identity.PlayerID
+	Score    int64
 }
 
 // Store is the events owner persistence port. Every write method takes the

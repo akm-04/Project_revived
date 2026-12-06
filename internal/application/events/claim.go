@@ -189,6 +189,24 @@ type ClaimResult struct {
 	// {"awards": awards} for stock windows that read arg.award.awards
 	// (Activity1061.lua:225-227).
 	WrapAwardBlock bool `json:"wrap_award_block,omitempty"`
+	// BuyTimes is the refreshed per-row purchase counter event 1144 assigns
+	// from reply.buy_times (Sakura2018.lua:92-94).
+	BuyTimes map[string]int64 `json:"buy_times,omitempty"`
+	// NumMap and IsAwarded are event 1171's refreshed decode board and bingo
+	// flags (Activity1171.lua:95-118); ScratchStatus and CardPos are event
+	// 1055's refreshed scratch board (Activity1055.lua:432-434). They stay off
+	// the wire when absent.
+	NumMap        []int64 `json:"num_map,omitempty"`
+	IsAwarded     []int64 `json:"is_awarded,omitempty"`
+	ScratchStatus []int64 `json:"scratch_status,omitempty"`
+	CardPos       []int64 `json:"card_pos,omitempty"`
+	// ShadowMap, AwardStatus and HoleLocation are event 1070's MID 231 dig
+	// reply: the 5x6 board, the current floor's special flags and the exit cell
+	// the client opens its next-floor window from (StarTreasureMainWindow.lua:430-452).
+	// They stay off the wire when nil.
+	ShadowMap    []int64 `json:"shadow_map,omitempty"`
+	AwardStatus  []int64 `json:"award_status,omitempty"`
+	HoleLocation *int64  `json:"hole_location,omitempty"`
 }
 
 // Prayer is event 1085's blessing author block: the stock window reads lev,

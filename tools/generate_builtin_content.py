@@ -255,6 +255,7 @@ SOURCE_MANIFEST = [
     ("data/tables/guide_page.lua", "7cf246fa0d16d12954d9235b3b05fc918763dbe5c3e690b4d87999d3e1112802", "PRACTICE_TICKET_GUIDE_SOURCE_FACT"),
 ]
 
+SOURCE_MANIFEST.append(('data/tables/charge_list.lua', 'd60517c91b812eb4a026efa03cce9507ead8f704c2ea2926833248a8f862d1c3', 'I11A_EVENTS_WAVE_E4_V1'))
 SOURCE_MANIFEST.append(('app/model/PersonDisplay.lua', '022fcbf39167ac9197ce5034b32fd5833016742744ad3de118ceacf6f808cfb8', "PUBLIC_SHOWCASE_SELECTION_SOURCE_AUTHORITY"))
 SOURCE_MANIFEST.append(('app/windows/SelectHeroCardWindow.lua', 'e1db1b02194652043b289b2670501c0fc8226ccaba17c8e5eca1a915e715440e', "PUBLIC_SHOWCASE_SELECTION_SOURCE_AUTHORITY"))
 SOURCE_MANIFEST.append(('data/tables/name.lua', '2254bb1bb4283199a112cb94a7e14e82ac28cd29e3a19e281d11faf23d9ec316', 'PUBLIC_PROFILE_PREFERENCE_SOURCE_AUTHORITY'))
@@ -1282,6 +1283,57 @@ NEWOPENSERVICE_CLIENT_ACTIVITY_GIFT_IDS = (
     90034231, 90034232, 90034233, 90034234, 90034235,
 )
 
+# The fifteen paid recall packs of event 1159 carry gift.vip_exp equal to their
+# crystal and are expanded by the commerce tap, not by a claim, so 1159's
+# definition names only the free binding gifts. Source: vip.lua recall_gift and
+# charge_list.lua 80007001-80007015 -> gifts 90001855-90001869.
+WAVE_E8I1B_PAID_RECALL_GIFT_IDS = (
+    90001855, 90001856, 90001857, 90001858, 90001859,
+    90001860, 90001861, 90001862, 90001863, 90001864,
+    90001865, 90001866, 90001867, 90001868, 90001869,
+)
+
+# Event 1195's VIP 9 welfare gift carries five skin fragments, which the
+# deterministic gift path refuses because skin_fragment has no settled backend
+# scalar owner. The row stays in the exported catalogue so the client table is
+# complete, but 1195.json leaves it out of the deploy gift set.
+WAVE_E8I1B_UNSETTLED_WELFARE_GIFT_IDS = (99002166,)
+
+
+# Gift rows the Wave E9C activities grant. 1076's activity_fusion_reward rows
+# and 1168's activity_consume_pool / activity_consume_pool_exchange rows are
+# client activity tables, so the tierless MINIGAME definitions cannot name
+# them. Source: data/tables/activity_fusion_reward.lua,
+# data/tables/activity_consume_pool.lua,
+# data/tables/activity_consume_pool_exchange.lua.
+WAVE_E9C_CLIENT_ACTIVITY_GIFT_IDS = (
+    89001001, 89001002, 89001003, 89001004, 89001005, 89001006, 89001007, 89001008, 89001009, 89001010,
+    89001011, 89001012, 89001013, 89001014, 89001015, 89001016, 89001017, 89001018, 89001019, 89001020,
+    89001021, 89001022, 89001023, 89001024, 89001025, 89001026, 89001027, 89001028, 89001029, 89001030,
+    89001031, 89001032, 89001033, 89001034, 89001035, 89001036, 89001037, 89001038, 89001039, 89001040,
+    89001041, 89001042, 89001043, 89001044, 89001045, 89001046, 89001047, 89001048, 89001049, 89001050,
+    89001051, 89001052, 89001053, 89001054, 89001055, 89001056, 89001057, 89001058, 89001059, 89001060,
+    89001061, 89001062, 89001063, 89001064, 89001065, 89001066, 89001067, 89001068, 89001069, 89001070,
+    89001071, 89001072, 89001073, 89001074, 89001075, 89001076, 89001077, 89001078, 89001079, 89001080,
+    89001081, 89001082, 89001083, 89001084, 89001085, 89001086, 89001087, 89001088, 89001089, 89001091,
+    89001092, 89001093, 89001094, 89001095, 89001096, 89001097, 89001098, 89001099, 89001100, 89001101,
+    89001102, 89001103,
+    90001552, 90001553, 90001554, 90001555, 90001556, 90001557,
+)
+
+# Gift rows the Wave E10H activities grant. 1075's activity_firework_shop.lua
+# rows and 1089's activity_cook_rice_ball.lua rows are client tables behind
+# tierless MINIGAME definitions, so the definition scan cannot see them. The
+# two yuanxiao gifts carry random drop groups (550012/550013), which the
+# generator exports together with their dropboxes. Source:
+# data/tables/activity_firework_shop.lua, data/tables/activity_cook_rice_ball.lua.
+WAVE_E10H_CLIENT_ACTIVITY_GIFT_IDS = (
+    90001487, 90001488, 90001489, 90001490, 90001491, 90001492,
+    90001494, 90001495, 90001496, 90001497, 90001498, 90001499,
+    777001, 777002, 777003, 777004, 777005, 777006,
+    90001460, 90001461, 90001462, 90001463, 90001464,
+    90001593, 90001594,
+)
 
 def event_definition_gift_ids() -> list[int]:
     """Gift ids named by the shipped event definitions (EA-11). The definitions
@@ -1295,6 +1347,10 @@ def event_definition_gift_ids() -> list[int]:
     ids.update(WAVE_E4_CLIENT_ACTIVITY_GIFT_IDS)
     ids.update(WAVE_E5_CLIENT_ACTIVITY_GIFT_IDS)
     ids.update(NEWOPENSERVICE_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(WAVE_E8I1B_PAID_RECALL_GIFT_IDS)
+    ids.update(WAVE_E8I1B_UNSETTLED_WELFARE_GIFT_IDS)
+    ids.update(WAVE_E9C_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(WAVE_E10H_CLIENT_ACTIVITY_GIFT_IDS)
     if not directory.is_dir():
         return sorted(ids)
     for path in sorted(directory.glob("*.json")):
@@ -1666,7 +1722,12 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         else:
             cls = "SCALAR_CURRENCY"
             status = "QUALIFIED" if name in economy_names else "SOURCE_KNOWN"
-            activation = "ENABLED_R4" if name in {"mana", "crystal", "arena_coin", "march_coin", "guild_coin"} else "OWNER_REQUIRED"
+            # I11A_EVENTS_WAVE_E11D_V1: activity 1055's scratch card is the
+            # income owner and spender of lucky_coin (ScratchCard.lua
+            # buyLuckyCoins, misc.scratchCardCost), so it settles like the
+            # other event currencies.
+            settlement_enabled = {"mana", "crystal", "arena_coin", "march_coin", "guild_coin", "lucky_coin"}
+            activation = "ENABLED_R4" if name in settlement_enabled else "OWNER_REQUIRED"
         resources.append({
             "catalog_status": status,
             "class": cls,

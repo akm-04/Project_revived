@@ -69,6 +69,21 @@ func (Store) ServerChargeTx(c context.Context, q tx.Queryer, server identity.Log
 	return total, nil
 }
 
+// ServerChargedPlayerCountTx counts the distinct players with a paid row on
+// one logical server in [from, to), the event 1024 player_num. The
+// (logical_server_id, at) index bounds the range, so the count is one
+// aggregate over that window and never a row list.
+func (Store) ServerChargedPlayerCountTx(c context.Context, q tx.Queryer, server identity.LogicalServerID, from, to time.Time) (int64, error) {
+	if q == nil || !server.Valid() || !validChargeWindow(from, to) {
+		return 0, d.ErrUnavailable
+	}
+	var players int64
+	if e := q.QueryRow(c, `SELECT COUNT(DISTINCT player_id) FROM commerce_charge_events WHERE logical_server_id=$1 AND at>=$2 AND at<$3`, int64(server), from.UTC(), to.UTC()).Scan(&players); e != nil {
+		return 0, e
+	}
+	return players, nil
+}
+
 // PlayerChargedTx reports whether the player has any paid row in [from, to).
 // EXISTS stops at the first index tuple instead of aggregating the range.
 func (Store) PlayerChargedTx(c context.Context, q tx.Queryer, player identity.PlayerID, from, to time.Time) (bool, error) {

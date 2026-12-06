@@ -17,6 +17,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/secretshop"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -89,10 +90,14 @@ func (c *Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.P
 		return nil, err
 	}
 	if !found {
-		state, err = d.InitialState(occurrence.ID, int64(playerID))
+		state, err = d.InitialState(occurrence.ID, int64(playerID), at)
 		if err != nil {
 			return nil, err
 		}
+	}
+	state, err = d.Rollover(state, occurrence.ID, int64(playerID), modes.Day(at))
+	if err != nil {
+		return nil, err
 	}
 	claims, err := c.Claims.ClaimsForPlayerTx(ctx, q, int64(playerID), occurrence.ID, appevents.MaxClaimsLimit)
 	if err != nil {
@@ -144,7 +149,8 @@ func (c *Child) Buy(ctx context.Context, actor identity.ActorContext, request Bu
 			return nil, err
 		}
 		at := scope.TimedOperation.DecisionAt()
-		initial, err := d.InitialState(scope.Occurrence.ID, int64(scope.Actor.PlayerID))
+		day := modes.Day(at)
+		initial, err := d.InitialState(scope.Occurrence.ID, int64(scope.Actor.PlayerID), at)
 		if err != nil {
 			return nil, err
 		}
@@ -152,17 +158,23 @@ func (c *Child) Buy(ctx context.Context, actor identity.ActorContext, request Bu
 		if err != nil {
 			return nil, err
 		}
+		state, err = d.Rollover(state, scope.Occurrence.ID, int64(scope.Actor.PlayerID), day)
+		if err != nil {
+			return nil, claimError(err)
+		}
 		purchase, err := d.Buy(state, request.SlotID, request.ItemID, request.Cost, request.UseItem)
 		if err != nil {
 			return nil, claimError(err)
 		}
-		cost := appi5.MaterialCost{Scalars: []appi5.ScalarMaterialCost{{ResourceKey: "crystal", Amount: purchase.CrystalCost}}}
+		var cost appi5.MaterialCost
 		if purchase.TicketCost > 0 {
 			cost = appi5.MaterialCost{Stacks: []appi5.StackMaterialCost{{ItemID: d.TicketItemID, Amount: purchase.TicketCost}}}
+		} else if purchase.CrystalCost > 0 {
+			cost = appi5.MaterialCost{Scalars: []appi5.ScalarMaterialCost{{ResourceKey: "crystal", Amount: purchase.CrystalCost}}}
 		}
 		lines := []events.RewardLine{{Kind: events.RewardKindItem, ItemID: purchase.AwardItemID, Amount: purchase.AwardNum}}
 		awards, err := c.Grant.SettlePurchaseTx(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence, lines, cost,
-			scope.ContentRevision, purchaseKey(scope.Occurrence.ID, int64(scope.Actor.PlayerID), request.SlotID, state.RefreshTimes), false)
+			scope.ContentRevision, purchaseKey(scope.Occurrence.ID, int64(scope.Actor.PlayerID), day, request.SlotID, state.RefreshTimes), false)
 		if err != nil {
 			return nil, err
 		}
@@ -192,13 +204,17 @@ func (c *Child) Refresh(ctx context.Context, actor identity.ActorContext, op ope
 			return nil, err
 		}
 		at := scope.TimedOperation.DecisionAt()
-		initial, err := d.InitialState(scope.Occurrence.ID, int64(scope.Actor.PlayerID))
+		initial, err := d.InitialState(scope.Occurrence.ID, int64(scope.Actor.PlayerID), at)
 		if err != nil {
 			return nil, err
 		}
 		state, err := c.Store.LockSecretShopStateTx(ctx, scope.Tx, scope.Occurrence.ID, scope.Actor.PlayerID, initial, at)
 		if err != nil {
 			return nil, err
+		}
+		state, err = d.Rollover(state, scope.Occurrence.ID, int64(scope.Actor.PlayerID), modes.Day(at))
+		if err != nil {
+			return nil, claimError(err)
 		}
 		next, price, err := d.Refresh(state, scope.Occurrence.ID, int64(scope.Actor.PlayerID))
 		if err != nil {
@@ -244,7 +260,7 @@ func (c *Child) ClaimMission(ctx context.Context, actor identity.ActorContext, m
 			return nil, err
 		}
 		at := scope.TimedOperation.DecisionAt()
-		initial, err := d.InitialState(scope.Occurrence.ID, int64(scope.Actor.PlayerID))
+		initial, err := d.InitialState(scope.Occurrence.ID, int64(scope.Actor.PlayerID), at)
 		if err != nil {
 			return nil, err
 		}
@@ -307,9 +323,12 @@ func slotVector(state d.State) []d.ItemInfo {
 	return state.ItemInfo
 }
 
-func purchaseKey(occurrenceID, playerID, slotID, refreshTimes int64) string {
+// purchaseKey includes the game day: the daily restock clears the slot flags,
+// so the same slot at the same refresh index is a new purchase on a new day and
+// must not replay the previous day's grant.
+func purchaseKey(occurrenceID, playerID, day, slotID, refreshTimes int64) string {
 	return "wavee5:secret:" + strconv.FormatInt(occurrenceID, 10) + ":" + strconv.FormatInt(playerID, 10) + ":" +
-		strconv.FormatInt(slotID, 10) + ":" + strconv.FormatInt(refreshTimes, 10)
+		strconv.FormatInt(day, 10) + ":" + strconv.FormatInt(slotID, 10) + ":" + strconv.FormatInt(refreshTimes, 10)
 }
 
 func claimError(err error) error {

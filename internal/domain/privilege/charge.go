@@ -27,8 +27,11 @@ const (
 var ErrChargeRefused = errors.New("charge refused")
 
 type ChargeProduct struct {
-	ID                int64  `json:"id"`
-	Diamond           int64  `json:"diamond"`
+	ID      int64 `json:"id"`
+	Diamond int64 `json:"diamond"`
+	// VIPExp is the VIP progress the charge row carries when it is not its
+	// diamond (charge_list.lua vip_exp, e.g. 1163's zero-diamond gift bags).
+	VIPExp            int64  `json:"vip_exp,omitempty"`
 	ExtraDiamond      int64  `json:"extra_diamond"`
 	FirstExtraDiamond int64  `json:"first_extra_diamond"`
 	Card              string `json:"card"`

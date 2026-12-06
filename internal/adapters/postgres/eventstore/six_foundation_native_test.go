@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -124,7 +125,7 @@ func TestSixFoundationDefinitionContentRevisionRoundTrip(t *testing.T) {
 func sixFoundationSeedPlayer(t *testing.T, pool *pg.Pool, server, playerID int64) {
 	t.Helper()
 	ctx := context.Background()
-	uid := "six-foundation-192001"
+	uid := fmt.Sprintf("six-foundation-%d", playerID)
 	if _, err := pool.Raw().Exec(ctx, `INSERT INTO accounts(account_id,status,account_uid,created_at) VALUES(gen_random_uuid(),'ACTIVE',$1,now()) ON CONFLICT (account_uid) DO NOTHING`, uid); err != nil {
 		t.Fatalf("seed account: %v", err)
 	}

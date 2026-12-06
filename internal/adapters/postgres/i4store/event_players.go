@@ -15,11 +15,15 @@ import (
 // players or directory tables itself.
 type EventPlayerSource struct{}
 
-const eventPlayersAfter = `SELECT COALESCE(jsonb_agg(jsonb_build_object('player',p.player_id,'level',d.lev) ORDER BY p.player_id),'[]'::jsonb)::text
+const eventPlayersAfter = `SELECT COALESCE(jsonb_agg(jsonb_build_object('player',p.player_id,'level',p.lev) ORDER BY p.player_id),'[]'::jsonb)::text
 FROM (
-	SELECT player_id FROM players WHERE logical_server_id=$1 AND player_id>$2 ORDER BY player_id LIMIT $3
-) p
-JOIN player_directory_profiles d ON d.player_id=p.player_id`
+	SELECT pl.player_id, d.lev
+	FROM players pl
+	JOIN player_directory_profiles d ON d.player_id=pl.player_id
+	WHERE pl.logical_server_id=$1 AND pl.player_id>$2
+	ORDER BY pl.player_id
+	LIMIT $3
+) p`
 
 // PlayersOfServerAfterTx reads at most limit players of one server after a
 // player id, joined with the directory level settlement compares to a tier. A
