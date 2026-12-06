@@ -149,7 +149,7 @@ func (maintenance Maintenance) Stop(ctx context.Context, reason string) (Operati
 
 	steps := make([]Step, 0, 2)
 	if maintenance.Backend.Status().Running {
-		steps = append(steps, maintenance.logoutStep(reason))
+		steps = append(steps, tolerateFailure(maintenance.logoutStep(reason)))
 	} else {
 		steps = append(steps, Step{Name: "session.logout_all", Run: func(context.Context) (any, error) {
 			return map[string]string{"skipped": "the backend is not running"}, nil
@@ -159,6 +159,19 @@ func (maintenance Maintenance) Stop(ctx context.Context, reason string) (Operati
 		return nil, maintenance.Backend.Stop()
 	}})
 	return maintenance.Operations.Run(ctx, "backend.stop", steps)
+}
+
+// tolerateFailure records a failed step and lets the operation go on. Stop
+// uses it for the logout: a hung backend must still stop, and Start logs
+// everyone out again anyway.
+func tolerateFailure(step Step) Step {
+	return Step{Name: step.Name, Run: func(ctx context.Context) (any, error) {
+		result, err := step.Run(ctx)
+		if err != nil {
+			return map[string]string{"failed": err.Error()}, nil
+		}
+		return result, nil
+	}}
 }
 
 // Start launches the backend and then forces every player to log in again, so

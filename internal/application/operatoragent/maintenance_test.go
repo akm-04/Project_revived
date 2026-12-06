@@ -487,24 +487,23 @@ func TestStartLogsOutAfterLaunching(t *testing.T) {
 	}
 }
 
-func TestStopLogoutFailureLeavesTheBackendRunning(t *testing.T) {
+func TestStopGoesAheadWhenTheLogoutFails(t *testing.T) {
 	maintenance, backend, api, _ := newMaintenance(t)
 	backend.running = true
 	api.logoutFault = true
 	operation, err := maintenance.Stop(context.Background(), "backend stop")
-	var backendRefusal *operatoragent.BackendRefusal
-	if !errors.As(err, &backendRefusal) || backendRefusal.Status != http.StatusInternalServerError {
-		t.Fatalf("want the logout refusal passed through, got %v", err)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if operation.State != operatoragent.OperationFailed || operation.FailedStep != "session.logout_all" {
+	if operation.State != operatoragent.OperationDone {
 		t.Fatalf("operation = %+v", operation)
 	}
-	want := []string{"command:session.logout_all"}
+	want := []string{"command:session.logout_all", "stop"}
 	if got := api.recorder.snapshot(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("call order = %v, want %v", got, want)
 	}
-	if !backend.running {
-		t.Fatal("a failed logout stopped the backend")
+	if backend.running {
+		t.Fatal("a failed logout kept the backend running")
 	}
 }
 
