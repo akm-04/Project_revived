@@ -11065,6 +11065,31 @@
         "retention": null
       }
     },
+    "event_cv_link_state": {
+      "owner": "events",
+      "migration": "migrations/00236_i11a_event_wave_e8g1.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "event_cycle_settings": {
       "owner": "events",
       "migration": "migrations/00186_i11a_events.sql",
@@ -11168,6 +11193,31 @@
     "event_solarwheel_state": {
       "owner": "events",
       "migration": "migrations/00219_i11a_event_solarwheel.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_text_paper_quiz_state": {
+      "owner": "events",
+      "migration": "migrations/00236_i11a_event_wave_e8g1.sql",
       "allowed_query_owners": [
         "events"
       ],
@@ -11483,6 +11533,31 @@
     "event_newdate_state": {
       "owner": "events",
       "migration": "migrations/00221_i11a_event_newdate.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_newyear_blessing_wish": {
+      "owner": "events",
+      "migration": "migrations/00236_i11a_event_wave_e8g1.sql",
       "allowed_query_owners": [
         "events"
       ],

@@ -232,6 +232,7 @@
   "owned": [
    "event_anniversary_gacha_state",
    "event_card_match_state",
+   "event_cv_link_state",
    "event_cycle_settings",
    "event_definition_sync_conflicts",
    "event_definitions",
@@ -243,6 +244,7 @@
    "event_market_server_buys",
    "event_moonwheel_state",
    "event_newdate_state",
+   "event_newyear_blessing_wish",
    "event_occurrences",
    "event_onlinegift_state",
    "event_petgift_state",
@@ -251,6 +253,7 @@
    "event_sevenlogin_state",
    "event_skin_runs",
    "event_solarwheel_state",
+   "event_text_paper_quiz_state",
    "player_event_claims",
    "player_event_lvbu_record",
    "player_event_lvbu_state",
