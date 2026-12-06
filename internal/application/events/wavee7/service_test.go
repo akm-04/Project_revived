@@ -94,6 +94,42 @@ type fakeLifetime struct {
 	rooted bool
 }
 
+type fakeStones struct {
+	stones map[int64]int64
+	looked []int64
+}
+
+func (s *fakeStones) HeroStoneTx(_ context.Context, _ tx.Queryer, _ string, hero int64) (int64, bool, error) {
+	s.looked = append(s.looked, hero)
+	stone, found := s.stones[hero]
+	return stone, found, nil
+}
+
+// recordingSettler keeps the last grant plan so a test can assert the exact
+// reward lines a claim or pack hands to the economy.
+type recordingSettler struct {
+	lines []grant.Line
+}
+
+func (s *recordingSettler) SettleGrantTx(_ context.Context, _ tx.Tx, _ identity.ActorContext, plan grant.Plan, _ operation.Context, _ appi5.GrantTxOptions) (appi5.GrantResult, error) {
+	s.lines = append([]grant.Line(nil), plan.Lines...)
+	return appi5.GrantResult{}, nil
+}
+
+// winningEntitlementStore claims every row so the reward callback and the grant
+// run instead of replaying a stored reply.
+type winningEntitlementStore struct{}
+
+func (winningEntitlementStore) ClaimTx(context.Context, tx.Queryer, int64, int64, int64, string) (*appevents.Claim, error) {
+	return nil, nil
+}
+func (winningEntitlementStore) InsertClaimTx(_ context.Context, _ tx.Tx, claim appevents.Claim) (appevents.Claim, bool, error) {
+	return claim, true, nil
+}
+func (winningEntitlementStore) UpdateClaimReplyTx(context.Context, tx.Tx, appevents.Claim, json.RawMessage) error {
+	return nil
+}
+
 func (l fakeLifetime) LifetimeChargeTx(context.Context, tx.Queryer, identity.PlayerID) (int64, bool, error) {
 	return l.charge, l.rooted, nil
 }
@@ -143,7 +179,7 @@ func timedScope(t *testing.T, occurrence events.Occurrence, at time.Time) appeve
 	}
 	return appevents.MutationScope{
 		Tx: fakeQueryer{}, Actor: identity.ActorContext{PlayerID: 7, LogicalServerID: 1},
-		TimedOperation: timed, Occurrence: occurrence,
+		TimedOperation: timed, Occurrence: occurrence, ContentRevision: "revision",
 	}
 }
 
@@ -200,13 +236,18 @@ func TestCultivateDetailsAndClaimGates(t *testing.T) {
 	at := modes.DayBegins(modes.Day(starts) + 6).Add(time.Hour)
 	occurrence := occurrenceOf(d.CultivateActivityID, starts, starts.Add(30*24*time.Hour))
 	claims := &fakeClaims{claims: []appevents.Claim{{Tier: 1, Period: appevents.ClaimPeriodPermanent}}}
+	settler := &recordingSettler{}
+	stones := &fakeStones{stones: map[int64]int64{1002: 40001002}}
 	child := &Cultivate{
 		Occurrences: &fakeOccurrences{occurrence: &occurrence}, Purchases: &fakePurchases{counts: map[int64]int64{90003902: 1}},
-		Claims: claims, Spends: &fakeSpends{results: []int64{1500, 4000}},
+		Claims: claims, Spends: &fakeSpends{results: []int64{1500, 4000, 1500, 4000}},
 		Heroes:   fakeHeroes{heroes: []character.Hero{{TableID: 1001, Level: 20, Star: 2, PartnerID: 2}, {TableID: 1002, Level: 40, Star: 1, PartnerID: 1}}},
-		Lifetime: fakeLifetime{charge: 500, rooted: true}, Gifts: &fakeGifts{},
-		Grant:        appevents.ChoiceGrant{Grants: fakeSettler{}},
-		Entitlements: appevents.Entitlements{Claims: fakeEntitlementStore{}, Grant: appevents.ChoiceGrant{Grants: fakeSettler{}}},
+		Lifetime: fakeLifetime{charge: 500, rooted: true}, Stones: stones, Gifts: &fakeGifts{found: true, lines: []events.RewardLine{
+			{Kind: events.RewardKindCurrency, ResourceKey: "crystal", Amount: 50},
+			{Kind: events.RewardKindItem, ItemID: 50001015, Amount: 10},
+		}},
+		Grant:        appevents.ChoiceGrant{Grants: settler},
+		Entitlements: appevents.Entitlements{Claims: winningEntitlementStore{}, Grant: appevents.ChoiceGrant{Grants: settler}},
 	}
 	details, err := child.DetailsTx(context.Background(), fakeQueryer{}, identity.PlayerID(7), occurrence, at)
 	if err != nil {
@@ -220,11 +261,33 @@ func TestCultivateDetailsAndClaimGates(t *testing.T) {
 		t.Fatalf("awards = %#v", awards)
 	}
 
+	// The type-1 pack carries the gift and the hero stone of its StoneNums.
+	pack, lines, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, identity.ActorContext{PlayerID: 7, LogicalServerID: 1}, 90003901, "revision", at, operation.Context{})
+	if err != nil || pack.Diamond != 50 || pack.ID != 90003901 {
+		t.Fatalf("pack = %+v err = %v", pack, err)
+	}
+	if !reflect.DeepEqual(lines, []grant.Line{
+		{Kind: grant.StackItem, ItemID: 50001015, Amount: 10},
+		{Kind: grant.StackItem, ItemID: 40001002, Amount: 100},
+	}) {
+		t.Fatalf("pack lines = %+v", lines)
+	}
+	if len(stones.looked) != 1 || stones.looked[0] != 1002 {
+		t.Fatalf("pack stone lookup = %v", stones.looked)
+	}
+
 	scope := timedScope(t, occurrence, at)
 	// Row 10 is claimable: day 7, hero set, 1500 >= 1300 and the first half
-	// unclaimed. It must reach the entitlement seam, so it cannot be malformed.
-	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.CultivateActivityID, AwardID: 10, HasAward: true}); errors.Is(err, appevents.ErrClaimMalformed) {
-		t.Fatalf("row 10 refused as malformed: %v", err)
+	// unclaimed. It reaches the entitlement seam and grants the hero stone too.
+	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.CultivateActivityID, AwardID: 10, HasAward: true}); err != nil {
+		t.Fatalf("row 10 claim err = %v", err)
+	}
+	if !reflect.DeepEqual(settler.lines, []grant.Line{
+		{Kind: grant.ScalarCurrency, ResourceKey: "crystal", Amount: 50},
+		{Kind: grant.StackItem, ItemID: 50001015, Amount: 10},
+		{Kind: grant.StackItem, ItemID: 40001002, Amount: 20},
+	}) {
+		t.Fatalf("claim lines = %+v", settler.lines)
 	}
 	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.CultivateActivityID, AwardID: 11, HasAward: true}); !errors.Is(err, appevents.ErrClaimRejected) {
 		t.Fatalf("row 11 before row 10 err = %v", err)

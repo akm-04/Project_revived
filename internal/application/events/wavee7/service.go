@@ -59,6 +59,12 @@ type LifetimeCharges interface {
 	LifetimeChargeTx(context.Context, tx.Queryer, identity.PlayerID) (int64, bool, error)
 }
 
+// HeroStones resolves a hero table id to its client stone item
+// (xyd.tables.hero:stoneID) on the caller-pinned content revision.
+type HeroStones interface {
+	HeroStoneTx(context.Context, tx.Queryer, string, int64) (int64, bool, error)
+}
+
 // EventPackResolver is the commerceprivilege tap seam.
 type EventPackResolver interface {
 	ResolveEventPackTx(context.Context, tx.Tx, identity.ActorContext, int64, string, time.Time, operation.Context) (dp.ChargeProduct, []grant.Line, error)

@@ -26,8 +26,10 @@ type Cultivate struct {
 	Spends      Spends
 	Heroes      Heroes
 	Lifetime    LifetimeCharges
-	Gifts       Gifts
-	Grant       appevents.ChoiceGrant
+	// Stones resolves the client hero stone 1156 advertises as StoneNums.
+	Stones HeroStones
+	Gifts  Gifts
+	Grant  appevents.ChoiceGrant
 	// Entitlements reserves and grants the type-2 claim rows.
 	Entitlements appevents.Entitlements
 }
@@ -37,11 +39,12 @@ func (c *Cultivate) detailsReady() bool {
 }
 
 func (c *Cultivate) claimReady() bool {
-	return c.detailsReady() && c.Gifts != nil && c.Entitlements.Claims != nil && c.Entitlements.Grant.Grants != nil
+	return c.detailsReady() && c.Stones != nil && c.Gifts != nil && c.Entitlements.Claims != nil && c.Entitlements.Grant.Grants != nil
 }
 
 func (c *Cultivate) resolverReady() bool {
-	return c != nil && c.Occurrences != nil && c.Purchases != nil && c.Gifts != nil && c.Grant.Grants != nil
+	return c != nil && c.Occurrences != nil && c.Purchases != nil && c.Heroes != nil && c.Lifetime != nil &&
+		c.Stones != nil && c.Gifts != nil && c.Grant.Grants != nil
 }
 
 func (c *Cultivate) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time) (map[string]any, error) {
@@ -205,7 +208,17 @@ func (c *Cultivate) ClaimRewardTx(ctx context.Context, scope appevents.MutationS
 			if !expanded || len(lines) == 0 {
 				return nil, appevents.ErrClaimRejected
 			}
-			return lines, nil
+			if row.StoneNums <= 0 {
+				return lines, nil
+			}
+			stone, found, err := c.heroStoneTx(ctx, read.Query, read.ContentRevision, hero)
+			if err != nil {
+				return nil, err
+			}
+			if !found {
+				return nil, claimRefused(fmt.Errorf("the cultivation hero has no stone"))
+			}
+			return append(lines, events.RewardLine{Kind: events.RewardKindItem, ItemID: stone, Amount: row.StoneNums}), nil
 		})
 	if err != nil {
 		return appevents.ClaimResult{}, err
@@ -246,7 +259,30 @@ func (c *Cultivate) ResolveEventPackTx(ctx context.Context, t tx.Tx, actor ident
 	if err != nil {
 		return dp.ChargeProduct{}, nil, err
 	}
+	if row.StoneNums > 0 {
+		hero, err := c.heroTx(ctx, t, actor.PlayerID)
+		if err != nil {
+			return dp.ChargeProduct{}, nil, err
+		}
+		stone, found, err := c.heroStoneTx(ctx, t, revision, hero)
+		if err != nil {
+			return dp.ChargeProduct{}, nil, err
+		}
+		if !found {
+			return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
+		}
+		lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: stone, Amount: row.StoneNums})
+	}
 	return dp.ChargeProduct{ID: chargeID, Diamond: crystal}, lines, nil
+}
+
+// heroStoneTx resolves the selected hero's client stone item on the pinned
+// revision. A missing hero or stone is reported as absent, never as zero.
+func (c *Cultivate) heroStoneTx(ctx context.Context, q tx.Queryer, revision string, hero int64) (int64, bool, error) {
+	if hero <= 0 || revision == "" {
+		return 0, false, nil
+	}
+	return c.Stones.HeroStoneTx(ctx, q, revision, hero)
 }
 
 // CheckCatalogueTx is the module's pinned-readiness gate.

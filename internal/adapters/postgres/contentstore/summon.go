@@ -39,6 +39,24 @@ func (s Store) SummonCatalogTx(ctx context.Context, q tx.Queryer, revision strin
 	return out, nil
 }
 
+// HeroStoneTx reads the client hero:stoneID mapping of one hero table id
+// (xyd.tables.hero:stoneID) from the caller-pinned summon catalogue, which
+// carries every partner and super-partner stone item.
+func (s Store) HeroStoneTx(ctx context.Context, q tx.Queryer, revision string, tableID int64) (int64, bool, error) {
+	if q == nil || len(revision) != 64 || tableID <= 0 {
+		return 0, false, errors.New("content store: invalid Hero stone lookup")
+	}
+	catalog, err := s.SummonCatalogTx(ctx, q, revision)
+	if err != nil {
+		return 0, false, err
+	}
+	hero, found := catalog.Hero(tableID)
+	if !found || hero.StoneItemID <= 0 {
+		return 0, false, nil
+	}
+	return hero.StoneItemID, true, nil
+}
+
 func (Store) InsertSummon(ctx context.Context, t tx.Tx, b registry.Bundle) (int64, error) {
 	tag, e := t.Exec(ctx, `INSERT INTO content_summon_catalogs(revision_id,payload)VALUES($1,$2::jsonb)`, b.RevisionID(), string(b.SummonJSON()))
 	if e != nil {

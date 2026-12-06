@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -26,6 +27,7 @@ import (
 	apphero "gxb.local/backend/v2/internal/application/characterhero"
 	"gxb.local/backend/v2/internal/application/commerceprivilege"
 	appevents "gxb.local/backend/v2/internal/application/events"
+	appeventsiappacks "gxb.local/backend/v2/internal/application/events/iappacks"
 	appeventskitelogin "gxb.local/backend/v2/internal/application/events/kitelogin"
 	appeventswavee7 "gxb.local/backend/v2/internal/application/events/wavee7"
 	appgen "gxb.local/backend/v2/internal/application/generation"
@@ -74,7 +76,7 @@ func waveE7Services(t *testing.T, p *pg.Pool) waveE7Fixture {
 	}
 	cultivate := &appeventswavee7.Cultivate{
 		Occurrences: eventstore.Store{}, Purchases: commerceprivilegestore.Store{}, Claims: eventstore.Store{},
-		Spends: values, Heroes: heroDB, Lifetime: commerceprivilegestore.Store{},
+		Spends: values, Heroes: heroDB, Lifetime: commerceprivilegestore.Store{}, Stones: content,
 		Gifts: eventstore.ContentGifts{}, Grant: choiceGrant,
 		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: choiceGrant},
 	}
@@ -111,7 +113,10 @@ func waveE7Services(t *testing.T, p *pg.Pool) waveE7Fixture {
 	}
 	runtime := activitydirectory.Runtime{Directory: activitydirectory.Directory{Registry: registry}, Time: pg.AuthoritativeTime{Queryer: p}}
 
-	resolver := appeventswavee7.Router{Resolvers: []appeventswavee7.PackResolver{levelCharge, cultivate, fundNew}}
+	packResolver := appeventsiappacks.Resolver{
+		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Gifts: eventstore.ContentGifts{}, Grant: choiceGrant,
+	}
+	resolver := appeventswavee7.Router{Resolvers: []appeventswavee7.PackResolver{levelCharge, cultivate, fundNew}, Fallback: packResolver}
 	charge := commerceprivilege.Charge{
 		Timed:       appgen.TimedRunner{Binder: appgen.Binder{Time: pg.AuthoritativeTime{Queryer: p}}, Runner: runner},
 		Fresh:       p,
@@ -245,12 +250,22 @@ func TestEventWaveE7Native(t *testing.T) {
 	if asInt64(det["award_count"]) != 0 || asInt64(det["can_award"]) != 1 || asInt64(det["is_awarded"]) != 0 || det["is_awards"] != "0|0|0|0|0|0|0" {
 		t.Fatalf("1054 before claim = %#v", det)
 	}
-	if resp := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1054}, op())); resp.HTTPStatus != http.StatusOK {
-		t.Fatalf("1054 claim failed: %d %#v", resp.HTTPStatus, resp.Body)
+	claim1054 := op()
+	first1054 := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1054}, claim1054))
+	if first1054.HTTPStatus != http.StatusOK {
+		t.Fatalf("1054 claim failed: %d %#v", first1054.HTTPStatus, first1054.Body)
 	}
 	det = detailsOf(1054)
 	if asInt64(det["award_count"]) != 1 || asInt64(det["can_award"]) != 0 || asInt64(det["is_awarded"]) != 1 || det["is_awards"] != "1|0|0|0|0|0|0" {
 		t.Fatalf("1054 after claim = %#v", det)
+	}
+	// The same exact operation replays the stored reply and grants nothing twice.
+	replay1054 := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1054}, claim1054))
+	if replay1054.HTTPStatus != http.StatusOK || !reflect.DeepEqual(replay1054.Body, first1054.Body) {
+		t.Fatalf("1054 replay status=%d body=%#v first=%#v", replay1054.HTTPStatus, replay1054.Body, first1054.Body)
+	}
+	if det = detailsOf(1054); det["is_awards"] != "1|0|0|0|0|0|0" {
+		t.Fatalf("1054 replay changed awards = %#v", det)
 	}
 	if resp := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1054}, op())); resp.HTTPStatus == http.StatusOK {
 		t.Fatalf("1054 repeat claim should be refused: %#v", resp.Body)
@@ -282,6 +297,10 @@ func TestEventWaveE7Native(t *testing.T) {
 	if _, err := f.charge.Tap(ctx, a, commerceprivilege.TapRequest{ChargeID: 90003901, IntentID: "e7-1156-1"}, opPinned(rev)); err != nil {
 		t.Fatalf("tap 90003901: %v", err)
 	}
+	// Type-1 row 1 carries StoneNums=100 of the hero's stone (40001117).
+	if got := waveE7StackQuantity(t, p, a.PlayerID, 40001117); got != 100 {
+		t.Fatalf("1156 tap hero stone quantity = %d, want 100", got)
+	}
 	det = detailsOf(1156)
 	if asInt64(det["awards"].([]any)[0]) != 1 {
 		t.Fatalf("1156 awards after buy = %#v", det["awards"])
@@ -292,8 +311,21 @@ func TestEventWaveE7Native(t *testing.T) {
 	}
 	day7Start := modes.DayBegins(modes.Day(startsAt) + 6)
 	exec(t, p, `INSERT INTO player_spend_events(player_id,resource,at,amount,state_version)VALUES($1,'scalar:crystal',$2,4000,1)`, int64(a.PlayerID), day7Start.Add(time.Hour))
-	if resp := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1156, "award_id": 12}, op())); resp.HTTPStatus != http.StatusOK {
-		t.Fatalf("1156 claim 12 failed: %d %#v", resp.HTTPStatus, resp.Body)
+	claim1156 := op()
+	first1156 := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1156, "award_id": 12}, claim1156))
+	if first1156.HTTPStatus != http.StatusOK {
+		t.Fatalf("1156 claim 12 failed: %d %#v", first1156.HTTPStatus, first1156.Body)
+	}
+	// Type-2 row 12 adds StoneNums=50 of the same hero stone.
+	if got := waveE7StackQuantity(t, p, a.PlayerID, 40001117); got != 150 {
+		t.Fatalf("1156 claim hero stone quantity = %d, want 150", got)
+	}
+	replay1156 := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1156, "award_id": 12}, claim1156))
+	if replay1156.HTTPStatus != http.StatusOK || !reflect.DeepEqual(replay1156.Body, first1156.Body) {
+		t.Fatalf("1156 replay status=%d body=%#v first=%#v", replay1156.HTTPStatus, replay1156.Body, first1156.Body)
+	}
+	if got := waveE7StackQuantity(t, p, a.PlayerID, 40001117); got != 150 {
+		t.Fatalf("1156 replay granted the hero stone again: %d", got)
 	}
 	if resp := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1156, "award_id": 13}, op())); resp.HTTPStatus == http.StatusOK {
 		t.Fatalf("1156 claim 13 below 8800 should be refused: %#v", resp.Body)
@@ -318,8 +350,14 @@ func TestEventWaveE7Native(t *testing.T) {
 	if asInt64(det["is_buy"].([]any)[0]) != 1 {
 		t.Fatalf("1166 is_buy = %#v", det["is_buy"])
 	}
-	if resp := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1166, "award_id": 1, "sub_award_id": 10}, op())); resp.HTTPStatus != http.StatusOK {
-		t.Fatalf("1166 claim level 10 failed: %d %#v", resp.HTTPStatus, resp.Body)
+	claim1166 := op()
+	first1166 := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1166, "award_id": 1, "sub_award_id": 10}, claim1166))
+	if first1166.HTTPStatus != http.StatusOK {
+		t.Fatalf("1166 claim level 10 failed: %d %#v", first1166.HTTPStatus, first1166.Body)
+	}
+	replay1166 := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1166, "award_id": 1, "sub_award_id": 10}, claim1166))
+	if replay1166.HTTPStatus != http.StatusOK || !reflect.DeepEqual(replay1166.Body, first1166.Body) {
+		t.Fatalf("1166 replay status=%d body=%#v first=%#v", replay1166.HTTPStatus, replay1166.Body, first1166.Body)
 	}
 	if resp := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1166, "award_id": 1, "sub_award_id": 10}, op())); resp.HTTPStatus == http.StatusOK {
 		t.Fatalf("1166 repeat claim should be refused: %#v", resp.Body)
@@ -331,5 +369,13 @@ func TestEventWaveE7Native(t *testing.T) {
 	if asInt64(det["is_awards_1"].([]any)[0]) != 1 {
 		t.Fatalf("1166 claimed flags = %#v", det["is_awards_1"])
 	}
+}
 
+func waveE7StackQuantity(t *testing.T, p *pg.Pool, player identity.PlayerID, itemID int64) int64 {
+	t.Helper()
+	var quantity int64
+	if err := p.Raw().QueryRow(ctx, "SELECT COALESCE((SELECT quantity FROM player_item_stacks WHERE player_id=$1 AND item_id=$2),0)", int64(player), itemID).Scan(&quantity); err != nil {
+		t.Fatalf("item %d quantity: %v", itemID, err)
+	}
+	return quantity
 }

@@ -579,7 +579,7 @@ func main() {
 	eventCultivate := &appeventswavee7.Cultivate{
 		Occurrences: eventstore.Store{}, Purchases: commerceprivilegestore.Store{}, Claims: eventstore.Store{},
 		Spends: i5store.Store{Queryer: pool}, Heroes: characterstore.Store{Queryer: pool},
-		Lifetime: commerceprivilegestore.Store{}, Gifts: eventstore.ContentGifts{}, Grant: eventExchangeGrant,
+		Lifetime: commerceprivilegestore.Store{}, Stones: contentDB, Gifts: eventstore.ContentGifts{}, Grant: eventExchangeGrant,
 		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
 	}
 	eventFundNew := &appeventswavee7.FundNew{
