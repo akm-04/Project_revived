@@ -56,8 +56,12 @@ func Refuse(code, message string) error { return &Refusal{Code: code, Message: m
 // Service stores pictures under MediaPath and builds their URLs from the public
 // engine URL. The zero HTTPClient uses the guarded default below.
 type Service struct {
-	MediaPath       string
+	MediaPath string
+	// PublicEngineURL is the static fallback; PublicURL resolves the same value
+	// from the agent's live settings, which also reads the process environment
+	// the backend runs with (G35).
 	PublicEngineURL string
+	PublicURL       func() string
 	HTTPClient      *http.Client
 	// permit is the address guard; tests replace it, production uses publicAddress.
 	permit func(net.IP) bool
@@ -240,11 +244,27 @@ func writeAtomic(directory, target string, data []byte) error {
 }
 
 func (service Service) mediaURL(name string) string {
-	origin := publicOrigin(service.PublicEngineURL)
+	origin := publicOrigin(service.publicEngineURL())
 	if origin == "" {
 		return ""
 	}
 	return origin + "/media/" + name
+}
+
+// publicEngineURL reads the client-facing URL in the backend's precedence: the
+// configured value first, then the process environment the backend inherits
+// (G35). The agent passes only the env-file value, so an install that sets the
+// URL in its environment still produces a usable uploaded picture URL.
+func (service Service) publicEngineURL() string {
+	if service.PublicURL != nil {
+		if resolved := strings.TrimSpace(service.PublicURL()); resolved != "" {
+			return resolved
+		}
+	}
+	if configured := strings.TrimSpace(service.PublicEngineURL); configured != "" {
+		return configured
+	}
+	return strings.TrimSpace(os.Getenv("GXB_PUBLIC_ENGINE_URL"))
 }
 
 // publicOrigin is the scheme and host the backend serves /media/ from; the

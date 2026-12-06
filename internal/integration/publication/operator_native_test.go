@@ -87,3 +87,34 @@ func TestOperatorPublicationInstallClearAndShowNative(t *testing.T) {
 		t.Fatalf("after clear = %+v", reply.Families)
 	}
 }
+
+func TestOperatorPublicationBoardWireIDsAreScopedToTheSetNative(t *testing.T) {
+	dsn := os.Getenv("GXB_I7A9_DSN")
+	if dsn == "" {
+		t.Skip("GXB_I7A9_DSN required (ops/testing/fresh_db.sh)")
+	}
+	c := context.Background()
+	pool, err := postgres.Open(c, dsn, postgres.PoolSettings{MaxConns: 4, MaxConnLifetime: time.Hour, MaxConnIdleTime: time.Minute, HealthCheckPeriod: time.Minute})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	runner := tx.Runner{DB: pool}
+	commands := app.OperatorCommands{Store: publicationstore.Store{}}
+	boardID := int64(7_600_001)
+	for _, serverID := range []int64{1, 2, 3} {
+		setID := uid()
+		payload := json.RawMessage(fmt.Sprintf(`{"set_id":%q,"family":"board","server_id":%d,"board":[{"id":%d,"title":"Shared wire id","start_date":"2026-12-07","content":"hi"}]}`, setID.String(), serverID, boardID))
+		command, err := operator.NewCommand("publication.install", operator.Envelope{Principal: "root", Role: operator.RoleRoot, Scope: "global", Reason: "native", SemanticKey: uid().String()}, payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = runner.Run(c, op(t), publicationOperatorProfile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(ctx context.Context, scope tx.Scope) error {
+			_, handlerErr := commands.Install(ctx, scope.Tx, command.Payload)
+			return handlerErr
+		})
+		if err != nil {
+			t.Fatalf("server %d reused board wire id %d: %v", serverID, boardID, err)
+		}
+	}
+}

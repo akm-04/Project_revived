@@ -728,6 +728,9 @@
    ],
    "i5": [
     "*ObserveTx"
+   ],
+   "publication": [
+    "*NoticeOccurrencesTx"
    ]
   },
   "frienddm": {
@@ -2017,6 +2020,7 @@
   },
   "otarelease": {
    "events": [
+    "*ActivityBanner",
     "*Covers",
     "*CoversRun"
    ],
@@ -2189,7 +2193,12 @@
     "*ObserveTx"
    ]
   },
-  "publication": {},
+  "publication": {
+   "events": [
+    "*ReconcileNotices",
+    "*ReconcileNoticesTx"
+   ]
+  },
   "publicprofile": {
    "profilefeedback": [
     "ReadBasicTx",
@@ -4219,8 +4228,13 @@
     "Lookup"
    ],
    "otarelease": [
+    "*ActivityBanner",
     "*Covers",
     "*CoversRun"
+   ],
+   "publication": [
+    "*ReconcileNotices",
+    "*ReconcileNoticesTx"
    ],
    "store:contentstore": [
     "*ActiveRevision",
@@ -4260,6 +4274,7 @@
     "*LockOccurrenceTx",
     "*LockOccurrencesTx",
     "*MarkSettledTx",
+    "*NoticeWindowTx",
     "*OccurrenceClaimsTx",
     "*OccurrenceTx",
     "*OccurrencesTx",
@@ -6139,6 +6154,9 @@
    ]
   },
   "publication": {
+   "events": [
+    "*NoticeOccurrencesTx"
+   ],
    "generation": [
     "DecisionAt",
     "Run"
@@ -6155,7 +6173,8 @@
     "LockKey"
    ],
    "store:i4store": [
-    "*LockPlayerRootsTx"
+    "*LockPlayerRootsTx",
+    "*OperatorServersTx"
    ]
   },
   "publicprofile": {

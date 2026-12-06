@@ -18,6 +18,9 @@ const (
 	Picture               = "picture"
 	MaxWireID      int64  = 1<<53 - 1
 	MarkerLockRank uint16 = 390
+
+	SourceManual    = "manual"
+	SourceAutomatic = "automatic"
 )
 
 var (
@@ -46,6 +49,10 @@ type Item struct {
 	Announcement *Section     `json:"announcement,omitempty"`
 	Board        *BoardItem   `json:"board,omitempty"`
 	Picture      *PictureItem `json:"picture,omitempty"`
+	// Source separates an operator entry from one derived from an event
+	// occurrence; ActivityID names that occurrence for a hide/show override.
+	Source     string `json:"source,omitempty"`
+	ActivityID int64  `json:"activity_id,omitempty"`
 }
 type Set struct {
 	ID       ids.UUID   `json:"id"`
@@ -54,6 +61,7 @@ type Set struct {
 	StartsAt time.Time  `json:"starts_at"`
 	EndsAt   *time.Time `json:"ends_at,omitempty"`
 	Items    []Item     `json:"items"`
+	Source   string     `json:"source,omitempty"`
 }
 type Catalog struct {
 	Sets []Set `json:"sets"`
@@ -88,11 +96,17 @@ func (s Set) Validate() error {
 	if s.Family != Announcement && s.Family != Board && s.Family != Picture {
 		return ErrInvalid
 	}
+	if s.Source != "" && s.Source != SourceManual && s.Source != SourceAutomatic {
+		return ErrInvalid
+	}
 	if s.Family == Announcement && s.ServerID != 0 {
 		return ErrInvalid
 	}
 	seen := map[int64]bool{}
 	for _, i := range s.Items {
+		if i.Source != "" && i.Source != SourceManual && i.Source != SourceAutomatic {
+			return ErrInvalid
+		}
 		switch s.Family {
 		case Announcement:
 			if i.Announcement == nil || i.Board != nil || i.Picture != nil || !image(i.Announcement.URL) {
