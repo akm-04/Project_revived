@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 304,
+   "DELIVERED": 308,
    "ACTIVE": 374,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 391,
+   "LATER": 387,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -8089,10 +8089,10 @@
    "mid": 2569,
    "name": "SAKURA_WISHES_SUPER_BONUS",
    "family": "SAKURA",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2570,
@@ -9475,10 +9475,10 @@
    "mid": 2848,
    "name": "SAKURA_WISHES2_SUPER_BONUS",
    "family": "SAKURA",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2849,
@@ -10241,10 +10241,10 @@
    "mid": 3003,
    "name": "CHEST_US2_AWARD",
    "family": "SAKURA",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3004,
@@ -10475,10 +10475,10 @@
    "mid": 3035,
    "name": "ACTIVITY_1151_AWARD",
    "family": "SAKURA",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3040,
