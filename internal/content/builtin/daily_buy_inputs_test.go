@@ -18,7 +18,7 @@ func TestDailyBuyInputsCurrentCounts(t *testing.T) {
 		t.Fatal(err)
 	}
 	counts := daily.SourceRowCounts
-	if counts.GiftRowsReferenced != 3105 || counts.DropboxesReferenced != 199 {
+	if counts.GiftRowsReferenced != 3220 || counts.DropboxesReferenced != 201 {
 		t.Fatalf("daily buy inputs count drift %+v: update this pin only with a new event wave", counts)
 	}
 }

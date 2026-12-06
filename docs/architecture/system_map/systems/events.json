@@ -6,7 +6,11 @@
  ],
  "contracts": [
   {
-   "count": 19,
+   "count": 1,
+   "file": "docs/architecture/CUMULATIVE_CONTENT_GENERATION_LOCK.json"
+  },
+  {
+   "count": 26,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
@@ -14,12 +18,16 @@
    "file": "docs/architecture/popup_catalog/REVIEWED.json"
   },
   {
-   "count": 24,
+   "count": 31,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
    "count": 1,
    "file": "docs/i9/I9_10A_EVENT_CENTRE_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_10H_H2_STRUCTURED_KINDS.md"
   },
   {
    "count": 1,
@@ -66,7 +74,7 @@
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
-   "count": 23,
+   "count": 30,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
   },
   {
@@ -86,6 +94,7 @@
   "internal/adapters/stockruntime/wavee10g_dispatcher.go",
   "internal/adapters/stockruntime/wavee10h_dispatcher.go",
   "internal/adapters/stockruntime/wavee11c_dispatcher.go",
+  "internal/adapters/stockruntime/wavee11d_dispatcher.go",
   "internal/adapters/stockruntime/wavee9c_dispatcher.go"
  ],
  "facts": {
@@ -225,6 +234,38 @@
   },
   {
    "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 1040,
+   "name": "SHUFFLE_SCRATCH_CARD"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 1041,
+   "name": "CHANGE_CARDS_GROUP"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 1042,
+   "name": "BUY_LUCKY_COINS"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 1043,
+   "name": "CHANGE_AUTO_STATUS"
+  },
+  {
+   "handler": {
     "file": "internal/adapters/stockruntime/wavee10g_dispatcher.go",
     "line": 34
    },
@@ -342,6 +383,30 @@
    },
    "mid": 2656,
    "name": "ACTIVITY_CONSUME_EXCHANGE"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 2688,
+   "name": "DECODE_PICK_NUM"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 2689,
+   "name": "DECODE_RANDOM_NUM"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11d_dispatcher.go",
+    "line": 54
+   },
+   "mid": 2690,
+   "name": "DECODE_BUY_SCORE"
   },
   {
    "handler": {

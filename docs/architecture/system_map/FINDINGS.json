@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 455,
-  "window_sender_mid_count": 95,
-  "non_window_sender_mid_count": 360,
+  "count": 448,
+  "window_sender_mid_count": 92,
+  "non_window_sender_mid_count": 356,
   "registration_status_counts": {
-   "inactive_fallback": 432,
+   "inactive_fallback": 425,
    "no_registration": 1,
    "unattributed_registration": 22,
    "registration_without_dispatch_handler": 0
@@ -1225,58 +1225,6 @@
     "window_sender_files": [],
     "non_window_sender_files": [
      "app/model/Incubus.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1040,
-    "name": "SHUFFLE_SCRATCH_CARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ScratchCard.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ScratchCard.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1041,
-    "name": "CHANGE_CARDS_GROUP",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ScratchCard.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ScratchCard.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1042,
-    "name": "BUY_LUCKY_COINS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ScratchCard.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ScratchCard.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1043,
-    "name": "CHANGE_AUTO_STATUS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/ScratchCard.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/ScratchCard.lua"
     ],
     "runtime_reachability": "unknown"
    },
@@ -3987,45 +3935,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2688,
-    "name": "DECODE_PICK_NUM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1171.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1171.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2689,
-    "name": "DECODE_RANDOM_NUM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1171.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1171.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2690,
-    "name": "DECODE_BUY_SCORE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1171.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1171.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2691,
     "name": "MONOPOLY_BUY_DICE",
     "registration_status": "inactive_fallback",
@@ -6329,7 +6238,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 507,
+  "count": 500,
   "mids": [
    6,
    17,
@@ -6438,10 +6347,6 @@
    865,
    868,
    869,
-   1040,
-   1041,
-   1042,
-   1043,
    1045,
    1046,
    1047,
@@ -6664,9 +6569,6 @@
    2680,
    2681,
    2682,
-   2688,
-   2689,
-   2690,
    2691,
    2704,
    2705,

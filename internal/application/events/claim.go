@@ -192,6 +192,14 @@ type ClaimResult struct {
 	// BuyTimes is the refreshed per-row purchase counter event 1144 assigns
 	// from reply.buy_times (Sakura2018.lua:92-94).
 	BuyTimes map[string]int64 `json:"buy_times,omitempty"`
+	// NumMap and IsAwarded are event 1171's refreshed decode board and bingo
+	// flags (Activity1171.lua:95-118); ScratchStatus and CardPos are event
+	// 1055's refreshed scratch board (Activity1055.lua:432-434). They stay off
+	// the wire when absent.
+	NumMap        []int64 `json:"num_map,omitempty"`
+	IsAwarded     []int64 `json:"is_awarded,omitempty"`
+	ScratchStatus []int64 `json:"scratch_status,omitempty"`
+	CardPos       []int64 `json:"card_pos,omitempty"`
 }
 
 // Prayer is event 1085's blessing author block: the stock window reads lev,
