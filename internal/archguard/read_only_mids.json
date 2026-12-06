@@ -97,6 +97,8 @@
   {"mid": 1795, "function": "Child.Read", "file": "internal/application/events/wavee11g/service.go"},
   {"mid": 1296, "function": "StarTreasure.Info", "file": "internal/application/events/wavee11e/star.go"},
   {"mid": 1300, "function": "StarTreasure.Record", "file": "internal/application/events/wavee11e/star.go"},
+  {"mid": 2550, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
+  {"mid": 2552, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
   {"mid": 2553, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"}
  ]
 }
