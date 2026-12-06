@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 479,
-  "window_sender_mid_count": 111,
+  "count": 476,
+  "window_sender_mid_count": 108,
   "non_window_sender_mid_count": 368,
   "registration_status_counts": {
-   "inactive_fallback": 471,
+   "inactive_fallback": 468,
    "no_registration": 1,
    "unattributed_registration": 7,
    "registration_without_dispatch_handler": 0
@@ -3341,19 +3341,6 @@
     "non_window_sender_files": [
      "app/model/StickBless.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2548,
-    "name": "ACTIVITY_ALICE_BOX",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1137.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1137.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -6485,19 +6472,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 3104,
-    "name": "ACTIVITY_1106_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ZhangheBoxWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ZhangheBoxWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 3105,
     "name": "ACTIVITY_1124_AWARD",
     "registration_status": "inactive_fallback",
@@ -6506,19 +6480,6 @@
     ],
     "window_sender_files": [
      "app/windows/activities/Activity1124.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3108,
-    "name": "ACTIVITY_1206_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/NewVipBoxDrawWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/NewVipBoxDrawWindow.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
@@ -6641,7 +6602,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 546,
+  "count": 543,
   "mids": [
    6,
    17,
@@ -6934,7 +6895,6 @@
    2545,
    2546,
    2547,
-   2548,
    2549,
    2550,
    2551,
@@ -7183,9 +7143,7 @@
    3088,
    3096,
    3098,
-   3104,
    3105,
-   3108,
    3109,
    4097,
    8192

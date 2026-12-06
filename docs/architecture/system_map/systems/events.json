@@ -6,11 +6,11 @@
  ],
  "contracts": [
   {
-   "count": 2,
+   "count": 5,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
-   "count": 3,
+   "count": 6,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
@@ -58,7 +58,7 @@
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
-   "count": 2,
+   "count": 5,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
   },
   {
@@ -72,7 +72,8 @@
  ],
  "decorated_by": [],
  "dispatcher_files": [
-  "internal/adapters/stockruntime/activity_reward_dispatcher.go"
+  "internal/adapters/stockruntime/activity_reward_dispatcher.go",
+  "internal/adapters/stockruntime/wavee10c_dispatcher.go"
  ],
  "facts": {
   "consumers": {},
@@ -211,11 +212,35 @@
   },
   {
    "handler": {
+    "file": "internal/adapters/stockruntime/wavee10c_dispatcher.go",
+    "line": 35
+   },
+   "mid": 2548,
+   "name": "ACTIVITY_ALICE_BOX"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10c_dispatcher.go",
+    "line": 35
+   },
+   "mid": 3104,
+   "name": "ACTIVITY_1106_AWARD"
+  },
+  {
+   "handler": {
     "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
     "line": 40
    },
    "mid": 3106,
    "name": "ACTIVITY_1149_AWARD"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10c_dispatcher.go",
+    "line": 35
+   },
+   "mid": 3108,
+   "name": "ACTIVITY_1206_AWARD"
   }
  ],
  "name": "events",

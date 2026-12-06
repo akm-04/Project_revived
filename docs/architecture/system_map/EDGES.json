@@ -7368,6 +7368,7 @@
    "cmd/gxb-api/main_postgres.go"
   ],
   "events": [
+   "cmd/gxb-api/main_postgres.go",
    "internal/application/events/modules.go"
   ],
   "frienddm": [
