@@ -6921,12 +6921,16 @@
     "*SocialRecallRulesTx"
    ],
    "store:i4store": [
-    "*LockPlayerRootsTx"
+    "*LockPlayerRootsTx",
+    "*ServerTx"
    ],
    "store:kernelstore": [
     "*Find",
     "*FindTx",
     "*PutTx"
+   ],
+   "store:presencestore": [
+    "*LastSeenAtTx"
    ]
   },
   "socialrelation": {
