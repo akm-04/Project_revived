@@ -610,6 +610,7 @@ func TestGUIComponentsAreEmbeddedAndServed(t *testing.T) {
 func TestGUIPagesAreEmbeddedAndServed(t *testing.T) {
 	handler, _, _ := newForwardingHandler(t)
 	required := []string{
+		"guiassets/pages/accounts.js",
 		"guiassets/pages/backups.js",
 		"guiassets/pages/battle_simulation.js",
 		"guiassets/pages/dashboard.js",
@@ -623,6 +624,7 @@ func TestGUIPagesAreEmbeddedAndServed(t *testing.T) {
 		"guiassets/pages/rewards.js",
 		"guiassets/pages/server.js",
 		"guiassets/pages/settings.js",
+		"guiassets/pages/world.js",
 	}
 	for _, name := range required {
 		contents, err := guiAssets.ReadFile(name)
@@ -1214,6 +1216,151 @@ func TestGUIOperatorReviewFixesKeepTheirWiring(t *testing.T) {
 	} {
 		if !strings.Contains(page, fragment) {
 			t.Fatalf("mail.js lost the live preview or two-step send %q", fragment)
+		}
+	}
+}
+func TestGUIT0091OperatorPagesKeepTheirWiring(t *testing.T) {
+	shell, err := guiAssets.ReadFile("guiassets/shell.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range []string{
+		`{ id: "accounts", label: "Accounts", group: "Game" }`,
+		`{ id: "world", label: "Guilds & World", group: "Game" }`,
+	} {
+		if !strings.Contains(string(shell), entry) {
+			t.Fatalf("shell.js lost the page entry %q", entry)
+		}
+	}
+
+	gm, err := guiAssets.ReadFile("guiassets/pages/gm.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{
+		`const inboxRead = "/agent/v1/reads/gm.list";`,
+		`const answerCommand = "/agent/v1/commands/gm.answer";`,
+		`const catcherCommand = "/agent/v1/commands/gm.catcher_mode";`,
+		"body.questions",
+		"body.catcher_mode",
+		"body.next_cursor",
+		"payload: { question_id: row.question_id, text: answer }",
+		"payload.players = players;",
+		"replaces it",
+	} {
+		if !strings.Contains(string(gm), fragment) {
+			t.Fatalf("gm.js lost the T0087 inbox wiring %q", fragment)
+		}
+	}
+	for _, forbidden := range []string{"answerFieldPattern", "catcherModeFieldPattern", "planned", "MID "} {
+		if strings.Contains(string(gm), forbidden) {
+			t.Fatalf("gm.js still carries the old guessing or internal wording %q", forbidden)
+		}
+	}
+
+	server, err := guiAssets.ReadFile("guiassets/pages/server.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{
+		`const renameCommand = "/agent/v1/commands/server.rename";`,
+		`const createCommand = "/agent/v1/commands/server.create";`,
+		`const retireCommand = "/agent/v1/commands/server.retire";`,
+		"confirmText: name",
+		"payload: { server_id: serverID, confirm_name: confirmation.inputValue }",
+		"payload: { name, visible: create.visible.checked }",
+		"names: changed.map",
+		"OPERATOR_SERVER_MINIMUM_VISIBLE",
+		"at least four visible servers must remain",
+		"pre-delete snapshot on Backups",
+	} {
+		if !strings.Contains(string(server), fragment) {
+			t.Fatalf("server.js lost the BR14 wiring %q", fragment)
+		}
+	}
+
+	accounts, err := guiAssets.ReadFile("guiassets/pages/accounts.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{
+		`const loginsRead = "/agent/v1/reads/accounts.logins";`,
+		`const setPasswordCommand = "/agent/v1/commands/accounts.set_password";`,
+		`const cloneCommand = "/agent/v1/commands/accounts.clone";`,
+		`password.type = "password";`,
+		`repeat.type = "password";`,
+		"password.value = \"\";",
+		"payload: { login: presentText(row.login, \"\"), password: value }",
+		"source_player_id: Number(clone.source.player_id)",
+	} {
+		if !strings.Contains(string(accounts), fragment) {
+			t.Fatalf("accounts.js lost the BR15 wiring %q", fragment)
+		}
+	}
+
+	world, err := guiAssets.ReadFile("guiassets/pages/world.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{
+		`const guildsRead = "/agent/v1/reads/guild.list";`,
+		`const guildPointsCommand = "/agent/v1/commands/guild.set_points";`,
+		`const worldBossCommand = "/agent/v1/commands/worldboss.set_cycle";`,
+		`const adventureCommand = "/agent/v1/commands/adventure.trigger";`,
+		"const activityPointsMaximum = 280000;",
+		"const bossIDs = [10011, 10012, 10013, 10014, 10015];",
+		"const adventureIDs = [10001, 10002, 10003, 10004, 10005, 10006];",
+		"payload.all = true",
+		"payload.server = Number(scope.server_ids[0])",
+		"payload.adventure_id = eventID",
+		"loses its courage and progress",
+	} {
+		if !strings.Contains(string(world), fragment) {
+			t.Fatalf("world.js lost the BR16 wiring %q", fragment)
+		}
+	}
+
+	players, err := guiAssets.ReadFile("guiassets/pages/players.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{
+		`const renameCommand = "/agent/v1/commands/player.rename";`,
+		"payload: { player_id: playerID, name }",
+		"button.textContent = \"Rename\";",
+	} {
+		if !strings.Contains(string(players), fragment) {
+			t.Fatalf("players.js lost the BR15 rename action %q", fragment)
+		}
+	}
+
+	dashboard, err := guiAssets.ReadFile("guiassets/pages/dashboard.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"paintLoadingPlaceholder(overview)", "spinner-border"} {
+		if !strings.Contains(string(dashboard), fragment) {
+			t.Fatalf("dashboard.js lost the BR17 loading placeholder %q", fragment)
+		}
+	}
+
+	confirm, err := guiAssets.ReadFile("guiassets/components/confirm_action.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"settings.confirmText", "inputValue", "Type "} {
+		if !strings.Contains(string(confirm), fragment) {
+			t.Fatalf("confirm_action.js lost the typed-confirm support %q", fragment)
+		}
+	}
+
+	expandable, err := guiAssets.ReadFile("guiassets/components/expandable_list.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"numberOrTextInput", "filterControls", "filter.type"} {
+		if !strings.Contains(string(expandable), fragment) {
+			t.Fatalf("expandable_list.js lost the text-filter support %q", fragment)
 		}
 	}
 }

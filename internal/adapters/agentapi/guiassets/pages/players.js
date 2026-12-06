@@ -13,6 +13,7 @@ const summaryRead = "/agent/v1/reads/player.summary";
 const serverListRead = "/agent/v1/reads/server.list";
 const logoutCommand = "/agent/v1/commands/session.logout";
 const logoutAllCommand = "/agent/v1/commands/session.logout_all";
+const renameCommand = "/agent/v1/commands/player.rename";
 const pageSize = 50;
 
 // renderPage is the online-players view (G8): paged session.online, a server
@@ -29,6 +30,9 @@ export function renderPage(container, context) {
   status.className = "status";
   status.id = "players-status";
   status.setAttribute("role", "status");
+  const renameStatus = paragraph("status", "");
+  renameStatus.id = "players-rename-status";
+  renameStatus.setAttribute("role", "status");
   const overview = document.createElement("div");
   overview.className = "row g-2";
   overview.id = "players-overview";
@@ -124,19 +128,25 @@ export function renderPage(container, context) {
 
   const resetSection = buildResetCounters();
 
-  container.append(help, refresh, status, overview, filterSection, onlineSection, searchSection, summarySection, logoutSection, resetSection);
+  container.append(help, refresh, status, renameStatus, overview, filterSection, onlineSection, searchSection, summarySection, logoutSection, resetSection);
 
   const state = {
     serverFilter: { global: true, server_ids: [] },
     onlineRows: [],
     onlineAfter: "",
     onlineRequest: 0,
+    onlineTable,
+    onlineStatus,
+    onlineMore: loadMore,
     searchRequest: 0,
     selected: new Map(),
     selectedCount: selectedCount.value,
     summaryStatus,
     summaryHost,
     summaryRequest: 0,
+    searchRows: [],
+    searchTable,
+    renameStatus,
   };
   const logoutTarget = createTargetPicker(targetHost, {
     idPrefix: "players-logout",
@@ -268,7 +278,13 @@ function renderOnline(state, onlineTable) {
     { label: "Started", text: (row) => formatTime(row.started_at) },
     { label: "Last seen", text: (row) => formatTime(row.last_seen_at) },
   ];
-  onlineTable.append(createRowTable(state, state.onlineRows, columns, "players-online-select-all"));
+  onlineTable.append(createRowTable(
+    state,
+    state.onlineRows,
+    columns,
+    "players-online-select-all",
+    () => loadOnline(state, state.onlineStatus, state.onlineTable, state.onlineMore, true),
+  ));
 }
 
 async function runSearch(uidInput, nameInput, state, searchStatus, searchTable) {
@@ -307,28 +323,36 @@ async function runSearch(uidInput, nameInput, state, searchStatus, searchTable) 
   const players = Array.isArray(body.players) ? body.players : [];
   searchTable.replaceChildren();
   searchStatus.textContent = players.length === 0 ? "No players match." : players.length + " match(es)." + (body.truncated === true ? " Narrow the search to see the rest." : "");
-  if (players.length === 0) {
-    return;
-  }
-  const rows = players.map((player) => ({
+  state.searchRows = players.map((player) => ({
     player_id: player.player_id,
     name: player.name,
     server_id: player.logical_server_id,
     level: player.level,
   }));
-  searchTable.append(createRowTable(
+  state.searchStatus = searchStatus;
+  state.searchTable = searchTable;
+  renderSearch(state, uidInput, nameInput);
+}
+
+function renderSearch(state, uidInput, nameInput) {
+  state.searchTable.replaceChildren();
+  if (state.searchRows.length === 0) {
+    return;
+  }
+  state.searchTable.append(createRowTable(
     state,
-    rows,
+    state.searchRows,
     [
       { label: "Player", text: (row) => valueText(row.name) + " (#" + valueText(row.player_id) + ")" },
       { label: "Server", text: (row) => valueText(row.server_id) },
       { label: "Level", text: (row) => valueText(row.level) },
     ],
     "players-search-select-all",
+    () => runSearch(uidInput, nameInput, state, state.searchStatus, state.searchTable),
   ));
 }
 
-function createRowTable(state, rows, columns, selectAllIdentifier) {
+function createRowTable(state, rows, columns, selectAllIdentifier, onRename) {
   const table = document.createElement("table");
   table.className = "table table-sm table-vcenter card-table mb-0";
   const head = document.createElement("thead");
@@ -343,6 +367,11 @@ function createRowTable(state, rows, columns, selectAllIdentifier) {
   for (const column of columns) {
     const cell = document.createElement("th");
     cell.textContent = column.label;
+    headRow.append(cell);
+  }
+  if (typeof onRename === "function") {
+    const cell = document.createElement("th");
+    cell.textContent = "Actions";
     headRow.append(cell);
   }
   head.append(headRow);
@@ -379,6 +408,20 @@ function createRowTable(state, rows, columns, selectAllIdentifier) {
       }
       tableRow.append(cell);
     }
+    if (typeof onRename === "function") {
+      const cell = document.createElement("td");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn btn-outline-secondary btn-sm";
+      button.id = selectAllIdentifier + "-rename-" + key;
+      button.textContent = "Rename";
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        void renamePlayer(row, onRename, state.renameStatus);
+      });
+      cell.append(button);
+      tableRow.append(cell);
+    }
     tableRow.addEventListener("click", (event) => {
       if (event.target === box) {
         return;
@@ -410,6 +453,43 @@ function createRowTable(state, rows, columns, selectAllIdentifier) {
   refreshSelectAll();
   table.append(head, body);
   return table;
+}
+
+async function renamePlayer(row, afterRename, statusElement) {
+  statusElement.textContent = "";
+  const playerID = Number(row.player_id);
+  const confirmation = await confirmAction({
+    title: "Rename player",
+    summary: "Rename " + valueText(row.name) + " (#" + valueText(row.player_id) + "). The client name rules apply and no rename cost is charged.",
+    confirmLabel: "Rename",
+    input: { label: "New name", value: typeof row.name === "string" ? row.name : "", required: true },
+  });
+  if (confirmation === null) {
+    return;
+  }
+  const name = confirmation.inputValue.trim();
+  if (name === "") {
+    setStatus(statusElement, "Enter a new name.", "error");
+    return;
+  }
+  const reply = await request(renameCommand, {
+    method: "POST",
+    body: {
+      reason: confirmation.reason,
+      semantic_key: confirmation.semantic_key,
+      payload: { player_id: playerID, name },
+    },
+  });
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(statusElement, describeReply(reply), "error");
+    return;
+  }
+  const result = reply.body && typeof reply.body === "object" && reply.body.result && typeof reply.body.result === "object" ? reply.body.result : {};
+  setStatus(statusElement, "Renamed player #" + playerID + " to " + valueText(result.name || name) + ".", "success");
+  await afterRename();
 }
 
 async function loadSummary(playerID, state) {

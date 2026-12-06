@@ -4,9 +4,11 @@ import { actionButton, createModal, errorParagraph } from "./modal.js";
 
 const maximumReasonLength = 500;
 
-// confirmAction returns {reason, semantic_key} or null on cancel. The reason is
-// required (owner asked to keep it); the semantic key is GUI-generated and
-// lives under the Advanced details fold.
+// confirmAction returns {reason, semantic_key, inputValue} or null on cancel.
+// The reason is required (owner asked to keep it); the semantic key is
+// GUI-generated and lives under the Advanced details fold. An optional input
+// collects one value, and confirmText makes the operator type it exactly (BR14
+// server retirement).
 export function confirmAction(options) {
   const settings = options || {};
   const semanticKey = newSemanticKey();
@@ -40,6 +42,28 @@ export function confirmAction(options) {
     reasonInput.id = "confirm-reason";
     reasonInput.maxLength = maximumReasonLength;
     reasonInput.autocomplete = "off";
+    const extraInput = settings.input || null;
+    const expectsText = settings.confirmText !== undefined && settings.confirmText !== null;
+    let valueInput = null;
+    let valueLabel = null;
+    if (extraInput !== null || expectsText) {
+      const spec = extraInput || {};
+      const label = document.createElement("label");
+      label.className = "form-label";
+      label.htmlFor = "confirm-value";
+      label.textContent = expectsText
+        ? "Type " + String(settings.confirmText) + " to confirm"
+        : (spec.label || "Value");
+      valueInput = document.createElement("input");
+      valueInput.type = spec.type === "password" ? "password" : "text";
+      valueInput.className = "form-control";
+      valueInput.id = "confirm-value";
+      valueInput.autocomplete = "off";
+      if (typeof spec.value === "string") {
+        valueInput.value = spec.value;
+      }
+      valueLabel = label;
+    }
     const advanced = document.createElement("details");
     advanced.className = "confirm-advanced";
     advanced.id = "confirm-advanced";
@@ -53,7 +77,12 @@ export function confirmAction(options) {
     keyValue.textContent = semanticKey;
     advanced.append(advancedSummary, keyHint, keyValue);
     const failure = errorParagraph();
-    dialog.body.append(reasonLabel, reasonInput, advanced, failure);
+    const fields = [reasonLabel, reasonInput];
+    if (valueLabel !== null) {
+      fields.push(valueLabel, valueInput);
+    }
+    fields.push(advanced, failure);
+    dialog.body.append(...fields);
 
     const cancel = actionButton("Cancel", false, "confirm-cancel");
     const confirm = actionButton(settings.confirmLabel || "Confirm", true, "confirm-submit");
@@ -74,7 +103,26 @@ export function confirmAction(options) {
         failure.textContent = "The reason must hold at most " + maximumReasonLength + " characters.";
         return;
       }
-      settle({ reason, semantic_key: semanticKey });
+      let inputValue = "";
+      if (valueInput !== null) {
+        inputValue = valueInput.value.trim();
+        if (expectsText && inputValue !== String(settings.confirmText)) {
+          failure.textContent = "Type " + String(settings.confirmText) + " exactly to confirm.";
+          return;
+        }
+        if (valueInput.type !== "password" && extraInput !== null && extraInput.required === true && inputValue === "") {
+          failure.textContent = "A value is required.";
+          return;
+        }
+        if (valueInput.type === "password" && extraInput !== null && extraInput.required === true && valueInput.value === "") {
+          failure.textContent = "A value is required.";
+          return;
+        }
+        if (valueInput.type === "password") {
+          inputValue = valueInput.value;
+        }
+      }
+      settle({ reason, semantic_key: semanticKey, inputValue });
       dialog.close();
     });
     dialog.footer.append(cancel, confirm);

@@ -63,7 +63,7 @@ export function mountExpandableList(container, options) {
   const loadMore = actionButton("Load more", false, listIdentifier + "-load-more");
   loadMore.hidden = true;
 
-  const filterSelects = [];
+  const filterControls = [];
   const actionButtons = [];
   const switchButtons = [];
   const actionBar = buildActionBar();
@@ -123,27 +123,55 @@ export function mountExpandableList(container, options) {
       label.className = "form-label";
       label.htmlFor = identifier;
       label.textContent = filter.label;
-      const select = document.createElement("select");
-      select.className = "form-select";
-      select.id = identifier;
-      select.dataset.filterId = filter.id;
-      for (const choice of filter.options || []) {
-        const option = document.createElement("option");
-        option.value = choice.value;
-        option.textContent = choice.text;
-        select.append(option);
-      }
-      select.addEventListener("change", () => {
-        cancelPendingSearch();
-        void load(true);
-      });
-      filterSelects.push(select);
-      column.append(label, select);
+      const control = filter.type === "text" || filter.type === "number"
+        ? numberOrTextInput(filter, identifier)
+        : filterSelect(filter, identifier);
+      filterControls.push(control);
+      column.append(label, control);
       filters.append(column);
     }
     if (filters.childElementCount === 0) {
       filters.hidden = true;
     }
+    return input;
+  }
+
+  function filterSelect(filter, identifier) {
+    const select = document.createElement("select");
+    select.className = "form-select";
+    select.id = identifier;
+    select.dataset.filterId = filter.id;
+    for (const choice of filter.options || []) {
+      const option = document.createElement("option");
+      option.value = choice.value;
+      option.textContent = choice.text;
+      select.append(option);
+    }
+    select.addEventListener("change", () => {
+      cancelPendingSearch();
+      void load(true);
+    });
+    return select;
+  }
+
+  // A text or number filter lets a page filter by an id the server expects as
+  // a query value instead of a fixed list (GM server and player filters).
+  function numberOrTextInput(filter, identifier) {
+    const input = document.createElement("input");
+    input.type = filter.type;
+    input.className = "form-control";
+    input.id = identifier;
+    input.dataset.filterId = filter.id;
+    input.placeholder = typeof filter.placeholder === "string" ? filter.placeholder : "";
+    input.autocomplete = "off";
+    input.addEventListener("input", scheduleSearch);
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        cancelPendingSearch();
+        void load(true);
+      }
+    });
     return input;
   }
 
@@ -443,8 +471,8 @@ export function mountExpandableList(container, options) {
 
   function currentFilters() {
     const values = {};
-    for (const select of filterSelects) {
-      values[select.dataset.filterId] = select.value;
+    for (const control of filterControls) {
+      values[control.dataset.filterId] = control.value;
     }
     return values;
   }

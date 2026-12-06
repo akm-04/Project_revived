@@ -1,7 +1,7 @@
 "use strict";
 
 import { confirmAction } from "../components/confirm_action.js";
-import { pageHeader, setStatus } from "../components/format.js";
+import { navigateButton, pageHeader, setStatus } from "../components/format.js";
 import { describeReply, request } from "../transport.js";
 
 const statusRead = "/agent/v1/backend/status";
@@ -9,19 +9,25 @@ const pingsRead = "/agent/v1/reads/dashboard.pings";
 const serversRead = "/agent/v1/reads/server.list";
 const settingsRead = "/agent/v1/reads/agent.settings";
 const publicURLsCommand = "/agent/v1/commands/server.public_urls.set";
+const renameCommand = "/agent/v1/commands/server.rename";
+const createCommand = "/agent/v1/commands/server.create";
+const retireCommand = "/agent/v1/commands/server.retire";
 const startPath = "/agent/v1/backend/start";
 const restartPath = "/agent/v1/backend/restart";
 const stopPath = "/agent/v1/backend/stop";
 
-// renderPage is the Server screen (G34): one Server controls card with a status
-// line and Start, Restart and Stop, then the registered servers table.
+// renderPage is the Server screen (G34, BR14): the process controls, the
+// public URLs, the registered servers with rename and retire per row, the
+// batch rename form and the create form.
 export function renderPage(container, context) {
   container.replaceChildren();
   container.append(pageHeader(context.page.label));
   const controls = buildControls();
   const publicURLs = buildPublicURLsSection();
   const list = buildList();
-  container.append(controls.card, publicURLs.card, list.card);
+  const rename = buildRename();
+  const create = buildCreate();
+  container.append(controls.card, publicURLs.card, list.card, rename.card, create.card);
 
   async function loadStatus() {
     const [statusReply, pingsReply] = await Promise.all([request(statusRead), request(pingsRead)]);
@@ -50,9 +56,20 @@ export function renderPage(container, context) {
     const body = reply.body && typeof reply.body === "object" ? reply.body : {};
     const servers = Array.isArray(body.servers) ? body.servers : [];
     fillServers(controls, servers);
-    fillTable(list.table, servers);
+    fillTable(list.table, servers, {
+      rename: (server) => renameFromRow(server, list, loadServers),
+      retire: (server) => retireServer(server, list, loadServers),
+    });
+    fillRename(rename, servers, loadServers);
     setStatus(list.status, "Loaded " + servers.length + " server" + (servers.length === 1 ? "." : "s."), "success");
   }
+
+  rename.saveAll.addEventListener("click", () => {
+    void saveAllNames(rename, loadServers);
+  });
+  create.button.addEventListener("click", () => {
+    void createServer(create, loadServers);
+  });
 
   async function loadPublicURLs() {
     publicURLs.status.textContent = "";
@@ -141,6 +158,350 @@ export function renderPage(container, context) {
   });
 
   void refresh();
+}
+
+async function retireServer(server, list, reload) {
+  const serverID = Number(server.server_id);
+  const name = presentText(server.name, "");
+  if (name === "") {
+    setStatus(list.status, "The server has no name to confirm; refresh the list.", "error");
+    return;
+  }
+  const confirmation = await confirmAction({
+    title: "Retire server #" + serverID,
+    summary: "Take a pre-delete snapshot on Backups first. Retiring #" + serverID + " " + name +
+      " hides it from the client server list, stops new logins and keeps every player row. At least four visible servers must remain.",
+    confirmLabel: "Retire server",
+    input: { label: "Server name", value: "", required: true },
+    confirmText: name,
+  });
+  if (confirmation === null) {
+    return;
+  }
+  const reply = await request(retireCommand, {
+    method: "POST",
+    body: {
+      reason: confirmation.reason,
+      semantic_key: confirmation.semantic_key,
+      payload: { server_id: serverID, confirm_name: confirmation.inputValue },
+    },
+  });
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(list.status, describeServerRefusal(reply), "error");
+    return;
+  }
+  const result = reply.body && typeof reply.body === "object" && reply.body.result && typeof reply.body.result === "object" ? reply.body.result : {};
+  const visible = Number.isFinite(Number(result.visible_servers)) ? ", " + result.visible_servers + " visible servers remain" : "";
+  await reload();
+  setStatus(list.status, "Retired server #" + serverID + " " + name + visible + ".", "success");
+}
+
+async function renameFromRow(server, list, reload) {
+  const serverID = Number(server.server_id);
+  const currentName = presentText(server.name, "");
+  if (currentName === "") {
+    setStatus(list.status, "The server has no name to rename; refresh the list.", "error");
+    return;
+  }
+  const confirmation = await confirmAction({
+    title: "Rename server #" + serverID,
+    summary: "Rename #" + serverID + " from " + currentName +
+      ". The client server-select popup and server.list read the new name.",
+    confirmLabel: "Rename",
+    input: { label: "New name", value: currentName, required: true },
+  });
+  if (confirmation === null) {
+    return;
+  }
+  const name = confirmation.inputValue.trim();
+  if (name === currentName) {
+    setStatus(list.status, "The name is unchanged.", "error");
+    return;
+  }
+  await submitRename(serverID, name, confirmation.reason, confirmation.semantic_key, list.status, reload);
+}
+
+async function saveAllNames(rename, reload) {
+  rename.status.textContent = "";
+  const changed = rename.entries.filter((entry) => entry.input.value.trim() !== presentText(entry.server.name, ""));
+  if (changed.length === 0) {
+    setStatus(rename.status, "Change at least one name first.", "error");
+    return;
+  }
+  const empty = changed.find((entry) => entry.input.value.trim() === "");
+  if (empty !== undefined) {
+    setStatus(rename.status, "A server name cannot be empty.", "error");
+    return;
+  }
+  const confirmation = await confirmAction({
+    title: "Rename " + changed.length + " server(s)",
+    summary: "Rename " + changed.length + " server(s) in one transaction. The client server-select popup and server.list read the new names.",
+    confirmLabel: "Save names",
+  });
+  if (confirmation === null) {
+    return;
+  }
+  rename.saveAll.disabled = true;
+  const reply = await request(renameCommand, {
+    method: "POST",
+    body: {
+      reason: confirmation.reason,
+      semantic_key: confirmation.semantic_key,
+      payload: {
+        names: changed.map((entry) => ({
+          server_id: Number(entry.server.server_id),
+          name: entry.input.value.trim(),
+        })),
+      },
+    },
+  });
+  rename.saveAll.disabled = false;
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(rename.status, describeReply(reply), "error");
+    return;
+  }
+  setStatus(rename.status, "Renamed " + changed.length + " server(s).", "success");
+  await reload();
+}
+
+function buildRename() {
+  const card = document.createElement("div");
+  card.className = "card card-body";
+  card.id = "server-rename";
+  const heading = document.createElement("h2");
+  heading.className = "card-title";
+  heading.textContent = "Rename servers";
+  const help = document.createElement("p");
+  help.className = "module-help";
+  help.textContent = "One to 16 characters; a non-ASCII character counts as two. A row's Rename button saves that name; Save all changed names sends every changed row in one transaction.";
+  const rows = document.createElement("div");
+  const saveAll = document.createElement("button");
+  saveAll.type = "button";
+  saveAll.className = "btn btn-primary mt-2";
+  saveAll.id = "server-rename-save-all";
+  saveAll.textContent = "Save all changed names";
+  const status = document.createElement("p");
+  status.className = "status mt-2";
+  status.id = "server-rename-status";
+  status.setAttribute("role", "status");
+  card.append(heading, help, rows, saveAll, status);
+  return { card, rows, saveAll, status, entries: [] };
+}
+
+function fillRename(rename, servers, reload) {
+  rename.rows.replaceChildren();
+  rename.entries = [];
+  if (servers.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "module-help mb-0";
+    empty.textContent = "No servers are registered.";
+    rename.rows.append(empty);
+    rename.saveAll.disabled = true;
+    return;
+  }
+  rename.saveAll.disabled = false;
+  for (const server of servers) {
+    const entry = server && typeof server === "object" ? server : {};
+    const serverID = Number(entry.server_id);
+    const row = document.createElement("div");
+    row.className = "row g-2 align-items-end mb-2";
+    const field = document.createElement("div");
+    field.className = "col-12 col-md-8";
+    const label = document.createElement("label");
+    label.className = "form-label";
+    label.htmlFor = "server-rename-name-" + serverID;
+    label.textContent = "Server #" + serverID + " (current: " + presentText(entry.name, "unknown") + ")";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "form-control";
+    input.id = "server-rename-name-" + serverID;
+    input.value = presentText(entry.name, "");
+    input.maxLength = 16;
+    input.autocomplete = "off";
+    field.append(label, input);
+    const action = document.createElement("div");
+    action.className = "col-auto";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "btn btn-outline-secondary";
+    button.id = "server-rename-row-" + serverID;
+    button.textContent = "Rename";
+    const record = { server: entry, input };
+    button.addEventListener("click", () => {
+      void renameOne(rename, record, reload);
+    });
+    action.append(button);
+    row.append(field, action);
+    rename.rows.append(row);
+    rename.entries.push(record);
+  }
+}
+
+async function renameOne(rename, entry, reload) {
+  rename.status.textContent = "";
+  const serverID = Number(entry.server.server_id);
+  const name = entry.input.value.trim();
+  if (name === "") {
+    setStatus(rename.status, "A server name cannot be empty.", "error");
+    return;
+  }
+  if (name === presentText(entry.server.name, "")) {
+    setStatus(rename.status, "The name is unchanged.", "error");
+    return;
+  }
+  const confirmation = await confirmAction({
+    title: "Rename server #" + serverID,
+    summary: "Rename #" + serverID + " from " + presentText(entry.server.name, "unknown") + " to " + name +
+      ". The client server-select popup and server.list read the new name.",
+    confirmLabel: "Rename",
+  });
+  if (confirmation === null) {
+    return;
+  }
+  await submitRename(serverID, name, confirmation.reason, confirmation.semantic_key, rename.status, reload);
+}
+
+async function submitRename(serverID, name, reason, semanticKey, status, reload) {
+  const reply = await request(renameCommand, {
+    method: "POST",
+    body: {
+      reason,
+      semantic_key: semanticKey,
+      payload: { server_id: serverID, name },
+    },
+  });
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(status, describeReply(reply), "error");
+    return;
+  }
+  await reload();
+  setStatus(status, "Renamed server #" + serverID + " to " + name + ".", "success");
+}
+
+function buildCreate() {
+  const card = document.createElement("div");
+  card.className = "card card-body";
+  card.id = "server-create";
+  const heading = document.createElement("h2");
+  heading.className = "card-title";
+  heading.textContent = "Create a server";
+  const help = document.createElement("p");
+  help.className = "module-help";
+  help.textContent = "A visible server appears in the client server list at once and admits logins; a hidden one stays provisioned. The time zone is fixed at creation (GMT+8 05:00 today).";
+  const grid = document.createElement("div");
+  grid.className = "row g-2";
+  const nameField = document.createElement("div");
+  nameField.className = "col-12 col-md-6";
+  const nameLabel = document.createElement("label");
+  nameLabel.className = "form-label";
+  nameLabel.htmlFor = "server-create-name";
+  nameLabel.textContent = "Name";
+  const name = document.createElement("input");
+  name.type = "text";
+  name.className = "form-control";
+  name.id = "server-create-name";
+  name.maxLength = 16;
+  name.autocomplete = "off";
+  nameField.append(nameLabel, name);
+  const visibleField = document.createElement("div");
+  visibleField.className = "col-12 col-md-6 d-flex align-items-end";
+  const visibleLabel = document.createElement("label");
+  visibleLabel.className = "form-check form-switch";
+  const visible = document.createElement("input");
+  visible.type = "checkbox";
+  visible.className = "form-check-input";
+  visible.id = "server-create-visible";
+  visible.checked = true;
+  const visibleText = document.createElement("span");
+  visibleText.className = "form-check-label";
+  visibleText.textContent = "Visible in the client server list";
+  visibleLabel.append(visible, visibleText);
+  visibleField.append(visibleLabel);
+  grid.append(nameField, visibleField);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn btn-primary mt-2";
+  button.id = "server-create-submit";
+  button.textContent = "Create server";
+  const status = document.createElement("p");
+  status.className = "status mt-2";
+  status.id = "server-create-status";
+  status.setAttribute("role", "status");
+  card.append(heading, help, grid, button, status);
+  return { card, name, visible, button, status };
+}
+
+async function createServer(create, reload) {
+  create.status.textContent = "";
+  const name = create.name.value.trim();
+  if (name === "") {
+    setStatus(create.status, "Enter a server name.", "error");
+    return;
+  }
+  const confirmation = await confirmAction({
+    title: "Create a server",
+    summary: "Create the next logical server named " + name + ", " + (create.visible.checked ? "visible in the client server list." : "hidden until it is made visible."),
+    confirmLabel: "Create server",
+  });
+  if (confirmation === null) {
+    return;
+  }
+  create.button.disabled = true;
+  const reply = await request(createCommand, {
+    method: "POST",
+    body: {
+      reason: confirmation.reason,
+      semantic_key: confirmation.semantic_key,
+      payload: { name, visible: create.visible.checked },
+    },
+  });
+  create.button.disabled = false;
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(create.status, describeReply(reply), "error");
+    return;
+  }
+  const result = reply.body && typeof reply.body === "object" && reply.body.result && typeof reply.body.result === "object" ? reply.body.result : {};
+  const serverID = Number.isFinite(Number(result.server_id)) ? " #" + result.server_id : "";
+  setStatus(create.status, "Created server" + serverID + " " + presentText(result.name, name) + ".", "success");
+  create.name.value = "";
+  await reload();
+}
+
+function describeServerRefusal(reply) {
+  const code = refusalCode(reply);
+  if (code === "OPERATOR_SERVER_MINIMUM_VISIBLE") {
+    return "The server was not retired: at least four visible servers must remain.";
+  }
+  if (code === "OPERATOR_SERVER_NOT_FOUND") {
+    return "The server is not registered; refresh the list.";
+  }
+  return describeReply(reply);
+}
+
+function refusalCode(reply) {
+  const body = reply.body && typeof reply.body === "object" ? reply.body : null;
+  if (body === null) {
+    return "";
+  }
+  if (typeof body.error_code === "string") {
+    return body.error_code;
+  }
+  if (body.result && typeof body.result === "object" && typeof body.result.error_code === "string") {
+    return body.result.error_code;
+  }
+  return "";
 }
 
 // buildPublicURLsSection shows the three client-facing addresses by role
@@ -328,6 +689,11 @@ function buildList() {
   const table = document.createElement("table");
   table.className = "table table-sm table-vcenter card-table mb-0";
   table.id = "server-table";
+  const reminder = document.createElement("p");
+  reminder.className = "hint";
+  reminder.append("Before retiring a server, take a pre-delete snapshot on ");
+  reminder.append(navigateButton("Backups", "backups"));
+  reminder.append(" first.");
   const status = document.createElement("p");
   status.className = "status";
   status.id = "server-list-status";
@@ -335,15 +701,15 @@ function buildList() {
   const tableWrap = document.createElement("div");
   tableWrap.className = "table-responsive";
   tableWrap.append(table);
-  card.append(heading, controls, tableWrap, status);
+  card.append(heading, controls, tableWrap, reminder, status);
   return { card, table, status, refresh };
 }
 
-function fillTable(table, servers) {
+function fillTable(table, servers, handlers) {
   table.replaceChildren();
   const head = document.createElement("thead");
   const headRow = document.createElement("tr");
-  for (const label of ["Server", "Open", "Online"]) {
+  for (const label of ["Server", "Open", "Online", "Actions"]) {
     const cell = document.createElement("th");
     cell.textContent = label;
     headRow.append(cell);
@@ -352,7 +718,7 @@ function fillTable(table, servers) {
   table.append(head);
   const body = document.createElement("tbody");
   if (servers.length === 0) {
-    body.append(noRowsRow(3, "No servers are registered."));
+    body.append(noRowsRow(4, "No servers are registered."));
     table.append(body);
     return;
   }
@@ -364,9 +730,32 @@ function fillTable(table, servers) {
       textCell(entry.open === true ? "open" : entry.open === false ? "closed" : "unknown"),
       textCell(presentNumber(entry.online_count, "unknown")),
     );
+    const actions = document.createElement("td");
+    actions.className = "btn-list";
+    const rename = smallButton("Rename", "server-row-rename-" + presentNumber(entry.server_id, "unknown"));
+    rename.addEventListener("click", () => {
+      void handlers.rename(entry);
+    });
+    const retire = smallButton("Retire", "server-row-retire-" + presentNumber(entry.server_id, "unknown"));
+    retire.classList.remove("btn-outline-secondary");
+    retire.classList.add("btn-outline-danger");
+    retire.addEventListener("click", () => {
+      void handlers.retire(entry);
+    });
+    actions.append(rename, retire);
+    row.append(actions);
     body.append(row);
   }
   table.append(body);
+}
+
+function smallButton(label, identifier) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn btn-outline-secondary btn-sm";
+  button.id = identifier;
+  button.textContent = label;
+  return button;
 }
 
 function textCell(value) {
