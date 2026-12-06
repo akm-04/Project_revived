@@ -15,6 +15,10 @@ import (
 
 type Store struct{}
 
+// tradingCardSmallPullsKey carries the trading card Small pull remainder in the
+// counters JSON, so a row written before the grant loads with a zero carry.
+const tradingCardSmallPullsKey = "trading_card_small_pulls"
+
 const columns = `mana_free_time,mana_free_num,mana_free_day,crystal_free_time,counters::text,featured_target,featured_pity,sx_target,sx_pity,magic_target,payload_version`
 
 func read(c context.Context, q tx.Queryer, p identity.PlayerID, locked bool) (d.State, bool, error) {
@@ -33,6 +37,10 @@ func read(c context.Context, q tx.Queryer, p identity.PlayerID, locked bool) (d.
 		return d.State{}, false, err
 	}
 	err = payload.Decode("summon_players", version, []byte(raw), &s.Counters)
+	if err == nil {
+		s.TradingCardSmallPulls = s.Counters[tradingCardSmallPullsKey]
+		delete(s.Counters, tradingCardSmallPullsKey)
+	}
 	return s, true, err
 }
 
@@ -55,9 +63,12 @@ func (s Store) SaveTx(c context.Context, t tx.Tx, p identity.PlayerID, state d.S
 }
 
 func (Store) write(c context.Context, t tx.Tx, p identity.PlayerID, s d.State, at time.Time, sql string, exact bool) error {
-	counters := s.Counters
-	if counters == nil {
-		counters = map[string]int64{}
+	counters := make(map[string]int64, len(s.Counters)+1)
+	for family, count := range s.Counters {
+		counters[family] = count
+	}
+	if s.TradingCardSmallPulls > 0 {
+		counters[tradingCardSmallPullsKey] = s.TradingCardSmallPulls
 	}
 	raw, version, err := payload.Encode(counters)
 	if err != nil {

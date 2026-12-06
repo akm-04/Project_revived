@@ -51,11 +51,20 @@ func TestI9_3FPremiumNative(t *testing.T) {
 	}
 	hotspot := info["main_ids"].([]int64)[0]
 	exec(t, p, `UPDATE player_currency_balances SET amount=388*25 WHERE player_id=$1 AND resource_key='crystal'`, int64(a.PlayerID))
+	var lastSX map[string]any
 	for pull := 1; pull <= 25; pull++ {
 		body, e := s.Summon(ctx, a, app.Pull{Type: 4, Index: 1}, op())
 		if e != nil || len(summonRows(t, body)) != 6 {
 			t.Fatal("SX is six rows", pull, body, e)
 		}
+		lastSX = body
+	}
+	if tokens := tradingCardCoin(t, p, a); tokens != 125 {
+		t.Fatalf("25 SX purchases paid %d trading card tokens, want 125", tokens)
+	}
+	entries, _ := lastSX["stick_items"].([]any)
+	if len(entries) != 1 || fmt.Sprint(entries[0]) != "map[item_id:-1 item_num:5 type:summon_coin]" {
+		t.Fatalf("SX stick_items %v", lastSX["stick_items"])
 	}
 	var crystal, owned int64
 	if e = p.QueryRow(ctx, `SELECT (SELECT amount FROM player_currency_balances WHERE player_id=$1 AND resource_key='crystal'),(SELECT count(*) FROM player_heroes WHERE player_id=$1 AND origin_table_id=$2)`, int64(a.PlayerID), hotspot).Scan(&crystal, &owned); e != nil || crystal != 0 || owned != 1 {
@@ -103,11 +112,18 @@ func TestI9_3FPremiumNative(t *testing.T) {
 	}
 	stone, _ := catalog.MagicFragment(11001)
 	body, e := s.Magic(ctx, b, app.MagicPull{Times: 1, Target: 11001}, op())
-	if e != nil || len(summonRows(t, body)) != 1 || fmt.Sprint(body["stick_items"]) != fmt.Sprintf("[map[item_id:%d item_num:5]]", stone) || stackQuantity(t, p, b.PlayerID, stone) != 5 || fmt.Sprint(body["reward"]) != "map[item_id:50005182 item_num:1]" {
+	entries, _ = body["stick_items"].([]any)
+	if e != nil || len(summonRows(t, body)) != 1 || len(entries) != 2 || fmt.Sprint(entries[0]) != fmt.Sprintf("map[item_id:%d item_num:5]", stone) || fmt.Sprint(entries[1]) != "map[item_id:-1 item_num:2 type:summon_coin]" || stackQuantity(t, p, b.PlayerID, stone) != 5 || fmt.Sprint(body["reward"]) != "map[item_id:50005182 item_num:1]" {
 		t.Fatal("70 single", body, e)
+	}
+	if tokens := tradingCardCoin(t, p, b); tokens != 2 {
+		t.Fatalf("a Magic single paid %d trading card tokens, want 2", tokens)
 	}
 	if body, e = s.Magic(ctx, b, app.MagicPull{Times: 10, Target: 11001}, op()); e != nil || len(summonRows(t, body)) != 10 || stackQuantity(t, p, b.PlayerID, stone) <= 5 {
 		t.Fatal("70 ten", body, e)
+	}
+	if tokens := tradingCardCoin(t, p, b); tokens != 22 {
+		t.Fatalf("a Magic ten paid %d trading card tokens in total, want 22", tokens)
 	}
 	const magicJuice = int64(50005182)
 	exec(t, p, `UPDATE player_item_stacks SET quantity=999 WHERE player_id=$1 AND item_id=$2`, int64(b.PlayerID), magicJuice)

@@ -242,7 +242,9 @@ func (s Mode) Summon(c context.Context, a identity.ActorContext, q Pull, op oper
 		if firstSmall && state.Counters[d.Small] >= 1 {
 			itemID, amount = v.catalog.Reward.ItemID, v.catalog.Reward.ItemNum
 		}
-		if out["result"], err = s.deliver(c, sc, a, v, slots, reward(itemID, amount, out), false, b.Family); err != nil {
+		extra := reward(itemID, amount, out)
+		state, lines := tradingCard(out, &v.catalog, b.Family, b.Pulls, state)
+		if out["result"], err = s.deliver(c, sc, a, v, slots, append(extra, lines...), false, b.Family); err != nil {
 			return nil, state, err
 		}
 		if isMediumTenPull(b) {
@@ -317,7 +319,9 @@ func (s Mode) sx(c context.Context, sc gen.TimedScope, a identity.ActorContext, 
 	slots, state := v.catalog.DrawSX(state, main[selector-1], cd.NewStream(sc.Operation.Operation().Derive("summon.sx/v1", 0)))
 	out := map[string]any{}
 	itemID, amount := v.catalog.Juice(b)
-	if out["result"], err = s.deliver(c, sc, a, v, slots, reward(itemID, amount, out), true, d.SX); err != nil {
+	extra := reward(itemID, amount, out)
+	state, lines := tradingCard(out, &v.catalog, d.SX, 1, state)
+	if out["result"], err = s.deliver(c, sc, a, v, slots, append(extra, lines...), true, d.SX); err != nil {
 		return nil, state, err
 	}
 	out["summon_info"] = info(&v.catalog, state, v.day)
@@ -331,6 +335,19 @@ func reward(itemID, amount int64, out map[string]any) []grant.Line {
 	}
 	out["reward"] = map[string]any{"item_id": itemID, "item_num": amount}
 	return []grant.Line{{Kind: grant.StackItem, ItemID: itemID, Amount: amount}}
+}
+
+// tradingCard adds one purchase's summon_coin tokens to the settle lines and its
+// stick_items entry to the reply (TRADING_CARD_SUMMON_GRANT_V1); zero tokens add neither.
+func tradingCard(out map[string]any, catalog *d.Catalog, family string, pulls int64, state d.State) (d.State, []grant.Line) {
+	tokens, carry := catalog.TradingCard(family, pulls, state.TradingCardSmallPulls)
+	state.TradingCardSmallPulls = carry
+	if tokens <= 0 {
+		return state, nil
+	}
+	entries, _ := out["stick_items"].([]any)
+	out["stick_items"] = append(entries, map[string]any{"item_id": int64(-1), "item_num": tokens, "type": d.TradingCardResourceKey})
+	return state, []grant.Line{{Kind: grant.ScalarCurrency, ResourceKey: d.TradingCardResourceKey, Amount: tokens}}
 }
 
 // deliver materializes the slots, settles their items with extra and records one SUMMON fact per slot.
@@ -406,6 +423,8 @@ func (s Mode) Magic(c context.Context, a identity.ActorContext, q MagicPull, op 
 		out := map[string]any{"result": rows, "stick_items": []any{map[string]any{"item_id": stone, "item_num": fragments}}}
 		itemID, amount := v.catalog.Juice(b)
 		lines = append(append(lines, grant.Line{Kind: grant.StackItem, ItemID: stone, Amount: fragments}), reward(itemID, amount, out)...)
+		state, tokens := tradingCard(out, &v.catalog, d.Magic, b.Pulls, state)
+		lines = append(lines, tokens...)
 		if err = s.settle(c, sc, a, "magic", lines); err != nil {
 			return nil, state, err
 		}

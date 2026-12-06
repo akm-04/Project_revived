@@ -97,6 +97,9 @@ def build_summon(blobs, parse, parse_indexed, field):
     if any(not heroes[h]['sx'] for h in cohorts['sx']):
         raise ValueError('SX cohort contains a non-SX hero')
 
+    trading_card = policy['trading_card']
+    if any(value < 0 for key, value in trading_card.items() if key != 'rule'):
+        raise ValueError('Vending trading card rate is negative')
     caskets = [dict(id=int(r['id']), partner_id=int(r['partner_id']), type=int(r['type']), roll_nums=_numbers(r['roll_num']),
                     num_rates=_numbers(r['num_rate']), weight=int(r['weight'])) for r in sorted(table('soul_casket'), key=lambda r: int(r['id']))]
     magic_list = _ids(table('magic_summon_list')[0]['get_hero_id'])
@@ -113,6 +116,6 @@ def build_summon(blobs, parse, parse_indexed, field):
     return dict(schema_version=1, contract_id='I9_GACHA_V1', policy_id=policy['contract_id'],
                 policy_sha256=hashlib.sha256(raw_policy).hexdigest(), free=free, reward=dict(item_id=int(summons[1]['summon_reward']), item_num=policy['tutorial']['first_small_slot_reward_num']),
                 buttons=buttons, counters=counters, pools=pools, heroes=[heroes[h] for h in sorted(heroes)],
-                policy={k: policy[k] for k in ('classic', 'tutorial', 'display', 'rotation', 'sx', 'magic', 'cohorts', 'juice')},
+                policy={k: policy[k] for k in ('classic', 'tutorial', 'display', 'rotation', 'sx', 'magic', 'cohorts', 'juice', 'trading_card')},
                 soul_caskets=caskets, magic_heroes=magic_list, magic_rates=magic_rates, vows=vows,
                 sx_pools=sx_pools, magic_pool=magic_pool[0])
