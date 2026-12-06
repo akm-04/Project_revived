@@ -51,16 +51,22 @@ func (s *State) Init() {
 }
 func (o Occurrence) Ready(now int64) bool { return now > o.Start+o.Quote.Seconds }
 func (s State) Busy(partner int64) bool {
-	for _, o := range s.Slots {
-		if o != nil {
-			for _, w := range o.Workers {
-				if w.PartnerID == partner {
-					return true
-				}
+	return s.BusySlot(partner) != 0
+}
+
+// BusySlot names the slot holding the partner, or zero when the partner is free.
+func (s State) BusySlot(partner int64) int64 {
+	for team, o := range s.Slots {
+		if o == nil {
+			continue
+		}
+		for _, w := range o.Workers {
+			if w.PartnerID == partner {
+				return team
 			}
 		}
 	}
-	return false
+	return 0
 }
 
 // BusyPartners lists the units currently working in a slot, deduplicated and sorted.

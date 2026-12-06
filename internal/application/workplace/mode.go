@@ -81,8 +81,11 @@ func (s Mode) admit(c context.Context, sc gen.TimedScope, a identity.ActorContex
 	if err != nil {
 		return err
 	}
-	if !ok || sc.Operation.DecisionAt().Before(gate.EligibleAt) {
-		return d.ErrRefused
+	if !ok {
+		return fmt.Errorf("%w: function 9 has no eligibility row", d.ErrRefused)
+	}
+	if sc.Operation.DecisionAt().Before(gate.EligibleAt) {
+		return fmt.Errorf("%w: function 9 opens at %s, now %s", d.ErrRefused, gate.EligibleAt.UTC().Format(time.RFC3339), sc.Operation.DecisionAt().UTC().Format(time.RFC3339))
 	}
 	return nil
 }
@@ -133,7 +136,7 @@ func (s Mode) run(c context.Context, a identity.ActorContext, name string, reque
 				return e
 			}
 			if offered {
-				return d.ErrRefused
+				return fmt.Errorf("%w: partner %d offered for guild rental", d.ErrRefused, pid)
 			}
 			h.Kind, e = s.Content.HeroKindTx(c, sc.Tx, h.CreationContentRevision, h.TableID)
 			if e != nil {
