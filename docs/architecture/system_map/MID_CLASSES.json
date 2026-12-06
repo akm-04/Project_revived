@@ -152828,7 +152828,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/socialrecallstore/returning.go:89"
+    "internal/adapters/postgres/socialrecallstore/returning.go:90"
    ],
    "system": "events/wavee8h",
    "transactions": [
@@ -152842,6 +152842,16 @@
     }
    ],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
+     "line": 44,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/mode_catalog.go",
+     "line": 44,
+     "statement": "SELECT payload::text FROM"
+    },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
      "line": 129,

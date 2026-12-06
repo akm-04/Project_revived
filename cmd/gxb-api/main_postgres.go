@@ -720,6 +720,7 @@ func main() {
 		Recalls: socialrecallstore.ReturningReader{},
 		Bindings: socialrecall.ReturningBinder{
 			Players: i4store.PlayerRootLocker{}, Directory: i4store.PlayerDirectoryReader{}, Owner: socialrecallstore.Store{},
+			Rules: contentDB, Presence: presencestore.Store{},
 		},
 		Names:        i4store.PlayerDirectoryReader{},
 		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},

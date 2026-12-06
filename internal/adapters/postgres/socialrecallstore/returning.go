@@ -60,16 +60,17 @@ func (ReturningReader) ReadReturningProjectionTx(ctx context.Context, query tx.Q
 
 var _ application.ReturningBindOwner = Store{}
 
-// ReadReturningBindingTx reads the two durable facts a bind must respect: an
-// already completed (summoner, actor) pair, and any summoner already bound to
-// the actor inside the occurrence window.
+// ReadReturningBindingTx reads the durable facts a bind must respect: an
+// already completed (summoner, actor) pair, any summoner already bound to the
+// actor inside the occurrence window, and whether a recall task targets the
+// actor (a live reservation or an earlier completed recall).
 func (Store) ReadReturningBindingTx(ctx context.Context, query tx.Queryer, actor, summoner identity.PlayerID, server identity.LogicalServerID, from, to time.Time) (application.ReturningBindingState, error) {
 	var state application.ReturningBindingState
 	if query == nil || !actor.Valid() || !summoner.Valid() || actor == summoner || !server.Valid() || from.IsZero() || to.IsZero() || from.After(to) {
 		return state, application.ErrReturningFacts
 	}
 	var windowCaller int64
-	err := query.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM social_recall_tasks WHERE caller_player_id=$2 AND target_player_id=$1 AND logical_server_id=$3 AND status='COMPLETED'), COALESCE((SELECT caller_player_id FROM social_recall_tasks WHERE target_player_id=$1 AND logical_server_id=$3 AND status='COMPLETED' AND completed_at>=$4 AND completed_at<=$5 ORDER BY completed_at DESC,caller_player_id DESC LIMIT 1),0)`, int64(actor), int64(summoner), int32(server), from.UTC(), to.UTC()).Scan(&state.PairCompleted, &windowCaller)
+	err := query.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM social_recall_tasks WHERE caller_player_id=$2 AND target_player_id=$1 AND logical_server_id=$3 AND status='COMPLETED'), COALESCE((SELECT caller_player_id FROM social_recall_tasks WHERE target_player_id=$1 AND logical_server_id=$3 AND status='COMPLETED' AND completed_at>=$4 AND completed_at<=$5 ORDER BY completed_at DESC,caller_player_id DESC LIMIT 1),0), EXISTS(SELECT 1 FROM social_recall_tasks WHERE target_player_id=$1 AND logical_server_id=$3 AND ((status='COMPLETED' AND completed_at<=$5) OR (status='ACTIVE' AND started_at<=$5 AND expires_at>$5)))`, int64(actor), int64(summoner), int32(server), from.UTC(), to.UTC()).Scan(&state.PairCompleted, &windowCaller, &state.Summoned)
 	if err != nil {
 		return state, err
 	}

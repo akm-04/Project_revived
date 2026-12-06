@@ -10,6 +10,7 @@ import (
 	"gxb.local/backend/v2/internal/application/playerroot"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/logicalserver"
+	domain "gxb.local/backend/v2/internal/domain/socialrecall"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -20,6 +21,9 @@ var (
 	// ErrReturningRefused is the permanent refusal of a second summoner in one
 	// event occurrence window.
 	ErrReturningRefused = errors.New("social recall: returning player already bound a summoner")
+	// ErrReturningIneligible is the permanent refusal of a summoner confirmation
+	// by a player with no returning-player evidence.
+	ErrReturningIneligible = errors.New("social recall: caller is not a returning player")
 )
 
 // ReturningRecall is one completed recall whose target is the returning player.
@@ -41,11 +45,15 @@ type ReturningReader interface {
 	ReadReturningProjectionTx(context.Context, tx.Queryer, identity.PlayerID, identity.LogicalServerID, time.Time, time.Time, int) (ReturningProjection, error)
 }
 
-// ReturningBindingState is the durable state one binding attempt must see.
+// ReturningBindingState is the durable state one binding attempt must see:
+// any summoner already bound to the actor inside the window, the exact pair's
+// earlier completion, and whether a recall task targets the actor at all (the
+// owner's own evidence that the actor was a recall target).
 type ReturningBindingState struct {
 	Summoner      identity.PlayerID
 	WindowBound   bool
 	PairCompleted bool
+	Summoned      bool
 }
 
 // ReturningBinding is the completed task row a confirmed summoner bridge keeps.
@@ -83,22 +91,38 @@ type ReturningBindOwner interface {
 	InsertReturningBindingTx(context.Context, tx.Tx, ReturningBinding) error
 }
 
+// ReturningRules supplies the owner's start rules at the pinned content
+// revision, so the offline gap that qualifies a returning player is the same
+// one the recall start gate uses.
+type ReturningRules interface {
+	SocialRecallRulesTx(context.Context, tx.Queryer, string) (domain.StartRules, error)
+}
+
+// ReturningPresence reads the SocialPresence owner's last offline transition.
+// No row means the player never completed a session, so the gap is unknown.
+type ReturningPresence interface {
+	LastSeenAtTx(context.Context, tx.Queryer, []identity.PlayerID) (map[identity.PlayerID]time.Time, error)
+}
+
 // SummonerDirectory resolves the summoner's canonical logical server.
 type SummonerDirectory interface {
 	ServerTx(context.Context, tx.Queryer, identity.PlayerID) (identity.LogicalServerID, bool, error)
 }
 
 // ReturningBinder records the returning player's confirmed summoner as one
-// completed socialrecall task. It locks both player roots canonically and never
-// calls Starter.StartTx, whose contract requires the target to be offline.
+// completed socialrecall task. It locks both player roots canonically, refuses a
+// caller that is not a returning player under the owner's own recall rule, and
+// never calls Starter.StartTx, whose contract requires the target to be offline.
 type ReturningBinder struct {
 	Players   playerroot.TxLocker
 	Directory SummonerDirectory
 	Owner     ReturningBindOwner
+	Rules     ReturningRules
+	Presence  ReturningPresence
 }
 
 func (binder ReturningBinder) BindTx(ctx context.Context, transaction tx.Tx, actor, summoner identity.PlayerID, server identity.LogicalServerID, windowStart, at time.Time, contentRevision, policyVersion string, operationID ids.UUID) error {
-	if binder.Players == nil || binder.Directory == nil || binder.Owner == nil || transaction == nil || !actor.Valid() || !summoner.Valid() || actor == summoner || !server.Valid() || logicalserver.PlayerRegion(actor) != server || logicalserver.PlayerRegion(summoner) != server || windowStart.IsZero() || at.IsZero() || windowStart.After(at) || operationID.IsZero() {
+	if binder.Players == nil || binder.Directory == nil || binder.Owner == nil || binder.Rules == nil || binder.Presence == nil || transaction == nil || !actor.Valid() || !summoner.Valid() || actor == summoner || !server.Valid() || logicalserver.PlayerRegion(actor) != server || logicalserver.PlayerRegion(summoner) != server || windowStart.IsZero() || at.IsZero() || windowStart.After(at) || operationID.IsZero() {
 		return ErrReturningFacts
 	}
 	at = at.UTC()
@@ -132,6 +156,17 @@ func (binder ReturningBinder) BindTx(ctx context.Context, transaction tx.Tx, act
 	}
 	if state.PairCompleted {
 		return nil
+	}
+	rules, err := binder.Rules.SocialRecallRulesTx(ctx, transaction, contentRevision)
+	if err != nil {
+		return err
+	}
+	lastSeen, err := binder.Presence.LastSeenAtTx(ctx, transaction, []identity.PlayerID{actor})
+	if err != nil {
+		return err
+	}
+	if !domain.ReturningEligible(state.Summoned, lastSeen[actor], rules.Limits, at) {
+		return ErrReturningIneligible
 	}
 	if state.WindowBound && state.Summoner != summoner {
 		return ErrReturningRefused

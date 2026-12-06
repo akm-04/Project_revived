@@ -6928,6 +6928,9 @@
     "*Find",
     "*FindTx",
     "*PutTx"
+   ],
+   "store:presencestore": [
+    "*LastSeenAtTx"
    ]
   },
   "socialrelation": {

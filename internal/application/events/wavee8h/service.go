@@ -211,8 +211,10 @@ func (c *Child) ConfirmRecall(ctx context.Context, actor identity.ActorContext, 
 			return nil, refused("the activity is not running")
 		}
 		from, _ := occurrenceWindow(scope.Occurrence, at)
-		err := c.Bindings.BindTx(ctx, scope.Tx, actor.PlayerID, summoner, actor.LogicalServerID, from, at, scope.ContentRevision, d.PolicyID, scope.TimedOperation.Operation().ID)
-		if errors.Is(err, socialrecall.ErrReturningRefused) {
+		// The stored task row keeps the socialrecall owner's canonical policy
+		// version: MID 194's award evaluation rejects any other version.
+		err := c.Bindings.BindTx(ctx, scope.Tx, actor.PlayerID, summoner, actor.LogicalServerID, from, at, scope.ContentRevision, socialrecall.RecallPolicyVersion, scope.TimedOperation.Operation().ID)
+		if errors.Is(err, socialrecall.ErrReturningRefused) || errors.Is(err, socialrecall.ErrReturningIneligible) {
 			return nil, refused(err.Error())
 		}
 		if err != nil {
