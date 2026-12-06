@@ -1,0 +1,11 @@
+{
+  "activity_id": 1212,
+  "revision": 1,
+  "archetype": "MINIGAME",
+  "gifts": [
+    91207025
+  ],
+  "client_requirements": {
+    "min_code_version": "1.631.0"
+  }
+}
