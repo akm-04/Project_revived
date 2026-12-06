@@ -64,13 +64,11 @@ func coverageHandler(t *testing.T) (Handler, string, *bytes.Buffer) {
 		Sessions:    sessions,
 		Backend:     coverageBackend{},
 		Operator:    operator,
-		Tokens:      &operatoragent.TokenHolder{},
 		Maintenance: operatoragent.Maintenance{Backend: coverageBackend{}, Operator: operator, Tokens: &operatoragent.TokenHolder{}, Operations: operatoragent.NewOperations(t.TempDir(), toolLog, time.Now), Guard: &operatoragent.BackendGuard{}},
 		Operations:  operatoragent.NewOperations(t.TempDir(), toolLog, time.Now),
 		ToolLog:     toolLog,
 		Logs:        logs,
 		Listen:      testListen,
-		Guard:       &operatoragent.BackendGuard{},
 	}
 	return handler, token, output
 }

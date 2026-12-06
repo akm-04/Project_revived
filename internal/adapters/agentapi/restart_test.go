@@ -1,6 +1,7 @@
 package agentapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -35,12 +36,31 @@ func (backend *recordingBackend) Status() operatoragent.BackendStatus {
 	return operatoragent.BackendStatus{Running: backend.running}
 }
 
+// recordingOperator records the commands the restart's logout step sends.
+type recordingOperator struct {
+	staticOperator
+	commands []string
+}
+
+func (recorder *recordingOperator) Command(_ context.Context, request operatoragent.OperatorRequest) (operatoragent.BackendResponse, error) {
+	recorder.commands = append(recorder.commands, request.Name)
+	return operatoragent.BackendResponse{Status: http.StatusOK, Body: []byte(`{}`)}, nil
+}
+
+func wireBackendRoutes(handler *Handler, backend operatoragent.BackendControl, guard *operatoragent.BackendGuard) *recordingOperator {
+	commands := &recordingOperator{}
+	handler.Backend = backend
+	handler.Maintenance.Backend = backend
+	handler.Maintenance.Operator = commands
+	handler.Maintenance.Tokens = &operatoragent.TokenHolder{}
+	handler.Maintenance.Guard = guard
+	return commands
+}
+
 func TestBackendRestartStopsThenStarts(t *testing.T) {
 	handler, _, session := newForwardingHandler(t)
 	backend := &recordingBackend{running: true}
-	handler.Backend = backend
-	handler.Tokens = &operatoragent.TokenHolder{}
-	handler.Guard = &operatoragent.BackendGuard{}
+	commands := wireBackendRoutes(&handler, backend, &operatoragent.BackendGuard{})
 
 	recorder := serveAgent(handler, http.MethodPost, backendRestartPath, session, `{}`)
 	if recorder.Code != http.StatusOK {
@@ -48,6 +68,9 @@ func TestBackendRestartStopsThenStarts(t *testing.T) {
 	}
 	if strings.Join(backend.actions, ",") != "stop,start" {
 		t.Fatalf("actions = %v", backend.actions)
+	}
+	if strings.Join(commands.commands, ",") != "session.logout_all" {
+		t.Fatalf("commands = %v", commands.commands)
 	}
 	var status operatoragent.BackendStatus
 	if err := json.Unmarshal(recorder.Body.Bytes(), &status); err != nil || !status.Running {
@@ -58,9 +81,7 @@ func TestBackendRestartStopsThenStarts(t *testing.T) {
 func TestBackendRestartFailureSaysTheBackendIsStopped(t *testing.T) {
 	handler, _, session := newForwardingHandler(t)
 	backend := &recordingBackend{running: true, startErr: errors.New("binary missing")}
-	handler.Backend = backend
-	handler.Tokens = &operatoragent.TokenHolder{}
-	handler.Guard = &operatoragent.BackendGuard{}
+	wireBackendRoutes(&handler, backend, &operatoragent.BackendGuard{})
 
 	recorder := serveAgent(handler, http.MethodPost, backendRestartPath, session, `{}`)
 	if recorder.Code != http.StatusConflict {
@@ -81,13 +102,12 @@ func TestBackendRestartFailureSaysTheBackendIsStopped(t *testing.T) {
 func TestBackendRestartRefusedWhileAnotherActionRuns(t *testing.T) {
 	handler, _, session := newForwardingHandler(t)
 	backend := &recordingBackend{running: true}
-	handler.Backend = backend
 	guard := &operatoragent.BackendGuard{}
 	if !guard.TryLock() {
 		t.Fatal("the guard was not free")
 	}
 	defer guard.Unlock()
-	handler.Guard = guard
+	wireBackendRoutes(&handler, backend, guard)
 
 	recorder := serveAgent(handler, http.MethodPost, backendRestartPath, session, `{}`)
 	if recorder.Code != http.StatusConflict {

@@ -37,6 +37,7 @@ func (recorder *callRecorder) snapshot() []string {
 type fakeBackend struct {
 	recorder *callRecorder
 	tokens   []string
+	running  bool
 }
 
 func (backend *fakeBackend) Start(closed bool, token string) error {
@@ -46,16 +47,18 @@ func (backend *fakeBackend) Start(closed bool, token string) error {
 	}
 	backend.recorder.add(name)
 	backend.tokens = append(backend.tokens, token)
+	backend.running = true
 	return nil
 }
 
 func (backend *fakeBackend) Stop() error {
 	backend.recorder.add("stop")
+	backend.running = false
 	return nil
 }
 
 func (backend *fakeBackend) Status() operatoragent.BackendStatus {
-	return operatoragent.BackendStatus{Running: false}
+	return operatoragent.BackendStatus{Running: backend.running}
 }
 
 type fakeOperatorAPI struct {
@@ -65,6 +68,7 @@ type fakeOperatorAPI struct {
 	logoutApplies int
 	logoutReasons []string
 	logoutKeys    []string
+	logoutScopes  []string
 	seen          map[string]bool
 	refusal       bool
 	publishFault  bool
@@ -115,6 +119,7 @@ func (api *fakeOperatorAPI) ServeHTTP(writer http.ResponseWriter, request *http.
 			Envelope struct {
 				SemanticKey string `json:"semantic_key"`
 				Reason      string `json:"reason"`
+				Scope       string `json:"scope"`
 			} `json:"envelope"`
 		}
 		_ = json.Unmarshal(body, &submitted)
@@ -136,6 +141,7 @@ func (api *fakeOperatorAPI) ServeHTTP(writer http.ResponseWriter, request *http.
 		api.logoutApplies++
 		api.logoutKeys = append(api.logoutKeys, submitted.Envelope.SemanticKey)
 		api.logoutReasons = append(api.logoutReasons, submitted.Envelope.Reason)
+		api.logoutScopes = append(api.logoutScopes, submitted.Envelope.Scope)
 		_, _ = io.WriteString(writer, `{"revoked":2}`)
 	default:
 		http.NotFound(writer, request)
@@ -374,14 +380,182 @@ func (backend *refusingOpenBackend) Status() operatoragent.BackendStatus {
 
 // TestRestartKeepsTheNoAssetsRefusal proves a GUI restart reports the guard's
 // own code and remedy instead of a generic restart failure.
+func TestRestartStopsStartsThenLogsOut(t *testing.T) {
+	maintenance, backend, api, _ := newMaintenance(t)
+	backend.running = true
+	operation, err := maintenance.Restart(context.Background(), false, "backend restart")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if operation.State != operatoragent.OperationDone {
+		t.Fatalf("operation = %+v", operation)
+	}
+	want := []string{"stop", "start:open", "command:session.logout_all"}
+	if got := api.recorder.snapshot(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("call order = %v, want %v", got, want)
+	}
+	wantSteps := []string{"stop backend", "start backend", "session.logout_all"}
+	stepNames := make([]string, len(operation.Steps))
+	for index, step := range operation.Steps {
+		stepNames[index] = step.Name
+	}
+	if !reflect.DeepEqual(stepNames, wantSteps) {
+		t.Fatalf("restart steps = %v, want %v", stepNames, wantSteps)
+	}
+	if api.logoutApplies != 1 {
+		t.Fatalf("logout applies = %d", api.logoutApplies)
+	}
+	if len(api.logoutReasons) != 1 || api.logoutReasons[0] != "backend restart" {
+		t.Fatalf("logout reasons = %v", api.logoutReasons)
+	}
+	if len(api.logoutScopes) != 1 || api.logoutScopes[0] != "global" {
+		t.Fatalf("logout scopes = %v", api.logoutScopes)
+	}
+	if len(api.logoutKeys) != 1 || api.logoutKeys[0] == "" {
+		t.Fatalf("logout keys = %v", api.logoutKeys)
+	}
+}
+
+func TestStopLogsOutBeforeStopping(t *testing.T) {
+	maintenance, backend, api, _ := newMaintenance(t)
+	backend.running = true
+	operation, err := maintenance.Stop(context.Background(), "backend stop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"command:session.logout_all", "stop"}
+	if got := api.recorder.snapshot(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("call order = %v, want %v", got, want)
+	}
+	wantSteps := []string{"session.logout_all", "stop backend"}
+	stepNames := make([]string, len(operation.Steps))
+	for index, step := range operation.Steps {
+		stepNames[index] = step.Name
+	}
+	if !reflect.DeepEqual(stepNames, wantSteps) {
+		t.Fatalf("stop steps = %v, want %v", stepNames, wantSteps)
+	}
+	if len(api.logoutReasons) != 1 || api.logoutReasons[0] != "backend stop" {
+		t.Fatalf("logout reasons = %v", api.logoutReasons)
+	}
+}
+
+func TestStopWithoutRunningBackendSkipsTheLogout(t *testing.T) {
+	maintenance, _, api, _ := newMaintenance(t)
+	operation, err := maintenance.Stop(context.Background(), "backend stop")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if operation.State != operatoragent.OperationDone {
+		t.Fatalf("operation = %+v", operation)
+	}
+	want := []string{"stop"}
+	if got := api.recorder.snapshot(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("call order = %v, want %v", got, want)
+	}
+	if api.logoutApplies != 0 {
+		t.Fatalf("a stopped backend logged out: %d", api.logoutApplies)
+	}
+	if !strings.Contains(string(operation.Result), "skipped") {
+		t.Fatalf("the skip was not recorded: %s", operation.Result)
+	}
+}
+
+func TestStartLogsOutAfterLaunching(t *testing.T) {
+	maintenance, backend, api, _ := newMaintenance(t)
+	operation, err := maintenance.Start(context.Background(), true, "backend start")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"start:closed", "command:session.logout_all"}
+	if got := api.recorder.snapshot(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("call order = %v, want %v", got, want)
+	}
+	wantSteps := []string{"start backend", "session.logout_all"}
+	stepNames := make([]string, len(operation.Steps))
+	for index, step := range operation.Steps {
+		stepNames[index] = step.Name
+	}
+	if !reflect.DeepEqual(stepNames, wantSteps) {
+		t.Fatalf("start steps = %v, want %v", stepNames, wantSteps)
+	}
+	if len(api.logoutReasons) != 1 || api.logoutReasons[0] != "backend start" {
+		t.Fatalf("logout reasons = %v", api.logoutReasons)
+	}
+	if !backend.running {
+		t.Fatal("the started backend is not running")
+	}
+}
+
+func TestStopLogoutFailureLeavesTheBackendRunning(t *testing.T) {
+	maintenance, backend, api, _ := newMaintenance(t)
+	backend.running = true
+	api.logoutFault = true
+	operation, err := maintenance.Stop(context.Background(), "backend stop")
+	var backendRefusal *operatoragent.BackendRefusal
+	if !errors.As(err, &backendRefusal) || backendRefusal.Status != http.StatusInternalServerError {
+		t.Fatalf("want the logout refusal passed through, got %v", err)
+	}
+	if operation.State != operatoragent.OperationFailed || operation.FailedStep != "session.logout_all" {
+		t.Fatalf("operation = %+v", operation)
+	}
+	want := []string{"command:session.logout_all"}
+	if got := api.recorder.snapshot(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("call order = %v, want %v", got, want)
+	}
+	if !backend.running {
+		t.Fatal("a failed logout stopped the backend")
+	}
+}
+
+func TestStartLogoutFailureKeepsTheBackendRunning(t *testing.T) {
+	maintenance, backend, api, _ := newMaintenance(t)
+	api.logoutFault = true
+	operation, err := maintenance.Start(context.Background(), false, "backend start")
+	var backendRefusal *operatoragent.BackendRefusal
+	if !errors.As(err, &backendRefusal) || backendRefusal.Status != http.StatusInternalServerError {
+		t.Fatalf("want the logout refusal passed through, got %v", err)
+	}
+	if operation.State != operatoragent.OperationFailed || operation.FailedStep != "session.logout_all" {
+		t.Fatalf("operation = %+v", operation)
+	}
+	if !backend.running {
+		t.Fatal("a failed logout stopped the backend")
+	}
+}
+
+func TestTwoRestartsUseDifferentLogoutKeys(t *testing.T) {
+	maintenance, backend, api, _ := newMaintenance(t)
+	backend.running = true
+	for range 2 {
+		if _, err := maintenance.Restart(context.Background(), false, "backend restart"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if api.logoutApplies != 2 {
+		t.Fatalf("logout applies = %d", api.logoutApplies)
+	}
+	if len(api.logoutKeys) != 2 || api.logoutKeys[0] == api.logoutKeys[1] {
+		t.Fatalf("logout keys = %v", api.logoutKeys)
+	}
+}
+
 func TestRestartKeepsTheNoAssetsRefusal(t *testing.T) {
 	backend := &refusingOpenBackend{}
-	err := operatoragent.RestartBackend(backend, &operatoragent.TokenHolder{}, false)
+	maintenance := operatoragent.Maintenance{
+		Backend:    backend,
+		Operations: operatoragent.NewOperations(t.TempDir(), nil, time.Now),
+		Guard:      &operatoragent.BackendGuard{},
+	}
+	operation, err := maintenance.Restart(context.Background(), false, "backend restart")
 	var refusal *operatoragent.Refusal
 	if !errors.As(err, &refusal) || refusal.Code != operatoragent.CodeBackendNoAssetsRelease {
 		t.Fatalf("want the no-assets refusal, got %v", err)
 	}
 	if !strings.Contains(refusal.Message, "now stopped") {
 		t.Fatalf("the refusal does not say the backend is stopped: %v", err)
+	}
+	if operation.State != operatoragent.OperationFailed || operation.FailedStep != "start backend" {
+		t.Fatalf("operation = %+v", operation)
 	}
 }
