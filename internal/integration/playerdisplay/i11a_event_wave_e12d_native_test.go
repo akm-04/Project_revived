@@ -23,6 +23,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
+	"gxb.local/backend/v2/internal/protocol/replyconformance"
 )
 
 func waveE12DSeededOp(t *testing.T, label string, ordinal uint64, rolls int, rate int64) (operation.Context, int64) {
@@ -151,9 +152,11 @@ func TestEventWaveE12DNative(t *testing.T) {
 	summon := summonMode(p)
 	summon.StickDrops = summonDrops
 	pullOp := op()
-	if _, err := summon.Summon(ctx, summonPlayer, appsummon.Pull{Type: 2, Index: 1}, pullOp); err != nil {
+	reply, err := summon.Summon(ctx, summonPlayer, appsummon.Pull{Type: 2, Index: 1}, pullOp)
+	if err != nil {
 		t.Fatal(err)
 	}
+	replyconformance.Check(t, 50, reply)
 	if got := waveE10HItem(t, p, int64(summonPlayer.PlayerID), de.StickItemID); got != summonHits {
 		t.Fatalf("stick items after the summon = %d, want %d", got, summonHits)
 	}

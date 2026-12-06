@@ -275,7 +275,7 @@ func (s Mode) Summon(c context.Context, a identity.ActorContext, q Pull, op oper
 		}
 		extra := reward(itemID, amount, out)
 		state, lines := tradingCard(out, &v.catalog, b.Family, b.Pulls, state)
-		if out["result"], err = s.deliver(c, sc, a, v, slots, append(extra, lines...), false, b.Family, b.Pulls); err != nil {
+		if out["result"], err = s.deliver(c, sc, a, v, slots, append(extra, lines...), false, b.Family, b.Pulls, out); err != nil {
 			return nil, state, err
 		}
 		if isMediumTenPull(b) {
@@ -352,7 +352,7 @@ func (s Mode) sx(c context.Context, sc gen.TimedScope, a identity.ActorContext, 
 	itemID, amount := v.catalog.Juice(b)
 	extra := reward(itemID, amount, out)
 	state, lines := tradingCard(out, &v.catalog, d.SX, 1, state)
-	if out["result"], err = s.deliver(c, sc, a, v, slots, append(extra, lines...), true, d.SX, 1); err != nil {
+	if out["result"], err = s.deliver(c, sc, a, v, slots, append(extra, lines...), true, d.SX, 1, out); err != nil {
 		return nil, state, err
 	}
 	out["summon_info"] = info(&v.catalog, state, v.day)
@@ -366,6 +366,14 @@ func reward(itemID, amount int64, out map[string]any) []grant.Line {
 	}
 	out["reward"] = map[string]any{"item_id": itemID, "item_num": amount}
 	return []grant.Line{{Kind: grant.StackItem, ItemID: itemID, Amount: amount}}
+}
+
+// eventItem adds an event-owned vending drop to the reply's items list, the
+// field the client already reads for event-exclusive items (I9_GACHA_V1
+// I10-GACHA-EVENT-DROPS).
+func eventItem(out map[string]any, itemID, amount int64) {
+	rows, _ := out["items"].([]any)
+	out["items"] = append(rows, map[string]any{"item_id": itemID, "item_num": amount})
 }
 
 // tradingCard adds one purchase's summon_coin tokens to the settle lines and its
@@ -383,7 +391,7 @@ func tradingCard(out map[string]any, catalog *d.Catalog, family string, pulls in
 
 // deliver materializes the slots, settles their items with extra and records one SUMMON fact per slot.
 // announce is set for SX pulls, whose new rare girls are the SYSTEM_BROADCAST 3001 event.
-func (s Mode) deliver(c context.Context, sc gen.TimedScope, a identity.ActorContext, v view, slots []d.Slot, extra []grant.Line, announce bool, family string, pulls int64) ([]any, error) {
+func (s Mode) deliver(c context.Context, sc gen.TimedScope, a identity.ActorContext, v view, slots []d.Slot, extra []grant.Line, announce bool, family string, pulls int64, out map[string]any) ([]any, error) {
 	rows, lines, newHeroes, err := s.materialize(c, sc, a.PlayerID, &v.catalog, v.revision, slots)
 	if err != nil {
 		return nil, err
@@ -396,6 +404,7 @@ func (s Mode) deliver(c context.Context, sc gen.TimedScope, a identity.ActorCont
 			}
 			if amount > 0 {
 				extra = append(extra, grant.Line{Kind: grant.StackItem, ItemID: itemID, Amount: amount})
+				eventItem(out, itemID, amount)
 			}
 		}
 	}
@@ -474,6 +483,7 @@ func (s Mode) Magic(c context.Context, a identity.ActorContext, q MagicPull, op 
 			}
 			if dropCount > 0 {
 				lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: dropID, Amount: dropCount})
+				eventItem(out, dropID, dropCount)
 			}
 		}
 		if err = s.settle(c, sc, a, "magic", lines); err != nil {
