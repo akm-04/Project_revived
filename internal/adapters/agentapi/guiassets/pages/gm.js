@@ -1,216 +1,218 @@
 "use strict";
 
 import { confirmAction } from "../components/confirm_action.js";
-import { pageHeader, setStatus } from "../components/format.js";
+import { mountExpandableList } from "../components/expandable_list.js";
+import { formatTime, formatTimeText, pageHeader, setStatus } from "../components/format.js";
 import { describeReply, request } from "../transport.js";
 
-const answerFieldPattern = /answer|reply|response|message|text|content|body/i;
-const catcherModeFieldPattern = /mode/i;
-const catcherAllowListFieldPattern = /allow|list|uid|player/i;
+const inboxRead = "/agent/v1/reads/gm.list";
+const answerCommand = "/agent/v1/commands/gm.answer";
+const catcherCommand = "/agent/v1/commands/gm.catcher_mode";
+const pageSize = 50;
+const maximumAnswerLength = 4096;
 
-// renderPage is the GM screen: the question inbox from gm.list, the answer to
-// one selected message and the catcher-mode switch. The route and the payload
-// field names come from the module list, because the GM owner is declared but
-// its payload shape is not fixed in this tree (UNKNOWN stays UNKNOWN). A module
-// the registry marks planned is not called (fail closed).
+const catcherModes = [
+  { value: "off", label: "Off (automatic turned-off reply)" },
+  { value: "allow-list", label: "Allow-list (listed account uids only)" },
+  { value: "everyone", label: "Everyone" },
+];
+
+// renderPage is the GM screen on the T0087 contract: gm.list's questions[] as
+// one exclusive expandable row each, the answer on the open row, and the
+// catcher switch showing the mode gm.list reports (BR13).
 export function renderPage(container, context) {
   container.replaceChildren();
   container.append(pageHeader(context.page.label));
-  const gmModule = findModule(context.modules, "gm");
+  const help = document.createElement("p");
+  help.className = "module-help";
+  help.textContent = "Player questions from the in-game GM window, answered here and served in the in-game GM chat. The command catcher answers /get commands by mail.";
   const inbox = buildInbox();
-  const overview = buildOverview(gmModule);
-  const answer = buildAnswer(gmModule, inbox);
-  const catcher = buildCatcher(gmModule);
-  container.append(overview.card, inbox.card, answer.card, catcher.card);
+  const catcher = buildCatcher();
+  container.append(help, inbox.card, catcher.card);
 
-  async function loadInbox() {
-    inbox.status.textContent = "";
-    if (gmModule !== null && gmModule.planned) {
-      inbox.entries = [];
-      inbox.selectedIndex = -1;
-      fillInbox(inbox, []);
-      overview.count.textContent = "unknown";
-      inbox.status.textContent = "The GM module is planned, not callable yet: " + gmModule.planned;
-      return;
-    }
-    const read = gmModule ? findRead(gmModule, "gm.list") : null;
-    const command = gmModule ? findCommand(gmModule, "gm.list") : null;
-    let reply;
-    if (read !== null) {
-      reply = await request("/agent/v1/reads/gm.list");
-    } else if (command !== null) {
-      reply = await request("/agent/v1/commands/gm.list", {
-        method: "POST",
-        body: { reason: "open the GM inbox", semantic_key: newSemanticKey(), payload: {} },
-      });
-    } else {
-      inbox.entries = [];
-      inbox.selectedIndex = -1;
-      fillInbox(inbox, []);
-      overview.count.textContent = "unknown";
-      inbox.status.textContent = "The agent's module list declares neither a gm.list read nor a gm.list command.";
-      return;
-    }
-    if (reply.unauthorized) {
-      return;
-    }
-    if (!reply.ok) {
-      inbox.entries = [];
-      inbox.selectedIndex = -1;
-      fillInbox(inbox, []);
-      overview.count.textContent = "unknown";
-      setStatus(inbox.status, describeReply(reply), "error");
-      return;
-    }
-    const body = reply.body && typeof reply.body === "object" ? reply.body : {};
-    inbox.entries = extractEntries(body);
-    inbox.selectedIndex = -1;
-    clearSelection(inbox, answer);
-    fillInbox(inbox, inbox.entries);
-    overview.count.textContent = String(inbox.entries.length);
-    if (typeof body.catcher_mode === "string" && body.catcher_mode !== "") {
-      overview.catcher.textContent = body.catcher_mode;
-    }
-    inbox.status.textContent = "Loaded " + inbox.entries.length + " message" + (inbox.entries.length === 1 ? "." : "s.");
-    inbox.status.classList.remove("text-danger");
-  }
-
-  inbox.refresh.addEventListener("click", () => {
-    void loadInbox();
-  });
-
-  inbox.table.addEventListener("change", (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement) || target.name !== "gm-message") {
-      return;
-    }
-    inbox.selectedIndex = Number(target.value);
-    fillSelection(inbox, answer);
-  });
-
-  answer.button.addEventListener("click", async () => {
-    const entry = selectedEntry(inbox);
-    if (entry === null) {
-      setStatus(answer.status, "Select a message first.", "error");
-      return;
-    }
-    const text = answer.text.value.trim();
-    if (text === "") {
-      setStatus(answer.status, "Type an answer first.", "error");
-      return;
-    }
-    const confirmation = await confirmAction({
-      title: "Answer GM message",
-      summary: "Send this answer to the player. It is stored as a GM answer row and served in the in-game GM chat.",
-      confirmLabel: "Send answer",
-    });
-    if (confirmation === null) {
-      return;
-    }
-    const payload = buildAnswerPayload(answer.command, entry, text);
-    const reply = await request("/agent/v1/commands/gm.answer", {
-      method: "POST",
-      body: { reason: confirmation.reason, semantic_key: confirmation.semantic_key, payload },
-    });
-    showReply(answer, reply, confirmation);
-  });
-
-  catcher.button.addEventListener("click", async () => {
-    const confirmation = await confirmAction({
-      title: "Catcher mode",
-      summary:
-        "Change how the /get catcher answers players. Off sends the automatic \"Functionality turned off!\" reply; " +
-        "allow-list answers only the listed uids; everyone answers every player.",
-      confirmLabel: "Apply mode",
-    });
-    if (confirmation === null) {
-      return;
-    }
-    const payload = buildCatcherPayload(catcher, catcher.mode.value, catcher.allowList.value);
-    const reply = await request("/agent/v1/commands/gm.catcher_mode", {
-      method: "POST",
-      body: { reason: confirmation.reason, semantic_key: confirmation.semantic_key, payload },
-    });
-    showReply(catcher, reply, confirmation);
+  let list = null;
+  list = mountExpandableList(inbox.body, {
+    search: false,
+    filters: [
+      { id: "status", label: "Status", options: [
+        { value: "all", text: "All questions" },
+        { value: "unanswered", text: "Unanswered" },
+        { value: "answered", text: "Answered" },
+      ] },
+      { id: "server_id", label: "Server id", type: "number", placeholder: "Any server" },
+      { id: "player_id", label: "Player id", type: "number", placeholder: "Any player" },
+    ],
+    emptyText: "No GM questions match these filters.",
+    load: (query) => loadQuestions(query, catcher),
+    summary: questionSummary,
+    detail: (row) => questionDetail(row, list),
   });
 
   catcher.mode.addEventListener("change", () => {
-    catcher.allowList.disabled = catcher.mode.value !== "allow-list";
+    catcher.allowListSection.hidden = catcher.mode.value !== "allow-list";
   });
-  catcher.allowList.disabled = true;
-
-  void loadInbox();
+  catcher.apply.addEventListener("click", () => {
+    void submitCatcher(catcher, list);
+  });
 }
 
-function findModule(modules, id) {
-  if (!Array.isArray(modules)) {
-    return null;
+async function loadQuestions(query, catcher) {
+  const parameters = new URLSearchParams();
+  parameters.set("limit", String(pageSize));
+  const status = query.filters.status || "all";
+  if (status !== "all") {
+    parameters.set("status", status);
   }
-  return modules.find((module) => module && module.id === id) || null;
-}
-
-function findRead(module, name) {
-  if (module === null || !Array.isArray(module.reads)) {
-    return null;
+  const serverID = digitsOnly(query.filters.server_id);
+  if (serverID !== "") {
+    parameters.set("server_id", serverID);
   }
-  return module.reads.find((read) => read && read.name === name) || null;
-}
-
-function findCommand(module, name) {
-  if (module === null || !Array.isArray(module.commands)) {
-    return null;
+  const playerID = digitsOnly(query.filters.player_id);
+  if (playerID !== "") {
+    parameters.set("player_id", playerID);
   }
-  return module.commands.find((command) => command && command.name === name) || null;
-}
-
-function declaredFields(command) {
-  return command !== null && Array.isArray(command.fields) ? command.fields : [];
-}
-
-function fieldMatching(fields, pattern) {
-  return fields.find((field) => field && typeof field.name === "string" && pattern.test(field.name)) || null;
-}
-
-function buildOverview(gmModule) {
-  const card = document.createElement("div");
-  card.className = "card card-body";
-  const heading = document.createElement("h2");
-  heading.className = "card-title";
-  heading.textContent = "GM questions";
-  const hint = document.createElement("p");
-  hint.className = "hint";
-  hint.textContent = "Player questions from the in-game GM window, answered here and served in the in-game GM chat.";
-  const rows = document.createElement("dl");
-  rows.className = "row";
-  const state = overviewRow(rows, "Module", "gm-module-state");
-  if (gmModule === null) {
-    state.textContent = "absent from the module list";
-  } else if (gmModule.planned) {
-    state.textContent = "Not available in this build";
-    state.title = "planned: " + gmModule.planned;
-  } else {
-    state.textContent = "registered";
+  if (query.after !== "") {
+    parameters.set("cursor", query.after);
   }
-  const count = overviewRow(rows, "Open questions", "gm-open-count");
-  const catcher = overviewRow(rows, "Catcher mode", "gm-catcher-state");
+  const reply = await request(inboxRead + "?" + parameters.toString());
+  if (reply.unauthorized) {
+    return { rows: [], next: "" };
+  }
+  if (!reply.ok) {
+    throw new Error(describeReply(reply));
+  }
+  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+  const questions = Array.isArray(body.questions) ? body.questions.filter((row) => row && typeof row === "object") : [];
+  applyCatcherMode(catcher, body.catcher_mode);
+  return {
+    rows: questions,
+    next: typeof body.next_cursor === "string" ? body.next_cursor : "",
+  };
+}
+
+function digitsOnly(value) {
+  const text = typeof value === "string" ? value.trim() : "";
+  return /^[0-9]+$/.test(text) ? text : "";
+}
+
+function questionSummary(row) {
+  const answered = row.answered === true;
+  const badges = [{ text: answered ? "answered" : "unanswered", tone: answered ? "green" : "grey" }];
+  if (row.automatic === true) {
+    badges.push({ text: "automatic", tone: "yellow" });
+  }
+  const message = presentText(row.message, "");
+  const preview = message.length > 90 ? message.slice(0, 90) + "…" : message;
+  return {
+    title: presentText(row.player_name, "Player #" + presentText(row.player_id, "?")),
+    subtitle: preview + " · Server #" + presentText(row.logical_server_id, "?") + " · " + presentText(row.account_uid, "unknown uid") + " · asked " + formatTimeText(row.asked_at),
+    badges,
+  };
+}
+
+function questionDetail(row, list) {
+  const wrap = document.createElement("div");
+  const facts = document.createElement("dl");
+  facts.className = "row mb-2";
+  appendFact(facts, "Player", presentText(row.player_name, "unknown"));
+  appendFact(facts, "Player id", presentText(row.player_id, "unknown"));
+  appendFact(facts, "Server", "#" + presentText(row.logical_server_id, "unknown"));
+  appendFact(facts, "Account uid", presentText(row.account_uid, "unknown"));
+  appendFactElement(facts, "Asked", formatTime(row.asked_at));
+  if (row.answered === true) {
+    appendFactElement(facts, "Answered", formatTime(row.answered_at));
+  }
+  wrap.append(facts);
+
+  const messageLabel = document.createElement("div");
+  messageLabel.className = "text-secondary";
+  messageLabel.textContent = "Message";
+  const message = document.createElement("pre");
+  message.className = "component-output";
+  message.textContent = presentText(row.message, "");
+  wrap.append(messageLabel, message);
+
+  if (row.answered === true) {
+    const answerLabel = document.createElement("div");
+    answerLabel.className = "text-secondary mt-2";
+    answerLabel.textContent = row.automatic === true ? "Automatic answer" : "Stored answer";
+    const answer = document.createElement("pre");
+    answer.className = "component-output";
+    answer.textContent = presentText(row.answer, "");
+    wrap.append(answerLabel, answer);
+  }
+
+  const form = document.createElement("div");
+  form.className = "mt-2";
+  const label = document.createElement("label");
+  label.className = "form-label";
+  label.htmlFor = "gm-answer-" + row.question_id;
+  label.textContent = row.answered === true ? "Replace the answer" : "Answer";
+  const text = document.createElement("textarea");
+  text.className = "form-control";
+  text.id = "gm-answer-" + row.question_id;
+  text.maxLength = maximumAnswerLength;
+  const note = document.createElement("p");
+  note.className = "hint";
+  note.textContent = row.answered === true
+    ? "This question already has an answer. Sending a new answer replaces it, and the audit keeps both."
+    : "The player reads the answer in the in-game GM chat.";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn btn-primary";
+  button.textContent = row.answered === true ? "Replace answer" : "Send answer";
   const status = document.createElement("p");
-  status.className = "status";
-  status.id = "gm-status";
+  status.className = "status mt-2";
   status.setAttribute("role", "status");
-  card.append(heading, hint, rows, status);
-  return { card, count, catcher, status };
+  button.addEventListener("click", () => {
+    void submitAnswer(row, text, status, button, list);
+  });
+  form.append(label, text, note, button, status);
+  wrap.append(form);
+  return wrap;
 }
 
-function overviewRow(list, label, valueID) {
-  const term = document.createElement("dt");
-  term.className = "col-5";
-  term.textContent = label;
-  const value = document.createElement("dd");
-  value.className = "col-7";
-  value.id = valueID;
-  value.textContent = "unknown";
-  list.append(term, value);
-  return value;
+async function submitAnswer(row, text, status, button, list) {
+  const answer = text.value.trim();
+  if (answer === "") {
+    setStatus(status, "Type an answer first.", "error");
+    return;
+  }
+  if (answer.length > maximumAnswerLength) {
+    setStatus(status, "The answer must hold at most " + maximumAnswerLength + " characters.", "error");
+    return;
+  }
+  const replacing = row.answered === true;
+  const confirmation = await confirmAction({
+    title: replacing ? "Replace the GM answer" : "Answer the GM question",
+    summary: replacing
+      ? "The stored answer is replaced. The player reads the new answer in the in-game GM chat, and the audit keeps both answers."
+      : "Send this answer to " + presentText(row.player_name, "the player") + ". It is stored as a GM answer row and served in the in-game GM chat.",
+    confirmLabel: replacing ? "Replace answer" : "Send answer",
+  });
+  if (confirmation === null) {
+    return;
+  }
+  button.disabled = true;
+  const reply = await request(answerCommand, {
+    method: "POST",
+    body: {
+      reason: confirmation.reason,
+      semantic_key: confirmation.semantic_key,
+      payload: { question_id: row.question_id, text: answer },
+    },
+  });
+  button.disabled = false;
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(status, describeReply(reply), "error");
+    return;
+  }
+  const result = reply.body && typeof reply.body === "object" && reply.body.result && typeof reply.body.result === "object" ? reply.body.result : {};
+  setStatus(status, result.replaced === true ? "Answer replaced." : "Answer saved.", "success");
+  await list.reload();
 }
 
 function buildInbox() {
@@ -219,197 +221,24 @@ function buildInbox() {
   const heading = document.createElement("h2");
   heading.className = "card-title";
   heading.textContent = "Inbox";
-  const controls = document.createElement("div");
-  controls.className = "btn-list mb-2";
-  const refresh = document.createElement("button");
-  refresh.type = "button";
-  refresh.className = "btn btn-outline-secondary btn-sm";
-  refresh.id = "gm-refresh";
-  refresh.textContent = "Refresh inbox";
-  controls.append(refresh);
-  const table = document.createElement("table");
-  table.className = "table table-sm table-vcenter card-table mb-0";
-  table.id = "gm-inbox";
-  const status = document.createElement("p");
-  status.className = "status";
-  status.id = "gm-inbox-status";
-  status.setAttribute("role", "status");
-  const tableWrap = document.createElement("div");
-  tableWrap.className = "table-responsive";
-  tableWrap.append(table);
-  card.append(heading, controls, tableWrap, status);
-  return { card, table, status, refresh, entries: [], selectedIndex: -1 };
-}
-
-function extractEntries(body) {
-  if (Array.isArray(body)) {
-    return body.filter((entry) => entry !== null && typeof entry === "object");
-  }
-  const arrays = Object.values(body).filter(
-    (value) => Array.isArray(value) && value.length > 0 && value[0] !== null && typeof value[0] === "object" && !Array.isArray(value[0]),
-  );
-  if (arrays.length === 1) {
-    return arrays[0];
-  }
-  const scalars = Object.values(body).filter((value) => value === null || typeof value !== "object");
-  if (arrays.length === 0 && scalars.length > 0) {
-    return [body];
-  }
-  return [];
-}
-
-function fillInbox(inbox, entries) {
-  inbox.table.replaceChildren();
-  inbox.table.append(tableHead(["Select", "Message"]));
-  const body = document.createElement("tbody");
-  if (entries.length === 0) {
-    const row = document.createElement("tr");
-    const cell = document.createElement("td");
-    cell.colSpan = 2;
-    cell.textContent = "The inbox is empty.";
-    row.append(cell);
-    body.append(row);
-    inbox.table.append(body);
-    return;
-  }
-  entries.forEach((entry, index) => {
-    const row = document.createElement("tr");
-    const selectCell = document.createElement("td");
-    const radio = document.createElement("input");
-    radio.type = "radio";
-    radio.name = "gm-message";
-    radio.className = "form-check-input";
-    radio.value = String(index);
-    radio.id = "gm-message-" + index;
-    selectCell.append(radio);
-    const textCell = document.createElement("td");
-    const fields = document.createElement("dl");
-    fields.className = "row mb-0";
-    for (const key of Object.keys(entry)) {
-      const term = document.createElement("dt");
-      term.className = "col-sm-3";
-      term.textContent = key;
-      const value = document.createElement("dd");
-      value.className = "col-sm-9";
-      value.textContent = displayValue(entry[key]);
-      fields.append(term, value);
-    }
-    textCell.append(fields);
-    row.append(selectCell, textCell);
-    body.append(row);
-  });
-  inbox.table.append(body);
-}
-
-function clearSelection(inbox, answer) {
-  answer.selected.textContent = "No message selected.";
-  refreshAnswerButton(inbox, answer);
-}
-
-function fillSelection(inbox, answer) {
-  const entry = selectedEntry(inbox);
-  answer.selected.textContent = entry === null ? "No message selected." : "Selected message row " + (inbox.selectedIndex + 1) + ".";
-  refreshAnswerButton(inbox, answer);
-}
-
-function selectedEntry(inbox) {
-  if (inbox.selectedIndex < 0 || inbox.selectedIndex >= inbox.entries.length) {
-    return null;
-  }
-  return inbox.entries[inbox.selectedIndex];
-}
-
-function buildAnswer(gmModule, inbox) {
-  const card = document.createElement("div");
-  card.className = "card card-body";
-  const heading = document.createElement("h2");
-  heading.className = "card-title";
-  heading.textContent = "Answer a message";
-  const selected = document.createElement("p");
-  selected.className = "hint";
-  selected.id = "gm-selected";
-  selected.textContent = "No message selected.";
-  const label = document.createElement("label");
-  label.className = "form-label";
-  label.htmlFor = "gm-answer-text";
-  label.textContent = "Answer";
-  const text = document.createElement("textarea");
-  text.className = "form-control";
-  text.id = "gm-answer-text";
   const hint = document.createElement("p");
   hint.className = "hint";
-  hint.id = "gm-answer-hint";
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn btn-primary";
-  button.id = "gm-answer";
-  button.textContent = "Answer selected message";
-  const status = document.createElement("p");
-  status.className = "status mt-2";
-  status.setAttribute("role", "status");
-  const result = document.createElement("pre");
-  result.className = "component-output";
-  card.append(heading, selected, label, text, hint, button, status, result);
-
-  const command = gmModule ? findCommand(gmModule, "gm.answer") : null;
-  const fields = declaredFields(command);
-  const answerField = fieldMatching(fields, answerFieldPattern);
-  const planned = gmModule !== null && Boolean(gmModule.planned);
-  if (planned) {
-    hint.textContent = "This feature is not available in this build.";
-    hint.title = "planned: " + gmModule.planned;
-  } else if (command === null) {
-    hint.textContent = "gm.answer is not declared by this agent's module list.";
-  } else if (fields.length === 0) {
-    hint.textContent = "This build does not declare the answer fields, so an answer cannot be sent from this page.";
-    hint.title = "gm.answer declares no payload fields";
-  } else if (answerField === null) {
-    hint.textContent = "gm.answer declares no answer field in this build, so the typed answer has no payload field.";
-  } else {
-    hint.textContent = "The typed answer fills the declared field '" + answerField.name + "'; matching fields of the selected message are sent with it.";
-  }
-  const answer = { card, selected, text, hint, button, status, result, command, answerField, planned };
-  button.disabled = planned || command === null || answerField === null;
-  text.addEventListener("input", () => refreshAnswerButton(inbox, answer));
-  return answer;
+  hint.textContent = "Newest first. Open a row to read the whole question and answer it.";
+  const body = document.createElement("div");
+  card.append(heading, hint, body);
+  return { card, body };
 }
 
-function refreshAnswerButton(inbox, answer) {
-  const ready =
-    !answer.planned &&
-    answer.command !== null &&
-    answer.answerField !== null &&
-    selectedEntry(inbox) !== null &&
-    answer.text.value.trim() !== "";
-  answer.button.disabled = !ready;
-}
-
-function buildAnswerPayload(command, entry, answer) {
-  const payload = {};
-  for (const field of declaredFields(command)) {
-    if (field === null || typeof field.name !== "string") {
-      continue;
-    }
-    if (Object.prototype.hasOwnProperty.call(entry, field.name)) {
-      payload[field.name] = entry[field.name];
-    }
-  }
-  const answerField = fieldMatching(declaredFields(command), answerFieldPattern);
-  if (answerField !== null) {
-    payload[answerField.name] = answer;
-  }
-  return payload;
-}
-
-function buildCatcher(gmModule) {
+function buildCatcher() {
   const card = document.createElement("div");
   card.className = "card card-body";
   const heading = document.createElement("h2");
   heading.className = "card-title";
   heading.textContent = "Command catcher";
-  const hint = document.createElement("p");
-  hint.className = "hint";
-  hint.id = "gm-catcher-hint";
+  const current = document.createElement("p");
+  current.className = "hint";
+  current.id = "gm-catcher-current";
+  current.textContent = "Current mode: unknown";
   const label = document.createElement("label");
   label.className = "form-label";
   label.htmlFor = "gm-catcher-mode";
@@ -417,110 +246,124 @@ function buildCatcher(gmModule) {
   const mode = document.createElement("select");
   mode.className = "form-select";
   mode.id = "gm-catcher-mode";
-  for (const value of ["off", "allow-list", "everyone"]) {
+  for (const choice of catcherModes) {
     const option = document.createElement("option");
-    option.value = value;
-    option.textContent = value;
+    option.value = choice.value;
+    option.textContent = choice.label;
     mode.append(option);
   }
+  const allowListSection = document.createElement("div");
+  allowListSection.hidden = true;
   const listLabel = document.createElement("label");
   listLabel.className = "form-label";
   listLabel.htmlFor = "gm-catcher-list";
-  listLabel.textContent = "Allow-list (uids, one per line)";
+  listLabel.textContent = "Allowed account uids (one per line)";
   const allowList = document.createElement("textarea");
   allowList.className = "form-control";
   allowList.id = "gm-catcher-list";
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn btn-primary";
-  button.id = "gm-catcher-apply";
-  button.textContent = "Apply catcher mode";
+  const listHint = document.createElement("p");
+  listHint.className = "hint";
+  listHint.textContent = "Only these account uids reach the catcher. The inbox does not return the stored list, so type the full list when saving.";
+  allowListSection.append(listLabel, allowList, listHint);
+  const apply = document.createElement("button");
+  apply.type = "button";
+  apply.className = "btn btn-primary";
+  apply.id = "gm-catcher-apply";
+  apply.textContent = "Apply catcher mode";
   const status = document.createElement("p");
   status.className = "status mt-2";
   status.setAttribute("role", "status");
-  const result = document.createElement("pre");
-  result.className = "component-output";
-  card.append(heading, hint, label, mode, listLabel, allowList, button, status, result);
-
-  const command = gmModule ? findCommand(gmModule, "gm.catcher_mode") : null;
-  const fields = declaredFields(command);
-  const modeField = fieldMatching(fields, catcherModeFieldPattern);
-  const allowField = fieldMatching(fields, catcherAllowListFieldPattern);
-  const planned = gmModule !== null && Boolean(gmModule.planned);
-  if (planned) {
-    hint.textContent = "This feature is not available in this build.";
-    hint.title = "planned: " + gmModule.planned;
-  } else if (command === null) {
-    hint.textContent = "gm.catcher_mode is not declared by this agent's module list.";
-  } else if (fields.length === 0) {
-    hint.textContent = "This build does not declare the catcher-mode fields, so a mode cannot be sent from this page.";
-    hint.title = "gm.catcher_mode declares no payload fields";
-  } else if (modeField === null) {
-    hint.textContent = "gm.catcher_mode declares no mode field in this build, so the selected mode has no payload field.";
-  } else {
-    hint.textContent = "The selected mode fills the declared field '" + modeField.name + "'" + (allowField === null ? "." : "; the allow-list fills '" + allowField.name + "' in allow-list mode.");
-  }
-  button.disabled = planned || command === null || modeField === null;
-  return { card, mode, allowList, button, status, result, command, modeField, allowField };
+  card.append(heading, current, label, mode, allowListSection, apply, status);
+  return { card, current, mode, allowListSection, allowList, apply, status, synced: false };
 }
 
-function buildCatcherPayload(catcher, mode, allowListText) {
-  const payload = {};
-  if (catcher.modeField !== null) {
-    payload[catcher.modeField.name] = mode;
+function applyCatcherMode(catcher, value) {
+  const known = typeof value === "string" && catcherModes.some((choice) => choice.value === value);
+  const mode = known ? value : "off";
+  catcher.current.textContent = "Current mode: " + catcherModeLabel(value);
+  if (catcher.synced) {
+    return;
   }
-  if (catcher.allowField !== null && mode === "allow-list") {
-    const tokens = allowListText.split(/[\s,]+/).filter((token) => token !== "");
-    payload[catcher.allowField.name] = catcher.allowField.type === "array" ? tokens : tokens.join(",");
-  }
-  return payload;
+  catcher.synced = true;
+  catcher.mode.value = mode;
+  catcher.allowListSection.hidden = mode !== "allow-list";
 }
 
-function showReply(box, reply, confirmation) {
-  box.status.textContent = "";
-  box.result.textContent = "";
+function catcherModeLabel(value) {
+  const choice = catcherModes.find((candidate) => candidate.value === value);
+  return choice === undefined ? "unknown" : choice.label;
+}
+
+async function submitCatcher(catcher, list) {
+  catcher.status.textContent = "";
+  const mode = catcher.mode.value;
+  const players = splitUIDs(catcher.allowList.value);
+  if (mode === "allow-list" && players.length === 0) {
+    setStatus(catcher.status, "Allow-list mode needs at least one account uid.", "error");
+    return;
+  }
+  const confirmation = await confirmAction({
+    title: "Command catcher",
+    summary: mode === "allow-list"
+      ? "Only the " + players.length + " listed account uid(s) reach the catcher. Every other player gets the automatic turned-off reply."
+      : mode === "everyone"
+        ? "Every player reaches the catcher and can use its /get commands."
+        : "Players get the automatic \"Functionality turned off!\" reply.",
+    confirmLabel: "Apply mode",
+  });
+  if (confirmation === null) {
+    return;
+  }
+  const payload = { mode };
+  if (mode === "allow-list") {
+    payload.players = players;
+  }
+  catcher.apply.disabled = true;
+  const reply = await request(catcherCommand, {
+    method: "POST",
+    body: { reason: confirmation.reason, semantic_key: confirmation.semantic_key, payload },
+  });
+  catcher.apply.disabled = false;
   if (reply.unauthorized) {
     return;
   }
   if (!reply.ok) {
-    setStatus(box.status, describeReply(reply), "error");
+    setStatus(catcher.status, describeReply(reply), "error");
     return;
   }
-  const lines = ["HTTP " + reply.status, "reason: " + confirmation.reason, "semantic_key: " + confirmation.semantic_key];
-  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
-  for (const key of Object.keys(body)) {
-    lines.push(key + ": " + displayValue(body[key]));
-  }
-  box.result.textContent = lines.join("\n");
+  const result = reply.body && typeof reply.body === "object" && reply.body.result && typeof reply.body.result === "object" ? reply.body.result : {};
+  applyCatcherMode(catcher, result.mode || mode);
+  setStatus(catcher.status, "Catcher mode is now " + catcherModeLabel(result.mode || mode) + ".", "success");
+  await list.reload();
 }
 
-function tableHead(labels) {
-  const head = document.createElement("thead");
-  const row = document.createElement("tr");
-  for (const label of labels) {
-    const cell = document.createElement("th");
-    cell.textContent = label;
-    row.append(cell);
-  }
-  head.append(row);
-  return head;
+function splitUIDs(text) {
+  return text.split(/[\s,]+/).map((token) => token.trim()).filter((token) => token !== "");
 }
 
-function displayValue(value) {
-  if (value === null || value === undefined) {
-    return "unknown";
-  }
-  if (typeof value === "object") {
-    return JSON.stringify(value);
+function appendFact(list, label, value) {
+  const term = document.createElement("dt");
+  term.className = "col-sm-3 text-secondary";
+  term.textContent = label;
+  const cell = document.createElement("dd");
+  cell.className = "col-sm-9";
+  cell.textContent = value;
+  list.append(term, cell);
+}
+
+function appendFactElement(list, label, value) {
+  const term = document.createElement("dt");
+  term.className = "col-sm-3 text-secondary";
+  term.textContent = label;
+  const cell = document.createElement("dd");
+  cell.className = "col-sm-9";
+  cell.append(value);
+  list.append(term, cell);
+}
+
+function presentText(value, fallback) {
+  if (value === undefined || value === null || value === "") {
+    return fallback;
   }
   return String(value);
-}
-
-function newSemanticKey() {
-  if (window.crypto && typeof window.crypto.randomUUID === "function") {
-    return window.crypto.randomUUID();
-  }
-  const bytes = new Uint8Array(16);
-  window.crypto.getRandomValues(bytes);
-  return Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
 }

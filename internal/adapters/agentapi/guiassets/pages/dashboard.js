@@ -105,8 +105,32 @@ export function renderPage(container, context) {
     schedule(seconds);
   });
 
+  paintLoadingPlaceholder(overview);
   void tick();
   schedule(readRefreshSeconds());
+}
+
+// BR17: the first paint is a skeleton of spinner cards until dashboard.summary
+// answers, so the page is never an empty card.
+function paintLoadingPlaceholder(overview) {
+  overview.dataset.loading = "true";
+  overview.replaceChildren();
+  for (let index = 0; index < 4; index += 1) {
+    const column = document.createElement("div");
+    column.className = "col-sm-6 col-lg-4";
+    const body = document.createElement("div");
+    body.className = "card card-body h-100";
+    const label = document.createElement("div");
+    label.className = "text-secondary";
+    label.textContent = "Loading dashboard facts";
+    const spinner = document.createElement("div");
+    spinner.className = "spinner-border spinner-border-sm text-secondary mt-2";
+    spinner.setAttribute("role", "status");
+    spinner.setAttribute("aria-label", "Loading the dashboard summary");
+    body.append(label, spinner);
+    column.append(body);
+    overview.append(column);
+  }
 }
 
 async function loadSummary(overview, details, status) {
@@ -116,11 +140,16 @@ async function loadSummary(overview, details, status) {
   }
   if (!reply.ok) {
     status.textContent = describeReply(reply);
+    if (overview.dataset.loading === "true") {
+      overview.dataset.loading = "false";
+      overview.replaceChildren(card("Dashboard summary", "Unavailable", "dashboard-summary-error", describeReply(reply)));
+    }
     return;
   }
   status.textContent = "Updated " + new Date().toLocaleTimeString();
   const summary = reply.body && typeof reply.body === "object" ? reply.body : {};
   const reachable = summary.api && summary.api.reachable === true;
+  overview.dataset.loading = "false";
   overview.replaceChildren();
   overview.append(
     serverURLCard(summary),
