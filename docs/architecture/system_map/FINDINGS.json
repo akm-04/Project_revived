@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 471,
+  "count": 467,
   "window_sender_mid_count": 103,
-  "non_window_sender_mid_count": 368,
+  "non_window_sender_mid_count": 364,
   "registration_status_counts": {
-   "inactive_fallback": 463,
+   "inactive_fallback": 459,
    "no_registration": 1,
    "unattributed_registration": 7,
    "registration_without_dispatch_handler": 0
@@ -1589,58 +1589,6 @@
     "window_sender_files": [],
     "non_window_sender_files": [
      "app/model/SelfGuild.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1168,
-    "name": "Load_Jigsaw_Info",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Jigsaw.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Jigsaw.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1169,
-    "name": "Put_Jigsaw",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Jigsaw.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Jigsaw.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1173,
-    "name": "LOAD_JIGSAW2_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Jigsaw2.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Jigsaw2.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1174,
-    "name": "PUT_JIGSAW2",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Jigsaw2.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Jigsaw2.lua"
     ],
     "runtime_reachability": "unknown"
    },
@@ -6537,7 +6485,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 538,
+  "count": 534,
   "mids": [
    6,
    17,
@@ -6675,10 +6623,6 @@
    1145,
    1153,
    1154,
-   1168,
-   1169,
-   1173,
-   1174,
    1280,
    1296,
    1297,

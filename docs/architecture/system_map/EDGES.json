@@ -7415,7 +7415,9 @@
   "i5": [
    "cmd/gxb-api/main_postgres.go"
   ],
-  "identitylifecycle": [],
+  "identitylifecycle": [
+   "cmd/gxb-api/main_postgres.go"
+  ],
   "illusion": [
    "cmd/gxb-api/illusion_postgres.go"
   ],

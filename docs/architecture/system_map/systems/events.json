@@ -6,11 +6,15 @@
  ],
  "contracts": [
   {
-   "count": 6,
+   "count": 8,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
-   "count": 8,
+   "count": 1,
+   "file": "docs/architecture/popup_catalog/REVIEWED.json"
+  },
+  {
+   "count": 10,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
@@ -62,7 +66,7 @@
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
-   "count": 7,
+   "count": 9,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
   },
   {
@@ -78,6 +82,7 @@
  "dispatcher_files": [
   "internal/adapters/stockruntime/activity_reward_dispatcher.go",
   "internal/adapters/stockruntime/wavee10c_dispatcher.go",
+  "internal/adapters/stockruntime/wavee10g_dispatcher.go",
   "internal/adapters/stockruntime/wavee9c_dispatcher.go"
  ],
  "facts": {
@@ -214,6 +219,22 @@
    },
    "mid": 231,
    "name": "GET_ACTIVITY_REWARD"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10g_dispatcher.go",
+    "line": 69
+   },
+   "mid": 1169,
+   "name": "Put_Jigsaw"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10g_dispatcher.go",
+    "line": 69
+   },
+   "mid": 1174,
+   "name": "PUT_JIGSAW2"
   },
   {
    "handler": {
