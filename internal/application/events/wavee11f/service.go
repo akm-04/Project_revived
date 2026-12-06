@@ -245,6 +245,9 @@ func (c *Child) ConditionCount(ctx context.Context, actor identity.ActorContext,
 		if err != nil {
 			return nil, err
 		}
+		if used+count > d.GiftPushMaxConditionTotal {
+			return nil, refused("condition count cap reached")
+		}
 		for offset := int64(0); offset < count; offset++ {
 			claim := appevents.Claim{
 				PlayerID: int64(scope.Actor.PlayerID), OccurrenceID: scope.Occurrence.ID, Tier: used + offset + 1,
@@ -384,15 +387,16 @@ func (c *Child) tutorEndBody(ctx context.Context, scope appevents.MutationScope,
 	if !inserted {
 		return nil, refused("the clear is already recorded")
 	}
-	coin, err := d.TutorCoinAward(campaign, request.Mode)
-	if err != nil {
+	if _, err := d.TutorCoinAward(campaign, request.Mode); err != nil {
 		return nil, ruleError(err)
 	}
 	resets, err := c.resetTimes(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, campaign.ID, at)
 	if err != nil {
 		return nil, err
 	}
-	reply := tutorReply(campaign, used+1, d.TutorBestStar(bestStar(choices), request.Star), resets, coin)
+	// Do not report uncredited tutor_coin in awards until tutor_coin has an
+	// authorized catalog resource and grant path (Luna XHigh review).
+	reply := tutorReply(campaign, used+1, d.TutorBestStar(bestStar(choices), request.Star), resets, 0)
 	if err := c.finishClaim(ctx, scope, stored, reply); err != nil {
 		return nil, err
 	}
@@ -427,43 +431,12 @@ func (c *Child) tutorResetBody(ctx context.Context, scope appevents.MutationScop
 	if !scope.Occurrence.Active(at) {
 		return nil, refused("the activity is not running")
 	}
-	campaign, found := d.TutorCampaignOf(campaignID)
-	if !found {
+	if _, found := d.TutorCampaignOf(campaignID); !found {
 		return nil, appevents.ErrClaimMalformed
 	}
-	period := d.TutorResetPeriod(campaign.ID, modes.Day(at))
-	resets, _, err := c.Claims.ClaimChoiceCountsTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, period)
-	if err != nil {
-		return nil, err
-	}
-	if err := d.TutorResetAllowed(resets); err != nil {
-		return nil, ruleError(err)
-	}
-	claim := appevents.Claim{
-		PlayerID: int64(scope.Actor.PlayerID), OccurrenceID: scope.Occurrence.ID, Tier: resets + 1,
-		Period: period, Choice: 1, ClaimedAt: at.UTC(),
-		GrantReceipt: claimBusinessKey(scope, "tutor-reset", resets+1),
-	}
-	stored, inserted, err := c.Entitlements.Claims.InsertClaimTx(ctx, scope.Tx, claim)
-	if err != nil {
-		return nil, err
-	}
-	if !inserted {
-		return nil, refused("the reset is already recorded")
-	}
-	cost := appi5.MaterialCost{Scalars: []appi5.ScalarMaterialCost{{ResourceKey: "crystal", Amount: d.TutorResetCost}}}
-	if _, err := c.Costs.DebitMaterialCostTx(ctx, scope.Tx, scope.Actor.PlayerID, cost, scope.GrantOperation); err != nil {
-		return nil, err
-	}
-	used, choices, err := c.Claims.ClaimChoiceCountsTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, d.TutorChallengePeriod(campaign.ID))
-	if err != nil {
-		return nil, err
-	}
-	reply := tutorReply(campaign, used, bestStar(choices), resets+1, 0)
-	if err := c.finishClaim(ctx, scope, stored, reply); err != nil {
-		return nil, err
-	}
-	return json.Marshal(reply)
+	// Fail closed before charging crystals: rented-hero selection (MID 2768) is
+	// not implemented yet, so charging 100 crystals would reset nothing.
+	return nil, refused("no rented hero to reset")
 }
 
 func (c *Child) conditionCount(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64) (int64, error) {

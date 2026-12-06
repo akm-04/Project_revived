@@ -12,8 +12,8 @@ const (
 	// ActivityTutorID is event 1184 (xyd.Activities.Tutor).
 	ActivityTutorID int64 = 1184
 
-	// PolicyID is the contract identity the receipts record.
-	PolicyID = "I11A_EVENTS_WAVE_E11F_V1"
+	// PolicyID is the in-force contract identity the receipts record.
+	PolicyID = "I11A_EVENTS_V1"
 
 	// GiftPushPushPeriod names the claim row one pushed offer leaves:
 	// tier = giftpush2.lua charge id, one row per offer.
@@ -32,6 +32,9 @@ const (
 	// GiftPushMaxConditionDelta bounds one GIFT_PUSH_CONDITION_COUNT request; the
 	// stock caller sends the default count 1 (GiftPush.lua:351-358).
 	GiftPushMaxConditionDelta int64 = 64
+	// GiftPushMaxConditionTotal caps cumulative condition-16 rows per player
+	// per occurrence so append-only writes stay bounded.
+	GiftPushMaxConditionTotal int64 = 100
 	// GiftPushPushReadLimit bounds the push rows one details projection serves;
 	// giftpush2.lua has fewer rows than this.
 	GiftPushPushReadLimit = 100

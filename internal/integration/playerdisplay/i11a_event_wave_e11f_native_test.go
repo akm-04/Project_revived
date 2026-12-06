@@ -251,8 +251,8 @@ func TestEventWaveE11FNative(t *testing.T) {
 			t.Fatalf("first clear campaign_info = %#v", first["campaign_info"])
 		}
 		awards, ok := first["awards"].([]any)
-		if !ok || len(awards) != 1 || waveE10CNumber(t, awards[0].(map[string]any)["tutor_coin"]) != 200 {
-			t.Fatalf("first clear awards = %#v", first["awards"])
+		if !ok || len(awards) != 0 {
+			t.Fatalf("first clear awards = %#v, want empty until tutor_coin is cataloged", first["awards"])
 		}
 		replay := end(1001, 2, d.TutorModeNormal, firstOp)
 		firstRaw, _ := json.Marshal(first)
@@ -289,31 +289,24 @@ func TestEventWaveE11FNative(t *testing.T) {
 			t.Fatalf("crystal after failed reset = %d", got)
 		}
 
+		// 2758 fails closed without debiting crystals while rented-hero selection
+		// (MID 2768) is unimplemented.
 		waveE8I2SetCrystal(t, p, a.PlayerID, 1000)
-		resetBody := waveE1BReply(t, waveE11FSend(t, f.write, a, stockruntime.TutorResetHeroMID, map[string]any{"campaign_id": int64(1001), "mode": d.TutorModeNormal}, op()))
-		replyconformance.Check(t, stockruntime.TutorResetHeroMID, resetBody)
-		if row, _ := resetBody["campaign_info"].(map[string]any); waveE10CNumber(t, row["reset_hero_times"]) != 1 ||
-			waveE10CNumber(t, row["challenge_times"]) != 3 || waveE10CNumber(t, row["star"]) != 3 {
-			t.Fatalf("reset campaign_info = %#v", resetBody["campaign_info"])
-		}
-		if got := waveE1BCrystalBalance(t, p, a); got != 900 {
-			t.Fatalf("crystal after reset = %d, want 900", got)
-		}
-		if got := waveE10HClaimCount(t, p, int64(a.PlayerID), occurrenceID, resetPeriod); got != 1 {
-			t.Fatalf("reset rows = %d, want 1", got)
-		}
 		if response := waveE11FSend(t, f.write, a, stockruntime.TutorResetHeroMID, map[string]any{"campaign_id": int64(1001), "mode": d.TutorModeNormal}, op()); response.HTTPStatus != http.StatusConflict {
-			t.Fatalf("second daily reset = %d %#v, want 409", response.HTTPStatus, response.Body)
+			t.Fatalf("reset with no rented hero = %d %#v, want 409", response.HTTPStatus, response.Body)
 		}
-		if got := waveE1BCrystalBalance(t, p, a); got != 900 {
-			t.Fatalf("crystal after refused reset = %d, want 900", got)
+		if got := waveE1BCrystalBalance(t, p, a); got != 1000 {
+			t.Fatalf("crystal after refused reset = %d, want 1000", got)
+		}
+		if got := waveE10HClaimCount(t, p, int64(a.PlayerID), occurrenceID, resetPeriod); got != 0 {
+			t.Fatalf("reset rows after refused reset = %d, want 0", got)
 		}
 
 		final := waveE1BReply(t, waveE11FSend(t, f.read, a, stockruntime.TutorInfoMID, map[string]any{}, op()))
 		replyconformance.Check(t, stockruntime.TutorInfoMID, final)
 		row := waveE11FCampaign(t, final, 1001)
 		if waveE10CNumber(t, row["challenge_times"]) != 3 || waveE10CNumber(t, row["star"]) != 3 ||
-			waveE10CNumber(t, row["reset_hero_times"]) != 1 {
+			waveE10CNumber(t, row["reset_hero_times"]) != 0 {
 			t.Fatalf("final campaign 1001 = %#v", row)
 		}
 		other := waveE11FCampaign(t, final, 1007)
