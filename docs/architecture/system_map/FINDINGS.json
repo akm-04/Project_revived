@@ -286,9 +286,9 @@
   "window_sender_mid_count": 97,
   "non_window_sender_mid_count": 362,
   "registration_status_counts": {
-   "inactive_fallback": 447,
+   "inactive_fallback": 443,
    "no_registration": 1,
-   "unattributed_registration": 11,
+   "unattributed_registration": 15,
    "registration_without_dispatch_handler": 0
   },
   "runtime_reachability": "unknown from source-file references alone",
@@ -3216,7 +3216,7 @@
    {
     "mid": 2549,
     "name": "VALENTINE_GIVE_GIFT",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/ValentineGiveGiftAlertWindow.lua"
     ],
@@ -3229,7 +3229,7 @@
    {
     "mid": 2550,
     "name": "VALENTINE_GIFT_RANK",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/activities/Activity1142.lua"
     ],
@@ -3242,7 +3242,7 @@
    {
     "mid": 2551,
     "name": "NEW_WHITE_DAY_GIFT",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/Valentine2GiveGiftAlertWindow.lua"
     ],
@@ -3255,7 +3255,7 @@
    {
     "mid": 2552,
     "name": "NEW_WHITE_DAY_RANK",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/activities/Activity1153.lua"
     ],
@@ -6381,7 +6381,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 522,
+  "count": 518,
   "mids": [
    6,
    17,
@@ -6664,10 +6664,6 @@
    2545,
    2546,
    2547,
-   2549,
-   2550,
-   2551,
-   2552,
    2553,
    2560,
    2568,
@@ -7748,6 +7744,38 @@
    "name": "GET_BULLET_SCREEN",
    "client_files": [
     "app/windows/activities/Activity1085.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2549,
+   "name": "VALENTINE_GIVE_GIFT",
+   "client_files": [
+    "app/windows/ValentineGiveGiftAlertWindow.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2550,
+   "name": "VALENTINE_GIFT_RANK",
+   "client_files": [
+    "app/windows/activities/Activity1142.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2551,
+   "name": "NEW_WHITE_DAY_GIFT",
+   "client_files": [
+    "app/windows/Valentine2GiveGiftAlertWindow.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2552,
+   "name": "NEW_WHITE_DAY_RANK",
+   "client_files": [
+    "app/windows/activities/Activity1153.lua"
    ],
    "reason": "no application package resolves from the dispatcher or its wiring"
   },
