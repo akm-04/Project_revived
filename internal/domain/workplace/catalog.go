@@ -1,6 +1,10 @@
 package workplace
 
-import "errors"
+import (
+	"errors"
+
+	"gxb.local/backend/v2/internal/domain/modes"
+)
 
 var ErrUnavailable = errors.New("workplace unavailable")
 var ErrRefused = errors.New("workplace refused")
@@ -150,16 +154,13 @@ func (c Catalog) SPBuyLimit(vipLevel int64) (int64, error) {
 }
 
 // SPBuyCost is the crystal price of the day's ordinal purchase, 1-based.
-// Past the last row the last row's price stays in force.
+// The refresh_cost column clamps past its last row (modes.ClampLast).
 func (c Catalog) SPBuyCost(ordinal int64) (int64, error) {
-	if ordinal < 1 || len(c.SPPurchase.Costs) == 0 {
+	cost, ok := (modes.Ladder{Prices: c.SPPurchase.Costs, Beyond: modes.ClampLast}).Price(ordinal)
+	if !ok {
 		return 0, ErrInvalid
 	}
-	index := ordinal - 1
-	if index >= int64(len(c.SPPurchase.Costs)) {
-		index = int64(len(c.SPPurchase.Costs)) - 1
-	}
-	return c.SPPurchase.Costs[index], nil
+	return cost, nil
 }
 
 func (c Catalog) Girl(id int64) (Crew, bool) {
