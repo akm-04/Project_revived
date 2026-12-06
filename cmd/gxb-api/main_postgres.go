@@ -951,12 +951,14 @@ func main() {
 		return &appeventswavee11g.Child{
 			ActivityID: activityID, Claims: eventstore.Store{}, Facts: eventstore.Store{},
 			Directory: i4store.PlayerDirectoryReader{}, Occurrences: eventstore.Store{},
-			Clock: postgres.AuthoritativeTime{Queryer: pool}, Reads: runner,
+			Charges: commerceprivilegestore.Store{},
+			Clock:   postgres.AuthoritativeTime{Queryer: pool}, Reads: runner,
 			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
 		}
 	}
 	eventWaveE11G1036 := eventWaveE11GChild(eventwavee11g.ActivityRedEnvelopeID)
 	eventWaveE11G1051 := eventWaveE11GChild(eventwavee11g.ActivitySakuraPacketID)
+	i5svc.ActivityPackets = appeventswavee11g.DailyEmitter{Red: eventWaveE11G1036, Sakura: eventWaveE11G1051}
 	// Wave E11E (T0076-E11E): 1070 Star Treasure Hunt (MIDs 1296-1300 plus its
 	// MID 231 dig) and 1138 Stick Bless (MIDs 2542/2545/2546/2547/2553 plus its
 	// MID 231 exchange). The board, floors, points and rank rows all live in the
@@ -1352,6 +1354,7 @@ func main() {
 		Fence: i5db, Players: i4store.PlayerRootLocker{}, Policy: appguildtea.Policy{RequestsPerDay: teaPolicy.Policy.RequestsPerDay, NormalNeed: teaPolicy.Policy.NormalNeed, SXNeed: teaPolicy.Policy.SXNeed, DonorFriendMedalPerScroll: teaPolicy.Policy.DonorFriendMedalPerScroll}, PartnerMissions: librarySvc}
 	vending := appsummon.Mode{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}, Fresh: pool, Store: summonstore.Store{}, Content: contentDB, Fence: i5db,
 		Heroes: heroSvc, HeroWire: heroproj.StockAwardHero, Grants: i5svc, Costs: heroMaterialCosts, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appi5.FactObservers{appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}, newEventFactObserver()}}, Privileges: privileges, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: pool}, Broadcast: broadcastEmitter, Achievements: achievements}
+	vending.StickDrops = eventWaveE11EStick
 	charge := commerceprivilege.Charge{
 		Timed:       appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner},
 		Fresh:       pool,
@@ -2000,6 +2003,7 @@ func main() {
 		conquer := canonicalConquer(pool, runner, contentDB, i5db, i5svc, privileges, fight, broadcastEmitter, librarySvc)
 		campaign := canonicalCampaign(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, librarySvc, campaignDropHooks{Hooks: appevents.HookQuery{Registry: eventHooks, Reader: eventstore.Store{}}})
 		campaign.TrialHooks = campaignTrialHooks{Hooks: eventHookQuery}
+		campaign.StickDrops = eventWaveE11EStick
 		campaign.StarCaps = rentalStarCaps(rentalPolicy.Policy)
 		blood := appawakeningbattle.Mode{Timed: heroSvc.Timed, Fresh: pool, Content: contentDB, Fence: i5db, Heroes: heroSvc, Missions: i5svc, Combat: fight, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}, BattleCounts: librarySvc}
 		for _, mid := range []uint16{866, 867} {

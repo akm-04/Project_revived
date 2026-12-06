@@ -83,6 +83,13 @@ type Directory interface {
 	ProfilesTx(context.Context, tx.Queryer, []identity.PlayerID) (map[identity.PlayerID]playerdirectory.Profile, error)
 }
 
+// Charges reads the player's paid diamonds over one occurrence window. The
+// recharge-tier decomposition is derived from it, so no positive stock fact is
+// written for recharge. Nil keeps a fixture that seeds its own stock working.
+type Charges interface {
+	PlayerChargeTx(context.Context, tx.Queryer, identity.PlayerID, time.Time, time.Time) (int64, error)
+}
+
 // Occurrences reads the running occurrence of one compiled activity.
 type Occurrences interface {
 	ActiveOccurrenceTx(context.Context, tx.Queryer, int64, int64, time.Time) (*events.Occurrence, error)
@@ -101,6 +108,7 @@ type Child struct {
 	Facts        Facts
 	Directory    Directory
 	Occurrences  Occurrences
+	Charges      Charges
 	Clock        Clock
 	Entitlements appevents.Entitlements
 	Reads        tx.Runner
@@ -602,6 +610,19 @@ func (c *Child) stock(ctx context.Context, q tx.Queryer, playerID identity.Playe
 	if err != nil {
 		return 0, err
 	}
+	if c.Charges != nil {
+		chargeTo := to
+		if occurrence.EndsAt != nil && occurrence.EndsAt.Before(chargeTo) {
+			chargeTo = occurrence.EndsAt.UTC()
+		}
+		if chargeTo.After(from) {
+			charge, err := c.Charges.PlayerChargeTx(ctx, q, playerID, from, chargeTo)
+			if err != nil {
+				return 0, err
+			}
+			stock += d.RechargePackets(charge)[tier]
+		}
+	}
 	if stock < 0 {
 		return 0, nil
 	}
@@ -704,4 +725,52 @@ func Module(child *Child) appevents.Module {
 	return appevents.Module{ActivityID: child.ActivityID, Archetype: events.ArchetypeExchange, Catalogue: child}
 }
 
+// DailyPacketTier is the tier the 150-point daily activity chest credits.
+const DailyPacketTier int64 = 1
+
+// DailyEmitter credits the 150-point daily activity chest packet to every
+// running packet activity of one server. It is the i5 activity claim's optional
+// hook; the fact key pins one packet per activity and game day, so a replay or
+// a second chest claim of the same day appends nothing.
+type DailyEmitter struct {
+	Red    *Child
+	Sakura *Child
+}
+
+func (e DailyEmitter) DailyActivityPacketTx(ctx context.Context, t tx.Tx, actor identity.ActorContext, at time.Time) error {
+	for _, child := range []*Child{e.Red, e.Sakura} {
+		if child == nil {
+			continue
+		}
+		if err := child.dailyActivityPacketTx(ctx, t, actor, at); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *Child) dailyActivityPacketTx(ctx context.Context, t tx.Tx, actor identity.ActorContext, at time.Time) error {
+	if c == nil || c.Facts == nil || c.Occurrences == nil || t == nil ||
+		!actor.PlayerID.Valid() || !actor.LogicalServerID.Valid() || at.IsZero() {
+		return nil
+	}
+	occurrence, err := c.Occurrences.ActiveOccurrenceTx(ctx, t, int64(actor.LogicalServerID), c.ActivityID, at)
+	if err != nil {
+		return err
+	}
+	if occurrence == nil || occurrence.EndsAt != nil && !at.Before(*occurrence.EndsAt) {
+		return nil
+	}
+	day := modes.Day(at)
+	_, err = c.Facts.InsertPlayerFactTx(ctx, t, appevents.PlayerFactRow{
+		PlayerID: actor.PlayerID,
+		FactKey:  fmt.Sprintf("events.wavee11g:%d:%d:daily:%d", occurrence.ID, int64(actor.PlayerID), day),
+		Kind:     d.StockKind(c.ActivityID, DailyPacketTier), SourceDomain: "events",
+		SourceBusinessKey: fmt.Sprintf("wavee11g-daily:%d:%d", occurrence.ID, day),
+		Delta:             1, Value: 1, OccurredAt: at.UTC(),
+	})
+	return err
+}
+
 var _ appevents.CatalogueReadiness = (*Child)(nil)
+var _ appi5.ActivityPacketEmitter = DailyEmitter{}

@@ -195,7 +195,18 @@ type Service struct {
 	RedeemSecret       []byte
 	Audit              audit.Emitter
 	FactObserver       FactObserver
-	Profile            tx.Profile
+	// ActivityPackets is the optional event packet hook of the 150-point daily
+	// activity chest. Nil credits nothing, so every existing composition and
+	// test behaves unchanged.
+	ActivityPackets ActivityPacketEmitter
+	Profile         tx.Profile
+}
+
+// ActivityPacketEmitter credits the event packet stock the 150-point daily
+// activity chest earns. It runs inside the claim transaction so the packet and
+// the claim commit or roll back together.
+type ActivityPacketEmitter interface {
+	DailyActivityPacketTx(context.Context, tx.Tx, identity.ActorContext, time.Time) error
 }
 
 var _ TxGrantSettler = Service{}

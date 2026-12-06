@@ -10,6 +10,7 @@ import (
 	"time"
 
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
+	"gxb.local/backend/v2/internal/adapters/postgres/commerceprivilegestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/eventstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
 	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
@@ -30,6 +31,8 @@ var waveE11GActivityIDs = []int64{d.ActivityRedEnvelopeID, d.ActivitySakuraPacke
 
 type waveE11GFixture struct {
 	modules  appevents.Modules
+	red      *appwavee11g.Child
+	sakura   *appwavee11g.Child
 	activity stockruntime.ActivityDispatcher
 	write    stockruntime.WaveE11GWriteDispatcher
 	read     stockruntime.WaveE11GReadDispatcher
@@ -42,6 +45,7 @@ func waveE11GServices(t *testing.T, p *pg.Pool) waveE11GFixture {
 		return &appwavee11g.Child{
 			ActivityID: activityID, Claims: eventstore.Store{}, Facts: eventstore.Store{},
 			Directory: i4store.PlayerDirectoryReader{}, Occurrences: eventstore.Store{},
+			Charges:      commerceprivilegestore.Store{},
 			Clock:        pg.AuthoritativeTime{Queryer: p},
 			Reads:        tx.Runner{DB: p},
 			Entitlements: extensionEntitlements(p),
@@ -68,6 +72,8 @@ func waveE11GServices(t *testing.T, p *pg.Pool) waveE11GFixture {
 	runtime := activitydirectory.Runtime{Directory: activitydirectory.Directory{Registry: registry}, Time: pg.AuthoritativeTime{Queryer: p}}
 	return waveE11GFixture{
 		modules:  modules,
+		red:      red,
+		sakura:   sakura,
 		activity: stockruntime.ActivityDispatcher{Service: runtime, Reads: tx.Runner{DB: p}, Levels: i4store.PlayerDirectoryReader{}},
 		write:    stockruntime.WaveE11GWriteDispatcher{Red: red, Sakura: sakura},
 		read:     stockruntime.WaveE11GReadDispatcher{Red: red, Sakura: sakura},

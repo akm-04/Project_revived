@@ -292,6 +292,7 @@
   "unit": [
    "achievement_test.go",
    "mode_test.go",
+   "stick_drops_test.go",
    "tuning_commands_test.go"
   ]
  }

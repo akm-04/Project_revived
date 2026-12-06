@@ -26,6 +26,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/character"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/economy"
+	domainwavee11e "gxb.local/backend/v2/internal/domain/events/wavee11e"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/modes"
@@ -71,6 +72,7 @@ type Mode struct {
 	BattleCounts BattleCountObserver
 	Drops        DropModifiers
 	TrialHooks   TrialModifiers
+	StickDrops   StickDropHook
 
 	// Exchange closes a result's energy debit and reward grant as one canonical
 	// lock union (D-07).
@@ -191,6 +193,17 @@ var summaryPolicy = cd.SummaryPolicy{ID: "CAMPAIGN_SUMMARY_V1", Version: 1, MaxS
 
 func locator(a identity.ActorContext) cd.Locator {
 	return cd.Locator{DomainKind: "CAMPAIGN", AuthorityScope: fmt.Sprintf("server:%d", a.LogicalServerID), DomainLocator: fmt.Sprintf("player:%d", a.PlayerID)}
+}
+
+// stickCampaignBox is the 1138 campaign_dropbox row of a settled node type.
+func stickCampaignBox(nodeType int64) (int64, bool) {
+	switch nodeType {
+	case d.Normal:
+		return domainwavee11e.DropCampaignNormalBox, true
+	case d.Super:
+		return domainwavee11e.DropCampaignEliteBox, true
+	}
+	return 0, false
 }
 
 // generation is the one open stage of the player's single campaign session (D103).
@@ -925,6 +938,17 @@ func (s Mode) reward(c context.Context, sc gen.TimedScope, a identity.ActorConte
 	}
 	if outcome.PlayerExp > 0 {
 		lines = append(lines, grant.Line{Kind: grant.PlayerExp, Amount: outcome.PlayerExp})
+	}
+	if s.StickDrops != nil {
+		if boxID, known := stickCampaignBox(node.Type); known {
+			itemID, amount, err := s.StickDrops.CampaignStickDropTx(c, sc.Tx, a, boxID, 1, current, at)
+			if err != nil {
+				return err
+			}
+			if amount > 0 {
+				lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: itemID, Amount: amount})
+			}
+		}
 	}
 	if record.PendingGeneration == generation(node.Type, node.ID) {
 		for _, item := range record.PendingItems {

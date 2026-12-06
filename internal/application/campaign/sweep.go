@@ -119,6 +119,18 @@ func (s Mode) Sweep(c context.Context, a identity.ActorContext, q Sweep, op oper
 				}
 			}
 		}
+		if s.StickDrops != nil {
+			if boxID, known := stickCampaignBox(n.Type); known {
+				itemID, amount, err := s.StickDrops.CampaignStickDropTx(c, sc.Tx, a, boxID, q.Count, current, sc.Operation.DecisionAt())
+				if err != nil {
+					return nil, err
+				}
+				if amount > 0 && len(items) > 0 {
+					lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: itemID, Amount: amount})
+					items[0] = append(items[0], d.Item{ItemID: itemID, Num: amount})
+				}
+			}
+		}
 		plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "campaign", Operation: "sweep", BusinessKey: "campaign:sweep:" + current.ID.String(), Occurrence: current.ID.String(), PolicyVersion: d.PolicyID}, Lines: lines}
 		if err = s.sweepSpend(c, sc, a, n.EnergyCost*q.Count, cost, plan, current); err != nil {
 			return nil, err

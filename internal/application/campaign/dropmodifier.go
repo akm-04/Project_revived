@@ -6,6 +6,7 @@ import (
 
 	d "gxb.local/backend/v2/internal/domain/campaign"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -23,6 +24,13 @@ type DropHook struct {
 // events never writes campaign tables).
 type DropModifiers interface {
 	DropHooksTx(context.Context, tx.Queryer, int64, time.Time) ([]DropHook, error)
+}
+
+// StickDropHook rolls the 1138 Stick Bless drop of one settled campaign win or
+// sweep and returns the item and count the campaign grant must add. A nil hook
+// means the event is not composed and no roll happens.
+type StickDropHook interface {
+	CampaignStickDropTx(context.Context, tx.Tx, identity.ActorContext, int64, int64, operation.Context, time.Time) (int64, int64, error)
 }
 
 // dropScope maps a campaign node type to the hook scope (EA-8): backend Normal
