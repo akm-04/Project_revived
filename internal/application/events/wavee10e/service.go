@@ -349,6 +349,13 @@ func (c *Child) changeBody(ctx context.Context, scope appevents.MutationScope, r
 	if at.IsZero() || !scope.Occurrence.Active(at) {
 		return nil, refused("the activity is not running")
 	}
+	privileges, err := c.Privileges.SnapshotTx(ctx, scope.Tx, scope.Actor.PlayerID, at)
+	if err != nil {
+		return nil, err
+	}
+	if privileges.VIPLevel < d.LoveLetterVIPLevel {
+		return nil, refused("the scroll exchange requires VIP 9")
+	}
 	if !d.IsLoveLetterExchangeItem(request.CostItem) || !d.IsLoveLetterExchangeItem(request.GetItem) || request.CostItem == request.GetItem {
 		return nil, appevents.ErrClaimMalformed
 	}

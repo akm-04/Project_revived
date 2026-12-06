@@ -147,6 +147,24 @@ func waveE10EOccurrence(t *testing.T, p *postgres.Pool, activityID int64) int64 
 	return occurrenceID
 }
 
+func waveE10EClaimCount(t *testing.T, p *postgres.Pool, a identity.ActorContext, occurrenceID int64, period string) int64 {
+	t.Helper()
+	var count int64
+	if err := p.QueryRow(ctx, "SELECT COUNT(*) FROM player_event_claims WHERE player_id=$1 AND occurrence_id=$2 AND period=$3", int64(a.PlayerID), occurrenceID, period).Scan(&count); err != nil {
+		t.Fatalf("claim count %d/%s: %v", occurrenceID, period, err)
+	}
+	return count
+}
+
+func waveE10EAllClaims(t *testing.T, p *postgres.Pool, a identity.ActorContext, occurrenceID int64) int64 {
+	t.Helper()
+	var count int64
+	if err := p.QueryRow(ctx, "SELECT COUNT(*) FROM player_event_claims WHERE player_id=$1 AND occurrence_id=$2", int64(a.PlayerID), occurrenceID).Scan(&count); err != nil {
+		t.Fatalf("claim count %d: %v", occurrenceID, err)
+	}
+	return count
+}
+
 func waveE10EInsertClaim(t *testing.T, p *postgres.Pool, a identity.ActorContext, occurrenceID, tier int64, period string, choice int) {
 	t.Helper()
 	exec(t, p, "INSERT INTO player_event_claims(player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt)VALUES($1,$2,$3,$4,$5,$6,$7)",
@@ -259,7 +277,8 @@ func TestEventWaveE10ENative(t *testing.T) {
 	for tier := draws + 1; tier <= draws+40; tier++ {
 		waveE10EInsertClaim(t, p, a, occurrenceID, tier, "draw", 1)
 	}
-	guaranteeStatus, guaranteeBody := waveE10ECall(t, f.loveLetter, a, stockruntime.LoveLetterGuaranteeMID, map[string]any{}, op())
+	guaranteeOp := op()
+	guaranteeStatus, guaranteeBody := waveE10ECall(t, f.loveLetter, a, stockruntime.LoveLetterGuaranteeMID, map[string]any{}, guaranteeOp)
 	if guaranteeStatus != http.StatusOK {
 		t.Fatalf("1183 guarantee: %d %#v", guaranteeStatus, guaranteeBody)
 	}
@@ -281,6 +300,30 @@ func TestEventWaveE10ENative(t *testing.T) {
 	if foundRarity != 3 {
 		t.Fatalf("1183 guarantee item %d rarity = %d, want 3", guaranteedItem, foundRarity)
 	}
+	// Replaying the same operation returns the same body without granting or
+	// recording again.
+	guaranteeRaw, _ := json.Marshal(guaranteeBody)
+	guaranteeClaims := waveE10EClaimCount(t, p, a, occurrenceID, "draw")
+	guaranteeCrystal := crystalBalance(t, p, a)
+	guaranteeLetters := waveE10EStack(t, p, a, d.LoveLetterLetterItemID)
+	guaranteeHeroes := scalar(t, p, `SELECT count(*) FROM player_heroes WHERE player_id=$1`, int64(a.PlayerID))
+	replayGuaranteeStatus, replayGuaranteeBody := waveE10ECall(t, f.loveLetter, a, stockruntime.LoveLetterGuaranteeMID, map[string]any{}, guaranteeOp)
+	replayGuaranteeRaw, _ := json.Marshal(replayGuaranteeBody)
+	if replayGuaranteeStatus != http.StatusOK || !bytes.Equal(guaranteeRaw, replayGuaranteeRaw) {
+		t.Fatalf("1183 guarantee replay = %d %#v", replayGuaranteeStatus, replayGuaranteeBody)
+	}
+	if got := waveE10EClaimCount(t, p, a, occurrenceID, "draw"); got != guaranteeClaims {
+		t.Fatalf("1183 guarantee replay claims = %d, want %d", got, guaranteeClaims)
+	}
+	if got := crystalBalance(t, p, a); got != guaranteeCrystal {
+		t.Fatalf("1183 guarantee replay crystal = %d, want %d", got, guaranteeCrystal)
+	}
+	if got := waveE10EStack(t, p, a, d.LoveLetterLetterItemID); got != guaranteeLetters {
+		t.Fatalf("1183 guarantee replay letters = %d, want %d", got, guaranteeLetters)
+	}
+	if got := scalar(t, p, `SELECT count(*) FROM player_heroes WHERE player_id=$1`, int64(a.PlayerID)); got != guaranteeHeroes {
+		t.Fatalf("1183 guarantee replay heroes = %d, want %d", got, guaranteeHeroes)
+	}
 	if status, body := waveE10ECall(t, f.loveLetter, a, stockruntime.LoveLetterGuaranteeMID, map[string]any{}, op()); status != http.StatusConflict {
 		t.Fatalf("1183 second guarantee = %d %#v", status, body)
 	}
@@ -291,7 +334,19 @@ func TestEventWaveE10ENative(t *testing.T) {
 	// 1183: 4:1 scroll exchange debits four source scrolls and grants one.
 	costItem, getItem := int64(40001117), int64(40001121)
 	waveE10ESetStack(t, p, a, costItem, 4)
-	changeStatus, changeBody := waveE10ECall(t, f.loveLetter, a, stockruntime.LoveLetterChangeMID, map[string]any{"cost_item": costItem, "get_item": getItem, "num": 1}, op())
+	changeParams := map[string]any{"cost_item": costItem, "get_item": getItem, "num": 1}
+	// The exchange is VIP 9 only (Activity1183.lua:77-87): a VIP 8 player is
+	// refused before any scroll is spent.
+	exec(t, p, "UPDATE commerce_privilege_roots SET vip_level=8, state_version=state_version+1, updated_at=clock_timestamp() WHERE player_id=$1", int64(a.PlayerID))
+	if status, body := waveE10ECall(t, f.loveLetter, a, stockruntime.LoveLetterChangeMID, changeParams, op()); status != http.StatusConflict {
+		t.Fatalf("1183 VIP 8 change = %d %#v", status, body)
+	}
+	if got := waveE10EStack(t, p, a, costItem); got != 4 {
+		t.Fatalf("1183 VIP 8 change source stack = %d", got)
+	}
+	exec(t, p, "UPDATE commerce_privilege_roots SET vip_level=9, state_version=state_version+1, updated_at=clock_timestamp() WHERE player_id=$1", int64(a.PlayerID))
+	changeOp := op()
+	changeStatus, changeBody := waveE10ECall(t, f.loveLetter, a, stockruntime.LoveLetterChangeMID, changeParams, changeOp)
 	if changeStatus != http.StatusOK {
 		t.Fatalf("1183 change: %d %#v", changeStatus, changeBody)
 	}
@@ -303,6 +358,22 @@ func TestEventWaveE10ENative(t *testing.T) {
 	}
 	if got := waveE10EStack(t, p, a, getItem); got != 1 {
 		t.Fatalf("1183 change target stack = %d", got)
+	}
+	changeRaw, _ := json.Marshal(changeBody)
+	changeClaims := waveE10EAllClaims(t, p, a, occurrenceID)
+	replayChangeStatus, replayChangeBody := waveE10ECall(t, f.loveLetter, a, stockruntime.LoveLetterChangeMID, changeParams, changeOp)
+	replayChangeRaw, _ := json.Marshal(replayChangeBody)
+	if replayChangeStatus != http.StatusOK || !bytes.Equal(changeRaw, replayChangeRaw) {
+		t.Fatalf("1183 change replay = %d %#v", replayChangeStatus, replayChangeBody)
+	}
+	if got := waveE10EAllClaims(t, p, a, occurrenceID); got != changeClaims {
+		t.Fatalf("1183 change replay claims = %d, want %d", got, changeClaims)
+	}
+	if got := waveE10EStack(t, p, a, costItem); got != 0 {
+		t.Fatalf("1183 change replay source stack = %d", got)
+	}
+	if got := waveE10EStack(t, p, a, getItem); got != 1 {
+		t.Fatalf("1183 change replay target stack = %d", got)
 	}
 	if status, body := waveE10ECall(t, f.loveLetter, a, stockruntime.LoveLetterChangeMID, map[string]any{"cost_item": costItem, "get_item": getItem, "num": 1}, op()); status != http.StatusConflict {
 		t.Fatalf("1183 change without scrolls = %d %#v", status, body)
@@ -323,7 +394,10 @@ func TestEventWaveE10ENative(t *testing.T) {
 	waveE10ESetStack(t, p, a, 50005196, 2)
 	waveE10ESetStack(t, p, a, 50005197, 2)
 	waveE10ESetStack(t, p, a, 50005198, 2)
-	composeStatus, composeBody := waveE10ECall(t, f.sakura, a, stockruntime.SakuraComposeItemMID, map[string]any{"item_id": 50005199}, op())
+	sakuraOccurrence := waveE10EOccurrence(t, p, d.SakuraFestivalActivityID)
+	composeParams := map[string]any{"item_id": 50005199}
+	composeOp := op()
+	composeStatus, composeBody := waveE10ECall(t, f.sakura, a, stockruntime.SakuraComposeItemMID, composeParams, composeOp)
 	if composeStatus != http.StatusOK {
 		t.Fatalf("1144 compose: %d %#v", composeStatus, composeBody)
 	}
@@ -333,6 +407,21 @@ func TestEventWaveE10ENative(t *testing.T) {
 	}
 	if got := waveE10EStack(t, p, a, 50005198); got != 1 {
 		t.Fatalf("1144 compose material 50005198 = %d", got)
+	}
+	composeRaw, _ := json.Marshal(composeBody)
+	composeClaims := waveE10EClaimCount(t, p, a, sakuraOccurrence, "compose")
+	replayComposeStatus, replayComposeBody := waveE10ECall(t, f.sakura, a, stockruntime.SakuraComposeItemMID, composeParams, composeOp)
+	replayComposeRaw, _ := json.Marshal(replayComposeBody)
+	if replayComposeStatus != http.StatusOK || !bytes.Equal(composeRaw, replayComposeRaw) {
+		t.Fatalf("1144 compose replay = %d %#v", replayComposeStatus, replayComposeBody)
+	}
+	if got := waveE10EClaimCount(t, p, a, sakuraOccurrence, "compose"); got != composeClaims {
+		t.Fatalf("1144 compose replay claims = %d, want %d", got, composeClaims)
+	}
+	for _, material := range []int64{50005196, 50005197, 50005198} {
+		if got := waveE10EStack(t, p, a, material); got != 1 {
+			t.Fatalf("1144 compose replay material %d = %d", material, got)
+		}
 	}
 	secondStatus, secondBody := waveE10ECall(t, f.sakura, a, stockruntime.SakuraComposeItemMID, map[string]any{"item_id": 50005202}, op())
 	if secondStatus != http.StatusOK {
@@ -364,13 +453,12 @@ func TestEventWaveE10ENative(t *testing.T) {
 
 	// 1144: row 2 costs 220; seed satisfaction with compiled compose rows so
 	// the limit can be exercised twice.
-	exchangeOccurrence := waveE10EOccurrence(t, p, d.SakuraFestivalActivityID)
 	var composed int64
-	if err := p.QueryRow(ctx, "SELECT COUNT(*) FROM player_event_claims WHERE player_id=$1 AND occurrence_id=$2 AND period='compose'", int64(a.PlayerID), exchangeOccurrence).Scan(&composed); err != nil {
+	if err := p.QueryRow(ctx, "SELECT COUNT(*) FROM player_event_claims WHERE player_id=$1 AND occurrence_id=$2 AND period='compose'", int64(a.PlayerID), sakuraOccurrence).Scan(&composed); err != nil {
 		t.Fatal(err)
 	}
 	for offset := int64(1); offset <= 100; offset++ {
-		waveE10EInsertClaim(t, p, a, exchangeOccurrence, composed+offset, "compose", 1)
+		waveE10EInsertClaim(t, p, a, sakuraOccurrence, composed+offset, "compose", 1)
 	}
 	limited := map[string]any{"activity_id": d.SakuraFestivalActivityID, "award_id": 2}
 	firstStatus, firstBody := waveE10EClaim(t, f.reward, a, limited, op())
