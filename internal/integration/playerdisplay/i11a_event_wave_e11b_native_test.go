@@ -51,6 +51,7 @@ func waveE11BServices(t *testing.T, p *pg.Pool) waveE11BFixture {
 			Catalogue:   eventstore.ContentCatalogue{},
 			Directory:   i4store.PlayerDirectoryReader{},
 			Ledger:      eventstore.Store{},
+			Mail:        appi5.SettlementMail{Store: i5store.Store{Queryer: p}},
 			Occurrences: eventstore.Store{},
 			Clock:       pg.AuthoritativeTime{Queryer: p},
 			Reads:       tx.Runner{DB: p},

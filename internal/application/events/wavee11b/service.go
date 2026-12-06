@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	appevents "gxb.local/backend/v2/internal/application/events"
@@ -21,7 +22,9 @@ import (
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee11b"
+	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/mail"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -74,6 +77,11 @@ type Clock interface {
 	Now(context.Context) (time.Time, error)
 }
 
+// SettlementMail delivers the receiver's paired gift item by system mail.
+type SettlementMail interface {
+	DeliverTx(context.Context, tx.Tx, appi5.SettlementMailRequest) (mail.Record, bool, error)
+}
+
 // Child is one gift activity. Mutations is a pointer so composition can attach
 // the shared runner after the module list exists.
 type Child struct {
@@ -83,6 +91,7 @@ type Child struct {
 	Catalogue   Catalogue
 	Directory   Directory
 	Ledger      Ledger
+	Mail        SettlementMail
 	Occurrences Occurrences
 	Clock       Clock
 	Reads       tx.Runner
@@ -91,7 +100,7 @@ type Child struct {
 
 func (c *Child) mutationReady() bool {
 	return c != nil && c.Claims != nil && c.Costs != nil && c.Catalogue != nil &&
-		c.Directory != nil && c.Mutations != nil
+		c.Directory != nil && c.Mail != nil && c.Mutations != nil
 }
 
 func (c *Child) rankReady() bool {
@@ -203,6 +212,29 @@ func (c *Child) giveGiftBody(ctx context.Context, scope appevents.MutationScope,
 		return nil, err
 	} else if !inserted {
 		return nil, refused("the receive credit is already recorded")
+	}
+	if receiverItemID, ok := d.ReceiverItem(c.ActivityID, request.GiftIndex); ok && receiverItemID > 0 {
+		title := "Valentine's Gift"
+		if c.ActivityID == d.Activity1153ID {
+			title = "White Day Gift"
+		}
+		mailBody := "You received an event gift!"
+		if trimmed := strings.TrimSpace(request.Msg); trimmed != "" {
+			mailBody = mailBody + "\n" + trimmed
+		}
+		if _, _, err := c.Mail.DeliverTx(ctx, scope.Tx, appi5.SettlementMailRequest{
+			Recipient:     target,
+			SourceKind:    "EVENT_GIFT",
+			SourceKey:     businessKey(scope, "mail", int64(target)),
+			Title:         title,
+			Sender:        "System",
+			Body:          mailBody,
+			PolicyVersion: d.PolicyID,
+			Lines:         []grant.Line{{Kind: grant.StackItem, ItemID: receiverItemID, Amount: 1}},
+			At:            at.UTC(),
+		}); err != nil {
+			return nil, err
+		}
 	}
 	reply := map[string]any{"give_num": given + 1, "target_id": int64(target), "gift_index": request.GiftIndex}
 	body, err := json.Marshal(reply)

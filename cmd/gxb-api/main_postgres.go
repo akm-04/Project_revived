@@ -1008,6 +1008,7 @@ func main() {
 			Catalogue:   eventstore.ContentCatalogue{},
 			Directory:   i4store.PlayerDirectoryReader{},
 			Ledger:      eventstore.Store{},
+			Mail:        appi5.SettlementMail{Store: i5store.Store{Queryer: pool}},
 			Occurrences: eventstore.Store{},
 			Clock:       postgres.AuthoritativeTime{Queryer: pool},
 			Reads:       runner,

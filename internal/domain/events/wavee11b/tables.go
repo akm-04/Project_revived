@@ -11,8 +11,8 @@ const (
 	// Activity1153.lua).
 	Activity1153ID int64 = 1153
 
-	// PolicyID is the contract identity the receipts and credits record.
-	PolicyID = "I11A_EVENTS_WAVE_E11B_V1"
+	// PolicyID is the in-force contract identity the receipts and credits record.
+	PolicyID = "I11A_EVENTS_V1"
 
 	// GivePeriod and ReceivePeriod are the shared claim-ledger periods. Every
 	// gift writes one give row for the sender and one receive row for the
@@ -59,7 +59,7 @@ func GiftOf(activityID int64) (Gift, bool) {
 	return Gift{}, false
 }
 
-// GiftItem returns the item id of one 1-based gift_index.
+// GiftItem returns the sender item id of one 1-based gift_index.
 func GiftItem(activityID, giftIndex int64) (int64, bool) {
 	gift, found := GiftOf(activityID)
 	if !found || giftIndex < 1 || giftIndex > int64(len(gift.ItemIDs)) {
@@ -68,14 +68,37 @@ func GiftItem(activityID, giftIndex int64) (int64, bool) {
 	return gift.ItemIDs[giftIndex-1], true
 }
 
-// GiftItemIDs lists every givable item, the rows the pinned catalogue check
-// must resolve.
+// ReceiverItem returns the receiver mail attachment item id of one 1-based gift_index.
+func ReceiverItem(activityID, giftIndex int64) (int64, bool) {
+	gift, found := GiftOf(activityID)
+	if !found || giftIndex < 1 || giftIndex > int64(len(gift.ReceiverItems)) {
+		return 0, false
+	}
+	return gift.ReceiverItems[giftIndex-1], true
+}
+
+// GiftItemIDs lists every givable and receiver item, the rows the pinned
+// catalogue check must resolve.
 func GiftItemIDs(activityID int64) []int64 {
 	gift, found := GiftOf(activityID)
 	if !found {
 		return nil
 	}
-	return append([]int64(nil), gift.ItemIDs...)
+	out := make([]int64, 0, len(gift.ItemIDs)+len(gift.ReceiverItems))
+	out = append(out, gift.ItemIDs...)
+	for _, rid := range gift.ReceiverItems {
+		dup := false
+		for _, existing := range out {
+			if existing == rid {
+				dup = true
+				break
+			}
+		}
+		if !dup {
+			out = append(out, rid)
+		}
+	}
+	return out
 }
 
 // Standing is one player's gift count on a board.

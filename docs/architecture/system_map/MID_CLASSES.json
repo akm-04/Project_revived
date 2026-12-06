@@ -149573,11 +149573,14 @@
     "internal/adapters/postgres/eventstore/store.go:842",
     "internal/adapters/postgres/eventstore/store.go:879",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
+    "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
     "internal/adapters/postgres/i5store/store.go:347",
     "internal/adapters/postgres/i5store/store.go:402",
     "internal/adapters/postgres/i5store/store.go:512",
-    "internal/adapters/postgres/i5store/store.go:562"
+    "internal/adapters/postgres/i5store/store.go:562",
+    "internal/adapters/postgres/i5store/store.go:681",
+    "internal/adapters/postgres/i5store/store.go:715"
    ],
    "transactions": [
     {
@@ -149656,6 +149659,11 @@
      "statement": "SELECT EXISTS("
     },
     {
+     "file": "internal/adapters/postgres/i5store/store.go",
+     "line": 688,
+     "statement": "SELECT payload::text,payload_version FROM mail_tuning"
+    },
+    {
      "file": "internal/adapters/postgres/kernelstore/store.go",
      "line": 25,
      "statement": "SELECT EXISTS(SELECT 1 FROM ins) AS inserted"
@@ -149678,7 +149686,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11b/service.go",
-     "line": 244,
+     "line": 276,
      "value": "repeatable_read"
     }
    ],
@@ -149686,7 +149694,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11b/service.go",
-     "line": 244,
+     "line": 276,
      "value": "true"
     }
    ],
@@ -149694,7 +149702,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11b/service.go",
-     "line": 244,
+     "line": 276,
      "value": "1"
     }
    ],
@@ -149704,7 +149712,7 @@
      "file": "internal/application/events/wavee11b/service.go",
      "function": "Child.Rank",
      "isolation": "repeatable_read",
-     "line": 244,
+     "line": 276,
      "read_only": "true",
      "retry": "1"
     }
@@ -149764,11 +149772,14 @@
     "internal/adapters/postgres/eventstore/store.go:842",
     "internal/adapters/postgres/eventstore/store.go:879",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
+    "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
     "internal/adapters/postgres/i5store/store.go:347",
     "internal/adapters/postgres/i5store/store.go:402",
     "internal/adapters/postgres/i5store/store.go:512",
-    "internal/adapters/postgres/i5store/store.go:562"
+    "internal/adapters/postgres/i5store/store.go:562",
+    "internal/adapters/postgres/i5store/store.go:681",
+    "internal/adapters/postgres/i5store/store.go:715"
    ],
    "transactions": [
     {
@@ -149847,6 +149858,11 @@
      "statement": "SELECT EXISTS("
     },
     {
+     "file": "internal/adapters/postgres/i5store/store.go",
+     "line": 688,
+     "statement": "SELECT payload::text,payload_version FROM mail_tuning"
+    },
+    {
      "file": "internal/adapters/postgres/kernelstore/store.go",
      "line": 25,
      "statement": "SELECT EXISTS(SELECT 1 FROM ins) AS inserted"
@@ -149869,7 +149885,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11b/service.go",
-     "line": 244,
+     "line": 276,
      "value": "repeatable_read"
     }
    ],
@@ -149877,7 +149893,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11b/service.go",
-     "line": 244,
+     "line": 276,
      "value": "true"
     }
    ],
@@ -149885,7 +149901,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11b/service.go",
-     "line": 244,
+     "line": 276,
      "value": "1"
     }
    ],
@@ -149895,7 +149911,7 @@
      "file": "internal/application/events/wavee11b/service.go",
      "function": "Child.Rank",
      "isolation": "repeatable_read",
-     "line": 244,
+     "line": 276,
      "read_only": "true",
      "retry": "1"
     }
