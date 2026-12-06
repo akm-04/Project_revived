@@ -102,6 +102,31 @@ func (Store) SumFactDeltaByDomainsTx(ctx context.Context, query tx.Queryer, play
 	return total, nil
 }
 
+// CountFactDaysTx counts the game days in the half-open [from, to) window
+// whose summed delta of one kind reaches threshold. A game day begins at
+// 05:00 GMT+8, which is the instant shifted three hours and bucketed by the
+// UTC day. It is one lock-free indexed read, so the day count is not capped.
+func (Store) CountFactDaysTx(ctx context.Context, query tx.Queryer, playerID identity.PlayerID, kind string, threshold int64, from, to time.Time) (int64, error) {
+	if err := factWindow(query, playerID, kind); err != nil {
+		return 0, err
+	}
+	if !to.After(from) {
+		return 0, nil
+	}
+	var days int64
+	if err := query.QueryRow(ctx, `SELECT COUNT(*) FROM (
+		SELECT date_trunc('day', occurred_at + interval '3 hours') AS game_day
+		FROM event_player_facts
+		WHERE player_id=$1 AND kind=$2 AND occurred_at>=$3 AND occurred_at<$4
+		GROUP BY game_day
+		HAVING SUM(delta)>=$5
+	) qualified`,
+		int64(playerID), kind, from.UTC(), to.UTC(), threshold).Scan(&days); err != nil {
+		return 0, err
+	}
+	return days, nil
+}
+
 // MaxFactValueTx reads the high-water value over the half-open [from, to)
 // window. It is a lock-free indexed read of the caller's snapshot.
 func (Store) MaxFactValueTx(ctx context.Context, query tx.Queryer, playerID identity.PlayerID, kind string, from, to time.Time) (int64, error) {
