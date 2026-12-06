@@ -1285,8 +1285,8 @@
    "tables": 0
   },
   {
-   "callees": 10,
-   "callers": 3,
+   "callees": 9,
+   "callers": 2,
    "mids": 9,
    "name": "guildrental",
    "path": "internal/application/guildrental",
@@ -1816,8 +1816,8 @@
    "tables": 17
   },
   {
-   "callees": 16,
-   "callers": 19,
+   "callees": 15,
+   "callers": 18,
    "mids": 5,
    "name": "workplace",
    "path": "internal/application/workplace",

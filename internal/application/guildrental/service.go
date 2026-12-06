@@ -107,11 +107,6 @@ type Levels interface {
 	LevelTx(context.Context, tx.Queryer, identity.PlayerID) (int64, error)
 }
 
-type Workplace interface {
-	BusyTx(context.Context, tx.Queryer, identity.PlayerID, int64) (bool, error)
-	BusyPartnersTx(context.Context, tx.Queryer, identity.PlayerID) ([]int64, error)
-}
-
 type Values interface {
 	SettleGrantTx(context.Context, tx.Tx, identity.ActorContext, grant.Plan, operation.Context, i5.GrantTxOptions) (i5.GrantResult, error)
 }
@@ -149,7 +144,6 @@ type Service struct {
 	Store      Store
 	Units      Units
 	Levels     Levels
-	Workplace  Workplace
 	Privileges i5.PrivilegeSnapshotProvider
 	Values     Values
 	Costs      Costs
@@ -164,7 +158,7 @@ type Service struct {
 }
 
 func (s Service) validate() error {
-	ready := s.Runner.DB != nil && s.Store != nil && s.Units != nil && s.Levels != nil && s.Workplace != nil && s.Privileges != nil &&
+	ready := s.Runner.DB != nil && s.Store != nil && s.Units != nil && s.Levels != nil && s.Privileges != nil &&
 		s.Values != nil && s.Costs != nil && s.Facts != nil && s.Mail != nil && s.Fence != nil && s.Players != nil && s.Content != nil && s.PartnerMissions != nil
 	if !ready {
 		return ErrUnavailable
@@ -335,15 +329,6 @@ func (s Service) Place(c context.Context, a identity.ActorContext, kind guild.Re
 		}
 		if !owned {
 			return ErrUnitUnavailable
-		}
-		if kind == guild.RentalHero {
-			busy, err := s.Workplace.BusyTx(c, t, a.PlayerID, unitID)
-			if err != nil {
-				return err
-			}
-			if busy {
-				return ErrUnitUnavailable
-			}
 		}
 		privilege, err := s.Privileges.SnapshotTx(c, t, a.PlayerID, at)
 		if err != nil {

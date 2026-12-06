@@ -31,11 +31,11 @@ import (
 	"gxb.local/backend/v2/internal/application/guildcore"
 	"gxb.local/backend/v2/internal/application/guildrental"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
-	"gxb.local/backend/v2/internal/application/workplace"
 	"gxb.local/backend/v2/internal/content/guildrentalpolicy"
 	"gxb.local/backend/v2/internal/domain/character"
 	d "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/grant"
+	wp "gxb.local/backend/v2/internal/domain/workplace"
 
 	"gxb.local/backend/v2/internal/domain/guild"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -98,8 +98,8 @@ func rentalService(t *testing.T, p *postgres.Pool) guildrental.Service {
 	values := missionOwner(p)
 	return guildrental.Service{
 		Runner: tx.Runner{DB: p}, Store: guildstore.Store{Queryer: p}, Units: rentalUnits{}, Levels: productionLevels{},
-		Workplace: workplace.Mode{Store: workplacestore.Store{}}, Privileges: appi5.BaselinePrivilegeProvider{},
-		Values: values, Costs: appi5.MaterialCostDebiter{Store: i5store.Store{Queryer: p}, Content: contentstore.Store{Queryer: p}},
+		Privileges: appi5.BaselinePrivilegeProvider{},
+		Values:     values, Costs: appi5.MaterialCostDebiter{Store: i5store.Store{Queryer: p}, Content: contentstore.Store{Queryer: p}},
 		Facts: appi5.ObjectiveFacts{Owner: values, Open: i5store.Store{Queryer: p}}, Mail: appi5.SettlementMail{Store: i5store.Store{Queryer: p}},
 		Fence: i5store.Store{Queryer: p}, Players: i4store.PlayerRootLocker{}, Content: contentstore.Store{Queryer: p}, Policy: guildrentalPolicy(artifact.Policy),
 		PartnerMissions: libraryService(p, p),
@@ -228,7 +228,7 @@ func TestI9_9BGuildOffersProjectHeroDetail(t *testing.T) {
 		Runner: tx.Runner{DB: f.pool}, Store: guildstore.Store{Queryer: f.pool},
 		Characters: guildrentalread.Characters{Content: content}, Profiles: guildrentalread.Profiles{}, Levels: guildrentalread.Levels{},
 		Mana: guildrentalread.Mana{}, Privileges: appi5.BaselinePrivilegeProvider{},
-		Workplace: workplace.Mode{Store: workplacestore.Store{}}, Policy: f.service.Policy, Content: content,
+		Policy: f.service.Policy, Content: content,
 		Now: func(c context.Context, q tx.Queryer) (time.Time, error) {
 			return (postgres.AuthoritativeTime{Queryer: q}).Now(c)
 		},
@@ -853,7 +853,7 @@ func rentalReader(f rentalFixture, content rentalContent, now func(context.Conte
 		Runner: tx.Runner{DB: f.pool}, Store: guildstore.Store{Queryer: f.pool},
 		Characters: guildrentalread.Characters{Content: content}, Profiles: guildrentalread.Profiles{}, Levels: guildrentalread.Levels{},
 		Mana: guildrentalread.Mana{}, Privileges: appi5.BaselinePrivilegeProvider{},
-		Workplace: workplace.Mode{Store: workplacestore.Store{}}, Policy: f.service.Policy, Content: content, Now: now,
+		Policy: f.service.Policy, Content: content, Now: now,
 	}
 }
 
@@ -1158,4 +1158,48 @@ func TestI9_9BProjectionCacheKeyAndWireNative(t *testing.T) {
 	if failed := rentalDispatch(t, heroFailDispatcher, "borrower", f.borrower, 2768, map[string]any{"campaign_type": int64(1)}, readOp); failed.HTTPStatus != http.StatusInternalServerError || failed.Body["error_code"] != int64(35028) {
 		t.Fatalf("2768 failing Hero curve returned %d %v", failed.HTTPStatus, failed.Body)
 	}
+}
+
+// TestI9_9BPlaceWorkplaceBusyHeroNative is WORKPLACE_RENTAL_DISJOINT_V1: a girl
+// already working at the Workplace can be offered for guild rental, 623 does not
+// hide her from the lend picker, and 2768 lists the offer.
+func TestI9_9BPlaceWorkplaceBusyHeroNative(t *testing.T) {
+	f := newRentalFixture(t)
+	workplaceTx, err := f.pool.Begin(ctx, tx.Options{Isolation: tx.Serializable})
+	if err != nil {
+		t.Fatal("workplace begin", err)
+	}
+	defer workplaceTx.Rollback(ctx)
+	if _, err := (workplacestore.Store{}).LockTx(ctx, workplaceTx, f.lender.PlayerID, time.Now().UTC()); err != nil {
+		t.Fatal("workplace lock", err)
+	}
+	state := wp.State{}
+	state.Init()
+	state.Slots[1] = &wp.Occurrence{Team: 1, Job: 1, Workers: []wp.Worker{{PartnerID: f.hero}}}
+	if err := (workplacestore.Store{}).SaveTx(ctx, workplaceTx, f.lender.PlayerID, state, time.Now().UTC()); err != nil {
+		t.Fatal("workplace save", err)
+	}
+	if err := workplaceTx.Commit(ctx); err != nil {
+		t.Fatal("workplace commit", err)
+	}
+
+	readOp := opPinned(f.revision)
+	reader := rentalReader(f, contentstore.Store{Queryer: f.pool}, authoritativeObservation)
+	used, err := reader.UsedPartners(ctx, f.lender, readOp)
+	if err != nil {
+		t.Fatal("623 used partners", err)
+	}
+	for _, unit := range used {
+		if unit == f.hero {
+			t.Fatalf("623 hid the workplace-busy hero: %v", used)
+		}
+	}
+	if err := f.service.Place(ctx, f.lender, guild.RentalHero, f.hero, readOp); err != nil {
+		t.Fatalf("place a workplace-busy hero: %v", err)
+	}
+	list, err := reader.GuildOffers(ctx, f.borrower, guild.RentalHero, 1, readOp)
+	if err != nil {
+		t.Fatal("2768 list", err)
+	}
+	rentalListRow(t, list, guild.RentalHero, f.hero)
 }

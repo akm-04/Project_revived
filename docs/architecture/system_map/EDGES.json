@@ -1184,9 +1184,6 @@
    ],
    "guildcore": [
     "*CloseLenderOffersTx"
-   ],
-   "workplace": [
-    "*HeroOfferedTx"
    ]
   },
   "guildtea": {},
@@ -2655,10 +2652,6 @@
    ],
    "generation": [
     "*Now"
-   ],
-   "guildrental": [
-    "*BusyPartnersTx",
-    "*BusyTx"
    ],
    "illusion": [
     "*Now"
@@ -4883,10 +4876,6 @@
    "store:i4store": [
     "*LockPlayerRootsTx",
     "*ProfileTx"
-   ],
-   "workplace": [
-    "*BusyPartnersTx",
-    "*BusyTx"
    ]
   },
   "guildtea": {
@@ -7191,9 +7180,6 @@
     "DecisionAt",
     "Operation",
     "Run"
-   ],
-   "guildrental": [
-    "*HeroOfferedTx"
    ],
    "i5": [
     "*DebitTemporalTx",

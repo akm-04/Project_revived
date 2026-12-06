@@ -28994,7 +28994,7 @@
     "internal/application/mentor/service.go:198",
     "internal/application/socialinvite/claim.go:192",
     "internal/application/socialrecall/claim.go:167",
-    "internal/application/workplace/mode.go:228"
+    "internal/application/workplace/mode.go:221"
    ],
    "retry": [
     {
@@ -29315,11 +29315,6 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/guildstore/rental.go",
-     "line": 69,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('Lender',lender_id,'Kind',kind,'Unit',unit_id,'Guild',guild_id,'Force',force,'RentAward',rent_award,'RentTime',rent_time) ORDER BY kind,unit_id),'[]')::text FROM ("
-    },
-    {
      "file": "internal/adapters/postgres/i4store/bootstrap_runtime.go",
      "line": 801,
      "statement": "SELECT logical_server_id,name,first_opened_at,directory_visible,existing_login_allowed,new_character_allowed,next_player_id,max_player_id,state_version,created_at,retired_at FROM logical_servers WHERE logical_server_id=$1"
@@ -29415,7 +29410,7 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/workplace/mode.go:130",
     "UNRESOLVED apply at internal/application/mentor/service.go:185",
-    "UNRESOLVED apply at internal/application/workplace/mode.go:205",
+    "UNRESOLVED apply at internal/application/workplace/mode.go:198",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
@@ -43719,7 +43714,7 @@
     "internal/application/mentor/service.go:198",
     "internal/application/socialinvite/claim.go:192",
     "internal/application/socialrecall/claim.go:167",
-    "internal/application/workplace/mode.go:228"
+    "internal/application/workplace/mode.go:221"
    ],
    "retry": [
     {
@@ -44040,11 +44035,6 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/guildstore/rental.go",
-     "line": 69,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('Lender',lender_id,'Kind',kind,'Unit',unit_id,'Guild',guild_id,'Force',force,'RentAward',rent_award,'RentTime',rent_time) ORDER BY kind,unit_id),'[]')::text FROM ("
-    },
-    {
      "file": "internal/adapters/postgres/i4store/bootstrap_runtime.go",
      "line": 801,
      "statement": "SELECT logical_server_id,name,first_opened_at,directory_visible,existing_login_allowed,new_character_allowed,next_player_id,max_player_id,state_version,created_at,retired_at FROM logical_servers WHERE logical_server_id=$1"
@@ -44140,7 +44130,7 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/workplace/mode.go:130",
     "UNRESOLVED apply at internal/application/mentor/service.go:185",
-    "UNRESOLVED apply at internal/application/workplace/mode.go:205",
+    "UNRESOLVED apply at internal/application/workplace/mode.go:198",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
@@ -44513,7 +44503,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/workplace/mode.go:228"
+    "internal/application/workplace/mode.go:221"
    ],
    "retry": [
     {
@@ -44601,11 +44591,6 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'level',level,'max_energy',max_energy,'award_energy',award_energy,'total_exp',total_exp ) ORDER BY level),'[]'::jsonb)::text FROM gxb_content_player_progression WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/guildstore/rental.go",
-     "line": 69,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('Lender',lender_id,'Kind',kind,'Unit',unit_id,'Guild',guild_id,'Force',force,'RentAward',rent_award,'RentTime',rent_time) ORDER BY kind,unit_id),'[]')::text FROM ("
-    },
-    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -44633,7 +44618,7 @@
    ],
    "unknown": [
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/workplace/mode.go:130",
-    "UNRESOLVED apply at internal/application/workplace/mode.go:205",
+    "UNRESOLVED apply at internal/application/workplace/mode.go:198",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -44671,7 +44656,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/workplace/mode.go:228"
+    "internal/application/workplace/mode.go:221"
    ],
    "retry": [
     {
@@ -44759,11 +44744,6 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'level',level,'max_energy',max_energy,'award_energy',award_energy,'total_exp',total_exp ) ORDER BY level),'[]'::jsonb)::text FROM gxb_content_player_progression WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/guildstore/rental.go",
-     "line": 69,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('Lender',lender_id,'Kind',kind,'Unit',unit_id,'Guild',guild_id,'Force',force,'RentAward',rent_award,'RentTime',rent_time) ORDER BY kind,unit_id),'[]')::text FROM ("
-    },
-    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -44791,7 +44771,7 @@
    ],
    "unknown": [
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/workplace/mode.go:130",
-    "UNRESOLVED apply at internal/application/workplace/mode.go:205",
+    "UNRESOLVED apply at internal/application/workplace/mode.go:198",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -44816,7 +44796,7 @@
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
     "internal/application/i5/service.go:1467",
-    "internal/application/workplace/mode.go:228"
+    "internal/application/workplace/mode.go:221"
    ],
    "retry": [
     {
@@ -45189,11 +45169,6 @@
      "statement": "SELECT EXISTS("
     },
     {
-     "file": "internal/adapters/postgres/guildstore/rental.go",
-     "line": 69,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('Lender',lender_id,'Kind',kind,'Unit',unit_id,'Guild',guild_id,'Force',force,'RentAward',rent_award,'RentTime',rent_time) ORDER BY kind,unit_id),'[]')::text FROM ("
-    },
-    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -45249,7 +45224,7 @@
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:328",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:375",
     "FANOUT Validate has 135 implementers, not followed: achievement.Event.Validate, achievement.Notice.Validate, activitydirectory.ProjectionContext.Validate, bookskill.Command.Validate, bootstrap.PlayerActivityObservation.Validate, broadcast.Message.Validate, characterasset.ActorOrigin.Validate, characterasset.AppearanceLIVEDefinition.Validate, characterasset.AppearancePetStyleDefinition.Validate, characterasset.AppearanceSkinDefinition.Validate, characterasset.AppearanceSkinItemDefinition.Validate, characterasset.BattleCharacterScopeWitness.Validate, characterasset.BorrowedCapabilityProvenance.Validate, characterasset.BorrowedHeroBattleContribution.Validate, characterasset.BorrowedHeroComposite.Validate, characterasset.BorrowedPetBattleContribution.Validate, characterasset.BorrowedPetComposite.Validate, characterasset.CoherentReadScope.Validate, characterasset.EffectiveHeroAppearance.Validate, characterasset.EffectivePetAppearance.Validate, characterasset.HeroAppearanceContribution.Validate, characterasset.HeroBaseObservation.Validate, characterasset.OwnedHeroBattleContribution.Validate, characterasset.OwnedHeroComposite.Validate, characterasset.OwnedPetBattleContribution.Validate, characterasset.OwnedPetComposite.Validate, characterasset.PetAppearanceContribution.Validate, characterasset.PetBaseObservation.Validate, characterasset.PracticeContribution.Validate, characterasset.ProviderDisposition.Validate, characterasset.QualifiedBorrowedHeroReference.Validate, characterasset.QualifiedBorrowedPetReference.Validate, characterasset.RawEquipmentState.Validate, characterasset.RestorationOwner.Validate, characterasset.SavedPresetReferenceState.Validate, characterasset.SyntheticActorIdentity.Validate, characterasset.SyntheticFeaturePayload.Validate, characterasset.SyntheticHeroBase.Validate, characterasset.SyntheticHeroBattleContribution.Validate, characterasset.SyntheticHeroProjection.Validate, characterasset.SyntheticHeroSourceLineage.Validate, characterasset.SyntheticPetBase.Validate, characterasset.SyntheticPetBattleContribution.Validate, characterasset.SyntheticPetProjection.Validate, characterasset.SyntheticPetSourceLineage.Validate, characterasset.SyntheticProfileProvenance.Validate, characterhero.HeroSkillLevelResult.Validate, characterpet.AcquisitionPolicy.Validate, characterpet.AcquisitionTemplate.Validate, characterpet.PetUniqueEquipmentCommittedFact.Validate, characterpet.ProgressionPolicy.Validate, characterpet.ProgressionTemplate.Validate, characterpet.SkillSlotDefinition.Validate, characterpractice.HeroPracticeSnapshot.Validate, characterpractice.PetPracticeSnapshot.Validate, characterpractice.PolicyFacts.Validate, characterpractice.PracticeDelta.Validate, characterpractice.Proposal.Validate, characterpractice.Root.Validate, combat.ClientUpload.Validate, commerceprivilege.Authority.Validate, commerceprivilege.Import.Validate, course.Command.Validate, directorysync.CanonicalSnapshot.Validate, directorysync.ProjectionSnapshot.Validate, dormhouse.Command.Validate, elementequipment.Command.Validate, eventcentre.Command.Validate, frienddm.Delivery.Validate, frienddm.Manifest.Validate, frienddm.Occurrence.Validate, frienddm.Projection.Validate, generaldm.Intent.Validate, generation.TimedOperation.Validate, guildbroadcast.ContentPolicy.Validate, guildcore.Policy.Validate, guildcore.PolicyBinding.Validate, guildinvite.ContentPolicy.Validate, guildrental.Policy.Validate, guildtea.Policy.Validate, heroevolution.Command.Validate, i5.AdminOperator.Validate, i5.PartnerEntityLineIdentity.Validate, i5.PublicPlayerBasis.Validate, i5.SpiritLineIdentity.Validate, identitylifecycle.BearerDerivationKey.Validate, inscription.Command.Validate, libraryforum.Command.Validate, libraryforum.PageQuery.Validate, librarylocal.Command.Validate, operator.Envelope.Validate, operatoragent.Config.Validate, operatoragent.PublicURLs.Validate, playerdata.Plan.Validate, playerdirectory.Profile.Validate, playerdisplay.Command.Validate, playerdisplay.Origin.Validate, playerdisplay.State.Validate, playerpresentation.Minimal.Validate, playerroot.NameSnapshot.Validate, playerroot.Root.Validate, profilefeedback.PageRequest.Validate, publicprofile.ContentPolicy.Validate, publicprofile.MediaHistory.Validate, publicprofile.MediaReference.Validate, publicprofile.Root.Validate, publicprofile.Selection.Validate, publicprofile.ShowcaseContentPolicy.Validate, realtimewakeup.Envelope.Validate, retentionstore.Policies.Validate, socialgift.Content.Validate, socialgift.Epoch.Validate, socialgift.Transfer.Validate, socialinbox.Notice.Validate, socialinbox.RoomInvite.Validate, socialinbox.SourceKey.Validate, socialinvite.BindingRecord.Validate, socialinvite.ClaimRecord.Validate, socialinvite.InviteeFacts.Validate, socialinvite.Mission.Validate, socialinvite.MissionCatalog.Validate, socialpresence.LeaseRef.Validate, socialpresence.Observation.Validate, socialprojection.SearchQuery.Validate, socialrecall.AwardCatalog.Validate, socialrecall.AwardRecord.Validate, socialrecall.AwardSpec.Validate, socialrelation.Block.Validate, socialrelation.FriendRequest.Validate, socialrelation.Friendship.Validate, socialrelation.RequestEpoch.Validate, socialrelation.Root.Validate, socialreloadref.ReloadReference.Validate, spirit.Command.Validate, topfloor.StartCommand.Validate at internal/adapters/postgres/librarystore/facets.go:32",
-    "UNRESOLVED apply at internal/application/workplace/mode.go:205",
+    "UNRESOLVED apply at internal/application/workplace/mode.go:198",
     "UNRESOLVED build at internal/application/combat/service.go:273",
     "UNRESOLVED liveDef at internal/application/characterasset/appearance_projection.go:212",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
@@ -45317,7 +45292,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/service.go:751",
-    "internal/application/workplace/mode.go:228"
+    "internal/application/workplace/mode.go:221"
    ],
    "retry": [
     {
@@ -45575,11 +45550,6 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
-     "file": "internal/adapters/postgres/guildstore/rental.go",
-     "line": 69,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('Lender',lender_id,'Kind',kind,'Unit',unit_id,'Guild',guild_id,'Force',force,'RentAward',rent_award,'RentTime',rent_time) ORDER BY kind,unit_id),'[]')::text FROM ("
-    },
-    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -45624,7 +45594,7 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/workplace/mode.go:130",
-    "UNRESOLVED apply at internal/application/workplace/mode.go:205",
+    "UNRESOLVED apply at internal/application/workplace/mode.go:198",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -45647,7 +45617,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/workplace/mode.go:228"
+    "internal/application/workplace/mode.go:221"
    ],
    "retry": [
     {
@@ -45718,11 +45688,6 @@
      "statement": "WITH a AS ("
     },
     {
-     "file": "internal/adapters/postgres/guildstore/rental.go",
-     "line": 69,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('Lender',lender_id,'Kind',kind,'Unit',unit_id,'Guild',guild_id,'Force',force,'RentAward',rent_award,'RentTime',rent_time) ORDER BY kind,unit_id),'[]')::text FROM ("
-    },
-    {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
      "statement": "SELECT a.account_id::text,a.account_uid,a.status,a.created_at,a.disabled_at,a.liveness_version, s.session_id::text,s.auth_profile,s.issued_at,s.absolute_expires_at,s.idle_timeout_seconds,s.last_activity_at,s.revoked_at,s.revocation_reason,s.liveness_version, c.context_id::text,c.logical_server_id,c.player_id,c.context_generation,c.created_at,c.ended_at,c.end_reason,c.liveness_version, gc.credential_generation,gc.derivation_key_id FROM gameplay_context_credentials gc JOIN gameplay_contexts c ON c.context_id=gc.context_id JOIN account_sessions s ON s.session_id=c.session_id JOIN accounts a ON a.account_id=c.account_id WHERE gc.digest=$1 AND gc.revoked_at IS NULL AND c.ended_at IS NULL"
@@ -45750,7 +45715,7 @@
    ],
    "unknown": [
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/workplace/mode.go:130",
-    "UNRESOLVED apply at internal/application/workplace/mode.go:205",
+    "UNRESOLVED apply at internal/application/workplace/mode.go:198",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"

@@ -1429,7 +1429,7 @@ func main() {
 			}
 			mustRegister(mid, petD)
 		}
-		workplace := canonicalWorkplace(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, topFloor, rentalReads, broadcastEmitter, librarySvc)
+		workplace := canonicalWorkplace(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, topFloor, broadcastEmitter, librarySvc)
 		workplace.SalaryHooks = workplaceSalaryHooks{Hooks: eventHookQuery}
 		if workplace.BattleObserver == nil {
 			log.Fatal("I9-11G2 Workplace battle observer is not composed")
