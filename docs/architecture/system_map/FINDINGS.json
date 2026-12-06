@@ -286,9 +286,9 @@
   "window_sender_mid_count": 97,
   "non_window_sender_mid_count": 362,
   "registration_status_counts": {
-   "inactive_fallback": 447,
+   "inactive_fallback": 440,
    "no_registration": 1,
-   "unattributed_registration": 11,
+   "unattributed_registration": 18,
    "registration_without_dispatch_handler": 0
   },
   "runtime_reachability": "unknown from source-file references alone",
@@ -4357,7 +4357,7 @@
    {
     "mid": 2755,
     "name": "TUTOR_INFO",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/Tutor.lua"
     ],
@@ -4370,7 +4370,7 @@
    {
     "mid": 2757,
     "name": "TUTOR_END_CAMPAIGN",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/Tutor.lua"
     ],
@@ -4383,7 +4383,7 @@
    {
     "mid": 2758,
     "name": "TUTOR_RESET_HERO",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/Tutor.lua"
     ],
@@ -5674,7 +5674,7 @@
    {
     "mid": 2993,
     "name": "GIFT_PUSH_NEW",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/GiftPush.lua"
     ],
@@ -5687,7 +5687,7 @@
    {
     "mid": 2994,
     "name": "GIFT_PUSH_CONDITION_COUNT",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/GiftPush.lua"
     ],
@@ -5700,7 +5700,7 @@
    {
     "mid": 2995,
     "name": "GIFT_PUSH_INFO",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/GiftPush.lua"
     ],
@@ -5713,7 +5713,7 @@
    {
     "mid": 2996,
     "name": "GIFT_PUSH_NEW_CLICK",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/GiftPush.lua"
     ],
@@ -6381,7 +6381,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 522,
+  "count": 515,
   "mids": [
    6,
    17,
@@ -6746,9 +6746,6 @@
    2720,
    2721,
    2722,
-   2755,
-   2757,
-   2758,
    2760,
    2769,
    2770,
@@ -6849,10 +6846,6 @@
    2986,
    2987,
    2988,
-   2993,
-   2994,
-   2995,
-   2996,
    3002,
    3003,
    3005,
@@ -7813,6 +7806,62 @@
    "name": "CHECK_GAME_STAT",
    "client_files": [
     "app/windows/MainSceneTopWindow.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2755,
+   "name": "TUTOR_INFO",
+   "client_files": [
+    "app/model/Tutor.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2757,
+   "name": "TUTOR_END_CAMPAIGN",
+   "client_files": [
+    "app/model/Tutor.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2758,
+   "name": "TUTOR_RESET_HERO",
+   "client_files": [
+    "app/model/Tutor.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2993,
+   "name": "GIFT_PUSH_NEW",
+   "client_files": [
+    "app/model/GiftPush.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2994,
+   "name": "GIFT_PUSH_CONDITION_COUNT",
+   "client_files": [
+    "app/model/GiftPush.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2995,
+   "name": "GIFT_PUSH_INFO",
+   "client_files": [
+    "app/model/GiftPush.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2996,
+   "name": "GIFT_PUSH_NEW_CLICK",
+   "client_files": [
+    "app/model/GiftPush.lua"
    ],
    "reason": "no application package resolves from the dispatcher or its wiring"
   }
