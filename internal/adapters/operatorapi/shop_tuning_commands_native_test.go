@@ -38,6 +38,7 @@ func shopTuningPool(t *testing.T) *pg.Pool {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
+	preserveOverlaySingleton(t, pool, "shop_tuning")
 	return pool
 }
 
@@ -149,7 +150,6 @@ func TestShopTuningModuleCatalogueCarriesTheWritersAndReads(t *testing.T) {
 
 func TestShopTuningRefreshSetsClearsAndKeepsTheRestNative(t *testing.T) {
 	pool := shopTuningPool(t)
-	preserveOverlaySingleton(t, pool, "shop_tuning")
 	handler := shopTuningHandler(t, pool)
 	t.Cleanup(func() { resetShopTuning(t, handler) })
 	status := resetShopTuning(t, handler)

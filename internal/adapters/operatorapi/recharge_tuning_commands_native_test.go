@@ -36,6 +36,7 @@ func rechargeTuningPool(t *testing.T) *pg.Pool {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
+	preserveOverlaySingleton(t, pool, "commerce_recharge_tuning")
 	return pool
 }
 
