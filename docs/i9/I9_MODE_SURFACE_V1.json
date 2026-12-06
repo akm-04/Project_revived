@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 272,
+   "DELIVERED": 276,
    "ACTIVE": 374,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 423,
+   "LATER": 419,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -8025,10 +8025,10 @@
    "mid": 2562,
    "name": "SAKURA2018_COMPOSE_ITEM",
    "family": "SAKURA",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2563,
@@ -8854,28 +8854,28 @@
    "mid": 2725,
    "name": "LOVE_LETTER_RAFFLE",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2726,
    "name": "LOVE_LETTER_CHANGE",
    "family": "UNCLASSIFIED_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2727,
    "name": "LOVE_LETTER_GUARANTEE",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2730,

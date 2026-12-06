@@ -189,6 +189,9 @@ type ClaimResult struct {
 	// {"awards": awards} for stock windows that read arg.award.awards
 	// (Activity1061.lua:225-227).
 	WrapAwardBlock bool `json:"wrap_award_block,omitempty"`
+	// BuyTimes is the refreshed per-row purchase counter event 1144 assigns
+	// from reply.buy_times (Sakura2018.lua:92-94).
+	BuyTimes map[string]int64 `json:"buy_times,omitempty"`
 }
 
 // Prayer is event 1085's blessing author block: the stock window reads lev,

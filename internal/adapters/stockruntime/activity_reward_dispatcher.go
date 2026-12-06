@@ -195,6 +195,11 @@ func activityRewardReply(result appevents.ClaimResult, activityID int64) map[str
 	if result.ActivityInfo != nil {
 		body["activity_info"] = result.ActivityInfo
 	}
+	// Event 1144 assigns the refreshed per-row purchase counter after an
+	// exchange (Sakura2018.lua:92-94).
+	if result.BuyTimes != nil {
+		body["buy_times"] = result.BuyTimes
+	}
 	if result.WrapAwardBlock {
 		body["award"] = map[string]any{"awards": awards}
 	}
