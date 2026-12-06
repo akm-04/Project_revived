@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 463,
-  "window_sender_mid_count": 99,
-  "non_window_sender_mid_count": 364,
+  "count": 459,
+  "window_sender_mid_count": 97,
+  "non_window_sender_mid_count": 362,
   "registration_status_counts": {
-   "inactive_fallback": 451,
+   "inactive_fallback": 447,
    "no_registration": 1,
    "unattributed_registration": 11,
    "registration_without_dispatch_handler": 0
@@ -1671,32 +1671,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 1328,
-    "name": "FIREWORK_SEND",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Firework.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Firework.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1329,
-    "name": "FIREWORK_TAKE_PHOTO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Firework.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Firework.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 1331,
     "name": "GET_HALLOWEEN_AWARD_RANK",
     "registration_status": "inactive_fallback",
@@ -1998,32 +1972,6 @@
     "window_sender_files": [
      "app/windows/SelectTeamNewWindow.lua",
      "app/windows/SelectTeamWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1552,
-    "name": "YUANXIAO_START_COOK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1089.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1089.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1553,
-    "name": "YUANXIAO_FINISH_COOK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1089.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1089.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
@@ -6433,7 +6381,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 526,
+  "count": 522,
   "mids": [
    6,
    17,
@@ -6578,8 +6526,6 @@
    1299,
    1300,
    1304,
-   1328,
-   1329,
    1331,
    1332,
    1348,
@@ -6616,8 +6562,6 @@
    1417,
    1418,
    1419,
-   1552,
-   1553,
    1794,
    1795,
    1824,

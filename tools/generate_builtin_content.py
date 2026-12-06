@@ -1321,6 +1321,20 @@ WAVE_E9C_CLIENT_ACTIVITY_GIFT_IDS = (
     90001552, 90001553, 90001554, 90001555, 90001556, 90001557,
 )
 
+# Gift rows the Wave E10H activities grant. 1075's activity_firework_shop.lua
+# rows and 1089's activity_cook_rice_ball.lua rows are client tables behind
+# tierless MINIGAME definitions, so the definition scan cannot see them. The
+# two yuanxiao gifts carry random drop groups (550012/550013), which the
+# generator exports together with their dropboxes. Source:
+# data/tables/activity_firework_shop.lua, data/tables/activity_cook_rice_ball.lua.
+WAVE_E10H_CLIENT_ACTIVITY_GIFT_IDS = (
+    90001487, 90001488, 90001489, 90001490, 90001491, 90001492,
+    90001494, 90001495, 90001496, 90001497, 90001498, 90001499,
+    777001, 777002, 777003, 777004, 777005, 777006,
+    90001460, 90001461, 90001462, 90001463, 90001464,
+    90001593, 90001594,
+)
+
 def event_definition_gift_ids() -> list[int]:
     """Gift ids named by the shipped event definitions (EA-11). The definitions
     are checked-in server data; the compiler exports the referenced stock gift
@@ -1336,6 +1350,7 @@ def event_definition_gift_ids() -> list[int]:
     ids.update(WAVE_E8I1B_PAID_RECALL_GIFT_IDS)
     ids.update(WAVE_E8I1B_UNSETTLED_WELFARE_GIFT_IDS)
     ids.update(WAVE_E9C_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(WAVE_E10H_CLIENT_ACTIVITY_GIFT_IDS)
     if not directory.is_dir():
         return sorted(ids)
     for path in sorted(directory.glob("*.json")):
