@@ -116,7 +116,11 @@ func (f waveE8FFixture) forActor(a identity.ActorContext) waveE8FFixture {
 func TestEventWaveE8FNative(t *testing.T) {
 	p := pool(t)
 	revision := installed(t, p)
+	for _, activityID := range waveE8FAllIDs {
+		extensionReset(t, p, activityID)
+	}
 	a := bornActor(t, p)
+	exec(t, p, `DELETE FROM commerce_charge_events WHERE logical_server_id = $1`, int64(a.LogicalServerID))
 	f := waveE8FServices(t, p).forActor(a)
 
 	hooks, err := appevents.NewHookRegistry()
