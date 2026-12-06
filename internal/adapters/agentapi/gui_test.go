@@ -1479,3 +1479,100 @@ func TestGUIT0091OperatorPagesKeepTheirWiring(t *testing.T) {
 		}
 	}
 }
+
+// TestGUIT0096OperatorLeftoversKeepTheirWiring proves the 2026-12-06 leftovers
+// stay fixed: one rename surface on the server list (BR20), a single-choice
+// clone server and the shared paged login list (BR21), and command wording on
+// the terminal card and the OTA release check (BR22).
+func TestGUIT0096OperatorLeftoversKeepTheirWiring(t *testing.T) {
+	server, err := guiAssets.ReadFile("guiassets/pages/server.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(server)
+	for _, fragment := range []string{
+		`server-rename-save-all`,
+		`server-row-rename-`,
+		`names: changed.map`,
+		`rename: (entry) => renameOne(list, entry, loadServers)`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("server.js lost the one-surface rename wiring %q", fragment)
+		}
+	}
+	if strings.Contains(page, "Rename servers") || strings.Contains(page, `id = "server-rename";`) {
+		t.Fatal("server.js brought the separate Rename servers form back")
+	}
+
+	settings, err := guiAssets.ReadFile("guiassets/pages/settings.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(settings)
+	for _, forbidden := range []string{"serverRenameCommand", "settings-server-table", "Server names"} {
+		if strings.Contains(page, forbidden) {
+			t.Fatalf("settings.js still carries a rename copy %q", forbidden)
+		}
+	}
+
+	accounts, err := guiAssets.ReadFile("guiassets/pages/accounts.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(accounts)
+	for _, fragment := range []string{
+		"mountExpandableList(logins.body",
+		`parameters.set("limit"`,
+		"body.next_after",
+		"multiple: false",
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("accounts.js lost the shared paged login list %q", fragment)
+		}
+	}
+
+	picker, err := guiAssets.ReadFile("guiassets/components/server_picker.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(picker)
+	for _, fragment := range []string{
+		`const inputType = multiple ? "checkbox" : "radio";`,
+		"box.name = groupName;",
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("server_picker.js lost the single-choice radio %q", fragment)
+		}
+	}
+
+	terminal, err := guiAssets.ReadFile("guiassets/pages/terminal.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(terminal)
+	for _, fragment := range []string{
+		`const cliUsageRead = "/agent/v1/reads/agent.cli.usage";`,
+		"body.commands",
+		"body.usage",
+		`list.id = "terminal-command-list";`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("terminal.js lost the live Commands card %q", fragment)
+		}
+	}
+	if strings.Contains(page, `document.createElement("details")`) {
+		t.Fatal("terminal.js still hides the Commands card in a closed details block")
+	}
+
+	ota, err := guiAssets.ReadFile("guiassets/pages/ota.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(ota)
+	if !strings.Contains(page, `"Asks the release registry whether any lane holds this exact version."`) {
+		t.Fatal("ota.js lost the operator wording of the release check")
+	}
+	if strings.Contains(page, `"Asks ota.release `) {
+		t.Fatal("ota.js still names the ota.release command on screen")
+	}
+}
