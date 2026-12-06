@@ -28,6 +28,7 @@ export function renderPage(container, context) {
   let backendMigration = null;
   let loadedBackups = [];
   let loadedKeepPrune = {};
+  let loadedSettings = null;
   let currentKeep = null;
   let currentSchedule = "1d";
   const selectedIDs = new Set();
@@ -111,6 +112,7 @@ export function renderPage(container, context) {
     fillSettings(settings, body);
     currentKeep = typeof body.keep === "number" ? body.keep : null;
     currentSchedule = typeof body.schedule === "string" && body.schedule !== "" ? body.schedule : "1d";
+    loadedSettings = { schedule: currentSchedule, keep: currentKeep };
     const tableContext = { selectSnapshot, toggleSelected, onDelete: deleteSnapshots, onKeepChanged: loadList, status: list.status };
     fillTables(list, backups, tableContext);
     setStatus(list.status, "Loaded " + backups.length + " snapshot" + (backups.length === 1 ? "." : "s."), "success");
@@ -218,64 +220,99 @@ export function renderPage(container, context) {
     await loadList();
   });
 
-  settings.schedule.addEventListener("change", async (event) => {
-    if (event.target.type !== "radio" || !event.target.checked) {
-      return;
-    }
-    const reply = await request("/agent/v1/backup/schedule", { method: "POST", body: { schedule: event.target.value } });
-    if (reply.unauthorized) {
-      return;
-    }
-    if (!reply.ok) {
-      selectRadio(settings.schedule, currentSchedule);
-      setStatus(settings.status, describeReply(reply), "error");
-      return;
-    }
-    setStatus(settings.status, "Scheduled snapshots: " + scheduleLabel(event.target.value) + ".", "success");
-    await loadList();
+  // G34: the radios only stage a choice; Apply saves it. A change followed by
+  // Apply therefore never depends on a per-click request, and a refusal keeps
+  // the stored value on screen with the agent's reason.
+  settings.apply.addEventListener("click", () => {
+    void applySettings();
   });
 
-  settings.keep.addEventListener("change", async (event) => {
-    if (event.target.type !== "radio" || !event.target.checked) {
-      return;
+  function chosenSchedule() {
+    const checked = settings.schedule.querySelector("input[type=radio]:checked");
+    return checked === null ? currentSchedule : checked.value;
+  }
+
+  function chosenKeep() {
+    const checked = settings.keep.querySelector("input[type=radio]:checked");
+    return checked === null ? currentKeep : Number(checked.value);
+  }
+
+  function refillSettings() {
+    if (loadedSettings !== null) {
+      fillSettings(settings, loadedSettings);
     }
-    const value = Number(event.target.value);
-    if (currentKeep !== null && value === currentKeep) {
-      return;
-    }
-    if (currentKeep !== null && value < currentKeep) {
-      const count = presentNumber(loadedKeepPrune[String(value)], 0);
-      const snapshots = count === 1 ? "snapshot" : "snapshots";
-      const confirmation = await confirmAction({
-        title: "Lower automatic retention",
-        summary:
-          "Keep the newest " + value + " automatic snapshots. " +
-          count + " automatic " + snapshots + " beyond that limit will be deleted now; " +
-          "pinned, damaged and in-use snapshots stay. This cannot be undone.",
-        confirmLabel: "Lower and prune",
-      });
-      if (confirmation === null) {
-        selectRadio(settings.keep, currentKeep);
+  }
+
+  function storedSettingsText() {
+    return "scheduled snapshots " + scheduleLabel(currentSchedule) +
+      ", keeping the newest " + presentNumber(currentKeep, "unknown") + " automatic snapshots";
+  }
+
+  async function refuseSave(reply) {
+    const reason = describeReply(reply);
+    await loadList();
+    setStatus(settings.status, reason, "error");
+  }
+
+  async function applySettings() {
+    const schedule = chosenSchedule();
+    const keep = chosenKeep();
+    const scheduleChanged = schedule !== currentSchedule;
+    const keepChanged = currentKeep !== null && keep !== currentKeep;
+    settings.apply.disabled = true;
+    try {
+      if (keepChanged && keep < currentKeep) {
+        const count = presentNumber(loadedKeepPrune[String(keep)], 0);
+        const snapshots = count === 1 ? "snapshot" : "snapshots";
+        const confirmation = await confirmAction({
+          title: "Lower automatic retention",
+          summary:
+            "Keep the newest " + keep + " automatic snapshots. " +
+            count + " automatic " + snapshots + " beyond that limit will be deleted now; " +
+            "pinned, damaged and in-use snapshots stay. This cannot be undone.",
+          confirmLabel: "Lower and prune",
+        });
+        if (confirmation === null) {
+          refillSettings();
+          return;
+        }
+      }
+      if (!scheduleChanged && !keepChanged) {
+        setStatus(settings.status, "No change; the stored settings are still " + storedSettingsText() + ".", "success");
         return;
       }
+      let pruned = 0;
+      if (scheduleChanged) {
+        const reply = await request("/agent/v1/backup/schedule", { method: "POST", body: { schedule } });
+        if (reply.unauthorized) {
+          return;
+        }
+        if (!reply.ok) {
+          await refuseSave(reply);
+          return;
+        }
+      }
+      if (keepChanged) {
+        const reply = await request("/agent/v1/backup/keep", { method: "POST", body: { keep } });
+        if (reply.unauthorized) {
+          return;
+        }
+        if (!reply.ok) {
+          await refuseSave(reply);
+          return;
+        }
+        pruned = reply.body && Array.isArray(reply.body.removed) ? reply.body.removed.length : 0;
+      }
+      await loadList();
+      setStatus(
+        settings.status,
+        "Saved: " + storedSettingsText() + (pruned > 0 ? "; " + pruned + " pruned." : "."),
+        "success",
+      );
+    } finally {
+      settings.apply.disabled = false;
     }
-    const reply = await request("/agent/v1/backup/keep", { method: "POST", body: { keep: value } });
-    if (reply.unauthorized) {
-      return;
-    }
-    if (!reply.ok) {
-      selectRadio(settings.keep, String(currentKeep));
-      setStatus(settings.status, describeReply(reply), "error");
-      return;
-    }
-    const removed = reply.body && Array.isArray(reply.body.removed) ? reply.body.removed.length : 0;
-    setStatus(
-      settings.status,
-      "Keeping the newest " + value + " automatic snapshots" + (removed > 0 ? "; " + removed + " pruned." : "."),
-      "success",
-    );
-    await loadList();
-  });
+  }
 
   list.deleteSelected.addEventListener("click", () => {
     const entries = loadedBackups.filter((entry) => selectedIDs.has(entry.id));
@@ -468,12 +505,20 @@ function buildSettingsCard() {
     ["15", "15"],
     ["30", "30"],
   ]);
+  const stored = document.createElement("p");
+  stored.className = "hint mb-2";
+  stored.id = "backup-settings-stored";
+  const apply = document.createElement("button");
+  apply.type = "button";
+  apply.className = "btn btn-primary";
+  apply.id = "backup-settings-apply";
+  apply.textContent = "Apply";
   const status = document.createElement("p");
-  status.className = "status";
+  status.className = "status mt-2";
   status.id = "backup-settings-status";
   status.setAttribute("role", "status");
-  card.append(heading, hint, schedule.group, keep.group, status);
-  return { card, schedule: schedule.group, keep: keep.group, status };
+  card.append(heading, hint, schedule.group, keep.group, stored, apply, status);
+  return { card, schedule: schedule.group, keep: keep.group, stored, apply, status };
 }
 
 function buildRadioGroup(name, legendText, options) {
@@ -503,6 +548,8 @@ function buildRadioGroup(name, legendText, options) {
 function fillSettings(settings, body) {
   selectRadio(settings.schedule, presentText(body.schedule, "1d"));
   selectRadio(settings.keep, presentNumber(body.keep, "5"));
+  settings.stored.textContent = "Stored: " + scheduleLabel(presentText(body.schedule, "1d")) +
+    ", keeping the newest " + presentNumber(body.keep, "unknown") + " automatic snapshots.";
 }
 
 function buildList() {

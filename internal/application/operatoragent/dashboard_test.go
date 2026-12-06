@@ -5,6 +5,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -164,3 +166,62 @@ func TestDashboardSnapshotAgeSkipsTheDamagedNewestFile(t *testing.T) {
 }
 
 func stringPtr(value string) *string { return &value }
+
+type parallelDashboardOperator struct {
+	arrived atomic.Int32
+	once    sync.Once
+	gate    chan struct{}
+	serial  atomic.Bool
+}
+
+func (client *parallelDashboardOperator) Command(context.Context, OperatorRequest) (BackendResponse, error) {
+	return BackendResponse{}, errors.New("no command expected")
+}
+
+func (client *parallelDashboardOperator) Version(context.Context) (operator.VersionInfo, error) {
+	return operator.VersionInfo{}, errors.New("no version expected")
+}
+
+func (client *parallelDashboardOperator) Read(_ context.Context, name, _ string) (BackendResponse, error) {
+	if name == "events.list" {
+		return BackendResponse{Status: 200, Body: []byte("{\"occurrences\":[]}")}, nil
+	}
+	if client.arrived.Add(1) >= 2 {
+		client.once.Do(func() { close(client.gate) })
+	}
+	select {
+	case <-client.gate:
+	case <-time.After(2 * time.Second):
+		client.serial.Store(true)
+	}
+	switch name {
+	case "server.list":
+		return BackendResponse{Status: 200, Body: []byte("{\"servers\":[{\"server_id\":1,\"name\":\"Alpha\",\"open\":true,\"online_count\":7}]}")}, nil
+	case "ota.status":
+		return BackendResponse{Status: 200, Body: []byte("{\"active\":{\"code\":\"1.631.2\",\"assets\":\"1.631.1\",\"catalog\":[]},\"served\":[],\"misses\":[]}")}, nil
+	default:
+		return BackendResponse{Status: 409, Body: []byte("{\"error_code\":\"NO_SUCH_READ\"}")}, nil
+	}
+}
+
+// TestDashboardSummaryReadsTheBackendInParallel proves the first open waits
+// for the slowest backend section, not for the sum of its round trips (G33):
+// server.list and ota.status must be in flight together.
+func TestDashboardSummaryReadsTheBackendInParallel(t *testing.T) {
+	client := &parallelDashboardOperator{gate: make(chan struct{})}
+	summary := Dashboard{
+		Backend:  fakeDashboardBackend{status: BackendStatus{Running: true}},
+		Operator: client,
+		Version:  fakeVersionSource{info: operator.VersionInfo{}},
+		Now:      func() time.Time { return fixedClock() },
+	}.Summary(context.Background())
+	if client.serial.Load() {
+		t.Fatal("the backend reads ran serially")
+	}
+	if len(summary.Servers) != 1 || summary.Servers[0].OnlineCount != 7 {
+		t.Fatalf("servers = %+v", summary.Servers)
+	}
+	if summary.OTA.Code == nil || *summary.OTA.Code != "1.631.2" {
+		t.Fatalf("ota = %+v", summary.OTA)
+	}
+}

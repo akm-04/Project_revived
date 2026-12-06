@@ -573,7 +573,20 @@ func (dashboardVersionState) Version(context.Context) (operator.VersionInfo, err
 }
 
 type dashboardReadState struct {
+	mutex sync.Mutex
 	reads []string
+}
+
+func (state *dashboardReadState) record(name string) {
+	state.mutex.Lock()
+	defer state.mutex.Unlock()
+	state.reads = append(state.reads, name)
+}
+
+func (state *dashboardReadState) recorded() []string {
+	state.mutex.Lock()
+	defer state.mutex.Unlock()
+	return append([]string(nil), state.reads...)
 }
 
 func (state *dashboardReadState) Command(context.Context, operatoragent.OperatorRequest) (operatoragent.BackendResponse, error) {
@@ -585,7 +598,7 @@ func (state *dashboardReadState) Version(context.Context) (operator.VersionInfo,
 }
 
 func (state *dashboardReadState) Read(_ context.Context, name, _ string) (operatoragent.BackendResponse, error) {
-	state.reads = append(state.reads, name)
+	state.record(name)
 	switch name {
 	case "server.list":
 		return operatoragent.BackendResponse{Status: 200, Body: []byte(`{"servers":[{"server_id":1,"name":"Alpha","open":true,"online_count":3}]}`)}, nil
@@ -618,8 +631,14 @@ func TestDashboardReadIsComposedByTheAgent(t *testing.T) {
 	if !summary.Backend.Running || len(summary.Servers) != 1 || summary.Servers[0].OnlineCount != 3 || summary.Version == nil {
 		t.Fatalf("summary = %+v", summary)
 	}
-	if len(reads.reads) != 3 {
-		t.Fatalf("backend reads = %v", reads.reads)
+	recorded := reads.recorded()
+	if len(recorded) != 3 {
+		t.Fatalf("backend reads = %v", recorded)
+	}
+	for _, name := range []string{"server.list", "events.list", "ota.status"} {
+		if !containsString(recorded, name) {
+			t.Fatalf("backend reads = %v, missing %s", recorded, name)
+		}
 	}
 }
 
@@ -762,4 +781,13 @@ func TestBackupRoutesUseTheAgentService(t *testing.T) {
 	if wrongMethod.Code != http.StatusNotFound {
 		t.Fatalf("wrong method: %d %s", wrongMethod.Code, wrongMethod.Body)
 	}
+}
+
+func containsString(values []string, wanted string) bool {
+	for _, value := range values {
+		if value == wanted {
+			return true
+		}
+	}
+	return false
 }
