@@ -192,7 +192,7 @@ func (c *Child) ExactDetailsTx(ctx context.Context, q tx.Queryer, playerID ident
 // CheckCatalogueTx is the pinned-catalogue gate: every gift the activity can
 // grant must expand from the caller's exact content revision. Event 1147 grants
 // only mana lines, so its gate is the non-empty revision alone.
-func (c *Child) CheckCatalogueTx(_ context.Context, q tx.Queryer, activityID int64, revision string) error {
+func (c *Child) CheckCatalogueTx(ctx context.Context, q tx.Queryer, activityID int64, revision string) error {
 	if c == nil || q == nil || activityID != c.ActivityID || revision == "" {
 		return appevents.ErrCatalogueMissing
 	}
@@ -211,7 +211,7 @@ func (c *Child) CheckCatalogueTx(_ context.Context, q tx.Queryer, activityID int
 		return appevents.ErrUnavailable
 	}
 	for _, giftID := range giftIDs {
-		lines, found, err := c.Gifts.GiftLinesTxAtRevision(context.Background(), q, revision, giftID, combat.NewStream([32]byte{byte(giftID)}))
+		lines, found, err := c.Gifts.GiftLinesTxAtRevision(ctx, q, revision, giftID, combat.NewStream([32]byte{byte(giftID)}))
 		if err != nil {
 			return err
 		}
@@ -233,15 +233,15 @@ func (c *Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
 	at := scope.TimedOperation.DecisionAt()
-	if at.IsZero() || !scope.Occurrence.Active(at) {
+	if at.IsZero() {
 		return appevents.ClaimResult{}, refused("the activity is not running")
-	}
-	if !d.PrayerOpen(scope.Occurrence.StartsAt, at) {
-		return appevents.ClaimResult{}, refused("the blessing has not started")
 	}
 	result, err := c.Entitlements.ClaimTx(ctx, scope,
 		appevents.Entitlement{RowID: 1, Period: appevents.PermanentPeriod(), Choice: 1},
 		func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
+			if !read.Occurrence.Active(read.DecisionAt) {
+				return nil, refused("the activity is not running")
+			}
 			if !d.PrayerOpen(read.Occurrence.StartsAt, read.DecisionAt) {
 				return nil, refused("the blessing has not started")
 			}

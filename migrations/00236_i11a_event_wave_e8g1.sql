@@ -11,8 +11,9 @@ CREATE TABLE event_newyear_blessing_wish (
  sent_at timestamptz NOT NULL,
  PRIMARY KEY (occurrence_id, player_id)
 );
--- The bounded child purge joins the occurrence by id.
-CREATE INDEX event_newyear_blessing_wish_occurrence ON event_newyear_blessing_wish (occurrence_id);
+-- Serves both the 2-second bullet-screen recency poll (ORDER BY sent_at DESC LIMIT 60)
+-- and the bounded occurrence purge without sorting the growing wish set.
+CREATE INDEX event_newyear_blessing_wish_recent ON event_newyear_blessing_wish (occurrence_id, sent_at DESC, player_id DESC);
 
 -- owner: events
 -- I11A_EVENTS_WAVE_E8G1_V1 section 2: event 1147 Cao Zhi's Exam Paper state,

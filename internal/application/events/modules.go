@@ -45,7 +45,7 @@ type Module struct {
 // fields; a module counter may never replace one of them.
 var reservedRewardCounters = map[string]struct{}{
 	"awards": {}, "award": {}, "activity_id": {}, "base_info": {}, "activity_info": {},
-	"sign_times": {}, "lucky_star": {},
+	"sign_times": {}, "lucky_star": {}, "pray_msg": {}, "pray_player": {},
 	"event_type": {}, "error": {}, "error_code": {}, "error_msg": {},
 }
 
