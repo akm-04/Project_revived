@@ -29,6 +29,7 @@ import (
 	unavailabledomainachievement "gxb.local/backend/v2/internal/domain/achievement"
 	unavailabledomainadventure "gxb.local/backend/v2/internal/domain/adventure"
 	unavailabledomainarena "gxb.local/backend/v2/internal/domain/arena"
+	unavailabledomainauction "gxb.local/backend/v2/internal/domain/auction"
 	unavailabledomaincampaign "gxb.local/backend/v2/internal/domain/campaign"
 	unavailabledomainchampionsleague "gxb.local/backend/v2/internal/domain/championsleague"
 	unavailabledomaincompat "gxb.local/backend/v2/internal/domain/compat"
@@ -97,6 +98,7 @@ var unavailableSentinels = []error{
 	unavailableappsocialinvite.ErrUnavailable,
 	unavailableappspirit.ErrUnavailable,
 	unavailabledomainachievement.ErrUnavailable,
+	unavailabledomainauction.ErrUnavailable,
 	unavailabledomainadventure.ErrUnavailable,
 	unavailabledomainarena.ErrUnavailable,
 	unavailabledomaincampaign.ErrUnavailable,

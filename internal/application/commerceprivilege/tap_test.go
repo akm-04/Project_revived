@@ -25,13 +25,19 @@ type tapLedgerStore struct {
 	tuning d.ChargeTuning
 	events []d.ChargeEvent
 	state  d.State
+	// counts is nil for the legacy tests, which expect a prior purchase of 1;
+	// a gift-bag test sets it to hold the real per-charge history.
+	counts map[int64]int64
 }
 
 func (s *tapLedgerStore) ReadPrivilegeTx(context.Context, tx.Queryer, identity.PlayerID, bool) (d.State, bool, error) {
 	return d.State{}, false, nil
 }
-func (s *tapLedgerStore) ReadPurchaseCountTx(context.Context, tx.Queryer, identity.PlayerID, int64) (int64, error) {
-	return 1, nil
+func (s *tapLedgerStore) ReadPurchaseCountTx(_ context.Context, _ tx.Queryer, _ identity.PlayerID, chargeID int64) (int64, error) {
+	if s.counts == nil {
+		return 1, nil
+	}
+	return s.counts[chargeID], nil
 }
 func (s *tapLedgerStore) LockCardsTx(context.Context, tx.Queryer, identity.PlayerID) (d.Cards, error) {
 	return d.Cards{}, nil
@@ -43,7 +49,10 @@ func (s *tapLedgerStore) SavePrivilegeTx(_ context.Context, _ tx.Tx, _ int64, ne
 	s.state = next
 	return nil
 }
-func (s *tapLedgerStore) SavePurchaseTx(context.Context, tx.Tx, identity.PlayerID, int64, int64) error {
+func (s *tapLedgerStore) SavePurchaseTx(_ context.Context, _ tx.Tx, _ identity.PlayerID, chargeID int64, _ int64) error {
+	if s.counts != nil {
+		s.counts[chargeID]++
+	}
 	return nil
 }
 func (s *tapLedgerStore) InsertChargeEventTx(_ context.Context, _ tx.Tx, event d.ChargeEvent) error {

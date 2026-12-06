@@ -761,15 +761,25 @@
       "revision_id": "d9e29b34b5b72e74c7fffbaf307e209aacb1bce1912fc63f80720670ebeec7f8",
       "scope": "New hero_sell_award_catalog.json artifact and HERO_SELL_AWARD_I10 capability from the exact archive: every item.lua row whose gifts column names a choice gift, joined to gift.lua, with gifts the items-energy box path would refuse (drops, equip/summon, blocked scalars, unusable rows) counted and excluded; every existing artifact byte-identical.",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 95,
+      "stage": "Commerce C4A VIP Gift-Bag Backend (I10_VIP_GIFTBAG_V1)",
+      "compiler_version": "i10-vip-giftbag-v1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "schema_version": "r4a-v1",
+      "revision_id": "d70bdcb1694c665d115a42c036bd9937005ee2f0d73446de06b23e92f0984e80",
+      "scope": "charge_catalog.json gains the 252 giftbag.lua page-2 gift bags the VIP window can present (gift.lua items/crystal/mana/vip_exp, one-shot and require_charge terms), plus giftbag.lua/GiftViewWindow.lua/VipRechargeItem.lua source pins; every other artifact byte-identical.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "Commerce C2B MID 1051 Hero Sell Award (I10_HERO_SELL_AWARD_V1)",
-    "compiler_version": "i10-hero-sell-award-v1",
+    "stage": "Commerce C4A VIP Gift-Bag Backend (I10_VIP_GIFTBAG_V1)",
+    "compiler_version": "i10-vip-giftbag-v1",
     "parser_version": "lua-generated-v18-guild-invite",
     "schema_version": "r4a-v1",
-    "revision_id": "d9e29b34b5b72e74c7fffbaf307e209aacb1bce1912fc63f80720670ebeec7f8",
-    "scope": "New hero_sell_award_catalog.json artifact and HERO_SELL_AWARD_I10 capability from the exact archive: every item.lua row whose gifts column names a choice gift, joined to gift.lua, with gifts the items-energy box path would refuse (drops, equip/summon, blocked scalars, unusable rows) counted and excluded; every existing artifact byte-identical.",
+    "revision_id": "d70bdcb1694c665d115a42c036bd9937005ee2f0d73446de06b23e92f0984e80",
+    "scope": "charge_catalog.json gains the 252 giftbag.lua page-2 gift bags the VIP window can present (gift.lua items/crystal/mana/vip_exp, one-shot and require_charge terms), plus giftbag.lua/GiftViewWindow.lua/VipRechargeItem.lua source pins; every other artifact byte-identical.",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

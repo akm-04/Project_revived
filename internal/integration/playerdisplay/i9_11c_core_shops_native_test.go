@@ -218,13 +218,16 @@ func TestI911CCoreShopsNative(t *testing.T) {
 	}
 
 	// A purchase never generates stock, so the client loads type 30 first.
+	// Owner ruling 2026-12-06 CPO-26 option A serves summon_coin purchases;
+	// TestI10ShopType30Native proves the funded path. This player has no
+	// summon_coin, so the buy must still refuse with 35028.
 	vending := i911cDispatch(t, dispatcher, a, 32, map[string]any{"shop_type": int64(30)})
 	if vending.HTTPStatus != 200 {
 		t.Fatalf("MID 32 type 30: %+v", vending)
 	}
 	noCoin := i911cDispatch(t, dispatcher, a, 33, map[string]any{"shop_type": int64(30), "index": int64(1)})
 	if noCoin.HTTPStatus != 409 || noCoin.Body["error_code"] != int64(35028) {
-		t.Fatalf("type 30 minted summon_coin: %+v", noCoin)
+		t.Fatalf("type 30 buy without summon_coin: %+v", noCoin)
 	}
 
 	league := i911cDispatch(t, dispatcher, a, 32, map[string]any{"shop_type": int64(35)})

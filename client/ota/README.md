@@ -155,5 +155,20 @@ go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
   client/ota/patches/d460_recharge_tap_bridge/tests/test_d460_recharge_tap_bridge.lua
 ```
 
+`vip_shop_giftbag_tap_bridge` (VipRechargeWindow.lua) applies after `d460_recharge_tap_bridge` and replaces the
+remaining stock Android `xyd.androidPurchase` call in `purchaseGiftBag` (the VIP window's gift-bag and hero pages)
+with the same private MID 32000 tap (`charge_id`, `intent_id`), holds a per-window pending guard, and dispatches
+`xyd.event.RECHARGE` from `reply.recharge_event` on OK only. iOS keeps the stock SDK. The test also stacks both
+patches in order (d460 then this one) and drives `purchase` and `purchaseGiftBag` in one window, so each tap keeps
+its own pending guard and dispatches its own event. Test:
+
+```sh
+GXB_STOCK_VIP_RECHARGE=<stock source>/app/windows/VipRechargeWindow.lua \
+GXB_D460_PATCH=client/ota/patches/d460_recharge_tap_bridge \
+GXB_VIP_SHOP_PATCH=client/ota/patches/vip_shop_giftbag_tap_bridge \
+go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
+  client/ota/patches/vip_shop_giftbag_tap_bridge/tests/test_vip_shop_giftbag_tap_bridge.lua
+```
+
 No symlinks (Windows). `stock_baseline` still feeds the catalogue and the origin carriers; `stock_source` is the
 decompiled Lua tree every patch is pinned to.

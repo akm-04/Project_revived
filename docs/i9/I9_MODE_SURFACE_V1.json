@@ -20,13 +20,14 @@
  "counts": {
   "by_disposition": {
    "DELIVERED": 266,
-   "ACTIVE": 371,
+   "ACTIVE": 374,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 432,
+   "LATER": 429,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
    "I9-11": 34,
+   "I10B": 3,
    "I9-10": 111,
    "I9-3": 17,
    "I9-4": 7,
@@ -6606,27 +6607,27 @@
    "mid": 2336,
    "name": "GET_AUCTION_INFO_BY_TYPE",
    "family": "AUCTION",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "ACTIVE",
+   "target": "I10B",
+   "v2": "implemented",
    "v1": "STATE_BACKED"
   },
   {
    "mid": 2337,
    "name": "GET_AUCTION_LOG",
    "family": "AUCTION",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "ACTIVE",
+   "target": "I10B",
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 2338,
    "name": "AUCTION_BIDDING",
    "family": "AUCTION",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "ACTIVE",
+   "target": "I10B",
+   "v2": "implemented",
    "v1": null
   },
   {

@@ -1,0 +1,133 @@
+//go:build postgres
+
+package operatorapi_test
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"testing"
+
+	"gxb.local/backend/v2/internal/adapters/operatorapi"
+	pg "gxb.local/backend/v2/internal/adapters/postgres"
+	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/commerceprivilegestore"
+	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/shopstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/summonstore"
+	appcombat "gxb.local/backend/v2/internal/application/combat"
+	appcommerce "gxb.local/backend/v2/internal/application/commerceprivilege"
+	"gxb.local/backend/v2/internal/application/operator"
+	appshop "gxb.local/backend/v2/internal/application/shop"
+	appsummon "gxb.local/backend/v2/internal/application/summon"
+	"gxb.local/backend/v2/internal/foundation/clock"
+	"gxb.local/backend/v2/internal/foundation/tx"
+)
+
+// mergedTuningHandler composes the tuning module exactly as
+// cmd/gxb-api/main_postgres.go does: combat's route commands plus the recharge,
+// shop and summon overlays on one module.
+func mergedTuningHandler(t *testing.T, pool *pg.Pool) operatorapi.Handler {
+	t.Helper()
+	content := contentstore.Store{Queryer: pool}
+	combatCommands := appcombat.RouteCommands{Store: combatstore.Store{}}
+	rechargeCommands := appcommerce.RechargeCommands{Store: commerceprivilegestore.Store{}}
+	shopCommands := appshop.TuningCommands{Store: shopstore.Store{}, Content: content}
+	summonCommands := appsummon.TuningCommands{Store: summonstore.Store{}, Content: content}
+	handlers := combatCommands.Handlers()
+	for _, overlay := range []map[string]operator.Handler{rechargeCommands.Handlers(), shopCommands.Handlers(), summonCommands.Handlers()} {
+		for name, handler := range overlay {
+			handlers[name] = handler
+		}
+	}
+	module := operator.MergeModules([]operator.Module{combatCommands.Module()}, []operator.Module{rechargeCommands.Module(), shopCommands.Module(), summonCommands.Module()})[0]
+	module, err := module.BindCommands(handlers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reads := map[string]operator.ReadHandler{}
+	for _, read := range module.Reads {
+		reads[read.Name] = func(context.Context, url.Values) (any, error) { return nil, nil }
+	}
+	module, err = module.BindReads(reads)
+	if err != nil {
+		t.Fatal(err)
+	}
+	registry, err := operator.NewRegistry(module)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bus := operator.Bus{Runner: tx.Runner{DB: pool}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: registry.Handlers()}
+	return operatorapi.Handler{Bus: bus, Token: "secret", Reads: registry.Reads(), Modules: registry.Modules()}
+}
+
+func tuningHistoryHead(t *testing.T, pool *pg.Pool, overlay string) int64 {
+	t.Helper()
+	var head int64
+	if err := pool.Raw().QueryRow(context.Background(), `SELECT max(revision) FROM operator_tuning_history WHERE overlay=$1`, overlay).Scan(&head); err != nil {
+		t.Fatalf("history head %s: %v", overlay, err)
+	}
+	return head
+}
+
+func TestShopTuningMergedProductionModuleCarriesEveryOverlay(t *testing.T) {
+	pool := shopTuningPool(t)
+	handler := mergedTuningHandler(t, pool)
+	t.Cleanup(func() {
+		shopHead := tuningHistoryHead(t, pool, "shop")
+		nativePost(t, handler, appshop.CommandTuningReset, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "cleanup", SemanticKey: newKey(t), ExpectedRevision: &shopHead}, map[string]any{}))
+		summonHead := tuningHistoryHead(t, pool, "summon")
+		nativePost(t, handler, appsummon.CommandTuningReset, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "cleanup", SemanticKey: newKey(t), ExpectedRevision: &summonHead}, map[string]any{}))
+	})
+
+	recorder := nativeGet(t, handler, "/operator/v1/modules")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("modules: %d %s", recorder.Code, recorder.Body)
+	}
+	var catalogue struct {
+		Modules []operator.Module `json:"modules"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &catalogue); err != nil {
+		t.Fatal(err)
+	}
+	commands := map[string]bool{}
+	for _, module := range catalogue.Modules {
+		if module.ID != "tuning" {
+			continue
+		}
+		for _, command := range module.Commands {
+			commands[command.Name] = true
+		}
+	}
+	for _, name := range []string{
+		appcommerce.CommandRechargeSet, appcommerce.CommandRechargeRestore, appcommerce.CommandRechargeReset,
+		appshop.CommandTuningSet, appshop.CommandTuningRestore, appshop.CommandTuningReset,
+		appsummon.CommandTuningSet, appsummon.CommandTuningRestore, appsummon.CommandTuningReset,
+	} {
+		if !commands[name] {
+			t.Fatalf("the merged tuning module lost %q", name)
+		}
+	}
+
+	shopRevision := tuningHistoryHead(t, pool, "shop")
+	shopSet := nativePost(t, handler, appshop.CommandTuningSet, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "merged shop set", SemanticKey: newKey(t), ExpectedRevision: &shopRevision}, map[string]any{"revision": 1, "rows": []any{map[string]any{"shop_type": 1, "index": 2, "sell_price": int64(100)}}}))
+	if shopSet.Code != http.StatusOK {
+		t.Fatalf("merged shop set: %d %s", shopSet.Code, shopSet.Body)
+	}
+	shopDocument, found, err := (shopstore.Store{}).TuningTx(context.Background(), pool)
+	if err != nil || !found || len(shopDocument.Rows) != 1 || shopDocument.Rows[0].SellPrice == nil || *shopDocument.Rows[0].SellPrice != 100 {
+		t.Fatalf("merged shop overlay found=%v err=%v document=%+v", found, err, shopDocument)
+	}
+
+	summonRevision := tuningHistoryHead(t, pool, "summon")
+	summonSet := nativePost(t, handler, appsummon.CommandTuningSet, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "merged summon set", SemanticKey: newKey(t), ExpectedRevision: &summonRevision}, map[string]any{"version": 1, "small_super_chance_per_10000": int64(5000), "partner_id": int64(10001001)}))
+	if summonSet.Code != http.StatusOK {
+		t.Fatalf("merged summon set: %d %s", summonSet.Code, summonSet.Body)
+	}
+	summonDocument, found, err := (summonstore.Store{}).TuningTx(context.Background(), pool)
+	if err != nil || !found || summonDocument.SmallSuperChance != 5000 || summonDocument.Partner != 10001001 {
+		t.Fatalf("merged summon overlay found=%v err=%v document=%+v", found, err, summonDocument)
+	}
+}

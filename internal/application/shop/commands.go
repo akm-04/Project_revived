@@ -432,10 +432,6 @@ func (s Service) settle(c context.Context, sc gen.TimedScope, actor identity.Act
 func (s Service) addCost(c context.Context, sc gen.TimedScope, catalog d.Catalog, slot d.StockSlot, price int64, pid identity.PlayerID, bill *settlement) error {
 	sellType := d.SellType(slot.SellType)
 	if key, ok := sellType.ScalarKey(); ok {
-		if sellType == d.SellSummonCoin {
-			// No summon_coin source or catalog row exists in this build (C13).
-			return d.ErrRefused
-		}
 		if amount, err := s.scalarBalance(c, sc, pid, key); err != nil {
 			return err
 		} else if amount-bill.scalars[key] < price {

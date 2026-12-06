@@ -32,6 +32,9 @@ type StackMaterialCost struct {
 type MaterialCost struct {
 	Scalars []ScalarMaterialCost
 	Stacks  []StackMaterialCost
+	// NonQualifying marks an escrow reservation: the balance changes but the
+	// debit is not qualifying spend for DiamondSpend objectives (D08).
+	NonQualifying bool
 }
 
 func (c MaterialCost) validate() error {
@@ -62,9 +65,10 @@ func (c MaterialCost) validate() error {
 }
 
 type MaterialDebitResult struct {
-	dailyFloors []preparedScalarDailyFloor
-	Scalars     []economy.ScalarBalance
-	Stacks      []economy.StackState
+	dailyFloors   []preparedScalarDailyFloor
+	nonQualifying bool
+	Scalars       []economy.ScalarBalance
+	Stacks        []economy.StackState
 }
 
 // TxMaterialCostDebiter is the shared I5-owned debit-only composition seam.
@@ -80,6 +84,7 @@ type MaterialCostStore interface {
 	LockEconomyOwnerTx(context.Context, tx.Tx, identity.PlayerID) error
 	LockScalarTx(context.Context, tx.Tx, identity.PlayerID, string, time.Time) (economy.ScalarBalance, bool, error)
 	SaveScalarTx(context.Context, tx.Tx, economy.ScalarBalance, bool) error
+	SaveScalarNonQualifyingTx(context.Context, tx.Tx, economy.ScalarBalance, bool) error
 	LockStackTx(context.Context, tx.Tx, identity.PlayerID, int64, time.Time) (economy.StackState, bool, error)
 	SaveStackTx(context.Context, tx.Tx, economy.StackState, bool) error
 	DeleteStackTx(context.Context, tx.Tx, economy.StackState) error
@@ -158,10 +163,11 @@ type preparedStackDebit struct {
 }
 
 type materialCostPreflight struct {
-	Scalars []preparedScalarDebit
-	Stacks  []preparedStackDebit
-	Locks   []grantLockRequirement
-	Now     time.Time
+	Scalars       []preparedScalarDebit
+	Stacks        []preparedStackDebit
+	Locks         []grantLockRequirement
+	Now           time.Time
+	NonQualifying bool
 }
 
 func (d MaterialCostDebiter) preflightMaterialCostTx(ctx context.Context, t tx.Tx, pid identity.PlayerID, cost MaterialCost, op operation.Context) (materialCostPreflight, error) {
@@ -180,7 +186,7 @@ func (d MaterialCostDebiter) preflightMaterialCostTx(ctx context.Context, t tx.T
 		return materialCostPreflight{}, errors.New("i5 material debit requires operation time")
 	}
 
-	pf := materialCostPreflight{Now: now}
+	pf := materialCostPreflight{Now: now, NonQualifying: cost.NonQualifying}
 	pf.Scalars = make([]preparedScalarDebit, 0, len(cost.Scalars))
 	for _, x := range cost.Scalars {
 		line := grant.Line{Kind: grant.ScalarCurrency, ResourceKey: x.ResourceKey, Amount: x.Amount}
@@ -326,7 +332,7 @@ func (d MaterialCostDebiter) prepareMaterialDebitStateTx(ctx context.Context, t 
 		}
 		nextStacks = append(nextStacks, adjusted.State)
 	}
-	return MaterialDebitResult{Scalars: nextScalars, Stacks: nextStacks, dailyFloors: floors}, nil
+	return MaterialDebitResult{Scalars: nextScalars, Stacks: nextStacks, dailyFloors: floors, nonQualifying: pf.NonQualifying}, nil
 }
 
 func (d MaterialCostDebiter) applyPreparedMaterialDebitTx(ctx context.Context, t tx.Tx, prepared MaterialDebitResult) error {
@@ -336,6 +342,12 @@ func (d MaterialCostDebiter) applyPreparedMaterialDebitTx(ctx context.Context, t
 		}
 	}
 	for _, next := range prepared.Scalars {
+		if prepared.nonQualifying {
+			if err := d.Store.SaveScalarNonQualifyingTx(ctx, t, next, true); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := d.Store.SaveScalarTx(ctx, t, next, true); err != nil {
 			return err
 		}

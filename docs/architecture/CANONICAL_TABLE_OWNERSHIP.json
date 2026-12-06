@@ -10,6 +10,56 @@
   },
   "schema_version": 1,
   "tables": {
+    "auction_bids": {
+      "owner": "Auction",
+      "migration": "migrations/00232_i10b_auction.sql",
+      "allowed_query_owners": [
+        "Auction"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/auctionstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/auctionstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "world",
+        "owner": [],
+        "via": null,
+        "kind": "ledger",
+        "backup": true,
+        "references": [
+          "player_id"
+        ],
+        "retention": null
+      }
+    },
+    "auction_lots": {
+      "owner": "Auction",
+      "migration": "migrations/00232_i10b_auction.sql",
+      "allowed_query_owners": [
+        "Auction"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/auctionstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/auctionstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "world",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [
+          "current_buyer"
+        ],
+        "retention": null
+      }
+    },
     "account_provider_bindings": {
       "allowed_query_owners": [
         "identity/logicalserver/bootstrap"
@@ -10799,10 +10849,14 @@
         "commerce-privilege"
       ],
       "allowed_read_paths": [
-        "internal/adapters/postgres/commerceprivilegestore/"
+        "internal/adapters/postgres/commerceprivilegestore/",
+        "internal/adapters/postgres/shopstore/",
+        "internal/adapters/postgres/summonstore/"
       ],
       "allowed_write_paths": [
-        "internal/adapters/postgres/commerceprivilegestore/"
+        "internal/adapters/postgres/commerceprivilegestore/",
+        "internal/adapters/postgres/shopstore/",
+        "internal/adapters/postgres/summonstore/"
       ],
       "migration": "migrations/00233_i10_tuning_recharge_history.sql",
       "owner": "commerce-privilege",

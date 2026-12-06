@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
-COMPILER_VERSION = "i10-hero-sell-award-v1"
+COMPILER_VERSION = "i10-vip-giftbag-v1"
 PARSER_VERSION = "lua-generated-v18-guild-invite"
 EXPECTED_SOURCE_ARCHIVE_SHA256 = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 SOURCE_PREFIX = "app-assets/output/assets/src_64/"
@@ -266,6 +266,9 @@ SOURCE_MANIFEST.append(('data/tables/title_system.lua','a91f9afa54ceba80d1fe752f
 SOURCE_MANIFEST.append(('data/tables/chat_bubble.lua','abed6a89251099b42345a6414265aceb6c70ed0099f4d8648386811dcb21f03e','PLAYER_DISPLAY_SOURCE_AUTHORITY'))
 SOURCE_MANIFEST.append(('data/tables/random_name.lua','bf47c258f7be691ee2bf15df19af0e8dfb0cf5a3f86945ec27d10edbf61854cc','PLAYER_DISPLAY_SOURCE_AUTHORITY'))
 SOURCE_MANIFEST.append(('data/tables/charge.lua','abfd3d35090fd10508dd1ec9c37ed576bcd15a0f6d5528c3a77b42d4f428b7f9','I9_10G_CHARGE_SOURCE_BOUNDARY'))
+SOURCE_MANIFEST.append(('data/tables/giftbag.lua','30f0de032be7f24d3f4e019ee263e4b50d7c982ca92b5a062c4e32b5ee20e0db','I10_VIP_GIFTBAG_SOURCE_BOUNDARY'))
+SOURCE_MANIFEST.append(('app/windows/GiftViewWindow.lua','f9590e8624df80b69a977f62d9df5fbba76df0e0c435db552575598d6d82f48c','I10_VIP_GIFTBAG_SOURCE_BOUNDARY'))
+SOURCE_MANIFEST.append(('app/windows/VipRechargeItem.lua','3baec5100cad9826c07bed517fc52426b29e75bb4df6dfdb1852bb4296961e6f','I10_VIP_GIFTBAG_SOURCE_BOUNDARY'))
 SOURCE_MANIFEST.append(('app/common/tables/ChargeTable.lua','855c97b94b02498a10d87df71fe9e1049bafdb9af3e5c6992d2f0e5a031ed21c','I9_10G_CHARGE_SOURCE_BOUNDARY'))
 SOURCE_MANIFEST.append(('app/windows/VipRechargeWindow.lua','3fac657db32f5cf8804ff37d581758977cfce951aad2ec5008d878a6395ae717','I9_10G_CHARGE_SOURCE_BOUNDARY'))
 
@@ -888,6 +891,9 @@ class SourceArchive:
 
 
 _STRING_RE = re.compile(r'"((?:\\.|[^"\\])*)"', re.S)
+# giftbag.lua carries bare decimals in its condition column (0.0423611111111);
+# every other generated table is all-quoted, so this only widens value literals.
+_VALUE_RE = re.compile(r'"((?:\\.|[^"\\])*)"|(-?\d+(?:\.\d+)?)', re.S)
 
 
 def _decode_lua_string(raw: str) -> str:
@@ -960,11 +966,13 @@ def parse_generated_lua_table(data: bytes) -> list[dict[str, str]]:
         raise CompileError("generated Lua keys are empty or duplicated")
     result: list[dict[str, str]] = []
     for row_index, block in enumerate(_top_level_row_blocks(rows_block), start=1):
-        # Strictly allow only quoted string values, commas, braces and whitespace.
-        scrubbed = _STRING_RE.sub('""', block)
+        # Strictly allow only quoted strings and bare numbers, plus commas, braces
+        # and whitespace.
+        scrubbed = _VALUE_RE.sub('""', block)
         if re.search(r"[^\s{},\"]", scrubbed):
             raise CompileError(f"unsupported expression in generated Lua row {row_index}")
-        values = [_decode_lua_string(m.group(1)) for m in _STRING_RE.finditer(block)]
+        values = [(_decode_lua_string(m.group(1)) if m.group(1) is not None else m.group(2))
+                  for m in _VALUE_RE.finditer(block)]
         if len(values) != len(keys):
             raise CompileError(
                 f"generated Lua row {row_index} has {len(values)} values, expected {len(keys)}"
@@ -1706,6 +1714,13 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
     resources.append({"catalog_status":"QUALIFIED","class":"SCALAR_CURRENCY",
         "definition_key":"scalar_currency:lvbu_coin","resource_key":"lvbu_coin",
         "settlement_activation":"ENABLED_R4","source_asset_id":-20})
+    # I10 CPO-26 option A: shop type 30 prices its slots in summon_coin
+    # (dropbox sell_type 25, currencyType.SUMMON_COIN = 25). No asset.lua row exists.
+    if "summon_coin" not in economy_names or "summon_coin" in asset_by_name:
+        raise CompileError("Summon shop summon_coin named scalar identity drift")
+    resources.append({"catalog_status":"QUALIFIED","class":"SCALAR_CURRENCY",
+        "definition_key":"scalar_currency:summon_coin","resource_key":"summon_coin",
+        "settlement_activation":"ENABLED_R4"})
     # I7C-5C 1 on 1 is the income owner of the named top_coin scalar (no numeric asset ID).
     if "top_coin" not in economy_names or "top_coin" in asset_by_name:
         raise CompileError("1 on 1 top_coin named scalar identity drift")
@@ -3095,6 +3110,8 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         if stone > 0:
             stone_item_by_item[item_id] = stone
 
+    item_types = {int(row["id"]): int(row["type"]) for row in
+                  (items.values() if isinstance(items, dict) else items)}
     artifacts = {
         "pet_campaign_catalog.json":build_petcampaign(blobs,parse_generated_lua_table,resources),
         "gods_trial_catalog.json":build_godstrial(blobs,parse_generated_lua_table,items),
@@ -3123,7 +3140,7 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         "march_catalog.json":build_march(blobs,parse_generated_lua_table,parse_base64_indexed_lua_table,indexed_field,resources),
         "campaign_catalog.json":build_campaign(blobs,parse_generated_lua_table,parse_base64_indexed_lua_table,indexed_field,items),
         "summon_catalog.json":build_summon(blobs,parse_generated_lua_table,parse_base64_indexed_lua_table,indexed_field),
-        "charge_catalog.json":build_charge(blobs,parse_generated_lua_table),
+        "charge_catalog.json":build_charge(blobs,parse_generated_lua_table,item_types,resources),
         "top_floor_catalog.json":top_floor_artifact,
         "one_on_one_catalog.json":build_one_on_one(blobs,parse_generated_lua_table),
         "arena_catalog.json":dict(build_arena(blobs,parse_generated_lua_table), tournament=build_tournament(blobs,parse_generated_lua_table)),

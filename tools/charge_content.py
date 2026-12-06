@@ -1,6 +1,22 @@
-"""Recharge products (I9_COMMERCE_CHARGE_V1 C4/C5) and VIP award gifts (C11)."""
+"""Recharge products (I9_COMMERCE_CHARGE_V1 C4/C5), VIP award gifts (C11) and the
+VIP window's gift bags (I10 C4A)."""
 
 POLICY = "I10_CHARGE_TAP_V1"
+# VipRechargeWindow.lua:412-415 lists the gift-bag tab from records whose
+# giftbag.lua page is 2; page 3 is the hero tab (hero entities need their own
+# materialization owner, so they stay out).
+GIFTBAG_PAGE = 2
+# The scalars a gift bag can settle through the resource catalog today: crystal
+# and mana are ENABLED_R4 scalar currencies. Any other nonzero gift scalar
+# (energy, skin_coin, arena_coin, ...) has no enabled settlement path, so the bag
+# fails closed instead of silently dropping part of its reward.
+GIFTBAG_SCALARS = ('crystal', 'mana')
+GIFTBAG_OTHER_SCALARS = (
+    'energy', 'skin_coin', 'arena_coin', 'march_coin', 'lucky_coin',
+    'friendship_coin', 'skin_fragment', 'tutor_coin', 'spirit_energy', 'exp',
+    'summon_id', 'equip', 'badge', 'soul', 'ex_badge', 'vip',
+)
+GIFTBAG_EXPECTED_COUNT = 252
 CARD_DAY_KEYS = {1: ('monthly_card_time2', 30), 2: ('season_privilege_card', 90), 3: ('halfyear_privilege_card', 180)}
 CARD_BY_MONTH_CARD = {1: "MONTH", 4: "PRIVILEGE", 5: "PRIVILEGE"}
 EXPECTED_PRODUCT_IDS = [
@@ -39,7 +55,70 @@ def _card_days_by_type(blobs, parse):
     return out
 
 
-def build_charge(blobs, parse):
+def _settleable_scalar(resources):
+    return {row['resource_key'] for row in resources
+            if row.get('class') == 'SCALAR_CURRENCY' and row.get('settlement_activation') == 'ENABLED_R4'}
+
+
+def _settleable_items(resources):
+    return {int(row['item_id']) for row in resources
+            if row.get('class') == 'STACK_ITEM' and row.get('settlement_activation') == 'ENABLED_R4'}
+
+
+def build_giftbags(blobs, parse, item_types, resources):
+    """The VIP window's gift bags: giftbag.lua page-2 rows expanded through gift.lua.
+
+    A bag is trusted only when the whole reward settles through the resource
+    catalog (items ENABLED_R4, every scalar ENABLED_R4), its gift carries no
+    random drop pool, it has no hero-entity line (-1 needs the hero
+    materialization owner), and its advertised diamond equals the gift's crystal
+    (15 source rows disagree, so they are nowhere buyable instead of granting a
+    different amount than the window shows).
+    """
+    settleable_items = _settleable_items(resources)
+    settleable_scalars = _settleable_scalar(resources)
+    gifts = {int(row['id']): row for row in parse(blobs['data/tables/gift.lua'].data)}
+    rows = [row for row in parse(blobs['data/tables/giftbag.lua'].data)
+            if int(row['page']) == GIFTBAG_PAGE]
+    bags = []
+    for row in sorted(rows, key=lambda entry: int(entry['charge_id'])):
+        charge_id = int(row['charge_id'])
+        gift = gifts.get(int(row['gift_id']))
+        if gift is None:
+            continue
+        if gift['drops'] not in ('', '0'):
+            continue
+        item_ids = _pipe_ints(gift['items'])
+        item_nums = _pipe_ints(gift['item_nums'])
+        if len(item_ids) != len(item_nums) or any(value <= 0 for value in item_ids + item_nums):
+            continue
+        if any(item not in settleable_items or item_types.get(item) == -1 for item in item_ids):
+            continue
+        if _int(gift, 'crystal') != _int(row, 'diamond'):
+            continue
+        if any(_int(gift, key) for key in GIFTBAG_OTHER_SCALARS):
+            continue
+        reward = {key: _int(gift, key) for key in GIFTBAG_SCALARS}
+        if any(value and key not in settleable_scalars for key, value in reward.items()):
+            continue
+        if not item_ids and not any(reward.values()):
+            continue
+        require_charge = int(row['require_charge'] or -1)
+        bags.append(dict(id=charge_id, gift_id=int(row['gift_id']),
+                         crystal=reward['crystal'], mana=reward['mana'],
+                         vip_exp=_int(gift, 'vip_exp'), items=item_ids, item_nums=item_nums,
+                         one_shot=row['is_buy_remove'] == '1',
+                         require_charge=require_charge if require_charge > 0 else 0))
+    if len(bags) != GIFTBAG_EXPECTED_COUNT:
+        raise ValueError('giftbag.lua page-2 profile drift: %d != %d' % (len(bags), GIFTBAG_EXPECTED_COUNT))
+    known = {bag['id'] for bag in bags}
+    missing = sorted({bag['require_charge'] for bag in bags if bag['require_charge'] and bag['require_charge'] not in known})
+    if missing:
+        raise ValueError('giftbag.lua require_charge chain leaves the catalogue: %r' % missing)
+    return bags
+
+
+def build_charge(blobs, parse, item_types, resources):
     card_days_by_type = _card_days_by_type(blobs, parse)
     rows = sorted(parse(blobs['data/tables/charge.lua'].data), key=lambda row: int(row['charge_id']))
     if [int(row['charge_id']) for row in rows] != EXPECTED_PRODUCT_IDS:
@@ -98,4 +177,5 @@ def build_charge(blobs, parse):
         raise ValueError('vip award crystal profile drift')
 
     return dict(policy=POLICY, privilege_skill_max=int(monthly_privilege[1]['skill_max']),
-                products=products, vip_awards=vip_awards)
+                products=products, vip_awards=vip_awards,
+                giftbags=build_giftbags(blobs, parse, item_types, resources))
