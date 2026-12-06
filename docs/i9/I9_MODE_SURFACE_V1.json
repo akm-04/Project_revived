@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 284,
+   "DELIVERED": 288,
    "ACTIVE": 374,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 411,
+   "LATER": 407,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -10087,19 +10087,19 @@
    "mid": 2976,
    "name": "LUKANG_SUMMON",
    "family": "SUMMON_GACHA",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2977,
    "name": "LUKANG_EXTRA",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2979,
@@ -10187,10 +10187,10 @@
    "mid": 2992,
    "name": "ACTIVITY_1220_SUMMON",
    "family": "SUMMON_GACHA",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2993,
@@ -10250,10 +10250,10 @@
    "mid": 3004,
    "name": "ACTIVITY_CONTRACT_BUG_TICKET",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3005,
