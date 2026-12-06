@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
 	"gxb.local/backend/v2/internal/application/operator"
+	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
 	otadomain "gxb.local/backend/v2/internal/domain/otarelease"
 	"gxb.local/backend/v2/internal/foundation/operation"
@@ -374,6 +376,35 @@ func (store failingSettingsStore) LockOccurrenceTx(context.Context, tx.Tx, int64
 
 func (failingSettingsStore) EnsureSettingsTx(context.Context, tx.Tx, int64, time.Time) (Settings, error) {
 	return Settings{}, errSettingsFault
+}
+
+type currencyItemCatalogue struct{ unknown int64 }
+
+func (catalogue currencyItemCatalogue) CheckRewardsTx(_ context.Context, _ tx.Queryer, lines []events.RewardLine) error {
+	for _, line := range lines {
+		if line.Kind == events.RewardKindItem && line.ItemID == catalogue.unknown {
+			return economy.ErrUnknownResource
+		}
+	}
+	return nil
+}
+
+// TestDeployRefusesACurrencyItemTheCatalogueCannotDebit covers CPO-24
+// deploy-time validation: a stored CLEAR item the content cannot resolve would
+// fail every player's occurrence-end debit, so deploy must refuse the revision.
+func TestDeployRefusesACurrencyItemTheCatalogueCannotDebit(t *testing.T) {
+	commands := deployCommandsWith(coreModules(t), newSyncMemoryStore(), &countingContent{revision: "rev-cpo-24"})
+	commands.Catalogue = currencyItemCatalogue{unknown: 999999}
+	at := time.Date(2026, 12, 6, 4, 0, 0, 0, time.UTC)
+	definition, err := events.ParseDefinition([]byte(`{"activity_id":2399,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":3,"currency_carryover":"CLEAR","currency_item_ids":[50001692,999999]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := commands.Deploy(context.Background(), stubTx{}, "unit-clear-unknown-item", definition, at); err == nil {
+		t.Fatal("deploy stored a CLEAR item the catalogue cannot resolve")
+	} else if refusal := refusalOf(t, err); refusal.Code != CodeDefinitionInvalid || !strings.Contains(refusal.Message, "catalogue") {
+		t.Fatalf("refusal = %+v, want %s naming the catalogue", refusal, CodeDefinitionInvalid)
+	}
 }
 
 func TestEndNowReturnsSettingsFaultRaw(t *testing.T) {
