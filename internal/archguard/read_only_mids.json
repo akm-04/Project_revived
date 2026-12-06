@@ -84,6 +84,11 @@
   {"mid": 2762, "function": "Child.GetCart", "file": "internal/application/events/academymarket/service.go"},
   {"mid": 2336, "function": "Service.read", "file": "internal/application/auction/service.go"},
   {"mid": 2337, "function": "Service.read", "file": "internal/application/auction/service.go"},
-  {"mid": 1398, "function": "Child.BulletScreen", "file": "internal/application/events/wavee8g1/service.go"}
+  {"mid": 1398, "function": "Child.BulletScreen", "file": "internal/application/events/wavee8g1/service.go"},
+  {"mid": 237, "function": "Child.Read", "file": "internal/application/events/wavee11g/service.go"},
+  {"mid": 238, "function": "Child.Read", "file": "internal/application/events/wavee11g/service.go"},
+  {"mid": 251, "function": "Child.Read", "file": "internal/application/events/wavee11g/service.go"},
+  {"mid": 252, "function": "Child.Read", "file": "internal/application/events/wavee11g/service.go"},
+  {"mid": 1795, "function": "Child.Read", "file": "internal/application/events/wavee11g/service.go"}
  ]
 }
