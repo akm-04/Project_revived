@@ -96,6 +96,7 @@
    "password_test.go",
    "paths_test.go",
    "pings_test.go",
+   "playerdata_test.go",
    "releases_test.go",
    "runoverlay_res_test.go",
    "sessions_test.go",

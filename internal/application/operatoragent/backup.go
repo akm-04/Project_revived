@@ -57,6 +57,7 @@ const (
 	databaseRestoreMarker    = "restore"
 	databasePreRestoreMarker = "prerestore"
 	databaseFailedMarker     = "failed"
+	databasePlayerMarker     = "player"
 )
 
 var backupKinds = map[string]bool{
@@ -191,6 +192,12 @@ type BackupService struct {
 	// BuildRelease builds a source tree's server binaries for `backend -s`; nil
 	// uses the configured Go toolchain. Tests inject it.
 	BuildRelease ReleaseBuilder
+	// PlayerDataBinary and PlayerDataRoot locate gxb-player-data and the
+	// generated restore plan; empty falls back to the environment.
+	PlayerDataBinary string
+	PlayerDataRoot   string
+	// PlayerData runs the gxb-player-data tool; nil resolves PlayerDataBinary.
+	PlayerData PlayerDataTool
 	// settingsLock guards Directory, Keep and Schedule: the HTTP handlers set
 	// them while the schedule goroutine reads them at every tick. Every method
 	// has a pointer receiver, so the lock is never copied.
@@ -1198,18 +1205,12 @@ func (service *BackupService) restoreSteps(id string) ([]Step, error) {
 			if err := service.writeState(statePath, state); err != nil {
 				return nil, err
 			}
-			if err := service.Tools.Execute(ctx, adminDSN, `CREATE DATABASE "`+restoredDatabase+`"`); err != nil {
-				_ = os.Remove(statePath)
-				service.startOriginal()
-				return nil, Temporarily(CodeBackupToolFailed, MaskString(err.Error()))
-			}
 			candidate, err := DSNWithDatabase(dsn, restoredDatabase)
 			if err != nil {
 				return nil, Refuse(CodeBackupDSNInvalid, "the backend DSN cannot name another database")
 			}
 			restoredDSN = candidate
-			if err := service.Tools.Restore(ctx, restoredDSN, dumpPath); err != nil {
-				_ = service.Tools.Execute(ctx, adminDSN, `DROP DATABASE IF EXISTS "`+restoredDatabase+`"`)
+			if err := service.loadSnapshotIntoNewDatabase(ctx, adminDSN, restoredDSN, restoredDatabase, dumpPath); err != nil {
 				_ = os.Remove(statePath)
 				service.startOriginal()
 				return nil, Temporarily(CodeBackupToolFailed, MaskString(err.Error()))
@@ -1220,8 +1221,7 @@ func (service *BackupService) restoreSteps(id string) ([]Step, error) {
 			if manifest.Migration >= deployedMigration {
 				return map[string]any{"migration": manifest.Migration}, nil
 			}
-			if err := service.Tools.Migrate(ctx, restoredDSN, migrationsDirectory); err != nil {
-				_ = service.Tools.Execute(ctx, adminDSN, `DROP DATABASE IF EXISTS "`+restoredDatabase+`"`)
+			if err := service.migrateLoadedDatabase(ctx, adminDSN, restoredDSN, restoredDatabase, manifest.Migration, deployedMigration, migrationsDirectory); err != nil {
 				_ = os.Remove(statePath)
 				service.startOriginal()
 				return nil, Temporarily(CodeBackupToolFailed, MaskString(err.Error()))
@@ -1285,6 +1285,209 @@ func (service *BackupService) restoreSteps(id string) ([]Step, error) {
 		}},
 	}
 	return steps, nil
+}
+
+// loadSnapshotIntoNewDatabase creates the side database and loads the snapshot
+// into it. A failed load drops the database it created, so no half-loaded side
+// database survives. The whole restore and the player restore share it.
+func (service *BackupService) loadSnapshotIntoNewDatabase(ctx context.Context, adminDSN, databaseDSN, database, dumpPath string) error {
+	if err := service.Tools.Execute(ctx, adminDSN, `CREATE DATABASE "`+database+`"`); err != nil {
+		return err
+	}
+	if err := service.Tools.Restore(ctx, databaseDSN, dumpPath); err != nil {
+		_ = service.Tools.Execute(ctx, adminDSN, `DROP DATABASE IF EXISTS "`+database+`"`)
+		return err
+	}
+	return nil
+}
+
+// migrateLoadedDatabase brings a side database loaded from an older snapshot to
+// the deployed schema, dropping it when the migration fails. Both restores
+// share it.
+func (service *BackupService) migrateLoadedDatabase(ctx context.Context, adminDSN, databaseDSN, database string, snapshotMigration, deployedMigration int64, migrationsDirectory string) error {
+	if snapshotMigration >= deployedMigration {
+		return nil
+	}
+	if err := service.Tools.Migrate(ctx, databaseDSN, migrationsDirectory); err != nil {
+		_ = service.Tools.Execute(ctx, adminDSN, `DROP DATABASE IF EXISTS "`+database+`"`)
+		return err
+	}
+	return nil
+}
+
+// RestorePlayer restores one player's rows from a snapshot while the backend
+// keeps running. The snapshot is loaded into a scratch database, the player is
+// exported from it, the live player is exported as the safety file, and the
+// live restore runs through gxb-player-data in its own transaction.
+func (service *BackupService) RestorePlayer(ctx context.Context, id string, playerID int64, reason string) (Operation, error) {
+	if err := service.requireDirectory(); err != nil {
+		return Operation{}, err
+	}
+	if err := service.Guard.Acquire(); err != nil {
+		return Operation{}, err
+	}
+	defer service.Guard.Unlock()
+	steps, cleanup, err := service.restorePlayerSteps(id, playerID)
+	if err != nil {
+		return Operation{}, err
+	}
+	defer cleanup()
+	return service.Operations.RunKeyed(ctx, "backup.restore_player", "", restorePlayerRequest(id, playerID, reason), steps)
+}
+
+// StartRestorePlayer starts the player restore in the background and returns its
+// RUNNING operation, so the agent API answers at once and the GUI streams the
+// recorded steps. The guard and the scratch database are released after the
+// steps finish, or at once when they cannot start.
+func (service *BackupService) StartRestorePlayer(ctx context.Context, id string, playerID int64, reason string) (Operation, error) {
+	if err := service.requireDirectory(); err != nil {
+		return Operation{}, err
+	}
+	if err := service.Guard.Acquire(); err != nil {
+		return Operation{}, err
+	}
+	steps, cleanup, err := service.restorePlayerSteps(id, playerID)
+	if err != nil {
+		service.Guard.Unlock()
+		return Operation{}, err
+	}
+	release := func() {
+		cleanup()
+		service.Guard.Unlock()
+	}
+	return service.Operations.StartWithRelease(ctx, "backup.restore_player", "", restorePlayerRequest(id, playerID, reason), steps, release)
+}
+
+// restorePlayerSteps validates the snapshot, the player and the tool, then
+// builds the steps; the caller holds the backend guard and runs cleanup after
+// them, so the scratch database is dropped even when a step fails.
+func (service *BackupService) restorePlayerSteps(id string, playerID int64) ([]Step, func(), error) {
+	if err := service.ready(); err != nil {
+		return nil, nil, err
+	}
+	if playerID <= 0 {
+		return nil, nil, Refuse(CodeBodyInvalid, "the player id must be a positive number")
+	}
+	if _, err := service.keepableManifest(id); err != nil {
+		return nil, nil, err
+	}
+	manifest, dumpPath, err := service.verifySnapshot(id)
+	if err != nil {
+		return nil, nil, err
+	}
+	playerData, err := service.playerData()
+	if err != nil {
+		return nil, nil, err
+	}
+	planPath, err := service.playerDataPlanPath()
+	if err != nil {
+		return nil, nil, err
+	}
+	dsn, err := service.dsn()
+	if err != nil {
+		return nil, nil, err
+	}
+	adminDSN, err := AdminDSN(dsn)
+	if err != nil {
+		return nil, nil, Refuse(CodeBackupDSNInvalid, "the backend DSN names no database")
+	}
+	database, err := DatabaseNameFromDSN(dsn)
+	if err != nil {
+		return nil, nil, Refuse(CodeBackupDSNInvalid, "the backend DSN names no database")
+	}
+	stamp := service.now().UTC().Format(restoreStampLayout)
+	scratchDatabase := derivedDatabaseName(database, databasePlayerMarker, stamp)
+	scratchDSN, err := DSNWithDatabase(dsn, scratchDatabase)
+	if err != nil {
+		return nil, nil, Refuse(CodeBackupDSNInvalid, "the backend DSN cannot name another database")
+	}
+	exportsDirectory := filepath.Join(service.directory(), playerExportsDirectoryName)
+	scratchExport := filepath.Join(exportsDirectory, stamp+"-"+strconv.FormatInt(playerID, 10)+"-from-"+id+".json")
+	safetyExport := filepath.Join(exportsDirectory, stamp+"-"+strconv.FormatInt(playerID, 10)+"-before-restore.json")
+	cleanup := func() {
+		cleanupContext, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		_ = service.dropDatabase(cleanupContext, adminDSN, scratchDatabase)
+	}
+
+	var deployedMigration int64
+	var migrationsDirectory string
+	steps := []Step{
+		{Name: "verify snapshot", Run: func(ctx context.Context) (any, error) {
+			deployed, err := service.Operator.Version(ctx)
+			if err != nil {
+				return nil, err
+			}
+			deployedMigration = deployed.Migration
+			migrationsDirectory, err = service.migrationsDirectory()
+			if err != nil {
+				return nil, err
+			}
+			if manifest.Migration > deployed.Migration {
+				return nil, Refuse(CodeBackupMigrationTooNew, fmt.Sprintf("the snapshot migration %d is newer than the deployed backend migration %d", manifest.Migration, deployed.Migration))
+			}
+			if manifest.Migration < deployed.Migration && migrationsDirectory == "" {
+				return nil, Refuse(CodeBackupToolsMissing, "the snapshot is older than the backend schema and the migrations folder is not configured")
+			}
+			return map[string]any{"migration": deployed.Migration, "snapshot_migration": manifest.Migration, "player_id": playerID}, nil
+		}},
+		{Name: "prepare scratch database", Run: func(ctx context.Context) (any, error) {
+			if err := service.loadSnapshotIntoNewDatabase(ctx, adminDSN, scratchDSN, scratchDatabase, dumpPath); err != nil {
+				return nil, Temporarily(CodeBackupToolFailed, MaskString(err.Error()))
+			}
+			return map[string]any{"database": scratchDatabase}, nil
+		}},
+		{Name: "migrate scratch database", Run: func(ctx context.Context) (any, error) {
+			if err := service.migrateLoadedDatabase(ctx, adminDSN, scratchDSN, scratchDatabase, manifest.Migration, deployedMigration, migrationsDirectory); err != nil {
+				return nil, Temporarily(CodeBackupToolFailed, MaskString(err.Error()))
+			}
+			service.log("backup.restore_player", "migrate", "done", map[string]any{"snapshot_migration": manifest.Migration, "deployment_migration": deployedMigration})
+			return map[string]any{"from": manifest.Migration, "to": deployedMigration}, nil
+		}},
+		{Name: "export player from snapshot", Run: func(ctx context.Context) (any, error) {
+			if err := os.MkdirAll(exportsDirectory, 0o700); err != nil {
+				return nil, Temporarily(CodeBackupFailed, "the player export folder cannot be created: "+err.Error())
+			}
+			if err := playerData.ExportPlayer(ctx, planPath, scratchDSN, playerID, scratchExport); err != nil {
+				return nil, classifyPlayerDataError(err, "the player is not in the snapshot")
+			}
+			return map[string]any{"file": scratchExport}, nil
+		}},
+		{Name: "save the player's current data", Run: func(ctx context.Context) (any, error) {
+			if err := playerData.ExportPlayer(ctx, planPath, dsn, playerID, safetyExport); err != nil {
+				return nil, classifyPlayerDataError(err, "the player is not in the live database")
+			}
+			return map[string]any{"file": safetyExport, "put_back": "gxb-player-data -mode restore -in " + safetyExport}, nil
+		}},
+		{Name: "restore player into live database", Run: func(ctx context.Context) (any, error) {
+			if err := playerData.RestorePlayer(ctx, planPath, dsn, playerID, scratchExport); err != nil {
+				return nil, classifyPlayerDataError(err, "the live player restore was refused")
+			}
+			return map[string]any{"player_id": playerID, "file": scratchExport, "safety_file": safetyExport}, nil
+		}},
+		{Name: "drop scratch database", Run: func(ctx context.Context) (any, error) {
+			if err := service.dropDatabase(ctx, adminDSN, scratchDatabase); err != nil {
+				return nil, Temporarily(CodeBackupToolFailed, MaskString(err.Error()))
+			}
+			return nil, nil
+		}},
+	}
+	return steps, cleanup, nil
+}
+
+// classifyPlayerDataError keeps the tool's own refusal permanent and treats
+// every other child failure as a transient tool fault.
+func classifyPlayerDataError(err error, refusalMessage string) error {
+	var exit *PlayerDataExitError
+	if errors.As(err, &exit) && exit.ExitCode == playerDataRefusalExitCode {
+		return Refuse(CodeBackupRestoreRefused, refusalMessage+": "+MaskString(exit.Error()))
+	}
+	return Temporarily(CodeBackupToolFailed, MaskString(err.Error()))
+}
+
+func restorePlayerRequest(id string, playerID int64, reason string) json.RawMessage {
+	encoded, _ := json.Marshal(map[string]any{"id": id, "player_id": playerID, "reason": reason})
+	return encoded
 }
 
 // RestorePreview is backup.restore_preview (S2.2): what the live database holds
@@ -1645,6 +1848,15 @@ func (service *BackupService) RecoverRestore(ctx context.Context) error {
 }
 
 func (service *BackupService) recoverRestore(ctx context.Context) error {
+	if err := service.recoverRestoreJournal(ctx); err != nil {
+		return err
+	}
+	service.dropLeftoverPlayerDatabases(ctx)
+	return nil
+}
+
+// recoverRestoreJournal settles the whole-restore journal, if one was left.
+func (service *BackupService) recoverRestoreJournal(ctx context.Context) error {
 	directory := service.directory()
 	if directory == "" {
 		return nil
@@ -1715,6 +1927,51 @@ func (service *BackupService) recoverRestore(ctx context.Context) error {
 	}
 	service.log("backup.restore", "recover", "done", map[string]any{"phase": state.Phase})
 	return nil
+}
+
+// dropLeftoverPlayerDatabases removes scratch databases an interrupted player
+// restore left behind. Cleanup is best effort: a failed drop is logged and
+// retried at the next agent start, because a leftover scratch database never
+// serves the backend.
+func (service *BackupService) dropLeftoverPlayerDatabases(ctx context.Context) {
+	if service.Tools == nil {
+		return
+	}
+	dsn, err := service.dsn()
+	if err != nil {
+		return
+	}
+	adminDSN, err := AdminDSN(dsn)
+	if err != nil {
+		return
+	}
+	database, err := DatabaseNameFromDSN(dsn)
+	if err != nil {
+		return
+	}
+	names, err := service.playerScratchDatabases(ctx, adminDSN, database)
+	if err != nil {
+		service.log("backup.restore_player", "recover", "failed", map[string]any{"error": MaskString(err.Error())})
+		return
+	}
+	for _, name := range names {
+		if err := service.dropDatabase(ctx, adminDSN, name); err != nil {
+			service.log("backup.restore_player", "recover", "failed", map[string]any{"database": name, "error": MaskString(err.Error())})
+			continue
+		}
+		service.log("backup.restore_player", "recover", "dropped", map[string]any{"database": name})
+	}
+}
+
+// playerScratchDatabases lists the databases whose names carry the player
+// restore marker for this backend database.
+func (service *BackupService) playerScratchDatabases(ctx context.Context, adminDSN, database string) ([]string, error) {
+	pattern := derivedDatabaseNamePrefix(database, databasePlayerMarker) + "%"
+	answer, err := service.Tools.Query(ctx, adminDSN, `SELECT datname FROM pg_database WHERE datname LIKE '`+strings.ReplaceAll(pattern, "'", "''")+`'`)
+	if err != nil {
+		return nil, err
+	}
+	return strings.Fields(answer), nil
 }
 
 func (service *BackupService) dropDatabase(ctx context.Context, adminDSN, database string) error {

@@ -5,6 +5,7 @@ import { mountExpandableList, openListPopup } from "../components/expandable_lis
 import { formatTime, formatTimeText, pageHeader, setStatus } from "../components/format.js";
 import { actionButton, createModal, errorParagraph } from "../components/modal.js";
 import { openPathPicker } from "../components/path_picker.js";
+import { openPlayerPicker } from "../components/player_picker.js";
 import { collapsibleSection } from "../components/section.js";
 import { describeReply, request } from "../transport.js";
 
@@ -47,6 +48,7 @@ export function renderPage(container, context) {
     detail: snapshotDetail,
     actions: [
       { label: "Restore", tone: "primary", selection: "single", selectable: notDamaged, run: restoreSnapshots },
+      { label: "Restore one player", tone: "secondary", selection: "single", selectable: notDamaged, run: restorePlayerSnapshots },
     ],
   });
   container.append(summary.card, settingsSection.element, automaticSection.element);
@@ -207,6 +209,7 @@ export function renderPage(container, context) {
       detail: snapshotDetail,
       actions: [
         { label: "Restore", tone: "primary", selection: "single", selectable: notDamaged, run: restoreSnapshots },
+        { label: "Restore one player", tone: "secondary", selection: "single", selectable: notDamaged, run: restorePlayerSnapshots },
         { label: "Prune", tone: "danger", selection: "multiple", selectable: prunable, run: pruneSnapshots },
         { label: "Pin / Unpin", tone: "secondary", selection: "single", selectable: notDamaged, run: pinSnapshots },
       ],
@@ -232,6 +235,35 @@ export function renderPage(container, context) {
     const reply = await request("/agent/v1/backup/restore", {
       method: "POST",
       body: { id: entry.id, reason: confirmation.reason, stream: true },
+    });
+    if (!reply.ok) {
+      throw new Error(describeReply(reply));
+    }
+    await waitForOperation(reply.body);
+    await loadList();
+  }
+
+  async function restorePlayerSnapshots(chosen) {
+    const entry = chosen[0];
+    if (entry === undefined) {
+      return;
+    }
+    const players = await openPlayerPicker({ title: "Restore one player", single: true });
+    if (players === null || players.length !== 1) {
+      return;
+    }
+    const player = players[0];
+    const confirmation = await confirmAction({
+      title: "Restore one player",
+      summary: restorePlayerSummary(entry, player),
+      confirmLabel: "Restore player",
+    });
+    if (confirmation === null) {
+      return;
+    }
+    const reply = await request("/agent/v1/backup/restore-player", {
+      method: "POST",
+      body: { id: entry.id, player_id: player.player_id, reason: confirmation.reason, stream: true },
     });
     if (!reply.ok) {
       throw new Error(describeReply(reply));
@@ -740,6 +772,16 @@ function restoreSummary(entry, name, backendMigration, preview) {
   const more = total > shown.length ? " (+" + (total - shown.length) + " more)" : "";
   const sample = shown.length === 0 ? "" : ": " + shown.join(", ") + more;
   return base + " " + lost + " accounts will be lost" + sample + ".";
+}
+
+// restorePlayerSummary names the player, the snapshot time and the safety file
+// before the operator restores one player while the backend keeps running.
+function restorePlayerSummary(entry, player) {
+  const playerName = presentText(player.name, "player") + " (#" + presentText(String(player.player_id), "unknown") + ")";
+  return "Restore " + playerName + " from snapshot \"" + snapshotLabel(entry) + "\" taken " +
+    formatTimeText(entry.created_at) + ". " +
+    "The player's current data is saved to player_exports first. " +
+    "The backend keeps running; only this player's sessions end.";
 }
 
 async function showOperation(box, reply, confirmation) {

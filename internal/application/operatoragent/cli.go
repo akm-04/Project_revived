@@ -56,6 +56,7 @@ var cliCommands = []CLICommand{
 	{Usage: "gxb-operator backup schedule [1d|7d|15d|30d|off]", Prefix: "gxb-operator backup ", Summary: "Show or set the scheduled automatic snapshot interval."},
 	{Usage: "gxb-operator backup keep [5|10|15|30]", Prefix: "gxb-operator backup ", Summary: "Show or set how many automatic snapshots stay; lowering prunes."},
 	{Usage: "gxb-operator backup restore <id> --reason <text> [--yes]", Prefix: "gxb-operator backup ", Summary: "Print what the restore loses, then restore a snapshot with --yes."},
+	{Usage: "gxb-operator backup restore-player <id> <player id> --reason <text>", Prefix: "gxb-operator backup ", Summary: "Restore one player from a snapshot; the player's current data is exported first."},
 	{Usage: "gxb-operator op status <id>", Prefix: "gxb-operator op status ", Summary: "Show one long operation."},
 	{Usage: "gxb-operator modules [--json]", Prefix: "gxb-operator modules", Summary: "List the command and read registry."},
 	{Usage: "gxb-operator combat route status", Prefix: "gxb-operator combat route status", Summary: "Show the configured and effective battle route per mode, the process-local AUTO state and the last admission refusals; job counts appear when the job table exists."},
