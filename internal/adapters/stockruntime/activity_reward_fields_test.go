@@ -41,6 +41,12 @@ func (port *foundationRewardPort) ClaimDaily(_ context.Context, _ identity.Actor
 	return port.dailyResult, port.err
 }
 
+func (port *foundationRewardPort) ClaimDraw(_ context.Context, _ identity.ActorContext, _ operation.Context, activityID, subAwardID int64) (appevents.ClaimResult, error) {
+	port.dailyCalls++
+	port.lastActivity, port.lastTier = activityID, subAwardID
+	return port.dailyResult, port.err
+}
+
 func (port *foundationRewardPort) DailyClaimAvailable(int64) bool {
 	return port.daily
 }
@@ -212,4 +218,33 @@ func TestActivityRewardMID231KeepsBaseInfo(t *testing.T) {
 		t.Fatalf("base_info = %#v", response.Body["base_info"])
 	}
 	replyconformance.Check(t, 231, response.Body)
+}
+func TestActivityRewardMID231RoutesSubAwardIDToTheDrawArm(t *testing.T) {
+	port := &foundationRewardPort{daily: true, dailyResult: appevents.ClaimResult{
+		Awards: foundationAward(), RecordInfo: &appevents.RecordInfo{CurNum: 1, Record: 0}}}
+	response := foundationRewardDispatcher(t, port).Dispatch(context.Background(), activityReq(231, map[string]any{"activity_id": int64(1187), "sub_award_id": int64(1)}, time.Unix(500, 0).UTC()))
+	if response.HTTPStatus != http.StatusOK {
+		t.Fatalf("status = %d body = %#v", response.HTTPStatus, response.Body)
+	}
+	record, _ := response.Body["record_info"].(map[string]any)
+	if record == nil || record["cur_num"] != int64(1) || record["record"] != int64(0) {
+		t.Fatalf("record_info = %#v", response.Body["record_info"])
+	}
+	if port.dailyCalls != 1 || port.claimCalls != 0 || port.lastActivity != 1187 || port.lastTier != 1 {
+		t.Fatalf("draw dispatch = %+v", port)
+	}
+
+	for _, bad := range []any{int64(0), "x"} {
+		port = &foundationRewardPort{daily: true}
+		response = foundationRewardDispatcher(t, port).Dispatch(context.Background(), activityReq(231, map[string]any{"activity_id": int64(1187), "sub_award_id": bad}, time.Unix(500, 0).UTC()))
+		if response.HTTPStatus != http.StatusBadRequest || port.dailyCalls != 0 {
+			t.Fatalf("sub_award_id %#v: status %d port %+v", bad, response.HTTPStatus, port)
+		}
+	}
+
+	port = &foundationRewardPort{daily: true, dailyResult: appevents.ClaimResult{Awards: foundationAward()}}
+	response = foundationRewardDispatcher(t, port).Dispatch(context.Background(), activityReq(231, map[string]any{"activity_id": int64(1109)}, time.Unix(500, 0).UTC()))
+	if response.HTTPStatus != http.StatusOK || port.dailyCalls != 1 || port.lastTier != 0 {
+		t.Fatalf("daily arm = %+v status %d", port, response.HTTPStatus)
+	}
 }

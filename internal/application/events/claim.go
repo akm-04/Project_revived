@@ -104,6 +104,10 @@ type RewardRequest struct {
 	AwardID    int64
 	Choice     int
 	HasAward   bool
+	// SubAwardID is the client's optional sub_award_id on a no-award MID 231
+	// request: event 1187 sends 1 (single pull) or 2 (ten pulls) with no
+	// award_id (Activities.lua:145-149, Activity1187.lua:77,112).
+	SubAwardID int64 `json:"sub_award_id,omitempty"`
 	// ChoiceIDs is the client's optional selection list (MID 231 choice_ids).
 	// An absent list omits the field, keeping the stored receipt fingerprint
 	// byte-identical to a request recorded before this seam.
@@ -163,6 +167,17 @@ type ClaimResult struct {
 	// Counters are the module's declared additional top-level int64 success
 	// fields. They stay off JSON here; the adapter merges validated values.
 	Counters map[string]int64 `json:"-"`
+	// RecordInfo is the shared {cur_num, record} draw-progress block the
+	// client assigns after a pull or a guarantee claim (Activity1187.lua:131,
+	// :221). It stays off the wire when absent.
+	RecordInfo *RecordInfo `json:"record_info,omitempty"`
+}
+
+// RecordInfo is the stock draw-progress block: cur_num is the pull count
+// inside the current pity window and record the unclaimed guarantee rewards.
+type RecordInfo struct {
+	CurNum int64 `json:"cur_num"`
+	Record int64 `json:"record"`
 }
 
 // claimStoredReply is the kept player_event_claims.award_body shape. It excludes
@@ -373,6 +388,28 @@ func (s ClaimService) ClaimDaily(ctx context.Context, actor identity.ActorContex
 		return ClaimResult{}, err
 	}
 	return result, nil
+}
+
+// ClaimDraw serves a no-tier MID 231 request that carries sub_award_id, the
+// event 1187 single/ten pull selector. Only a transactional daily child may
+// own it; the request stays award-less so the draw and the guarantee gift
+// remain distinguishable.
+func (s ClaimService) ClaimDraw(ctx context.Context, actor identity.ActorContext, op operation.Context, activityID, subAwardID int64) (ClaimResult, error) {
+	if activityID <= 0 || subAwardID <= 0 {
+		return ClaimResult{}, ErrClaimMalformed
+	}
+	if s.Modules.compiledDisabled(activityID) {
+		return ClaimResult{}, ErrClaimRejected
+	}
+	module := s.Modules.registeredModule(activityID)
+	if module.TransactionalClaims == nil {
+		return ClaimResult{}, ErrClaimRejected
+	}
+	daily, ok := module.TransactionalClaims.(TransactionalDailyClaims)
+	if !ok || !daily.AllowsNoAwardClaim() {
+		return ClaimResult{}, ErrClaimRejected
+	}
+	return s.claimTransactional(ctx, actor, op, module, RewardRequest{ActivityID: activityID, HasAward: false, SubAwardID: subAwardID})
 }
 
 // claimTransactional runs one opt-in child through the shared mutation runtime

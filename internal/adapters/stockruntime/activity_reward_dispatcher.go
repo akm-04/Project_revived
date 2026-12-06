@@ -21,6 +21,9 @@ var ActivityRewardMIDs = []uint16{231, 3106}
 type ActivityRewardPort interface {
 	Claim(context.Context, identity.ActorContext, operation.Context, appevents.RewardRequest) (appevents.ClaimResult, error)
 	ClaimDaily(context.Context, identity.ActorContext, operation.Context, int64) (appevents.ClaimResult, error)
+	// ClaimDraw is the no-award branch for a client that sends sub_award_id
+	// instead of award_id: event 1187's 1x/10x capsule pull.
+	ClaimDraw(context.Context, identity.ActorContext, operation.Context, int64, int64) (appevents.ClaimResult, error)
 	// DailyClaimAvailable is the owner's capability answer for a request with
 	// no award_id; the dispatcher keeps no activity-id list of its own.
 	DailyClaimAvailable(int64) bool
@@ -51,6 +54,19 @@ func (d ActivityRewardDispatcher) Dispatch(c context.Context, req httpedge.Dispa
 		// every other activity still needs award_id (ZR R18).
 		if !d.Service.DailyClaimAvailable(activityID) {
 			return failureReply(malformed("invalid_activity_reward_parameter"))
+		}
+		// Event 1187 sends sub_award_id (1 or 2) with no award_id
+		// (Activity1187.lua:77,112). The draw arm keeps both fields apart.
+		if _, present := req.Envelope.Params["sub_award_id"]; present {
+			subAwardID, subErr := requiredInt64(req.Envelope.Params, "sub_award_id")
+			if subErr != nil || subAwardID <= 0 {
+				return failureReply(malformed("invalid_activity_reward_parameter"))
+			}
+			result, err := d.Service.ClaimDraw(c, actor, req.Envelope.Operation, activityID, subAwardID)
+			if err != nil {
+				return failureFromRows(activityRewardFailureRows, err)
+			}
+			return httpedge.Response{HTTPStatus: http.StatusOK, Body: activityRewardReply(result, activityID)}
 		}
 		result, err := d.Service.ClaimDaily(c, actor, req.Envelope.Operation, activityID)
 		if err != nil {
@@ -144,6 +160,11 @@ func activityRewardReply(result appevents.ClaimResult, activityID int64) map[str
 	}
 	if result.ServerTime != nil {
 		body["server_time"] = *result.ServerTime
+	}
+	// Event 1187's pull reads record_info from the same reply
+	// (Activity1187.lua:131).
+	if result.RecordInfo != nil {
+		body["record_info"] = map[string]any{"cur_num": result.RecordInfo.CurNum, "record": result.RecordInfo.Record}
 	}
 	// The application validated every counter name against the module's
 	// declaration before returning it; the adapter only merges the values.

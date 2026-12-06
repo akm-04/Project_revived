@@ -99,6 +99,14 @@
     "rank": 750
    },
    {
+    "name": "events.AnniversaryGachaStateLockRank",
+    "rank": 375
+   },
+   {
+    "name": "events.CardMatchStateLockRank",
+    "rank": 376
+   },
+   {
     "name": "events.EventPlayerFactsLockRank",
     "rank": 755
    },
@@ -195,7 +203,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
-    "line": 37
+    "line": 40
    },
    "mid": 231,
    "name": "GET_ACTIVITY_REWARD"
@@ -203,7 +211,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/activity_reward_dispatcher.go",
-    "line": 37
+    "line": 40
    },
    "mid": 3106,
    "name": "ACTIVITY_1149_AWARD"
@@ -221,6 +229,8 @@
  ],
  "tables": {
   "owned": [
+   "event_anniversary_gacha_state",
+   "event_card_match_state",
    "event_cycle_settings",
    "event_definition_sync_conflicts",
    "event_definitions",
