@@ -16,16 +16,18 @@ const claimSnapshotSchema = "gxb.events.claim.v1"
 const claimSnapshotVersion = 1
 
 type claimSnapshot struct {
-	Version    int              `json:"v"`
-	Awards     []map[string]any `json:"awards"`
-	BaseInfo   map[string]any   `json:"base_info,omitempty"`
-	SignTimes  *int64           `json:"sign_times,omitempty"`
-	LuckyStar  *int64           `json:"lucky_star,omitempty"`
-	GiftTimes  *int64           `json:"gift_times,omitempty"`
-	AwardTime  *int64           `json:"award_time,omitempty"`
-	ServerTime *int64           `json:"server_time,omitempty"`
-	Counters   map[string]int64 `json:"counters,omitempty"`
-	RecordInfo *RecordInfo      `json:"record_info,omitempty"`
+	Version        int              `json:"v"`
+	Awards         []map[string]any `json:"awards"`
+	BaseInfo       map[string]any   `json:"base_info,omitempty"`
+	SignTimes      *int64           `json:"sign_times,omitempty"`
+	LuckyStar      *int64           `json:"lucky_star,omitempty"`
+	GiftTimes      *int64           `json:"gift_times,omitempty"`
+	AwardTime      *int64           `json:"award_time,omitempty"`
+	ServerTime     *int64           `json:"server_time,omitempty"`
+	Counters       map[string]int64 `json:"counters,omitempty"`
+	RecordInfo     *RecordInfo      `json:"record_info,omitempty"`
+	ActivityInfo   map[string]any   `json:"activity_info,omitempty"`
+	WrapAwardBlock bool             `json:"wrap_award_block,omitempty"`
 }
 
 // encodeClaimSnapshot validates and encodes the terminal 231 application data.
@@ -45,6 +47,7 @@ func encodeClaimSnapshot(result ClaimResult) (json.RawMessage, error) {
 		SignTimes: result.SignTimes, LuckyStar: result.LuckyStar,
 		GiftTimes: result.GiftTimes, AwardTime: result.AwardTime, ServerTime: result.ServerTime,
 		Counters: result.Counters, RecordInfo: result.RecordInfo,
+		ActivityInfo: result.ActivityInfo, WrapAwardBlock: result.WrapAwardBlock,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("events: claim snapshot: %w", err)
@@ -73,15 +76,13 @@ func decodeClaimSnapshot(raw json.RawMessage) (ClaimResult, error) {
 	}
 	return ClaimResult{Awards: snapshot.Awards, BaseInfo: snapshot.BaseInfo, SignTimes: snapshot.SignTimes,
 		LuckyStar: snapshot.LuckyStar, GiftTimes: snapshot.GiftTimes, AwardTime: snapshot.AwardTime,
-		ServerTime: snapshot.ServerTime, Counters: snapshot.Counters, RecordInfo: snapshot.RecordInfo}, nil
+		ServerTime: snapshot.ServerTime, Counters: snapshot.Counters, RecordInfo: snapshot.RecordInfo,
+		ActivityInfo: snapshot.ActivityInfo, WrapAwardBlock: snapshot.WrapAwardBlock}, nil
 }
 
 // validateRewardCounters refuses any counter the compiled module did not
 // declare, before a receipt is written or a child result is returned.
 func validateRewardCounters(result ClaimResult, declared []string) error {
-	if len(result.Counters) == 0 {
-		return nil
-	}
 	allowed := make(map[string]struct{}, len(declared))
 	for _, name := range declared {
 		allowed[name] = struct{}{}

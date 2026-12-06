@@ -90,6 +90,12 @@
     "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
   },
   {
+    "activity_id": 1081,
+    "reads": "details.is_reward",
+    "lua": "app/model/Activities.lua:624",
+    "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
+  },
+  {
     "activity_id": 1102,
     "reads": "details.self_awarded",
     "lua": "app/model/Activities.lua:784",

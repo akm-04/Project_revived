@@ -219,6 +219,33 @@ func TestActivityRewardMID231KeepsBaseInfo(t *testing.T) {
 	}
 	replyconformance.Check(t, 231, response.Body)
 }
+func TestActivityRewardMID231TypedZongziFields(t *testing.T) {
+	port := &foundationRewardPort{claimResult: appevents.ClaimResult{
+		Awards:   foundationAward(),
+		Counters: map[string]int64{"zongzi_id": 3},
+		ActivityInfo: map[string]any{
+			"day_count": int64(1), "gift_count": int64(2), "award_time": int64(500),
+			"rewarded_pos": []int64{0, 0, 1, 0, 0},
+		},
+		WrapAwardBlock: true,
+	}}
+	response := foundationRewardDispatcher(t, port).Dispatch(context.Background(), activityReq(231, map[string]any{
+		"activity_id": int64(1061), "award_id": int64(3),
+	}, time.Unix(500, 0).UTC()))
+	if response.HTTPStatus != http.StatusOK {
+		t.Fatalf("status = %d body = %#v", response.HTTPStatus, response.Body)
+	}
+	award, ok := response.Body["award"].(map[string]any)
+	if !ok || award["awards"] == nil {
+		t.Fatalf("award = %#v", response.Body["award"])
+	}
+	info, ok := response.Body["activity_info"].(map[string]any)
+	if !ok || info["gift_count"] != int64(2) || response.Body["zongzi_id"] != int64(3) {
+		t.Fatalf("typed zongzi fields = %#v", response.Body)
+	}
+	replyconformance.Check(t, 231, response.Body)
+}
+
 func TestActivityRewardMID231RoutesSubAwardIDToTheDrawArm(t *testing.T) {
 	port := &foundationRewardPort{daily: true, dailyResult: appevents.ClaimResult{
 		Awards: foundationAward(), RecordInfo: &appevents.RecordInfo{CurNum: 1, Record: 0}}}
