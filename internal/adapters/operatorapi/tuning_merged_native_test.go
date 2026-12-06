@@ -89,6 +89,9 @@ func tuningHistoryHead(t *testing.T, pool *pg.Pool, overlay string) int64 {
 
 func TestShopTuningMergedProductionModuleCarriesEveryOverlay(t *testing.T) {
 	pool := shopTuningPool(t)
+	preserveOverlaySingleton(t, pool, "shop_tuning")
+	preserveOverlaySingleton(t, pool, "summon_tuning")
+	preserveOverlaySingleton(t, pool, "mail_tuning")
 	handler := mergedTuningHandler(t, pool)
 	t.Cleanup(func() {
 		shopHead := tuningHistoryHead(t, pool, "shop")

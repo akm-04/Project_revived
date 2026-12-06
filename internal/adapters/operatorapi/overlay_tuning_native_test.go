@@ -64,6 +64,38 @@ func overlayTuningHandler(t *testing.T, pool *pg.Pool, module operator.Module, h
 	return operatorapi.Handler{Bus: bus, Token: "secret", Reads: registry.Reads(), Modules: registry.Modules()}
 }
 
+// preserveOverlaySingleton restores the active singleton row to its prior state
+// (absent or its exact payload) so a following native that inserts it does not hit
+// the primary key. The tables are singletons, so clearing then reinserting the
+// snapshot is a full restore.
+func preserveOverlaySingleton(t *testing.T, pool *pg.Pool, table string) {
+	t.Helper()
+	ctx := context.Background()
+	var present bool
+	if err := pool.Raw().QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM `+table+` WHERE singleton)`).Scan(&present); err != nil {
+		t.Fatalf("snapshot %s presence: %v", table, err)
+	}
+	var snapshot string
+	if present {
+		if err := pool.Raw().QueryRow(ctx, `SELECT to_jsonb(s)::text FROM `+table+` s WHERE singleton`).Scan(&snapshot); err != nil {
+			t.Fatalf("snapshot %s row: %v", table, err)
+		}
+	}
+	t.Cleanup(func() {
+		cleanup := context.Background()
+		if _, err := pool.Raw().Exec(cleanup, `DELETE FROM `+table); err != nil {
+			t.Errorf("clear %s: %v", table, err)
+			return
+		}
+		if !present {
+			return
+		}
+		if _, err := pool.Raw().Exec(cleanup, `INSERT INTO `+table+` SELECT * FROM jsonb_populate_record(NULL::`+table+`, $1::jsonb)`, snapshot); err != nil {
+			t.Errorf("restore %s: %v", table, err)
+		}
+	})
+}
+
 func overlayTuningHead(t *testing.T, pool *pg.Pool, overlay string) (int64, int64) {
 	t.Helper()
 	var count, head int64
@@ -103,6 +135,7 @@ func memoirFactoryDocument(t *testing.T, handler operatorapi.Handler) memoir.Tun
 
 func TestMemoirTuningNativeSetResetAndGameplayRead(t *testing.T) {
 	pool := overlayTuningPool(t)
+	preserveOverlaySingleton(t, pool, "memoir_tuning")
 	handler := memoirTuningHandler(t, pool)
 	content := contentstore.Store{Queryer: pool}
 	revision, err := content.ActiveRevision(context.Background(), pool)
@@ -156,6 +189,7 @@ func itemsenergyTuningHandler(t *testing.T, pool *pg.Pool) operatorapi.Handler {
 
 func TestItemsEnergyTuningNativeSetResetAndGameplayRead(t *testing.T) {
 	pool := overlayTuningPool(t)
+	preserveOverlaySingleton(t, pool, "items_energy_tuning")
 	handler := itemsenergyTuningHandler(t, pool)
 	recorder := nativeGet(t, handler, "/operator/v1/reads/"+itemsenergy.ReadTuningGet)
 	if recorder.Code != http.StatusOK {
@@ -200,6 +234,7 @@ func mailTuningHandler(t *testing.T, pool *pg.Pool) operatorapi.Handler {
 
 func TestMailTuningNativeSetResetAndGameplayRead(t *testing.T) {
 	pool := overlayTuningPool(t)
+	preserveOverlaySingleton(t, pool, "mail_tuning")
 	handler := mailTuningHandler(t, pool)
 	recorder := nativeGet(t, handler, "/operator/v1/reads/"+mailtuning.ReadTuningGet)
 	if recorder.Code != http.StatusOK {
@@ -244,6 +279,7 @@ func socialExchangeTuningHandler(t *testing.T, pool *pg.Pool) operatorapi.Handle
 
 func TestSocialExchangeTuningNativeSetResetAndGameplayRead(t *testing.T) {
 	pool := overlayTuningPool(t)
+	preserveOverlaySingleton(t, pool, "social_exchange_tuning")
 	handler := socialExchangeTuningHandler(t, pool)
 	content := contentstore.Store{Queryer: pool}
 	revision, err := content.ActiveRevision(context.Background(), pool)
@@ -307,6 +343,7 @@ func socialInviteTuningHandler(t *testing.T, pool *pg.Pool) operatorapi.Handler 
 
 func TestSocialInviteTuningNativeSetResetAndGameplayRead(t *testing.T) {
 	pool := overlayTuningPool(t)
+	preserveOverlaySingleton(t, pool, "social_invite_tuning")
 	handler := socialInviteTuningHandler(t, pool)
 	recorder := nativeGet(t, handler, "/operator/v1/reads/"+socialinvite.ReadTuningGet)
 	if recorder.Code != http.StatusOK {
