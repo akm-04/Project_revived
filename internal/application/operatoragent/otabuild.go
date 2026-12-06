@@ -288,8 +288,8 @@ func (build Build) Start(ctx context.Context, request BuildRequest) (Operation, 
 	if err != nil {
 		return Operation{}, Refuse(CodeBuildConfig, "agent.json is unreadable: "+err.Error())
 	}
-	if config.OTARoot == "" {
-		return Operation{}, Refuse(CodeBuildConfig, "agent.json has no ota_root")
+	if err := requireSetup(checkConfigSetup(config), setupKeysBuild...); err != nil {
+		return Operation{}, err
 	}
 	if request.LazyRefresh && lane != domain.LaneCode {
 		return Operation{}, Refuse(CodeBuildInputInvalid, "lazy refresh is only an input of the code lane")

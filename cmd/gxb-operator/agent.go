@@ -45,6 +45,12 @@ func runAgent(root string, args []string) error {
 	logWriter := operatoragent.NewDatedLogWriter(logsDirectory, operatoragent.ToolLogPrefix, time.Now)
 	defer logWriter.Close()
 	toolLog := operatoragent.NewToolLog(logWriter, time.Now)
+	setupReport := operatoragent.CheckSetup(root)
+	setupOutcome := "incomplete"
+	if setupReport.Ready {
+		setupOutcome = "ok"
+	}
+	toolLog.Write("setup", "check", setupOutcome, map[string]any{"items": setupReport.Items})
 	terminalService := operatoragent.NewTerminalService(toolLog, time.Now)
 	if executable, err := os.Executable(); err == nil {
 		terminalService.Environment = operatoragent.TerminalEnvironmentWithCLI(os.Environ(), filepath.Dir(executable), root)
@@ -146,6 +152,7 @@ func runAgent(root string, args []string) error {
 		PublicURLs: config.PublicURLs,
 		Settings:   settings,
 		Backups:    backup,
+		Setup:      func() operatoragent.SetupReport { return operatoragent.CheckSetup(root) },
 		Now:        time.Now,
 	}
 	handler := agentapi.Handler{
@@ -153,7 +160,7 @@ func runAgent(root string, args []string) error {
 		Sessions:    operatoragent.NewSessions(time.Now),
 		Backend:     backend,
 		Operator:    operator,
-		Maintenance: operatoragent.Maintenance{Backend: backend, Operator: operator, Tokens: tokens, Operations: operations, Guard: backendGuard},
+		Maintenance: operatoragent.Maintenance{Backend: backend, Operator: operator, Tokens: tokens, Operations: operations, Guard: backendGuard, Root: root},
 		Backup:      backup,
 		Operations:  operations,
 		Build:       buildOperation,

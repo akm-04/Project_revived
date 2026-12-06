@@ -7,6 +7,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"sync"
@@ -148,6 +150,46 @@ func (api *fakeOperatorAPI) ServeHTTP(writer http.ResponseWriter, request *http.
 	}
 }
 
+// validSetupRoot lays out the P1/P2 setup the gates need: an executable
+// backend path, an OTA root with settings.json, and a non-empty res folder.
+func validSetupRoot(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	binary := filepath.Join(root, "gxb-api")
+	if err := os.WriteFile(binary, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	otaRoot := filepath.Join(root, "ota")
+	resPath := filepath.Join(root, "res")
+	for _, directory := range []string{otaRoot, resPath} {
+		if err := os.MkdirAll(directory, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(resPath, "placeholder.png"), []byte("res\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	settings, err := json.Marshal(map[string]any{"lazy_fetch": "auto", "res_path": resPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(otaRoot, "settings.json"), settings, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	config, err := json.Marshal(map[string]any{
+		"listen":   "127.0.0.1:8090",
+		"ota_root": otaRoot,
+		"backend":  map[string]any{"binary": binary, "operator_addr": "127.0.0.1:8091"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "agent.json"), config, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
 func newMaintenance(t *testing.T) (operatoragent.Maintenance, *fakeBackend, *fakeOperatorAPI, *httptest.Server) {
 	t.Helper()
 	recorder := &callRecorder{}
@@ -164,6 +206,7 @@ func newMaintenance(t *testing.T) (operatoragent.Maintenance, *fakeBackend, *fak
 		Tokens:     tokens,
 		Operations: operations,
 		Guard:      &operatoragent.BackendGuard{},
+		Root:       validSetupRoot(t),
 	}, backend, api, server
 }
 
@@ -545,6 +588,7 @@ func TestRestartKeepsTheNoAssetsRefusal(t *testing.T) {
 		Backend:    backend,
 		Operations: operatoragent.NewOperations(t.TempDir(), nil, time.Now),
 		Guard:      &operatoragent.BackendGuard{},
+		Root:       validSetupRoot(t),
 	}
 	operation, err := maintenance.Restart(context.Background(), false, "backend restart")
 	var refusal *operatoragent.Refusal
@@ -556,5 +600,45 @@ func TestRestartKeepsTheNoAssetsRefusal(t *testing.T) {
 	}
 	if operation.State != operatoragent.OperationFailed || operation.FailedStep != "start backend" {
 		t.Fatalf("operation = %+v", operation)
+	}
+}
+
+// TestSetupGateRefusesEveryMaintenanceEntryPoint proves P1: start, restart and
+// publish refuse with one code before any step runs when agent.json has no
+// readable setup.
+func TestSetupGateRefusesEveryMaintenanceEntryPoint(t *testing.T) {
+	actions := []struct {
+		name string
+		run  func(operatoragent.Maintenance) (operatoragent.Operation, error)
+	}{
+		{"start", func(maintenance operatoragent.Maintenance) (operatoragent.Operation, error) {
+			return maintenance.Start(context.Background(), false, "backend start")
+		}},
+		{"restart", func(maintenance operatoragent.Maintenance) (operatoragent.Operation, error) {
+			return maintenance.Restart(context.Background(), false, "backend restart")
+		}},
+		{"publish", func(maintenance operatoragent.Maintenance) (operatoragent.Operation, error) {
+			return maintenance.Publish(context.Background(), "1.631.2", "release", "setup-gate-key")
+		}},
+	}
+	for _, action := range actions {
+		t.Run(action.name, func(t *testing.T) {
+			maintenance, backend, api, _ := newMaintenance(t)
+			maintenance.Root = t.TempDir()
+			operation, err := action.run(maintenance)
+			var refusal *operatoragent.Refusal
+			if !errors.As(err, &refusal) || refusal.Code != operatoragent.CodeSetupIncomplete {
+				t.Fatalf("refusal = %v", err)
+			}
+			if operation.State != "" {
+				t.Fatalf("a refused %s started an operation: %+v", action.name, operation)
+			}
+			if calls := api.recorder.snapshot(); len(calls) != 0 {
+				t.Fatalf("a refused %s ran steps: %v", action.name, calls)
+			}
+			if len(backend.tokens) != 0 {
+				t.Fatalf("a refused %s started the backend", action.name)
+			}
+		})
 	}
 }

@@ -26,6 +26,45 @@ type backendRecorder struct {
 	body          []byte
 }
 
+// validSetupRoot lays out the P1/P2 setup the maintenance gates read.
+func validSetupRoot(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	binary := filepath.Join(root, "gxb-api")
+	if err := os.WriteFile(binary, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	otaRoot := filepath.Join(root, "ota")
+	resPath := filepath.Join(root, "res")
+	for _, directory := range []string{otaRoot, resPath} {
+		if err := os.MkdirAll(directory, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(resPath, "placeholder.png"), []byte("res\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	settings, err := json.Marshal(map[string]any{"lazy_fetch": "auto", "res_path": resPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(otaRoot, "settings.json"), settings, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	config, err := json.Marshal(map[string]any{
+		"listen":   "127.0.0.1:8090",
+		"ota_root": otaRoot,
+		"backend":  map[string]any{"binary": binary, "operator_addr": "127.0.0.1:8091"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "agent.json"), config, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
 func newForwardingHandler(t *testing.T) (Handler, *backendRecorder, string) {
 	t.Helper()
 	credentials := operatoragent.NewCredentials(t.TempDir())
@@ -71,6 +110,7 @@ func newForwardingHandler(t *testing.T) (Handler, *backendRecorder, string) {
 			Tokens:     tokens,
 			Operations: operatoragent.NewOperations(t.TempDir(), nil, time.Now),
 			Guard:      &operatoragent.BackendGuard{},
+			Root:       validSetupRoot(t),
 		},
 		Listen: testListen,
 	}
@@ -510,7 +550,7 @@ func TestBackendStartRefusedWhileMaintenanceRuns(t *testing.T) {
 	tokens := &operatoragent.TokenHolder{}
 	operations := operatoragent.NewOperations(t.TempDir(), nil, time.Now)
 	blocking := &blockingOperator{entered: make(chan struct{}), release: make(chan struct{})}
-	maintenance := operatoragent.Maintenance{Backend: coverageBackend{}, Operator: blocking, Tokens: tokens, Operations: operations, Guard: guard}
+	maintenance := operatoragent.Maintenance{Backend: coverageBackend{}, Operator: blocking, Tokens: tokens, Operations: operations, Guard: guard, Root: validSetupRoot(t)}
 	handler := Handler{
 		Credentials: credentials,
 		Sessions:    sessions,
@@ -793,4 +833,51 @@ func containsString(values []string, wanted string) bool {
 		}
 	}
 	return false
+}
+
+// TestSetupStatusRouteAnswersTheReadinessReport proves the GUI-token route the
+// dashboard warning and the CLI setup status read.
+func TestSetupStatusRouteAnswersTheReadinessReport(t *testing.T) {
+	credentials := operatoragent.NewCredentials(t.TempDir())
+	if err := credentials.Setup("test password"); err != nil {
+		t.Fatal(err)
+	}
+	sessions := operatoragent.NewSessions(time.Now)
+	generation, err := credentials.Generation()
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, _, err := sessions.Login(generation)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := validSetupRoot(t)
+	handler := Handler{
+		Credentials: credentials,
+		Sessions:    sessions,
+		Settings:    &operatoragent.SettingsService{Root: root},
+		Listen:      testListen,
+	}
+	recorder := serveAgent(handler, http.MethodGet, setupStatusPath, session, "")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body)
+	}
+	var report operatoragent.SetupReport
+	if err := json.Unmarshal(recorder.Body.Bytes(), &report); err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Items) != 4 {
+		t.Fatalf("items = %+v", report.Items)
+	}
+	for _, key := range []string{operatoragent.SetupKeyBackendPath, operatoragent.SetupKeyOTARoot, operatoragent.SetupKeyResPath} {
+		item := operatoragent.SetupItem{}
+		for _, candidate := range report.Items {
+			if candidate.Key == key {
+				item = candidate
+			}
+		}
+		if !item.OK {
+			t.Fatalf("item %s = %+v", key, item)
+		}
+	}
 }

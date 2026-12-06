@@ -64,7 +64,10 @@ type Dashboard struct {
 	PublicURLs PublicURLs
 	Settings   SettingsValuesSource
 	Backups    DashboardBackups
-	Now        func() time.Time
+	// Setup reports the P1/P2 readiness the dashboard warning card shows; nil
+	// leaves the warning out.
+	Setup func() SetupReport
+	Now   func() time.Time
 }
 
 // DashboardBackendState is the process-control half.
@@ -128,6 +131,7 @@ type DashboardSummary struct {
 	Version           *operator.VersionInfo `json:"version"`
 	PublicURLs        PublicURLs            `json:"public_urls"`
 	Settings          *AgentSettingsValues  `json:"settings,omitempty"`
+	Setup             *SetupReport          `json:"setup,omitempty"`
 	Servers           []DashboardServer     `json:"servers"`
 	Events            []DashboardEvent      `json:"events"`
 	OTA               DashboardOTA          `json:"ota"`
@@ -167,6 +171,7 @@ func (dashboard Dashboard) Summary(ctx context.Context) DashboardSummary {
 		versionMillis int64
 		settingsValue AgentSettingsValues
 		settingsErr   error
+		setupReport   SetupReport
 		servers       []DashboardServer
 		serverErr     string
 		events        []DashboardEvent
@@ -174,7 +179,14 @@ func (dashboard Dashboard) Summary(ctx context.Context) DashboardSummary {
 		otaErr        error
 		snapshot      DashboardSnapshot
 	)
-	wait.Add(5)
+	wait.Add(6)
+	go func() {
+		defer wait.Done()
+		if dashboard.Setup == nil {
+			return
+		}
+		setupReport = dashboard.Setup()
+	}()
 	go func() {
 		defer wait.Done()
 		if dashboard.Version == nil {
@@ -226,6 +238,9 @@ func (dashboard Dashboard) Summary(ctx context.Context) DashboardSummary {
 	} else if dashboard.Settings != nil {
 		summary.Settings = &settingsValue
 		summary.PublicURLs = settingsValue.PublicURLs.Copy()
+	}
+	if dashboard.Setup != nil {
+		summary.Setup = &setupReport
 	}
 	// A backend read only counts while the API answers; its refusal names the
 	// failing section, and the page still shows every fact it did get.

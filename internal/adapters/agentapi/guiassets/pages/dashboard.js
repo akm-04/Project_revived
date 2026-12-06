@@ -151,6 +151,10 @@ async function loadSummary(overview, details, status) {
   const reachable = summary.api && summary.api.reachable === true;
   overview.dataset.loading = "false";
   overview.replaceChildren();
+  const warning = setupWarning(summary.setup);
+  if (warning) {
+    overview.append(warning);
+  }
   overview.append(
     serverURLCard(summary),
     card("Backend version", versionText(summary.version), "dashboard-backend-version", versionNote(summary.version)),
@@ -260,6 +264,44 @@ function pathsCard(summary) {
   }
   body.append(title, list);
   column.append(body);
+  return column;
+}
+
+// setupWarning lists every P1/P2 item the start, build and publish gate
+// refuses on, so the operator fixes them on Settings before trying again. A
+// ready report adds nothing to the page.
+function setupWarning(setup) {
+  if (!setup || typeof setup !== "object" || setup.ready !== false) {
+    return null;
+  }
+  const items = Array.isArray(setup.items) ? setup.items : [];
+  const failing = items.filter((item) => item && item.ok === false);
+  const column = document.createElement("div");
+  column.className = "col-12";
+  const alert = document.createElement("div");
+  alert.className = "alert alert-warning";
+  alert.id = "dashboard-setup-warning";
+  alert.setAttribute("role", "alert");
+  const title = document.createElement("h3");
+  title.className = "alert-title";
+  title.textContent = "Setup is incomplete";
+  const intro = document.createElement("p");
+  intro.className = "mb-1";
+  intro.textContent = "Starting the backend, building OTA and publishing are refused until these are fixed:";
+  const list = document.createElement("ul");
+  list.className = "mb-2";
+  for (const item of failing) {
+    const row = document.createElement("li");
+    row.textContent = presentText(item.label, presentText(item.key, "Unknown item")) + ": " + presentText(item.message, "not ready");
+    list.append(row);
+  }
+  if (failing.length === 0) {
+    const row = document.createElement("li");
+    row.textContent = "The readiness check itself failed.";
+    list.append(row);
+  }
+  alert.append(title, intro, list, navigateButton("Open Settings", "settings"));
+  column.append(alert);
   return column;
 }
 

@@ -21,7 +21,7 @@ import (
 func runClientCommand(root, command string, remaining []string) error {
 	switch command {
 	case "setup":
-		return runSetup(root)
+		return runSetup(root, remaining)
 	case "login":
 		return runLogin(root)
 	case "logout":
@@ -55,7 +55,26 @@ func runClientCommand(root, command string, remaining []string) error {
 	}
 }
 
-func runSetup(root string) error {
+// runSetupStatus prints the P1/P2 readiness report the setup gate uses.
+func runSetupStatus(root string) error {
+	client, err := newAgentClient(root, true)
+	if err != nil {
+		return err
+	}
+	status, body, err := client.request(http.MethodGet, "/agent/v1/setup/status", nil)
+	if err != nil {
+		return err
+	}
+	return printResult(status, body)
+}
+
+func runSetup(root string, args []string) error {
+	if len(args) == 1 && args[0] == "status" {
+		return runSetupStatus(root)
+	}
+	if len(args) != 0 {
+		return errors.New("usage: setup [status]")
+	}
 	password, err := readPassword("Root password: ")
 	if err != nil {
 		return err

@@ -29,6 +29,7 @@ var cliCommands = []CLICommand{
 	{Usage: "gxb-operator help", Prefix: "gxb-operator help", Summary: "Show this help."},
 	{Usage: "gxb-operator [--root DIR] agent", Prefix: "gxb-operator --root ", Summary: "Run the operator agent; --root or GXB_OPERATOR_ROOT names its folder."},
 	{Usage: "gxb-operator setup", Prefix: "gxb-operator setup", Summary: "Set the root password of a new agent root."},
+	{Usage: "gxb-operator setup status", Prefix: "gxb-operator setup status", Summary: "Report the P1 paths and P2 toolchain readiness that start, build and publish require."},
 	{Usage: "gxb-operator login", Prefix: "gxb-operator login", Summary: "Log in and store the session token in cli.session."},
 	{Usage: "gxb-operator logout", Prefix: "gxb-operator logout", Summary: "End the session and remove cli.session."},
 	{Usage: "gxb-operator reset-password", Prefix: "gxb-operator reset-password", Summary: "Reset a forgotten root password offline."},

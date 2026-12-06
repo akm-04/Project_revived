@@ -9,16 +9,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
+
+	"gxb.local/backend/v2/internal/foundation/toolchain"
 )
 
 const (
-	DumpExecutable    = "pg_dump"
-	RestoreExecutable = "pg_restore"
-	SQLExecutable     = "psql"
-	GooseExecutable   = "goose"
+	DumpExecutable    = toolchain.DumpExecutable
+	RestoreExecutable = toolchain.RestoreExecutable
+	SQLExecutable     = toolchain.SQLExecutable
+	GooseExecutable   = toolchain.GooseExecutable
 )
 
 // Tools are the resolved executables.
@@ -36,36 +37,20 @@ type Tools struct {
 // optional, so an older install without it still keeps its snapshot and prune
 // commands.
 func Resolve(directory string) (Tools, error) {
-	dump, err := resolveExecutable(directory, DumpExecutable)
+	dump, err := toolchain.Locate(directory, DumpExecutable)
 	if err != nil {
 		return Tools{}, err
 	}
-	restore, err := resolveExecutable(directory, RestoreExecutable)
+	restore, err := toolchain.Locate(directory, RestoreExecutable)
 	if err != nil {
 		return Tools{}, err
 	}
-	sql, err := resolveExecutable(directory, SQLExecutable)
+	sql, err := toolchain.Locate(directory, SQLExecutable)
 	if err != nil {
 		return Tools{}, err
 	}
-	goose, _ := resolveExecutable(directory, GooseExecutable)
+	goose, _ := toolchain.Locate(directory, GooseExecutable)
 	return Tools{DumpPath: dump, RestorePath: restore, SQLPath: sql, GoosePath: goose}, nil
-}
-
-func resolveExecutable(directory, name string) (string, error) {
-	if directory == "" {
-		path, err := exec.LookPath(name)
-		if err != nil {
-			return "", fmt.Errorf("%s is not on PATH", name)
-		}
-		return path, nil
-	}
-	path := filepath.Join(directory, name)
-	info, err := os.Stat(path)
-	if err != nil || info.IsDir() {
-		return "", fmt.Errorf("%s is missing from the tools folder", name)
-	}
-	return path, nil
 }
 
 // Dump writes a custom-format dump of dsn to destination.
