@@ -14,6 +14,61 @@ func TestDecideGrantFirstBonusAndVIPDiamondOnly(t *testing.T) {
 	}
 }
 
+func TestGiftBagCatalogValidation(t *testing.T) {
+	valid := ChargeCatalog{Policy: TapPolicy, Products: []ChargeProduct{{ID: 80001001, Diamond: 60}}, VipAwards: validAwards(),
+		GiftBags: []GiftBagProduct{
+			{ID: 90002002, GiftID: 90011002, Crystal: 60, Items: []int64{50001002}, ItemNums: []int64{5}},
+			{ID: 90002003, GiftID: 90011003, Crystal: 60, Items: []int64{50001003}, ItemNums: []int64{1}, OneShot: true, RequireCharge: 90002002},
+		}}
+	if e := valid.Validate(); e != nil {
+		t.Fatalf("valid gift bags refused: %v", e)
+	}
+	dangling := valid
+	dangling.GiftBags = append([]GiftBagProduct(nil), valid.GiftBags...)
+	dangling.GiftBags[1].RequireCharge = 90002999
+	if e := dangling.Validate(); e != ErrUnavailable {
+		t.Fatalf("dangling require_charge admitted: %v", e)
+	}
+	clash := valid
+	clash.GiftBags = append([]GiftBagProduct(nil), valid.GiftBags...)
+	clash.GiftBags[0].ID = 80001001
+	if e := clash.Validate(); e != ErrUnavailable {
+		t.Fatalf("gift bag reusing a product id admitted: %v", e)
+	}
+}
+
+func TestDecideGiftBagGrantTerms(t *testing.T) {
+	bag := GiftBagProduct{ID: 90002002, GiftID: 90011002, Crystal: 60, VIPXP: 30, Items: []int64{50001002}, ItemNums: []int64{5}, OneShot: true}
+	if _, e := DecideGiftBagGrant(bag, 1, 0, ChargeTuning{}, false); e != ErrChargeRefused {
+		t.Fatalf("one-shot rebuy admitted: %v", e)
+	}
+	granted, e := DecideGiftBagGrant(bag, 0, 0, ChargeTuning{}, false)
+	if e != nil || granted.Crystal != 60 || granted.VIPXP != 30 || len(granted.Items) != 1 {
+		t.Fatalf("grant = %+v e = %v", granted, e)
+	}
+	chained := bag
+	chained.RequireCharge = 90002002
+	if _, e = DecideGiftBagGrant(chained, 0, 0, ChargeTuning{}, false); e != ErrChargeRefused {
+		t.Fatalf("unbought prerequisite admitted: %v", e)
+	}
+	crystal := int64(7)
+	tuned, e := DecideGiftBagGrant(bag, 0, 0, ChargeTuning{Version: 1, Mode: TuningGrant, Products: map[string]ChargeOverride{"90002002": {Crystal: &crystal}}}, true)
+	if e != nil || tuned.Crystal != 7 {
+		t.Fatalf("D476 crystal override = %+v e = %v", tuned, e)
+	}
+	if _, e = DecideGiftBagGrant(bag, 0, 0, ChargeTuning{Version: 1, Mode: TuningDisabled}, true); e != ErrChargeRefused {
+		t.Fatalf("DISABLED admitted: %v", e)
+	}
+}
+
+func validAwards() []VipAward {
+	awards := make([]VipAward, 15)
+	for index := range awards {
+		awards[index] = VipAward{Level: int64(index + 1), GiftID: 1, Items: []int64{1}, ItemNums: []int64{1}}
+	}
+	return awards
+}
+
 func TestDecideGrantRefusesProductGrantingNothing(t *testing.T) {
 	if _, e := DecideGrant(ChargeProduct{ID: 80001028}, 0, ChargeTuning{}, false); e != ErrChargeRefused {
 		t.Fatalf("e=%v", e)

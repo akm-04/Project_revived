@@ -9,6 +9,7 @@ import (
 	gen "gxb.local/backend/v2/internal/application/generation"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	achd "gxb.local/backend/v2/internal/domain/achievement"
+	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/objective"
 	d "gxb.local/backend/v2/internal/domain/shop"
@@ -125,5 +126,41 @@ func TestCrystalDebitReadsOnlyTheCrystalScalar(t *testing.T) {
 	manaOnly := appi5.MaterialCost{Scalars: []appi5.ScalarMaterialCost{{ResourceKey: "mana", Amount: 7}}}
 	if got := crystalDebit(manaOnly); got != 0 {
 		t.Fatalf("mana-only debit %d", got)
+	}
+}
+
+type stubScalarBalances struct {
+	amounts map[string]int64
+}
+
+func (s stubScalarBalances) ReadStackTx(context.Context, tx.Queryer, identity.PlayerID, int64) (economy.StackState, bool, error) {
+	return economy.StackState{}, false, nil
+}
+
+func (s stubScalarBalances) ReadScalarTx(_ context.Context, _ tx.Queryer, _ identity.PlayerID, key string) (economy.ScalarBalance, bool, error) {
+	amount, exists := s.amounts[key]
+	return economy.ScalarBalance{ResourceKey: key, Amount: amount}, exists, nil
+}
+
+// A type-30 slot is priced in summon_coin (currency 25): the debit is the
+// scalar balance, exactly like every other coin, and a short balance refuses.
+func TestAddCostDebitsSummonCoin(t *testing.T) {
+	service := Service{Balances: stubScalarBalances{amounts: map[string]int64{"summon_coin": 12}}}
+	bill := newSettlement()
+	slot := d.StockSlot{Index: 1, SellType: int64(d.SellSummonCoin), SellPrice: 5}
+	if err := service.addCost(context.Background(), gen.TimedScope{}, d.Catalog{}, slot, 5, identity.PlayerID(10001001), bill); err != nil {
+		t.Fatal(err)
+	}
+	if bill.scalars["summon_coin"] != 5 {
+		t.Fatalf("summon_coin debit = %d, want 5", bill.scalars["summon_coin"])
+	}
+}
+
+func TestAddCostRefusesSummonCoinShortfall(t *testing.T) {
+	service := Service{Balances: stubScalarBalances{amounts: map[string]int64{"summon_coin": 4}}}
+	slot := d.StockSlot{Index: 1, SellType: int64(d.SellSummonCoin), SellPrice: 5}
+	err := service.addCost(context.Background(), gen.TimedScope{}, d.Catalog{}, slot, 5, identity.PlayerID(10001001), newSettlement())
+	if !errors.Is(err, economy.ErrInsufficientBalance) {
+		t.Fatalf("short summon_coin = %v, want insufficient balance", err)
 	}
 }
