@@ -192,13 +192,22 @@ func TestI11aMeal1030WindowNative(t *testing.T) {
 		}
 
 		claimable := bornActorOn(t, p, 2)
-		claimService := mealMissionService(p, &mealTestClock{At: lunch}, modifiers)
+		claimClock := &mealTestClock{At: lunch}
+		claimService := mealMissionService(p, claimClock, modifiers)
 		seedMealEnergy(t, p, claimable, 0, lunch, revision)
 		if _, err := claimService.ClaimMission(ctx, claimable, 10011, "", op()); err != nil {
 			t.Fatalf("12:30 lunch claim: %v", err)
 		}
 		if amount := mealEnergy(t, p, claimable); amount != 120 {
 			t.Fatalf("12:30 lunch grant = %d, want 120", amount)
+		}
+		// Same-generation replay after the window closes returns the stored receipt without re-granting.
+		claimClock.At = late
+		if _, err := claimService.ClaimMission(ctx, claimable, 10011, "", op()); err != nil {
+			t.Fatalf("14:30 replay of already-claimed lunch: %v", err)
+		}
+		if amount := mealEnergy(t, p, claimable); amount != 120 {
+			t.Fatalf("14:30 replay changed energy = %d, want 120", amount)
 		}
 	})
 

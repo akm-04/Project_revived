@@ -236,3 +236,16 @@ func (m MissionDefinition) MealClaimable(at time.Time) (bool, error) {
 		return false, errors.New("mission is not a meal")
 	}
 }
+
+// MealProjected reports whether a meal row is visible in the daily mission list
+// at the given time: Condition 111 uses its claim window, while Condition 118
+// also previews rows within two hours before their start (Task.lua:519-534).
+func (m MissionDefinition) MealProjected(at time.Time) (bool, error) {
+	claimable, err := m.MealClaimable(at)
+	if err != nil || claimable || m.Presentation.Condition != 118 {
+		return claimable, err
+	}
+	seconds := (at.Unix()%86400 + 86400 + 8*3600) % 86400
+	diff := m.Presentation.Parameters[0] - seconds
+	return diff > 0 && diff < 7200, nil
+}

@@ -179,9 +179,19 @@ func TestMealRowsFollowTheOfferedSetAndTheirOwnWindow(t *testing.T) {
 	if got := rowIDs(view, at(8, 0)); len(got) != 0 {
 		t.Fatalf("condition 118 listed while Event 1030 is inactive: %v", got)
 	}
+	// Condition 118 previews within two hours before start (06:00 for 07:00 breakfast).
+	view = MissionView{Root: root, MealAllDay: true, Definitions: definitions, Instances: []objective.Instance{allDay}}
+	if got := rowIDs(view, at(6, 0)); !slices.Equal(got, []int64{10020}) {
+		t.Fatalf("active Event 1030 06:00 preview rows = %v, want [10020]", got)
+	}
+	// Badge-only zero-time projection (awakeningRedmarksTx) must not clear 2701.
+	view = MissionView{Root: root, Definitions: definitions, Instances: []objective.Instance{lunch}}
+	if got := missionRedmarks(view, time.Time{}); !slices.Equal(got, []int64{2701}) {
+		t.Fatalf("zero-time badge projection cleared 2701: %v", got)
+	}
 }
 
-func TestMissionMealVisibleRejectsClaimsOutsideTheOfferedSet(t *testing.T) {
+func TestMissionMealClaimableRejectsClaimsOutsideTheOfferedSet(t *testing.T) {
 	zone := time.FixedZone("GMT+8", 8*3600)
 	at := func(hour, minute int) time.Time { return time.Date(2026, 10, 26, hour, minute, 0, 0, zone) }
 	lunch := objective.MissionDefinition{Presentation: objective.MissionPresentation{Condition: 111, Parameters: []int64{43200, 50400}}}
@@ -204,7 +214,7 @@ func TestMissionMealVisibleRejectsClaimsOutsideTheOfferedSet(t *testing.T) {
 		{"non-meal mission", other, false, at(14, 30), true},
 	}
 	for _, c := range cases {
-		if got := missionMealVisible(c.definition, c.allDay, c.when); got != c.want {
+		if got := missionMealClaimable(c.definition, c.allDay, c.when); got != c.want {
 			t.Errorf("%s = %v, want %v", c.name, got, c.want)
 		}
 	}

@@ -115,7 +115,7 @@ func MissionProjection(view MissionView, at time.Time, family objective.StockFam
 		if instance.ClaimState == objective.Claimed && !missionEntitlement(instance.ObjectiveID, view.Definitions) {
 			continue
 		}
-		if !missionMealVisible(definitions[instance.ObjectiveID], view.MealAllDay, at) {
+		if !missionMealProjected(definitions[instance.ObjectiveID], view.MealAllDay, at) {
 			continue
 		}
 		f := missionFamily(instance)
@@ -193,10 +193,30 @@ func MissionProjection(view MissionView, at time.Time, family objective.StockFam
 	return out
 }
 
-// missionMealVisible selects the meal set the server is offering at at: the
-// normal-day set (111) only while Event 1030 is inactive, the all-day set (118)
-// only while it is active, and only inside the row's own claimable window.
-func missionMealVisible(definition objective.MissionDefinition, allDay bool, at time.Time) bool {
+// missionMealProjected selects the meal set the server projects at at: when
+// at is zero (badge-only awakening redmark composition with no clock read),
+// already-materialized meal rows stay eligible so 2701 is not cleared. When at
+// is non-zero, Condition 111 is shown only while Event 1030 is inactive and
+// inside its window; Condition 118 is shown only while Event 1030 is active
+// and inside its preview/claim window (Task.lua:519-534).
+func missionMealProjected(definition objective.MissionDefinition, allDay bool, at time.Time) bool {
+	kind := definition.Presentation.Condition
+	if kind != 111 && kind != 118 {
+		return true
+	}
+	if at.IsZero() {
+		return true
+	}
+	if allDay != (kind == 118) {
+		return false
+	}
+	projected, err := definition.MealProjected(at)
+	return err == nil && projected
+}
+
+// missionMealClaimable enforces the strict offered-set and claim-window check
+// before MID 161 grants a meal reward.
+func missionMealClaimable(definition objective.MissionDefinition, allDay bool, at time.Time) bool {
 	kind := definition.Presentation.Condition
 	if kind != 111 && kind != 118 {
 		return true
@@ -308,7 +328,7 @@ func (s Service) ClaimMission(ctx context.Context, actor identity.ActorContext, 
 		if err != nil {
 			return err
 		}
-		if !missionMealVisible(definition, view.MealAllDay, scope.DecisionAt) {
+		if !missionMealClaimable(definition, view.MealAllDay, scope.DecisionAt) {
 			return ErrMissionRefused
 		}
 		observed := scope

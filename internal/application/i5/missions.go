@@ -165,6 +165,12 @@ func (m MissionMaterializer) MaterializeTx(ctx context.Context, t tx.Tx, scope M
 	view := MissionView{Root: root, Instances: instances, Definitions: definitions}
 	if memo.MealAllDay != nil {
 		view.MealAllDay = *memo.MealAllDay
+	} else {
+		allDay, err := m.MealAllDayTx(ctx, t, scope)
+		if err != nil {
+			return MissionView{}, err
+		}
+		view.MealAllDay = allDay
 	}
 	if m.Activity != nil {
 		activity, err := m.Activity.MissionActivityCatalogTx(ctx, t, scope.ContentRevision)
