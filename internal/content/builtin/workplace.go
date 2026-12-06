@@ -23,7 +23,7 @@ type WorkplaceCatalog struct {
 }
 
 func (c WorkplaceCatalog) Validate() error {
-	if c.Schema != 1 || c.Contract != "I9_WORKPLACE_V1" || c.PolicyID != "I9_WORKPLACE_PRIVATE_POLICY_V1" || len(c.PolicySHA) != 64 || len(c.Sources) != 7 || len(c.Locations) != 6 || len(c.Jobs) != 35 || len(c.Crew) != 114 || len(c.Scrolls) != 109 || len(c.VIP) != 16 || !json.Valid(c.Formula) || !json.Valid(c.Policy) {
+	if c.Schema != 1 || c.Contract != "I9_WORKPLACE_V1" || c.PolicyID != "I9_WORKPLACE_PRIVATE_POLICY_V1" || len(c.PolicySHA) != 64 || len(c.Sources) != 8 || len(c.Locations) != 6 || len(c.Jobs) != 35 || len(c.Crew) != 114 || len(c.Scrolls) != 109 || len(c.VIP) != 16 || !json.Valid(c.Formula) || !json.Valid(c.Policy) {
 		return errors.New("workplace catalog profile")
 	}
 	return nil

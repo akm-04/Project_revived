@@ -44,6 +44,15 @@ def build_workplace(blobs, parse, indexed, field, resources):
     if (misc['treasure_sp_interval'],misc['treasure_sp_limit']) != ('1200','50'):
         raise ValueError('Workplace SP profile drift')
     formula = dict(base=int(misc['treasure_gold_param1']), per_girl=int(misc['treasure_gold_param2']), color=int(misc['treasure_color_param']), star=int(misc['treasure_star_param']), level=int(misc['treasure_level_param']), trait_amounts=traits, products={1:ratio('1'),2:ratio(misc['treasure_exp_param']),3:ratio(Fraction(misc['treasure_scroll_param'])/100000),4:ratio(misc['treasure_magic_dust_param']),5:ratio(misc['treasure_magic_liquid_param']),6:ratio(Fraction(misc['treasure_glue_param'])/100000),7:ratio(Fraction(misc['treasure_inscript_param'])/100000),8:ratio(Fraction(misc['treasure_inscript_param'])/100000),9:ratio(Fraction(misc['treasure_inscript_param'])/100000)})
+    vip_rows = sorted(table('vip'), key=lambda r: int(r['id']))
+    sp_costs = [int(r['treasure_buy_sp']) for r in sorted(table('refresh_cost'), key=lambda r: int(r['id']))]
+    if [int(r['treasure_num_sp']) for r in vip_rows] != [level + 1 for level in range(16)]:
+        raise ValueError('Workplace SP VIP limit drift')
+    if len(sp_costs) != 330 or sp_costs[:14] != [50,50,100,100,100,100,200,200,200,400,400,400,400,1000] or sp_costs[-1] != 1000:
+        raise ValueError('Workplace SP purchase ladder drift')
+    if (misc['treasure_buy_sp_num'], misc['treasure_sp_limit']) != ('10', '50'):
+        raise ValueError('Workplace SP purchase profile drift')
     policy_raw = POLICY.read_bytes()
     policy = json.loads(policy_raw)
-    return dict(schema_version=1, contract_id='I9_WORKPLACE_V1', policy_id=policy['contract_id'], policy_sha256=hashlib.sha256(policy_raw).hexdigest(), source_sha256={n:hashlib.sha256(blobs['data/tables/'+n+'.lua'].data).hexdigest() for n in ['treasure_location','treasure_type','treasure_skill','misc','vip','partner','super_partner']}, locations=locations,jobs=jobs,crew=sorted(crew,key=lambda r:r['base_id']),scrolls=sorted(scrolls),item_products=item_products,formula=formula,vip=[ratio(r['tresure_reward']) for r in table('vip')],policy=policy['parameters'])
+    sources = ['treasure_location','treasure_type','treasure_skill','misc','vip','refresh_cost','partner','super_partner']
+    return dict(schema_version=1, contract_id='I9_WORKPLACE_V1', policy_id=policy['contract_id'], policy_sha256=hashlib.sha256(policy_raw).hexdigest(), source_sha256={n:hashlib.sha256(blobs['data/tables/'+n+'.lua'].data).hexdigest() for n in sources}, locations=locations,jobs=jobs,crew=sorted(crew,key=lambda r:r['base_id']),scrolls=sorted(scrolls),item_products=item_products,formula=formula,vip=[dict(ratio(r['tresure_reward']), treasure_num_sp=int(r['treasure_num_sp'])) for r in vip_rows],sp_purchase=dict(treasure_buy_sp_num=int(misc['treasure_buy_sp_num']), treasure_sp_limit=int(misc['treasure_sp_limit']), treasure_buy_sp=sp_costs),policy=policy['parameters'])

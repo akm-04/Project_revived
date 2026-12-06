@@ -20,8 +20,8 @@
  "counts": {
   "by_disposition": {
    "DELIVERED": 271,
-   "ACTIVE": 374,
-   "INACTIVE_SUPERSEDED": 102,
+   "ACTIVE": 375,
+   "INACTIVE_SUPERSEDED": 101,
    "LATER": 424,
    "INACTIVE_D79": 21
   },
@@ -36,7 +36,8 @@
    "I9-5": 24,
    "I9-8": 66,
    "I9-9": 28,
-   "I9-6": 30
+   "I9-6": 30,
+   "I11A": 1
   }
  },
  "mids": [
@@ -2080,9 +2081,9 @@
    "mid": 529,
    "name": "TREASURE_BUY_SP",
    "family": "WORKPLACE_TREASURE",
-   "disposition": "INACTIVE_SUPERSEDED",
-   "target": null,
-   "v2": "inactive_d257_legacy_manual_raid",
+   "disposition": "ACTIVE",
+   "target": "I11A",
+   "v2": "implemented",
    "v1": null
   },
   {

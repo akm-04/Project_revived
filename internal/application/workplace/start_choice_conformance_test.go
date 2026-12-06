@@ -9,6 +9,7 @@ import (
 	"gxb.local/backend/v2/internal/application/broadcast"
 	ca "gxb.local/backend/v2/internal/application/characterasset"
 	cb "gxb.local/backend/v2/internal/application/combat"
+	appconsume "gxb.local/backend/v2/internal/application/dailyconsume"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	"gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/playerdirectory"
@@ -128,6 +129,7 @@ func startChoiceMode(at time.Time, store *startChoiceStore, combat *startChoiceC
 		Combat:         combat,
 		Stats:          startChoiceStats{},
 		Values:         startChoiceValues{},
+		Counters:       startChoiceCounters{},
 		Privileges:     startChoicePrivileges{},
 		Facts:          startChoiceFacts{},
 		Receipts:       startChoiceReceipts{},
@@ -254,6 +256,28 @@ func (startChoiceValues) DebitTemporalTx(context.Context, tx.Tx, identity.Player
 
 func (startChoiceValues) SettleGrantTx(context.Context, tx.Tx, identity.ActorContext, grant.Plan, operation.Context, i5.GrantTxOptions) (i5.GrantResult, error) {
 	return i5.GrantResult{}, nil
+}
+
+func (startChoiceValues) PrepareMaterialExchangeGrantTx(context.Context, tx.Tx, identity.ActorContext, i5.MaterialExchangeRequest, operation.Context) (*i5.PreparedMaterialExchange, error) {
+	return nil, nil
+}
+
+func (startChoiceValues) ApplyMaterialExchangeTx(context.Context, tx.Tx, *i5.PreparedMaterialExchange) (i5.MaterialExchangeResult, error) {
+	return i5.MaterialExchangeResult{}, nil
+}
+
+type startChoiceCounters struct{}
+
+func (startChoiceCounters) ReadBuyTx(context.Context, tx.Queryer, identity.PlayerID, int64) (appconsume.BuyCounters, error) {
+	return appconsume.BuyCounters{}, nil
+}
+
+func (startChoiceCounters) LockBuyTx(context.Context, tx.Tx, identity.PlayerID, int64, time.Time) (appconsume.LockedCounters, appconsume.BuyCounters, error) {
+	return appconsume.LockedCounters{}, appconsume.BuyCounters{}, nil
+}
+
+func (startChoiceCounters) AdvanceBuyTx(context.Context, tx.Tx, identity.PlayerID, appconsume.LockedCounters, int64, int64) (appconsume.BuyCounters, error) {
+	return appconsume.BuyCounters{}, nil
 }
 
 type startChoicePrivileges struct{}
