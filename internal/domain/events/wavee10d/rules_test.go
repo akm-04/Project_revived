@@ -175,6 +175,46 @@ func TestTreasurePity(t *testing.T) {
 	}
 }
 
+func TestTreasureTenDrawGirlGuarantee(t *testing.T) {
+	cases := []struct {
+		name      string
+		ordinal   int64
+		times     int64
+		sxCount   int64
+		girlDrawn bool
+		wantID    int64
+		wantForce bool
+	}{
+		{name: "tenth draw forces normal", ordinal: 9, times: TreasureDrawTen, wantID: TreasureNormalGroup, wantForce: true},
+		{name: "earlier draw is not forced", ordinal: 8, times: TreasureDrawTen, wantForce: false},
+		{name: "a girl already drawn", ordinal: 9, times: TreasureDrawTen, sxCount: 5, girlDrawn: true, wantForce: false},
+		{name: "single draw is not forced", ordinal: 0, times: TreasureDrawOne, wantForce: false},
+		{name: "SX pity wins at the tenth draw", ordinal: 9, times: TreasureDrawTen, sxCount: TreasureSXPity - 1, wantID: TreasureSXGroup, wantForce: true},
+		{name: "SX pity wins before the tenth draw", ordinal: 0, times: TreasureDrawTen, sxCount: TreasureSXPity - 1, wantID: TreasureSXGroup, wantForce: true},
+		{name: "SX pity not yet due at the tenth draw", ordinal: 9, times: TreasureDrawTen, sxCount: TreasureSXPity - 2, wantID: TreasureNormalGroup, wantForce: true},
+	}
+	for _, testCase := range cases {
+		id, forced := TreasureForcedGroup(testCase.ordinal, testCase.times, testCase.sxCount, testCase.girlDrawn)
+		if id != testCase.wantID || forced != testCase.wantForce {
+			t.Fatalf("%s = (%d,%v), want (%d,%v)", testCase.name, id, forced, testCase.wantID, testCase.wantForce)
+		}
+	}
+	for _, drop := range mustTreasureGroup(t, TreasureNormalGroup).Drops {
+		if !drop.Hero {
+			t.Fatalf("NORMAL pool drop %+v is not a girl", drop)
+		}
+	}
+}
+
+func mustTreasureGroup(t *testing.T, id int64) TreasureGroup {
+	t.Helper()
+	group, found := TreasureGroupOf(id)
+	if !found {
+		t.Fatalf("group %d missing", id)
+	}
+	return group
+}
+
 func TestTreasureCost(t *testing.T) {
 	if crystal, tickets, err := TreasureCost(TreasureDrawOne, false); err != nil || crystal != 300 || tickets != 0 {
 		t.Fatalf("one crystal = %d/%d err=%v", crystal, tickets, err)

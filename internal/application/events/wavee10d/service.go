@@ -36,8 +36,9 @@ const (
 	contractAction     = "contract-ticket"
 	contractSchema     = "gxb.events.wavee10d.contract_ticket.v1"
 
-	// treasureRecordLimit is the newest draw rows details.record serves.
-	treasureRecordLimit = 20
+	// treasureRecordLimit is the newest draw rows details.record serves; the
+	// client says "Only show the last 10 records".
+	treasureRecordLimit = 10
 	// treasurePityReadLimit is the trailing draw window the SX count needs.
 	treasurePityReadLimit = 50
 )
@@ -362,10 +363,11 @@ func (c *Child) treasureBody(ctx context.Context, scope appevents.MutationScope,
 		return nil, err
 	}
 	sxCount := d.TreasureSXCount(drawChoices(claims))
+	girlDrawn := false
 	picks := make([]treasurePick, 0, times)
 	lines := make([]events.RewardLine, 0, times)
 	for index := int64(0); index < times; index++ {
-		group, err := c.pickTreasureGroup(scope, index, sxCount)
+		group, err := c.pickTreasureGroup(scope, index, times, sxCount, girlDrawn)
 		if err != nil {
 			return nil, err
 		}
@@ -373,9 +375,14 @@ func (c *Child) treasureBody(ctx context.Context, scope appevents.MutationScope,
 		if err != nil {
 			return nil, ruleError(err)
 		}
-		if group.ID == d.TreasureSXGroup {
+		switch group.ID {
+		case d.TreasureSXGroup:
 			sxCount = 0
-		} else {
+			girlDrawn = true
+		case d.TreasureNormalGroup:
+			sxCount++
+			girlDrawn = true
+		default:
 			sxCount++
 		}
 		picks = append(picks, treasurePick{group: group, drop: drop})
@@ -408,9 +415,9 @@ func (c *Child) treasureBody(ctx context.Context, scope appevents.MutationScope,
 	return c.treasureReply(ctx, scope, awards, sxCount)
 }
 
-func (c *Child) pickTreasureGroup(scope appevents.MutationScope, ordinal, sxCount int64) (d.TreasureGroup, error) {
-	if d.TreasureForceSX(sxCount) {
-		group, found := d.TreasureGroupOf(d.TreasureSXGroup)
+func (c *Child) pickTreasureGroup(scope appevents.MutationScope, ordinal, times, sxCount int64, girlDrawn bool) (d.TreasureGroup, error) {
+	if groupID, forced := d.TreasureForcedGroup(ordinal, times, sxCount, girlDrawn); forced {
+		group, found := d.TreasureGroupOf(groupID)
 		if !found {
 			return d.TreasureGroup{}, appevents.ErrClaimMalformed
 		}

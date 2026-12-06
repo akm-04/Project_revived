@@ -192,6 +192,20 @@ func TreasureForceSX(sxCount int64) bool {
 	return sxCount+1 >= TreasureSXPity
 }
 
+// TreasureForcedGroup returns the pool a draw must enter, and whether a force
+// applies. The SX pity wins because it also satisfies the girl guarantee; the
+// tenth draw of a ten bundle enters the NORMAL pool when no earlier draw of
+// the bundle entered a girl pool.
+func TreasureForcedGroup(ordinal, times, sxCount int64, girlDrawn bool) (int64, bool) {
+	if TreasureForceSX(sxCount) {
+		return TreasureSXGroup, true
+	}
+	if times == TreasureDrawTen && ordinal == times-1 && !girlDrawn {
+		return TreasureNormalGroup, true
+	}
+	return 0, false
+}
+
 // TreasureSXCount counts draws since the latest SX award from choices ordered
 // newest first. The count stops at the pity window, which is all the next draw
 // decision needs.

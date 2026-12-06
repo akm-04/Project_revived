@@ -346,6 +346,28 @@ func TestEventWaveE10DNative(t *testing.T) {
 		if got := waveE8AStackQuantity(t, p, a.PlayerID, d.TreasureTicketItemID); got != 0 {
 			t.Fatalf("1220 tickets = %d, want 0", got)
 		}
+		girlPools := map[int64]bool{}
+		for _, groupID := range []int64{d.TreasureSXGroup, d.TreasureNormalGroup} {
+			group, found := d.TreasureGroupOf(groupID)
+			if !found {
+				t.Fatalf("girl pool %d missing", groupID)
+			}
+			for _, drop := range group.Drops {
+				girlPools[drop.ItemID] = true
+			}
+		}
+		girls := 0
+		for _, award := range waveE8AAwards(t, ten["awards"]) {
+			if girlPools[waveE10DNumber(t, award["table_id"])] {
+				girls++
+			}
+		}
+		if girls == 0 {
+			t.Fatalf("1220 ten draws awarded no girl: %#v", ten["awards"])
+		}
+		if record := waveE10DRecord(t, ten["record"]); len(record) != 10 {
+			t.Fatalf("1220 record = %d rows, want the last 10", len(record))
+		}
 		if got := crystalBalance(t, p, a); got != before {
 			t.Fatalf("1220 card draw crystal = %d, want %d", got, before)
 		}
@@ -427,6 +449,45 @@ func TestEventWaveE10DNative(t *testing.T) {
 		details := waveE10DDetails(t, f, a, d.Activity1223ID)
 		if got := waveE10DNumber(t, details["buy_times"]); got != d.ContractTicketLimit {
 			t.Fatalf("1223 final details = %#v", details)
+		}
+	})
+
+	t.Run("insufficient-funds-rollback", func(t *testing.T) {
+		refusedActor := bornActor(t, p)
+		refused := f.forActor(refusedActor)
+		exec(t, p, "UPDATE player_currency_balances SET amount=0,state_version=state_version+1,updated_at=clock_timestamp() WHERE player_id=$1 AND resource_key='crystal'", int64(refusedActor.PlayerID))
+		occurrence1220 := waveE1BOccurrence(t, p, refusedActor.LogicalServerID, d.Activity1220ID)
+		occurrence1223 := waveE1BOccurrence(t, p, refusedActor.LogicalServerID, d.Activity1223ID)
+		for _, request := range []struct {
+			name   string
+			mid    uint16
+			params map[string]any
+		}{
+			{name: "1220 crystal bundle", mid: stockruntime.Activity1220SummonMID, params: map[string]any{"times": int64(10), "sub_type": int64(1)}},
+			{name: "1220 card bundle", mid: stockruntime.Activity1220SummonMID, params: map[string]any{"times": int64(10), "sub_type": int64(2)}},
+			{name: "1223 ticket", mid: stockruntime.ActivityContractTicketMID, params: map[string]any{"num": int64(1)}},
+		} {
+			response := refused.send(t, refusedActor, request.mid, request.params, op())
+			if response.HTTPStatus != http.StatusConflict {
+				t.Fatalf("%s = %d %#v, want 409", request.name, response.HTTPStatus, response.Body)
+			}
+		}
+		for _, occurrenceID := range []int64{occurrence1220, occurrence1223} {
+			if claims := scalar(t, p, "SELECT count(*) FROM player_event_claims WHERE player_id=$1 AND occurrence_id=$2", int64(refusedActor.PlayerID), occurrenceID); claims != 0 {
+				t.Fatalf("occurrence %d claims = %d after refusals", occurrenceID, claims)
+			}
+		}
+		if crystal := crystalBalance(t, p, refusedActor); crystal != 0 {
+			t.Fatalf("crystal = %d after refusals", crystal)
+		}
+		if tickets := waveE8AStackQuantity(t, p, refusedActor.PlayerID, d.TreasureTicketItemID); tickets != 0 {
+			t.Fatalf("1220 tickets = %d after refusals", tickets)
+		}
+		if tickets := waveE8AStackQuantity(t, p, refusedActor.PlayerID, d.ContractTicketItemID); tickets != 0 {
+			t.Fatalf("1223 tickets = %d after refusals", tickets)
+		}
+		if heroes := scalar(t, p, "SELECT count(*) FROM player_heroes WHERE player_id=$1", int64(refusedActor.PlayerID)); heroes != 0 {
+			t.Fatalf("heroes = %d after refusals", heroes)
 		}
 	})
 
