@@ -141,3 +141,15 @@ func TestValidateExchange(t *testing.T) {
 		t.Fatal("exchange hero list drifted")
 	}
 }
+
+func TestValidateExchangeSource(t *testing.T) {
+	if err := ValidateExchangeSource(true, MinExchangeStar); err != nil {
+		t.Fatalf("five-star owned source refused: %v", err)
+	}
+	if err := ValidateExchangeSource(true, MinExchangeStar-1); err == nil {
+		t.Fatal("four-star source accepted")
+	}
+	if err := ValidateExchangeSource(false, MinExchangeStar); err == nil {
+		t.Fatal("unowned source accepted")
+	}
+}

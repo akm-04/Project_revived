@@ -42,6 +42,7 @@ func waveE9BModules(t *testing.T, p *postgres.Pool) appevents.Modules {
 			ActivityID: activityID,
 			Claims:     eventstore.Store{}, Gifts: eventstore.ContentGifts{},
 			Charges: commerceprivilegestore.Store{}, Heroes: contentstore.Store{Queryer: p},
+			Roster:  characterstore.Store{Queryer: p},
 			Rewards: eventstore.ContentCatalogue{},
 			Costs:   appi5.MaterialCostDebiter{Store: i5store.Store{Queryer: p}, Content: contentstore.Store{Queryer: p}},
 			Entitlements: appevents.Entitlements{
@@ -287,6 +288,11 @@ func TestEventWaveE9BNative(t *testing.T) {
 		"activity_id": int64(1087), "award_id": int64(10001092),
 		"choice_ids": int64(4), "sub_award_id": int64(10001100),
 	}
+	requireWaveE8D1Conflict(t, reward, a, exchangeParams, "1087 source hero not owned")
+	if got := stackQuantity(t, p, a.PlayerID, 40001092); got != 4 {
+		t.Fatalf("1087 refused exchange debited %d source stones", 4-got)
+	}
+	bornHero(t, p, a, revision, 10001092, 9001)
 	exchangeOp := op()
 	exchangeStatus, exchangeReply := waveE2Claim(t, reward, a, exchangeOp, exchangeParams)
 	exchangeRaw, _ := json.Marshal(exchangeReply)

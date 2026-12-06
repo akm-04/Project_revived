@@ -574,6 +574,7 @@ func main() {
 			ActivityID: activityID,
 			Claims:     eventstore.Store{}, Gifts: eventstore.ContentGifts{},
 			Charges: commerceprivilegestore.Store{}, Heroes: contentDB,
+			Roster:  characterstore.Store{Queryer: pool},
 			Rewards: eventstore.ContentCatalogue{},
 			Costs:   appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
 			Entitlements: appevents.Entitlements{

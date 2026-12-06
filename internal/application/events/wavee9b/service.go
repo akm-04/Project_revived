@@ -17,6 +17,7 @@ import (
 
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
+	"gxb.local/backend/v2/internal/domain/character"
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee9b"
@@ -45,6 +46,13 @@ type Heroes interface {
 	SummonCatalogTx(context.Context, tx.Queryer, string) (summon.Catalog, error)
 }
 
+// Roster reads the player's owned heroes so 1087 can prove the source hero is
+// owned at the client's five-star minimum (Activity1087.lua:139,
+// ActivityExchangeHeroWindow.lua:264-294).
+type Roster interface {
+	ListHeroesTx(context.Context, tx.Queryer, identity.PlayerID) ([]character.Hero, error)
+}
+
 // Rewards validates reward lines against the caller's exact content revision.
 type Rewards interface {
 	CheckRewardsTxAtRevision(context.Context, tx.Queryer, string, []events.RewardLine) error
@@ -65,6 +73,7 @@ type Child struct {
 	Gifts      Gifts
 	Charges    appevents.ChargeReads
 	Heroes     Heroes
+	Roster     Roster
 	Rewards    Rewards
 	Costs      Costs
 	// Entitlements reserves the shared claim rows and settles free or priced
@@ -87,8 +96,14 @@ func (c *Child) detailsReady() bool {
 }
 
 func (c *Child) claimReady() bool {
-	return c != nil && c.detailsReady() &&
-		c.Entitlements.Claims != nil && c.Entitlements.Grant.Grants != nil && c.Entitlements.Grant.Exchange != nil
+	if c == nil || !c.detailsReady() ||
+		c.Entitlements.Claims == nil || c.Entitlements.Grant.Grants == nil || c.Entitlements.Grant.Exchange == nil {
+		return false
+	}
+	if c.ActivityID == d.HeroExchangeActivityID {
+		return c.Roster != nil
+	}
+	return true
 }
 
 // DetailsTx builds the MID 229 details object from indexed reads only. It
@@ -437,6 +452,9 @@ func (c *Child) claimExchange(ctx context.Context, scope appevents.MutationScope
 	if at.IsZero() || !scope.Occurrence.Active(at) {
 		return appevents.ClaimResult{}, refused("the activity is not running")
 	}
+	if err := c.checkExchangeSource(ctx, scope.Tx, scope.Actor.PlayerID, request.AwardID); err != nil {
+		return appevents.ClaimResult{}, err
+	}
 	sourceStone, err := c.contractStone(ctx, scope.Tx, scope.ContentRevision, request.AwardID)
 	if err != nil {
 		return appevents.ClaimResult{}, err
@@ -542,6 +560,27 @@ func (c *Child) giftLines(ctx context.Context, read appevents.RewardReadScope, g
 		return nil, appevents.ErrCatalogueMissing
 	}
 	return lines, nil
+}
+
+// checkExchangeSource proves the actor owns award_id's base hero at the
+// client's five-star minimum before any stone is debited
+// (ActivityExchangeHeroWindow.lua:264-294, Activity1087.lua:139).
+func (c *Child) checkExchangeSource(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, awardID int64) error {
+	heroes, err := c.Roster.ListHeroesTx(ctx, q, playerID)
+	if err != nil {
+		return err
+	}
+	owned, star := false, int64(0)
+	for _, hero := range heroes {
+		if hero.OriginTableID == awardID {
+			owned, star = true, hero.Star
+			break
+		}
+	}
+	if err := d.ValidateExchangeSource(owned, star); err != nil {
+		return refused(err.Error())
+	}
+	return nil
 }
 
 func (c *Child) contractStone(ctx context.Context, q tx.Queryer, revision string, heroID int64) (int64, error) {

@@ -416,10 +416,26 @@ func IsExchangeHero(id int64) bool {
 // stack arithmetic stay well inside int64.
 const MaxExchangeStones int64 = 999999
 
+// MinExchangeStar is the source hero's star gate the window enforces before it
+// enables the button (ActivityExchangeHeroWindow.lua:280).
+const MinExchangeStar int64 = 5
+
+// ValidateExchangeSource refuses a source hero the player does not own or owns
+// below the client's five-star minimum (ActivityExchangeHeroWindow.lua:264-294,
+// Activity1087.lua:139).
+func ValidateExchangeSource(owned bool, star int64) error {
+	if !owned {
+		return fmt.Errorf("%w: the source hero is not owned", ErrRefused)
+	}
+	if star < MinExchangeStar {
+		return fmt.Errorf("%w: the source hero is below %d stars", ErrRefused, MinExchangeStar)
+	}
+	return nil
+}
+
 // ValidateExchange applies the client's two-hero and rate rule and returns the
-// number of target stones granted. The source hero's five-star and ownership
-// gate is client-side only (Activity1087.lua:186-195); the stone balance
-// enforces payment server-side.
+// number of target stones granted. The source hero's ownership and star gate is
+// ValidateExchangeSource; the stone balance enforces payment server-side.
 func ValidateExchange(sourceHero, targetHero, sourceStones int64) (int64, error) {
 	if !IsExchangeHero(sourceHero) || !IsExchangeHero(targetHero) {
 		return 0, fmt.Errorf("%w: a hero is not exchangeable", ErrRefused)
