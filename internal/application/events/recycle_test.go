@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -332,5 +333,123 @@ func TestRecycleCurrencyTotalOverflowGuard(t *testing.T) {
 	}
 	if _, _, _, err := recycleRedemption(held); err == nil || !strings.Contains(err.Error(), "total overflows") {
 		t.Fatalf("currency total overflow error = %v", err)
+	}
+}
+
+func TestCurrencyClearWipesOnlyConfiguredItemsWithoutConversion(t *testing.T) {
+	stacks := &recycleStackReader{stacks: map[int64][]economy.StackState{
+		7: {
+			{PlayerID: 7, ItemID: 50001692, Quantity: 3},
+			{PlayerID: 7, ItemID: 50001003, Quantity: 9},
+		},
+	}}
+	mailer := &recycleMailer{}
+	debiter := &recycleDebiter{}
+	receipts := newExtensionReceipts()
+	jobs := newRecycleJobs(RecycleCatalog{}, stacks, debiter, mailer, receipts)
+	op := recycleOperationContext(t, recycleAt)
+	occurrence := recycleOccurrence()
+	if err := jobs.clearCurrency(context.Background(), op, occurrence, []int64{50001692, 50001693}); err != nil {
+		t.Fatal(err)
+	}
+	if len(mailer.delivered) != 0 {
+		t.Fatalf("CLEAR must not convert currency to mail: %+v", mailer.delivered)
+	}
+	if debiter.prepareCalls != 1 || debiter.applyCalls != 1 {
+		t.Fatalf("clear debit prepare/apply = %d/%d, want 1/1", debiter.prepareCalls, debiter.applyCalls)
+	}
+	got := debiter.costs[0].Stacks
+	if len(got) != 1 || got[0].ItemID != 50001692 || got[0].Amount != 3 {
+		t.Fatalf("clear debit = %+v, want only the configured 3x50001692", got)
+	}
+	if len(receipts.byKey) != 1 {
+		t.Fatalf("clear receipts = %d, want 1", len(receipts.byKey))
+	}
+	reads := stacks.calls
+	if err := jobs.clearCurrency(context.Background(), op, occurrence, []int64{50001692, 50001693}); err != nil {
+		t.Fatal(err)
+	}
+	if debiter.prepareCalls != 1 || stacks.calls != reads {
+		t.Fatalf("replay must skip before reading: debit=%d stack reads=%d/%d", debiter.prepareCalls, stacks.calls, reads)
+	}
+}
+
+// TestCurrencyClearZeroBalanceRecordsReceipt: a player with no configured
+// currency on the first pass still gets the empty receipt, so a retry after
+// acquiring the item skips instead of wiping the new balance (CPO-24).
+func TestCurrencyClearZeroBalanceRecordsReceipt(t *testing.T) {
+	mailer := &recycleMailer{}
+	debiter := &recycleDebiter{}
+	receipts := newExtensionReceipts()
+	stacks := &recycleStackReader{stacks: map[int64][]economy.StackState{
+		7: {{PlayerID: 7, ItemID: 50001003, Quantity: 3}},
+	}}
+	jobs := newRecycleJobs(RecycleCatalog{}, stacks, debiter, mailer, receipts)
+	op := recycleOperationContext(t, recycleAt)
+	occurrence := recycleOccurrence()
+	if err := jobs.clearCurrency(context.Background(), op, occurrence, []int64{50001692}); err != nil {
+		t.Fatal(err)
+	}
+	if debiter.prepareCalls != 0 || len(mailer.delivered) != 0 {
+		t.Fatalf("zero balance must write no debit or mail: debit=%d mail=%d", debiter.prepareCalls, len(mailer.delivered))
+	}
+	stored, found := receipts.byKey[receiptKey(currencyClearReceiptIdentity(occurrence.ID, 7))]
+	if !found {
+		t.Fatal("a zero-balance clear must record the empty receipt")
+	}
+	var result currencyClearResultPayload
+	if err := json.Unmarshal(stored.ResultPayload, &result); err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Items) != 0 || result.PlayerID != 7 || result.OccurrenceID != occurrence.ID {
+		t.Fatalf("empty clear receipt = %+v", result)
+	}
+	stacks.stacks[7] = append(stacks.stacks[7], economy.StackState{PlayerID: 7, ItemID: 50001692, Quantity: 2})
+	if err := jobs.clearCurrency(context.Background(), op, occurrence, []int64{50001692}); err != nil {
+		t.Fatal(err)
+	}
+	if debiter.prepareCalls != 0 {
+		t.Fatalf("a retry after the empty receipt wiped the acquired balance: debit calls = %d", debiter.prepareCalls)
+	}
+}
+
+func TestCurrencyClearReceiptFingerprintConflictFailsClosed(t *testing.T) {
+	receipts := newExtensionReceipts()
+	id := currencyClearReceiptIdentity(77, 7)
+	receipts.byKey[receiptKey(id)] = receipt.Receipt{Identity: id, RequestFingerprint: [32]byte{1}}
+	debiter := &recycleDebiter{}
+	jobs := newRecycleJobs(RecycleCatalog{}, &recycleStackReader{stacks: map[int64][]economy.StackState{
+		7: {{PlayerID: 7, ItemID: 50001692, Quantity: 1}},
+	}}, debiter, &recycleMailer{}, receipts)
+	err := jobs.clearCurrency(context.Background(), recycleOperationContext(t, recycleAt), recycleOccurrence(), []int64{50001693})
+	var conflict *receipt.ConflictError
+	if !errors.As(err, &conflict) {
+		t.Fatalf("conflict error = %v", err)
+	}
+	if debiter.prepareCalls != 0 {
+		t.Fatalf("a fingerprint conflict must not debit: %d", debiter.prepareCalls)
+	}
+}
+
+func TestCurrencyCarryoverActionHarmonizesWithRecycle(t *testing.T) {
+	cases := []struct {
+		name        string
+		carryover   domainevents.CurrencyCarryover
+		catalogRule bool
+		wantClear   bool
+		wantRecycle bool
+	}{
+		{"omitted keeps the T0058 recycle", "", true, false, true},
+		{"omitted with no rule does nothing", "", false, false, false},
+		{"explicit keep opts out of recycle", domainevents.CurrencyCarryoverKeep, true, false, false},
+		{"clear wipes instead of recycling", domainevents.CurrencyCarryoverClear, true, true, false},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			clear, recycle := currencyCarryoverAction(testCase.carryover, testCase.catalogRule)
+			if clear != testCase.wantClear || recycle != testCase.wantRecycle {
+				t.Fatalf("clear/recycle = %v/%v, want %v/%v", clear, recycle, testCase.wantClear, testCase.wantRecycle)
+			}
+		})
 	}
 }

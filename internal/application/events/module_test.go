@@ -114,6 +114,21 @@ func TestEventsScheduleDeclaresTheStagedRun(t *testing.T) {
 	}
 }
 
+// TestEventsDeployDeclaresCurrencyCarryover: the built-in Operator GUI Advanced
+// form renders and submits only declared fields, so the CPO-24 policy and its
+// item list must appear in the deploy schema.
+func TestEventsDeployDeclaresCurrencyCarryover(t *testing.T) {
+	spec := moduleCommand(t, Commands{}.Module(), "events.definition.deploy")
+	carryover := fieldNamed(t, spec, "currency_carryover")
+	if carryover.Required || carryover.Type != operator.FieldString || len(carryover.Enum) != 2 || carryover.Enum[0] != "KEEP" || carryover.Enum[1] != "CLEAR" {
+		t.Fatalf("currency_carryover = %+v; want an optional KEEP/CLEAR string", carryover)
+	}
+	items := fieldNamed(t, spec, "currency_item_ids")
+	if items.Required || items.Type != operator.FieldArray {
+		t.Fatalf("currency_item_ids = %+v; want an optional array", items)
+	}
+}
+
 func TestEventsCycleDeclarationsMatchTheirHandlers(t *testing.T) {
 	module := Commands{}.Module()
 	mode := moduleCommand(t, module, "events.cycle.mode")

@@ -30,6 +30,12 @@ const (
 	recycleOperationClass = "EVENTS_RECYCLE"
 	recycleResultSchema   = "gxb.events.recycle.v1"
 
+	// CurrencyClearOperationName is the receipt operation of a CPO-24 CLEAR
+	// definition's occurrence-end wipe.
+	CurrencyClearOperationName  = "currency_clear"
+	currencyClearOperationClass = "EVENTS_CURRENCY_CLEAR"
+	currencyClearResultSchema   = "gxb.events.currency_clear.v1"
+
 	activityRecycleMailTitle  = "Items Unused Redeem"
 	activityRecycleMailSender = "Headmaster"
 	activityRecycleMailBody   = "Dear master, the event 『%s』 has been over. Now your unused items will be redeemed. Here are the details: %s. Thanks for your support~"
@@ -304,6 +310,147 @@ func (jobs Jobs) recyclePlayer(ctx context.Context, transaction tx.Tx, op operat
 		return &receipt.ConflictError{Identity: receiptIdentity}
 	}
 	return nil
+}
+
+type currencyClearHeldItem struct {
+	ItemID   int64 `json:"item_id"`
+	Quantity int64 `json:"quantity"`
+}
+
+type currencyClearFingerprintBody struct {
+	OccurrenceID int64   `json:"occurrence_id"`
+	PlayerID     int64   `json:"player_id"`
+	ItemIDs      []int64 `json:"item_ids"`
+}
+
+type currencyClearResultPayload struct {
+	OccurrenceID int64                   `json:"occurrence_id"`
+	PlayerID     int64                   `json:"player_id"`
+	Items        []currencyClearHeldItem `json:"items"`
+}
+
+// clearCurrency wipes a CLEAR definition's configured event currency stacks at
+// occurrence end. It debits through the shared i5 path with no grant and no
+// mail, so the items are destroyed rather than converted (CPO-24). The receipt
+// makes a forced re-settlement a no-op.
+func (jobs Jobs) clearCurrency(ctx context.Context, op operation.Context, occurrence events.Occurrence, itemIDs []int64) error {
+	if jobs.Stacks == nil || jobs.Debits == nil || jobs.Receipts == nil {
+		return ErrUnavailable
+	}
+	ordered := append([]int64(nil), itemIDs...)
+	sort.Slice(ordered, func(left, right int) bool { return ordered[left] < ordered[right] })
+	server := identity.LogicalServerID(occurrence.LogicalServerID)
+	after := identity.PlayerID(0)
+	pageSize := jobs.playerPage()
+	for {
+		players, err := jobs.playersAfter(ctx, op, server, after, pageSize)
+		if err != nil {
+			return err
+		}
+		if len(players) == 0 {
+			return nil
+		}
+		for _, player := range players {
+			playerID := player.PlayerID
+			if err := jobs.write(ctx, op, "events-settlement-currency-clear", func(txCtx context.Context, scope tx.Scope) error {
+				return jobs.clearPlayerCurrency(txCtx, scope.Tx, op, occurrence, playerID, ordered)
+			}); err != nil {
+				return err
+			}
+		}
+		after = players[len(players)-1].PlayerID
+		if len(players) < pageSize {
+			return nil
+		}
+	}
+}
+
+func (jobs Jobs) clearPlayerCurrency(ctx context.Context, transaction tx.Tx, op operation.Context, occurrence events.Occurrence, playerID identity.PlayerID, itemIDs []int64) error {
+	receiptIdentity := currencyClearReceiptIdentity(occurrence.ID, playerID)
+	fingerprint := currencyClearFingerprint(occurrence.ID, playerID, itemIDs)
+	stored, found, err := jobs.Receipts.FindTx(ctx, transaction, receiptIdentity)
+	if err != nil {
+		return err
+	}
+	if found {
+		if stored.RequestFingerprint != fingerprint {
+			return &receipt.ConflictError{Identity: receiptIdentity}
+		}
+		return nil
+	}
+	stacks, err := jobs.Stacks.ListStacksTx(ctx, transaction, playerID)
+	if err != nil {
+		return err
+	}
+	held := collectCurrencyClearHeld(stacks, itemIDs)
+	if len(held) != 0 {
+		cost := appi5.MaterialCost{Stacks: make([]appi5.StackMaterialCost, 0, len(held))}
+		for _, item := range held {
+			cost.Stacks = append(cost.Stacks, appi5.StackMaterialCost{ItemID: item.ItemID, Amount: item.Quantity})
+		}
+		debit, err := jobs.Debits.PrepareMaterialDebitTx(ctx, transaction, playerID, cost, op)
+		if err != nil {
+			return err
+		}
+		if _, err := jobs.Debits.ApplyMaterialDebitTx(ctx, transaction, debit); err != nil {
+			return err
+		}
+	}
+	// A zero balance still records the empty outcome: a retry after the player
+	// acquires the currency must skip, not wipe a balance this pass never saw.
+	payload, err := json.Marshal(currencyClearResultPayload{
+		OccurrenceID: occurrence.ID, PlayerID: int64(playerID), Items: held,
+	})
+	if err != nil {
+		return err
+	}
+	record, err := receipt.New(op, receiptIdentity, currencyClearOperationClass, currencyClearResultSchema, payload, fingerprint)
+	if err != nil {
+		return err
+	}
+	record.PolicyVersion = SettlementPolicyVersion
+	put, err := jobs.Receipts.PutTx(ctx, transaction, record)
+	if err != nil {
+		return err
+	}
+	if !put.Inserted && put.Receipt.RequestFingerprint != fingerprint {
+		return &receipt.ConflictError{Identity: receiptIdentity}
+	}
+	return nil
+}
+
+func currencyClearReceiptIdentity(occurrenceID int64, playerID identity.PlayerID) receipt.Identity {
+	return receipt.Identity{
+		OwnerKind: "player", OwnerKey: strconv.FormatInt(int64(playerID), 10),
+		Domain: "events", Operation: CurrencyClearOperationName,
+		SemanticKey: strconv.FormatInt(occurrenceID, 10),
+	}
+}
+
+func currencyClearFingerprint(occurrenceID int64, playerID identity.PlayerID, itemIDs []int64) [32]byte {
+	raw, err := json.Marshal(currencyClearFingerprintBody{
+		OccurrenceID: occurrenceID, PlayerID: int64(playerID), ItemIDs: itemIDs,
+	})
+	if err != nil {
+		return [32]byte{}
+	}
+	return sha256.Sum256(raw)
+}
+
+func collectCurrencyClearHeld(stacks []economy.StackState, itemIDs []int64) []currencyClearHeldItem {
+	quantities := make(map[int64]int64, len(stacks))
+	for _, stack := range stacks {
+		if stack.Quantity > 0 {
+			quantities[stack.ItemID] = stack.Quantity
+		}
+	}
+	held := make([]currencyClearHeldItem, 0, len(itemIDs))
+	for _, itemID := range itemIDs {
+		if quantity := quantities[itemID]; quantity > 0 {
+			held = append(held, currencyClearHeldItem{ItemID: itemID, Quantity: quantity})
+		}
+	}
+	return held
 }
 
 func recycleReceiptIdentity(occurrenceID int64, playerID identity.PlayerID) receipt.Identity {

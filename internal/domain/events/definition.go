@@ -295,6 +295,16 @@ func (requirements ClientRequirements) CoversRequest() otadomain.CoversRequest {
 	return otadomain.CoversRequest{ClientPaths: requirements.ClientPaths, LazyAssets: requirements.LazyAssets, MinCodeVersion: requirements.MinCodeVersion}
 }
 
+// CurrencyCarryover is the definition's per-occurrence-end policy for its
+// event currency items (CPO-24). An empty value keeps the legacy T0058 recycle
+// contract; KEEP preserves the items; CLEAR wipes them without conversion.
+type CurrencyCarryover string
+
+const (
+	CurrencyCarryoverKeep  CurrencyCarryover = "KEEP"
+	CurrencyCarryoverClear CurrencyCarryover = "CLEAR"
+)
+
 // Definition is one immutable deployed event revision (ruling 1).
 type Definition struct {
 	ActivityID int64     `json:"activity_id"`
@@ -313,6 +323,12 @@ type Definition struct {
 	// and RULE_MODIFIER the server setting). Event 1102's client accepts
 	// end_time + 86400 (Activity1102.lua:291), so its definition asks for 24 h.
 	ClaimWindowHours int64 `json:"claim_window_hours,omitempty"`
+	// CurrencyCarryover is CPO-24's per-definition policy switch. Empty keeps
+	// the T0058 recycle contract; KEEP opts out; CLEAR wipes CurrencyItemIDs.
+	CurrencyCarryover CurrencyCarryover `json:"currency_carryover,omitempty"`
+	// CurrencyItemIDs names the event currency stacks a CLEAR definition wipes
+	// at occurrence end. It is meaningful only together with CLEAR.
+	CurrencyItemIDs []int64 `json:"currency_item_ids,omitempty"`
 }
 
 // ParseDefinition decodes the one strict JSON value a deploy stores.
@@ -342,6 +358,9 @@ func (definition Definition) Validate() error {
 	}
 	if definition.ClaimWindowHours < 0 || definition.ClaimWindowHours > maxClaimWindowHours {
 		return fmt.Errorf("%w: claim_window_hours must be 0..%d", ErrInvalidDefinition, maxClaimWindowHours)
+	}
+	if err := validateCurrencyCarryover(definition.CurrencyCarryover, definition.CurrencyItemIDs); err != nil {
+		return err
 	}
 	switch definition.Archetype {
 	case ArchetypeRuleModifier:
@@ -392,6 +411,36 @@ func (definition Definition) Validate() error {
 		return err
 	}
 	return nil
+}
+
+// validateCurrencyCarryover keeps the policy and its item list paired: CLEAR
+// names at least one currency item, and every other policy names none. CONVERT
+// is deliberately refused: CPO-24 has no gold/gem conversion.
+func validateCurrencyCarryover(carryover CurrencyCarryover, itemIDs []int64) error {
+	switch carryover {
+	case "", CurrencyCarryoverKeep:
+		if len(itemIDs) != 0 {
+			return fmt.Errorf("%w: currency_item_ids is only valid with currency_carryover CLEAR", ErrInvalidDefinition)
+		}
+		return nil
+	case CurrencyCarryoverClear:
+		if len(itemIDs) == 0 {
+			return fmt.Errorf("%w: currency_carryover CLEAR needs currency_item_ids", ErrInvalidDefinition)
+		}
+		seen := make(map[int64]struct{}, len(itemIDs))
+		for _, itemID := range itemIDs {
+			if itemID <= 0 {
+				return fmt.Errorf("%w: currency_item_ids must be positive", ErrInvalidDefinition)
+			}
+			if _, duplicate := seen[itemID]; duplicate {
+				return fmt.Errorf("%w: currency_item_ids repeats %d", ErrInvalidDefinition, itemID)
+			}
+			seen[itemID] = struct{}{}
+		}
+		return nil
+	default:
+		return fmt.Errorf("%w: unknown currency_carryover %q", ErrInvalidDefinition, carryover)
+	}
 }
 
 // GiftIDs lists the gift ids the deploy must expand (EA-4).
