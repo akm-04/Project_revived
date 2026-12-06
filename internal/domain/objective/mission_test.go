@@ -36,8 +36,8 @@ func TestMissionMealsUseTheirOwnSourceWindows(t *testing.T) {
 		minute     int
 		want       bool
 	}{
-		{111, []int64{43200, 50400}, 12, 0, false},
-		{111, []int64{43200, 50400}, 12, 1, true},
+		{111, []int64{43200, 50400}, 11, 59, false},
+		{111, []int64{43200, 50400}, 12, 0, true},
 		{111, []int64{43200, 50400}, 14, 0, false},
 		{118, []int64{43200}, 11, 59, false},
 		{118, []int64{43200}, 12, 0, true},

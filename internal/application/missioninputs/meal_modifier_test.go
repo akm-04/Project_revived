@@ -57,29 +57,52 @@ func TestReaderWithoutMealModifierKeepsTheSourceWindow(t *testing.T) {
 	}
 }
 
-func TestReaderMealAllDayModifierOpensTheSevenToFiveWindow(t *testing.T) {
+func TestReaderMealAllDayModifierOffersTheCondition118SetOnly(t *testing.T) {
 	rows := definitions(t)
 	meals, servers := &mealCalls{active: true}, &serverRows{server: 3}
 	reader := Reader{Progression: progressionRows{player.Progression{Level: 1}}, Meals: meals, Servers: servers}
 	scope := i5.MissionScope{PlayerID: 100001, DecisionAt: mealTime(8, 0)}
-	got, err := reader.ObserveMissionTx(context.Background(), nil, scope, nil, rows[10011], 0, nil)
+	memo := &i5.MissionReadMemo{}
+	got, err := reader.ObserveMissionTx(context.Background(), nil, scope, nil, rows[10020], 0, memo)
 	if err != nil || !got.GatePassed || got.Value != 1 {
-		t.Fatalf("an active daily meal hook opens 07:00-05:00: %+v %v", got, err)
+		t.Fatalf("an active daily meal hook opens 10020 at 07:00: %+v %v", got, err)
+	}
+	for _, id := range []int64{10011, 10012, 10013} {
+		if other, err := reader.ObserveMissionTx(context.Background(), nil, scope, nil, rows[id], 0, memo); err != nil || other.GatePassed {
+			t.Fatalf("condition 111 definition %d must not be offered while the all-day set runs: %+v %v", id, other, err)
+		}
+	}
+	for _, id := range []int64{10021, 10022, 10023} {
+		if other, err := reader.ObserveMissionTx(context.Background(), nil, scope, nil, rows[id], 0, memo); err != nil || !other.GatePassed || other.Value != 0 {
+			t.Fatalf("definition %d is offered but not claimable at 08:00: %+v %v", id, other, err)
+		}
 	}
 	if meals.server != 3 || !meals.at.Equal(scope.DecisionAt) || servers.calls != 1 {
 		t.Fatalf("hook read = server %d at %s, server reads %d", meals.server, meals.at, servers.calls)
 	}
 }
 
-func TestReaderMealAllDayModifierStillClosesAtFiveToSeven(t *testing.T) {
+func TestReaderMealSetsFollowTheHookState(t *testing.T) {
 	rows := definitions(t)
-	reader := Reader{Progression: progressionRows{player.Progression{Level: 1}}, Meals: &mealCalls{active: true}, Servers: &serverRows{server: 1}}
-	scope := i5.MissionScope{PlayerID: 100001, DecisionAt: mealTime(6, 0)}
-	for _, id := range []int64{10011, 10020} {
-		got, err := reader.ObserveMissionTx(context.Background(), nil, scope, nil, rows[id], 0, nil)
-		if err != nil || !got.GatePassed || got.Value != 0 {
-			t.Fatalf("definition %d stays closed at 06:00: %+v %v", id, got, err)
+	normal := Reader{Progression: progressionRows{player.Progression{Level: 1}}, Meals: &mealCalls{active: false}, Servers: &serverRows{server: 1}}
+	scope := i5.MissionScope{PlayerID: 100001, DecisionAt: mealTime(12, 30)}
+	if got, err := normal.ObserveMissionTx(context.Background(), nil, scope, nil, rows[10011], 0, nil); err != nil || !got.GatePassed || got.Value != 1 {
+		t.Fatalf("condition 111 must open inside 12:00-14:00 while Event 1030 is inactive: %+v %v", got, err)
+	}
+	for _, id := range []int64{10020, 10021, 10022, 10023} {
+		if other, err := normal.ObserveMissionTx(context.Background(), nil, scope, nil, rows[id], 0, nil); err != nil || other.GatePassed {
+			t.Fatalf("definition %d must not be offered while Event 1030 is inactive: %+v %v", id, other, err)
 		}
+	}
+
+	allDay := Reader{Progression: progressionRows{player.Progression{Level: 1}}, Meals: &mealCalls{active: true}, Servers: &serverRows{server: 1}}
+	lunch := i5.MissionScope{PlayerID: 100001, DecisionAt: mealTime(15, 0)}
+	if got, err := allDay.ObserveMissionTx(context.Background(), nil, lunch, nil, rows[10021], 0, nil); err != nil || !got.GatePassed || got.Value != 1 {
+		t.Fatalf("10021 stays claimable at 15:00 while Event 1030 is active: %+v %v", got, err)
+	}
+	closed := i5.MissionScope{PlayerID: 100001, DecisionAt: mealTime(6, 0)}
+	if got, err := allDay.ObserveMissionTx(context.Background(), nil, closed, nil, rows[10020], 0, nil); err != nil || !got.GatePassed || got.Value != 0 {
+		t.Fatalf("10020 stays closed at 06:00: %+v %v", got, err)
 	}
 }
 

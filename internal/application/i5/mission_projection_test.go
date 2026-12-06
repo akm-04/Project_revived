@@ -136,6 +136,82 @@ func TestHiddenMissionRowsKeepTheirRowsButSkipTabBadges(t *testing.T) {
 	}
 }
 
+func TestMealRowsFollowTheOfferedSetAndTheirOwnWindow(t *testing.T) {
+	zone := time.FixedZone("GMT+8", 8*3600)
+	at := func(hour, minute int) time.Time { return time.Date(2026, 10, 26, hour, minute, 0, 0, zone) }
+	root, err := objective.NewMissionRoot(100001, at(12, 30))
+	if err != nil {
+		t.Fatal(err)
+	}
+	definitions := []objective.MissionDefinition{
+		{ObjectiveID: 10011, Presentation: objective.MissionPresentation{Condition: 111, Parameters: []int64{43200, 50400}}},
+		{ObjectiveID: 10020, Presentation: objective.MissionPresentation{Condition: 118, Parameters: []int64{25200}}},
+	}
+	lunch := objective.Instance{PlayerID: 100001, ProgramID: "mission:1", ObjectiveID: 10011, GenerationID: "day:1", CompletedAt: ptrTime(at(12, 30))}
+	allDay := objective.Instance{PlayerID: 100001, ProgramID: "mission:1", ObjectiveID: 10020, GenerationID: "day:1", CompletedAt: ptrTime(at(8, 0))}
+	rowIDs := func(view MissionView, when time.Time) []int64 {
+		rows := MissionProjection(view, when, objective.Daily)["mission_list"].([]any)
+		ids := make([]int64, 0, len(rows))
+		for _, row := range rows {
+			ids = append(ids, row.(map[string]any)["table_id"].(int64))
+		}
+		return ids
+	}
+	view := MissionView{Root: root, Definitions: definitions, Instances: []objective.Instance{lunch}}
+	if got := rowIDs(view, at(12, 30)); !slices.Equal(got, []int64{10011}) {
+		t.Fatalf("inactive Event 1030 midday rows = %v, want [10011]", got)
+	}
+	if got := rowIDs(view, at(14, 30)); len(got) != 0 {
+		t.Fatalf("condition 111 out of window still listed: %v", got)
+	}
+	if got := missionRedmarks(view, at(14, 30)); len(got) != 0 {
+		t.Fatalf("condition 111 out of window kept red mark: %v", got)
+	}
+	view.MealAllDay = true
+	if got := rowIDs(view, at(12, 30)); len(got) != 0 {
+		t.Fatalf("condition 111 listed while Event 1030 is active: %v", got)
+	}
+	view = MissionView{Root: root, MealAllDay: true, Definitions: definitions, Instances: []objective.Instance{allDay}}
+	if got := rowIDs(view, at(8, 0)); !slices.Equal(got, []int64{10020}) {
+		t.Fatalf("active Event 1030 breakfast rows = %v, want [10020]", got)
+	}
+	view.MealAllDay = false
+	if got := rowIDs(view, at(8, 0)); len(got) != 0 {
+		t.Fatalf("condition 118 listed while Event 1030 is inactive: %v", got)
+	}
+}
+
+func TestMissionMealVisibleRejectsClaimsOutsideTheOfferedSet(t *testing.T) {
+	zone := time.FixedZone("GMT+8", 8*3600)
+	at := func(hour, minute int) time.Time { return time.Date(2026, 10, 26, hour, minute, 0, 0, zone) }
+	lunch := objective.MissionDefinition{Presentation: objective.MissionPresentation{Condition: 111, Parameters: []int64{43200, 50400}}}
+	breakfast := objective.MissionDefinition{Presentation: objective.MissionPresentation{Condition: 118, Parameters: []int64{25200}}}
+	other := objective.MissionDefinition{Presentation: objective.MissionPresentation{Condition: 16, Parameters: []int64{7}}}
+	cases := []struct {
+		name       string
+		definition objective.MissionDefinition
+		allDay     bool
+		when       time.Time
+		want       bool
+	}{
+		{"condition 111 open", lunch, false, at(12, 0), true},
+		{"condition 111 late claim", lunch, false, at(14, 30), false},
+		{"condition 111 while 1030 runs", lunch, true, at(12, 30), false},
+		{"condition 118 open", breakfast, true, at(8, 0), true},
+		{"condition 118 before start", breakfast, true, at(6, 0), false},
+		{"condition 118 while 1030 inactive", breakfast, false, at(8, 0), false},
+		{"zero decision time", lunch, false, time.Time{}, false},
+		{"non-meal mission", other, false, at(14, 30), true},
+	}
+	for _, c := range cases {
+		if got := missionMealVisible(c.definition, c.allDay, c.when); got != c.want {
+			t.Errorf("%s = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+func ptrTime(value time.Time) *time.Time { return &value }
+
 func TestHiddenDailyMissionDoesNotSuppressReadyDayChest(t *testing.T) {
 	at := time.Unix(100000, 0).UTC()
 	root, err := objective.NewMissionRoot(100001, at)

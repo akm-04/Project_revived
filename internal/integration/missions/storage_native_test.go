@@ -76,6 +76,10 @@ func (storageObservations) ObserveMissionTx(_ context.Context, _ tx.Queryer, _ i
 	return i5.MissionObservation{GatePassed: definition.ObjectiveID == 10002 || definition.ObjectiveID == 50001 || definition.ObjectiveID == 50002, Value: 100}, nil
 }
 
+func (storageObservations) MealAllDayTx(context.Context, tx.Queryer, i5.MissionScope) (bool, error) {
+	return false, nil
+}
+
 func TestMissionStorageNativeMaterializationAndRollover(t *testing.T) {
 	p := missionPool(t)
 	player := missionPlayer(t, p)

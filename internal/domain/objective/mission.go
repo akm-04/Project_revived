@@ -226,7 +226,7 @@ func (m MissionDefinition) MealClaimable(at time.Time) (bool, error) {
 		if len(parameters) != 2 {
 			return false, errors.New("invalid meal window")
 		}
-		return seconds > parameters[0] && seconds < parameters[1], nil
+		return seconds >= parameters[0] && seconds < parameters[1], nil
 	case 118:
 		if len(parameters) != 1 {
 			return false, errors.New("invalid meal start")

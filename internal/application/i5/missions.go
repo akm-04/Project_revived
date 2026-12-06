@@ -55,6 +55,7 @@ type MissionReadMemo struct {
 type MissionObservations interface {
 	MissionRosterTx(context.Context, tx.Queryer, MissionScope) ([]character.Hero, error)
 	ObserveMissionTx(context.Context, tx.Queryer, MissionScope, []character.Hero, objective.MissionDefinition, int64, *MissionReadMemo) (MissionObservation, error)
+	MealAllDayTx(context.Context, tx.Queryer, MissionScope) (bool, error)
 }
 
 type MissionMaterializer struct {
@@ -67,6 +68,7 @@ type MissionMaterializer struct {
 
 type MissionView struct {
 	AwakeningReady bool
+	MealAllDay     bool
 	Activity       *objective.ActivityCatalog
 	Root           objective.MissionRoot
 	Instances      []objective.Instance
@@ -161,6 +163,9 @@ func (m MissionMaterializer) MaterializeTx(ctx context.Context, t tx.Tx, scope M
 		return slices.Compare([]byte(a.GenerationID), []byte(b.GenerationID))
 	})
 	view := MissionView{Root: root, Instances: instances, Definitions: definitions}
+	if memo.MealAllDay != nil {
+		view.MealAllDay = *memo.MealAllDay
+	}
 	if m.Activity != nil {
 		activity, err := m.Activity.MissionActivityCatalogTx(ctx, t, scope.ContentRevision)
 		if err != nil {
@@ -176,6 +181,13 @@ func (m MissionMaterializer) MaterializeTx(ctx context.Context, t tx.Tx, scope M
 		view.AwakeningReady = awakeningReady(a)
 	}
 	return view, nil
+}
+
+func (m MissionMaterializer) MealAllDayTx(ctx context.Context, q tx.Queryer, scope MissionScope) (bool, error) {
+	if m.Observations == nil {
+		return false, nil
+	}
+	return m.Observations.MealAllDayTx(ctx, q, scope)
 }
 
 func missionOccurrence(id int64, generation string) string {

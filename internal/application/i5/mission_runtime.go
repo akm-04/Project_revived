@@ -115,6 +115,9 @@ func MissionProjection(view MissionView, at time.Time, family objective.StockFam
 		if instance.ClaimState == objective.Claimed && !missionEntitlement(instance.ObjectiveID, view.Definitions) {
 			continue
 		}
+		if !missionMealVisible(definitions[instance.ObjectiveID], view.MealAllDay, at) {
+			continue
+		}
 		f := missionFamily(instance)
 		completedUnclaimed := instance.CompletedAt != nil && instance.ClaimState != objective.Claimed
 		hidden := definitions[instance.ObjectiveID].Presentation.Hidden
@@ -188,6 +191,21 @@ func MissionProjection(view MissionView, at time.Time, family objective.StockFam
 	}
 	out["redmarks_"] = map[string]any{"27": map[string]any{"function_id": int64(27), "redmark_list": redmarkList}}
 	return out
+}
+
+// missionMealVisible selects the meal set the server is offering at at: the
+// normal-day set (111) only while Event 1030 is inactive, the all-day set (118)
+// only while it is active, and only inside the row's own claimable window.
+func missionMealVisible(definition objective.MissionDefinition, allDay bool, at time.Time) bool {
+	kind := definition.Presentation.Condition
+	if kind != 111 && kind != 118 {
+		return true
+	}
+	if allDay != (kind == 118) || at.IsZero() {
+		return false
+	}
+	claimable, err := definition.MealClaimable(at)
+	return err == nil && claimable
 }
 
 func (m MissionMaterializer) definitionTx(ctx context.Context, q tx.Queryer, instance objective.Instance) (objective.MissionDefinition, error) {
@@ -289,6 +307,9 @@ func (s Service) ClaimMission(ctx context.Context, actor identity.ActorContext, 
 		definition, err := s.Missions.definitionTx(ctx, tr.Tx, instance)
 		if err != nil {
 			return err
+		}
+		if !missionMealVisible(definition, view.MealAllDay, scope.DecisionAt) {
+			return ErrMissionRefused
 		}
 		observed := scope
 		observed.ContentRevision = instance.ContentRevision
