@@ -609,6 +609,7 @@
   "unit": [
    "activity_test.go",
    "claim_daily_test.go",
+   "claim_grant_dup_hero_test.go",
    "claim_grant_seams_test.go",
    "claim_grant_test.go",
    "claim_purchase_test.go",

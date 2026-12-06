@@ -177,6 +177,7 @@ func (g ChoiceGrant) resolveGrantLines(ctx context.Context, transaction tx.Tx, a
 		itemID int64
 	}
 	var pending []pendingHero
+	plannedOrigins := map[int64]bool{}
 	for index, line := range lines {
 		switch line.Kind {
 		case events.RewardKindItem:
@@ -190,11 +191,15 @@ func (g ChoiceGrant) resolveGrantLines(ctx context.Context, transaction tx.Tx, a
 			if err != nil {
 				return nil, nil, err
 			}
-			owned, err := g.Heroes.OwnsOriginTx(ctx, transaction, actor.PlayerID, policy.Template.OriginTableID)
-			if err != nil {
-				return nil, nil, err
+			owned := plannedOrigins[policy.Template.OriginTableID]
+			if !owned {
+				owned, err = g.Heroes.OwnsOriginTx(ctx, transaction, actor.PlayerID, policy.Template.OriginTableID)
+				if err != nil {
+					return nil, nil, err
+				}
 			}
 			if !owned {
+				plannedOrigins[policy.Template.OriginTableID] = true
 				pending = append(pending, pendingHero{index: index, itemID: line.ItemID})
 				continue
 			}
