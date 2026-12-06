@@ -2,9 +2,12 @@ package contentstore
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"fmt"
 
 	"gxb.local/backend/v2/internal/adapters/postgres/contentqueries"
+	"gxb.local/backend/v2/internal/adapters/postgres/kernelstore"
 	"gxb.local/backend/v2/internal/domain/character"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -59,6 +62,9 @@ func (Store) HeroEquipmentPositionTx(ctx context.Context, q tx.Queryer, revision
 	out := character.HeroEquipmentPosition{HeroTableID: heroTableID, Color: color, Slot: slot}
 	var itemID int64
 	if err := q.QueryRow(ctx, contentqueries.ReadHeroEquipmentPosition, revision, heroTableID, color, slot).Scan(&itemID, &out.OrdinaryEligible); err != nil {
+		if errors.Is(err, kernelstore.ErrNoRows) {
+			return character.HeroEquipmentPosition{}, fmt.Errorf("%w: %w", sql.ErrNoRows, err)
+		}
 		return character.HeroEquipmentPosition{}, err
 	}
 	out.ItemID = character.EquipmentTemplateID(itemID)

@@ -1527,6 +1527,7 @@
     "*ApplyItemsEnergyExchangeTx",
     "*ApplyMaterialDebitTx",
     "*FenceActorTx",
+    "*PrepareItemsEnergyEntityExchangeTx",
     "*PrepareItemsEnergyExchangeTx",
     "*PrepareMaterialDebitTx",
     "*ReadProgressionTx",
@@ -5322,6 +5323,7 @@
     "*ApplyItemsEnergyExchangeTx",
     "*ApplyMaterialDebitTx",
     "*FenceActorTx",
+    "*PrepareItemsEnergyEntityExchangeTx",
     "*PrepareItemsEnergyExchangeTx",
     "*PrepareMaterialDebitTx",
     "*ReadProgressionTx",
@@ -5335,6 +5337,7 @@
    "store:contentstore": [
     "*ActiveRevision",
     "*DailyBuyInputsTx",
+    "*HeroEquipmentPositionTx",
     "*HeroFragmentsTx"
    ],
    "store:i4store": [

@@ -890,7 +890,7 @@
    "isolation": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "repeatable_read"
     }
    ],
@@ -898,18 +898,18 @@
    "read_only": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "false"
     }
    ],
    "receipt_writes": [
     "internal/application/i5/service.go:742",
-    "internal/application/itemsenergy/service.go:225"
+    "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "6"
     }
    ],
@@ -941,7 +941,7 @@
      "file": "internal/application/itemsenergy/service.go",
      "function": "Service.execute",
      "isolation": "repeatable_read",
-     "line": 185,
+     "line": 201,
      "read_only": "false",
      "retry": "6"
     }
@@ -1111,7 +1111,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED body at internal/application/itemsenergy/service.go:212",
+    "UNRESOLVED body at internal/application/itemsenergy/service.go:228",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:137"
    ],
@@ -1213,7 +1213,7 @@
     },
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "repeatable_read"
     }
    ],
@@ -1231,7 +1231,7 @@
     },
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "false"
     }
    ],
@@ -1240,7 +1240,7 @@
     "internal/application/i5/mission_facts.go:129",
     "internal/application/i5/service.go:1447",
     "internal/application/i5/service.go:742",
-    "internal/application/itemsenergy/service.go:225"
+    "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
     {
@@ -1255,7 +1255,7 @@
     },
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "6"
     }
    ],
@@ -1314,7 +1314,7 @@
      "file": "internal/application/itemsenergy/service.go",
      "function": "Service.execute",
      "isolation": "repeatable_read",
-     "line": 185,
+     "line": 201,
      "read_only": "false",
      "retry": "6"
     }
@@ -1367,7 +1367,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -1576,7 +1576,7 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/fumo_service.go:271",
     "UNRESOLVED apply at internal/application/campaign/sweep.go:276",
-    "UNRESOLVED body at internal/application/itemsenergy/service.go:212",
+    "UNRESOLVED body at internal/application/itemsenergy/service.go:228",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:137",
     "transaction isolation not statically decidable at internal/application/campaign/sweep.go:232"
@@ -2757,7 +2757,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -3230,7 +3230,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -3920,7 +3920,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -4381,7 +4381,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -4734,7 +4734,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -5441,7 +5441,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -7003,7 +7003,7 @@
    "isolation": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "repeatable_read"
     }
    ],
@@ -7011,18 +7011,18 @@
    "read_only": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "false"
     }
    ],
    "receipt_writes": [
     "internal/application/i5/service.go:742",
-    "internal/application/itemsenergy/service.go:225"
+    "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "6"
     }
    ],
@@ -7054,7 +7054,7 @@
      "file": "internal/application/itemsenergy/service.go",
      "function": "Service.execute",
      "isolation": "repeatable_read",
-     "line": 185,
+     "line": 201,
      "read_only": "false",
      "retry": "6"
     }
@@ -7224,7 +7224,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED body at internal/application/itemsenergy/service.go:212",
+    "UNRESOLVED body at internal/application/itemsenergy/service.go:228",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:137"
    ],
@@ -7713,7 +7713,7 @@
    "isolation": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "repeatable_read"
     }
    ],
@@ -7721,18 +7721,18 @@
    "read_only": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "false"
     }
    ],
    "receipt_writes": [
     "internal/application/i5/service.go:742",
-    "internal/application/itemsenergy/service.go:225"
+    "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "6"
     }
    ],
@@ -7764,7 +7764,7 @@
      "file": "internal/application/itemsenergy/service.go",
      "function": "Service.execute",
      "isolation": "repeatable_read",
-     "line": 185,
+     "line": 201,
      "read_only": "false",
      "retry": "6"
     }
@@ -7934,7 +7934,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED body at internal/application/itemsenergy/service.go:212",
+    "UNRESOLVED body at internal/application/itemsenergy/service.go:228",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:137"
    ],
@@ -7945,7 +7945,7 @@
    "isolation": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "repeatable_read"
     }
    ],
@@ -7953,18 +7953,18 @@
    "read_only": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "false"
     }
    ],
    "receipt_writes": [
     "internal/application/i5/service.go:742",
-    "internal/application/itemsenergy/service.go:225"
+    "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "6"
     }
    ],
@@ -7996,7 +7996,7 @@
      "file": "internal/application/itemsenergy/service.go",
      "function": "Service.execute",
      "isolation": "repeatable_read",
-     "line": 185,
+     "line": 201,
      "read_only": "false",
      "retry": "6"
     }
@@ -8166,7 +8166,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED body at internal/application/itemsenergy/service.go:212",
+    "UNRESOLVED body at internal/application/itemsenergy/service.go:228",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:137"
    ],
@@ -8594,7 +8594,7 @@
    "isolation": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "repeatable_read"
     }
    ],
@@ -8602,7 +8602,7 @@
    "read_only": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "false"
     }
    ],
@@ -8610,12 +8610,12 @@
     "internal/application/i5/mission_facts.go:129",
     "internal/application/i5/service.go:1447",
     "internal/application/i5/service.go:742",
-    "internal/application/itemsenergy/service.go:225"
+    "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "6"
     }
    ],
@@ -8656,7 +8656,7 @@
      "file": "internal/application/itemsenergy/service.go",
      "function": "Service.execute",
      "isolation": "repeatable_read",
-     "line": 185,
+     "line": 201,
      "read_only": "false",
      "retry": "6"
     }
@@ -8871,7 +8871,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED body at internal/application/itemsenergy/service.go:212",
+    "UNRESOLVED body at internal/application/itemsenergy/service.go:228",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:137"
    ],
@@ -8882,7 +8882,7 @@
    "isolation": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "repeatable_read"
     }
    ],
@@ -8890,7 +8890,7 @@
    "read_only": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "false"
     }
    ],
@@ -8898,12 +8898,12 @@
     "internal/application/i5/mission_facts.go:129",
     "internal/application/i5/service.go:1447",
     "internal/application/i5/service.go:742",
-    "internal/application/itemsenergy/service.go:225"
+    "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "6"
     }
    ],
@@ -8944,7 +8944,7 @@
      "file": "internal/application/itemsenergy/service.go",
      "function": "Service.execute",
      "isolation": "repeatable_read",
-     "line": 185,
+     "line": 201,
      "read_only": "false",
      "retry": "6"
     }
@@ -9159,7 +9159,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED body at internal/application/itemsenergy/service.go:212",
+    "UNRESOLVED body at internal/application/itemsenergy/service.go:228",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:137"
    ],
@@ -10349,7 +10349,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -15875,7 +15875,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -16236,7 +16236,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -16552,7 +16552,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -16868,7 +16868,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -17184,7 +17184,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -17500,7 +17500,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -17816,7 +17816,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -18692,7 +18692,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -30676,7 +30676,7 @@
    "isolation": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "repeatable_read"
     }
    ],
@@ -30684,18 +30684,18 @@
    "read_only": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "false"
     }
    ],
    "receipt_writes": [
     "internal/application/i5/service.go:742",
-    "internal/application/itemsenergy/service.go:225"
+    "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
     {
      "file": "internal/application/itemsenergy/service.go",
-     "line": 185,
+     "line": 201,
      "value": "6"
     }
    ],
@@ -30727,7 +30727,7 @@
      "file": "internal/application/itemsenergy/service.go",
      "function": "Service.execute",
      "isolation": "repeatable_read",
-     "line": 185,
+     "line": 201,
      "read_only": "false",
      "retry": "6"
     }
@@ -30762,6 +30762,11 @@
      "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
      "line": 170,
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
+     "line": 58,
+     "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_origin_catalog.go",
@@ -30907,7 +30912,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED body at internal/application/itemsenergy/service.go:212",
+    "UNRESOLVED body at internal/application/itemsenergy/service.go:228",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:137"
    ],
@@ -31302,7 +31307,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -31770,7 +31775,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -32247,7 +32252,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -32790,7 +32795,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -33416,7 +33421,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -33755,7 +33760,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -34069,7 +34074,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -34292,7 +34297,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -34894,7 +34899,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -35400,7 +35405,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -35848,7 +35853,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -36304,7 +36309,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -36681,7 +36686,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -37055,7 +37060,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -37366,7 +37371,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -37725,7 +37730,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -38284,7 +38289,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -39325,7 +39330,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -39728,7 +39733,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -40172,7 +40177,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -40647,7 +40652,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -41189,7 +41194,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -41673,7 +41678,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -42193,7 +42198,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -44976,7 +44981,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -48581,7 +48586,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -50568,7 +50573,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -53439,7 +53444,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -57011,7 +57016,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -58783,7 +58788,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -68187,7 +68192,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -71739,7 +71744,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -72442,7 +72447,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -73145,7 +73150,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -73848,7 +73853,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -74551,7 +74556,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -76686,7 +76691,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -77389,7 +77394,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -78092,7 +78097,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -78795,7 +78800,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -79498,7 +79503,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -80201,7 +80206,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -80904,7 +80909,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -81607,7 +81612,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -82310,7 +82315,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -83013,7 +83018,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -83716,7 +83721,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -87309,7 +87314,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -87889,7 +87894,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -88292,7 +88297,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -88728,7 +88733,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -89252,7 +89257,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -95024,7 +95029,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -97497,7 +97502,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -99305,7 +99310,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -99834,7 +99839,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -100318,7 +100323,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -100667,7 +100672,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -101507,7 +101512,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -102104,7 +102109,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -116497,7 +116502,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -118383,7 +118388,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -119115,7 +119120,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -120046,7 +120051,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -121070,7 +121075,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -122240,7 +122245,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -122546,7 +122551,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -122976,7 +122981,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -123288,7 +123293,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -123772,7 +123777,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -124297,7 +124302,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -124920,7 +124925,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -125548,7 +125553,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -126279,7 +126284,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -126907,7 +126912,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -127535,7 +127540,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -128163,7 +128168,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -129769,7 +129774,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -130496,7 +130501,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -130941,7 +130946,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -131509,7 +131514,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -131966,7 +131971,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -132396,7 +132401,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -133052,7 +133057,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -133542,7 +133547,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -134154,7 +134159,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -134702,7 +134707,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -135134,7 +135139,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -137087,7 +137092,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -139398,7 +139403,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -139813,7 +139818,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -140228,7 +140233,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -140643,7 +140648,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -147735,7 +147740,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -151916,7 +151921,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -152232,7 +152237,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -155240,7 +155245,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -155967,7 +155972,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -156694,7 +156699,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -157421,7 +157426,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -158148,7 +158153,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -158875,7 +158880,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -159602,7 +159607,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -160329,7 +160334,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -161309,7 +161314,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -161656,7 +161661,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -162003,7 +162008,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -162350,7 +162355,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -162697,7 +162702,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -164249,7 +164254,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
@@ -167457,7 +167462,7 @@
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_equipment.go",
-     "line": 55,
+     "line": 58,
      "statement": "SELECT item_id,ordinary_eligible FROM gxb_content_hero_equipment WHERE revision_id=$1 AND hero_table_id=$2 AND color=$3 AND slot=$4"
     },
     {
