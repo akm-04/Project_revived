@@ -204,6 +204,22 @@ func FundRebateOf(tierID, level int64) (Rebate, bool) {
 	return Rebate{}, false
 }
 
+// FundRebateAt returns the rebate at the client's one-based row position:
+// Activity1128.lua sends the row slot as sub_award_id, not the unlock level
+// (Activity1128.lua:196-204,263; activity_fund_new.lua rows 1..6).
+func FundRebateAt(tierID, position int64) (Rebate, bool) {
+	for _, tier := range fundTiers {
+		if tier.ID != tierID {
+			continue
+		}
+		if position < 1 || position > int64(len(tier.Rebates)) {
+			return Rebate{}, false
+		}
+		return tier.Rebates[position-1], true
+	}
+	return Rebate{}, false
+}
+
 // FundRebateIndex is the one-based client row position of a rebate level.
 func FundRebateIndex(tierID, level int64) (int64, bool) {
 	for _, tier := range fundTiers {

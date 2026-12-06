@@ -255,8 +255,8 @@ func TestEventWaveE8I2Native(t *testing.T) {
 	buy := func(fundID int64, o operation.Context) httpedge.Response {
 		return f.buyFund.Dispatch(ctx, playtestRequestOp(a, stockruntime.BuyFundNewMID, map[string]any{"fund_id": fundID}, o))
 	}
-	claim := func(fundID, level int64, o operation.Context) httpedge.Response {
-		return f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1128, "award_id": fundID, "sub_award_id": level}, o))
+	claim := func(fundID, row int64, o operation.Context) httpedge.Response {
+		return f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1128, "award_id": fundID, "sub_award_id": row}, o))
 	}
 
 	if got := waveE8I2Crystals(t, p, a.PlayerID); got != 20000 {
@@ -276,27 +276,40 @@ func TestEventWaveE8I2Native(t *testing.T) {
 	if refused := buy(1, op()); refused.HTTPStatus != http.StatusConflict {
 		t.Fatalf("fund 1 rebuy status = %d %#v", refused.HTTPStatus, refused.Body)
 	}
-	if refused := claim(2, 15, op()); refused.HTTPStatus != http.StatusConflict {
+	if refused := claim(2, 1, op()); refused.HTTPStatus != http.StatusConflict {
 		t.Fatalf("unbought fund 2 claim status = %d %#v", refused.HTTPStatus, refused.Body)
 	}
-	if refused := claim(1, 20, op()); refused.HTTPStatus != http.StatusBadRequest {
-		t.Fatalf("non-rebate level status = %d %#v", refused.HTTPStatus, refused.Body)
+	for _, row := range []int64{0, 7, 15} {
+		if refused := claim(1, row, op()); refused.HTTPStatus != http.StatusBadRequest {
+			t.Fatalf("sub_award_id %d status = %d %#v", row, refused.HTTPStatus, refused.Body)
+		}
 	}
 	claimOp := op()
-	claimedBody := waveE1BReply(t, claim(1, 15, claimOp))
+	claimedBody := waveE1BReply(t, claim(1, 1, claimOp))
 	waveE8I2AwardCount(t, claimedBody)
 	if got := waveE8I2Crystals(t, p, a.PlayerID); got != 20000 {
 		t.Fatalf("crystal after rebate = %d, want 20000", got)
 	}
-	if replay := waveE1BReply(t, claim(1, 15, claimOp)); !reflect.DeepEqual(claimedBody, replay) {
+	if replay := waveE1BReply(t, claim(1, 1, claimOp)); !reflect.DeepEqual(claimedBody, replay) {
 		t.Fatalf("rebate replay = %#v, want %#v", replay, claimedBody)
 	}
-	if refused := claim(1, 15, op()); refused.HTTPStatus != http.StatusConflict {
+	if refused := claim(1, 1, op()); refused.HTTPStatus != http.StatusConflict {
 		t.Fatalf("rebate duplicate status = %d %#v", refused.HTTPStatus, refused.Body)
 	}
 	if got := waveE8I2Crystals(t, p, a.PlayerID); got != 20000 {
 		t.Fatalf("crystal after rebate duplicate = %d", got)
 	}
+
+	exec(t, p, "UPDATE player_progression SET level=14, updated_at=clock_timestamp() WHERE player_id=$1", int64(a.PlayerID))
+	exec(t, p, "UPDATE player_directory_profiles SET lev=14, state_version=state_version+1, updated_at=clock_timestamp() WHERE player_id=$1", int64(a.PlayerID))
+	if refused := claim(1, 2, op()); refused.HTTPStatus != http.StatusConflict {
+		t.Fatalf("rebate row 2 below level status = %d %#v", refused.HTTPStatus, refused.Body)
+	}
+	if got := waveE8I2Crystals(t, p, a.PlayerID); got != 20000 {
+		t.Fatalf("crystal after level-gated rebate = %d", got)
+	}
+	exec(t, p, "UPDATE player_progression SET level=75, updated_at=clock_timestamp() WHERE player_id=$1", int64(a.PlayerID))
+	exec(t, p, "UPDATE player_directory_profiles SET lev=75, state_version=state_version+1, updated_at=clock_timestamp() WHERE player_id=$1", int64(a.PlayerID))
 
 	waveE1BReply(t, buy(2, op()))
 	if got := waveE8I2Crystals(t, p, a.PlayerID); got != 16500 {

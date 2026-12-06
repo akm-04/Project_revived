@@ -387,7 +387,7 @@ func (c *Fund) buy(ctx context.Context, scope appevents.MutationScope, fundID in
 }
 
 // ClaimRewardTx serves MID 231: award_id is the fund and sub_award_id the
-// rebate's unlock level.
+// one-based rebate row position the client sends (Activity1128.lua:263).
 func (c *Fund) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope, request appevents.RewardRequest) (appevents.ClaimResult, error) {
 	if !c.claimReady() || request.ActivityID != d.FundNewActivityID || scope.Tx == nil || scope.Occurrence.ID <= 0 {
 		return appevents.ClaimResult{}, appevents.ErrUnavailable
@@ -403,7 +403,7 @@ func (c *Fund) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope,
 	if !found {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
-	rebate, found := d.FundRebateOf(tier.ID, int64(request.Choice))
+	rebate, found := d.FundRebateAt(tier.ID, int64(request.Choice))
 	if !found {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}

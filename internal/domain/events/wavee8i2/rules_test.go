@@ -100,6 +100,18 @@ func TestFundRowsMatchClientTable(t *testing.T) {
 	if first.Rebates[0].Diamonds != 800 || first.Rebates[1].Diamonds != 100 {
 		t.Fatalf("fund 1 rebates = %#v", first.Rebates)
 	}
+	wantedLevels := []int64{15, 35, 45, 55, 65, 75}
+	for index, wanted := range wantedLevels {
+		rebate, found := FundRebateAt(1, int64(index)+1)
+		if !found || rebate.Level != wanted {
+			t.Fatalf("fund 1 position %d = %#v,%v, want level %d", index+1, rebate, found, wanted)
+		}
+	}
+	for _, position := range []int64{-1, 0, 7} {
+		if _, found := FundRebateAt(1, position); found {
+			t.Fatalf("fund 1 position %d must not exist", position)
+		}
+	}
 	if _, found := FundTierOf(4); found {
 		t.Fatal("fund 4 must not exist")
 	}
