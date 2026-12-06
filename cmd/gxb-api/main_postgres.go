@@ -844,6 +844,8 @@ func main() {
 		return operatorVersion.Version(ctx)
 	}
 	logoutCommands := appidentity.LogoutCommands{Store: identitystore.Store{}, DefaultHoldSeconds: appidentity.SessionHoldSecondsTunable()}
+	accountsReads := appidentity.AccountsReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: identitystore.Store{}}
+	setPasswordCommands := appidentity.SetPasswordCommands{Store: identitystore.Store{}}
 	grantCommands := operatorgrant.Commands{Catalogue: operatorCatalogue, Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}, Grants: i5svc, LineCap: grantLineCap}
 	mailCommands := operatorgrant.MailCommands{Catalogue: operatorCatalogue, Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}, Mail: i5svc, LineCap: grantLineCap}
 	redeemCommands := operatorgrant.RedeemCommands{Catalogue: operatorCatalogue, Redeem: i5svc, LineCap: grantLineCap}
@@ -922,9 +924,13 @@ func main() {
 	catalogModule := bindModule(operatorcatalog.Module(), nil,
 		map[string]operator.ReadHandler{"catalog.search": operatorapi.CatalogSearch(operatorCatalogue)})
 	resetCommands := operatorgrant.ResetCommands{Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}}
+	playerCommandHandlers := resetCommands.Handlers()
+	playerCommandHandlers["player.rename"] = operator.PlayerRenameHandler(i4store.PlayerDirectoryReader{}, displayService)
 	playerModule := bindModule(operator.MergeModules([]operator.Module{operator.PlayerModule()}, []operator.Module{resetCommands.Module()})[0],
-		resetCommands.Handlers(),
+		playerCommandHandlers,
 		map[string]operator.ReadHandler{"player.find": operatorapi.PlayerFind(playerReads), "player.summary": operatorapi.PlayerSummary(playerReads)})
+	accountsModule := bindModule(setPasswordCommands.Module(), setPasswordCommands.Handlers(),
+		map[string]operator.ReadHandler{"accounts.logins": operatorapi.AccountsLogins(accountsReads)})
 	serverLifecycle := operator.ServerLifecycleCommands{Store: i4store.ServerDirectoryReader{}, Clock: clock.System{}.Now}
 	serverHandlers := serverLifecycle.Handlers()
 	serverHandlers["server.rename"] = operator.ServerRenameHandler(i4store.ServerDirectoryReader{})
@@ -954,7 +960,7 @@ func main() {
 	if err := dcombat.FreezeModes(combatresolver.RegisteredTransformIDs()); err != nil {
 		log.Fatalf("combat mode registry: %v", err)
 	}
-	modules := []operator.Module{otaModule, tuningModule, benchModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule}
+	modules := []operator.Module{otaModule, tuningModule, benchModule, logoutModule, accountsModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule}
 	modules = append(modules, operator.PlannedModules()...)
 	registry, err := operator.NewRegistry(modules...)
 	if err != nil {

@@ -13,9 +13,10 @@ var (
 // Canonical revocation reasons of the operator logout commands
 // (I11A_1_PLAN "L6 logout on publish").
 const (
-	RevocationReasonOperatorLogout    = "operator_logout"
-	RevocationReasonOperatorLogoutAll = "operator_logout_all"
-	RevocationReasonIdleExpired       = "IDLE_EXPIRED"
+	RevocationReasonOperatorLogout         = "operator_logout"
+	RevocationReasonOperatorLogoutAll      = "operator_logout_all"
+	RevocationReasonOperatorPasswordChange = "operator_password_change"
+	RevocationReasonIdleExpired            = "IDLE_EXPIRED"
 )
 
 func BindPrincipal(existing *ProviderBinding, candidate ProviderBinding) (ProviderBinding, bool, error) {

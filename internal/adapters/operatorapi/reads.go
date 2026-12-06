@@ -11,6 +11,7 @@ import (
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
+	appidentity "gxb.local/backend/v2/internal/application/identitylifecycle"
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/application/operatorcatalog"
 	"gxb.local/backend/v2/internal/application/operatorgrant"
@@ -333,6 +334,26 @@ func PlayerSummary(service PlayerSummaryService) Read {
 			return nil, operator.Refuse(operator.CodeReadInvalid, "player_id must be a positive id", nil)
 		}
 		return service.Summary(ctx, playerID)
+	}
+}
+
+// AccountsLoginsService is the accounts.logins read.
+type AccountsLoginsService interface {
+	Logins(context.Context, appidentity.SDKLoginFilter) (appidentity.SDKLoginPage, error)
+}
+
+// AccountsLogins adapts accounts.logins to the read registry.
+func AccountsLogins(service AccountsLoginsService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		filter := appidentity.SDKLoginFilter{Search: values.Get("login"), After: values.Get("cursor")}
+		if rawLimit := values.Get("limit"); rawLimit != "" {
+			limit, err := strconv.Atoi(rawLimit)
+			if err != nil {
+				return nil, operator.Refuse(operator.CodeReadInvalid, "limit must be a number", nil)
+			}
+			filter.Limit = limit
+		}
+		return service.Logins(ctx, filter)
 	}
 }
 

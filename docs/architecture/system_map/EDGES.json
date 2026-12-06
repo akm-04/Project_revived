@@ -2061,6 +2061,9 @@
     "*ReceiveOriginTx",
     "Validate"
    ],
+   "operator": [
+    "*OperatorRenameTx"
+   ],
    "playerpresentation": [
     "*ReadEffectivePlayerDisplayTx"
    ],
@@ -5111,7 +5114,9 @@
     "*InsertSessionHoldTx",
     "*InsertSessionTx",
     "*ListIdleExpiredSessionIDsTx",
+    "*ListLiveSessionIDsForAccountTx",
     "*ListLiveSessionIDsTx",
+    "*ListSDKLoginsTx",
     "*LockAccountTx",
     "*LockLiveContextTx",
     "*LockSessionTx",
@@ -5122,7 +5127,8 @@
     "*RevokeSessionsTx",
     "*SaveEndedContextTx",
     "*SaveRevokedSessionTx",
-    "*TouchSessionActivityTx"
+    "*TouchSessionActivityTx",
+    "*UpdateSDKLoginPasswordTx"
    ],
    "store:kernelstore": [
     "*FindTx",
@@ -5779,6 +5785,9 @@
   "operator": {
    "i5": [
     "*OperatorWalletTx"
+   ],
+   "playerdisplay": [
+    "*OperatorRenameTx"
    ],
    "store:i4store": [
     "*CreateServerTx",

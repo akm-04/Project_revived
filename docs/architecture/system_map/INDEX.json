@@ -1441,7 +1441,7 @@
    "tables": 8
   },
   {
-   "callees": 3,
+   "callees": 4,
    "callers": 9,
    "mids": 0,
    "name": "operator",
@@ -1532,7 +1532,7 @@
   },
   {
    "callees": 17,
-   "callers": 7,
+   "callers": 8,
    "mids": 9,
    "name": "playerdisplay",
    "path": "internal/application/playerdisplay",

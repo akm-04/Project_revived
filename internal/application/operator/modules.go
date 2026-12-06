@@ -1,8 +1,7 @@
 package operator
 
 // PlayerModule is the player module (I11A_OPERATOR_COMMANDS_V1 N3): the two
-// bounded, read-only player reads. It has no command, so an operator cannot edit
-// a player through it.
+// bounded player reads and the player rename command (G53).
 func PlayerModule() Module {
 	return Module{
 		ID:         "player",
@@ -10,6 +9,12 @@ func PlayerModule() Module {
 		Role:       RoleRoot,
 		LogChannel: "player",
 		Screen:     Screen{Tab: "Players", Columns: []string{"player_id", "name", "level", "logical_server_id", "last_login"}},
+		Commands: []CommandSpec{
+			{Name: "player.rename", Class: ClassLive, Help: "Rename one player with the game's name rules; no rename cost is charged. The audit keeps the old and new name.", Fields: []Field{
+				NewField("player_id", FieldInt, true, "player id"),
+				NewField("name", FieldString, true, "2 to 16 characters; banned words are refused"),
+			}},
+		},
 		Reads: []Read{
 			{Name: "player.find", Help: "Find players by uid or name prefix.", Fields: []Field{
 				NewField("uid", FieldString, false, "exact account uid"),

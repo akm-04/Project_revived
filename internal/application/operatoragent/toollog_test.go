@@ -35,6 +35,21 @@ func TestToolLogMasksSecretsEverywhere(t *testing.T) {
 	}
 }
 
+func TestToolLogMasksAnAccountsSetPasswordPayload(t *testing.T) {
+	var buffer bytes.Buffer
+	log := NewToolLog(&buffer, func() time.Time { return time.Unix(0, 0) })
+	log.Write("command", "exchange", "ok", map[string]any{
+		"body": map[string]any{"payload": map[string]any{"login": "player@example.com", "password": "the-new-secret"}},
+	})
+	line := buffer.String()
+	if strings.Contains(line, "the-new-secret") {
+		t.Fatalf("the set_password payload leaked its password: %s", line)
+	}
+	if !strings.Contains(line, "player@example.com") || !strings.Contains(line, `"password":"***"`) {
+		t.Fatalf("the login was lost or the password was not masked: %s", line)
+	}
+}
+
 func TestMaskStringMasksKeyValueText(t *testing.T) {
 	masked := MaskString("password=hunter2 token=abcd&next=1")
 	if strings.Contains(masked, "hunter2") || strings.Contains(masked, "abcd") {
