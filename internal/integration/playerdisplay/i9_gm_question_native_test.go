@@ -372,4 +372,14 @@ func TestGMQuestionOperatorInboxNative(t *testing.T) {
 	if err != nil || len(answered.Questions) != 1 || answered.Questions[0].Answer != "operator answer" || !answered.Questions[0].Answered {
 		t.Fatalf("answered page = %+v err = %v", answered, err)
 	}
+	setCatcher(t, database, domain.CatcherSetting{Mode: domain.ModeAllowList, AllowedUIDs: []string{string(player.AccountUID), "second-uid"}})
+	listed, err := inbox.Inbox(ctx, questions.InboxFilter{PlayerID: int64(player.PlayerID), Limit: 1})
+	if err != nil || len(listed.AllowList) != 2 || listed.AllowList[0] != string(player.AccountUID) || listed.AllowList[1] != "second-uid" {
+		t.Fatalf("stored allow-list = %+v err = %v", listed.AllowList, err)
+	}
+	setCatcher(t, database, domain.CatcherSetting{Mode: domain.ModeOff})
+	closed, err := inbox.Inbox(ctx, questions.InboxFilter{PlayerID: int64(player.PlayerID), Limit: 1})
+	if err != nil || closed.AllowList == nil || len(closed.AllowList) != 0 {
+		t.Fatalf("off mode allow-list = %+v err = %v", closed.AllowList, err)
+	}
 }

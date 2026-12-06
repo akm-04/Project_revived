@@ -48,7 +48,7 @@ export function renderPage(container, context) {
     }
     if (!reply.ok) {
       controls.counts.textContent = "unknown";
-      list.table.replaceChildren(noRowsRow(4, "The server list is unavailable."));
+      list.table.replaceChildren(noRowsRow(5, "The server list is unavailable."));
       setStatus(list.status, describeReply(reply), "error");
       return;
     }
@@ -619,7 +619,7 @@ function fillTable(list, servers, handlers) {
   list.entries = [];
   const head = document.createElement("thead");
   const headRow = document.createElement("tr");
-  for (const label of ["Server", "Open", "Online", "Actions"]) {
+  for (const label of ["Server", "Time zone", "Open", "Online", "Actions"]) {
     const cell = document.createElement("th");
     cell.textContent = label;
     headRow.append(cell);
@@ -628,7 +628,7 @@ function fillTable(list, servers, handlers) {
   table.append(head);
   const body = document.createElement("tbody");
   if (servers.length === 0) {
-    body.append(noRowsRow(4, "No servers are registered."));
+    body.append(noRowsRow(5, "No servers are registered."));
     table.append(body);
     list.saveAll.disabled = true;
     return;
@@ -653,6 +653,7 @@ function fillTable(list, servers, handlers) {
     const row = document.createElement("tr");
     row.append(
       serverCell,
+      textCell(presentText(entry.time_zone, "—")),
       textCell(entry.open === true ? "open" : entry.open === false ? "closed" : "unknown"),
       textCell(presentNumber(entry.online_count, "unknown")),
     );

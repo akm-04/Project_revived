@@ -240,6 +240,9 @@ func TestOperatorInboxPagesNewestFirstWithTheCatcherMode(t *testing.T) {
 	if page.NextCursor == "" || page.CatcherMode != domain.ModeEveryone {
 		t.Fatalf("page metadata = %+v", page)
 	}
+	if page.AllowList == nil || len(page.AllowList) != 0 {
+		t.Fatalf("everyone mode allow_list = %+v", page.AllowList)
+	}
 	if owner.filter.Limit != 3 || owner.filter.Answered == nil || *owner.filter.Answered {
 		t.Fatalf("owner filter = %+v", owner.filter)
 	}
@@ -257,6 +260,26 @@ func TestOperatorInboxPagesNewestFirstWithTheCatcherMode(t *testing.T) {
 				t.Fatalf("err = %v", err)
 			}
 		})
+	}
+}
+
+func TestOperatorInboxCarriesTheStoredAllowList(t *testing.T) {
+	owner := &fakeOwner{setting: domain.CatcherSetting{Mode: domain.ModeAllowList, AllowedUIDs: []string{"uid-b", "uid-a"}, UpdatedAt: time.Unix(50, 0).UTC(), Command: "factory"}}
+	service := OperatorReadService{Runner: tx.Runner{DB: fakeBeginner{}}, Operations: operation.Factory{Clock: clock.System{}}, Store: owner, Directory: fakeDirectory{}}
+	page, err := service.Inbox(context.Background(), InboxFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.AllowList) != 2 || page.AllowList[0] != "uid-b" || page.AllowList[1] != "uid-a" {
+		t.Fatalf("allow-list mode = %+v", page.AllowList)
+	}
+	owner.setting = domain.CatcherSetting{Mode: domain.ModeOff, UpdatedAt: time.Unix(50, 0).UTC(), Command: "factory"}
+	page, err = service.Inbox(context.Background(), InboxFilter{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.AllowList == nil || len(page.AllowList) != 0 {
+		t.Fatalf("off mode = %+v", page.AllowList)
 	}
 }
 

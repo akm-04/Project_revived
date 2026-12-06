@@ -83,7 +83,7 @@ async function loadQuestions(query, catcher) {
   }
   const body = reply.body && typeof reply.body === "object" ? reply.body : {};
   const questions = Array.isArray(body.questions) ? body.questions.filter((row) => row && typeof row === "object") : [];
-  applyCatcherMode(catcher, body.catcher_mode);
+  applyCatcherMode(catcher, body.catcher_mode, body.allow_list);
   return {
     rows: questions,
     next: typeof body.next_cursor === "string" ? body.next_cursor : "",
@@ -263,7 +263,7 @@ function buildCatcher() {
   allowList.id = "gm-catcher-list";
   const listHint = document.createElement("p");
   listHint.className = "hint";
-  listHint.textContent = "Only these account uids reach the catcher. The inbox does not return the stored list, so type the full list when saving.";
+  listHint.textContent = "Only these account uids reach the catcher. The stored list is loaded from the server; edit it and apply to change it.";
   allowListSection.append(listLabel, allowList, listHint);
   const apply = document.createElement("button");
   apply.type = "button";
@@ -274,19 +274,25 @@ function buildCatcher() {
   status.className = "status mt-2";
   status.setAttribute("role", "status");
   card.append(heading, current, label, mode, allowListSection, apply, status);
-  return { card, current, mode, allowListSection, allowList, apply, status, synced: false };
+  const catcher = { card, current, mode, allowListSection, allowList, apply, status, synced: false, listEdited: false };
+  allowList.addEventListener("input", () => {
+    catcher.listEdited = true;
+  });
+  return catcher;
 }
 
-function applyCatcherMode(catcher, value) {
+function applyCatcherMode(catcher, value, allowList) {
   const known = typeof value === "string" && catcherModes.some((choice) => choice.value === value);
   const mode = known ? value : "off";
   catcher.current.textContent = "Current mode: " + catcherModeLabel(value);
-  if (catcher.synced) {
-    return;
+  if (!catcher.synced) {
+    catcher.synced = true;
+    catcher.mode.value = mode;
+    catcher.allowListSection.hidden = mode !== "allow-list";
   }
-  catcher.synced = true;
-  catcher.mode.value = mode;
-  catcher.allowListSection.hidden = mode !== "allow-list";
+  if (!catcher.listEdited) {
+    catcher.allowList.value = Array.isArray(allowList) ? allowList.join("\n") : "";
+  }
 }
 
 function catcherModeLabel(value) {
@@ -332,7 +338,8 @@ async function submitCatcher(catcher, list) {
     return;
   }
   const result = reply.body && typeof reply.body === "object" && reply.body.result && typeof reply.body.result === "object" ? reply.body.result : {};
-  applyCatcherMode(catcher, result.mode || mode);
+  catcher.listEdited = false;
+  applyCatcherMode(catcher, result.mode || mode, result.players);
   setStatus(catcher.status, "Catcher mode is now " + catcherModeLabel(result.mode || mode) + ".", "success");
   await list.reload();
 }

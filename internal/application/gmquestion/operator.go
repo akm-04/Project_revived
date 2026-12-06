@@ -83,7 +83,7 @@ func (commands OperatorCommands) Module() operator.Module {
 			}, Handler: commands.catcherMode},
 		},
 		Reads: []operator.Read{
-			{Name: ReadList, Help: "Player GM questions across servers, newest first, with the answer when one exists.", Fields: []operator.Field{
+			{Name: ReadList, Help: "Player GM questions across servers, newest first, with the answer when one exists, plus the catcher mode and the account uids its allow-list stores.", Fields: []operator.Field{
 				operator.NewField("status", operator.FieldString, false, "all, unanswered or answered").WithEnum(inboxStatusAll, inboxStatusUnanswered, inboxStatusAnswered).WithDefault(inboxStatusAll),
 				operator.NewField("server_id", operator.FieldInt, false, "logical server id filter"),
 				operator.NewField("player_id", operator.FieldInt, false, "player id filter"),
@@ -210,11 +210,12 @@ type InboxRow struct {
 }
 
 // InboxPage is the gm.list reply, newest first, plus the current catcher mode
-// the GM screen shows.
+// and the allow-list it stores, which the GM screen shows.
 type InboxPage struct {
 	Questions   []InboxRow `json:"questions"`
 	NextCursor  string     `json:"next_cursor,omitempty"`
 	CatcherMode string     `json:"catcher_mode"`
+	AllowList   []string   `json:"allow_list"`
 }
 
 // OperatorReadService answers gm.list through the gmquestion store and the
@@ -270,6 +271,10 @@ func (service OperatorReadService) Inbox(ctx context.Context, filter InboxFilter
 			return err
 		}
 		page.CatcherMode = setting.Mode
+		page.AllowList = []string{}
+		if setting.Mode == domain.ModeAllowList {
+			page.AllowList = append(page.AllowList, setting.AllowedUIDs...)
+		}
 		threads, err := service.Store.ListThreadsTx(ctx, scope.Tx, query)
 		if err != nil {
 			return err
