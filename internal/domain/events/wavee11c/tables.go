@@ -52,8 +52,8 @@ const (
 )
 
 // SnowModel is one activity_snowball.lua row. RewardType 1 names an item id
-// and 2 a gift.lua row; DailyLimit -1 means no limit (the limit itself has no
-// server-visible producer in this wave, see the UNKNOWN note in rules.go).
+// and 2 a gift.lua row; DailyLimit -1 means no limit, and positive DailyLimit
+// is enforced atomically per player per game day on successful hits.
 type SnowModel struct {
 	ModelID      int64
 	AppearRate   int64

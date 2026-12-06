@@ -26,6 +26,7 @@ import (
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	d "gxb.local/backend/v2/internal/domain/events/wavee11c"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/modes"
 	eventranking "gxb.local/backend/v2/internal/domain/ranking"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -243,12 +244,62 @@ func TestEventWaveE11CNative(t *testing.T) {
 	}
 	waveE11CSetCrystal(t, p, a, 1000)
 
+	// Normal background swing (award_id: 0, sub_award_id: 0) spends 1 normal
+	// ball, returns is_hit=0 with empty awards, and does not change rank score.
+	beforeBgBalls := waveE10EStack(t, p, a, d.SnowBallItemID)
+	bgStatus, bgBody := waveE10EClaim(t, f.reward, a, map[string]any{
+		"activity_id": d.Activity1125ID, "award_id": int64(0), "sub_award_id": int64(0), "snow_type": int64(d.SnowBallNormalType),
+	}, op())
+	if bgStatus != http.StatusOK {
+		t.Fatalf("1125 background swing: %d %#v", bgStatus, bgBody)
+	}
+	if waveE11CNum(t, bgBody["is_hit"]) != 0 {
+		t.Fatalf("1125 background swing is_hit = %#v, want 0", bgBody["is_hit"])
+	}
+	if bgAwards := waveE1BAwards(t, bgBody["awards"]); len(bgAwards) != 0 {
+		t.Fatalf("1125 background swing awards = %#v, want empty", bgBody["awards"])
+	}
+	if got := waveE10EStack(t, p, a, d.SnowBallItemID); got != beforeBgBalls-1 {
+		t.Fatalf("1125 background swing normal balls = %d, want %d", got, beforeBgBalls-1)
+	}
+
 	// Two guaranteed super swings for A and one for B order the 2467 board.
 	waveE10ESetStack(t, p, a, d.SnowBallSuperItemID, 3)
 	waveE10ESetStack(t, p, b, d.SnowBallSuperItemID, 3)
 	waveE11CSwing(t, fb.reward, b, 1)
 	waveE11CSwing(t, f.reward, a, 1)
 	waveE11CSwing(t, f.reward, a, 1)
+
+	// Enforce per-model DailyLimit on hits: find a limited model in A's board,
+	// seed DailyLimit hits for today, and verify the next hit is refused without
+	// spending a super snowball.
+	snowDetails := waveE2Details(t, f.activity, a, d.Activity1125ID)
+	if modelIDs := waveE10EIntList(t, snowDetails["models"]); len(modelIDs) > 0 {
+		for idx, mid := range modelIDs {
+			m, ok := d.SnowBallModelOf(mid)
+			if !ok || m.DailyLimit <= 0 {
+				continue
+			}
+			snowOccID := waveE10EOccurrence(t, p, d.Activity1125ID)
+			dayPeriod := fmt.Sprintf("sb-%d-%d", m.ModelID, modes.Day(time.Now().UTC()))
+			for tier := int64(1); tier <= m.DailyLimit; tier++ {
+				exec(t, p, `INSERT INTO player_event_claims(player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt,award_body)
+					VALUES($1,$2,$3,$4,1,$5,$6,'{}'::jsonb) ON CONFLICT DO NOTHING`,
+					int64(a.PlayerID), snowOccID, tier, dayPeriod, time.Now().UTC(), fmt.Sprintf("wave-e11c-limit-%d-%d-%d", snowOccID, m.ModelID, tier))
+			}
+			beforeSuper := waveE10EStack(t, p, a, d.SnowBallSuperItemID)
+			limStatus, limBody := waveE10EClaim(t, f.reward, a, map[string]any{
+				"activity_id": d.Activity1125ID, "award_id": int64(idx + 1), "sub_award_id": int64(d.SnowBallSuperType),
+			}, op())
+			if limStatus != http.StatusConflict {
+				t.Fatalf("1125 daily limit hit = %d %#v, want 409", limStatus, limBody)
+			}
+			if got := waveE10EStack(t, p, a, d.SnowBallSuperItemID); got != beforeSuper {
+				t.Fatalf("1125 daily limit refusal spent super ball: got %d, want %d", got, beforeSuper)
+			}
+			break
+		}
+	}
 
 	rankStatus, rankBody := waveE11CCall(t, f.events, a, stockruntime.SnowBallRankMID, map[string]any{}, op())
 	if rankStatus != http.StatusOK {

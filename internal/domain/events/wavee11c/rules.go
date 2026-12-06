@@ -17,10 +17,9 @@ var (
 // the occurrence and the player, so a reload serves the same list and the
 // claim can resolve an award_id without storing it.
 //
-// UNKNOWN: the stock client reads details.models with zero-based index
-// (SnowBallWindow.lua:488-494,618) while a JSON array is one-based in Lua. The
-// server serves a plain array; award_id 0 is the background click and
-// award_id n (1..30) names models[n-1].
+// The stock Lua client indexes JSON arrays 1-based (SnowBallWindow.lua:488-494,618).
+// The server serves a plain JSON array; award_id 0 is the background swing and
+// 1-based award_id n (1..30) maps to Go slice element models[n-1].
 func SnowBallModels(seed uint64) []int64 {
 	state := seed
 	out := make([]int64, 0, SnowBallModelInitNum)

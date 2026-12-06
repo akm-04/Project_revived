@@ -426,6 +426,18 @@ func (c *Child) snowBallHit(ctx context.Context, scope appevents.MutationScope, 
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
+	var dailyCount int64
+	limitPeriod := ""
+	if hasModel && model.DailyLimit > 0 {
+		limitPeriod = fmt.Sprintf("sb-%d-%d", model.ModelID, modes.Day(at))
+		dailyCount, _, err = c.Claims.ClaimChoiceCountsTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, limitPeriod)
+		if err != nil {
+			return appevents.ClaimResult{}, err
+		}
+		if dailyCount >= model.DailyLimit {
+			return appevents.ClaimResult{}, refused("daily limit reached for this target")
+		}
+	}
 	hit := false
 	if hasModel {
 		hit = d.SnowBallHit(model, snowType == int(d.SnowBallSuperType), drawValue(scope.GrantOperation, "events.wavee11c.snowball.hit/v1", uint64(total+1)))
@@ -445,6 +457,16 @@ func (c *Child) snowBallHit(ctx context.Context, scope appevents.MutationScope, 
 	}
 	if !inserted {
 		return snowBallStored(stored)
+	}
+	if hit && model.DailyLimit > 0 {
+		limitClaim := appevents.Claim{
+			PlayerID: int64(scope.Actor.PlayerID), OccurrenceID: scope.Occurrence.ID, Tier: dailyCount + 1,
+			Period: limitPeriod, Choice: snowBallHitChoice, ClaimedAt: at.UTC(),
+			GrantReceipt: claimBusinessKey(scope, "snowball-daily", total+1),
+		}
+		if _, _, err := c.Entitlements.Claims.InsertClaimTx(ctx, scope.Tx, limitClaim); err != nil {
+			return appevents.ClaimResult{}, err
+		}
 	}
 	cost := appi5.MaterialCost{Stacks: []appi5.StackMaterialCost{{ItemID: d.SnowBallItem(snowType == int(d.SnowBallSuperType)), Amount: 1}}}
 	lines := []events.RewardLine{}
