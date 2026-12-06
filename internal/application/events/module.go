@@ -67,6 +67,9 @@ func (commands Commands) Module() operator.Module {
 				operator.NewField("limit", operator.FieldInt, false, "page size").Bounded(1, MaxListLimit),
 				operator.NewField("cursor", operator.FieldString, false, "next_cursor of the previous page"),
 			}},
+			{Name: "events.asset_status", Help: "Generated asset completeness per activity; an activity the generated file does not carry answers UNKNOWN.", Fields: []operator.Field{
+				operator.NewField("activity_id", operator.FieldInt, false, "client activity id; omitted returns the whole catalogue"),
+			}},
 		},
 	}
 }

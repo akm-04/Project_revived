@@ -1146,7 +1146,7 @@ func main() {
 		map[string]operator.Handler{"ota.settings.set": appotarelease.SettingsSetHandler(otaSettingsFile, otaSettingsValue)},
 		map[string]operator.ReadHandler{"ota.status": operatorapi.OTAStatus(otaStatus), "ota.release": operatorapi.OTARelease(otaReleaseLookup)})
 	eventsModule := bindModule(eventCommands.Module(), nil,
-		map[string]operator.ReadHandler{"events.list": operatorapi.EventsList(eventService)})
+		map[string]operator.ReadHandler{"events.list": operatorapi.EventsList(eventService), "events.asset_status": operatorapi.EventsAssetStatus()})
 	catalogModule := bindModule(operatorcatalog.Module(), nil,
 		map[string]operator.ReadHandler{"catalog.search": operatorapi.CatalogSearch(operatorCatalogue)})
 	resetCommands := operatorgrant.ResetCommands{Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}}

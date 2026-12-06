@@ -75,7 +75,7 @@ func TestEventsModuleRefusesEachDeclaredRequiredFieldWhenMissing(t *testing.T) {
 
 func TestEventsListServerIsOptional(t *testing.T) {
 	module := Commands{}.Module()
-	if len(module.Reads) != 1 || module.Reads[0].Name != "events.list" {
+	if len(module.Reads) != 2 || module.Reads[0].Name != "events.list" || module.Reads[1].Name != "events.asset_status" {
 		t.Fatalf("reads = %+v", module.Reads)
 	}
 	for _, field := range module.Reads[0].Fields {
@@ -87,6 +87,19 @@ func TestEventsListServerIsOptional(t *testing.T) {
 		}
 	}
 	t.Fatal("events.list no longer declares the optional server field")
+}
+
+// TestEventsAssetStatusReadIsOptional: the page asks once for the whole
+// catalogue, and one activity id answers one row.
+func TestEventsAssetStatusReadIsOptional(t *testing.T) {
+	module := Commands{}.Module()
+	read := module.Reads[1]
+	if read.Name != "events.asset_status" || len(read.Fields) != 1 {
+		t.Fatalf("asset status read = %+v", read)
+	}
+	if field := read.Fields[0]; field.Name != "activity_id" || field.Required || field.Type != operator.FieldInt {
+		t.Fatalf("activity_id = %+v; want an optional int", field)
+	}
 }
 
 func TestEventsModuleDeclaresEveryCommand(t *testing.T) {

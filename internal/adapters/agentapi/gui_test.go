@@ -916,8 +916,8 @@ func TestGUIEventsScheduleOffersTheStagedRuns(t *testing.T) {
 		`select.disabled = runs.length === 0;`,
 		`if (targets[index].runID !== null) {`,
 		`payload.run_id = targets[index].runID;`,
-		`runCell(occurrence.run_id)`,
-		`"run #" + group.run_id`,
+		`"run #" + entity.run_id`,
+		`runSuffix(row.group.run_id)`,
 	} {
 		if !strings.Contains(events, fragment) {
 			t.Fatalf("events.js lost the staged-run schedule wiring %q", fragment)
@@ -929,6 +929,92 @@ func TestGUIEventsScheduleOffersTheStagedRuns(t *testing.T) {
 	}
 	if !strings.Contains(string(staging), "options.onRunStaged()") {
 		t.Fatal("events_configurable.js no longer refreshes the schedule run picker after staging")
+	}
+}
+
+// TestGUIEventsPageShowsTheOverviewAssetsAndCustomEvents proves the G39, G40,
+// G41 and BR12 wiring: the overview counts and three list buttons, the shared
+// expandable list with the asset filter and row actions, the asset status read,
+// the schedule prefill, and the Custom events section with its preview.
+func TestGUIEventsPageShowsTheOverviewAssetsAndCustomEvents(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/pages/events.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(contents)
+	for _, fragment := range []string{
+		`const readAssetStatus = "/agent/v1/reads/events.asset_status";`,
+		`import { mountExpandableList, openListPopup } from "../components/expandable_list.js";`,
+		`import { collapsibleSection } from "../components/section.js";`,
+		`id = "events-active-count"`,
+		`"events-running"`,
+		`"events-scheduled"`,
+		`"events-catalogue"`,
+		`" of " + ready + " active"`,
+		`"Running (" + liveRows("RUNNING").length + ")"`,
+		`"Scheduled (" + liveRows("SCHEDULED").length + ")"`,
+		`"Catalogue (" + state.definitions.length + ")"`,
+		`text: "Complete only"`,
+		`text: "With gaps"`,
+		`return entry.verdict === "COMPLETE";`,
+		`return entry.verdict === "GAPS";`,
+		`if (entry.verdict === "COMPLETE") {`,
+		`label: "Schedule",`,
+		`run: (selected) => prefillSchedule(selected[0].definition.activity_id),`,
+		`box.checked = true;`,
+		`commandCancel = "events.cancel";`,
+		`cancelOccurrence`,
+		`extendOccurrence`,
+		`endOccurrenceNow`,
+		`makeOccurrencePermanent`,
+		`"days left"`,
+		`"starts in"`,
+		`needs publish `,
+		`pictureElement("images/activities/" + identifier + ".png")`,
+		`collapsibleSection("Custom events"`,
+		`mountConfigurableEvents(formHost, pageContext, {`,
+		`template: row.template,`,
+		`embedded: true,`,
+		`identifierPrefix: prefix,`,
+		`label: "1149 · Double Skin Consume",`,
+		`label: "1185 · Academy Supermarket",`,
+		`openTemplatePreview`,
+		`pictureElement(slot.path)`,
+		`onMounted: (instance, modal) => {`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("events.js lacks the G39/G40/G41 wiring %q", fragment)
+		}
+	}
+
+	staging, err := guiAssets.ReadFile("guiassets/pages/events_configurable.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	configurable := string(staging)
+	for _, fragment := range []string{
+		`const embedded = options.embedded === true;`,
+		`const identifierPrefix = typeof options.identifierPrefix === "string"`,
+		`function identifier(name) {`,
+		`identifier("events-run-rows")`,
+		`identifier("events-run-tab")`,
+		`identifier("events-market-rows")`,
+		`identifier(side + "-zoom")`,
+		`if (selectedTemplate === academyTemplateID) {`,
+		`drawTab(tabCanvas, tabWidth, tabHeight, false);`,
+		`[["left", canvases.left], ["right", canvases.right], ["tab", tabCanvas], ["selected_tab", selectedCanvas]]`,
+	} {
+		if !strings.Contains(configurable, fragment) {
+			t.Fatalf("events_configurable.js lacks the G41 embedded-form wiring %q", fragment)
+		}
+	}
+
+	expandable, err := guiAssets.ReadFile("guiassets/components/expandable_list.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(expandable), "settings.onMounted(mounted, dialog);") {
+		t.Fatal("expandable_list.js does not expose the mounted list and dialog to the page")
 	}
 }
 
@@ -1199,8 +1285,8 @@ func TestGUIEventsConfigurableOffersAcademyMarket(t *testing.T) {
 	for _, fragment := range []string{
 		"const academyTemplateID = \"academy_market\";",
 		"\"1185 · Academy Supermarket\"",
-		"templateSelect.id = \"events-run-template\";",
-		"rowsHost.id = \"events-market-rows\";",
+		"templateSelect.id = identifier(\"events-run-template\");",
+		"rowsHost.id = identifier(\"events-market-rows\");",
 		"template: academyTemplateID,",
 		"activity_id: academyActivityID,",
 		"market_rows: market.rows.map",

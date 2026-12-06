@@ -19,6 +19,7 @@ import (
 	appota "gxb.local/backend/v2/internal/application/otarelease"
 	"gxb.local/backend/v2/internal/application/playerdirectory"
 	apppublication "gxb.local/backend/v2/internal/application/publication"
+	eventscontent "gxb.local/backend/v2/internal/content/events"
 	"gxb.local/backend/v2/internal/domain/events"
 )
 
@@ -215,6 +216,23 @@ func EventsList(service EventsListService) Read {
 			return nil, err
 		}
 		return service.List(ctx, filter)
+	}
+}
+
+// EventsAssetStatus serves the generated per-activity asset status (G40); an
+// activity the generated file does not carry answers UNKNOWN, never a guessed
+// verdict.
+func EventsAssetStatus() Read {
+	return func(_ context.Context, values url.Values) (any, error) {
+		raw := values.Get("activity_id")
+		if raw == "" {
+			return eventscontent.AssetStatusAll()
+		}
+		activityID, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || activityID <= 0 {
+			return nil, operator.Refuse(operator.CodeReadInvalid, "activity_id must be a positive id", nil)
+		}
+		return eventscontent.AssetStatus(activityID)
 	}
 }
 

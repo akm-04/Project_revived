@@ -33,6 +33,9 @@ export function openListPopup(options) {
       },
     });
     mounted = mountExpandableList(dialog.body, Object.assign({}, settings, { popup: true }));
+    if (typeof settings.onMounted === "function") {
+      settings.onMounted(mounted, dialog);
+    }
     const close = actionButton(settings.closeLabel || "Close", false, "list-popup-close");
     close.addEventListener("click", () => dialog.close());
     dialog.footer.append(close, mounted.actionBar);
