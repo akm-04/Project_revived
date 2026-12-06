@@ -58,6 +58,10 @@ const (
 	RewardPeriodPrefix   = "aw:"
 	DrawPeriodPrefix     = "draw:"
 	ExchangePeriodPrefix = "ex:"
+	// GameDayPeriodPrefix is the shared game-day period prefix produced by
+	// appevents.GameDayPeriod ("day:<n>"); a daily free draw from any day of
+	// one occurrence carries it.
+	GameDayPeriodPrefix = "day:"
 )
 
 var (
@@ -138,11 +142,14 @@ func FusionIDsWire() string {
 	return strings.Join(ids, "|")
 }
 
-// RewardRow is one activity_fusion_reward.lua level row.
+// RewardRow is one activity_fusion_reward.lua level row. Row 6's non-zero
+// drops column replaces its gift column in the client's reward view
+// (Activity1076.lua:388-398), so DropIDs is the level-6 award.
 type RewardRow struct {
 	ID         int64
 	ElementReq int64
 	GiftID     int64
+	DropIDs    []int64
 }
 
 var rewardRows = []RewardRow{
@@ -151,11 +158,19 @@ var rewardRows = []RewardRow{
 	{ID: 3, ElementReq: 130, GiftID: 90001554},
 	{ID: 4, ElementReq: 150, GiftID: 90001555},
 	{ID: 5, ElementReq: 280, GiftID: 90001556},
-	{ID: 6, ElementReq: 310, GiftID: 90001557},
+	{ID: 6, ElementReq: 310, GiftID: 90001557,
+		DropIDs: []int64{50005149, 50001885, 50001047, 50001181, 90001027}},
 }
 
 // RewardRows returns a copy of the 1076 reward table.
-func RewardRows() []RewardRow { return append([]RewardRow(nil), rewardRows...) }
+func RewardRows() []RewardRow {
+	out := make([]RewardRow, len(rewardRows))
+	for index, row := range rewardRows {
+		out[index] = RewardRow{ID: row.ID, ElementReq: row.ElementReq, GiftID: row.GiftID,
+			DropIDs: append([]int64(nil), row.DropIDs...)}
+	}
+	return out
+}
 
 // ElementLevel is the number of reward thresholds the collected elements have
 // reached, capped at the table length (Activity1076.lua:262-268).
@@ -198,8 +213,8 @@ func FusionProgressOf(records []Record) FusionProgress {
 	return progress
 }
 
-// RewardGiftID maps an award id to its activity_fusion_reward gift. Claims
-// past the last level keep granting row 6 (Activity1076.lua:242-264).
+// RewardGiftID maps an award id to its activity_fusion_reward gift column.
+// Claims past the last level keep reading row 6 (Activity1076.lua:242-264).
 func RewardGiftID(awardID int64) (int64, bool) {
 	if awardID < 1 {
 		return 0, false
@@ -209,6 +224,20 @@ func RewardGiftID(awardID int64) (int64, bool) {
 		row = int64(len(rewardRows))
 	}
 	return rewardRows[row-1].GiftID, true
+}
+
+// RewardDropIDs returns the drop items a reward row grants instead of its gift
+// column. Only row 6 names drops; every other row has none. Claims past the
+// last level keep reading row 6 (Activity1076.lua:242-264).
+func RewardDropIDs(awardID int64) []int64 {
+	if awardID < 1 {
+		return nil
+	}
+	row := awardID
+	if row > int64(len(rewardRows)) {
+		row = int64(len(rewardRows))
+	}
+	return append([]int64(nil), rewardRows[row-1].DropIDs...)
 }
 
 // CheckFusionAward enforces the client's claim gate (Activity1076.lua:261-274):
@@ -437,8 +466,10 @@ func ExchangeRowOf(id int64) (ExchangeRow, bool) {
 func ExchangeRowCount() int { return len(exchangeRows) }
 
 // IsDrawClaim reports whether a claim row is a free daily draw or a paid draw.
-func IsDrawClaim(period, freePeriod string) bool {
-	return period == freePeriod || strings.HasPrefix(period, DrawPeriodPrefix)
+// Free draws from earlier days of the same occurrence stay draw claims: only
+// FreeAvailable compares against today's period.
+func IsDrawClaim(period string) bool {
+	return strings.HasPrefix(period, DrawPeriodPrefix) || strings.HasPrefix(period, GameDayPeriodPrefix)
 }
 
 // PoolLedger is the derived pool state of one player.
@@ -450,12 +481,13 @@ type PoolLedger struct {
 	Bought      []int64
 }
 
-// PoolLedgerOf derives the pool state from draw and exchange rows only.
-func PoolLedgerOf(records []Record, freePeriod string) PoolLedger {
+// PoolLedgerOf derives the pool state from draw and exchange rows only. Every
+// free draw of the occurrence counts, whatever game day it was claimed on.
+func PoolLedgerOf(records []Record) PoolLedger {
 	ledger := PoolLedger{Bought: make([]int64, len(exchangeRows))}
 	for _, record := range records {
 		switch {
-		case record.Period == freePeriod:
+		case strings.HasPrefix(record.Period, GameDayPeriodPrefix):
 			ledger.FreeDraws++
 		case strings.HasPrefix(record.Period, DrawPeriodPrefix):
 			switch record.Tier {

@@ -141,12 +141,20 @@ func (c *Child) claimFusionReward(ctx context.Context, scope appevents.MutationS
 	if !found {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
+	dropIDs := d.RewardDropIDs(request.AwardID)
 	stream := combat.NewStream(scope.GrantOperation.Derive("events.wavee9c.fusion_reward/v1", uint64(request.AwardID)))
 	result, err := c.Entitlements.ClaimTx(ctx, scope,
 		appevents.Entitlement{RowID: request.AwardID, Period: d.RewardPeriod(request.AwardID), Choice: 1},
 		func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
 			if read.Occurrence.State(read.DecisionAt) != events.PhaseRunning {
 				return nil, refused("the activity is not running")
+			}
+			if len(dropIDs) > 0 {
+				lines := make([]events.RewardLine, 0, len(dropIDs))
+				for _, itemID := range dropIDs {
+					lines = append(lines, events.RewardLine{Kind: events.RewardKindItem, ItemID: itemID, Amount: 1})
+				}
+				return lines, nil
 			}
 			return c.giftLines(ctx, read, giftID, stream)
 		})
@@ -329,9 +337,8 @@ func (c *Child) ExchangeConsume(ctx context.Context, actor identity.ActorContext
 		if err != nil {
 			return nil, err
 		}
-		freePeriod := appevents.GameDayPeriod(at)
-		ledger := d.PoolLedgerOf(recordsOf(claims), freePeriod)
-		if err := d.CheckExchange(row, ledger.Bought[row.ID-1], ledger.Balance(), rareWins(claims, freePeriod)); err != nil {
+		ledger := d.PoolLedgerOf(recordsOf(claims))
+		if err := d.CheckExchange(row, ledger.Bought[row.ID-1], ledger.Balance(), rareWins(claims)); err != nil {
 			return nil, refused(err.Error())
 		}
 		ordinal := ledger.Bought[row.ID-1] + 1
@@ -416,21 +423,21 @@ func Module(child *Child) appevents.Module {
 func (c *Child) poolBaseInfo(claims []appevents.Claim, at time.Time) map[string]any {
 	freePeriod := appevents.GameDayPeriod(at)
 	records := recordsOf(claims)
-	ledger := d.PoolLedgerOf(records, freePeriod)
+	ledger := d.PoolLedgerOf(records)
 	freeTimes := int64(0)
 	if d.FreeAvailable(records, freePeriod) {
 		freeTimes = 1
 	}
-	return d.BaseInfo(freeTimes, ledger.Balance(), ledger.Bought, rareWins(claims, freePeriod))
+	return d.BaseInfo(freeTimes, ledger.Balance(), ledger.Bought, rareWins(claims))
 }
 
 // rareWins counts the draw claims whose stored award body carries the pool's
 // super-rare item; the rare exchange closes after the first win
 // (ACTIVITY_CONSUME_POOL_RULE text 3).
-func rareWins(claims []appevents.Claim, freePeriod string) int64 {
+func rareWins(claims []appevents.Claim) int64 {
 	wins := int64(0)
 	for _, claim := range claims {
-		if !d.IsDrawClaim(claim.Period, freePeriod) || len(claim.AwardBody) == 0 {
+		if !d.IsDrawClaim(claim.Period) || len(claim.AwardBody) == 0 {
 			continue
 		}
 		var body struct {

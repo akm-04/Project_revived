@@ -156,7 +156,7 @@ func TestPoolLedger(t *testing.T) {
 		{Tier: 4, Period: ExchangePeriod(1)},
 		{Tier: 1, Period: ExchangePeriod(1)},
 	}
-	ledger := PoolLedgerOf(records, free)
+	ledger := PoolLedgerOf(records)
 	if ledger.FreeDraws != 1 || ledger.PaidDraws != 1 || ledger.ElevenDraws != 1 || ledger.TicketDraws != 1 {
 		t.Fatalf("ledger = %+v", ledger)
 	}
@@ -181,6 +181,58 @@ func TestPoolLedger(t *testing.T) {
 	}
 	if !FreeAvailable(records, "day:43") {
 		t.Fatal("next game day has no free draw")
+	}
+}
+
+func TestFreeDrawsAcrossGameDayRollover(t *testing.T) {
+	dayOne := "day:42"
+	dayTwo := "day:43"
+	records := []Record{{Tier: 1, Period: dayOne}}
+	if !IsDrawClaim(dayOne) || !IsDrawClaim(dayTwo) || !IsDrawClaim(DrawPeriod(1)) {
+		t.Fatal("a draw claim was not recognized")
+	}
+	if IsDrawClaim(ExchangePeriod(1)) {
+		t.Fatal("an exchange claim was recognized as a draw")
+	}
+	ledger := PoolLedgerOf(records)
+	if ledger.FreeDraws != 1 || ledger.EarnedPoints() != 10 {
+		t.Fatalf("day 1 ledger = %+v points=%d", ledger, ledger.EarnedPoints())
+	}
+	if !FreeAvailable(records, dayTwo) {
+		t.Fatal("day 2 has no free draw after day 1 used one")
+	}
+	if FreeAvailable(records, dayOne) {
+		t.Fatal("day 1 free draw is marked available after use")
+	}
+	records = append(records, Record{Tier: 1, Period: dayTwo})
+	ledger = PoolLedgerOf(records)
+	if ledger.FreeDraws != 2 || ledger.EarnedPoints() != 20 {
+		t.Fatalf("rollover ledger = %+v points=%d", ledger, ledger.EarnedPoints())
+	}
+}
+
+func TestRewardDropIDs(t *testing.T) {
+	levelSix := RewardDropIDs(6)
+	want := []int64{50005149, 50001885, 50001047, 50001181, 90001027}
+	if len(levelSix) != len(want) {
+		t.Fatalf("row 6 drops = %v", levelSix)
+	}
+	for index, itemID := range want {
+		if levelSix[index] != itemID {
+			t.Fatalf("row 6 drop %d = %d, want %d", index, levelSix[index], itemID)
+		}
+	}
+	for awardID := int64(1); awardID <= 5; awardID++ {
+		if drops := RewardDropIDs(awardID); len(drops) != 0 {
+			t.Fatalf("row %d drops = %v", awardID, drops)
+		}
+	}
+	if drops := RewardDropIDs(7); len(drops) != len(want) {
+		t.Fatalf("post-max drops = %v", drops)
+	}
+	levelSix[0] = 0
+	if RewardDropIDs(6)[0] != want[0] {
+		t.Fatal("RewardDropIDs returned the table slice")
 	}
 }
 

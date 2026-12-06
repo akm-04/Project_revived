@@ -5,6 +5,7 @@ package playerdisplay_test
 import (
 	"net/http"
 	"reflect"
+	"strconv"
 	"testing"
 	"time"
 
@@ -23,6 +24,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/events/wavee9c"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
@@ -102,6 +104,28 @@ func waveE9CBaseInfo(t *testing.T, body map[string]any) map[string]any {
 		t.Fatalf("reply has no base_info: %#v", body)
 	}
 	return base
+}
+
+// waveE9CAssertLevelSixAwards pins the reward activity_fusion_reward.lua row 6
+// specifies: its non-zero drops column replaces the gift column for the level-6
+// and post-max awards (Activity1076.lua:388-398).
+func waveE9CAssertLevelSixAwards(t *testing.T, awards []map[string]any) {
+	t.Helper()
+	want := map[int64]int64{50005149: 1, 50001885: 1, 50001047: 1, 50001181: 1, 90001027: 1}
+	if len(awards) != len(want) {
+		t.Fatalf("1076 level 6 awards = %#v, want %v", awards, want)
+	}
+	for _, award := range awards {
+		itemID := waveE8ANumber(t, award["table_id"])
+		amount, expected := want[itemID]
+		if !expected {
+			t.Fatalf("1076 level 6 unexpected award %d in %#v", itemID, awards)
+		}
+		if got := waveE8ANumber(t, award["item_num"]); got != amount {
+			t.Fatalf("1076 level 6 award %d x%d, want x%d", itemID, got, amount)
+		}
+		delete(want, itemID)
+	}
 }
 
 // waveE9CRareClaim stores one draw claim whose award body carries the pool's
@@ -195,8 +219,12 @@ func TestEventWaveE9CNative(t *testing.T) {
 			t.Fatalf("1076 award %d: %d %#v", awardID, status, reply)
 		}
 		replyconformance.Check(t, 231, reply)
-		if awards := waveE8AAwards(t, reply["awards"]); len(awards) == 0 {
+		awards := waveE8AAwards(t, reply["awards"])
+		if len(awards) == 0 {
 			t.Fatalf("1076 award %d granted nothing", awardID)
+		}
+		if awardID == wavee9c.FusionMaxLevel {
+			waveE9CAssertLevelSixAwards(t, awards)
 		}
 	}
 	fusionDetails = waveE2Details(t, f.activity, a, wavee9c.ElementFusionActivityID)
@@ -217,9 +245,11 @@ func TestEventWaveE9CNative(t *testing.T) {
 		t.Fatalf("1076 post-max award: %d %#v", postMaxStatus, postMaxReply)
 	}
 	replyconformance.Check(t, 231, postMaxReply)
-	if awards := waveE8AAwards(t, postMaxReply["awards"]); len(awards) == 0 {
+	postMaxAwards := waveE8AAwards(t, postMaxReply["awards"])
+	if len(postMaxAwards) == 0 {
 		t.Fatal("1076 post-max award granted nothing")
 	}
+	waveE9CAssertLevelSixAwards(t, postMaxAwards)
 
 	// --- 1168 Consume Pool -------------------------------------------------
 	exec(t, p, `INSERT INTO player_currency_balances(player_id,resource_key,amount,state_version,updated_at)
@@ -353,5 +383,41 @@ func TestEventWaveE9CNative(t *testing.T) {
 	postEndClaim := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, postMaxParams, postMaxOp))
 	if postEndClaim.HTTPStatus != http.StatusOK || !reflect.DeepEqual(postEndClaim.Body, postMaxReply) {
 		t.Fatalf("post-end MID 231 replay status=%d body=%#v first=%#v", postEndClaim.HTTPStatus, postEndClaim.Body, postMaxReply)
+	}
+}
+
+// TestEventWaveE9CCrossDayNative proves the 1168 free draw resets at the 05:00
+// GMT+8 rollover while the earlier day's free draw keeps its points and its
+// rare win. Authoritative time cannot move backwards, so Day 1 is a seeded
+// ledger row; the Day 2 details and free claim run through production.
+func TestEventWaveE9CCrossDayNative(t *testing.T) {
+	p := pool(t)
+	installed(t, p)
+	extensionReset(t, p, wavee9c.ConsumePoolActivityID)
+	a := bornActor(t, p)
+	f := waveE9CServices(t, p, a)
+	waveE8D1DeployAndSchedule(t, p, f.modules, wavee9c.ConsumePoolActivityID, "168h", time.Now().UTC().Add(-time.Hour))
+	occurrenceID := waveE9COccurrenceID(t, p, wavee9c.ConsumePoolActivityID, a.LogicalServerID)
+	dayOne := "day:" + strconv.FormatInt(modes.Day(time.Now().UTC())-1, 10)
+	waveE9CRareClaim(t, p, occurrenceID, a.PlayerID, 1, dayOne, `{"awards":[{"table_id":50001799,"item_num":1}]}`)
+
+	base := waveE9CBaseInfo(t, waveE2Details(t, f.activity, a, wavee9c.ConsumePoolActivityID))
+	if waveE8BNumber(t, base["free_times"]) != 1 || waveE8BNumber(t, base["point"]) != 10 ||
+		waveE8BNumber(t, base["special_times"]) != 1 {
+		t.Fatalf("day 2 base_info = %#v, want free_times=1 point=10 special_times=1", base)
+	}
+	crystals := waveE8I1ACrystals(t, p, a.PlayerID)
+	status, reply := waveE2Claim(t, f.reward, a, op(), map[string]any{"activity_id": wavee9c.ConsumePoolActivityID, "award_id": int64(1)})
+	if status != http.StatusOK {
+		t.Fatalf("day 2 free draw: %d %#v", status, reply)
+	}
+	replyconformance.Check(t, 231, reply)
+	base = waveE9CBaseInfo(t, reply)
+	if waveE8BNumber(t, base["free_times"]) != 0 || waveE8BNumber(t, base["point"]) != 20 ||
+		waveE8BNumber(t, base["special_times"]) < 1 {
+		t.Fatalf("day 2 free draw base_info = %#v, want free_times=0 point=20 special_times>=1", base)
+	}
+	if got := waveE8I1ACrystals(t, p, a.PlayerID); got != crystals {
+		t.Fatalf("day 2 free draw spent crystals: %d -> %d", crystals, got)
 	}
 }
