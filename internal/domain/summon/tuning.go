@@ -21,18 +21,29 @@ type Tuning struct {
 	Partner           int64   `json:"partner_id"`
 	Pet               int64   `json:"pet_id"`
 	// JuicePerPull is a pointer so the operator can set 0 (no juice); nil keeps the source policy.
-	JuicePerPull   *int64           `json:"juice_per_pull"`
-	Main           []int64          `json:"main_ids"`
-	Second         []int64          `json:"second_ids"`
-	SXClassWeights map[string]int64 `json:"sx_class_weights"`
-	SXHotspotShare int64            `json:"sx_hotspot_share_per_10000"`
-	SXHotspotPity  int64            `json:"sx_hotspot_pity"`
+	JuicePerPull *int64 `json:"juice_per_pull"`
+	// The trading card rates follow the same rule: nil keeps the source policy and 0 disables the source.
+	TradingCardSmallPerTenPulls  *int64           `json:"trading_card_small_per_10_pulls"`
+	TradingCardMediumPaidPerPull *int64           `json:"trading_card_medium_paid_per_pull"`
+	TradingCardTicketPerPull     *int64           `json:"trading_card_ticket_per_pull"`
+	TradingCardMediumFreePerPull *int64           `json:"trading_card_medium_free_per_pull"`
+	TradingCardSXPerPull         *int64           `json:"trading_card_sx_per_pull"`
+	TradingCardMagicPerPull      *int64           `json:"trading_card_magic_per_pull"`
+	TradingCardGachaponPerPull   *int64           `json:"trading_card_gachapon_per_pull"`
+	Main                         []int64          `json:"main_ids"`
+	Second                       []int64          `json:"second_ids"`
+	SXClassWeights               map[string]int64 `json:"sx_class_weights"`
+	SXHotspotShare               int64            `json:"sx_hotspot_share_per_10000"`
+	SXHotspotPity                int64            `json:"sx_hotspot_pity"`
 }
 
 var errTuning = errors.New("summon: operator tuning")
 
 // MaxJuicePerPull bounds the overlay so a typo cannot flood backpacks (a 100-pull Small purchase pays 100 x this).
 const MaxJuicePerPull = 100
+
+// MaxTradingCardPerPull bounds each trading card rate the same way.
+const MaxTradingCardPerPull = 100
 
 // ValidateTuningDocument is the operator writer's strict gate: version 1 plus
 // the bounds no catalog is needed for. Hero ids and cohort sizes need the
@@ -54,6 +65,11 @@ func validateTuningValues(t Tuning) error {
 	}
 	if t.FeaturedPity < 0 || t.ExtensionWeight < 0 || t.SXHotspotPity < 0 || (t.JuicePerPull != nil && (*t.JuicePerPull < 0 || *t.JuicePerPull > MaxJuicePerPull)) {
 		return errTuning
+	}
+	for _, rate := range []*int64{t.TradingCardSmallPerTenPulls, t.TradingCardMediumPaidPerPull, t.TradingCardTicketPerPull, t.TradingCardMediumFreePerPull, t.TradingCardSXPerPull, t.TradingCardMagicPerPull, t.TradingCardGachaponPerPull} {
+		if rate != nil && (*rate < 0 || *rate > MaxTradingCardPerPull) {
+			return errTuning
+		}
 	}
 	if t.SXClassWeights != nil && validClassWeights(t.SXClassWeights) != nil {
 		return errTuning
@@ -83,6 +99,13 @@ func (c Catalog) Tune(t Tuning) (Catalog, error) {
 	if t.JuicePerPull != nil {
 		p.Juice.PerPull = *t.JuicePerPull
 	}
+	p.TradingCard.SmallPerTenPulls = overridePointer(p.TradingCard.SmallPerTenPulls, t.TradingCardSmallPerTenPulls)
+	p.TradingCard.MediumPaidPerPull = overridePointer(p.TradingCard.MediumPaidPerPull, t.TradingCardMediumPaidPerPull)
+	p.TradingCard.TicketPerPull = overridePointer(p.TradingCard.TicketPerPull, t.TradingCardTicketPerPull)
+	p.TradingCard.MediumFreePerPull = overridePointer(p.TradingCard.MediumFreePerPull, t.TradingCardMediumFreePerPull)
+	p.TradingCard.SXPerPull = overridePointer(p.TradingCard.SXPerPull, t.TradingCardSXPerPull)
+	p.TradingCard.MagicPerPull = overridePointer(p.TradingCard.MagicPerPull, t.TradingCardMagicPerPull)
+	p.TradingCard.GachaponPerPull = overridePointer(p.TradingCard.GachaponPerPull, t.TradingCardGachaponPerPull)
 	if err := c.summonable([]int64{t.Partner, t.Pet}, false); err != nil {
 		return c, err
 	}
@@ -157,6 +180,14 @@ func distinctIDs(ids []int64) int {
 		seen[id] = struct{}{}
 	}
 	return len(seen)
+}
+
+// overridePointer applies an optional overlay value; nil keeps the source and 0 disables.
+func overridePointer(source int64, tuned *int64) int64 {
+	if tuned == nil {
+		return source
+	}
+	return *tuned
 }
 
 func override(source, tuned int64) int64 {

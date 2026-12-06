@@ -2836,7 +2836,7 @@
    "isolation": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 564,
+     "line": 590,
      "value": "serializable"
     }
    ],
@@ -2844,7 +2844,7 @@
    "read_only": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 564,
+     "line": 590,
      "value": "false"
     }
    ],
@@ -2852,12 +2852,12 @@
     "internal/application/i5/mission_facts.go:129",
     "internal/application/i5/service.go:1467",
     "internal/application/i5/service.go:751",
-    "internal/application/summon/mode.go:618"
+    "internal/application/summon/mode.go:644"
    ],
    "retry": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 564,
+     "line": 590,
      "value": "6"
     }
    ],
@@ -2892,8 +2892,8 @@
     "internal/adapters/postgres/librarystore/logs.go:32",
     "internal/adapters/postgres/librarystore/store.go:205",
     "internal/adapters/postgres/spiritstore/store.go:43",
-    "internal/adapters/postgres/summonstore/store.go:45",
-    "internal/adapters/postgres/summonstore/store.go:53"
+    "internal/adapters/postgres/summonstore/store.go:53",
+    "internal/adapters/postgres/summonstore/store.go:61"
    ],
    "system": "summon",
    "transactions": [
@@ -2901,7 +2901,7 @@
      "file": "internal/application/summon/mode.go",
      "function": "Mode.purchase",
      "isolation": "serializable",
-     "line": 564,
+     "line": 590,
      "read_only": "false",
      "retry": "6"
     }
@@ -3114,15 +3114,15 @@
     },
     {
      "file": "internal/adapters/postgres/summonstore/store.go",
-     "line": 74,
+     "line": 85,
      "statement": "SELECT payload::text,payload_version FROM summon_tuning"
     }
    ],
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/summon/mode.go:596",
-    "UNRESOLVED draw at internal/domain/summon/summon.go:409",
+    "UNRESOLVED apply at internal/application/summon/mode.go:622",
+    "UNRESOLVED draw at internal/domain/summon/summon.go:433",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED observe at internal/application/achievement/service.go:332"
    ],
@@ -4187,7 +4187,7 @@
    "isolation": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 186,
+     "line": 193,
      "value": "repeatable_read"
     }
    ],
@@ -4195,7 +4195,7 @@
    "read_only": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 186,
+     "line": 193,
      "value": "true"
     }
    ],
@@ -4203,7 +4203,7 @@
    "retry": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 186,
+     "line": 193,
      "value": "6"
     }
    ],
@@ -4214,7 +4214,7 @@
      "file": "internal/application/summon/mode.go",
      "function": "Mode.Load",
      "isolation": "repeatable_read",
-     "line": 186,
+     "line": 193,
      "read_only": "true",
      "retry": "6"
     }
@@ -4262,7 +4262,7 @@
     },
     {
      "file": "internal/adapters/postgres/summonstore/store.go",
-     "line": 74,
+     "line": 85,
      "statement": "SELECT payload::text,payload_version FROM summon_tuning"
     }
    ],
@@ -6114,7 +6114,7 @@
    "isolation": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 564,
+     "line": 590,
      "value": "serializable"
     }
    ],
@@ -6122,7 +6122,7 @@
    "read_only": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 564,
+     "line": 590,
      "value": "false"
     }
    ],
@@ -6130,12 +6130,12 @@
     "internal/application/i5/mission_facts.go:129",
     "internal/application/i5/service.go:1467",
     "internal/application/i5/service.go:751",
-    "internal/application/summon/mode.go:618"
+    "internal/application/summon/mode.go:644"
    ],
    "retry": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 564,
+     "line": 590,
      "value": "6"
     }
    ],
@@ -6167,8 +6167,8 @@
     "internal/adapters/postgres/librarystore/logs.go:32",
     "internal/adapters/postgres/librarystore/store.go:205",
     "internal/adapters/postgres/spiritstore/store.go:43",
-    "internal/adapters/postgres/summonstore/store.go:45",
-    "internal/adapters/postgres/summonstore/store.go:53"
+    "internal/adapters/postgres/summonstore/store.go:53",
+    "internal/adapters/postgres/summonstore/store.go:61"
    ],
    "system": "summon",
    "transactions": [
@@ -6176,7 +6176,7 @@
      "file": "internal/application/summon/mode.go",
      "function": "Mode.purchase",
      "isolation": "serializable",
-     "line": 564,
+     "line": 590,
      "read_only": "false",
      "retry": "6"
     }
@@ -6379,14 +6379,14 @@
     },
     {
      "file": "internal/adapters/postgres/summonstore/store.go",
-     "line": 74,
+     "line": 85,
      "statement": "SELECT payload::text,payload_version FROM summon_tuning"
     }
    ],
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/summon/mode.go:596",
+    "UNRESOLVED apply at internal/application/summon/mode.go:622",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -6396,7 +6396,7 @@
    "isolation": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 564,
+     "line": 590,
      "value": "serializable"
     }
    ],
@@ -6404,17 +6404,17 @@
    "read_only": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 564,
+     "line": 590,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/summon/mode.go:618"
+    "internal/application/summon/mode.go:644"
    ],
    "retry": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 564,
+     "line": 590,
      "value": "6"
     }
    ],
@@ -6424,8 +6424,8 @@
     "internal/adapters/postgres/i5store/missions.go:57",
     "internal/adapters/postgres/i5store/missions.go:65",
     "internal/adapters/postgres/i5store/store.go:928",
-    "internal/adapters/postgres/summonstore/store.go:45",
-    "internal/adapters/postgres/summonstore/store.go:53"
+    "internal/adapters/postgres/summonstore/store.go:53",
+    "internal/adapters/postgres/summonstore/store.go:61"
    ],
    "system": "summon",
    "transactions": [
@@ -6433,7 +6433,7 @@
      "file": "internal/application/summon/mode.go",
      "function": "Mode.purchase",
      "isolation": "serializable",
-     "line": 564,
+     "line": 590,
      "read_only": "false",
      "retry": "6"
     }
@@ -6536,12 +6536,12 @@
     },
     {
      "file": "internal/adapters/postgres/summonstore/store.go",
-     "line": 74,
+     "line": 85,
      "statement": "SELECT payload::text,payload_version FROM summon_tuning"
     }
    ],
    "unknown": [
-    "UNRESOLVED apply at internal/application/summon/mode.go:596",
+    "UNRESOLVED apply at internal/application/summon/mode.go:622",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -38946,7 +38946,7 @@
    "isolation": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 564,
+     "line": 590,
      "value": "serializable"
     }
    ],
@@ -38954,18 +38954,18 @@
    "read_only": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 564,
+     "line": 590,
      "value": "false"
     }
    ],
    "receipt_writes": [
     "internal/application/i5/service.go:751",
-    "internal/application/summon/mode.go:618"
+    "internal/application/summon/mode.go:644"
    ],
    "retry": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 564,
+     "line": 590,
      "value": "6"
     }
    ],
@@ -38995,8 +38995,8 @@
     "internal/adapters/postgres/librarystore/logs.go:32",
     "internal/adapters/postgres/librarystore/store.go:205",
     "internal/adapters/postgres/spiritstore/store.go:43",
-    "internal/adapters/postgres/summonstore/store.go:45",
-    "internal/adapters/postgres/summonstore/store.go:53"
+    "internal/adapters/postgres/summonstore/store.go:53",
+    "internal/adapters/postgres/summonstore/store.go:61"
    ],
    "system": "summon",
    "transactions": [
@@ -39004,7 +39004,7 @@
      "file": "internal/application/summon/mode.go",
      "function": "Mode.purchase",
      "isolation": "serializable",
-     "line": 564,
+     "line": 590,
      "read_only": "false",
      "retry": "6"
     }
@@ -39182,14 +39182,14 @@
     },
     {
      "file": "internal/adapters/postgres/summonstore/store.go",
-     "line": 74,
+     "line": 85,
      "statement": "SELECT payload::text,payload_version FROM summon_tuning"
     }
    ],
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/summon/mode.go:596",
+    "UNRESOLVED apply at internal/application/summon/mode.go:622",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
