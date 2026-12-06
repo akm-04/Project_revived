@@ -120,6 +120,36 @@ func TestChargeReadsHalfOpenWindow(t *testing.T) {
 	}
 }
 
+func TestServerChargedPlayerCountTx(t *testing.T) {
+	pool := chargeReadPool(t)
+	const server, other = identity.LogicalServerID(952), identity.LogicalServerID(953)
+	const first, second, elsewhere = identity.PlayerID(95200001), identity.PlayerID(95200002), identity.PlayerID(95300001)
+	chargeReadSeed(t, pool, server, first)
+	chargeReadSeed(t, pool, server, second)
+	chargeReadSeed(t, pool, other, elsewhere)
+	base := time.Date(2026, 3, 2, 10, 0, 0, 0, time.UTC)
+	chargeReadLedgerRow(t, pool, server, first, base, 10)
+	chargeReadLedgerRow(t, pool, server, first, base.Add(time.Hour), 20)
+	chargeReadLedgerRow(t, pool, server, second, base.Add(30*time.Minute), 30)
+	chargeReadLedgerRow(t, pool, server, second, base.Add(3*time.Hour), 40)
+	chargeReadLedgerRow(t, pool, other, elsewhere, base, 50)
+	store := commerceprivilegestore.Store{}
+
+	for _, window := range []struct {
+		from, to time.Time
+		want     int64
+	}{
+		{base, base.Add(2 * time.Hour), 2},
+		{base, base.Add(time.Minute), 1},
+		{base.Add(3 * time.Hour), base.Add(4 * time.Hour), 1},
+		{base.Add(4 * time.Hour), base.Add(5 * time.Hour), 0},
+	} {
+		got, err := store.ServerChargedPlayerCountTx(context.Background(), pool, server, window.from, window.to)
+		if err != nil || got != window.want {
+			t.Fatalf("ServerChargedPlayerCountTx(%v, %v) = %d, want %d (err %v)", window.from, window.to, got, window.want, err)
+		}
+	}
+}
 func TestLifetimeChargeTxRootStates(t *testing.T) {
 	pool := chargeReadPool(t)
 	store := commerceprivilegestore.Store{}
