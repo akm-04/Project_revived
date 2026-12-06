@@ -191,7 +191,7 @@
    "isolation": [
     {
      "file": "internal/application/gmquestion/service.go",
-     "line": 169,
+     "line": 187,
      "value": "repeatable_read"
     }
    ],
@@ -199,7 +199,7 @@
    "read_only": [
     {
      "file": "internal/application/gmquestion/service.go",
-     "line": 169,
+     "line": 187,
      "value": "true"
     }
    ],
@@ -207,7 +207,7 @@
    "retry": [
     {
      "file": "internal/application/gmquestion/service.go",
-     "line": 169,
+     "line": 187,
      "value": "3"
     }
    ],
@@ -218,7 +218,7 @@
      "file": "internal/application/gmquestion/service.go",
      "function": "Service.List",
      "isolation": "repeatable_read",
-     "line": 169,
+     "line": 187,
      "read_only": "true",
      "retry": "3"
     }
@@ -247,7 +247,7 @@
    "isolation": [
     {
      "file": "internal/application/gmquestion/service.go",
-     "line": 90,
+     "line": 94,
      "value": "serializable"
     }
    ],
@@ -255,22 +255,23 @@
    "read_only": [
     {
      "file": "internal/application/gmquestion/service.go",
-     "line": 90,
+     "line": 94,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/gmquestion/service.go:135"
+    "internal/application/gmquestion/service.go:152"
    ],
    "retry": [
     {
      "file": "internal/application/gmquestion/service.go",
-     "line": 90,
+     "line": 94,
      "value": "8"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/gmquestionstore/store.go:18"
+    "internal/adapters/postgres/gmquestionstore/store.go:107",
+    "internal/adapters/postgres/gmquestionstore/store.go:17"
    ],
    "system": "gmquestion",
    "transactions": [
@@ -278,12 +279,17 @@
      "file": "internal/application/gmquestion/service.go",
      "function": "Service.Ask",
      "isolation": "serializable",
-     "line": 90,
+     "line": 94,
      "read_only": "false",
      "retry": "8"
     }
    ],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/gmquestionstore/store.go",
+     "line": 116,
+     "statement": "SELECT mode,allowed_uids::text,updated_command,updated_at FROM gm_catcher_mode WHERE singleton"
+    },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,

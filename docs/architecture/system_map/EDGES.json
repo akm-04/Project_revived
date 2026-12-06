@@ -1944,6 +1944,13 @@
     "Refuse",
     "WithEnum"
    ],
+   "gmquestion": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "WithDefault",
+    "WithEnum"
+   ],
    "identitylifecycle": [
     "Bounded",
     "NewField",
@@ -4355,6 +4362,13 @@
    "i5": [
     "*FenceActorTx"
    ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "WithDefault",
+    "WithEnum"
+   ],
    "playerdirectory": [
     "Validate"
    ],
@@ -4363,6 +4377,7 @@
    ],
    "store:i4store": [
     "*LockPlayerRootsTx",
+    "*OperatorPlayersTx",
     "*ProfileTx"
    ],
    "store:kernelstore": [

@@ -1508,9 +1508,59 @@
    "inbound": []
   },
   {
+   "table": "event_flip_gift_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_flip_gift_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
    "table": "event_growthfund_state",
    "action": "restore",
    "select": "SELECT * FROM \"event_growthfund_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_market_carts",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_market_carts\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_market_player_buys",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_market_player_buys\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_moonwheel_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_moonwheel_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_newdate_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_newdate_state\" WHERE \"player_id\" = $1::bigint",
    "versioned": {
     "state_version": false,
     "updated_at": true
@@ -1544,6 +1594,16 @@
    "versioned": {
     "state_version": false,
     "updated_at": false
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_secret_shop_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_secret_shop_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
    },
    "inbound": []
   },
@@ -2600,6 +2660,16 @@
    "table": "player_gm_questions",
    "action": "restore",
    "select": "SELECT * FROM \"player_gm_questions\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
+   "table": "player_gm_answers",
+   "action": "restore",
+   "select": "SELECT * FROM \"player_gm_answers\" c WHERE EXISTS (SELECT 1 FROM \"player_gm_questions\" p WHERE p.\"player_id\" = $1::bigint AND c.\"question_id\" = p.\"operation_id\")",
    "versioned": {
     "state_version": false,
     "updated_at": false

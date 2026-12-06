@@ -681,6 +681,7 @@
    "friend_dm_roots": "frienddm",
    "gameplay_context_credentials": "bootstrap",
    "gameplay_contexts": "bootstrap",
+   "gm_catcher_mode": "gmquestion",
    "godstrial_players": "godstrial",
    "guild_activity_awards": "guildcore",
    "guild_applications": "guildcore",
@@ -788,6 +789,7 @@
    "player_event_lvbu_state": "events",
    "player_event_skinconsume_state": "events",
    "player_event_zhuge_state": "events",
+   "player_gm_answers": "gmquestion",
    "player_gm_questions": "gmquestion",
    "player_guild_activity_days": "guildcore",
    "player_guild_activity_totals": "guildcore",
@@ -1198,13 +1200,13 @@
    "tables": 0
   },
   {
-   "callees": 6,
+   "callees": 7,
    "callers": 0,
    "mids": 2,
    "name": "gmquestion",
    "path": "internal/application/gmquestion",
    "purpose": "",
-   "tables": 1
+   "tables": 3
   },
   {
    "callees": 11,
@@ -1442,7 +1444,7 @@
   },
   {
    "callees": 3,
-   "callers": 9,
+   "callers": 10,
    "mids": 0,
    "name": "operator",
    "path": "internal/application/operator",

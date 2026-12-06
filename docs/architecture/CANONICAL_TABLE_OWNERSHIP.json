@@ -10539,6 +10539,52 @@
         "retention": null
       }
     },
+    "player_gm_answers": {
+      "owner": "gmquestion",
+      "allowed_read_paths": [
+        "internal/adapters/postgres/gmquestionstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/gmquestionstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00230_i11a_gm_inbox.sql",
+      "allowed_query_owners": [
+        "gmquestion"
+      ],
+      "data": {
+        "scope": "player",
+        "owner": [],
+        "via": "player_gm_questions",
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "gm_catcher_mode": {
+      "owner": "gmquestion",
+      "allowed_read_paths": [
+        "internal/adapters/postgres/gmquestionstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/gmquestionstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00230_i11a_gm_inbox.sql",
+      "allowed_query_owners": [
+        "gmquestion"
+      ],
+      "data": {
+        "scope": "infrastructure",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "broadcast_outbox": {
       "owner": "broadcast",
       "migration": "migrations/00156_i9_10_broadcast_outbox.sql",

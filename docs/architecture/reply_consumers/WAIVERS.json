@@ -1596,6 +1596,12 @@
    "mid": 840,
    "path": "partner_dialog.open_dialog[].is_read",
    "reason": "FavorWindow.addFavorOrMarried indexes partner_dialog only inside the 'if arg_17_1.partner_dialog then' guard (FavorWindow.lua:264-267); updateLogs (line 267, read at line 279) and its stored open_dialog rows (line 51) are reached only through that guard. I9_LIBRARY_V1 C4_favor_840/D486 forbids adding the legacy singular dialog to the 840 reply, which carries partner_dialogs and partner_acts."
+  },
+  {
+   "client": "app/model/MessageManager.lua:1031",
+   "mid": 4,
+   "path": "name",
+   "reason": "MessageManager.genUserName's arg_47_0.name at line 1031 is the cocos NODE_TOUCH_EVENT parameter declared by the listener at line 1030, not a reply field; the MID 4 callback reads only the reply error (ChatWindow.lua:64-70) and its dispatched handler reads params.list (MessageManager.lua:1944-1971)."
   }
  ]
 }

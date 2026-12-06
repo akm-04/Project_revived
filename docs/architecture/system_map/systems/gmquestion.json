@@ -16,6 +16,10 @@
   },
   {
    "count": 1,
+   "file": "docs/architecture/reply_consumers/WAIVERS.json"
+  },
+  {
+   "count": 1,
    "file": "docs/i9/GUILD_NAME_LENGTH_POLICY_V1.json"
   },
   {
@@ -295,19 +299,26 @@
  ],
  "tables": {
   "owned": [
+   "gm_catcher_mode",
+   "player_gm_answers",
    "player_gm_questions"
   ],
   "read": [
    "account_sessions",
    "accounts",
    "gameplay_contexts",
+   "gm_catcher_mode",
    "gxb_operation_receipts",
    "player_directory_profiles",
+   "player_gm_answers",
    "player_gm_questions",
+   "player_login_observations",
    "players"
   ],
   "written": [
+   "gm_catcher_mode",
    "gxb_operation_receipts",
+   "player_gm_answers",
    "player_gm_questions"
   ]
  },
@@ -320,6 +331,7 @@
    "i9_10_gm_question.json"
   ],
   "unit": [
+   "operator_test.go",
    "recovery_test.go"
   ]
  }

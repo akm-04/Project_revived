@@ -75,3 +75,5 @@ Every canonical SQL migration must begin with the literal `-- +goose Up` directi
 - 00181: I9-11 P2 (A-163): the memoir_tuning D476 operator overlay row (box drop rates, absent or invalid keeps the source catalog). No player state; empty on upgrade.
 - 00182: I9-11 T34 S16 (A-168): durable per-hero completed-dialogue counts for the Girls Log type-7 milestones 70001-70004 (1/10/30/50 dialogues; repeats count). Backfill: the existing distinct awarded dialogue rows, the only recorded lower bound.
 - 00184: I11A-1 operator command ledger and audit log (operator_commands, kept forever; lock order: command row before any owner lock) and OTA release control (ota_releases, ota_activations, the 15-day asset-miss ledger and daily served counters). Empty on upgrade.
+
+- 00230: T0087 CPO-13 operator GM inbox (player_gm_answers: one replaced-in-place answer per question served in MID 4; gm_catcher_mode: the one global off/allow-list/everyone switch, seeded off). Empty on upgrade except the factory catcher row.

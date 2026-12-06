@@ -946,13 +946,18 @@ func main() {
 			"logs.timeline": operatorapi.LogsTimeline(logsReads),
 			"logs.tail":     operatorapi.LogsTail(logsReads),
 		})
+	gmCommands := gmquestion.OperatorCommands{Store: gmquestionstore.Store{}}
+	gmModule := bindModule(gmCommands.Module(), gmCommands.Handlers(),
+		map[string]operator.ReadHandler{
+			gmquestion.ReadList: operatorapi.GMList(gmquestion.OperatorReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: gmquestionstore.Store{}, Directory: i4store.PlayerDirectoryReader{}}),
+		})
 	// Composition end: every mode owner has registered its rows, so the combat
 	// registry is validated and frozen before any request can look a mode up
 	// (EVENT_BATTLE_BRIDGE_V1 B1/B2).
 	if err := dcombat.FreezeModes(combatresolver.RegisteredTransformIDs()); err != nil {
 		log.Fatalf("combat mode registry: %v", err)
 	}
-	modules := []operator.Module{otaModule, tuningModule, benchModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule}
+	modules := []operator.Module{otaModule, tuningModule, benchModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule, gmModule}
 	modules = append(modules, operator.PlannedModules()...)
 	registry, err := operator.NewRegistry(modules...)
 	if err != nil {
