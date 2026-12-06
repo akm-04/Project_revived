@@ -57,6 +57,16 @@ export function renderPage(container, context) {
 }
 
 export function mountConfigurableEvents(container, context, options = {}) {
+  const embedded = options.embedded === true;
+  const identifierPrefix = typeof options.identifierPrefix === "string" && options.identifierPrefix !== ""
+    ? options.identifierPrefix + "-"
+    : "";
+  const selectedTemplate = options.template === templateID || options.template === academyTemplateID
+    ? options.template
+    : null;
+  function identifier(name) {
+    return identifierPrefix + name;
+  }
   const state = {
     context,
     skins: { left: null, right: null },
@@ -71,42 +81,48 @@ export function mountConfigurableEvents(container, context, options = {}) {
     lastView: null,
   };
 
-  const card = document.createElement("section");
-  card.className = "card mb-3";
-  card.id = "events-configurable";
-  const header = document.createElement("div");
-  header.className = "card-header";
-  header.textContent = "Configurable events";
+  const card = document.createElement(embedded ? "div" : "section");
+  card.className = embedded ? "events-configurable-embedded" : "card mb-3";
+  card.id = identifier("events-configurable");
   const body = document.createElement("div");
-  body.className = "card-body";
-  card.append(header, body);
+  body.className = embedded ? "" : "card-body";
+  if (!embedded) {
+    const header = document.createElement("div");
+    header.className = "card-header";
+    header.textContent = "Configurable events";
+    card.append(header);
+  }
+  card.append(body);
   container.append(card);
 
-  const templateRow = document.createElement("div");
-  templateRow.className = "row g-2 align-items-end mb-2";
-  const templateColumn = document.createElement("div");
-  templateColumn.className = "col-md-6";
-  const templateLabel = document.createElement("label");
-  templateLabel.className = "form-label";
-  templateLabel.textContent = "Template";
   const templateSelect = document.createElement("select");
-  templateSelect.className = "form-select";
-  templateSelect.id = "events-run-template";
-  for (const option of [
-    { value: templateID, label: "1149 · Double Skin Consume" },
-    { value: academyTemplateID, label: "1185 · Academy Supermarket" },
-  ]) {
-    const element = document.createElement("option");
-    element.value = option.value;
-    element.textContent = option.label;
-    templateSelect.append(element);
+  if (selectedTemplate === null) {
+    const templateRow = document.createElement("div");
+    templateRow.className = "row g-2 align-items-end mb-2";
+    const templateColumn = document.createElement("div");
+    templateColumn.className = "col-md-6";
+    const templateLabel = document.createElement("label");
+    templateLabel.className = "form-label";
+    templateLabel.htmlFor = identifier("events-run-template");
+    templateLabel.textContent = "Template";
+    templateSelect.className = "form-select";
+    templateSelect.id = identifier("events-run-template");
+    for (const option of [
+      { value: templateID, label: "1149 · Double Skin Consume" },
+      { value: academyTemplateID, label: "1185 · Academy Supermarket" },
+    ]) {
+      const element = document.createElement("option");
+      element.value = option.value;
+      element.textContent = option.label;
+      templateSelect.append(element);
+    }
+    templateColumn.append(templateLabel, templateSelect);
+    templateRow.append(templateColumn);
+    body.append(templateRow);
   }
-  templateColumn.append(templateLabel, templateSelect);
-  templateRow.append(templateColumn);
-  body.append(templateRow);
 
   const skinPanel = document.createElement("div");
-  skinPanel.id = "events-run-skin-panel";
+  skinPanel.id = identifier("events-run-skin-panel");
   body.append(skinPanel);
 
   const intro = document.createElement("p");
@@ -168,7 +184,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
   keepCurrent.addEventListener("click", () => useCurrentBackground());
   keepCurrentColumn.append(keepCurrent);
   const backgroundStatus = paragraph("hint", "Using the current 1149_bg.png.");
-  backgroundStatus.id = "events-run-background-status";
+  backgroundStatus.id = identifier("events-run-background-status");
   const backgroundStatusColumn = document.createElement("div");
   backgroundStatusColumn.className = "col-md-4";
   backgroundStatusColumn.append(backgroundStatus);
@@ -188,12 +204,12 @@ export function mountConfigurableEvents(container, context, options = {}) {
     canvas.width = frameWidth;
     canvas.height = frameHeight;
     canvas.className = "events-run-canvas";
-    canvas.id = "events-run-canvas-" + side;
+    canvas.id = identifier("events-run-canvas-" + side);
     const controls = document.createElement("div");
     controls.className = "row g-1 mt-1";
-    const zoom = slider(controls, side + "-zoom", "Zoom", 1, 3, 0.01, 1);
-    const offsetX = slider(controls, side + "-x", "X", -400, 400, 1, 0);
-    const offsetY = slider(controls, side + "-y", "Y", -400, 400, 1, 0);
+    const zoom = slider(controls, identifier(side + "-zoom"), "Zoom", 1, 3, 0.01, 1);
+    const offsetX = slider(controls, identifier(side + "-x"), "X", -400, 400, 1, 0);
+    const offsetY = slider(controls, identifier(side + "-y"), "Y", -400, 400, 1, 0);
     for (const control of [zoom, offsetX, offsetY]) {
       control.addEventListener("input", () => {
         state.view[side] = { zoom: Number(zoom.value), x: Number(offsetX.value), y: Number(offsetY.value) };
@@ -218,7 +234,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
   tabCanvas.width = tabWidth;
   tabCanvas.height = tabHeight;
   tabCanvas.className = "events-run-tab";
-  tabCanvas.id = "events-run-tab";
+  tabCanvas.id = identifier("events-run-tab");
   tabHost.append(tabCaption, tabCanvas);
   const selectedHost = document.createElement("div");
   selectedHost.className = "col-md-6";
@@ -229,14 +245,14 @@ export function mountConfigurableEvents(container, context, options = {}) {
   selectedCanvas.width = selectedTabWidth;
   selectedCanvas.height = selectedTabHeight;
   selectedCanvas.className = "events-run-tab";
-  selectedCanvas.id = "events-run-selected-tab";
+  selectedCanvas.id = identifier("events-run-selected-tab");
   selectedHost.append(selectedCaption, selectedCanvas);
   tabRow.append(tabHost, selectedHost);
   skinPanel.append(tabRow);
 
   const rowsHost = document.createElement("div");
   rowsHost.className = "mt-2";
-  rowsHost.id = "events-run-rows";
+  rowsHost.id = identifier("events-run-rows");
   skinPanel.append(rowsHost);
 
   const bundleLabel = document.createElement("div");
@@ -245,7 +261,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
   bundleBox.type = "checkbox";
   bundleBox.className = "form-check-input";
   bundleBox.checked = true;
-  bundleBox.id = "events-run-bundle-both";
+  bundleBox.id = identifier("events-run-bundle-both");
   const bundleText = document.createElement("label");
   bundleText.className = "form-check-label";
   bundleText.htmlFor = bundleBox.id;
@@ -281,26 +297,34 @@ export function mountConfigurableEvents(container, context, options = {}) {
   skinPanel.append(actions);
 
   const status = paragraph("hint", "Pick two skins to begin.");
-  status.id = "events-run-status";
+  status.id = identifier("events-run-status");
   skinPanel.append(status);
 
   const catalogueHost = document.createElement("div");
   catalogueHost.className = "mt-2";
-  catalogueHost.id = "events-run-catalogue";
+  catalogueHost.id = identifier("events-run-catalogue");
   skinPanel.append(catalogueHost);
 
   const market = { name: academyDefaultName, rows: academyRows(), lastView: null };
   const marketPanel = buildAcademyMarketPanel();
   body.append(marketPanel);
-  templateSelect.addEventListener("change", () => {
-    const academy = templateSelect.value === academyTemplateID;
-    skinPanel.hidden = academy;
-    marketPanel.hidden = !academy;
-  });
+  if (selectedTemplate === academyTemplateID) {
+    skinPanel.hidden = true;
+    marketPanel.hidden = false;
+  } else {
+    marketPanel.hidden = true;
+    if (selectedTemplate === null) {
+      templateSelect.addEventListener("change", () => {
+        const academy = templateSelect.value === academyTemplateID;
+        skinPanel.hidden = academy;
+        marketPanel.hidden = !academy;
+      });
+    }
+  }
 
   const runsHost = document.createElement("div");
   runsHost.className = "mt-3";
-  runsHost.id = "events-run-list";
+  runsHost.id = identifier("events-run-list");
   body.append(runsHost);
 
   void loadFont();
@@ -593,12 +617,8 @@ export function mountConfigurableEvents(container, context, options = {}) {
   }
 
   async function uploadRunArt() {
-    const left = canvases.left;
-    const right = canvases.right;
-    const tab = document.getElementById("events-run-tab");
-    const selectedTab = document.getElementById("events-run-selected-tab");
     const names = {};
-    for (const [key, canvas] of [["left", left], ["right", right], ["tab", tab], ["selected_tab", selectedTab]]) {
+    for (const [key, canvas] of [["left", canvases.left], ["right", canvases.right], ["tab", tabCanvas], ["selected_tab", selectedCanvas]]) {
       const name = await uploadCanvas(canvas);
       if (name === null) {
         setStatus(status, "The " + key + " canvas could not be uploaded.", true);
@@ -680,13 +700,8 @@ export function mountConfigurableEvents(container, context, options = {}) {
   }
 
   function drawTabs() {
-    const tab = document.getElementById("events-run-tab");
-    const selected = document.getElementById("events-run-selected-tab");
-    if (tab === null || selected === null) {
-      return;
-    }
-    drawTab(tab, tabWidth, tabHeight, false);
-    drawTab(selected, selectedTabWidth, selectedTabHeight, true);
+    drawTab(tabCanvas, tabWidth, tabHeight, false);
+    drawTab(selectedCanvas, selectedTabWidth, selectedTabHeight, true);
   }
 
   function drawTab(canvas, width, height, selected) {
@@ -812,7 +827,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
 
   function buildAcademyMarketPanel() {
     const panel = document.createElement("div");
-    panel.id = "events-run-market-panel";
+    panel.id = identifier("events-run-market-panel");
     panel.hidden = true;
 
     const intro = paragraph("module-help", "Build one academy_market run: start from the 23 shipped goods, pick any slot's item or hero, edit the name, quantity, price and both limits, then validate and stage it. It ships one code-only client table.");
@@ -825,7 +840,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
     nameLabel.textContent = "Run name";
     const nameInput = document.createElement("input");
     nameInput.className = "form-control";
-    nameInput.id = "events-market-name";
+    nameInput.id = identifier("events-market-name");
     nameInput.maxLength = 32;
     nameInput.value = market.name;
     nameInput.addEventListener("input", () => {
@@ -836,7 +851,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
 
     const rowsHost = document.createElement("div");
     rowsHost.className = "mt-2";
-    rowsHost.id = "events-market-rows";
+    rowsHost.id = identifier("events-market-rows");
 
     const actions = document.createElement("div");
     actions.className = "action-row mt-2";
@@ -865,10 +880,10 @@ export function mountConfigurableEvents(container, context, options = {}) {
     actions.append(resetButton, addButton, validateButton, stageButton);
 
     const status = paragraph("hint", "Start from the shipped goods, or reset them after editing. Validate, then stage.");
-    status.id = "events-market-status";
+    status.id = identifier("events-market-status");
     const catalogueHost = document.createElement("div");
     catalogueHost.className = "mt-2";
-    catalogueHost.id = "events-market-catalogue";
+    catalogueHost.id = identifier("events-market-catalogue");
 
     panel.append(intro, nameRow, rowsHost, actions, status, catalogueHost);
     renderMarketRows();

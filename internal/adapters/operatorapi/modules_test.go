@@ -48,7 +48,8 @@ func TestEveryReadWithARequirementRefusesEmptyQuery(t *testing.T) {
 			"ota.release": OTARelease(fakeReleaseService{}),
 		}),
 		bindReads(t, appevents.Commands{}.Module(), map[string]operator.ReadHandler{
-			"events.list": EventsList(fakeEventsList{}),
+			"events.list":         EventsList(fakeEventsList{}),
+			"events.asset_status": EventsAssetStatus(),
 		}),
 		bindReads(t, operatorcatalog.Module(), map[string]operator.ReadHandler{
 			"catalog.search": CatalogSearch(operatorcatalog.Document{}),

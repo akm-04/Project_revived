@@ -3,23 +3,54 @@
 import { describeReply, request } from "../transport.js";
 import { confirmAction } from "../components/confirm_action.js";
 import { openDurationPicker } from "../components/duration_picker.js";
+import { mountExpandableList, openListPopup } from "../components/expandable_list.js";
 import { actionRow, formatTime, formatTimeText, pageHeader, setStatus } from "../components/format.js";
+import { actionButton, createModal, errorParagraph } from "../components/modal.js";
+import { collapsibleSection } from "../components/section.js";
 import { loadServers, mountServerPicker } from "../components/server_picker.js";
 import { pictureElement } from "../pictures.js";
 import { mountConfigurableEvents } from "./events_configurable.js";
 
 const readEventsList = "events.list";
+const readAssetStatus = "/agent/v1/reads/events.asset_status";
 const commandDefinitionList = "events.definition.list";
 const commandRunList = "events.run.list";
 const commandSchedule = "events.schedule";
 const commandExtend = "events.extend";
 const commandEndNow = "events.end_now";
+const commandCancel = "events.cancel";
 const commandSetPermanent = "events.set_permanent";
 const eventsListLimit = 200;
+const listPageSize = 50;
+let customMountSequence = 0;
 
-// Events (G5, EA-15): the global groups and the server-only occurrences, the
-// occurrences' lifecycle actions, and the schedule action. The page opens on
-// scope "All servers"; one server stays selectable for a server-only event.
+const customTemplates = [
+  {
+    template: "skin_consume_pair",
+    label: "1149 · Double Skin Consume",
+    activityID: 1149,
+    description: "The 832x661 event frame: a background, two composed skin cutouts, the list tab and the selected tab.",
+    slots: [
+      { label: "Background", path: "windows/activities/1149/1149_bg.png" },
+      { label: "Left skin cutout 832x661", note: "composed from the chosen skin when the run is staged" },
+      { label: "Right skin cutout 832x661", note: "composed from the chosen skin when the run is staged" },
+      { label: "List tab 199x104", note: "drawn from both cutouts when the run is staged" },
+      { label: "Selected tab 229x125", note: "drawn from both cutouts when the run is staged" },
+    ],
+  },
+  {
+    template: "academy_market",
+    label: "1185 · Academy Supermarket",
+    activityID: 1185,
+    description: "The market panel is a code-only client table: slot, item, quantity, price and both limits. It has no pictures of its own.",
+    slots: [{ label: "Market panel", note: "code-only client table with no picture assets" }],
+  },
+];
+
+// Events (G39, G40, G41, BR11, BR12): the overview card opens the shared
+// expandable list for Running, Scheduled and the catalogue; the schedule form
+// stays behind its own section, and the configurable templates move to the
+// Custom events section.
 export function renderPage(container, context) {
   container.replaceChildren();
   container.append(pageHeader(context.page.label));
@@ -32,26 +63,35 @@ export function renderPage(container, context) {
     groups: [],
     definitions: [],
     names: new Map(),
+    assets: new Map(),
     runs: [],
     scheduleDuration: null,
   };
   const runPickers = new Map();
 
-  const overview = createCard("Events overview", "events-overview");
+  const overview = createCard("Events", "events-overview");
   const serverPickerHost = document.createElement("div");
   serverPickerHost.id = "events-server-picker";
+  const activeCount = paragraph("h3", "0 of 0 active");
+  activeCount.id = "events-active-count";
+  const runningButton = actionButton("Running (0)", false, "events-running");
+  const scheduledButton = actionButton("Scheduled (0)", false, "events-scheduled");
+  const catalogueButton = actionButton("Catalogue (0)", false, "events-catalogue");
   const refreshButton = actionButton("Refresh events", false, "events-refresh");
   const overviewStatus = errorParagraph();
   overviewStatus.id = "events-status";
-  const groupsHost = document.createElement("div");
-  groupsHost.id = "events-groups";
-  const tableHost = document.createElement("div");
-  tableHost.className = "table-responsive";
-  tableHost.id = "events-table-host";
-  const overviewActions = actionRow(refreshButton);
-  overview.body.append(serverPickerHost, overviewActions, overviewStatus, groupsHost, tableHost);
+  overview.body.append(
+    serverPickerHost,
+    activeCount,
+    actionRow(runningButton, scheduledButton, catalogueButton, refreshButton),
+    overviewStatus,
+  );
 
-  const scheduleCard = createCard("Schedule an event", "events-schedule-card");
+  const scheduleSection = collapsibleSection("Schedule an event", {
+    id: "events-schedule",
+    page: context.page.id,
+  });
+  const scheduleBody = scheduleSection.body;
   const definitionsStatus = paragraph("hint", "Loading deployed event definitions…");
   definitionsStatus.id = "events-definitions-status";
   const definitionsHost = document.createElement("div");
@@ -64,32 +104,39 @@ export function renderPage(container, context) {
   const scheduleButton = actionButton("Schedule", true, "events-schedule");
   const scheduleResult = errorParagraph();
   scheduleResult.id = "events-schedule-result";
-  scheduleCard.body.append(definitionsStatus, definitionsHost, runsStatus, scheduleDurationSummary, actionRow(pickScheduleDuration, scheduleButton), scheduleResult);
+  scheduleBody.append(
+    definitionsStatus,
+    definitionsHost,
+    runsStatus,
+    scheduleDurationSummary,
+    actionRow(pickScheduleDuration, scheduleButton),
+    scheduleResult,
+  );
 
-  const actionCard = createCard("Change a single-server event", "events-actions-card");
-  const occurrenceSelect = createSelect(actionCard.body, "events-action-target", "Occurrence", []);
-  const extendButton = actionButton("Extend", false, "events-extend");
-  const endNowButton = actionButton("End now", false, "events-end-now");
-  const permanentButton = actionButton("Make permanent", false, "events-permanent");
-  const actionResult = errorParagraph();
-  actionResult.id = "events-action-result";
-  const occurrenceActions = document.createElement("div");
-  occurrenceActions.className = "action-row";
-  occurrenceActions.append(extendButton, endNowButton, permanentButton);
-  actionCard.body.append(occurrenceActions, actionResult);
+  const customSection = collapsibleSection("Custom events", {
+    id: "events-custom",
+    page: context.page.id,
+  });
+  mountExpandableList(customSection.body, {
+    search: false,
+    selection: "none",
+    emptyText: "No configurable event templates.",
+    load: () => ({ rows: customTemplates, next: "" }),
+    summary: (row) => ({
+      title: row.label,
+      subtitle: "template " + row.template + " · activity " + row.activityID,
+    }),
+    detail: (row) => customTemplateDetail(row, context),
+  });
 
-  const configurableHost = document.createElement("div");
-  configurableHost.id = "events-configurable-host";
-  container.append(overview.card, scheduleCard.card, actionCard.card, configurableHost);
-  mountConfigurableEvents(configurableHost, context, { onRunStaged: () => { void loadRuns(); } });
+  container.append(overview.card, scheduleSection.element, customSection.element);
 
-  refreshButton.addEventListener("click", refreshEvents);
+  refreshButton.addEventListener("click", () => void refreshEvents());
+  runningButton.addEventListener("click", () => openEventList("Running events", liveRows("RUNNING"), { emptyText: "No event is running." }));
+  scheduledButton.addEventListener("click", () => openEventList("Scheduled events", liveRows("SCHEDULED"), { emptyText: "No event is scheduled." }));
+  catalogueButton.addEventListener("click", openCatalogue);
   pickScheduleDuration.addEventListener("click", chooseScheduleDuration);
   scheduleButton.addEventListener("click", scheduleEvents);
-  occurrenceSelect.addEventListener("change", updateActionAvailability);
-  extendButton.addEventListener("click", extendOccurrence);
-  endNowButton.addEventListener("click", endOccurrenceNow);
-  permanentButton.addEventListener("click", makePermanent);
 
   start();
 
@@ -111,8 +158,27 @@ export function renderPage(container, context) {
         void refreshEvents();
       },
     });
+    await Promise.all([loadAssets(), loadDefinitions(), loadRuns()]);
     await refreshEvents();
-    await Promise.all([loadDefinitions(), loadRuns()]);
+  }
+
+  async function loadAssets() {
+    const reply = await request(readAssetStatus);
+    if (reply.unauthorized) {
+      return;
+    }
+    if (!reply.ok) {
+      setStatus(overviewStatus, describeReply(reply), "error");
+      return;
+    }
+    const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+    const activities = Array.isArray(body.activities) ? body.activities : [];
+    state.assets = new Map();
+    for (const entry of activities) {
+      if (Number.isInteger(entry.activity_id)) {
+        state.assets.set(String(entry.activity_id), entry);
+      }
+    }
   }
 
   async function refreshEvents() {
@@ -125,7 +191,7 @@ export function renderPage(container, context) {
       overviewStatus.textContent = "Select one server, or All servers.";
       state.occurrences = [];
       state.groups = [];
-      renderEvents();
+      updateCounts();
       return;
     }
     overviewStatus.textContent = "Loading events…";
@@ -137,19 +203,18 @@ export function renderPage(container, context) {
       setStatus(overviewStatus, running.error !== "" ? running.error : scheduled.error, "error");
       state.occurrences = [];
       state.groups = [];
-      renderEvents();
+      updateCounts();
       return;
     }
     state.groups = [];
     state.occurrences = running.occurrences.concat(scheduled.occurrences);
     state.occurrences.sort((left, right) => String(left.starts_at).localeCompare(String(right.starts_at)));
     overviewStatus.textContent = state.occurrences.length === 0 ? "No running or scheduled events on this server." : "";
-    renderEvents();
+    updateCounts();
   }
 
   // The global view reads groups plus server-only rows in one bounded page
-  // (internal/application/events/service.go listGlobal); the page shows the
-  // running and scheduled ones.
+  // (internal/application/events/service.go listGlobal).
   async function refreshGlobalEvents() {
     overviewStatus.textContent = "Loading events…";
     const reply = await request("/agent/v1/reads/" + encodeURIComponent(readEventsList) + "?limit=" + eventsListLimit);
@@ -160,7 +225,7 @@ export function renderPage(container, context) {
       setStatus(overviewStatus, describeReply(reply), "error");
       state.groups = [];
       state.occurrences = [];
-      renderEvents();
+      updateCounts();
       return;
     }
     const body = reply.body && typeof reply.body === "object" ? reply.body : {};
@@ -173,7 +238,7 @@ export function renderPage(container, context) {
     overviewStatus.textContent = state.groups.length === 0 && state.occurrences.length === 0
       ? "No running or scheduled events."
       : "";
-    renderEvents();
+    updateCounts();
   }
 
   async function readOccurrences(serverID, phase) {
@@ -192,117 +257,342 @@ export function renderPage(container, context) {
     return { occurrences: Array.isArray(body.occurrences) ? body.occurrences : [], error: "" };
   }
 
-  function renderEvents() {
-    renderOccurrences();
-    renderGroups();
-    updateScheduleHint();
-  }
-
-  function updateScheduleHint() {
-    if (state.definitions.length === 0) {
-      return;
-    }
-    definitionsStatus.textContent = state.scope === "global"
-      ? "Tick the events to schedule on all current and future servers."
-      : "Tick the events to schedule on the selected server.";
-  }
-
-  function renderOccurrences() {
-    tableHost.replaceChildren();
-    occurrenceSelect.replaceChildren();
-    const selectable = state.occurrences.filter(isServerOnly);
-    const blank = document.createElement("option");
-    blank.value = "";
-    blank.textContent = selectable.length === 0 ? "No single-server occurrences" : "choose one";
-    occurrenceSelect.append(blank);
-    for (const occurrence of selectable) {
-      const option = document.createElement("option");
-      option.value = String(occurrence.id);
-      option.textContent = "#" + occurrence.id + " · " + activityLabel(occurrence.activity_id) + " · " + occurrence.state;
-      occurrenceSelect.append(option);
-    }
-    if (state.occurrences.length === 0) {
-      updateActionAvailability();
-      return;
-    }
-    tableHost.append(occurrenceTable(state.occurrences, state.scope === "global" ? "global" : "server"));
-    updateActionAvailability();
-  }
-
-  // Each global group is one native <details> row: the summary carries the
-  // activity, state and "all N servers" / "K of N", and expanding it shows the
-  // per-server rows and the two group commands (EA-15 items 4-6).
-  function renderGroups() {
-    groupsHost.replaceChildren();
-    if (state.scope !== "global" || state.groups.length === 0) {
-      return;
-    }
-    const heading = document.createElement("h3");
-    heading.className = "card-title mt-3";
-    heading.textContent = "All-server events";
-    const list = document.createElement("div");
-    list.className = "d-flex flex-column gap-2";
+  function liveRows(phase) {
+    const rows = [];
     for (const group of state.groups) {
-      list.append(groupDetails(group));
+      if (phase === undefined || group.state === phase) {
+        rows.push({ kind: "group", group });
+      }
     }
-    groupsHost.append(heading, list);
+    for (const occurrence of state.occurrences) {
+      if (phase === undefined || occurrence.state === phase) {
+        rows.push({ kind: "occurrence", occurrence });
+      }
+    }
+    return rows;
   }
 
-  function groupDetails(group) {
-    const details = document.createElement("details");
-    details.className = "border rounded p-2";
-    details.id = "event-group-" + group.id;
+  function updateCounts() {
+    const live = liveRows();
+    const active = new Set(live.map((row) => String(activityIDOf(row))));
+    const ready = state.definitions.filter((definition) => definition.readiness === "READY").length;
+    activeCount.textContent = active.size + " of " + ready + " active";
+    runningButton.textContent = "Running (" + liveRows("RUNNING").length + ")";
+    scheduledButton.textContent = "Scheduled (" + liveRows("SCHEDULED").length + ")";
+    catalogueButton.textContent = "Catalogue (" + state.definitions.length + ")";
+  }
 
-    const summary = document.createElement("summary");
-    summary.className = "d-flex flex-wrap align-items-center gap-2";
-    const title = document.createElement("span");
-    title.className = "fw-bold";
-    title.textContent = "activity " + activityLabel(group.activity_id);
-    const stateBadge = document.createElement("span");
-    stateBadge.className = "badge bg-secondary-lt text-secondary";
-    stateBadge.textContent = group.state || "unknown";
-    const coverage = document.createElement("span");
-    coverage.className = "text-secondary";
-    coverage.textContent = coverageText(group);
-    summary.append(title, stateBadge, coverage);
-    if (Number.isInteger(group.run_id)) {
-      const run = document.createElement("span");
-      run.className = "text-secondary";
-      run.textContent = "run #" + group.run_id;
-      summary.append(run);
+  function openCatalogue() {
+    openEventList("Event catalogue", state.definitions.map((definition) => ({ kind: "definition", definition })), {
+      emptyText: "No event definitions are deployed.",
+      filters: [{
+        id: "assets",
+        label: "Assets",
+        options: [
+          { value: "all", text: "All" },
+          { value: "complete", text: "Complete only" },
+          { value: "gaps", text: "With gaps" },
+        ],
+      }],
+      actions: [{
+        label: "Schedule",
+        tone: "primary",
+        selection: "single",
+        run: (selected) => prefillSchedule(selected[0].definition.activity_id),
+      }],
+    });
+  }
+
+  function openEventList(title, rows, options) {
+    const settings = options || {};
+    let mounted = null;
+    let dialog = null;
+    void openListPopup({
+      title,
+      search: "Search by activity name or id",
+      filters: settings.filters || [],
+      selection: settings.selection || "none",
+      emptyText: settings.emptyText || "No events.",
+      actions: (settings.actions || []).map((action) => ({
+        label: action.label,
+        tone: action.tone,
+        selection: action.selection,
+        run: async (selected) => {
+          await action.run(selected);
+          if (dialog !== null) {
+            dialog.close();
+          }
+        },
+      })),
+      load: ({ search, filters, after }) => pagedRows(rows.filter((row) => matchesSearch(row, search) && matchesAssetFilter(row, filters.assets)), after),
+      summary: eventSummary,
+      detail: (row) => eventDetail(row, () => {
+        if (mounted !== null) {
+          void mounted.reload();
+        }
+      }),
+      onMounted: (instance, modal) => {
+        mounted = instance;
+        dialog = modal;
+      },
+    });
+  }
+
+  function pagedRows(rows, after) {
+    const start = after === "" ? 0 : Number(after);
+    if (!Number.isInteger(start) || start < 0) {
+      return { rows: [], next: "" };
     }
-    details.append(summary);
+    const page = rows.slice(start, start + listPageSize);
+    const next = start + page.length < rows.length ? String(start + page.length) : "";
+    return { rows: page, next };
+  }
 
-    const meta = document.createElement("p");
-    meta.className = "mb-1";
-    meta.textContent = "starts " + timeText(group.starts_at, "unknown") + " · ends " + timeText(group.ends_at, "permanent");
-    details.append(meta);
-
-    const missing = missingServers(group);
-    if (missing !== "") {
-      const missingLine = document.createElement("p");
-      missingLine.className = "text-warning mb-1";
-      missingLine.textContent = missing;
-      details.append(missingLine);
+  function matchesSearch(row, search) {
+    if (search === "") {
+      return true;
     }
+    const term = search.toLowerCase();
+    const identifier = String(activityIDOf(row));
+    return identifier.includes(term) || activityName(identifier).toLowerCase().includes(term) || stateOf(row).toLowerCase().includes(term);
+  }
 
-    const actions = document.createElement("div");
-    actions.className = "action-row mb-2";
-    const endButton = actionButton("End now", false, "event-group-end-" + group.id);
-    endButton.disabled = group.state !== "RUNNING";
-    const permanentButton = actionButton("Make permanent", false, "event-group-permanent-" + group.id);
-    permanentButton.disabled = (group.state !== "RUNNING" && group.state !== "SCHEDULED") || group.ends_at === null || group.ends_at === undefined;
-    endButton.addEventListener("click", () => endGroupNow(group));
-    permanentButton.addEventListener("click", () => makeGroupPermanent(group));
-    actions.append(endButton, permanentButton);
-    details.append(actions);
+  function matchesAssetFilter(row, value) {
+    if (value === undefined || value === "" || value === "all") {
+      return true;
+    }
+    const entry = assetEntry(activityIDOf(row));
+    if (entry === undefined) {
+      return false;
+    }
+    if (value === "complete") {
+      return entry.verdict === "COMPLETE";
+    }
+    return entry.verdict === "GAPS";
+  }
 
-    const result = errorParagraph();
-    result.id = "event-group-result-" + group.id;
-    details.append(result);
+  function eventSummary(row) {
+    const identifier = activityIDOf(row);
+    return {
+      title: activityName(identifier),
+      subtitle: subtitleOf(row),
+      picture: "images/activities/" + identifier + ".png",
+      badges: [stateBadge(row), scopeBadge(row), assetBadge(identifier)],
+    };
+  }
 
-    details.append(occurrenceTable(Array.isArray(group.occurrences) ? group.occurrences : [], "global"));
-    return details;
+  function subtitleOf(row) {
+    const identifier = activityIDOf(row);
+    if (row.kind === "group") {
+      return "activity " + identifier + " · group #" + row.group.id + runSuffix(row.group.run_id);
+    }
+    if (row.kind === "definition") {
+      return "activity " + identifier + " · revision " + row.definition.revision + " · " + readinessText(row.definition.readiness);
+    }
+    return "activity " + identifier + " · " + serversText(row) + runSuffix(row.occurrence.run_id);
+  }
+
+  function stateBadge(row) {
+    if (row.kind === "definition") {
+      const readiness = row.definition.readiness;
+      return { text: readinessText(readiness), tone: readiness === "READY" ? "green" : readiness === "CLIENT_CONTENT_MISSING" ? "yellow" : "grey" };
+    }
+    const phase = stateOf(row);
+    const tones = { RUNNING: "green", SCHEDULED: "blue", CLAIM_WINDOW: "yellow", ENDED: "grey", ARCHIVED: "grey", CANCELLED: "red" };
+    return { text: phase === "" ? "unknown" : phase, tone: tones[phase] || "grey" };
+  }
+
+  function scopeBadge(row) {
+    if (row.kind === "definition") {
+      return { text: "Catalogue", tone: "grey" };
+    }
+    if (row.kind === "group" || !isServerOnly(row.occurrence)) {
+      return { text: "All servers", tone: "blue" };
+    }
+    return { text: "Server " + row.occurrence.logical_server_id, tone: "grey" };
+  }
+
+  function assetBadge(identifier) {
+    const entry = assetEntry(identifier);
+    if (entry === undefined) {
+      return { text: "assets unknown", tone: "grey" };
+    }
+    const text = "assets " + entry.available + "/" + entry.referenced;
+    if (entry.verdict === "COMPLETE") {
+      return { text, tone: "green" };
+    }
+    if (entry.verdict === "GAPS") {
+      return { text, tone: "yellow" };
+    }
+    return { text, tone: "grey" };
+  }
+
+  function eventDetail(row, reload) {
+    const box = document.createElement("div");
+    box.className = "d-flex flex-column gap-2";
+    const identifier = activityIDOf(row);
+    box.append(pictureElement("images/activities/" + identifier + ".png"));
+    if (row.kind === "definition") {
+      fillDefinitionDetail(box, row.definition);
+      return box;
+    }
+    const entity = row.kind === "group" ? row.group : row.occurrence;
+    fillEventDetail(box, row, entity);
+    const status = errorParagraph();
+    box.append(eventActions(row, status, reload), status);
+    return box;
+  }
+
+  function fillDefinitionDetail(box, definition) {
+    box.append(
+      factLine("revision", String(definition.revision)),
+      factLine("archetype", definition.archetype || "unknown"),
+      factLine("deployed", definition.deployed_at === undefined ? "unknown" : formatTime(definition.deployed_at)),
+      factLine("readiness", readinessText(definition.readiness)),
+      factLine("default duration", Number.isInteger(definition.default_days) && definition.default_days > 0 ? definition.default_days + " days" : "no default"),
+    );
+    if (Array.isArray(definition.missing_paths) && definition.missing_paths.length > 0) {
+      box.append(factLine("missing client content", definition.missing_paths.join(", ")));
+    }
+    box.append(assetDetail(definition.activity_id));
+  }
+
+  function fillEventDetail(box, row, entity) {
+    box.append(
+      factLine("state", stateOf(row) || "unknown"),
+      factLine("start", entity.starts_at === undefined ? "unknown" : formatTime(entity.starts_at)),
+      factLine("end", entity.ends_at === null || entity.ends_at === undefined ? "permanent" : formatTime(entity.ends_at)),
+    );
+    if (stateOf(row) === "RUNNING") {
+      box.append(factLine("days left", daysLeftText(entity.ends_at)));
+    }
+    if (stateOf(row) === "SCHEDULED") {
+      box.append(factLine("starts in", startsInText(entity.starts_at)));
+    }
+    box.append(factLine("servers", serversText(row)), assetDetail(activityIDOf(row)));
+    if (Number.isInteger(entity.run_id)) {
+      box.append(factLine("staged run", "run #" + entity.run_id));
+    }
+  }
+
+  function serversText(row) {
+    if (row.kind === "group") {
+      const group = row.group;
+      const missing = missingServers(group);
+      return coverageText(group) + (missing === "" ? "" : " · " + missing);
+    }
+    if (isServerOnly(row.occurrence)) {
+      return "Server #" + row.occurrence.logical_server_id;
+    }
+    return "All servers (group #" + row.occurrence.global_group_id + ")";
+  }
+
+  function assetDetail(identifier) {
+    const entry = assetEntry(identifier);
+    if (entry === undefined) {
+      return factLine("assets", "No asset record for activity " + identifier + "; completeness is unknown.");
+    }
+    const line = document.createElement("p");
+    line.className = "mb-0";
+    line.append(textNode("available " + entry.available + " of " + entry.referenced +
+      " · missing " + entry.missing + " · needs publish " + entry.needs_publish + " · " + verdictText(entry.verdict)));
+    return line;
+  }
+
+  function verdictText(verdict) {
+    if (verdict === "COMPLETE") {
+      return "complete";
+    }
+    if (verdict === "GAPS") {
+      return "with gaps";
+    }
+    if (verdict === "NO_LUA") {
+      return "no Lua references";
+    }
+    return "unknown";
+  }
+
+  function readinessText(readiness) {
+    if (readiness === "READY") {
+      return "ready";
+    }
+    if (readiness === "CLIENT_CONTENT_MISSING") {
+      return "missing client content";
+    }
+    if (readiness === "SYNC_CONFLICT") {
+      return "sync conflict";
+    }
+    return typeof readiness === "string" && readiness !== "" ? readiness.toLowerCase().replace(/_/g, " ") : "unknown";
+  }
+
+  function eventActions(row, status, reload) {
+    if (row.kind === "group") {
+      return groupActions(row.group, status, reload);
+    }
+    return occurrenceActions(row.occurrence, status, reload);
+  }
+
+  function occurrenceActions(occurrence, status, reload) {
+    const buttons = [];
+    if (occurrence.state === "SCHEDULED") {
+      buttons.push(cancelButton(occurrence, status, reload));
+    }
+    if (occurrence.state === "RUNNING" || occurrence.state === "CLAIM_WINDOW") {
+      buttons.push(occurrenceEndButton(occurrence, status, reload));
+    }
+    if ((occurrence.state === "SCHEDULED" || occurrence.state === "RUNNING") && hasEnd(occurrence)) {
+      buttons.push(occurrenceExtendButton(occurrence, status, reload), occurrencePermanentButton(occurrence, status, reload));
+    }
+    if (buttons.length === 0) {
+      return paragraph("hint", "No action is available for this state.");
+    }
+    return actionRow(...buttons);
+  }
+
+  function groupActions(group, status, reload) {
+    const buttons = [];
+    if (group.state === "RUNNING") {
+      const endButton = actionButton("End now", false, "event-group-end-" + group.id);
+      endButton.addEventListener("click", () => endGroupNow(group, status, reload));
+      buttons.push(endButton);
+    }
+    if ((group.state === "RUNNING" || group.state === "SCHEDULED") && hasEnd(group)) {
+      const permanentButton = actionButton("Make permanent", false, "event-group-permanent-" + group.id);
+      permanentButton.addEventListener("click", () => makeGroupPermanent(group, status, reload));
+      buttons.push(permanentButton);
+    }
+    if (buttons.length === 0) {
+      return paragraph("hint", "No action is available for this state.");
+    }
+    return actionRow(...buttons);
+  }
+
+  function cancelButton(occurrence, status, reload) {
+    const button = actionButton("Cancel", false, "event-cancel-" + occurrence.id);
+    button.addEventListener("click", () => cancelOccurrence(occurrence, status, reload));
+    return button;
+  }
+
+  function occurrenceEndButton(occurrence, status, reload) {
+    const button = actionButton("End now", false, "event-end-" + occurrence.id);
+    button.addEventListener("click", () => endOccurrenceNow(occurrence, status, reload));
+    return button;
+  }
+
+  function occurrenceExtendButton(occurrence, status, reload) {
+    const button = actionButton("Extend", false, "event-extend-" + occurrence.id);
+    button.addEventListener("click", () => extendOccurrence(occurrence, status, reload));
+    return button;
+  }
+
+  function occurrencePermanentButton(occurrence, status, reload) {
+    const button = actionButton("Make permanent", false, "event-permanent-" + occurrence.id);
+    button.addEventListener("click", () => makeOccurrencePermanent(occurrence, status, reload));
+    return button;
+  }
+
+  function hasEnd(entity) {
+    return entity.ends_at !== null && entity.ends_at !== undefined;
   }
 
   function coverageText(group) {
@@ -325,68 +615,22 @@ export function renderPage(container, context) {
     return "not in this event: " + names.join(", ");
   }
 
-  // occurrenceTable renders the run of one server's or one group's
-  // occurrences. mode "global" starts with the server column; mode "server"
-  // marks the group membership instead, so a group row is never mistaken for
-  // a single-server event.
-  function occurrenceTable(occurrenceRows, mode) {
-    const wrap = document.createElement("div");
-    wrap.className = "table-responsive";
-    const table = document.createElement("table");
-    table.className = "table table-sm table-vcenter card-table mb-0";
-    const head = document.createElement("thead");
-    const headRow = document.createElement("tr");
-    const labels = mode === "global"
-      ? ["server", "banner", "activity", "run", "state", "starts", "ends", "claim until"]
-      : ["banner", "activity", "run", "scope", "state", "starts", "ends", "claim until"];
-    for (const label of labels) {
-      const cell = document.createElement("th");
-      cell.textContent = label;
-      headRow.append(cell);
+  function activityIDOf(row) {
+    if (row.kind === "definition") {
+      return row.definition.activity_id;
     }
-    head.append(headRow);
-    const body = document.createElement("tbody");
-    for (const occurrence of occurrenceRows) {
-      const row = document.createElement("tr");
-      if (mode === "global") {
-        row.append(numberCell(occurrence.logical_server_id));
-      }
-      const banner = document.createElement("td");
-      banner.append(pictureElement(activityBannerPath(occurrence.activity_id)));
-      const activity = document.createElement("td");
-      activity.textContent = activityLabel(occurrence.activity_id);
-      if (mode !== "global") {
-        const scopeCell = document.createElement("td");
-        scopeCell.textContent = isServerOnly(occurrence) ? "single server" : "group #" + occurrence.global_group_id;
-        row.append(banner, activity, runCell(occurrence.run_id), scopeCell);
-      } else {
-        row.append(banner, activity, runCell(occurrence.run_id));
-      }
-      const stateCell = document.createElement("td");
-      stateCell.textContent = occurrence.state;
-      row.append(
-        stateCell,
-        timeCell(occurrence.starts_at, "unknown"),
-        timeCell(occurrence.ends_at, "permanent"),
-        timeCell(occurrence.claim_until, "none"),
-      );
-      body.append(row);
-    }
-    table.append(head, body);
-    wrap.append(table);
-    return wrap;
+    return row.kind === "group" ? row.group.activity_id : row.occurrence.activity_id;
   }
 
-  function numberCell(value) {
-    const cell = document.createElement("td");
-    cell.textContent = Number.isInteger(value) ? "#" + value : "unknown";
-    return cell;
+  function stateOf(row) {
+    if (row.kind === "definition") {
+      return row.definition.readiness || "";
+    }
+    return row.kind === "group" ? row.group.state || "" : row.occurrence.state || "";
   }
 
-  function runCell(runID) {
-    const cell = document.createElement("td");
-    cell.textContent = Number.isInteger(runID) ? "#" + runID : "—";
-    return cell;
+  function runSuffix(runID) {
+    return Number.isInteger(runID) ? " · run #" + runID : "";
   }
 
   function isServerOnly(occurrence) {
@@ -397,19 +641,83 @@ export function renderPage(container, context) {
     return entry.state === "RUNNING" || entry.state === "SCHEDULED";
   }
 
-  function timeText(value, fallback) {
-    return value === null || value === undefined ? fallback : formatTimeText(value);
+  function assetEntry(activityID) {
+    return state.assets.get(String(activityID));
   }
 
-  // events.definition.list carries the activity name (DefinitionSummary.Name,
-  // internal/application/events/commands.go:173); events.list itself has only
-  // the activity id, so the name shows when a deployed definition gives one.
-  function activityLabel(activityID) {
+  function activityName(activityID) {
     const identifier = String(activityID);
-    const name = state.names.get(identifier);
-    return name === undefined ? identifier : identifier + " · " + name;
+    const deployed = state.names.get(identifier);
+    if (typeof deployed === "string" && deployed !== "") {
+      return deployed;
+    }
+    const entry = assetEntry(activityID);
+    if (entry !== undefined && typeof entry.name === "string" && entry.name !== "") {
+      return entry.name;
+    }
+    return "Activity " + identifier;
   }
 
+  function daysLeftText(endsAt) {
+    if (endsAt === null || endsAt === undefined) {
+      return "permanent";
+    }
+    const end = Date.parse(endsAt);
+    if (Number.isNaN(end)) {
+      return "unknown";
+    }
+    const days = Math.ceil((end - Date.now()) / 86400000);
+    if (days <= 0) {
+      return "less than a day left";
+    }
+    return days + (days === 1 ? " day left" : " days left");
+  }
+
+  function startsInText(startsAt) {
+    const start = Date.parse(startsAt);
+    if (Number.isNaN(start)) {
+      return "unknown";
+    }
+    const days = Math.ceil((start - Date.now()) / 86400000);
+    if (days <= 0) {
+      return "starts now";
+    }
+    return "in " + days + (days === 1 ? " day" : " days");
+  }
+
+  function factLine(label, value) {
+    const line = document.createElement("p");
+    line.className = "mb-0";
+    const name = document.createElement("strong");
+    name.textContent = label + ": ";
+    line.append(name);
+    if (value instanceof Node) {
+      line.append(value);
+    } else {
+      line.append(textNode(String(value)));
+    }
+    return line;
+  }
+
+  function textNode(text) {
+    return document.createTextNode(text);
+  }
+
+  function prefillSchedule(activityID) {
+    scheduleSection.element.open = true;
+    const box = document.getElementById("event-definition-" + activityID);
+    if (box !== null) {
+      box.checked = true;
+      scheduleSection.element.scrollIntoView({ block: "start" });
+      setStatus(scheduleResult, "Activity " + activityID + " is chosen. Pick a duration, then press Schedule.", "");
+      return;
+    }
+    setStatus(scheduleResult, "Activity " + activityID + " has no deployed definition to schedule.", "error");
+  }
+
+  // events.definition.list carries the operator name when the presentation
+  // catalogue has the activity; the client name and the asset status fill the
+  // rest, so a row never shows only a bare id (BR12).
   async function loadDefinitions() {
     definitionsStatus.textContent = "Loading deployed event definitions…";
     definitionsHost.replaceChildren();
@@ -438,36 +746,37 @@ export function renderPage(container, context) {
     }
     if (state.definitions.length === 0) {
       definitionsStatus.textContent = "No event definitions are deployed; deploy one under Advanced.";
-      renderEvents();
+      updateCounts();
       return;
     }
     for (const definition of state.definitions) {
-      const row = document.createElement("div");
-      row.className = "form-check d-flex flex-wrap align-items-center gap-2";
-      const label = document.createElement("label");
-      label.className = "form-check-label";
-      const box = document.createElement("input");
-      box.type = "checkbox";
-      box.className = "form-check-input";
-      box.id = "event-definition-" + definition.activity_id;
-      const text = document.createElement("span");
-      const name = typeof definition.name === "string" && definition.name !== "" ? definition.name + " · " : "";
-      text.textContent = name + "activity " + definition.activity_id + " · " + (definition.archetype || "unknown") +
-        " · readiness " + (definition.readiness || "unknown") +
-        (Number.isInteger(definition.default_days) && definition.default_days > 0 ? " · default " + definition.default_days + "d" : "");
-      label.append(box, text);
-      const runSelect = createRunSelect(definition.activity_id);
-      runPickers.set(box, { activityID: definition.activity_id, select: runSelect });
-      row.append(label, runSelect);
-      definitionsHost.append(row);
+      definitionsHost.append(definitionRow(definition));
     }
     refreshRunSelects();
-    renderEvents();
+    updateCounts();
   }
 
-  // events.run.list carries each staged run's activity_id, so the schedule
-  // form offers only the runs of that event (I11A_SKIN_EVENT_BUILDER_V1
-  // rule 7). A blank select keeps today's builtin-content schedule.
+  function definitionRow(definition) {
+    const row = document.createElement("div");
+    row.className = "form-check d-flex flex-wrap align-items-center gap-2";
+    const label = document.createElement("label");
+    label.className = "form-check-label";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.className = "form-check-input";
+    box.id = "event-definition-" + definition.activity_id;
+    const text = document.createElement("span");
+    text.textContent = activityName(definition.activity_id) + " · activity " + definition.activity_id +
+      " · " + (definition.archetype || "unknown") +
+      " · readiness " + readinessText(definition.readiness) +
+      (Number.isInteger(definition.default_days) && definition.default_days > 0 ? " · default " + definition.default_days + "d" : "");
+    label.append(box, text);
+    const runSelect = createRunSelect(definition.activity_id);
+    runPickers.set(box, { activityID: definition.activity_id, select: runSelect });
+    row.append(label, runSelect);
+    return row;
+  }
+
   async function loadRuns() {
     const reply = await request("/agent/v1/commands/" + encodeURIComponent(commandRunList), {
       method: "POST",
@@ -576,7 +885,8 @@ export function renderPage(container, context) {
     const confirmation = await confirmAction({
       title: "Schedule events",
       summary: "Schedule " + targets.map((entry) =>
-        "activity " + entry.activityID + (entry.runID === null ? "" : " with run #" + entry.runID)).join(", ") +
+        activityName(entry.activityID) + " (activity " + entry.activityID + ")" +
+        (entry.runID === null ? "" : " with run #" + entry.runID)).join(", ") +
         " on " + target +
         " from " + formatTimeText(state.scheduleDuration.start) + " for " + duration.text + ".",
       confirmLabel: "Schedule",
@@ -630,34 +940,28 @@ export function renderPage(container, context) {
     }
   }
 
-  function selectedOccurrence() {
-    const identifier = occurrenceSelect.value;
-    return state.occurrences.find((occurrence) => String(occurrence.id) === identifier) || null;
-  }
-
-  function updateActionAvailability() {
-    const occurrence = selectedOccurrence();
-    const timed = occurrence !== null && occurrence.ends_at !== null && occurrence.ends_at !== undefined;
-    const editable = occurrence !== null && (occurrence.state === "SCHEDULED" || occurrence.state === "RUNNING");
-    extendButton.disabled = !editable || !timed;
-    permanentButton.disabled = !editable || !timed;
-    endNowButton.disabled = occurrence === null || (occurrence.state !== "RUNNING" && occurrence.state !== "CLAIM_WINDOW");
-  }
-
-  async function extendOccurrence() {
-    actionResult.textContent = "";
-    const occurrence = selectedOccurrence();
-    if (occurrence === null) {
-      setStatus(actionResult, "Select an occurrence first.", "error");
+  async function cancelOccurrence(occurrence, status, reload) {
+    status.textContent = "";
+    const confirmation = await confirmAction({
+      title: "Cancel occurrence",
+      summary: "Cancel occurrence #" + occurrence.id + " of " + activityName(occurrence.activity_id) + " before it starts.",
+      confirmLabel: "Cancel occurrence",
+    });
+    if (confirmation === null) {
       return;
     }
+    await runOccurrenceCommand(commandCancel, { occurrence_id: occurrence.id }, occurrence, confirmation, "cancel", status, reload);
+  }
+
+  async function extendOccurrence(occurrence, status, reload) {
+    status.textContent = "";
     const duration = await openDurationPicker({ title: "Extend by" });
     if (duration === null) {
       return;
     }
     const text = durationText(duration);
     if (text.error) {
-      setStatus(actionResult, text.error, "error");
+      setStatus(status, text.error, "error");
       return;
     }
     const confirmation = await confirmAction({
@@ -668,16 +972,11 @@ export function renderPage(container, context) {
     if (confirmation === null) {
       return;
     }
-    await runOccurrenceCommand(commandExtend, { occurrence_id: occurrence.id, duration: text.text }, occurrence, confirmation, "extend");
+    await runOccurrenceCommand(commandExtend, { occurrence_id: occurrence.id, duration: text.text }, occurrence, confirmation, "extend", status, reload);
   }
 
-  async function endOccurrenceNow() {
-    actionResult.textContent = "";
-    const occurrence = selectedOccurrence();
-    if (occurrence === null) {
-      setStatus(actionResult, "Select an occurrence first.", "error");
-      return;
-    }
+  async function endOccurrenceNow(occurrence, status, reload) {
+    status.textContent = "";
     const confirmation = await confirmAction({
       title: "End occurrence now",
       summary: "End occurrence #" + occurrence.id + " now; its claim window still opens.",
@@ -686,16 +985,11 @@ export function renderPage(container, context) {
     if (confirmation === null) {
       return;
     }
-    await runOccurrenceCommand(commandEndNow, { occurrence_id: occurrence.id }, occurrence, confirmation, "end now");
+    await runOccurrenceCommand(commandEndNow, { occurrence_id: occurrence.id }, occurrence, confirmation, "end now", status, reload);
   }
 
-  async function makePermanent() {
-    actionResult.textContent = "";
-    const occurrence = selectedOccurrence();
-    if (occurrence === null) {
-      setStatus(actionResult, "Select an occurrence first.", "error");
-      return;
-    }
+  async function makeOccurrencePermanent(occurrence, status, reload) {
+    status.textContent = "";
     const confirmation = await confirmAction({
       title: "Make occurrence permanent",
       summary: "Make occurrence #" + occurrence.id + " permanent; it then runs until ended by hand.",
@@ -704,10 +998,10 @@ export function renderPage(container, context) {
     if (confirmation === null) {
       return;
     }
-    await runOccurrenceCommand(commandSetPermanent, { occurrence_id: occurrence.id }, occurrence, confirmation, "make permanent");
+    await runOccurrenceCommand(commandSetPermanent, { occurrence_id: occurrence.id }, occurrence, confirmation, "make permanent", status, reload);
   }
 
-  async function runOccurrenceCommand(name, payload, occurrence, confirmation, label) {
+  async function runOccurrenceCommand(name, payload, occurrence, confirmation, label, status, reload) {
     const reply = await request("/agent/v1/commands/" + encodeURIComponent(name), {
       method: "POST",
       body: {
@@ -720,13 +1014,14 @@ export function renderPage(container, context) {
     if (reply.unauthorized) {
       return;
     }
-    setStatus(actionResult, label + ": " + describeOccurrenceReply(reply) + "\nreason: " + confirmation.reason, reply.ok ? "success" : "error");
+    setStatus(status, label + ": " + describeOccurrenceReply(reply) + "\nreason: " + confirmation.reason, reply.ok ? "success" : "error");
     if (reply.ok) {
       await refreshEvents();
+      reload();
     }
   }
 
-  async function endGroupNow(group) {
+  async function endGroupNow(group, status, reload) {
     const confirmation = await confirmAction({
       title: "End all-server event",
       summary: "End group #" + group.id + " now on every server; each claim window still opens.",
@@ -735,10 +1030,10 @@ export function renderPage(container, context) {
     if (confirmation === null) {
       return;
     }
-    await runGroupCommand(commandEndNow, { group_id: group.id }, group, confirmation, "end now");
+    await runGroupCommand(commandEndNow, { group_id: group.id }, group, confirmation, "end now", status, reload);
   }
 
-  async function makeGroupPermanent(group) {
+  async function makeGroupPermanent(group, status, reload) {
     const confirmation = await confirmAction({
       title: "Make all-server event permanent",
       summary: "Make group #" + group.id + " permanent on every server; it then runs until ended by hand.",
@@ -747,10 +1042,10 @@ export function renderPage(container, context) {
     if (confirmation === null) {
       return;
     }
-    await runGroupCommand(commandSetPermanent, { group_id: group.id }, group, confirmation, "make permanent");
+    await runGroupCommand(commandSetPermanent, { group_id: group.id }, group, confirmation, "make permanent", status, reload);
   }
 
-  async function runGroupCommand(name, payload, group, confirmation, label) {
+  async function runGroupCommand(name, payload, group, confirmation, label, status, reload) {
     const reply = await request("/agent/v1/commands/" + encodeURIComponent(name), {
       method: "POST",
       body: {
@@ -763,33 +1058,64 @@ export function renderPage(container, context) {
     if (reply.unauthorized) {
       return;
     }
-    const box = document.getElementById("event-group-result-" + group.id);
-    const text = label + ": " + describeGroupReply(reply) + "\nreason: " + confirmation.reason;
-    if (box === null) {
-      setStatus(overviewStatus, text, reply.ok ? "success" : "error");
-    } else {
-      setStatus(box, text, reply.ok ? "success" : "error");
-    }
+    setStatus(status, "group " + label + ": " + describeGroupReply(reply) + "\nreason: " + confirmation.reason, reply.ok ? "success" : "error");
     if (reply.ok) {
       await refreshEvents();
+      reload();
     }
   }
-}
 
-// The client activity table's icon column is images/activities/<id>.png for
-// every row (data/tables/activity.lua); /agent/v1/res serves it.
-function activityBannerPath(activityID) {
-  return "images/activities/" + activityID + ".png";
-}
-
-function timeCell(value, fallback) {
-  const cell = document.createElement("td");
-  if (value === null || value === undefined) {
-    cell.textContent = fallback;
-    return cell;
+  function customTemplateDetail(row, pageContext) {
+    const host = document.createElement("div");
+    customMountSequence += 1;
+    const prefix = "events-custom-" + row.template + "-" + customMountSequence;
+    const previewButton = actionButton("Preview", false, prefix + "-preview");
+    previewButton.addEventListener("click", () => openTemplatePreview(row));
+    const formHost = document.createElement("div");
+    formHost.className = "mt-2";
+    host.append(actionRow(previewButton), formHost);
+    mountConfigurableEvents(formHost, pageContext, {
+      template: row.template,
+      embedded: true,
+      identifierPrefix: prefix,
+      onRunStaged: () => { void loadRuns(); },
+    });
+    return host;
   }
-  cell.append(formatTime(value));
-  return cell;
+
+  function openTemplatePreview(template) {
+    const dialog = createModal({ title: "Preview " + template.label, modalId: "events-template-preview", wide: true });
+    const intro = paragraph("module-help", template.description);
+    const layout = document.createElement("div");
+    layout.className = "row g-3";
+    for (const slot of template.slots) {
+      const column = document.createElement("div");
+      column.className = "col-md-6";
+      const title = document.createElement("div");
+      title.className = "form-label";
+      title.textContent = slot.label;
+      const frame = document.createElement("div");
+      frame.className = "border rounded bg-secondary-lt p-4 text-center";
+      if (typeof slot.path === "string" && slot.path !== "") {
+        frame.append(pictureElement(slot.path));
+        const path = document.createElement("code");
+        path.className = "d-block mt-2";
+        path.textContent = slot.path;
+        frame.append(path);
+      } else {
+        const missing = document.createElement("span");
+        missing.className = "text-secondary";
+        missing.textContent = slot.note + " (no picture path)";
+        frame.append(missing);
+      }
+      column.append(title, frame);
+      layout.append(column);
+    }
+    dialog.body.append(intro, layout);
+    const close = actionButton("Close", false, "events-template-preview-close");
+    close.addEventListener("click", () => dialog.close());
+    dialog.footer.append(close);
+  }
 }
 
 // durationText maps the picker's span onto the duration strings the events
@@ -893,46 +1219,9 @@ function createCard(title, identifier) {
   return { card, body };
 }
 
-function createSelect(parent, identifier, label, options) {
-  const wrapper = document.createElement("div");
-  wrapper.className = "mb-3";
-  const labelElement = document.createElement("label");
-  labelElement.className = "form-label";
-  labelElement.htmlFor = identifier;
-  labelElement.textContent = label;
-  const select = document.createElement("select");
-  select.className = "form-select";
-  select.id = identifier;
-  for (const option of options) {
-    const element = document.createElement("option");
-    element.value = option.value;
-    element.textContent = option.label;
-    select.append(element);
-  }
-  wrapper.append(labelElement, select);
-  parent.append(wrapper);
-  return select;
-}
-
-function actionButton(label, primary, identifier) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn " + (primary ? "btn-primary" : "btn-outline-secondary");
-  button.textContent = label;
-  button.id = identifier;
-  return button;
-}
-
 function paragraph(className, text) {
   const element = document.createElement("p");
   element.className = className;
   element.textContent = text;
-  return element;
-}
-
-function errorParagraph() {
-  const element = document.createElement("p");
-  element.className = "status";
-  element.setAttribute("role", "alert");
   return element;
 }
