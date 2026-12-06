@@ -49,16 +49,21 @@ func TestLoadGeneratedCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := c.RevisionID(), "192a740b7cef3136f0c5fafbb7afb6b8a245a4b6f50ac0ddf6559f8b0909e468"; got != want {
+	if got, want := c.RevisionID(), "e8d0e68e3a6a282661f8cb2c579b0ae7169925e21d49ea04f076c1956755c345"; got != want {
 		t.Fatalf("revision id = %s, want %s", got, want)
 	}
-	if got, want := len(c.EventWaveE4.Activities), 8; got != want {
+	if got, want := len(c.EventWaveE4.Activities), 9; got != want {
 		t.Fatalf("wave e4 activities = %d, want %d", got, want)
 	}
 	if activity, found := c.EventWaveE4.Activity(1150); !found {
 		t.Fatal("wave e4 activity 1150 missing")
 	} else if pack, ok := activity.Pack(80005004); !ok || pack.GiftID != 90009604 || pack.Diamond != 100 || pack.BuyLimit != 10 {
 		t.Fatalf("wave e4 1150 C4 pack = %+v %v", pack, ok)
+	}
+	if activity, found := c.EventWaveE4.Activity(1163); !found {
+		t.Fatal("wave e4 activity 1163 missing")
+	} else if pack, ok := activity.Pack(80007017); !ok || pack.Diamond != 0 || pack.VIPExp != 300 {
+		t.Fatalf("wave e4 1163 300 vip exp pack = %+v %v", pack, ok)
 	}
 	if got, want := len(c.PlayerProgression.Rows), 100; got != want {
 		t.Fatalf("player rows = %d, want %d", got, want)

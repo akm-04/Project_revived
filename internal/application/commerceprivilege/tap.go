@@ -260,8 +260,14 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 	default:
 		// A pack's crystals come from its product line; its gift carries no
 		// crystal line, so DecideGrant's "no crystal and no card" refusal does
-		// not apply to an item-only pack.
-		decided = d.ChargeGrant{Crystal: product.Diamond, VIPXP: product.Diamond}
+		// not apply to an item-only pack. Its VIP progress is the charge row's
+		// own vip_exp when it carries one (1163's zero-diamond bags), otherwise
+		// the diamonds every earlier pack's vip_exp equals.
+		vipExp := product.Diamond
+		if product.VIPExp > 0 {
+			vipExp = product.VIPExp
+		}
+		decided = d.ChargeGrant{Crystal: product.Diamond, VIPXP: vipExp}
 	}
 	next, oldCap, newCap, e := s.transition(c, sc.Tx, a, root, rooted, decided.VIPXP, revision, at)
 	if e != nil {

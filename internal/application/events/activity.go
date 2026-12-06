@@ -44,6 +44,13 @@ type ExactActivityDetailBuilder interface {
 	ExactDetailsTx(context.Context, tx.Queryer, identity.PlayerID, events.Occurrence, DefinitionRecord, time.Time) (map[string]any, error)
 }
 
+// ExactAnyActivityDetailBuilder is the optional details builder for a window
+// whose MID 229 details is not a JSON object (1031 answers an array). The
+// directory checks it before the map-returning builders.
+type ExactAnyActivityDetailBuilder interface {
+	ExactAnyDetailsTx(context.Context, tx.Queryer, identity.PlayerID, events.Occurrence, DefinitionRecord, time.Time) (any, error)
+}
+
 // occurrenceMemoLimit bounds the recent (queryer, server, decision time) keys a
 // registration set remembers; one entry per MID 229 list collapses its 233
 // provider reads into one occurrence query (login path).
@@ -174,19 +181,31 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 	if occurrence.EndsAt != nil {
 		end = occurrence.EndsAt.Unix()
 	}
-	details := map[string]any{}
+	var details any = map[string]any{}
 	if activityID == 1071 {
 		claims, err := p.Store.ClaimsForPlayerTx(c, queryer, int64(pc.Actor.PlayerID), occurrence.ID, MaxClaimsLimit)
 		if err != nil {
 			return activity.Projection{}, false, err
 		}
-		details["is_awards"] = awardFlags(definition.Body, claims)
-		details["start_time"] = start
-		details["end_time"] = end
+		details = map[string]any{
+			"is_awards":  awardFlags(definition.Body, claims),
+			"start_time": start,
+			"end_time":   end,
+		}
 	}
 	if builder := p.Modules.Details(activityID); builder != nil {
-		var built map[string]any
-		if exact, ok := builder.(ExactActivityDetailBuilder); ok {
+		var built any
+		switch exact := builder.(type) {
+		case ExactAnyActivityDetailBuilder:
+			exactDefinition, err := ExactDefinitionTx(c, queryer, p.Store, p.Modules, occurrence.ActivityID, occurrence.DefinitionRevision)
+			if err != nil {
+				return activity.Projection{}, false, err
+			}
+			built, err = exact.ExactAnyDetailsTx(c, queryer, pc.Actor.PlayerID, *occurrence, *exactDefinition, pc.DecisionAt)
+			if err != nil {
+				return activity.Projection{}, false, err
+			}
+		case ExactActivityDetailBuilder:
 			exactDefinition, err := ExactDefinitionTx(c, queryer, p.Store, p.Modules, occurrence.ActivityID, occurrence.DefinitionRevision)
 			if err != nil {
 				return activity.Projection{}, false, err
@@ -195,7 +214,7 @@ func (p ActivityProvider) Project(c context.Context, pc activitydirectory.Projec
 			if err != nil {
 				return activity.Projection{}, false, err
 			}
-		} else {
+		default:
 			built, err = builder.DetailsTx(c, queryer, pc.Actor.PlayerID, *occurrence, pc.DecisionAt)
 			if err != nil {
 				return activity.Projection{}, false, err

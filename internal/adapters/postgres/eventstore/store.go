@@ -883,6 +883,40 @@ func (Store) ClaimsForPlayerTx(ctx context.Context, query tx.Queryer, playerID, 
 	return out, nil
 }
 
+const selectPlayerAwardCounts = `SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text
+FROM (
+	SELECT tier,COUNT(*) AS count FROM player_event_claims
+	WHERE player_id=$1 AND occurrence_id=$2
+	GROUP BY tier
+) grouped`
+
+// ClaimCountsByAwardTx counts one player's claims per award (the ledger's tier)
+// of one occurrence. It is one bounded aggregate over the shared claim ledger,
+// never a truncated page, so an unlimited row's purchase ordinal never collides
+// at a page boundary.
+func (Store) ClaimCountsByAwardTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID int64) (map[int64]int64, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 {
+		return nil, errInvalid
+	}
+	var raw string
+	if err := query.QueryRow(ctx, selectPlayerAwardCounts, playerID, occurrenceID).Scan(&raw); err != nil {
+		return nil, err
+	}
+	grouped := make(map[string]int64)
+	if err := json.Unmarshal([]byte(raw), &grouped); err != nil {
+		return nil, err
+	}
+	out := make(map[int64]int64, len(grouped))
+	for key, count := range grouped {
+		awardID, err := strconv.ParseInt(key, 10, 64)
+		if err != nil {
+			return nil, err
+		}
+		out[awardID] = count
+	}
+	return out, nil
+}
+
 const countOccurrenceTierPlayers = `SELECT COUNT(*) FROM (
 	SELECT player_id FROM player_event_claims
 	WHERE occurrence_id=$1 AND period=$2 AND tier=ANY($3)
