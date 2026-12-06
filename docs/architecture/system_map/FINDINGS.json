@@ -286,9 +286,9 @@
   "window_sender_mid_count": 112,
   "non_window_sender_mid_count": 368,
   "registration_status_counts": {
-   "inactive_fallback": 477,
+   "inactive_fallback": 472,
    "no_registration": 1,
-   "unattributed_registration": 2,
+   "unattributed_registration": 7,
    "registration_without_dispatch_handler": 0
   },
   "runtime_reachability": "unknown from source-file references alone",
@@ -2027,7 +2027,7 @@
    {
     "mid": 1397,
     "name": "ADD_NEWYEAR_WISH",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/InputNewYearBlessingWindow.lua",
      "app/windows/NewYearBlessingWindow.lua"
@@ -2042,7 +2042,7 @@
    {
     "mid": 1398,
     "name": "GET_BULLET_SCREEN",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/activities/Activity1085.lua"
     ],
@@ -3437,7 +3437,7 @@
    {
     "mid": 2566,
     "name": "TEXT_PAPER_QUIZ_START",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/activities/Activity1147.lua"
     ],
@@ -3450,7 +3450,7 @@
    {
     "mid": 2567,
     "name": "TEXT_PAPER_QUIZ_ANSWER",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/windows/ActivityTextPaperQuizWindow.lua"
     ],
@@ -4054,7 +4054,7 @@
    {
     "mid": 2657,
     "name": "CV_LINK_ANSWER",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/CvLink.lua"
     ],
@@ -6654,7 +6654,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 552,
+  "count": 547,
   "mids": [
    6,
    17,
@@ -6830,8 +6830,6 @@
    1394,
    1395,
    1396,
-   1397,
-   1398,
    1408,
    1409,
    1410,
@@ -6957,8 +6955,6 @@
    2553,
    2560,
    2562,
-   2566,
-   2567,
    2568,
    2569,
    2570,
@@ -7004,7 +7000,6 @@
    2654,
    2655,
    2656,
-   2657,
    2672,
    2673,
    2674,
@@ -8034,6 +8029,47 @@
    "client_files": [
     "app/common/network/Backend.lua",
     "app/model/SelfPlayer.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 1397,
+   "name": "ADD_NEWYEAR_WISH",
+   "client_files": [
+    "app/windows/InputNewYearBlessingWindow.lua",
+    "app/windows/NewYearBlessingWindow.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 1398,
+   "name": "GET_BULLET_SCREEN",
+   "client_files": [
+    "app/windows/activities/Activity1085.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2566,
+   "name": "TEXT_PAPER_QUIZ_START",
+   "client_files": [
+    "app/windows/activities/Activity1147.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2567,
+   "name": "TEXT_PAPER_QUIZ_ANSWER",
+   "client_files": [
+    "app/windows/ActivityTextPaperQuizWindow.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 2657,
+   "name": "CV_LINK_ANSWER",
+   "client_files": [
+    "app/model/CvLink.lua"
    ],
    "reason": "no application package resolves from the dispatcher or its wiring"
   },

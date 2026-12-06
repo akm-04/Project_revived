@@ -171,6 +171,36 @@ type ClaimResult struct {
 	// client assigns after a pull or a guarantee claim (Activity1187.lua:131,
 	// :221). It stays off the wire when absent.
 	RecordInfo *RecordInfo `json:"record_info,omitempty"`
+	// AwardFlags is the refreshed 1-based day vector event 1066 assigns from
+	// act_info.award_flag after eating a cake (Activity1066.lua:186). The
+	// adapter maps it as that one typed block; it stays off the wire when nil.
+	AwardFlags []int64 `json:"award_flags,omitempty"`
+	// ActivityInfo carries the refreshed details object for children whose
+	// stock client assigns reply.activity_info after a claim (Activity1061.lua:233),
+	// parallel to BaseInfo for 1103.
+	ActivityInfo map[string]any `json:"activity_info,omitempty"`
+	// PrayMsg and PrayPlayer are event 1085's blessing reply block: the client
+	// passes both to NewYearBlessingWindow after the claim
+	// (Activity1085.lua:105-110, NewYearBlessingWindow.lua:13-15). They stay off
+	// the wire when absent.
+	PrayMsg    *string `json:"pray_msg,omitempty"`
+	PrayPlayer *Prayer `json:"pray_player,omitempty"`
+	// WrapAwardBlock tells the MID 231 adapter to also emit reply.award =
+	// {"awards": awards} for stock windows that read arg.award.awards
+	// (Activity1061.lua:225-227).
+	WrapAwardBlock bool `json:"wrap_award_block,omitempty"`
+}
+
+// Prayer is event 1085's blessing author block: the stock window reads lev,
+// player_name and region, and formats the add-friend action from player_id and
+// the two avatar fields (NewYearBlessingWindow.lua:31-33,49,89-94).
+type Prayer struct {
+	PlayerID      int64
+	PlayerName    string
+	Level         int64
+	Region        int64
+	AvatarID      int64
+	AvatarFrameID int64
 }
 
 // RecordInfo is the stock draw-progress block: cur_num is the pull count

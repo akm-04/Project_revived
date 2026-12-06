@@ -664,6 +664,7 @@
    "dodgeball_players": "dodgeball",
    "event_anniversary_gacha_state": "events",
    "event_card_match_state": "events",
+   "event_cv_link_state": "events",
    "event_cycle_settings": "events",
    "event_definition_sync_conflicts": "events",
    "event_definitions": "events",
@@ -675,6 +676,7 @@
    "event_market_server_buys": "events",
    "event_moonwheel_state": "events",
    "event_newdate_state": "events",
+   "event_newyear_blessing_wish": "events",
    "event_occurrences": "events",
    "event_onlinegift_state": "events",
    "event_petgift_state": "events",
@@ -683,6 +685,7 @@
    "event_sevenlogin_state": "events",
    "event_skin_runs": "events",
    "event_solarwheel_state": "events",
+   "event_text_paper_quiz_state": "events",
    "friend_dm_delivery": "frienddm",
    "friend_dm_occurrences": "frienddm",
    "friend_dm_projection_receipts": "frienddm",
@@ -1084,7 +1087,7 @@
    "tables": 11
   },
   {
-   "callees": 9,
+   "callees": 10,
    "callers": 19,
    "mids": 3,
    "name": "commerceprivilege",
@@ -1189,7 +1192,7 @@
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 26
+   "tables": 29
   },
   {
    "callees": 7,

@@ -3786,6 +3786,9 @@
     "SnapshotTx",
     "Validate"
    ],
+   "interface:commerceprivilege.EventPackResolver": [
+    "*ResolveEventPackTx"
+   ],
    "operator": [
     "Bounded",
     "NewField",

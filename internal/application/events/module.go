@@ -1,6 +1,9 @@
 package events
 
-import "gxb.local/backend/v2/internal/application/operator"
+import (
+	"gxb.local/backend/v2/internal/application/operator"
+	eventsdomain "gxb.local/backend/v2/internal/domain/events"
+)
 
 // Module is the events module (I11A_ARCHITECTURE_V1 section 2): the definition,
 // schedule and occurrence commands plus the bounded occurrence list read.
@@ -100,5 +103,7 @@ func definitionFields() []operator.Field {
 		operator.NewField("client_requirements", operator.FieldObject, false, "client content the OTA gate must cover"),
 		operator.NewField("default_days", operator.FieldInt, false, "factory duration when the operator omits one"),
 		operator.NewField("default_start", operator.FieldString, false, "factory start time"),
+		operator.NewField("currency_carryover", operator.FieldString, false, "occurrence-end policy for the event currency; omitted keeps the T0058 recycle contract").WithEnum(string(eventsdomain.CurrencyCarryoverKeep), string(eventsdomain.CurrencyCarryoverClear)),
+		operator.NewField("currency_item_ids", operator.FieldArray, false, "event currency item ids a CLEAR definition wipes at occurrence end"),
 	}
 }

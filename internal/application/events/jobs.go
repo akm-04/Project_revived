@@ -541,8 +541,9 @@ func (jobs Jobs) SettleOccurrence(ctx context.Context, op operation.Context, occ
 	if definition == nil {
 		return fmt.Errorf("events: settlement occurrence %d has no definition %d/%d", occurrence.ID, occurrence.ActivityID, occurrence.DefinitionRevision)
 	}
-	recycleRule, hasRecycle := jobs.Recycles.Rule(occurrence.ActivityID)
-	op, revision, err := jobs.settlementRevision(ctx, op, definition.Body, hasRecycle)
+	recycleRule, inCatalog := jobs.Recycles.Rule(occurrence.ActivityID)
+	clear, recycle := currencyCarryoverAction(definition.Body.CurrencyCarryover, inCatalog)
+	op, revision, err := jobs.settlementRevision(ctx, op, definition.Body, recycle || clear)
 	if err != nil {
 		return err
 	}
@@ -556,7 +557,11 @@ func (jobs Jobs) SettleOccurrence(ctx context.Context, op operation.Context, occ
 			return err
 		}
 	}
-	if hasRecycle {
+	if clear {
+		if err := jobs.clearCurrency(ctx, op, occurrence, definition.Body.CurrencyItemIDs); err != nil {
+			return err
+		}
+	} else if recycle {
 		if err := jobs.recycleLeftovers(ctx, op, occurrence, recycleRule, at); err != nil {
 			return err
 		}
@@ -564,12 +569,27 @@ func (jobs Jobs) SettleOccurrence(ctx context.Context, op operation.Context, occ
 	return jobs.settleMark(ctx, op, occurrence.ID, at)
 }
 
+// currencyCarryoverAction is CPO-24's per-definition switch. An empty policy
+// keeps T0058's recycle contract (and its existing tests); explicit KEEP opts
+// out of both recycling and clearing; CLEAR wipes the named currency instead of
+// converting it.
+func currencyCarryoverAction(carryover events.CurrencyCarryover, catalogHasRule bool) (clear, recycle bool) {
+	switch carryover {
+	case events.CurrencyCarryoverClear:
+		return true, false
+	case events.CurrencyCarryoverKeep:
+		return false, false
+	default:
+		return false, catalogHasRule
+	}
+}
+
 // settlementRevision pins the active content revision once for the occurrence
-// when a tier holds a hero or a recycle rule applies, the same rule MID 231
-// follows (D02). The recycle debit also requires a pinned revision.
-func (jobs Jobs) settlementRevision(ctx context.Context, op operation.Context, definition events.Definition, recycle bool) (operation.Context, string, error) {
+// when a tier holds a hero or a stack debit applies, the same rule MID 231
+// follows (D02). The recycle and currency-clear debits require a pinned revision.
+func (jobs Jobs) settlementRevision(ctx context.Context, op operation.Context, definition events.Definition, pinContent bool) (operation.Context, string, error) {
 	heroTier := definitionHasHeroTier(definition)
-	if !heroTier && !recycle {
+	if !heroTier && !pinContent {
 		return op, "", nil
 	}
 	if jobs.Content == nil || heroTier && !jobs.ClaimGrant.ready() {

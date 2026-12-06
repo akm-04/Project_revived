@@ -166,10 +166,37 @@ func activityRewardReply(result appevents.ClaimResult, activityID int64) map[str
 	if result.RecordInfo != nil {
 		body["record_info"] = map[string]any{"cur_num": result.RecordInfo.CurNum, "record": result.RecordInfo.Record}
 	}
+	// Event 1066 assigns the refreshed act_info.award_flag after a claim
+	// (Activity1066.lua:186).
+	if result.AwardFlags != nil {
+		body["act_info"] = map[string]any{"award_flag": result.AwardFlags}
+	}
+	// Event 1085's claim answers the claimed wish and its author's profile
+	// (Activity1085.lua:105-110).
+	if result.PrayMsg != nil {
+		body["pray_msg"] = *result.PrayMsg
+	}
+	if result.PrayPlayer != nil {
+		prayer := result.PrayPlayer
+		body["pray_player"] = map[string]any{
+			"player_id":       prayer.PlayerID,
+			"player_name":     prayer.PlayerName,
+			"lev":             prayer.Level,
+			"region":          prayer.Region,
+			"avatar_id":       prayer.AvatarID,
+			"avatar_frame_id": prayer.AvatarFrameID,
+		}
+	}
 	// The application validated every counter name against the module's
 	// declaration before returning it; the adapter only merges the values.
 	for name, value := range result.Counters {
 		body[name] = value
+	}
+	if result.ActivityInfo != nil {
+		body["activity_info"] = result.ActivityInfo
+	}
+	if result.WrapAwardBlock {
+		body["award"] = map[string]any{"awards": awards}
 	}
 	return body
 }

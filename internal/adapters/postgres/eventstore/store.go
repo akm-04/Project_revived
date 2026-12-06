@@ -883,6 +883,27 @@ func (Store) ClaimsForPlayerTx(ctx context.Context, query tx.Queryer, playerID, 
 	return out, nil
 }
 
+const countOccurrenceTierPlayers = `SELECT COUNT(*) FROM (
+	SELECT player_id FROM player_event_claims
+	WHERE occurrence_id=$1 AND period=$2 AND tier=ANY($3)
+	GROUP BY player_id HAVING COUNT(DISTINCT tier)=$4
+) completers`
+
+// CountOccurrenceTierPlayersTx counts the distinct players of one occurrence
+// that hold a claim for every requested tier. It is one bounded aggregate over
+// the shared claim ledger, never a truncated page.
+func (Store) CountOccurrenceTierPlayersTx(ctx context.Context, query tx.Queryer, occurrenceID int64, period string, tiers []int64) (int64, error) {
+	if query == nil || occurrenceID <= 0 || len(tiers) == 0 || len(tiers) > 64 ||
+		!utf8.ValidString(period) || utf8.RuneCountInString(period) < 1 || utf8.RuneCountInString(period) > 32 {
+		return 0, errInvalid
+	}
+	var count int64
+	if err := query.QueryRow(ctx, countOccurrenceTierPlayers, occurrenceID, period, tiers, len(tiers)).Scan(&count); err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
 type groupRow struct {
 	ID                 int64           `json:"id"`
 	ActivityID         int64           `json:"activity_id"`

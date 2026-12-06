@@ -11,8 +11,10 @@ import (
 	"unicode/utf8"
 
 	appi5 "gxb.local/backend/v2/internal/application/i5"
+	"gxb.local/backend/v2/internal/domain/combat"
 	domainevents "gxb.local/backend/v2/internal/domain/events"
 	"gxb.local/backend/v2/internal/domain/identity"
+	itemsenergy "gxb.local/backend/v2/internal/domain/itemsenergy"
 	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/foundation/payload"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -50,6 +52,11 @@ type RewardReadScope struct {
 	Definition      DefinitionRecord
 	ContentRevision string
 	DecisionAt      time.Time
+	// Stream is the deterministic gift-roll entropy of this entitlement, derived
+	// from the grant operation and the reserved row. Deterministic gifts ignore
+	// it; a gift with a drop group rolls from it, so an exact operation replay
+	// keeps the same lines.
+	Stream itemsenergy.UniformSource
 }
 
 // PrepareReward reads eligibility and selected lines. It must not mutate owner
@@ -158,7 +165,8 @@ func (service Entitlements) claim(ctx context.Context, scope MutationScope, enti
 		return storedEntitlement(inserted, entitlement)
 	}
 	lines, err := prepare(ctx, RewardReadScope{Query: queryOnly{q: scope.Tx}, Actor: scope.Actor, Occurrence: scope.Occurrence,
-		Definition: scope.Definition, ContentRevision: scope.ContentRevision, DecisionAt: scope.TimedOperation.DecisionAt()})
+		Definition: scope.Definition, ContentRevision: scope.ContentRevision, DecisionAt: scope.TimedOperation.DecisionAt(),
+		Stream: combat.NewStream(scope.GrantOperation.Derive("events.claim.gift/v1", uint64(entitlement.RowID)))})
 	if err != nil {
 		return EntitlementResult{}, err
 	}

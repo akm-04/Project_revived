@@ -243,12 +243,18 @@ func (commands Commands) checkRewards(ctx context.Context, q tx.Queryer, definit
 			lines = append(lines, choice.Lines...)
 		}
 	}
+	// A CLEAR definition debits its currency through i5 at occurrence end, so
+	// the item must resolve as a stack resource here: a stored unknown id would
+	// otherwise fail every player's clear and hold the occurrence due forever.
+	for _, itemID := range definition.CurrencyItemIDs {
+		lines = append(lines, events.RewardLine{Kind: events.RewardKindItem, ItemID: itemID, Amount: 1})
+	}
 	if len(lines) == 0 {
 		return nil
 	}
 	if err := commands.Catalogue.CheckRewardsTx(ctx, q, lines); err != nil {
 		if errors.Is(err, economy.ErrUnknownResource) {
-			return operator.Refuse(CodeDefinitionInvalid, "a reward line is not in the operator item catalogue", map[string]string{"error": err.Error()})
+			return operator.Refuse(CodeDefinitionInvalid, "a reward line or currency item is not in the operator item catalogue", map[string]string{"error": err.Error()})
 		}
 		return err
 	}

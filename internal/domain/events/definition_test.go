@@ -119,3 +119,33 @@ func TestWaveE3HookValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestCurrencyCarryoverPolicyValidation(t *testing.T) {
+	cases := []struct {
+		name string
+		raw  string
+		ok   bool
+	}{
+		{"omitted defaults to keep", `{"activity_id":1,"revision":1,"archetype":"DISPLAY","client_requirements":{}}`, true},
+		{"explicit keep", `{"activity_id":1,"revision":1,"archetype":"DISPLAY","client_requirements":{},"currency_carryover":"KEEP"}`, true},
+		{"clear with item ids", `{"activity_id":1,"revision":1,"archetype":"DISPLAY","client_requirements":{},"currency_carryover":"CLEAR","currency_item_ids":[50001692,50001693]}`, true},
+		{"convert is refused", `{"activity_id":1,"revision":1,"archetype":"DISPLAY","client_requirements":{},"currency_carryover":"CONVERT"}`, false},
+		{"lowercase keep is refused", `{"activity_id":1,"revision":1,"archetype":"DISPLAY","client_requirements":{},"currency_carryover":"keep"}`, false},
+		{"clear needs item ids", `{"activity_id":1,"revision":1,"archetype":"DISPLAY","client_requirements":{},"currency_carryover":"CLEAR"}`, false},
+		{"clear refuses a zero item id", `{"activity_id":1,"revision":1,"archetype":"DISPLAY","client_requirements":{},"currency_carryover":"CLEAR","currency_item_ids":[0]}`, false},
+		{"clear refuses a duplicate item id", `{"activity_id":1,"revision":1,"archetype":"DISPLAY","client_requirements":{},"currency_carryover":"CLEAR","currency_item_ids":[50001692,50001692]}`, false},
+		{"keep refuses an item list", `{"activity_id":1,"revision":1,"archetype":"DISPLAY","client_requirements":{},"currency_carryover":"KEEP","currency_item_ids":[50001692]}`, false},
+		{"omitted refuses an item list", `{"activity_id":1,"revision":1,"archetype":"DISPLAY","client_requirements":{},"currency_item_ids":[50001692]}`, false},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := events.ParseDefinition([]byte(testCase.raw))
+			if testCase.ok && err != nil {
+				t.Fatalf("valid definition refused: %v", err)
+			}
+			if !testCase.ok && !errors.Is(err, events.ErrInvalidDefinition) {
+				t.Fatalf("invalid definition must be ErrInvalidDefinition, got %v", err)
+			}
+		})
+	}
+}
