@@ -294,19 +294,11 @@ func runBackup(root string, args []string) error {
 		}
 		return printResult(status, body)
 	case "snapshot":
-		flags := flag.NewFlagSet("backup snapshot", flag.ContinueOnError)
-		flags.SetOutput(os.Stderr)
-		kind := flags.String("kind", operatoragent.BackupKindManual, "manual, safety, pre-update or pre-delete")
-		reason := flags.String("reason", "", "why the snapshot is taken")
-		name := flags.String("name", "", "snapshot name, 1-80 printable characters")
-		pin := flags.Bool("pin", false, "keep this snapshot: pinned snapshots are never pruned")
-		if err := flags.Parse(args[1:]); err != nil {
+		request, err := parseBackupSnapshotArguments(args[1:])
+		if err != nil {
 			return err
 		}
-		if *reason == "" {
-			return errors.New("--reason is required")
-		}
-		status, body, err := client.request(http.MethodPost, "/agent/v1/backup/snapshot", map[string]any{"kind": *kind, "reason": *reason, "name": *name, "pin": *pin})
+		status, body, err := client.request(http.MethodPost, "/agent/v1/backup/snapshot", request)
 		if err != nil {
 			return err
 		}
@@ -427,6 +419,27 @@ func runBackup(root string, args []string) error {
 	default:
 		return fmt.Errorf("unknown backup command %q", args[0])
 	}
+}
+
+// parseBackupSnapshotArguments reads backup snapshot's flags. The CLI takes the
+// kinds an operator takes by hand; the automatic kinds belong to the agent.
+func parseBackupSnapshotArguments(args []string) (map[string]any, error) {
+	flags := flag.NewFlagSet("backup snapshot", flag.ContinueOnError)
+	flags.SetOutput(os.Stderr)
+	kind := flags.String("kind", operatoragent.BackupKindManual, "manual or pre-update")
+	reason := flags.String("reason", "", "why the snapshot is taken")
+	name := flags.String("name", "", "snapshot name, 1-80 printable characters")
+	pin := flags.Bool("pin", false, "keep this snapshot: pinned snapshots are never pruned")
+	if err := flags.Parse(args); err != nil {
+		return nil, err
+	}
+	if *kind != operatoragent.BackupKindManual && *kind != operatoragent.BackupKindPreUpdate {
+		return nil, errors.New("--kind must be manual or pre-update")
+	}
+	if *reason == "" {
+		return nil, errors.New("--reason is required")
+	}
+	return map[string]any{"kind": *kind, "reason": *reason, "name": *name, "pin": *pin}, nil
 }
 
 func backupNameFlag(args []string) (string, error) {

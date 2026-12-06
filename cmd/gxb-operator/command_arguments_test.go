@@ -2,8 +2,34 @@ package main
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
+
+func TestParseBackupSnapshotArgumentsTakesOnlyOperatorKinds(t *testing.T) {
+	request, err := parseBackupSnapshotArguments([]string{"--reason", "before the update"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request["kind"] != "manual" || request["reason"] != "before the update" {
+		t.Fatalf("request = %v", request)
+	}
+	request, err = parseBackupSnapshotArguments([]string{"--kind", "pre-update", "--reason", "deploy"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if request["kind"] != "pre-update" {
+		t.Fatalf("request = %v", request)
+	}
+	for _, kind := range []string{"safety", "pre-delete", "scheduled"} {
+		if _, err := parseBackupSnapshotArguments([]string{"--kind", kind, "--reason", "r"}); err == nil || !strings.Contains(err.Error(), "manual or pre-update") {
+			t.Fatalf("%s kind: %v", kind, err)
+		}
+	}
+	if _, err := parseBackupSnapshotArguments([]string{}); err == nil || !strings.Contains(err.Error(), "--reason is required") {
+		t.Fatalf("missing reason: %v", err)
+	}
+}
 
 func TestParseCommandArgumentsSendsRevisionOnlyWhenGiven(t *testing.T) {
 	_, without, err := parseCommandArguments([]string{"events.cancel", "--reason", "r", "--key", "k", `{"occurrence_id":7}`})
