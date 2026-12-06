@@ -129,6 +129,10 @@
    {
     "lock_timeout_ms": 5000,
     "name": "shop"
+   },
+   {
+    "lock_timeout_ms": 500,
+    "name": "shop-tuning"
    }
   ],
   "ranks": [],
@@ -142,19 +146,27 @@
    "gameplay_contexts": [
     "i5store.FenceActorTx"
    ],
+   "operator_tuning_history": [
+    "shopstore.TuningRevisionCurrentTx"
+   ],
    "players": [
     "i4store.LockPlayerRootsTx"
    ],
    "shop_players": [
     "shopstore.LockShopTx"
+   ],
+   "shop_tuning": [
+    "shopstore.TuningRevisionCurrentTx"
    ]
   },
   "row_locks": [
    "account_sessions",
    "accounts",
    "gameplay_contexts",
+   "operator_tuning_history",
    "players",
-   "shop_players"
+   "shop_players",
+   "shop_tuning"
   ],
   "unresolved_methods": []
  },
@@ -229,8 +241,10 @@
    "content_shop_catalogs",
    "gameplay_contexts",
    "gxb_content_activation",
+   "gxb_content_resource_definitions",
    "gxb_content_revisions",
    "gxb_operation_receipts",
+   "operator_tuning_history",
    "player_currency_balances",
    "player_function_eligibility",
    "player_item_stacks",
@@ -241,7 +255,9 @@
   ],
   "written": [
    "gxb_operation_receipts",
-   "shop_players"
+   "operator_tuning_history",
+   "shop_players",
+   "shop_tuning"
   ]
  },
  "tests": {
@@ -252,7 +268,8 @@
    "i9_11c_core_shops.json"
   ],
   "unit": [
-   "service_test.go"
+   "service_test.go",
+   "tuning_commands_test.go"
   ]
  }
 }

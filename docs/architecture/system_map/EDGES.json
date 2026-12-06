@@ -1993,6 +1993,20 @@
     "NewField",
     "Refuse",
     "WithEnum"
+   ],
+   "shop": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "summon": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
    ]
   },
   "operatoragent": {},
@@ -6454,8 +6468,16 @@
     "*RecordTx",
     "*SnapshotTx"
    ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
    "store:contentstore": [
     "*ActiveRevision",
+    "*ItemKindsTx",
     "*ShopCatalogTx"
    ],
    "store:i4store": [
@@ -6899,6 +6921,13 @@
     "*SettleGrantTx",
     "*SnapshotTx",
     "Validate"
+   ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
    ],
    "store:contentstore": [
     "*ActiveRevision",

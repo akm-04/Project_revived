@@ -158,6 +158,10 @@
    {
     "lock_timeout_ms": 5000,
     "name": "summon"
+   },
+   {
+    "lock_timeout_ms": 500,
+    "name": "summon-tuning"
    }
   ],
   "ranks": [],
@@ -171,16 +175,24 @@
    "gameplay_contexts": [
     "i5store.FenceActorTx"
    ],
+   "operator_tuning_history": [
+    "summonstore.TuningRevisionCurrentTx"
+   ],
    "summon_players": [
     "summonstore.LockTx",
     "summonstore.ReadTx"
+   ],
+   "summon_tuning": [
+    "summonstore.TuningRevisionCurrentTx"
    ]
   },
   "row_locks": [
    "account_sessions",
    "accounts",
    "gameplay_contexts",
-   "summon_players"
+   "operator_tuning_history",
+   "summon_players",
+   "summon_tuning"
   ],
   "unresolved_methods": []
  },
@@ -249,12 +261,15 @@
    "gxb_content_activation",
    "gxb_content_revisions",
    "gxb_operation_receipts",
+   "operator_tuning_history",
    "summon_players",
    "summon_tuning"
   ],
   "written": [
    "gxb_operation_receipts",
-   "summon_players"
+   "operator_tuning_history",
+   "summon_players",
+   "summon_tuning"
   ]
  },
  "tests": {
@@ -272,7 +287,8 @@
   ],
   "unit": [
    "achievement_test.go",
-   "mode_test.go"
+   "mode_test.go",
+   "tuning_commands_test.go"
   ]
  }
 }

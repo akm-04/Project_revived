@@ -291,13 +291,18 @@ type MarketTuning struct {
 	Rows     []TuningRow `json:"rows"`
 }
 
-// ValidateTuning rejects the whole overlay when any row names an unknown shop
-// row or carries a non-positive value. max_buys may only lower the one-buy cap.
-func ValidateTuning(catalog Catalog, tuning Tuning) error {
+// ValidateTuningDocument is the operator writer's strict gate for the stored
+// document: a non-negative revision, a positive shop type and index, and no
+// duplicate (shop_type, index) or non-positive value. Known shop rows need the
+// compiled catalog, so ValidateTuning still checks them on the gameplay read
+// and fails closed to the source catalog.
+func ValidateTuningDocument(tuning MarketTuning) error {
+	if tuning.Revision < 0 {
+		return ErrOverlayInvalid
+	}
 	seen := map[[2]int64]struct{}{}
 	for _, row := range tuning.Rows {
-		shop, ok := catalog.Shops[row.ShopType]
-		if !ok || row.Index < 1 || row.Index > shop.SlotNum {
+		if row.ShopType <= 0 || row.Index < 1 {
 			return ErrOverlayInvalid
 		}
 		key := [2]int64{row.ShopType, row.Index}
@@ -319,6 +324,78 @@ func ValidateTuning(catalog Catalog, tuning Tuning) error {
 		}
 	}
 	return nil
+}
+
+// ValidateTuning rejects the whole overlay when any row names an unknown shop
+// row or carries a non-positive value. max_buys may only lower the one-buy cap,
+// and stone_id may only move the price stone of a row the source already prices
+// in stone.
+func ValidateTuning(catalog Catalog, tuning Tuning) error {
+	seen := map[[2]int64]struct{}{}
+	for _, row := range tuning.Rows {
+		shop, ok := catalog.Shops[row.ShopType]
+		if !ok || row.Index < 1 || row.Index > shop.SlotNum {
+			return ErrOverlayInvalid
+		}
+		key := [2]int64{row.ShopType, row.Index}
+		if _, duplicate := seen[key]; duplicate {
+			return ErrOverlayInvalid
+		}
+		seen[key] = struct{}{}
+		if row.SellPrice != nil && *row.SellPrice <= 0 {
+			return ErrOverlayInvalid
+		}
+		if row.ItemNum != nil && *row.ItemNum <= 0 {
+			return ErrOverlayInvalid
+		}
+		if row.MaxBuys != nil && (*row.MaxBuys < 0 || *row.MaxBuys > 1) {
+			return ErrOverlayInvalid
+		}
+		if row.StoneID != nil && (*row.StoneID <= 0 || !catalog.stonePricedRow(shop, row.Index)) {
+			return ErrOverlayInvalid
+		}
+	}
+	return nil
+}
+
+// ValidateTuningKnownItems rejects a stone_id the active content revision does
+// not define as an item. A known but unrelated item would otherwise be debited
+// as the price stone.
+func ValidateTuningKnownItems(tuning Tuning, known map[int64]int64) error {
+	for _, row := range tuning.Rows {
+		if row.StoneID == nil {
+			continue
+		}
+		if _, ok := known[*row.StoneID]; !ok {
+			return ErrOverlayInvalid
+		}
+	}
+	return nil
+}
+
+// stonePricedRow reports whether every roll reachable for one (shop, index) row
+// is priced in stone (sell_type 7/15). A row the source prices in a scalar
+// currency, or a row with no reachable roll, refuses a stone override.
+func (c Catalog) stonePricedRow(shop Shop, index int64) bool {
+	rows, ok := c.StockTables[shop.Table]
+	if !ok {
+		return false
+	}
+	found := false
+	for _, row := range rows {
+		if index < 1 || index > int64(len(row.Slots)) {
+			continue
+		}
+		for _, group := range row.Slots[index-1].Groups {
+			for _, roll := range c.Groups[group.DropboxID] {
+				if roll.SellType != int64(SellStone) && roll.SellType != int64(SellPetStone) {
+					return false
+				}
+				found = true
+			}
+		}
+	}
+	return found
 }
 
 // TunedSlot applies the overlay rows for (shopType, index).
