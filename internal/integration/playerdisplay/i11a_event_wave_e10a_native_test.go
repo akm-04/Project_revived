@@ -54,7 +54,7 @@ func waveE10AServices(t *testing.T, p *postgres.Pool) waveE10AFixture {
 			Gifts: eventstore.ContentGifts{}, Logins: eventstore.Store{}, Facts: eventstore.Store{},
 			ChargeCoins: commerceprivilegestore.Store{}, Spends: i5store.Store{Queryer: p}, Privileges: privilegeProvider(p),
 			MagicTarget: summonstore.Store{}, Costs: appi5.MaterialCostDebiter{Store: i5store.Store{Queryer: p}, Content: contentstore.Store{Queryer: p}},
-			Entitlements: entitlements,
+			TradingCards: summonMode(p), Entitlements: entitlements,
 		}
 	}
 	children := make([]*appwavee10a.Child, 0, len(waveE10AActivityIDs))
@@ -295,7 +295,7 @@ func TestEventWaveE10ANative(t *testing.T) {
 	if record, ok := drawBody["record_info"].(map[string]any); !ok || waveE1BNumber(t, record["cur_num"]) != 1 {
 		t.Fatalf("1068 draw record_info = %#v", drawBody["record_info"])
 	}
-	if awards := waveE1BAwards(t, drawBody["awards"]); len(awards) != 1 {
+	if awards := waveE1BAwards(t, drawBody["awards"]); len(awards) != 2 || waveE1BNumber(t, awards[1]["item_num"]) != 1 || awards[1]["type"] != "summon_coin" || waveE1BNumber(t, awards[1]["table_id"]) != -1 {
 		t.Fatalf("1068 draw awards = %#v", drawBody["awards"])
 	}
 	replayDrawStatus, replayDrawBody := waveE10AClaim(t, f.reward, a, map[string]any{"activity_id": d.GashaponActivityID, "sub_award_id": 1}, drawOp)
@@ -314,8 +314,8 @@ func TestEventWaveE10ANative(t *testing.T) {
 	}
 	tenOp := op()
 	tenBody, tenRaw := requireWaveE10AClaimOK(t, f.reward, a, map[string]any{"activity_id": d.GashaponActivityID, "sub_award_id": 2}, tenOp, "1068 ten draw")
-	if awards := waveE1BAwards(t, tenBody["awards"]); len(awards) != 9 {
-		t.Fatalf("1068 ten draw awards = %d, want 9", len(awards))
+	if awards := waveE1BAwards(t, tenBody["awards"]); len(awards) != 10 || waveE1BNumber(t, awards[1]["item_num"]) != 9 || awards[1]["type"] != "summon_coin" {
+		t.Fatalf("1068 ten draw awards = %d, want 10 with nine tokens", len(awards))
 	}
 	if record, ok := tenBody["record_info"].(map[string]any); !ok || waveE1BNumber(t, record["cur_num"]) != 10 {
 		t.Fatalf("1068 ten draw record_info = %#v", tenBody["record_info"])

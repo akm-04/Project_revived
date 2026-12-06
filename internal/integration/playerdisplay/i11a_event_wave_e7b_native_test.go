@@ -65,7 +65,7 @@ func waveE7BServices(t *testing.T, p *pg.Pool) waveE7BFixture {
 
 	gacha := &appeventsanniversarygacha.Child{
 		Store: eventstore.Store{}, Logins: eventstore.Store{}, Facts: eventstore.Store{},
-		ChargeCoins: commerceprivilegestore.Store{}, Grant: choiceGrant,
+		ChargeCoins: commerceprivilegestore.Store{}, Grant: choiceGrant, TradingCards: summonMode(p),
 	}
 	cardMatch := &appeventscardmatch.Child{
 		Store: eventstore.Store{}, Costs: appi5.MaterialCostDebiter{Store: values, Content: content},
@@ -239,19 +239,21 @@ VALUES($1,$2,'DAILY_QUEST_MEDAL','native','e7b-medal-d1',150,150,$3),
 	resp := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": int64(1187), "sub_award_id": int64(1)}, pull1Op))
 	body := waveE1BReply(t, resp)
 	recInfo, _ = body["record_info"].(map[string]any)
-	if e7bSliceLen(body["awards"]) != 1 || recInfo == nil || waveE1BNumber(t, recInfo["cur_num"]) != 1 {
+	singleAwards := waveE1BAwards(t, body["awards"])
+	if len(singleAwards) != 2 || singleAwards[1]["type"] != "summon_coin" || waveE1BNumber(t, singleAwards[1]["item_num"]) != 1 || recInfo == nil || waveE1BNumber(t, recInfo["cur_num"]) != 1 {
 		t.Fatalf("1187 single pull reply = %#v", body)
 	}
 	// Exact-op replay on MID 231 must return identical state without spending a second coin.
 	respReplay := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": int64(1187), "sub_award_id": int64(1)}, pull1Op))
 	bodyReplay := waveE1BReply(t, respReplay)
-	if e7bSliceLen(bodyReplay["awards"]) != 1 || waveE1BNumber(t, detailsOf(1187)["times"]) != 1 {
+	if e7bSliceLen(bodyReplay["awards"]) != 2 || waveE1BNumber(t, detailsOf(1187)["times"]) != 1 {
 		t.Fatalf("1187 single pull exact replay = %#v, times = %v", bodyReplay, detailsOf(1187)["times"])
 	}
 	resp = f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": int64(1187), "sub_award_id": int64(2)}, op()))
 	body = waveE1BReply(t, resp)
 	recInfo, _ = body["record_info"].(map[string]any)
-	if e7bSliceLen(body["awards"]) != 1 || recInfo == nil || waveE1BNumber(t, recInfo["cur_num"]) != 2 {
+	lastAwards := waveE1BAwards(t, body["awards"])
+	if len(lastAwards) != 2 || lastAwards[1]["type"] != "summon_coin" || waveE1BNumber(t, lastAwards[1]["item_num"]) != 1 || recInfo == nil || waveE1BNumber(t, recInfo["cur_num"]) != 2 {
 		t.Fatalf("1187 ten pull with one coin left = %#v", body)
 	}
 	if got := waveE1BNumber(t, detailsOf(1187)["times"]); got != 0 {

@@ -80,6 +80,12 @@ type MagicTargets interface {
 	ReadTx(context.Context, tx.Queryer, identity.PlayerID) (domainsummon.State, bool, error)
 }
 
+// TradingCardRateReader reads the summon owner's event gachapon summon_coin
+// rate (TRADING_CARD_SUMMON_GRANT_V1); a nil reader pays nothing.
+type TradingCardRateReader interface {
+	GachaponTradingCardsTx(context.Context, tx.Queryer, string) (int64, error)
+}
+
 // Child is one Wave E10A activity. Mutations is a pointer so composition can
 // attach the shared runner after the module list exists.
 type Child struct {
@@ -93,6 +99,7 @@ type Child struct {
 	Spends       Spends
 	Privileges   Privileges
 	MagicTarget  MagicTargets
+	TradingCards TradingCardRateReader
 	Costs        appi5.TxMaterialCostDebiter
 	Entitlements appevents.Entitlements
 	Mutations    *appevents.MutationRunner
@@ -426,6 +433,10 @@ func (c *Child) claimGashapon(ctx context.Context, scope appevents.MutationScope
 	if err != nil {
 		return appevents.ClaimResult{}, ruleError(err)
 	}
+	tokens, err := c.tradingCardTokens(ctx, scope.Tx, scope.ContentRevision, count)
+	if err != nil {
+		return appevents.ClaimResult{}, err
+	}
 	firstTier := draws + 1
 	awards := make([]map[string]any, 0, count)
 	for offset := int64(0); offset < count; offset++ {
@@ -436,11 +447,11 @@ func (c *Child) claimGashapon(ctx context.Context, scope appevents.MutationScope
 				if !read.Occurrence.Active(read.DecisionAt) {
 					return nil, refused("the activity is not running")
 				}
-				line, err := gashaponLine(scope, ordinal)
+				lines, err := gashaponLines(scope, ordinal, tokens)
 				if err != nil {
 					return nil, err
 				}
-				return []events.RewardLine{line}, nil
+				return lines, nil
 			})
 		if err != nil {
 			return appevents.ClaimResult{}, err
@@ -497,12 +508,32 @@ func gashaponResult(awards []map[string]any, draws, pities int64) appevents.Clai
 	return appevents.ClaimResult{Awards: awards, RecordInfo: &appevents.RecordInfo{CurNum: curNum, Record: record}}
 }
 
-func gashaponLine(scope appevents.MutationScope, ordinal uint64) (events.RewardLine, error) {
+// gashaponLines is one pull's drop and, on the request's first pull, the
+// summon_coin the whole request pays (TRADING_CARD_SUMMON_GRANT_V1), so both
+// settle in the same pull transaction.
+func gashaponLines(scope appevents.MutationScope, ordinal uint64, tokens int64) ([]events.RewardLine, error) {
 	drop, err := d.PickDrop(d.GashaponNormalPool, drawValue(scope.TimedOperation.Operation(), "events.wavee10a.gashapon/draw/v1", ordinal))
 	if err != nil {
-		return events.RewardLine{}, ruleError(err)
+		return nil, ruleError(err)
 	}
-	return dropLine(drop), nil
+	lines := []events.RewardLine{dropLine(drop)}
+	if ordinal == 0 && tokens > 0 {
+		lines = append(lines, events.RewardLine{Kind: events.RewardKindCurrency, ResourceKey: domainsummon.TradingCardResourceKey, Amount: tokens})
+	}
+	return lines, nil
+}
+
+// tradingCardTokens is the summon_coin one request of pulls pays; a nil reader
+// and a zero rate both pay nothing.
+func (c *Child) tradingCardTokens(ctx context.Context, q tx.Queryer, revision string, pulls int64) (int64, error) {
+	if c.TradingCards == nil {
+		return 0, nil
+	}
+	rate, err := c.TradingCards.GachaponTradingCardsTx(ctx, q, revision)
+	if err != nil {
+		return 0, err
+	}
+	return rate * pulls, nil
 }
 
 func dropLine(drop d.Drop) events.RewardLine {

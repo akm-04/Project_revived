@@ -8,6 +8,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/events"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
+	domainsummon "gxb.local/backend/v2/internal/domain/summon"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -214,7 +215,15 @@ func (g ChoiceGrant) resolveGrantLines(ctx context.Context, transaction tx.Tx, a
 			return nil, nil, err
 		}
 		if admission == nil {
-			return nil, nil, ErrUnavailable
+			// A hero drawn twice in one batch is already owned by the time its
+			// second award runs; it converts to stones like any duplicate.
+			stone, err := g.Fragments.HeroFragmentsTx(ctx, transaction, revision, granted.OriginTableID)
+			if err != nil {
+				return nil, nil, err
+			}
+			awards[hero.index] = stoneAward(stone[0], stone[1])
+			fungible = append(fungible, grant.Line{Kind: grant.StackItem, ItemID: stone[0], Amount: stone[1]})
+			continue
 		}
 		wire, err := g.HeroWire(granted)
 		if err != nil {
@@ -257,7 +266,12 @@ func stoneAward(itemID, amount int64) map[string]any {
 }
 
 // currencyAward names the resource with the extra key the stock award window
-// reads to pick its icon (AlertAwardWindow.lua:373-384, :193-194).
+// reads to pick its icon (AlertAwardWindow.lua:373-384, :193-194). The event
+// gachapon summon_coin entry also carries type, the key that window checks first.
 func currencyAward(resourceKey string, amount int64) map[string]any {
-	return map[string]any{"table_id": int64(-1), "item_num": amount, resourceKey: amount}
+	award := map[string]any{"table_id": int64(-1), "item_num": amount, resourceKey: amount}
+	if resourceKey == domainsummon.TradingCardResourceKey {
+		award["type"] = resourceKey
+	}
+	return award
 }

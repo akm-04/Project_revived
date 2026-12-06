@@ -188,6 +188,12 @@ func waveE1BNumber(t *testing.T, value any) int64 {
 		return int64(number)
 	case int64:
 		return number
+	case json.Number:
+		parsed, err := number.Int64()
+		if err != nil {
+			t.Fatalf("reply number = %#v: %v", value, err)
+		}
+		return parsed
 	default:
 		t.Fatalf("reply number = %#v", value)
 		return 0
