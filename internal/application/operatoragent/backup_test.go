@@ -1534,3 +1534,25 @@ func TestSnapshotFlushesTheClientLogJournalForManualAndScheduledOnly(t *testing.
 		}
 	}
 }
+
+func TestListReusesAVerifiedDumpUntilItChanges(t *testing.T) {
+	service, _, _ := newBackupService(t)
+	id := "20260101T000000.000000000Z-manual"
+	writeSnapshot(t, service.Directory, id, BackupKindManual, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), "one")
+	first, err := service.List(context.Background())
+	if err != nil || len(first.Backups) != 1 || first.Backups[0].Damaged {
+		t.Fatalf("first list = %+v, %v", first, err)
+	}
+	dumpPath := filepath.Join(service.Directory, id+backupDumpSuffix)
+	if err := os.WriteFile(dumpPath, []byte("two"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	later := time.Now().Add(time.Hour)
+	if err := os.Chtimes(dumpPath, later, later); err != nil {
+		t.Fatal(err)
+	}
+	second, err := service.List(context.Background())
+	if err != nil || len(second.Backups) != 1 || !second.Backups[0].Damaged {
+		t.Fatalf("a changed dump must be re-hashed and shown damaged: %+v, %v", second, err)
+	}
+}

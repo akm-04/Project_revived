@@ -288,7 +288,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
   catalogueHost.id = "events-run-catalogue";
   skinPanel.append(catalogueHost);
 
-  const market = { name: academyDefaultName, rows: academyDefaultRows(), lastView: null };
+  const market = { name: academyDefaultName, rows: academyRows(), lastView: null };
   const marketPanel = buildAcademyMarketPanel();
   body.append(marketPanel);
   templateSelect.addEventListener("change", () => {
