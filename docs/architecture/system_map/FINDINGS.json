@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 479,
-  "window_sender_mid_count": 111,
+  "count": 477,
+  "window_sender_mid_count": 109,
   "non_window_sender_mid_count": 368,
   "registration_status_counts": {
-   "inactive_fallback": 471,
+   "inactive_fallback": 469,
    "no_registration": 1,
    "unattributed_registration": 7,
    "registration_without_dispatch_handler": 0
@@ -1746,19 +1746,6 @@
     "non_window_sender_files": [
      "app/model/Firework.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 1330,
-    "name": "EXCHANGE_FUSION_ITEM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1076.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1076.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -4034,19 +4021,6 @@
     ],
     "window_sender_files": [
      "app/windows/ThirdAnniWordDiaryWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2656,
-    "name": "ACTIVITY_CONSUME_EXCHANGE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ActivityConsumeExchangeWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivityConsumeExchangeWindow.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
@@ -6641,7 +6615,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 546,
+  "count": 544,
   "mids": [
    6,
    17,
@@ -6792,7 +6766,6 @@
    1304,
    1328,
    1329,
-   1330,
    1331,
    1332,
    1348,
@@ -6986,7 +6959,6 @@
    2653,
    2654,
    2655,
-   2656,
    2672,
    2673,
    2674,

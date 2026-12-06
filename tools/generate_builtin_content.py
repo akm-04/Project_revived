@@ -1283,6 +1283,27 @@ NEWOPENSERVICE_CLIENT_ACTIVITY_GIFT_IDS = (
 )
 
 
+# Gift rows the Wave E9C activities grant. 1076's activity_fusion_reward rows
+# and 1168's activity_consume_pool / activity_consume_pool_exchange rows are
+# client activity tables, so the tierless MINIGAME definitions cannot name
+# them. Source: data/tables/activity_fusion_reward.lua,
+# data/tables/activity_consume_pool.lua,
+# data/tables/activity_consume_pool_exchange.lua.
+WAVE_E9C_CLIENT_ACTIVITY_GIFT_IDS = (
+    89001001, 89001002, 89001003, 89001004, 89001005, 89001006, 89001007, 89001008, 89001009, 89001010,
+    89001011, 89001012, 89001013, 89001014, 89001015, 89001016, 89001017, 89001018, 89001019, 89001020,
+    89001021, 89001022, 89001023, 89001024, 89001025, 89001026, 89001027, 89001028, 89001029, 89001030,
+    89001031, 89001032, 89001033, 89001034, 89001035, 89001036, 89001037, 89001038, 89001039, 89001040,
+    89001041, 89001042, 89001043, 89001044, 89001045, 89001046, 89001047, 89001048, 89001049, 89001050,
+    89001051, 89001052, 89001053, 89001054, 89001055, 89001056, 89001057, 89001058, 89001059, 89001060,
+    89001061, 89001062, 89001063, 89001064, 89001065, 89001066, 89001067, 89001068, 89001069, 89001070,
+    89001071, 89001072, 89001073, 89001074, 89001075, 89001076, 89001077, 89001078, 89001079, 89001080,
+    89001081, 89001082, 89001083, 89001084, 89001085, 89001086, 89001087, 89001088, 89001089, 89001091,
+    89001092, 89001093, 89001094, 89001095, 89001096, 89001097, 89001098, 89001099, 89001100, 89001101,
+    89001102, 89001103,
+    90001552, 90001553, 90001554, 90001555, 90001556, 90001557,
+)
+
 def event_definition_gift_ids() -> list[int]:
     """Gift ids named by the shipped event definitions (EA-11). The definitions
     are checked-in server data; the compiler exports the referenced stock gift
@@ -1295,6 +1316,7 @@ def event_definition_gift_ids() -> list[int]:
     ids.update(WAVE_E4_CLIENT_ACTIVITY_GIFT_IDS)
     ids.update(WAVE_E5_CLIENT_ACTIVITY_GIFT_IDS)
     ids.update(NEWOPENSERVICE_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(WAVE_E9C_CLIENT_ACTIVITY_GIFT_IDS)
     if not directory.is_dir():
         return sorted(ids)
     for path in sorted(directory.glob("*.json")):
