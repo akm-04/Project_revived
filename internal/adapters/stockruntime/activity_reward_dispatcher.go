@@ -200,6 +200,18 @@ func activityRewardReply(result appevents.ClaimResult, activityID int64) map[str
 	if result.BuyTimes != nil {
 		body["buy_times"] = result.BuyTimes
 	}
+	// Event 1070's dig reply carries the refreshed board, its special flags and
+	// the exit cell (StarTreasureMainWindow.lua:430-452). They stay off the wire
+	// when absent.
+	if result.ShadowMap != nil {
+		body["shadow_map"] = result.ShadowMap
+	}
+	if result.AwardStatus != nil {
+		body["award_status"] = result.AwardStatus
+	}
+	if result.HoleLocation != nil {
+		body["hole_location"] = *result.HoleLocation
+	}
 	if result.WrapAwardBlock {
 		body["award"] = map[string]any{"awards": awards}
 	}
