@@ -213,6 +213,7 @@ type Stock struct {
 	ScheduleDay  int64       `json:"schedule_day"`
 	ScheduleMark int64       `json:"schedule_mark"`
 	Slots        []StockSlot `json:"slots"`
+	GeneratedAt  time.Time   `json:"generated_at"`
 }
 
 // Clone returns a deep copy so a caller never mutates a memoised catalog row.
@@ -248,6 +249,32 @@ func ScheduledMark(shop Shop, now time.Time) (int64, int64) {
 	return day, passed
 }
 
+// RefreshAt returns the operator overlay's forced refresh instant for a shop
+// type.
+func (t Tuning) RefreshAt(shopType int64) (time.Time, bool) {
+	for _, entry := range t.Refreshes {
+		if entry.ShopType == shopType {
+			return entry.At, true
+		}
+	}
+	return time.Time{}, false
+}
+
+// NeedsForcedReroll reports whether the overlay forces a refresh of this shop
+// type at or before now and the stored generation predates that instant. A
+// stock written before GeneratedAt existed has the zero time and counts as
+// older than any forced instant.
+func NeedsForcedReroll(tuning Tuning, shopType int64, stock Stock, now time.Time) bool {
+	at, found := tuning.RefreshAt(shopType)
+	if !found {
+		return false
+	}
+	if at.After(now.UTC()) {
+		return false
+	}
+	return stock.GeneratedAt.Before(at)
+}
+
 // NeedsScheduledReroll reports whether this player's generation predates the
 // latest source mark (or belongs to an earlier game day).
 func NeedsScheduledReroll(shop Shop, stock Stock, now time.Time) bool {
@@ -266,9 +293,10 @@ func NeedsScheduledReroll(shop Shop, stock Stock, now time.Time) bool {
 
 // Tuning is the validated D476 operator overlay.
 type Tuning struct {
-	Revision string
-	Digest   string
-	Rows     []TuningRow
+	Revision  string
+	Digest    string
+	Rows      []TuningRow
+	Refreshes []RefreshEntry
 }
 
 // TuningRow may only disable, reprice, requantity, re-stone or lower the one-buy
@@ -285,10 +313,17 @@ type TuningRow struct {
 	StoneID   *int64 `json:"stone_id,omitempty"`
 }
 
+// RefreshEntry is the operator overlay's forced refresh for one shop type.
+type RefreshEntry struct {
+	ShopType int64     `json:"shop_type"`
+	At       time.Time `json:"at"`
+}
+
 // MarketTuning is the stored overlay document.
 type MarketTuning struct {
-	Revision int64       `json:"revision"`
-	Rows     []TuningRow `json:"rows"`
+	Revision  int64          `json:"revision"`
+	Rows      []TuningRow    `json:"rows"`
+	Refreshes []RefreshEntry `json:"refreshes,omitempty"`
 }
 
 // ValidateTuningDocument is the operator writer's strict gate for the stored
@@ -323,6 +358,16 @@ func ValidateTuningDocument(tuning MarketTuning) error {
 			return ErrOverlayInvalid
 		}
 	}
+	seenRefresh := map[int64]struct{}{}
+	for _, entry := range tuning.Refreshes {
+		if entry.ShopType <= 0 || entry.At.IsZero() {
+			return ErrOverlayInvalid
+		}
+		if _, duplicate := seenRefresh[entry.ShopType]; duplicate {
+			return ErrOverlayInvalid
+		}
+		seenRefresh[entry.ShopType] = struct{}{}
+	}
 	return nil
 }
 
@@ -355,7 +400,30 @@ func ValidateTuning(catalog Catalog, tuning Tuning) error {
 			return ErrOverlayInvalid
 		}
 	}
+	seenRefresh := map[int64]struct{}{}
+	for _, entry := range tuning.Refreshes {
+		if entry.At.IsZero() {
+			return ErrOverlayInvalid
+		}
+		if _, duplicate := seenRefresh[entry.ShopType]; duplicate {
+			return ErrOverlayInvalid
+		}
+		seenRefresh[entry.ShopType] = struct{}{}
+		shop, ok := catalog.Shops[entry.ShopType]
+		if !ok || !catalog.hasStock(shop) {
+			return ErrOverlayInvalid
+		}
+	}
 	return nil
+}
+
+// hasStock reports whether the compiled catalog can generate stock for the
+// type, so a forced refresh has something to reroll.
+func (c Catalog) hasStock(shop Shop) bool {
+	if shop.SlotNum <= 0 {
+		return false
+	}
+	return len(c.StockTables[shop.Table]) > 0
 }
 
 // ValidateTuningKnownItems rejects a stone_id the active content revision does

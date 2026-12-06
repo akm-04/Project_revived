@@ -78,7 +78,9 @@ func shopTuningStatus(t *testing.T, handler operatorapi.Handler) appshop.TuningR
 	return status
 }
 
-func shopTuningIsFactory(document d.MarketTuning) bool { return len(document.Rows) == 0 }
+func shopTuningIsFactory(document d.MarketTuning) bool {
+	return len(document.Rows) == 0 && len(document.Refreshes) == 0
+}
 
 // resetShopTuning leaves the overlay at the factory document for the next test,
 // like the recharge native test does.
@@ -143,6 +145,54 @@ func TestShopTuningModuleCatalogueCarriesTheWritersAndReads(t *testing.T) {
 		return
 	}
 	t.Fatal("the tuning module is not in the CLI/GUI catalogue")
+}
+
+func TestShopTuningRefreshSetsClearsAndKeepsTheRestNative(t *testing.T) {
+	pool := shopTuningPool(t)
+	preserveOverlaySingleton(t, pool, "shop_tuning")
+	handler := shopTuningHandler(t, pool)
+	t.Cleanup(func() { resetShopTuning(t, handler) })
+	status := resetShopTuning(t, handler)
+
+	setRows := nativePost(t, handler, appshop.CommandTuningSet, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "rows before refresh", SemanticKey: newKey(t), ExpectedRevision: &status.Revision}, shopTuningDocument(100)))
+	if setRows.Code != http.StatusOK {
+		t.Fatalf("set rows: %d %s", setRows.Code, setRows.Body)
+	}
+	rowsStatus := shopTuningStatus(t, handler)
+	at := time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)
+
+	revision := rowsStatus.Revision
+	stamped := nativePost(t, handler, appshop.CommandTuningRefresh, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "set refresh", SemanticKey: newKey(t), ExpectedRevision: &revision}, map[string]any{"shop_type": 8, "at": at.Format(time.RFC3339)}))
+	if stamped.Code != http.StatusOK {
+		t.Fatalf("refresh: %d %s", stamped.Code, stamped.Body)
+	}
+	after := shopTuningStatus(t, handler)
+	if after.Revision != revision+1 || len(after.Document.Refreshes) != 1 || after.Document.Refreshes[0].ShopType != 8 || !after.Document.Refreshes[0].At.Equal(at) {
+		t.Fatalf("refresh status=%+v", after)
+	}
+	if len(after.Document.Rows) != 1 || after.Document.Rows[0].SellPrice == nil || *after.Document.Rows[0].SellPrice != 100 {
+		t.Fatalf("refresh changed the rows: %+v", after.Document.Rows)
+	}
+
+	revision = after.Revision
+	cleared := nativePost(t, handler, appshop.CommandTuningRefresh, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "clear refresh", SemanticKey: newKey(t), ExpectedRevision: &revision}, map[string]any{"shop_type": 8, "clear": true}))
+	if cleared.Code != http.StatusOK {
+		t.Fatalf("clear: %d %s", cleared.Code, cleared.Body)
+	}
+	clearedStatus := shopTuningStatus(t, handler)
+	if len(clearedStatus.Document.Refreshes) != 0 || len(clearedStatus.Document.Rows) != 1 {
+		t.Fatalf("clear document=%+v", clearedStatus.Document)
+	}
+
+	revision = clearedStatus.Revision
+	unknown := nativePost(t, handler, appshop.CommandTuningRefresh, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "unknown shop", SemanticKey: newKey(t), ExpectedRevision: &revision}, map[string]any{"shop_type": 999}))
+	if unknown.Code != http.StatusConflict || routeCode(t, unknown.Body.Bytes()) != appshop.CodeTuningPayloadInvalid {
+		t.Fatalf("unknown shop refresh: %d %s", unknown.Code, unknown.Body)
+	}
+	duplicate := nativePost(t, handler, appshop.CommandTuningSet, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "duplicate refresh", SemanticKey: newKey(t), ExpectedRevision: &revision}, map[string]any{"revision": 1, "refreshes": []any{map[string]any{"shop_type": 8, "at": at.Format(time.RFC3339)}, map[string]any{"shop_type": 8, "at": at.Add(time.Hour).Format(time.RFC3339)}}}))
+	if duplicate.Code != http.StatusConflict || routeCode(t, duplicate.Body.Bytes()) != appshop.CodeTuningPayloadInvalid {
+		t.Fatalf("duplicate refresh: %d %s", duplicate.Code, duplicate.Body)
+	}
 }
 
 func TestShopTuningSetReplayStaleScopeKeepLastGoodAndRestore(t *testing.T) {

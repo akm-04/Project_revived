@@ -35,6 +35,16 @@ func TuningDocumentFields() []operator.Field {
 	return []operator.Field{
 		operator.NewField("revision", operator.FieldInt, false, "document revision; a set replaces it with the history revision it writes").Bounded(0, maxTuningRevision).WithDefault(defaults.Revision),
 		operator.NewField("rows", operator.FieldArray, false, "overlay rows {shop_type, index, disabled, sell_price, item_num, max_buys, stone_id}; max_buys is 0..1 and stone_id only moves an already stone-priced row").WithDefault(defaults.Rows),
+		operator.NewField("refreshes", operator.FieldArray, false, "forced refresh entries {shop_type, at}; at is an RFC 3339 instant and one entry per shop type").WithDefault(defaults.Refreshes),
+	}
+}
+
+// TuningRefreshFields is the tuning.shop.refresh payload and GUI form.
+func TuningRefreshFields() []operator.Field {
+	return []operator.Field{
+		operator.NewField("shop_type", operator.FieldInt, true, "shop type whose next stock generation is forced").Bounded(1, maxTuningValue),
+		operator.NewField("at", operator.FieldString, false, "RFC 3339 instant of the forced refresh; default now"),
+		operator.NewField("clear", operator.FieldBool, false, "remove this shop type's forced refresh instead of setting it"),
 	}
 }
 
@@ -53,6 +63,7 @@ func (commands TuningCommands) Module() operator.Module {
 				operator.NewField("revision", operator.FieldInt, true, "history revision to restore").Bounded(1, maxTuningRevision),
 			}, Handler: commands.restoreHandler},
 			{Name: CommandTuningReset, Class: operator.ClassLive, Help: "Write the factory shop tuning document (no rows) as the next revision.", Handler: commands.resetHandler},
+			{Name: CommandTuningRefresh, Class: operator.ClassLive, Help: "Set or clear one shop type's forced refresh instant; it affects the next shop read.", Fields: TuningRefreshFields(), Handler: commands.refreshHandler},
 		},
 		Reads: []operator.Read{
 			{Name: ReadTuningGet, Help: "The shop tuning document in force with the revision, command and time that wrote it."},

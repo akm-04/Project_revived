@@ -95,7 +95,7 @@ func (s Service) Buy(c context.Context, actor identity.ActorContext, request Buy
 		if err != nil {
 			return nil, err
 		}
-		row, err := s.currentState(c, sc, shop, actor.PlayerID)
+		row, err := s.currentState(c, sc, catalog, shop, actor.PlayerID)
 		if err != nil {
 			return nil, err
 		}
@@ -163,7 +163,7 @@ func (s Service) MultiBuy(c context.Context, actor identity.ActorContext, reques
 		if err != nil {
 			return nil, err
 		}
-		row, err := s.currentState(c, sc, shop, actor.PlayerID)
+		row, err := s.currentState(c, sc, catalog, shop, actor.PlayerID)
 		if err != nil {
 			return nil, err
 		}

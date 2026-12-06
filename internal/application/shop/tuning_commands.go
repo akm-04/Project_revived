@@ -18,6 +18,7 @@ const (
 	CommandTuningSet     = "tuning.shop.set"
 	CommandTuningRestore = "tuning.shop.restore"
 	CommandTuningReset   = "tuning.shop.reset"
+	CommandTuningRefresh = "tuning.shop.refresh"
 )
 
 // Stable refusal codes of the shop overlay's writers.
@@ -35,6 +36,13 @@ const maxTuningRevision int64 = 1 << 62
 // maxTuningValue bounds the GUI numeric fields; no shop price or quantity is
 // anywhere near it.
 const maxTuningValue int64 = 1 << 40
+
+// tuningRefreshRequest is the tuning.shop.refresh payload.
+type tuningRefreshRequest struct {
+	ShopType int64      `json:"shop_type"`
+	At       *time.Time `json:"at,omitempty"`
+	Clear    bool       `json:"clear,omitempty"`
+}
 
 // TuningRevision is one append-only row of operator_tuning_history for the
 // shop overlay.
@@ -86,12 +94,13 @@ type TuningResult struct {
 	AppliedAt    time.Time      `json:"applied_at"`
 }
 
-// Handlers registers set, restore and reset.
+// Handlers registers set, restore, reset and the forced-refresh writer.
 func (commands TuningCommands) Handlers() map[string]operator.Handler {
 	return map[string]operator.Handler{
 		CommandTuningSet:     commands.setHandler,
 		CommandTuningRestore: commands.restoreHandler,
 		CommandTuningReset:   commands.resetHandler,
+		CommandTuningRefresh: commands.refreshHandler,
 	}
 }
 
@@ -144,6 +153,64 @@ func (commands TuningCommands) resetHandler(ctx context.Context, scope tx.Scope,
 	return commands.appendRevision(ctx, scope, command, CommandTuningReset, FactoryTuning(), 0, false)
 }
 
+// refreshHandler sets or clears one shop type's forced refresh instant on the
+// document in force, keeping every row and every other entry unchanged.
+func (commands TuningCommands) refreshHandler(ctx context.Context, scope tx.Scope, command operator.Command) (any, error) {
+	request, err := decodeTuningRefresh(command.Payload)
+	if err != nil {
+		return nil, operator.Refuse(CodeTuningPayloadInvalid, err.Error(), nil)
+	}
+	if commands.Store == nil || scope.Tx == nil {
+		return nil, operator.ErrUnavailable
+	}
+	if refusal := requireTuningGlobalScope(command); refusal != nil {
+		return nil, refusal
+	}
+	current, found, err := commands.Store.TuningRevisionCurrentTx(ctx, scope.Tx, true)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, operator.ErrUnavailable
+	}
+	if refusal := requireTuningExpectedRevision(command, current.Revision); refusal != nil {
+		return nil, refusal
+	}
+	document := current.Document
+	at := scope.Operation.StartedAt.UTC()
+	if request.At != nil {
+		at = request.At.UTC()
+	}
+	document.Refreshes = applyTuningRefresh(document.Refreshes, request.ShopType, at, request.Clear)
+	if err = commands.validateTuningCatalog(ctx, scope, document); err != nil {
+		return nil, err
+	}
+	return commands.insertRevision(ctx, scope, command, CommandTuningRefresh, document, 0, current.Revision)
+}
+
+// applyTuningRefresh replaces or appends one entry in place, so every other
+// entry and the rows keep their order. clear drops the entry.
+func applyTuningRefresh(entries []d.RefreshEntry, shopType int64, at time.Time, clear bool) []d.RefreshEntry {
+	out := make([]d.RefreshEntry, 0, len(entries)+1)
+	replaced := false
+	for _, entry := range entries {
+		if entry.ShopType != shopType {
+			out = append(out, entry)
+			continue
+		}
+		if clear || replaced {
+			continue
+		}
+		entry.At = at.UTC()
+		out = append(out, entry)
+		replaced = true
+	}
+	if clear || replaced {
+		return out
+	}
+	return append(out, d.RefreshEntry{ShopType: shopType, At: at.UTC()})
+}
+
 // appendRevision applies set and reset: draw the next revision and write it.
 // set validates against the catalog; the factory document has no row to check.
 func (commands TuningCommands) appendRevision(ctx context.Context, scope tx.Scope, command operator.Command, name string, document d.MarketTuning, restoredFrom int64, validate bool) (any, error) {
@@ -174,7 +241,7 @@ func (commands TuningCommands) appendRevision(ctx context.Context, scope tx.Scop
 // validateTuningCatalog runs the owner-domain catalog gate before a write, so a
 // typo or a catalog change keeps the last good overlay in force.
 func (commands TuningCommands) validateTuningCatalog(ctx context.Context, scope tx.Scope, document d.MarketTuning) error {
-	if len(document.Rows) == 0 {
+	if len(document.Rows) == 0 && len(document.Refreshes) == 0 {
 		return nil
 	}
 	if commands.Content == nil || scope.Tx == nil {
@@ -188,7 +255,7 @@ func (commands TuningCommands) validateTuningCatalog(ctx context.Context, scope 
 	if err != nil {
 		return err
 	}
-	tuning := d.Tuning{Rows: document.Rows}
+	tuning := d.Tuning{Rows: document.Rows, Refreshes: document.Refreshes}
 	if err = d.ValidateTuning(catalog, tuning); err != nil {
 		return operator.Refuse(CodeTuningPayloadInvalid, "an overlay row names an unknown shop row, a row that is not stone-priced, or an invalid value", nil)
 	}
@@ -290,9 +357,25 @@ func decodeTuningDocument(raw json.RawMessage) (d.MarketTuning, error) {
 		return d.MarketTuning{}, errors.New("the payload must be one shop tuning document")
 	}
 	if err := d.ValidateTuningDocument(document); err != nil {
-		return d.MarketTuning{}, errors.New("the revision, shop type, index, duplicate rows or values are invalid")
+		return d.MarketTuning{}, errors.New("the revision, shop type, index, duplicate rows, refreshes or values are invalid")
+	}
+	for position := range document.Refreshes {
+		document.Refreshes[position].At = document.Refreshes[position].At.UTC()
 	}
 	return document, nil
+}
+
+func decodeTuningRefresh(raw json.RawMessage) (tuningRefreshRequest, error) {
+	var request tuningRefreshRequest
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&request); err != nil {
+		return request, errors.New("the payload must be {shop_type, at?, clear?} with an RFC 3339 at")
+	}
+	if request.ShopType <= 0 {
+		return request, errors.New("shop_type must be a positive shop type")
+	}
+	return request, nil
 }
 
 func decodeTuningRestoreRevision(raw json.RawMessage) (int64, error) {

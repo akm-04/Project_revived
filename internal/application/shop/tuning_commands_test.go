@@ -180,6 +180,115 @@ func TestShopTuningSetRequiresGlobalScopeAndExpectedRevision(t *testing.T) {
 	}
 }
 
+func TestShopTuningSetRefusesDuplicateOrInvalidRefreshes(t *testing.T) {
+	store := &fakeTuningStore{found: true, current: TuningRevision{Revision: 4, Document: FactoryTuning()}}
+	handler := TuningCommands{Store: store, Content: tuningTestContent()}.Handlers()[CommandTuningSet]
+	scope := tuningScope()
+
+	cases := map[string]string{
+		"duplicate type": `{"revision":1,"refreshes":[{"shop_type":1,"at":"2026-12-06T12:00:00Z"},{"shop_type":1,"at":"2026-12-06T13:00:00Z"}]}`,
+		"zero shop type": `{"revision":1,"refreshes":[{"shop_type":0,"at":"2026-12-06T12:00:00Z"}]}`,
+		"missing at":     `{"revision":1,"refreshes":[{"shop_type":1}]}`,
+		"bad at":         `{"revision":1,"refreshes":[{"shop_type":1,"at":"tomorrow"}]}`,
+		"unknown shop":   `{"revision":1,"refreshes":[{"shop_type":9,"at":"2026-12-06T12:00:00Z"}]}`,
+	}
+	for name, payload := range cases {
+		_, err := handler(context.Background(), scope, tuningCommand(CommandTuningSet, "global", tuningRevision(4), payload))
+		if code := tuningRefusalCode(t, err); code != CodeTuningPayloadInvalid {
+			t.Fatalf("%s: refusal code = %q, want %q", name, code, CodeTuningPayloadInvalid)
+		}
+	}
+	if len(store.inserted) != 0 {
+		t.Fatalf("an invalid refresh document wrote %d revisions", len(store.inserted))
+	}
+}
+
+func TestShopTuningDocumentCarriesRowsAndRefreshes(t *testing.T) {
+	store := &fakeTuningStore{found: true, current: TuningRevision{Revision: 4, Document: FactoryTuning()}}
+	handler := TuningCommands{Store: store, Content: tuningTestContent()}.Handlers()[CommandTuningSet]
+	scope := tuningScope()
+	payload := `{"revision":1,"rows":[{"shop_type":1,"index":2,"sell_price":7}],"refreshes":[{"shop_type":1,"at":"2026-12-06T12:00:00Z"}]}`
+	result, err := handler(context.Background(), scope, tuningCommand(CommandTuningSet, "global", tuningRevision(4), payload))
+	if err != nil {
+		t.Fatal(err)
+	}
+	applied, ok := result.(TuningResult)
+	if !ok || len(applied.Document.Rows) != 1 || len(applied.Document.Refreshes) != 1 {
+		t.Fatalf("set result = %#v", result)
+	}
+	if applied.Document.Refreshes[0].ShopType != 1 || !applied.Document.Refreshes[0].At.Equal(time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)) {
+		t.Fatalf("set refresh = %+v", applied.Document.Refreshes)
+	}
+}
+
+func TestShopTuningRefreshSetsReplacesAndClearsOneEntry(t *testing.T) {
+	price := int64(7)
+	first := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	second := first.Add(time.Hour)
+	store := &fakeTuningStore{found: true, current: TuningRevision{Revision: 4, Document: d.MarketTuning{
+		Revision:  4,
+		Rows:      []d.TuningRow{{ShopType: 1, Index: 2, SellPrice: &price}},
+		Refreshes: []d.RefreshEntry{{ShopType: 1, At: first}, {ShopType: 8, At: first}},
+	}}}
+	handler := TuningCommands{Store: store, Content: tuningTestContent()}.Handlers()[CommandTuningRefresh]
+	scope := tuningScope()
+
+	result, err := handler(context.Background(), scope, tuningCommand(CommandTuningRefresh, "global", tuningRevision(4), `{"shop_type":1,"at":"2026-12-06T13:00:00Z"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	applied, ok := result.(TuningResult)
+	if !ok || applied.Revision != 5 || applied.Source != CommandTuningRefresh {
+		t.Fatalf("refresh result = %#v", result)
+	}
+	if len(applied.Document.Rows) != 1 || applied.Document.Rows[0].ShopType != 1 || applied.Document.Rows[0].SellPrice == nil || *applied.Document.Rows[0].SellPrice != 7 {
+		t.Fatalf("refresh changed the rows: %+v", applied.Document.Rows)
+	}
+	if len(applied.Document.Refreshes) != 2 || applied.Document.Refreshes[0].ShopType != 1 || !applied.Document.Refreshes[0].At.Equal(second) || applied.Document.Refreshes[1].ShopType != 8 {
+		t.Fatalf("refresh entries = %+v", applied.Document.Refreshes)
+	}
+
+	store.current = TuningRevision{Revision: 5, Document: applied.Document}
+	cleared, err := handler(context.Background(), scope, tuningCommand(CommandTuningRefresh, "global", tuningRevision(5), `{"shop_type":1,"clear":true}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	clearedResult := cleared.(TuningResult)
+	if len(clearedResult.Document.Refreshes) != 1 || clearedResult.Document.Refreshes[0].ShopType != 8 {
+		t.Fatalf("clear kept the wrong entries: %+v", clearedResult.Document.Refreshes)
+	}
+	if len(clearedResult.Document.Rows) != 1 {
+		t.Fatalf("clear changed the rows: %+v", clearedResult.Document.Rows)
+	}
+}
+
+func TestShopTuningRefreshDefaultsNowAndRefusesBadRequests(t *testing.T) {
+	store := &fakeTuningStore{found: true, current: TuningRevision{Revision: 4, Document: FactoryTuning()}}
+	handler := TuningCommands{Store: store, Content: tuningTestContent()}.Handlers()[CommandTuningRefresh]
+	scope := tuningScope()
+
+	result, err := handler(context.Background(), scope, tuningCommand(CommandTuningRefresh, "global", tuningRevision(4), `{"shop_type":1}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	applied := result.(TuningResult)
+	if len(applied.Document.Refreshes) != 1 || !applied.Document.Refreshes[0].At.Equal(scope.Operation.StartedAt.UTC()) {
+		t.Fatalf("default at = %+v", applied.Document.Refreshes)
+	}
+
+	for name, payload := range map[string]string{
+		"unknown shop":  `{"shop_type":9}`,
+		"zero shop":     `{"shop_type":0}`,
+		"unknown field": `{"shop_type":1,"extra":true}`,
+		"bad at":        `{"shop_type":1,"at":"later"}`,
+	} {
+		_, err := handler(context.Background(), scope, tuningCommand(CommandTuningRefresh, "global", tuningRevision(4), payload))
+		if code := tuningRefusalCode(t, err); code != CodeTuningPayloadInvalid {
+			t.Fatalf("%s: refusal code = %q, want %q", name, code, CodeTuningPayloadInvalid)
+		}
+	}
+}
+
 func TestShopTuningRestoreWritesTheOldDocumentAsNextRevision(t *testing.T) {
 	price := int64(7)
 	old := d.MarketTuning{Revision: 3, Rows: []d.TuningRow{{ShopType: 1, Index: 2, SellPrice: &price}}}
