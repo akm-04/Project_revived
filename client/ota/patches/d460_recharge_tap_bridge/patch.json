@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/VipRechargeWindow.lua",
+  "stock_sha256": "3fac657db32f5cf8804ff37d581758977cfce951aad2ec5008d878a6395ae717",
+  "kind": "replace_exact",
+  "anchor": "\t\t\txyd.androidPurchase(var_41_1, var_41_2, arg_41_1, var_41_3, var_0_16:charge(arg_41_1), var_41_13, var_0_16:diamond(arg_41_1))\n",
+  "insert": "overlay.lua",
+  "origin": "CPO-35 owner ruling 2026-12-06 option A: replace the stock Android SDK tap at VipRechargeWindow.lua:1171 with an authenticated private MID 32000 tap; no payment provider (I9_COMMERCE_CHARGE_V1 C2/C3)."
+}
