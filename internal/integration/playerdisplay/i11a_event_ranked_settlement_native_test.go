@@ -45,25 +45,21 @@ func (child *rankedSettlementChild) PurgeMinigameTx(context.Context, tx.Tx, time
 	return 0, nil
 }
 
-func (child *rankedSettlementChild) SettleRankedTx(ctx context.Context, transaction tx.Tx, occurrence domainevents.Occurrence, at time.Time) error {
+func (child *rankedSettlementChild) RankedPageTx(ctx context.Context, query tx.Queryer, occurrence domainevents.Occurrence, afterRank, limit int64) ([]appevents.RankEntry, error) {
+	return child.source.RankPageTx(ctx, query, child.policy, identity.LogicalServerID(occurrence.LogicalServerID), afterRank, limit)
+}
+
+func (child *rankedSettlementChild) SettleRankedRecipientTx(ctx context.Context, transaction tx.Tx, occurrence domainevents.Occurrence, entry appevents.RankEntry, at time.Time) error {
 	child.ranked++
-	entries, err := child.source.TopRanksTx(ctx, transaction, child.policy, identity.LogicalServerID(occurrence.LogicalServerID), eventstore.MaxRankedSettlementLimit)
-	if err != nil {
-		return err
-	}
 	lines := []grant.Line{{Kind: grant.StackItem, ItemID: 50001003, Amount: 1}}
-	for _, entry := range entries {
-		request := appi5.SettlementMailRequest{
-			Recipient: entry.PlayerID, SourceKind: appevents.RankedSettlementMailSourceKind,
-			SourceKey: appevents.RankedSettlementMailKey(occurrence.ID, entry.PlayerID),
-			Title:     "Ranked event reward", Sender: "Event", Body: "Your ranked event reward is attached.",
-			PolicyVersion: appevents.SettlementPolicyVersion, Lines: lines, At: at.UTC(),
-		}
-		if _, _, err := child.mail.DeliverTx(ctx, transaction, request); err != nil {
-			return err
-		}
+	request := appi5.SettlementMailRequest{
+		Recipient: entry.PlayerID, SourceKind: appevents.RankedSettlementMailSourceKind,
+		SourceKey: appevents.RankedSettlementMailKey(occurrence.ID, entry.PlayerID),
+		Title:     "Ranked event reward", Sender: "Event", Body: "Your ranked event reward is attached.",
+		PolicyVersion: appevents.SettlementPolicyVersion, Lines: lines, At: at.UTC(),
 	}
-	return nil
+	_, _, err := child.mail.DeliverTx(ctx, transaction, request)
+	return err
 }
 
 func rankBridgeServer(t *testing.T, p *pg.Pool, server identity.LogicalServerID) {
@@ -208,7 +204,7 @@ func TestEventRankedSettlementBridgeNative(t *testing.T) {
 		}
 	}
 	settle(at)
-	if child.settled != 1 || child.ranked != 1 {
+	if child.settled != 1 || child.ranked != 3 {
 		t.Fatalf("child settlement calls settled=%d ranked=%d", child.settled, child.ranked)
 	}
 	keys := []string{
@@ -229,7 +225,7 @@ func TestEventRankedSettlementBridgeNative(t *testing.T) {
 
 	exec(t, p, `UPDATE event_occurrences SET settled_at=NULL WHERE id=$1`, occurrenceID)
 	settle(at.Add(time.Minute))
-	if child.ranked != 2 {
+	if child.ranked != 6 {
 		t.Fatalf("rerun ranked settlements = %d", child.ranked)
 	}
 	for _, key := range keys {

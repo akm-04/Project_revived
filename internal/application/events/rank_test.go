@@ -27,12 +27,30 @@ func (rankMinigameChild) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int)
 
 type rankedMinigameChild struct {
 	rankMinigameChild
-	err error
+	entries      []RankEntry
+	err          error
+	recipientErr error
 }
 
-func (child rankedMinigameChild) SettleRankedTx(context.Context, tx.Tx, events.Occurrence, time.Time) error {
+func (child rankedMinigameChild) RankedPageTx(_ context.Context, _ tx.Queryer, _ events.Occurrence, afterRank, limit int64) ([]RankEntry, error) {
+	if child.err != nil {
+		return nil, child.err
+	}
+	page := make([]RankEntry, 0, len(child.entries))
+	for _, entry := range child.entries {
+		if entry.Rank > afterRank {
+			page = append(page, entry)
+		}
+	}
+	if int64(len(page)) > limit {
+		page = page[:limit]
+	}
+	return page, nil
+}
+
+func (child rankedMinigameChild) SettleRankedRecipientTx(_ context.Context, _ tx.Tx, _ events.Occurrence, _ RankEntry, _ time.Time) error {
 	*child.calls = append(*child.calls, "rank")
-	return child.err
+	return child.recipientErr
 }
 
 func rankSettlementJobs(t *testing.T, child MinigameChild, at time.Time) (Jobs, *settlementBeginner) {
@@ -68,7 +86,11 @@ func TestRankedSettlementMailKey(t *testing.T) {
 func TestSettleMinigameInvokesRankedSettler(t *testing.T) {
 	at := settlementAt()
 	calls := []string{}
-	jobs, beginner := rankSettlementJobs(t, rankedMinigameChild{rankMinigameChild: rankMinigameChild{calls: &calls}}, at)
+	child := rankedMinigameChild{
+		rankMinigameChild: rankMinigameChild{calls: &calls},
+		entries:           []RankEntry{{PlayerID: 400001, Rank: 1}, {PlayerID: 400002, Rank: 2}},
+	}
+	jobs, beginner := rankSettlementJobs(t, child, at)
 	op, err := jobs.newOperation()
 	if err != nil {
 		t.Fatal(err)
@@ -76,11 +98,22 @@ func TestSettleMinigameInvokesRankedSettler(t *testing.T) {
 	if err := jobs.settleMinigame(context.Background(), op, rankSettlementOccurrence(), at); err != nil {
 		t.Fatal(err)
 	}
-	if len(calls) != 2 || calls[0] != "settle" || calls[1] != "rank" {
-		t.Fatalf("settlement order = %v, want settle then rank", calls)
+	wantCalls := []string{"settle", "rank", "rank"}
+	if len(calls) != len(wantCalls) || calls[0] != wantCalls[0] || calls[1] != wantCalls[1] || calls[2] != wantCalls[2] {
+		t.Fatalf("settlement order = %v, want %v", calls, wantCalls)
 	}
-	if len(beginner.transactions) != 1 || beginner.transactions[0].options.Isolation != tx.Serializable {
-		t.Fatalf("ranked settlement transactions = %+v", beginner.transactions)
+	// One transaction settles the child, one reads the page, and each ranked
+	// recipient owns one Serializable transaction (ruling 2).
+	if len(beginner.transactions) != 4 {
+		t.Fatalf("settlement transactions = %d, want 4", len(beginner.transactions))
+	}
+	if !beginner.transactions[1].options.ReadOnly {
+		t.Fatalf("page read transaction = %+v, want a read-only page", beginner.transactions[1].options)
+	}
+	for _, index := range []int{0, 2, 3} {
+		if beginner.transactions[index].options.Isolation != tx.Serializable {
+			t.Fatalf("transaction %d = %+v, want Serializable", index, beginner.transactions[index].options)
+		}
 	}
 }
 
@@ -103,11 +136,40 @@ func TestSettleMinigameSkipsChildWithoutRankedSettler(t *testing.T) {
 	}
 }
 
+func TestSettleMinigamePagedRankedSettlement(t *testing.T) {
+	at := settlementAt()
+	calls := []string{}
+	entries := make([]RankEntry, 0, SettlementRankPage+1)
+	for rank := int64(1); rank <= SettlementRankPage+1; rank++ {
+		entries = append(entries, RankEntry{PlayerID: identity.PlayerID(400000 + rank), Rank: rank})
+	}
+	jobs, beginner := rankSettlementJobs(t, rankedMinigameChild{rankMinigameChild: rankMinigameChild{calls: &calls}, entries: entries}, at)
+	op, err := jobs.newOperation()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := jobs.settleMinigame(context.Background(), op, rankSettlementOccurrence(), at); err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) != len(entries)+1 {
+		t.Fatalf("settlement calls = %d, want one per recipient plus the child settlement", len(calls))
+	}
+	// One settle, two bounded page reads and one transaction per recipient.
+	if want := 3 + len(entries); len(beginner.transactions) != want {
+		t.Fatalf("settlement transactions = %d, want %d", len(beginner.transactions), want)
+	}
+}
+
 func TestSettleMinigamePropagatesRankedError(t *testing.T) {
 	at := settlementAt()
 	calls := []string{}
-	injected := errors.New("rank source failed")
-	jobs, _ := rankSettlementJobs(t, rankedMinigameChild{rankMinigameChild: rankMinigameChild{calls: &calls}, err: injected}, at)
+	injected := errors.New("rank delivery failed")
+	child := rankedMinigameChild{
+		rankMinigameChild: rankMinigameChild{calls: &calls},
+		entries:           []RankEntry{{PlayerID: 400001, Rank: 1}, {PlayerID: 400002, Rank: 2}},
+		recipientErr:      injected,
+	}
+	jobs, _ := rankSettlementJobs(t, child, at)
 	op, err := jobs.newOperation()
 	if err != nil {
 		t.Fatal(err)
@@ -115,7 +177,7 @@ func TestSettleMinigamePropagatesRankedError(t *testing.T) {
 	if err := jobs.settleMinigame(context.Background(), op, rankSettlementOccurrence(), at); !errors.Is(err, injected) {
 		t.Fatalf("rank error = %v, want %v", err, injected)
 	}
-	if len(calls) != 2 || calls[1] != "rank" {
-		t.Fatalf("settlement calls = %v", calls)
+	if len(calls) != 2 || calls[0] != "settle" || calls[1] != "rank" {
+		t.Fatalf("settlement calls = %v, want settle then the failed recipient", calls)
 	}
 }

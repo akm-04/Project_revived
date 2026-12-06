@@ -138,12 +138,6 @@
     "via": "Activities.lua:200 onLoadActivities_ -> :450 refreshRedMark"
   },
   {
-    "activity_id": 1155,
-    "reads": "details.lev_time",
-    "lua": "app/windows/MainSceneTopWindow.lua:3334",
-    "via": "MainSceneTopWindow.lua:37 willOpen onEnterAction"
-  },
-  {
     "activity_id": 1167,
     "reads": "details.day_count",
     "lua": "app/model/Activities.lua:1351",
