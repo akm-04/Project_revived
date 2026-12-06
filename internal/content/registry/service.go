@@ -491,6 +491,13 @@ func (s Service) EnsureBuiltinInstalled(ctx context.Context, op operation.Contex
 			if gotDailyBuy != 1 {
 				return errors.New("content registry: daily-buy payload count drift")
 			}
+			gotHeroSellAward, err := s.Repo.InsertHeroSellAward(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotHeroSellAward != 1 {
+				return errors.New("content registry: hero-sell award payload count drift")
+			}
 			gotShop, err := s.Repo.InsertShop(tctx, scope.Tx, b)
 			if err != nil {
 				return err

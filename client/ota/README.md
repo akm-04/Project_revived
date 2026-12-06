@@ -143,5 +143,17 @@ go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
 The two `activity_square_turntable_slot*` table patches align the 1090 board slots 1 and 11 with the item ids
 `dropbox.lua` pool 560002 drops (40001115, 40001093), so the wheel stops on the dropped item.
 
+`d460_recharge_tap_bridge` (VipRechargeWindow.lua) replaces the single stock `xyd.androidPurchase` call in the
+Android `purchase` branch with a private MID 32000 tap (`charge_id`, `intent_id`), holds a per-window pending guard,
+and dispatches `xyd.event.RECHARGE` from `reply.recharge_event` on OK only; `economy_` stays Backend's job. iOS
+and `purchaseGiftBag` keep the stock SDK. Test:
+
+```sh
+GXB_STOCK_VIP_RECHARGE=<stock source>/app/windows/VipRechargeWindow.lua \
+GXB_D460_PATCH=client/ota/patches/d460_recharge_tap_bridge \
+go run client/ota/patches/backend_http_poll/tests/cjson_runner.go \
+  client/ota/patches/d460_recharge_tap_bridge/tests/test_d460_recharge_tap_bridge.lua
+```
+
 No symlinks (Windows). `stock_baseline` still feeds the catalogue and the origin carriers; `stock_source` is the
 decompiled Lua tree every patch is pinned to.

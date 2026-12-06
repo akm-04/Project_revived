@@ -1,0 +1,120 @@
+- generic [ref=f2e2]:
+  - banner [ref=f2e3]:
+    - generic [ref=f2e4]:
+      - generic [ref=f2e5]: operator@
+      - strong [ref=f2e6]: 127.0.0.1
+    - generic [ref=f2e7]:
+      - status [ref=f2e8]: "Backend: running (pid 2131960)"
+      - button "Theme" [ref=f2e10] [cursor=pointer]
+      - button "Help" [ref=f2e11] [cursor=pointer]
+      - button "Session" [ref=f2e13] [cursor=pointer]
+  - generic [ref=f2e14]:
+    - complementary [ref=f2e15]:
+      - generic [ref=f2e16]:
+        - generic [ref=f2e17]:
+          - generic [ref=f2e18]: Search
+          - searchbox "Search" [ref=f2e19]
+        - navigation "Sections" [ref=f2e20]:
+          - generic [ref=f2e376]:
+            - generic [ref=f2e377]: Game
+            - button "Dashboard" [ref=f2e378] [cursor=pointer]
+            - button "Events" [ref=f2e379] [cursor=pointer]
+            - button "Notices" [ref=f2e380] [cursor=pointer]
+            - button "Players" [ref=f2e381] [cursor=pointer]
+            - button "Battle simulation engine" [ref=f2e382] [cursor=pointer]
+            - button "Mail" [ref=f2e383] [cursor=pointer]
+            - button "Rewards & Redeem" [ref=f2e384] [cursor=pointer]
+            - button "GM" [ref=f2e385] [cursor=pointer]
+          - generic [ref=f2e386]:
+            - generic [ref=f2e387]: Server
+            - button "Server" [ref=f2e388] [cursor=pointer]
+            - button "OTA" [ref=f2e389] [cursor=pointer]
+            - button "Backups" [ref=f2e390] [cursor=pointer]
+            - button "Logs" [ref=f2e391] [cursor=pointer]
+            - button "Terminal" [ref=f2e392] [cursor=pointer]
+            - button "Settings" [ref=f2e393] [cursor=pointer]
+          - generic [ref=f2e394]:
+            - generic [ref=f2e395]: Tools
+            - button "Advanced" [ref=f2e396] [cursor=pointer]
+    - main [ref=f2e42]:
+      - generic [ref=f2e397]:
+        - heading "Backups" [level=1] [ref=f2e399]
+        - generic [ref=f2e400]:
+          - heading "Backup folder" [level=2] [ref=f2e401]
+          - paragraph [ref=f2e402]: Snapshots are written here. Setting a folder validates it and lists the snapshots already in it, with no restart.
+          - generic [ref=f2e403]:
+            - textbox "absolute folder, for example /srv/gxb/backups" [ref=f2e404]
+            - button "Browse..." [ref=f2e405] [cursor=pointer]
+            - button "Set folder" [ref=f2e406] [cursor=pointer]
+        - generic [ref=f2e407]:
+          - heading "Backups" [level=2] [ref=f2e408]
+          - paragraph [ref=f2e409]: Database snapshots owned by the operator agent; they stay readable while the backend is down.
+          - generic [ref=f2e410]:
+            - term [ref=f2e411]: Snapshot directory
+            - definition [ref=f2e412]: unknown
+            - term [ref=f2e413]: Keep
+            - definition [ref=f2e414]: unknown
+            - term [ref=f2e415]: Snapshots
+            - definition [ref=f2e416]: unknown
+            - term [ref=f2e417]: Damaged
+            - definition [ref=f2e418]: unknown
+            - term [ref=f2e419]: Newest
+            - definition [ref=f2e420]: unknown
+        - generic [ref=f2e421]:
+          - heading "Schedule and retention" [level=2] [ref=f2e422]
+          - paragraph [ref=f2e423]: The scheduled automatic snapshot runs while the backend is up. The automatic pool keeps the newest limit; manual backups are never pruned.
+          - group "Automatic snapshot every" [ref=f2e424]:
+            - generic [ref=f2e426]:
+              - radio "1 day" [ref=f2e427]
+              - generic [ref=f2e428]: 1 day
+            - generic [ref=f2e429]:
+              - radio "7 days" [ref=f2e430]
+              - generic [ref=f2e431]: 7 days
+            - generic [ref=f2e432]:
+              - radio "15 days" [ref=f2e433]
+              - generic [ref=f2e434]: 15 days
+            - generic [ref=f2e435]:
+              - radio "30 days" [ref=f2e436]
+              - generic [ref=f2e437]: 30 days
+            - generic [ref=f2e438]:
+              - radio "Off" [ref=f2e439]
+              - generic [ref=f2e440]: "Off"
+          - group "Keep automatic snapshots" [ref=f2e441]:
+            - generic [ref=f2e443]:
+              - radio "5" [ref=f2e444]
+              - generic [ref=f2e445]: "5"
+            - generic [ref=f2e446]:
+              - radio "10" [ref=f2e447]
+              - generic [ref=f2e448]: "10"
+            - generic [ref=f2e449]:
+              - radio "15" [ref=f2e450]
+              - generic [ref=f2e451]: "15"
+            - generic [ref=f2e452]:
+              - radio "30" [ref=f2e453]
+              - generic [ref=f2e454]: "30"
+        - generic [ref=f2e455]:
+          - heading "Snapshots" [level=2] [ref=f2e456]
+          - generic [ref=f2e457]:
+            - button "Refresh" [ref=f2e458] [cursor=pointer]
+            - button "Delete selected" [disabled] [ref=f2e459]
+          - heading "Automatic snapshots" [level=3] [ref=f2e460]
+          - generic:
+            - table
+          - separator [ref=f2e461]
+          - heading "Manual backups" [level=3] [ref=f2e462]
+          - generic:
+            - table
+        - generic [ref=f2e463]:
+          - heading "Back up now" [level=2] [ref=f2e464]
+          - generic [ref=f2e465]: Name (optional, 1-80 characters; required to keep)
+          - textbox "Name (optional, 1-80 characters; required to keep)" [ref=f2e466]
+          - generic [ref=f2e467]:
+            - 'checkbox "Keep (pin): never pruned" [ref=f2e468]'
+            - generic [ref=f2e469]: "Keep (pin): never pruned"
+          - button "Back up now" [ref=f2e470] [cursor=pointer]
+        - generic [ref=f2e471]:
+          - heading "Restore selected snapshot" [level=2] [ref=f2e472]
+          - button "Restore selected snapshot" [disabled] [ref=f2e473]
+        - generic [ref=f2e474]:
+          - heading "Prune snapshots" [level=2] [ref=f2e475]
+          - button "Prune snapshots" [ref=f2e476] [cursor=pointer]

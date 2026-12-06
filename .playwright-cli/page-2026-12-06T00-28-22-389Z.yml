@@ -1,0 +1,19 @@
+- generic [ref=f3e3]:
+  - generic [ref=f3e4]:
+    - generic [ref=f3e5]:
+      - heading "GXB Operator" [level=1] [ref=f3e6]
+      - paragraph [ref=f3e7]: Log in with your operator password.
+      - generic [ref=f3e8]:
+        - generic [ref=f3e9]: Password
+        - generic [ref=f3e10]:
+          - textbox "Password" [ref=f3e11]
+          - button "Show password" [ref=f3e12] [cursor=pointer]
+        - button "Log in" [ref=f3e16] [cursor=pointer]
+      - paragraph [ref=f3e17]:
+        - text: "First start: set the password with"
+        - code [ref=f3e18]: gxb-operator setup
+        - text: .
+    - generic [ref=f3e19]: "Server: 127.0.0.1"
+  - generic [aria-hidden] [ref=f3e20]:
+    - generic [ref=f3e21]: GXB
+    - generic [ref=f3e22]: Operator

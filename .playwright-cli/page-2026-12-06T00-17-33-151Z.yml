@@ -1,0 +1,241 @@
+- generic [ref=f2e2]:
+  - banner [ref=f2e3]:
+    - generic [ref=f2e4]:
+      - generic [ref=f2e5]: operator@
+      - strong [ref=f2e6]: 127.0.0.1
+    - generic [ref=f2e7]:
+      - status [ref=f2e8]: "Backend: running (pid 2131960)"
+      - button "Theme" [ref=f2e10] [cursor=pointer]
+      - button "Help" [ref=f2e11] [cursor=pointer]
+      - button "Session" [ref=f2e13] [cursor=pointer]
+  - generic [ref=f2e14]:
+    - complementary [ref=f2e15]:
+      - generic [ref=f2e16]:
+        - generic [ref=f2e17]:
+          - generic [ref=f2e18]: Search
+          - searchbox "Search" [ref=f2e19]
+        - navigation "Sections" [ref=f2e20]:
+          - generic [ref=f2e177]:
+            - generic [ref=f2e178]: Game
+            - button "Dashboard" [ref=f2e179] [cursor=pointer]
+            - button "Events" [ref=f2e180] [cursor=pointer]
+            - button "Notices" [ref=f2e181] [cursor=pointer]
+            - button "Players" [ref=f2e182] [cursor=pointer]
+            - button "Battle simulation engine" [ref=f2e183] [cursor=pointer]
+            - button "Mail" [ref=f2e184] [cursor=pointer]
+            - button "Rewards & Redeem" [ref=f2e185] [cursor=pointer]
+            - button "GM" [ref=f2e186] [cursor=pointer]
+          - generic [ref=f2e187]:
+            - generic [ref=f2e188]: Server
+            - button "Server" [ref=f2e189] [cursor=pointer]
+            - button "OTA" [ref=f2e190] [cursor=pointer]
+            - button "Backups" [ref=f2e191] [cursor=pointer]
+            - button "Logs" [ref=f2e192] [cursor=pointer]
+            - button "Terminal" [ref=f2e193] [cursor=pointer]
+            - button "Settings" [ref=f2e194] [cursor=pointer]
+          - generic [ref=f2e195]:
+            - generic [ref=f2e196]: Tools
+            - button "Advanced" [ref=f2e197] [cursor=pointer]
+    - main [ref=f2e42]:
+      - generic [ref=f2e44]:
+        - heading "Advanced" [level=1] [ref=f2e199]
+        - navigation "Modules" [ref=f2e200]:
+          - button "OTA" [ref=f2e201] [cursor=pointer]
+          - button "Tuning" [ref=f2e202] [cursor=pointer]
+          - button "Combat" [ref=f2e203] [cursor=pointer]
+          - button "Sessions" [ref=f2e204] [cursor=pointer]
+          - button "Grants" [ref=f2e205] [cursor=pointer]
+          - button "Mail" [ref=f2e206] [cursor=pointer]
+          - button "Redeem" [ref=f2e207] [cursor=pointer]
+          - button "Events" [ref=f2e208] [cursor=pointer]
+          - button "Catalogue" [ref=f2e209] [cursor=pointer]
+          - button "Players" [ref=f2e210] [cursor=pointer]
+          - button "Server" [ref=f2e211] [cursor=pointer]
+          - button "Notices" [ref=f2e212] [cursor=pointer]
+          - button "Audit" [ref=f2e213] [cursor=pointer]
+          - button "Logs" [ref=f2e214] [cursor=pointer]
+          - button "GM questions" [ref=f2e215] [cursor=pointer]
+          - button "APK build" [ref=f2e216] [cursor=pointer]
+          - button "Settings" [ref=f2e217] [cursor=pointer]
+          - button "Dashboard" [ref=f2e218] [cursor=pointer]
+          - button "Backups" [ref=f2e219] [cursor=pointer]
+        - generic [ref=f2e220]:
+          - heading "OTA releases" [level=3] [ref=f2e221]
+          - generic [ref=f2e222]:
+            - heading "ota.register_build live" [level=3] [ref=f2e223]:
+              - text: ota.register_build
+              - generic [ref=f2e224]: live
+            - paragraph [ref=f2e225]: Register a finished offline build as BUILT; it has no effect on clients.
+            - generic [ref=f2e226]:
+              - generic [ref=f2e227]: version (required)
+              - textbox "version (required) version (required) version (required) version version (required)" [ref=f2e228]
+              - paragraph [ref=f2e229]: release number, for example 1.631.2
+            - generic [ref=f2e230]:
+              - generic [ref=f2e231]: lane (required)
+              - combobox "lane (required) lane (required)" [ref=f2e232]:
+                - option "choose one" [selected]
+                - option "code"
+                - option "assets"
+                - option "catalog"
+              - paragraph [ref=f2e233]: artifact lane
+            - generic [ref=f2e234]:
+              - generic [ref=f2e235]: package_files (required)
+              - textbox "package_files (required)" [ref=f2e236]:
+                - /placeholder: "[...]"
+              - paragraph [ref=f2e237]: "volumes: name, size, md5, sha256"
+            - generic [ref=f2e238]:
+              - generic [ref=f2e239]: total_size (required)
+              - spinbutton "total_size (required)" [ref=f2e240]
+              - paragraph [ref=f2e241]: sum of the volume sizes in bytes
+            - generic [ref=f2e242]:
+              - generic [ref=f2e243]: md5 (required)
+              - textbox "md5 (required)" [ref=f2e244]
+              - paragraph [ref=f2e245]: lowercase hex md5 of the whole package
+            - generic [ref=f2e246]:
+              - generic [ref=f2e247]: sha256 (required)
+              - textbox "sha256 (required)" [ref=f2e248]
+              - paragraph [ref=f2e249]: lowercase hex sha256 of the whole package
+            - generic [ref=f2e250]:
+              - generic [ref=f2e251]: manifest (required)
+              - textbox "manifest (required)" [ref=f2e252]:
+                - /placeholder: "{...}"
+              - paragraph [ref=f2e253]: "shipped client paths: {files:[{path,size,md5}]} in sorted order"
+            - generic [ref=f2e254]:
+              - generic [ref=f2e255]: rollback
+              - checkbox "rollback rollback" [ref=f2e256]
+              - paragraph [ref=f2e257]: register a number below the lane's active release
+            - generic [ref=f2e258]:
+              - generic [ref=f2e259]: Reason (required)
+              - textbox "Reason (required)" [ref=f2e260]:
+                - /placeholder: why this command runs
+            - button "Run ota.register_build" [ref=f2e261] [cursor=pointer]
+          - generic [ref=f2e262]:
+            - heading "ota.publish maintenance" [level=3] [ref=f2e263]:
+              - text: ota.publish
+              - generic [ref=f2e264]: maintenance
+            - paragraph [ref=f2e265]: Publish inside a maintenance window.
+            - generic [ref=f2e266]:
+              - generic [ref=f2e267]: version (required)
+              - textbox [ref=f2e268]
+              - paragraph [ref=f2e269]: release number
+            - generic [ref=f2e270]:
+              - generic [ref=f2e271]: Reason (required)
+              - textbox "Reason (required)" [ref=f2e272]:
+                - /placeholder: why this command runs
+            - button "Run ota.publish" [ref=f2e273] [cursor=pointer]
+          - generic [ref=f2e274]:
+            - heading "ota.withdraw maintenance" [level=3] [ref=f2e275]:
+              - text: ota.withdraw
+              - generic [ref=f2e276]: maintenance
+            - paragraph [ref=f2e277]: Withdraw an active release; installed clients keep it.
+            - generic [ref=f2e278]:
+              - generic [ref=f2e279]: version (required)
+              - textbox [ref=f2e280]
+              - paragraph [ref=f2e281]: release number
+            - generic [ref=f2e282]:
+              - generic [ref=f2e283]: Reason (required)
+              - textbox "Reason (required)" [ref=f2e284]:
+                - /placeholder: why this command runs
+            - button "Run ota.withdraw" [ref=f2e285] [cursor=pointer]
+          - generic [ref=f2e286]:
+            - heading "ota.settings.set live" [level=3] [ref=f2e287]:
+              - text: ota.settings.set
+              - generic [ref=f2e288]: live
+            - paragraph [ref=f2e289]: Replace the operator-tunable OTA settings; the last writer wins.
+            - generic [ref=f2e290]:
+              - generic [ref=f2e291]: lazy_fetch
+              - combobox "lazy_fetch" [ref=f2e292]:
+                - option "any"
+                - option "auto" [selected]
+                - option "on"
+                - option "off"
+              - paragraph [ref=f2e293]: auto serves /res/ once an ACTIVE assets release exists
+            - generic [ref=f2e294]:
+              - generic [ref=f2e295]: res_path
+              - generic [ref=f2e296]:
+                - textbox "res_path" [ref=f2e297]
+                - button "Browse for res_path" [ref=f2e298] [cursor=pointer]: Browse...
+              - paragraph [ref=f2e299]: absolute path of the original client res folder served for assets-lane rows
+            - generic [ref=f2e300]:
+              - generic [ref=f2e301]: apk_res_path
+              - generic [ref=f2e302]:
+                - textbox "apk_res_path" [ref=f2e303]
+                - button "Browse for apk_res_path" [ref=f2e304] [cursor=pointer]: Browse...
+              - paragraph [ref=f2e305]: absolute path of the APK res tree the operator GUI reads icons from after res_path
+            - generic [ref=f2e306]:
+              - generic [ref=f2e307]: recovered_res_path
+              - generic [ref=f2e308]:
+                - textbox "recovered_res_path" [ref=f2e309]
+                - button "Browse for recovered_res_path" [ref=f2e310] [cursor=pointer]: Browse...
+              - paragraph [ref=f2e311]: absolute path of the asset-recovery lane folder served for code-lane rows
+            - generic [ref=f2e312]:
+              - generic [ref=f2e313]: download_base_seconds
+              - spinbutton "download_base_seconds" [ref=f2e314]: "35"
+              - paragraph [ref=f2e315]: base write deadline of one OTA download
+            - generic [ref=f2e316]:
+              - generic [ref=f2e317]: download_min_kib_per_second
+              - spinbutton "download_min_kib_per_second" [ref=f2e318]: "32"
+              - paragraph [ref=f2e319]: slowest client rate the deadline budget assumes
+            - generic [ref=f2e320]:
+              - generic [ref=f2e321]: cache_max_age_seconds
+              - spinbutton "cache_max_age_seconds" [ref=f2e322]: "31536000"
+              - paragraph [ref=f2e323]: Cache-Control max-age of served release files
+            - generic [ref=f2e324]:
+              - generic [ref=f2e325]: serving_refresh_seconds
+              - spinbutton "serving_refresh_seconds" [ref=f2e326]: "5"
+              - paragraph [ref=f2e327]: how long a servable snapshot stays fresh
+            - generic [ref=f2e328]:
+              - generic [ref=f2e329]: volume_mb
+              - spinbutton "volume_mb" [ref=f2e330]: "99"
+              - paragraph [ref=f2e331]: per-volume cap of ota build
+            - generic [ref=f2e332]:
+              - generic [ref=f2e333]: Reason (required)
+              - textbox "Reason (required)" [ref=f2e334]:
+                - /placeholder: why this command runs
+            - button "Run ota.settings.set" [ref=f2e335] [cursor=pointer]
+          - generic [ref=f2e336]:
+            - heading "ota.build live" [level=3] [ref=f2e337]:
+              - text: ota.build
+              - generic [ref=f2e338]: live
+            - paragraph [ref=f2e339]: Build a release offline; poll the returned operation id.
+            - generic [ref=f2e340]:
+              - generic [ref=f2e341]: lane (required)
+              - combobox [ref=f2e342]:
+                - option "choose one" [selected]
+                - option "code"
+                - option "assets"
+                - option "catalog"
+              - paragraph [ref=f2e343]: artifact lane
+            - generic [ref=f2e344]:
+              - generic [ref=f2e345]: version
+              - textbox [ref=f2e346]
+              - paragraph [ref=f2e347]: release number; omitted builds the lane's next last-component increment; a lower number is a rollback
+            - generic [ref=f2e348]:
+              - generic [ref=f2e349]: rollback
+              - checkbox [ref=f2e350]
+              - paragraph [ref=f2e351]: acknowledge a number below the lane's active release; clients must clear app data or reinstall to take it
+            - generic [ref=f2e352]:
+              - generic [ref=f2e353]: lazy_refresh
+              - checkbox "lazy_refresh" [ref=f2e354]
+              - paragraph [ref=f2e355]: rewrite lazyFile.json from the active assets release
+            - generic [ref=f2e356]:
+              - generic [ref=f2e357]: run_id
+              - spinbutton "run_id" [ref=f2e358]
+              - paragraph [ref=f2e359]: stage a configurable skin-event run over the release
+            - generic [ref=f2e360]:
+              - generic [ref=f2e361]: Reason (required)
+              - textbox "Reason (required)" [ref=f2e362]:
+                - /placeholder: why this command runs
+            - button "Run ota.build" [ref=f2e363] [cursor=pointer]
+          - generic [ref=f2e364]:
+            - heading "ota.status" [level=3] [ref=f2e365]
+            - paragraph [ref=f2e366]: Active lanes, built releases, activations and serving counters.
+            - button "Run ota.status" [ref=f2e367] [cursor=pointer]
+          - generic [ref=f2e368]:
+            - heading "ota.release" [level=3] [ref=f2e369]
+            - paragraph [ref=f2e370]: Whether a release number exists in any state.
+            - generic [ref=f2e371]:
+              - generic [ref=f2e372]: version (required)
+              - textbox [ref=f2e373]
+              - paragraph [ref=f2e374]: release number, for example 1.631.2
+            - button "Run ota.release" [ref=f2e375] [cursor=pointer]

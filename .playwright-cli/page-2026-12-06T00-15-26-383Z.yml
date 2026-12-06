@@ -1,0 +1,69 @@
+- generic:
+  - generic:
+    - banner:
+      - generic:
+        - generic: operator@
+        - strong: 127.0.0.1
+      - generic:
+        - status: "Backend: running (pid 2131960)"
+        - generic:
+          - button: Theme
+        - button: Help
+        - generic:
+          - button: Session
+    - generic:
+      - complementary:
+        - generic:
+          - generic:
+            - generic: Search
+            - searchbox
+          - navigation:
+            - generic:
+              - generic: Game
+              - button: Dashboard
+              - button: Events
+              - button: Notices
+              - button: Players
+              - button: Battle simulation engine
+              - button: Mail
+              - button: Rewards & Redeem
+              - button: GM
+            - generic:
+              - generic: Server
+              - button: Server
+              - button: OTA
+              - button: Backups
+              - button: Logs
+              - button: Terminal
+              - button: Settings
+            - generic:
+              - generic: Tools
+              - button: Advanced
+      - main:
+        - generic:
+          - generic:
+            - generic:
+              - generic:
+                - heading [level=1]: Terminal
+              - generic:
+                - generic:
+                  - generic: not connected
+                  - generic:
+                    - generic: Font size
+                    - button: −
+                    - status: "16"
+                    - button: +
+                  - generic:
+                    - generic: Appearance
+                    - combobox
+                  - button: Reset
+              - group:
+                - generic: Commands
+              - dialog [ref=f1e2061]:
+                - generic [ref=f1e2063]:
+                  - heading "Terminal password" [level=2] [ref=f1e2064]
+                  - paragraph [ref=f1e2065]: Enter the root password again to open a shell as the agent's user.
+                  - textbox [active] [ref=f1e2066]
+                  - generic [ref=f1e2067]:
+                    - button "Open terminal" [ref=f1e2068] [cursor=pointer]
+                    - button "Cancel" [ref=f1e2069] [cursor=pointer]

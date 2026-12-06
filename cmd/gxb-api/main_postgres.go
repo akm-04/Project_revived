@@ -950,10 +950,21 @@ func main() {
 	}
 	eventService := appevents.Service{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Clock: clock.System{}, Servers: i4store.ServerDirectoryReader{}}
 	tuningCommands := appcombat.RouteCommands{Store: combatstore.Store{}}
-	tuningModule := bindModule(tuningCommands.Module(), tuningCommands.Handlers(),
+	rechargeTuningCommands := commerceprivilege.RechargeCommands{Store: commerceprivilegestore.Store{}}
+	rechargeTuningReads := commerceprivilege.RechargeTuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: commerceprivilegestore.Store{}}
+	tuningHandlers := tuningCommands.Handlers()
+	for name, handler := range rechargeTuningCommands.Handlers() {
+		tuningHandlers[name] = handler
+	}
+	tuningModule := bindModule(
+		operator.MergeModules([]operator.Module{tuningCommands.Module()}, []operator.Module{rechargeTuningCommands.Module()})[0],
+		tuningHandlers,
 		map[string]operator.ReadHandler{
-			appcombat.ReadRouteStatus:    operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures, Bench: benchRuns}),
-			appcombat.ReadRouteRevisions: operatorapi.CombatRouteRevisions(appcombat.RouteRevisionsService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}}),
+			appcombat.ReadRouteStatus:               operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures, Bench: benchRuns}),
+			appcombat.ReadRouteRevisions:            operatorapi.CombatRouteRevisions(appcombat.RouteRevisionsService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}}),
+			commerceprivilege.ReadRechargeGet:       operatorapi.RechargeTuningCurrent(rechargeTuningReads),
+			commerceprivilege.ReadRechargeStatus:    operatorapi.RechargeTuningCurrent(rechargeTuningReads),
+			commerceprivilege.ReadRechargeRevisions: operatorapi.RechargeTuningRevisions(rechargeTuningReads),
 		})
 	// The L2 phase-timing harness: the run store is process-local (lost on
 	// restart), the reference engine is the shared corpus, and delivery goes to
@@ -1401,6 +1412,9 @@ func main() {
 	}
 	for _, mid := range stockruntime.ChargeMIDs {
 		mustRegister(mid, stockruntime.ChargeDispatcher{Authority: authority, Service: charge})
+	}
+	for _, mid := range stockruntime.HeroSellAwardMIDs {
+		mustRegister(mid, stockruntime.HeroSellAwardDispatcher{Authority: authority, Service: itemsEnergy.Service})
 	}
 	for _, mid := range stockruntime.AchievementMIDs {
 		mustRegister(mid, stockruntime.AchievementDispatcher{Authority: authority, Service: achievements})

@@ -1,5 +1,10 @@
 package itemsenergy
 
+import (
+	"strconv"
+	"strings"
+)
+
 // BoxPlan is one validated MID 241 open before entropy is consumed. Num is the
 // requested repeat count; Groups is the gift's drops entries in source order,
 // repeated once per unit. The plan never expands Num copies: the locked player
@@ -23,6 +28,15 @@ type TemporalReward struct {
 }
 type FixedAward struct{ TableID, ItemNum int64 }
 
+// EntityReward is one generated-entity row: Amount fresh instances of ItemID.
+// The owning materializer decides what an instance is; this package only carries
+// the client-visible template id and count.
+type EntityReward struct{ ItemID, Amount int64 }
+
+// EquipmentReward is one gear-pack selector, gift.lua equip "hero_table_id|color":
+// the six Normal-Hero equipment slots of HeroTableID in Color.
+type EquipmentReward struct{ HeroTableID, Color int64 }
+
 // Rewards is the union of one box's gift rows for every unit, plus the drops
 // rolled by the caller in unit order.
 type Rewards struct {
@@ -32,6 +46,8 @@ type Rewards struct {
 	PlayerExp int64
 	Heroes    []int64
 	Awards    []FixedAward
+	Spirits   []EntityReward
+	Equipment []EquipmentReward
 }
 
 func (r *Rewards) Add(other Rewards) {
@@ -41,6 +57,8 @@ func (r *Rewards) Add(other Rewards) {
 	r.PlayerExp += other.PlayerExp
 	r.Heroes = append(r.Heroes, other.Heroes...)
 	r.Awards = append(r.Awards, other.Awards...)
+	r.Spirits = append(r.Spirits, other.Spirits...)
+	r.Equipment = append(r.Equipment, other.Equipment...)
 }
 
 // ResolveBox validates the choose-one gift, the stack bound, every fixed row
@@ -130,9 +148,13 @@ func (c Catalog) GiftRewards(gift Gift, num int64) (Rewards, error) {
 	for _, temporal := range one.Temporals {
 		out.Temporals = append(out.Temporals, TemporalReward{ResourceKey: temporal.ResourceKey, Amount: temporal.Amount * num})
 	}
+	for _, spirit := range one.Spirits {
+		out.Spirits = append(out.Spirits, EntityReward{ItemID: spirit.ItemID, Amount: spirit.Amount * num})
+	}
 	for unit := int64(0); unit < num; unit++ {
 		out.Awards = append(out.Awards, one.Awards...)
 		out.Heroes = append(out.Heroes, one.Heroes...)
+		out.Equipment = append(out.Equipment, one.Equipment...)
 	}
 	return out, nil
 }
@@ -183,10 +205,40 @@ func (c Catalog) giftRewards(gift Gift, num int64) (Rewards, error) {
 			return Rewards{}, ErrRefused
 		}
 	}
-	if gift.SummonID != 0 || (gift.Equip != "" && gift.Equip != "0") {
+	if gift.SummonID != 0 {
+		// shortcut: no server mapping turns gift.lua summon_id into an entity and
+		// the compiled catalog carries zero summon rows; keep refusing until one exists.
 		return Rewards{}, ErrRefused
 	}
+	equipment, err := parseEquipment(gift.Equip)
+	if err != nil {
+		return Rewards{}, err
+	}
+	if equipment != nil {
+		out.Equipment = append(out.Equipment, *equipment)
+	}
 	return out, nil
+}
+
+// parseEquipment reads the gift.lua gear-pack selector "hero_table_id|color".
+// The default "0" and the empty string are not gear packs.
+func parseEquipment(equip string) (*EquipmentReward, error) {
+	if equip == "" || equip == "0" {
+		return nil, nil
+	}
+	parts := strings.Split(equip, "|")
+	if len(parts) != 2 {
+		return nil, ErrRefused
+	}
+	heroTableID, err := strconv.ParseInt(parts[0], 10, 64)
+	if err != nil || heroTableID <= 0 {
+		return nil, ErrRefused
+	}
+	color, err := strconv.ParseInt(parts[1], 10, 64)
+	if err != nil || color < 1 || color > 16 {
+		return nil, ErrRefused
+	}
+	return &EquipmentReward{HeroTableID: heroTableID, Color: color}, nil
 }
 
 // itemOutput classifies one item row as a hero entity, a stack item or a
@@ -196,10 +248,10 @@ func (c Catalog) itemOutput(itemID, amount int64) (Rewards, error) {
 	if !ok || item.ID != itemID || amount <= 0 {
 		return Rewards{}, ErrRefused
 	}
-	// Type 24 is the client's Horcrux row (item_type.lua:389); its owner is I10,
-	// so C11/B6 refuses the whole box before any mutation.
+	// Type 24 is the client's Horcrux row (item_type.lua:389): a fixed or drawn
+	// row grants fresh generated instances owned by the spirit materializer.
 	if item.Type == 24 {
-		return Rewards{}, ErrRefused
+		return Rewards{Spirits: []EntityReward{{ItemID: itemID, Amount: amount}}}, nil
 	}
 	if item.Type == -1 && item.Stack == 0 {
 		return Rewards{Heroes: []int64{itemID}}, nil
@@ -220,6 +272,8 @@ func mergeRewards(into *Rewards, other Rewards) {
 	into.PlayerExp += other.PlayerExp
 	into.Heroes = append(into.Heroes, other.Heroes...)
 	into.Awards = append(into.Awards, other.Awards...)
+	into.Spirits = append(into.Spirits, other.Spirits...)
+	into.Equipment = append(into.Equipment, other.Equipment...)
 }
 
 // DropReward turns one drawn dropbox row into its reward.

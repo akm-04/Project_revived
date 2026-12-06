@@ -4913,6 +4913,33 @@
         "retention": null
       }
     },
+    "content_hero_sell_award_catalogs": {
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "sql/content/",
+        "internal/adapters/postgres/contentstore/",
+        "internal/adapters/postgres/contentqueries/"
+      ],
+      "allowed_write_paths": [
+        "sql/content/",
+        "internal/adapters/postgres/contentstore/",
+        "internal/adapters/postgres/contentqueries/"
+      ],
+      "migration": "migrations/00232_i10_hero_sell_award_catalog.sql",
+      "owner": "content-registry",
+      "write_exceptions": [],
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
     "content_book_input_catalogs": {
       "allowed_query_owners": [
         "content-registry"
@@ -10763,6 +10790,29 @@
         "via": null,
         "kind": "ledger",
         "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "operator_tuning_history": {
+      "allowed_query_owners": [
+        "commerce-privilege"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/commerceprivilegestore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/commerceprivilegestore/"
+      ],
+      "migration": "migrations/00233_i10_tuning_recharge_history.sql",
+      "owner": "commerce-privilege",
+      "write_exceptions": [],
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
         "references": [],
         "retention": null
       }

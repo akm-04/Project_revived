@@ -78,3 +78,5 @@ Every canonical SQL migration must begin with the literal `-- +goose Up` directi
 
 - 00231: colead events Wave E7B (1187 Anniversary Gacha 2 + 1161 Lucky Card Match; event_wave_e7b_* tables), numbered 00226 on events/integration; renumbered at the i11a merge because i11a already held 00227-00230.
 - 00230: T0087 CPO-13 operator GM inbox (player_gm_answers: one replaced-in-place answer per question served in MID 4; gm_catcher_mode: the one global off/allow-list/everyone switch, seeded off). Empty on upgrade except the factory catcher row.
+- 00232: colead commerce I10_HERO_SELL_AWARD_V1 (C2B): immutable MID 1051 reverse index per content revision (item.lua gifts joined to gift.lua). No player state; empty on upgrade. Numbered 00228 on commerce/integration; renumbered at the i11a merge.
+- 00233: colead commerce tuning.recharge: append-only revision history of the recharge overlay (commerce_recharge_tuning stays the active row). Empty on upgrade. Numbered 00230 on commerce/integration; renumbered at the i11a merge.

@@ -47,6 +47,7 @@
    "100": "playerdisplay",
    "1025": "compat",
    "1026": "compat",
+   "1051": "itemsenergy",
    "1056": "bookskill",
    "1057": "bookskill",
    "1058": "bookskill",
@@ -759,6 +760,7 @@
    "operator_bulk_targets": "operator",
    "operator_commands": "operator",
    "operator_session_holds": "bootstrap",
+   "operator_tuning_history": "commerceprivilege",
    "ota_activations": "otarelease",
    "ota_asset_misses": "otarelease",
    "ota_asset_served_daily": "otarelease",
@@ -1068,13 +1070,13 @@
    "tables": 11
   },
   {
-   "callees": 8,
+   "callees": 9,
    "callers": 19,
    "mids": 3,
    "name": "commerceprivilege",
    "path": "internal/application/commerceprivilege",
    "purpose": "owns narrow canonical manual privilege facts",
-   "tables": 6
+   "tables": 7
   },
   {
    "callees": 3,
@@ -1367,7 +1369,7 @@
   {
    "callees": 8,
    "callers": 2,
-   "mids": 9,
+   "mids": 10,
    "name": "itemsenergy",
    "path": "internal/application/itemsenergy",
    "purpose": "settles the stock item-use, sell, energy-buy, golden-hand and exchange-code commands",
@@ -1447,7 +1449,7 @@
   },
   {
    "callees": 9,
-   "callers": 10,
+   "callers": 11,
    "mids": 0,
    "name": "operator",
    "path": "internal/application/operator",
