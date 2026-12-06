@@ -286,9 +286,9 @@
   "window_sender_mid_count": 92,
   "non_window_sender_mid_count": 356,
   "registration_status_counts": {
-   "inactive_fallback": 425,
+   "inactive_fallback": 416,
    "no_registration": 1,
-   "unattributed_registration": 22,
+   "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
   },
   "runtime_reachability": "unknown from source-file references alone",
@@ -504,7 +504,7 @@
    {
     "mid": 235,
     "name": "SEND_RED_ENVELOPE",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/RedEnvelope.lua"
     ],
@@ -517,7 +517,7 @@
    {
     "mid": 236,
     "name": "GRAB_RED_ENVELOPE",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/RedEnvelope.lua"
     ],
@@ -530,7 +530,7 @@
    {
     "mid": 237,
     "name": "LOAD_RED_ENVELOPE_INFO",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/RedEnvelope.lua"
     ],
@@ -543,7 +543,7 @@
    {
     "mid": 238,
     "name": "LOAD_RED_ENVELOPE_LOG",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/RedEnvelope.lua"
     ],
@@ -640,7 +640,7 @@
    {
     "mid": 249,
     "name": "SEND_GIFT_PACKETS",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/SakuraLuckyPacket.lua"
     ],
@@ -653,7 +653,7 @@
    {
     "mid": 250,
     "name": "GRAB_GIFT_PACKETS",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/SakuraLuckyPacket.lua"
     ],
@@ -666,7 +666,7 @@
    {
     "mid": 251,
     "name": "LOAD_GIFT_PACKETS_INFO",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/SakuraLuckyPacket.lua"
     ],
@@ -679,7 +679,7 @@
    {
     "mid": 252,
     "name": "LOAD_GIFT_PACKETS_LOG",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/SakuraLuckyPacket.lua"
     ],
@@ -1940,7 +1940,7 @@
    {
     "mid": 1795,
     "name": "RED_PACKETS_RANK",
-    "registration_status": "inactive_fallback",
+    "registration_status": "unattributed_registration",
     "senders": [
      "app/model/RedEnvelope.lua"
     ],
@@ -6238,7 +6238,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 500,
+  "count": 491,
   "mids": [
    6,
    17,
@@ -6275,10 +6275,6 @@
    224,
    225,
    233,
-   235,
-   236,
-   237,
-   238,
    239,
    240,
    242,
@@ -6288,10 +6284,6 @@
    246,
    247,
    248,
-   249,
-   250,
-   251,
-   252,
    253,
    254,
    274,
@@ -6416,7 +6408,6 @@
    1418,
    1419,
    1794,
-   1795,
    1824,
    1825,
    1826,
@@ -7570,6 +7561,72 @@
    "reason": "no application package resolves from the dispatcher or its wiring"
   },
   {
+   "mid": 235,
+   "name": "SEND_RED_ENVELOPE",
+   "client_files": [
+    "app/model/RedEnvelope.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 236,
+   "name": "GRAB_RED_ENVELOPE",
+   "client_files": [
+    "app/model/RedEnvelope.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 237,
+   "name": "LOAD_RED_ENVELOPE_INFO",
+   "client_files": [
+    "app/common/network/Backend.lua",
+    "app/model/RedEnvelope.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 238,
+   "name": "LOAD_RED_ENVELOPE_LOG",
+   "client_files": [
+    "app/model/RedEnvelope.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 249,
+   "name": "SEND_GIFT_PACKETS",
+   "client_files": [
+    "app/model/SakuraLuckyPacket.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 250,
+   "name": "GRAB_GIFT_PACKETS",
+   "client_files": [
+    "app/model/SakuraLuckyPacket.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 251,
+   "name": "LOAD_GIFT_PACKETS_INFO",
+   "client_files": [
+    "app/common/network/Backend.lua",
+    "app/model/SakuraLuckyPacket.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 252,
+   "name": "LOAD_GIFT_PACKETS_LOG",
+   "client_files": [
+    "app/model/SakuraLuckyPacket.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
    "mid": 1397,
    "name": "ADD_NEWYEAR_WISH",
    "client_files": [
@@ -7583,6 +7640,14 @@
    "name": "GET_BULLET_SCREEN",
    "client_files": [
     "app/windows/activities/Activity1085.lua"
+   ],
+   "reason": "no application package resolves from the dispatcher or its wiring"
+  },
+  {
+   "mid": 1795,
+   "name": "RED_PACKETS_RANK",
+   "client_files": [
+    "app/model/RedEnvelope.lua"
    ],
    "reason": "no application package resolves from the dispatcher or its wiring"
   },

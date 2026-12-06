@@ -89,6 +89,11 @@
   {"mid": 2755, "function": "Child.GiftPushInfo", "file": "internal/application/events/wavee11f/service.go"},
   {"mid": 2755, "function": "Child.TutorInfo", "file": "internal/application/events/wavee11f/service.go"},
   {"mid": 2995, "function": "Child.GiftPushInfo", "file": "internal/application/events/wavee11f/service.go"},
-  {"mid": 2995, "function": "Child.TutorInfo", "file": "internal/application/events/wavee11f/service.go"}
+  {"mid": 2995, "function": "Child.TutorInfo", "file": "internal/application/events/wavee11f/service.go"},
+  {"mid": 237, "function": "Child.Read", "file": "internal/application/events/wavee11g/service.go"},
+  {"mid": 238, "function": "Child.Read", "file": "internal/application/events/wavee11g/service.go"},
+  {"mid": 251, "function": "Child.Read", "file": "internal/application/events/wavee11g/service.go"},
+  {"mid": 252, "function": "Child.Read", "file": "internal/application/events/wavee11g/service.go"},
+  {"mid": 1795, "function": "Child.Read", "file": "internal/application/events/wavee11g/service.go"}
  ]
 }

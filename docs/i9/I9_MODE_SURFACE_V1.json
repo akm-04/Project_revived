@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 318,
+   "DELIVERED": 327,
    "ACTIVE": 374,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 377,
+   "LATER": 368,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -1389,36 +1389,36 @@
    "mid": 235,
    "name": "SEND_RED_ENVELOPE",
    "family": "RED_ENVELOPE",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 236,
    "name": "GRAB_RED_ENVELOPE",
    "family": "RED_ENVELOPE",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 237,
    "name": "LOAD_RED_ENVELOPE_INFO",
    "family": "RED_ENVELOPE",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 238,
    "name": "LOAD_RED_ENVELOPE_LOG",
    "family": "RED_ENVELOPE",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -1516,36 +1516,36 @@
    "mid": 249,
    "name": "SEND_GIFT_PACKETS",
    "family": "RED_ENVELOPE",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 250,
    "name": "GRAB_GIFT_PACKETS",
    "family": "RED_ENVELOPE",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 251,
    "name": "LOAD_GIFT_PACKETS_INFO",
    "family": "RED_ENVELOPE",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
    "mid": 252,
    "name": "LOAD_GIFT_PACKETS_LOG",
    "family": "RED_ENVELOPE",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
@@ -5338,9 +5338,9 @@
    "mid": 1795,
    "name": "RED_PACKETS_RANK",
    "family": "RED_ENVELOPE",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
    "v1": null
   },
   {
