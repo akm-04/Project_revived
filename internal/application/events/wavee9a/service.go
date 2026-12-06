@@ -21,9 +21,11 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// Claims is the shared claim ledger: the bounded player page for details, the
-// server-wide TEAM count and the replay lookup.
+// Claims is the shared claim ledger: the bounded per-award aggregate for
+// purchases, the bounded player page for a stored reply, the server-wide TEAM
+// count and the replay lookup.
 type Claims interface {
+	ClaimCountsByAwardTx(context.Context, tx.Queryer, int64, int64) (map[int64]int64, error)
 	ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]appevents.Claim, error)
 	CountOccurrenceTierPlayersTx(context.Context, tx.Queryer, int64, string, []int64) (int64, error)
 }
@@ -92,18 +94,18 @@ func (c Child) ExactAnyDetailsTx(ctx context.Context, q tx.Queryer, playerID ide
 	if !c.detailsReady() || q == nil || !playerID.Valid() || occurrence.ID <= 0 || at.IsZero() || occurrence.ActivityID != c.ActivityID {
 		return nil, appevents.ErrUnavailable
 	}
-	claims, err := c.Claims.ClaimsForPlayerTx(ctx, q, int64(playerID), occurrence.ID, appevents.MaxClaimsLimit)
+	counts, err := c.Claims.ClaimCountsByAwardTx(ctx, q, int64(playerID), occurrence.ID)
 	if err != nil {
 		return nil, err
 	}
-	buyNums := d.Counts(c.ActivityID, records(claims))
+	buyNums := d.CountsByAward(c.ActivityID, counts)
 	serverNums := make([]int64, len(buyNums))
 	if c.ActivityID == d.NewYearActivityID {
 		if serverNums, err = c.serverCounts(ctx, q, occurrence); err != nil {
 			return nil, err
 		}
 	}
-	return d.Details(c.ActivityID, buyNums, serverNums, hasTier(claims, 1))
+	return d.Details(c.ActivityID, buyNums, serverNums, buyNums[0] > 0)
 }
 
 // ClaimRewardTx serves the MID 231 purchase. The shared MutationRunner has
@@ -125,19 +127,19 @@ func (c Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope,
 	if _, found := rule.RowOf(request.AwardID); !found {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
-	claims, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
+	counts, err := c.Claims.ClaimCountsByAwardTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID)
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
 	if scope.Occurrence.State(at) != events.PhaseRunning {
-		if awards, found, err := latestAwards(claims, request.AwardID); err != nil {
+		if awards, found, err := c.storedAwards(ctx, scope, request.AwardID); err != nil {
 			return appevents.ClaimResult{}, err
 		} else if found {
 			return appevents.ClaimResult{Awards: awards}, nil
 		}
 		return appevents.ClaimResult{}, refused("the activity is not running")
 	}
-	buyNums := d.Counts(c.ActivityID, records(claims))
+	buyNums := d.CountsByAward(c.ActivityID, counts)
 	serverNums := make([]int64, len(buyNums))
 	if c.ActivityID == d.NewYearActivityID {
 		if serverNums, err = c.serverCounts(ctx, scope.Tx, scope.Occurrence); err != nil {
@@ -168,7 +170,7 @@ func (c Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope,
 		return appevents.ClaimResult{}, refused(err.Error())
 	}
 	if purchase.Owned {
-		awards, found, err := latestAwards(claims, request.AwardID)
+		awards, found, err := c.storedAwards(ctx, scope, request.AwardID)
 		if err != nil {
 			return appevents.ClaimResult{}, err
 		}
@@ -279,21 +281,15 @@ func Module(child Child) appevents.Module {
 	}
 }
 
-func records(claims []appevents.Claim) []d.Record {
-	out := make([]d.Record, 0, len(claims))
-	for _, claim := range claims {
-		out = append(out, d.Record{Tier: claim.Tier, Period: claim.Period})
+// storedAwards answers the awards of an earlier claim of one row. A player's
+// claim history is paged, but only an owned row needs this reply, and an owned
+// row is a TEAM or skin row that holds at most one claim.
+func (c Child) storedAwards(ctx context.Context, scope appevents.MutationScope, awardID int64) ([]map[string]any, bool, error) {
+	claims, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
+	if err != nil {
+		return nil, false, err
 	}
-	return out
-}
-
-func hasTier(claims []appevents.Claim, tier int64) bool {
-	for _, claim := range claims {
-		if claim.Tier == tier {
-			return true
-		}
-	}
-	return false
+	return latestAwards(claims, awardID)
 }
 
 func latestAwards(claims []appevents.Claim, tier int64) ([]map[string]any, bool, error) {

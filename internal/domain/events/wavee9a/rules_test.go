@@ -191,14 +191,14 @@ func TestSummonGiftsStayUnsupported(t *testing.T) {
 	}
 }
 
-func TestCountsIgnorePermanentClaims(t *testing.T) {
-	counts := Counts(SpringFestivalActivityID, []Record{
-		{Tier: 1, Period: PurchasePeriod(1)},
-		{Tier: 1, Period: "permanent"},
-		{Tier: 2, Period: PurchasePeriod(1)},
-		{Tier: 2, Period: PurchasePeriod(2)},
-	})
+func TestCountsByAwardMapOntoRowOrder(t *testing.T) {
+	counts := CountsByAward(SpringFestivalActivityID, map[int64]int64{1: 1, 2: 2, 99: 7})
 	if counts[0] != 1 || counts[1] != 2 {
 		t.Fatalf("counts = %v", counts)
+	}
+	for index := 2; index < len(counts); index++ {
+		if counts[index] != 0 {
+			t.Fatalf("row %d count = %d", index+1, counts[index])
+		}
 	}
 }

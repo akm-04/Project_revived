@@ -53,7 +53,9 @@ VIP_WEEK_GIFTS = (
 )
 SELECT_GIFTS = ((81006001, 91199400), (81006002, 91199401))
 # 1163's two Google-ad gift bags: charge_list.lua rows with activity_id 1163.
-GOOGLE_AD_PACKS = ((80007016, 90009801), (80007017, 90009802))
+# Their gifts carry no crystal and no vip_exp, so the diamonds stay 0 and the
+# charge row's vip_exp is the VIP progress the tap adds.
+GOOGLE_AD_PACKS = ((80007016, 90009801, 120), (80007017, 90009802, 300))
 
 
 def _int(value, label):
@@ -161,15 +163,17 @@ def _validate_count(source, gifts):
         raise ValueError("charge_list 1163 row count drift")
     packs = []
     for index, row in enumerate(rows):
-        charge_id, gift_id = GOOGLE_AD_PACKS[index]
+        charge_id, gift_id, vip_exp = GOOGLE_AD_PACKS[index]
         if _int(row.get("charge_id"), "charge_list charge_id") != charge_id:
             raise ValueError("charge_list 1163 charge drift at " + str(index + 1))
         if _int(row.get("gift"), "charge_list gift") != gift_id:
             raise ValueError("charge_list 1163 gift drift at " + str(index + 1))
+        if _int(row.get("vip_exp"), "charge_list vip_exp") != vip_exp:
+            raise ValueError("charge_list 1163 vip_exp drift at " + str(index + 1))
         diamond = _int(row.get("diamond"), "charge_list diamond")
         if diamond != _gift_crystal(gifts, gift_id):
             raise ValueError("charge_list 1163 diamond disagrees with the gift crystal " + str(charge_id))
-        packs.append(dict(charge_id=charge_id, gift_id=gift_id, diamond=diamond, buy_limit=1, vip_limit=0,
+        packs.append(dict(charge_id=charge_id, gift_id=gift_id, diamond=diamond, vip_exp=vip_exp, buy_limit=1, vip_limit=0,
                           price=_text(row, "charge", "charge_list charge"),
                           original_price=_text(row, "original_charge", "charge_list original_charge"),
                           ios_product_id=_text(row, "ios_product_id", "charge_list ios_product_id")))

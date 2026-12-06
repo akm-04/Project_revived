@@ -21,7 +21,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 )
 
 // Client activity ids (activity.lua rows 1754, 1757, 1765, 1772).
@@ -199,31 +198,25 @@ func GiftIDs(activityID int64) []int64 {
 	return rule.GiftIDs()
 }
 
-// Record is the claim-ledger view one purchase row contributes.
-type Record struct {
-	Tier   int64
-	Period string
-}
-
 // PurchasePeriod is the period of the ordinal-th (1-based) purchase of one
 // row, so every repeat buy stays a distinct ledger row.
 func PurchasePeriod(ordinal int64) string {
 	return BuyPeriodPrefix + strconv.FormatInt(ordinal, 10)
 }
 
-// Counts returns the purchases per row id (index 0 is row 1) inside the
-// occurrence. A permanent TEAM or skin claim is not an ordinal purchase.
-func Counts(activityID int64, records []Record) []int64 {
+// CountsByAward maps the ledger's per-award claim counts onto row order (index
+// 0 is row 1) inside the occurrence. An award id outside the table is ignored.
+func CountsByAward(activityID int64, claims map[int64]int64) []int64 {
 	rule, found := RuleOf(activityID)
 	if !found {
 		return nil
 	}
 	counts := make([]int64, len(rule.Rows))
-	for _, record := range records {
-		if record.Tier < 1 || record.Tier > int64(len(rule.Rows)) || !strings.HasPrefix(record.Period, BuyPeriodPrefix) {
+	for awardID, count := range claims {
+		if awardID < 1 || awardID > int64(len(rule.Rows)) {
 			continue
 		}
-		counts[record.Tier-1]++
+		counts[awardID-1] += count
 	}
 	return counts
 }

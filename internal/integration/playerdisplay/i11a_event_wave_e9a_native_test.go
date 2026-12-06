@@ -81,7 +81,7 @@ func waveE9AServices(t *testing.T, p *pg.Pool) waveE9AFixture {
 	}
 	iapResolver := appeventsiappacks.Resolver{
 		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{},
-		Gifts: eventstore.ContentGifts{}, Grant: choiceGrant,
+		Gifts: eventstore.ContentGifts{}, Definitions: eventstore.Store{}, Grant: choiceGrant,
 	}
 	googleAd := appeventsiappacks.Child{ActivityID: eventiappacks.GoogleAd1163ActivityID, Resolver: iapResolver}
 
@@ -143,6 +143,17 @@ func (f waveE9AFixture) as(actor identity.ActorContext) waveE9AFixture {
 	f.reward.Authority = playtestAuthority{actor}
 	f.charge.Authority = playtestAuthority{actor}
 	return f
+}
+
+// waveE9ASeedPurchases writes count historical ordinal purchases of one row, so
+// a test can cross the claim-page boundary without spending the crystal.
+func waveE9ASeedPurchases(t *testing.T, p *pg.Pool, player identity.PlayerID, occurrenceID, tier int64, count int) {
+	t.Helper()
+	if _, err := p.Raw().Exec(ctx, `INSERT INTO player_event_claims(player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt,award_body,payload_version)
+SELECT $1,$2,$3,'buy:'||g,1,clock_timestamp(),'buy:'||g,'{"awards":[]}'::jsonb,1 FROM generate_series(1,$4) g`,
+		int64(player), occurrenceID, tier, count); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestEventWaveE9ANative(t *testing.T) {
@@ -329,6 +340,23 @@ func TestEventWaveE9ANative(t *testing.T) {
 	if response := claim(map[string]any{"activity_id": d.SpringFestivalActivityID, "award_id": 1}, op()); response.HTTPStatus != http.StatusConflict {
 		t.Fatalf("1039 fresh repeat = %d %#v", response.HTTPStatus, response.Body)
 	}
+
+	// 1039 row 2 is unlimited: more purchases than one claims page must still
+	// count fully, and the next ordinal must not collide with row 1001's.
+	var springOccurrenceID int64
+	if err := p.Raw().QueryRow(ctx, `SELECT id FROM event_occurrences WHERE activity_id=$1 AND logical_server_id=$2 ORDER BY id DESC LIMIT 1`,
+		d.SpringFestivalActivityID, int64(a.LogicalServerID)).Scan(&springOccurrenceID); err != nil {
+		t.Fatal(err)
+	}
+	waveE9ASeedPurchases(t, p, a.PlayerID, springOccurrenceID, 2, 1200)
+	if got := numbersOf(t, detailsOf(d.SpringFestivalActivityID)["buy_nums"]); len(got) != 9 || got[1] != 1200 {
+		t.Fatalf("1039 unlimited buy_nums = %v", got)
+	}
+	springUnlimited := waveE1BReply(t, claim(map[string]any{"activity_id": d.SpringFestivalActivityID, "award_id": 2}, op()))
+	replyconformance.Check(t, 231, springUnlimited)
+	if got := numbersOf(t, detailsOf(d.SpringFestivalActivityID)["buy_nums"]); got[1] != 1201 {
+		t.Fatalf("1039 after the 1201st buy = %v", got)
+	}
 	sakuraFirst := waveE1BReply(t, claim(map[string]any{"activity_id": d.SakuraSellActivityID, "award_id": 9}, op()))
 	replyconformance.Check(t, 231, sakuraFirst)
 	if got := numbersOf(t, detailsOf(d.SakuraSellActivityID)["buy_nums"]); got[8] != 1 {
@@ -341,15 +369,31 @@ func TestEventWaveE9ANative(t *testing.T) {
 	if tap.HTTPStatus != http.StatusOK {
 		t.Fatalf("1163 tap = %d %#v", tap.HTTPStatus, tap.Body)
 	}
+	// charge_list.lua row 80007016 carries vip_exp 120 over diamond 0, so the
+	// tap's VIP progress is the row's vip_exp, reported as the running total.
+	if got := e7bNumber(t, segment(t, tap.Body)["charge"]); got != 120 {
+		t.Fatalf("1163 vip charge = %d, want 120", got)
+	}
 	tapReplay := f.charge.Dispatch(ctx, playtestRequestOp(a, mids.MIDRechargeTap, map[string]any{"charge_id": int64(80007016), "intent_id": "e9a-1163-1"}, tapOp))
 	if tapReplay.HTTPStatus != http.StatusOK || mustJSON(t, tap.Body) != mustJSON(t, tapReplay.Body) {
 		t.Fatalf("1163 tap replay = %d %#v", tapReplay.HTTPStatus, tapReplay.Body)
 	}
-	if got := numbersOf(t, detailsOf(eventiappacks.GoogleAd1163ActivityID)["buy_count"]); got[0] != 1 {
+	if got := numbersOf(t, detailsOf(eventiappacks.GoogleAd1163ActivityID)["buy_count"]); got[0] != 1 || got[1] != 0 {
 		t.Fatalf("1163 after tap = %v", got)
 	}
 	if again := f.charge.Dispatch(ctx, playtestRequestOp(a, mids.MIDRechargeTap, map[string]any{"charge_id": int64(80007016), "intent_id": "e9a-1163-2"}, opPinned(rev))); again.HTTPStatus != http.StatusConflict {
 		t.Fatalf("1163 second tap = %d %#v", again.HTTPStatus, again.Body)
+	}
+	// Row 80007017 carries vip_exp 300, so its tap lifts the running total to 420.
+	higherTap := f.charge.Dispatch(ctx, playtestRequestOp(a, mids.MIDRechargeTap, map[string]any{"charge_id": int64(80007017), "intent_id": "e9a-1163-3"}, opPinned(rev)))
+	if higherTap.HTTPStatus != http.StatusOK {
+		t.Fatalf("1163 second pack tap = %d %#v", higherTap.HTTPStatus, higherTap.Body)
+	}
+	if got := e7bNumber(t, segment(t, higherTap.Body)["charge"]); got != 420 {
+		t.Fatalf("1163 vip charge after both packs = %d, want 420", got)
+	}
+	if got := numbersOf(t, detailsOf(eventiappacks.GoogleAd1163ActivityID)["buy_count"]); got[0] != 1 || got[1] != 1 {
+		t.Fatalf("1163 after both taps = %v", got)
 	}
 
 	// An exact operation replay answers its stored snapshot after the

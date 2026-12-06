@@ -33,12 +33,15 @@ const (
 )
 
 // Pack is one charge id of an activity. Diamond is the gift's crystal scalar,
-// the amount the paid-recharge ledger records and the VIP progress adds; the
-// gift expansion no longer grants it as a second currency line.
+// the amount the paid-recharge ledger records; the gift expansion no longer
+// grants it as a second currency line. VIPExp is the charge row's vip_exp when
+// it differs from that diamond (1163's gift bags carry 120/300 vip_exp over
+// zero diamonds); zero means the diamond is the VIP progress.
 type Pack struct {
 	ChargeID int64
 	GiftID   int64
 	Diamond  int64
+	VIPExp   int64
 	BuyLimit int64
 }
 
@@ -50,28 +53,29 @@ type Rule struct {
 }
 
 var rules = []Rule{
-	{ActivityID: TimeLimit1115ActivityID, Kind: KindSingle, Packs: []Pack{{80003001, 90001676, 500, 1}}},
-	{ActivityID: TimeLimit1176ActivityID, Kind: KindSingle, Packs: []Pack{{80003002, 99001008, 400, 1}}},
-	{ActivityID: TimeLimit1191ActivityID, Kind: KindSingle, Packs: []Pack{{80003003, 99991038, 500, 1}}},
+	{ActivityID: TimeLimit1115ActivityID, Kind: KindSingle, Packs: []Pack{{80003001, 90001676, 500, 0, 1}}},
+	{ActivityID: TimeLimit1176ActivityID, Kind: KindSingle, Packs: []Pack{{80003002, 99001008, 400, 0, 1}}},
+	{ActivityID: TimeLimit1191ActivityID, Kind: KindSingle, Packs: []Pack{{80003003, 99991038, 500, 0, 1}}},
 	{ActivityID: MonthLimit1150ActivityID, Kind: KindRows, Packs: []Pack{
-		{80005001, 90009601, 50, 1}, {80005002, 90009602, 150, 1},
-		{80005003, 90009603, 500, 1}, {80005004, 90009604, 100, 10},
+		{80005001, 90009601, 50, 0, 1}, {80005002, 90009602, 150, 0, 1},
+		{80005003, 90009603, 500, 0, 1}, {80005004, 90009604, 100, 0, 10},
 	}},
 	{ActivityID: MonthLimit1172ActivityID, Kind: KindRows, Packs: []Pack{
-		{80007032, 90003022, 800, 1}, {80007033, 90003023, 200, 20},
+		{80007032, 90003022, 800, 0, 1}, {80007033, 90003023, 200, 0, 20},
 	}},
 	{ActivityID: MonthLimit1204ActivityID, Kind: KindRows, Packs: []Pack{
-		{80007041, 90095001, 200, 1}, {80007042, 90095002, 400, 1}, {80007043, 90095003, 500, 1},
+		{80007041, 90095001, 200, 0, 1}, {80007042, 90095002, 400, 0, 1}, {80007043, 90095003, 500, 0, 1},
 	}},
 	{ActivityID: Select1233ActivityID, Kind: KindSelect, Packs: []Pack{
-		{81006001, 91199400, 0, 1}, {81006002, 91199401, 0, 1},
+		{81006001, 91199400, 0, 0, 1}, {81006002, 91199401, 0, 0, 1},
 	}},
 	// 1163's charge ids and gifts come from misc.lua
 	// activity_google_ad_charge_id 80007016|80007017 and charge_list.lua rows
-	// 80007016/90009801 and 80007017/90009802. The gift rows carry no crystal,
-	// so the product diamond stays 0 and the pack grants its items only.
+	// 80007016/90009801 and 80007017/90009802 with vip_exp 120/300. The gift
+	// rows carry no crystal, so the product diamond stays 0, the pack grants
+	// its items only, and the charge row's vip_exp is the VIP progress.
 	{ActivityID: GoogleAd1163ActivityID, Kind: KindCount, Packs: []Pack{
-		{80007016, 90009801, 0, 1}, {80007017, 90009802, 0, 1},
+		{80007016, 90009801, 0, 120, 1}, {80007017, 90009802, 0, 300, 1},
 	}},
 }
 
