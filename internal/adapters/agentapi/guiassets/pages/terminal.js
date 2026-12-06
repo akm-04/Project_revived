@@ -607,7 +607,7 @@ async function loadCommands(panel) {
   for (const command of commands) {
     const row = document.createElement("button");
     row.type = "button";
-    row.className = "btn btn-link text-start p-0";
+    row.className = "btn btn-link d-block text-start text-wrap p-0";
     const usage = document.createElement("code");
     usage.textContent = presentText(command.usage, command.prefix);
     const summary = document.createElement("span");

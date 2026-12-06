@@ -94,6 +94,12 @@ export function renderPage(container, context) {
   const scheduleBody = scheduleSection.body;
   const definitionsStatus = paragraph("hint", "Loading deployed event definitions…");
   definitionsStatus.id = "events-definitions-status";
+  const definitionsFilter = document.createElement("input");
+  definitionsFilter.type = "search";
+  definitionsFilter.className = "form-control form-control-sm mb-2";
+  definitionsFilter.id = "events-definitions-filter";
+  definitionsFilter.placeholder = "Filter by activity name or id";
+  definitionsFilter.setAttribute("aria-label", "filter deployed event definitions");
   const definitionsHost = document.createElement("div");
   definitionsHost.id = "events-definitions";
   const runsStatus = paragraph("hint", "");
@@ -106,6 +112,7 @@ export function renderPage(container, context) {
   scheduleResult.id = "events-schedule-result";
   scheduleBody.append(
     definitionsStatus,
+    definitionsFilter,
     definitionsHost,
     runsStatus,
     scheduleDurationSummary,
@@ -136,6 +143,7 @@ export function renderPage(container, context) {
   scheduledButton.addEventListener("click", () => openEventList("Scheduled events", liveRows("SCHEDULED"), { emptyText: "No event is scheduled." }));
   catalogueButton.addEventListener("click", openCatalogue);
   pickScheduleDuration.addEventListener("click", chooseScheduleDuration);
+  definitionsFilter.addEventListener("input", filterDefinitions);
   scheduleButton.addEventListener("click", scheduleEvents);
 
   start();
@@ -749,11 +757,19 @@ export function renderPage(container, context) {
       updateCounts();
       return;
     }
+    definitionsStatus.textContent = "";
     for (const definition of state.definitions) {
       definitionsHost.append(definitionRow(definition));
     }
     refreshRunSelects();
     updateCounts();
+  }
+
+  function filterDefinitions() {
+    const needle = definitionsFilter.value.trim().toLowerCase();
+    for (const row of definitionsHost.children) {
+      row.hidden = needle !== "" && !row.textContent.toLowerCase().includes(needle);
+    }
   }
 
   function definitionRow(definition) {
@@ -824,6 +840,7 @@ export function renderPage(container, context) {
       }
       select.value = previous;
       select.disabled = runs.length === 0;
+      select.hidden = runs.length === 0;
     }
   }
 
