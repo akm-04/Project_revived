@@ -160,16 +160,25 @@ func currencyOnlyGift(gift itemsenergy.Gift) bool {
 // character owner can grant (I11A_OPERATOR_COMMANDS_V1 ruling 9).
 type ContentCatalogue struct{}
 
-// CheckRewardsTx refuses a line set the content revision does not carry.
-func (ContentCatalogue) CheckRewardsTx(ctx context.Context, query tx.Queryer, lines []events.RewardLine) error {
+// CheckRewardsTx refuses a line set the active content revision does not carry.
+func (c ContentCatalogue) CheckRewardsTx(ctx context.Context, query tx.Queryer, lines []events.RewardLine) error {
 	if query == nil {
 		return errInvalid
 	}
-	store := contentstore.Store{}
-	revision, err := store.ActiveRevision(ctx, query)
+	revision, err := (contentstore.Store{}).ActiveRevision(ctx, query)
 	if err != nil {
 		return err
 	}
+	return c.CheckRewardsTxAtRevision(ctx, query, revision, lines)
+}
+
+// CheckRewardsTxAtRevision refuses a line set the caller's exact pinned content
+// revision does not carry (I11A_EVENTS_EXTENSION_RUNTIME_V1 exact-pin rule).
+func (ContentCatalogue) CheckRewardsTxAtRevision(ctx context.Context, query tx.Queryer, revision string, lines []events.RewardLine) error {
+	if query == nil || revision == "" {
+		return errInvalid
+	}
+	store := contentstore.Store{}
 	for _, line := range lines {
 		if line.Kind == events.RewardKindHero {
 			if _, err := store.HeroNormalSummonTx(ctx, query, revision, line.ItemID); err != nil {
