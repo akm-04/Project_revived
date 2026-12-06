@@ -22,17 +22,20 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
 	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
 	"gxb.local/backend/v2/internal/adapters/postgres/kernelstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/spiritstore"
 	"gxb.local/backend/v2/internal/adapters/stockruntime"
 	apphero "gxb.local/backend/v2/internal/application/characterhero"
 	appconsume "gxb.local/backend/v2/internal/application/dailyconsume"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/missioninputs"
+	appspirit "gxb.local/backend/v2/internal/application/spirit"
 	"gxb.local/backend/v2/internal/domain/character"
 	"gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/identity"
 	d "gxb.local/backend/v2/internal/domain/itemsenergy"
 	"gxb.local/backend/v2/internal/domain/modes"
+	domainspirit "gxb.local/backend/v2/internal/domain/spirit"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
@@ -44,6 +47,13 @@ func itemsEnergyComposition(p *postgres.Pool, db tx.Beginner, a identity.ActorCo
 }
 
 func itemsEnergyCompositionAt(p *postgres.Pool, db tx.Beginner, a identity.ActorContext, clock gen.TimeAuthority) stockruntime.ItemsEnergyComposition {
+	return itemsEnergyCompositionWith(p, db, a, clock, nil)
+}
+
+// itemsEnergyCompositionWith adjusts the composed I5 owner before the single
+// production constructor sees it, so a test can remove one owner the way a
+// broken deployment would.
+func itemsEnergyCompositionWith(p *postgres.Pool, db tx.Beginner, a identity.ActorContext, clock gen.TimeAuthority, adjust func(*appi5.Service)) stockruntime.ItemsEnergyComposition {
 	cs := contentstore.Store{Queryer: p}
 	values := i5store.Store{Queryer: p}
 	runner := tx.Runner{DB: db}
@@ -67,6 +77,13 @@ func itemsEnergyCompositionAt(p *postgres.Pool, db tx.Beginner, a identity.Actor
 		Fumo: cs, MaterialCosts: appi5.MaterialCostDebiter{Store: values, Content: cs},
 		AwakeningPositions: &apphero.AwakeningPositionResolver{Raw: characterstore.RawAwakeningStore{}, Content: cs, Queryer: p},
 		DailyConsume:       appconsume.Service{Store: dailyconsumestore.Store{}}}
+	spiritSvc := appspirit.Service{Mint: domainspirit.V1PreservationPolicy{}, Milestones: domainspirit.V1PreservationPolicy{}, Timed: timed, Reads: runner,
+		Heroes: characterstore.SpiritHeroPort{Store: heroDB}, Owner: spiritstore.Store{}, Content: cs, Players: i4store.PlayerRootLocker{},
+		Fence: values, Values: values, Costs: appi5.MaterialCostDebiter{Store: values, Content: cs}, Receipts: receipts}
+	i5svc.Spirits = spiritSvc
+	if adjust != nil {
+		adjust(&i5svc)
+	}
 	return stockruntime.NewItemsEnergyComposition(stockruntime.ItemsEnergyDependencies{
 		Timed:       timed,
 		Fresh:       p,
@@ -513,11 +530,12 @@ func TestI911BBoxScheduleAndReplay(t *testing.T) {
 	}
 }
 
-// TestI911BBoxHorcruxRefusesBeforeMutation pins stock box 50002145: every roll
-// of its gift's only drop group is a type-24 horcrux, so C11/B6 refuses the whole
-// open as 409+35028 with the input stack and stack rows unchanged, the same way
-// for the same operation seed.
-func TestI911BBoxHorcruxRefusesBeforeMutation(t *testing.T) {
+// TestI911BBoxHorcruxMaterializesAndReplays pins stock box 50002145: every roll
+// of its gift's only drop group is a type-24 horcrux, so the open is accepted and
+// every drawn horcrux becomes a durable generated spirit instance reported under
+// spirit_awards. The same seed replays the stored answer without minting again,
+// and a composition without the spirit owner rolls the whole open back.
+func TestI911BBoxHorcruxMaterializesAndReplays(t *testing.T) {
 	database := pool(t)
 	a, _, catalog := i911bFixture(t, database)
 	dispatcher := itemsEnergyComposition(database, database, a).Dispatcher
@@ -529,35 +547,89 @@ func TestI911BBoxHorcruxRefusesBeforeMutation(t *testing.T) {
 	if len(plan.Groups) != 1 || len(plan.Groups[0].Rolls) == 0 {
 		t.Fatalf("stock horcrux box plan %+v", plan)
 	}
+	templates := map[int64]struct{}{}
 	for _, roll := range plan.Groups[0].Rolls {
 		item, err := catalog.Item(roll.ItemID)
 		if err != nil || item.Type != 24 {
 			t.Fatalf("drop row %d is not a horcrux: %+v %v", roll.ID, item, err)
 		}
+		templates[roll.ItemID] = struct{}{}
 	}
 	i911bStack(t, database, a, itemID, 1)
-	var stackRowsBefore int64
-	if err := database.QueryRow(ctx, `SELECT count(*) FROM player_item_stacks WHERE player_id=$1`, int64(a.PlayerID)).Scan(&stackRowsBefore); err != nil {
+	seed := [32]byte{0x24, 0x11, 0x05}
+	fixed := op()
+	fixed.EntropySeed = seed
+	first := i911bRequest(a, 241, map[string]any{"item_id": itemID, "gift_id": giftID, "num": int64(1)}, fixed)
+	response := dispatcher.Dispatch(ctx, first)
+	i911bStatusCode(t, response)
+	replyconformance.Check(t, 241, response.Body)
+	spirits, ok := response.Body["spirit_awards"].([]any)
+	if !ok || len(spirits) != 1 {
+		t.Fatalf("horcrux spirit_awards %#v", response.Body["spirit_awards"])
+	}
+	award, ok := spirits[0].(map[string]any)
+	if !ok {
+		t.Fatalf("horcrux spirit row %#v", spirits[0])
+	}
+	// The provider payload reaches the reply through JSON, so its integers are
+	// float64 on the in-process body exactly as a receipt replay decodes them.
+	spiritNumber, ok := award["spirit_id"].(float64)
+	spiritID := int64(spiritNumber)
+	if !ok || spiritID <= 0 || float64(spiritID) != spiritNumber {
+		t.Fatalf("horcrux spirit id %#v", award["spirit_id"])
+	}
+	templateNumber, ok := award["table_id"].(float64)
+	templateID := int64(templateNumber)
+	if !ok || float64(templateID) != templateNumber {
+		t.Fatalf("horcrux template %#v", award["table_id"])
+	}
+	if _, drawn := templates[templateID]; !drawn {
+		t.Fatalf("horcrux template %d is not one of the box drops", templateID)
+	}
+	if len(response.Body["awards"].([]any)) != 0 {
+		t.Fatalf("horcrux emitted a stock award %#v", response.Body["awards"])
+	}
+	if i911bStackQuantity(t, database, a, itemID) != 0 {
+		t.Fatalf("horcrux open did not debit once: %d", i911bStackQuantity(t, database, a, itemID))
+	}
+	root, err := (spiritstore.Store{}).ReadRootTx(ctx, database, a.PlayerID)
+	if err != nil {
 		t.Fatal(err)
 	}
-	seed := [32]byte{0x24, 0x11, 0x05}
-	for attempt := 0; attempt < 2; attempt++ {
-		fixed := op()
-		fixed.EntropySeed = seed
-		response := dispatcher.Dispatch(ctx, i911bRequest(a, 241, map[string]any{"item_id": itemID, "gift_id": giftID, "num": int64(1)}, fixed))
-		if response.HTTPStatus != http.StatusConflict || response.Body["error_code"] != int64(35028) || response.Body["error_msg"] != "" {
-			t.Fatalf("horcrux attempt %d status %d body %#v", attempt, response.HTTPStatus, response.Body)
-		}
+	instance, durable := root.Facts.Instances[spiritID]
+	if !durable || instance.TemplateID != templateID {
+		t.Fatalf("horcrux spirit instance %d not durable: %+v", spiritID, root.Facts.Instances)
+	}
+	nextID := root.Facts.NextID
+	replay := dispatcher.Dispatch(ctx, first)
+	i911bStatusCode(t, replay)
+	if i911bBodyJSON(t, replay.Body) != i911bBodyJSON(t, response.Body) || i911bStackQuantity(t, database, a, itemID) != 0 {
+		t.Fatalf("horcrux replay %#v stack=%d", replay.Body, i911bStackQuantity(t, database, a, itemID))
+	}
+	replayed, err := (spiritstore.Store{}).ReadRootTx(ctx, database, a.PlayerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if replayed.Version != root.Version || replayed.Facts.NextID != nextID {
+		t.Fatalf("horcrux replay minted again: version %d -> %d next %d -> %d", root.Version, replayed.Version, nextID, replayed.Facts.NextID)
+	}
+	// Removing the spirit owner leaves the exchange without its materializer:
+	// the open must fail and neither the stack nor the root may change.
+	ownerless := itemsEnergyCompositionWith(database, database, a, postgres.AuthoritativeTime{Queryer: database}, func(service *appi5.Service) { service.Spirits = nil }).Dispatcher
+	i911bStack(t, database, a, itemID, 1)
+	unavailable := ownerless.Dispatch(ctx, i911bRequest(a, 241, map[string]any{"item_id": itemID, "gift_id": giftID, "num": int64(1)}, op()))
+	if unavailable.HTTPStatus == http.StatusOK {
+		t.Fatalf("open without the spirit owner committed: %#v", unavailable.Body)
 	}
 	if i911bStackQuantity(t, database, a, itemID) != 1 {
-		t.Fatalf("horcrux refusal debited the input stack: %d", i911bStackQuantity(t, database, a, itemID))
+		t.Fatalf("failed open debited the stack: %d", i911bStackQuantity(t, database, a, itemID))
 	}
-	var stackRowsAfter int64
-	if err := database.QueryRow(ctx, `SELECT count(*) FROM player_item_stacks WHERE player_id=$1`, int64(a.PlayerID)).Scan(&stackRowsAfter); err != nil {
+	unchanged, err := (spiritstore.Store{}).ReadRootTx(ctx, database, a.PlayerID)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if stackRowsAfter != stackRowsBefore {
-		t.Fatalf("horcrux refusal granted stacks: %d -> %d", stackRowsBefore, stackRowsAfter)
+	if unchanged.Version != replayed.Version || unchanged.Facts.NextID != replayed.Facts.NextID {
+		t.Fatal("failed open minted a spirit instance")
 	}
 }
 
@@ -825,32 +897,51 @@ func TestI911BBoxFixedChooseOneSpirit(t *testing.T) {
 	}
 }
 
-// TestI911BBoxFailClosedEquipAndZeroStack proves two C11 families reach the
-// production dispatcher and leave the stack intact. The equipment owner does
-// not exist yet, and a zero-stack item cannot be opened. The lucky_coin family
-// has no referenced gift row in the compiled bundle (see rules_test.go).
+// TestI911BBoxFailClosedEquipAndZeroStack proves the gear-pack family reaches
+// the equipment owner and grants all six resolved slot items, while a
+// zero-stack item still refuses 409+35028 with the stack intact. The lucky_coin
+// family has no referenced gift row in the compiled bundle (see rules_test.go).
 func TestI911BBoxFailClosedEquipAndZeroStack(t *testing.T) {
 	database := pool(t)
 	a, _, catalog := i911bFixture(t, database)
 	dispatcher := itemsEnergyComposition(database, database, a).Dispatcher
-	for _, cell := range []struct {
-		itemID int64
-		giftID int64
-	}{
-		{50001190, 90050001},
-		{50001326, 1},
-	} {
-		if _, err := catalog.Item(cell.itemID); err != nil {
-			t.Fatalf("content row %d missing: %v", cell.itemID, err)
+	const gearItem, gearGift = int64(50001190), int64(90050001)
+	gift, found := catalog.Gift(gearGift)
+	if !found || gift.Equip != "10001001|16" {
+		t.Fatalf("gear gift content drift %+v %v", gift, found)
+	}
+	i911bStack(t, database, a, gearItem, 1)
+	gear := dispatcher.Dispatch(ctx, i911bRequest(a, 241, map[string]any{"item_id": gearItem, "gift_id": gearGift, "num": int64(1)}, op()))
+	i911bStatusCode(t, gear)
+	replyconformance.Check(t, 241, gear.Body)
+	wantEquipment := []int64{20001185, 20001240, 20001237, 20001219, 20001220, 20001223}
+	awards := gear.Body["awards"].([]any)
+	if len(awards) != len(wantEquipment) {
+		t.Fatalf("gear awards %#v", awards)
+	}
+	for index, want := range wantEquipment {
+		award, ok := awards[index].(map[string]any)
+		if !ok || award["table_id"] != want || award["item_num"] != int64(1) || award["to_stone"] != false || award["is_partner"] != false {
+			t.Fatalf("gear award %d = %#v want %d", index, awards[index], want)
 		}
-		i911bStack(t, database, a, cell.itemID, 1)
-		response := dispatcher.Dispatch(ctx, i911bRequest(a, 241, map[string]any{"item_id": cell.itemID, "gift_id": cell.giftID, "num": int64(1)}, op()))
-		if response.HTTPStatus != http.StatusConflict || response.Body["error_code"] != int64(35028) {
-			t.Fatalf("fail-closed %d status %d body %#v", cell.itemID, response.HTTPStatus, response.Body)
+		if i911bStackQuantity(t, database, a, want) != 1 {
+			t.Fatalf("gear slot %d granted %d", want, i911bStackQuantity(t, database, a, want))
 		}
-		if i911bStackQuantity(t, database, a, cell.itemID) != 1 {
-			t.Fatalf("fail-closed %d debited the stack", cell.itemID)
-		}
+	}
+	if i911bStackQuantity(t, database, a, gearItem) != 0 {
+		t.Fatalf("gear pack debit %d", i911bStackQuantity(t, database, a, gearItem))
+	}
+	const zeroItem, zeroGift = int64(50001326), int64(1)
+	if _, err := catalog.Item(zeroItem); err != nil {
+		t.Fatalf("content row %d missing: %v", zeroItem, err)
+	}
+	i911bStack(t, database, a, zeroItem, 1)
+	zero := dispatcher.Dispatch(ctx, i911bRequest(a, 241, map[string]any{"item_id": zeroItem, "gift_id": zeroGift, "num": int64(1)}, op()))
+	if zero.HTTPStatus != http.StatusConflict || zero.Body["error_code"] != int64(35028) {
+		t.Fatalf("zero-stack status %d body %#v", zero.HTTPStatus, zero.Body)
+	}
+	if i911bStackQuantity(t, database, a, zeroItem) != 1 {
+		t.Fatal("zero-stack refusal debited the stack")
 	}
 }
 
@@ -1027,6 +1118,7 @@ func TestI911BAtomicRollbackEveryWriteMID(t *testing.T) {
 	i911bStack(t, database, a, secondSell, 3)
 	i911bStack(t, database, a, magicItem.ID, 2)
 	i911bStack(t, database, a, 50002102, 3)
+	i911bStack(t, database, a, 50002145, 2)
 	i911bScalarSet(t, database, a, "crystal", 1000)
 	i911bScalarSet(t, database, a, "mana", 5000)
 	dispatch := func(mid uint16, params map[string]any) {
@@ -1063,6 +1155,18 @@ func TestI911BAtomicRollbackEveryWriteMID(t *testing.T) {
 	dispatch(241, map[string]any{"item_id": int64(50002102), "gift_id": int64(90040391), "num": int64(1)})
 	if i911bStackQuantity(t, database, a, 50002102) != 3 || i911bScalarBalance(t, database, a, "crystal") != 1000 {
 		t.Fatal("MID 241 rollback leaked")
+	}
+	spiritBefore, err := (spiritstore.Store{}).ReadRootTx(ctx, database, a.PlayerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dispatch(241, map[string]any{"item_id": int64(50002145), "gift_id": int64(90040414), "num": int64(1)})
+	spiritAfter, err := (spiritstore.Store{}).ReadRootTx(ctx, database, a.PlayerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if i911bStackQuantity(t, database, a, 50002145) != 2 || spiritAfter.Version != spiritBefore.Version || spiritAfter.Facts.NextID != spiritBefore.Facts.NextID || len(spiritAfter.Facts.Instances) != len(spiritBefore.Facts.Instances) {
+		t.Fatalf("MID 241 horcrux rollback leaked: stack=%d before=%+v after=%+v", i911bStackQuantity(t, database, a, 50002145), spiritBefore, spiritAfter)
 	}
 	dispatch(29, map[string]any{"consume_id": int64(1)})
 	if i911bScalarBalance(t, database, a, "crystal") != 1000 || i911bScalarBalance(t, database, a, "mana") != 5000 {

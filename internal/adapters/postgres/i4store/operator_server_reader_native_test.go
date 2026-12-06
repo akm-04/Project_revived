@@ -54,6 +54,11 @@ func TestOperatorServerAndPlayerNameReadsNative(t *testing.T) {
 	if closed, found := byID[serverListServer+1]; !found || closed {
 		t.Fatalf("closed server = %+v", servers)
 	}
+	for _, server := range servers {
+		if server.ServerID == serverListServer && server.TimeZone != "GMT+8" {
+			t.Fatalf("server time zone = %q", server.TimeZone)
+		}
+	}
 	names, err := i4store.PlayerDirectoryReader{}.PlayerNamesTx(ctx, pool, []int64{firstPlayer, secondPlayer})
 	if err != nil {
 		t.Fatal(err)

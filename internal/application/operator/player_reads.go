@@ -45,6 +45,10 @@ type PlayerSummary struct {
 	Crystals  int64      `json:"crystals"`
 	CreatedAt time.Time  `json:"created_at"`
 	LastLogin *time.Time `json:"last_login"`
+	// WalletError names why the wallet and VIP facts are missing. The identity
+	// facts still answer: one failing owner must not blank the whole summary
+	// (G36, the same best-effort rule the dashboard uses).
+	WalletError string `json:"wallet_error,omitempty"`
 }
 
 // PlayerReadService answers the bounded player reads in one read-only
@@ -118,17 +122,22 @@ func (s PlayerReadService) Summary(ctx context.Context, playerID int64) (PlayerS
 		return PlayerSummary{}, err
 	}
 	found := false
+	walletError := ""
 	_, err = s.Runner.Run(ctx, current, readProfile("operator-player-summary-v1"), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(ctx context.Context, scope tx.Scope) error {
 		player, exists, readErr := s.Directory.OperatorPlayerTx(ctx, scope.Tx, identity.PlayerID(playerID))
 		if readErr != nil || !exists {
 			return readErr
 		}
+		summary = PlayerSummary{PlayerRow: rowOf(player), CreatedAt: player.CreatedAt, LastLogin: player.LastLoginAt}
+		found = true
 		wallet, walletErr := s.Wallet.OperatorWalletTx(ctx, scope.Tx, identity.PlayerID(playerID), at)
 		if walletErr != nil {
-			return walletErr
+			walletError = walletErr.Error()
+			return nil
 		}
-		summary = PlayerSummary{PlayerRow: rowOf(player), VIPLevel: wallet.VIPLevel, Gold: wallet.Gold, Crystals: wallet.Crystals, CreatedAt: player.CreatedAt, LastLogin: player.LastLoginAt}
-		found = true
+		summary.VIPLevel = wallet.VIPLevel
+		summary.Gold = wallet.Gold
+		summary.Crystals = wallet.Crystals
 		return nil
 	})
 	if err != nil {
@@ -137,6 +146,7 @@ func (s PlayerReadService) Summary(ctx context.Context, playerID int64) (PlayerS
 	if !found {
 		return PlayerSummary{}, Refuse(CodePlayerUnknown, "the player does not exist", map[string]int64{"player_id": playerID})
 	}
+	summary.WalletError = walletError
 	return summary, nil
 }
 

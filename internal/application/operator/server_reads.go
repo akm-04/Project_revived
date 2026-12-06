@@ -17,6 +17,9 @@ const ModServer = "server"
 type OperatorServer struct {
 	ServerID int64
 	Name     string
+	// TimeZone is the zone fixed at creation; a running server never changes
+	// it (CPO-36).
+	TimeZone string
 	// Open is true while the server admits existing logins (Open or
 	// ExistingOnly); Maintenance, Provisioned and Retired servers are closed.
 	Open bool
@@ -26,6 +29,7 @@ type OperatorServer struct {
 type ServerRow struct {
 	ServerID    int64  `json:"server_id"`
 	Name        string `json:"name"`
+	TimeZone    string `json:"time_zone"`
 	Open        bool   `json:"open"`
 	OnlineCount int64  `json:"online_count"`
 }
@@ -75,7 +79,7 @@ func (s ServerReadService) List(ctx context.Context) (ServerListPage, error) {
 		}
 		page.Servers = make([]ServerRow, 0, len(servers))
 		for _, server := range servers {
-			page.Servers = append(page.Servers, ServerRow{ServerID: server.ServerID, Name: server.Name, Open: server.Open, OnlineCount: counts[server.ServerID]})
+			page.Servers = append(page.Servers, ServerRow{ServerID: server.ServerID, Name: server.Name, TimeZone: server.TimeZone, Open: server.Open, OnlineCount: counts[server.ServerID]})
 		}
 		return nil
 	})

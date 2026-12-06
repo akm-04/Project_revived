@@ -751,15 +751,25 @@
       "revision_id": "d22f2f252e96f31007523b9c0db44cdf20db2cea5541907dd7380c6fdadae0fc",
       "scope": "Independent event 1090 catalogue: event_moonwheel_catalog.json (14 wheel slots, 9 shop rows, summon row 23 and dropboxes 560001/560002) plus five pinned source records; capability EVENT_MOONWHEEL_I11A enabled; every other artifact byte-identical (events/T0072-A branch).",
       "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
+    },
+    {
+      "ordinal": 94,
+      "stage": "Commerce C2B MID 1051 Hero Sell Award (I10_HERO_SELL_AWARD_V1)",
+      "compiler_version": "i10-hero-sell-award-v1",
+      "parser_version": "lua-generated-v18-guild-invite",
+      "schema_version": "r4a-v1",
+      "revision_id": "d9e29b34b5b72e74c7fffbaf307e209aacb1bce1912fc63f80720670ebeec7f8",
+      "scope": "New hero_sell_award_catalog.json artifact and HERO_SELL_AWARD_I10 capability from the exact archive: every item.lua row whose gifts column names a choice gift, joined to gift.lua, with gifts the items-energy box path would refuse (drops, equip/summon, blocked scalars, unusable rows) counted and excluded; every existing artifact byte-identical.",
+      "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
     }
   ],
   "current": {
-    "stage": "I11A Event 1090 Lucky Wheel-Moon (I11A_EVENTS_WAVE_E6_V1)",
-    "compiler_version": "i11a-event-wave-e6-moonwheel-v1",
+    "stage": "Commerce C2B MID 1051 Hero Sell Award (I10_HERO_SELL_AWARD_V1)",
+    "compiler_version": "i10-hero-sell-award-v1",
     "parser_version": "lua-generated-v18-guild-invite",
     "schema_version": "r4a-v1",
-    "revision_id": "d22f2f252e96f31007523b9c0db44cdf20db2cea5541907dd7380c6fdadae0fc",
-    "scope": "Independent event 1090 catalogue: event_moonwheel_catalog.json (14 wheel slots, 9 shop rows, summon row 23 and dropboxes 560001/560002) plus five pinned source records; capability EVENT_MOONWHEEL_I11A enabled; every other artifact byte-identical (events/T0072-A branch).",
+    "revision_id": "d9e29b34b5b72e74c7fffbaf307e209aacb1bce1912fc63f80720670ebeec7f8",
+    "scope": "New hero_sell_award_catalog.json artifact and HERO_SELL_AWARD_I10 capability from the exact archive: every item.lua row whose gifts column names a choice gift, joined to gift.lua, with gifts the items-energy box path would refuse (drops, equip/summon, blocked scalars, unusable rows) counted and excluded; every existing artifact byte-identical.",
     "status": "WORKING_BRANCH_REGISTRATION_NOT_ACCEPTANCE"
   }
 }

@@ -277,7 +277,7 @@ func TestSnapshotWritesManifestAndVerifiesTheDump(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if manifest.Kind != BackupKindManual || manifest.Database != "gxb_bk" || manifest.Migration != 183 || manifest.BackendCommit != "abc123" {
+	if manifest.Kind != BackupKindManual || manifest.Database != "gxb_bk" || manifest.BackendVersion != "v0.167.0" || manifest.Migration != 183 || manifest.BackendCommit != "abc123" {
 		t.Fatalf("manifest = %+v", manifest)
 	}
 	dumpIndex, verifyIndex := -1, -1
@@ -1532,5 +1532,27 @@ func TestSnapshotFlushesTheClientLogJournalForManualAndScheduledOnly(t *testing.
 		if flusher.calls != testCase.wantCalls {
 			t.Fatalf("%s flush calls = %d", testCase.kind, flusher.calls)
 		}
+	}
+}
+
+func TestListReusesAVerifiedDumpUntilItChanges(t *testing.T) {
+	service, _, _ := newBackupService(t)
+	id := "20260101T000000.000000000Z-manual"
+	writeSnapshot(t, service.Directory, id, BackupKindManual, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), "one")
+	first, err := service.List(context.Background())
+	if err != nil || len(first.Backups) != 1 || first.Backups[0].Damaged {
+		t.Fatalf("first list = %+v, %v", first, err)
+	}
+	dumpPath := filepath.Join(service.Directory, id+backupDumpSuffix)
+	if err := os.WriteFile(dumpPath, []byte("two"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	later := time.Now().Add(time.Hour)
+	if err := os.Chtimes(dumpPath, later, later); err != nil {
+		t.Fatal(err)
+	}
+	second, err := service.List(context.Background())
+	if err != nil || len(second.Backups) != 1 || !second.Backups[0].Damaged {
+		t.Fatalf("a changed dump must be re-hashed and shown damaged: %+v, %v", second, err)
 	}
 }

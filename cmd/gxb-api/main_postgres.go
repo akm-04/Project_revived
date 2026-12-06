@@ -21,6 +21,7 @@ import (
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/application/operatorcatalog"
 	"gxb.local/backend/v2/internal/application/operatorgrant"
+	"gxb.local/backend/v2/internal/application/playerdata"
 	"gxb.local/backend/v2/internal/application/playerdisplay"
 	apptopfloor "gxb.local/backend/v2/internal/application/topfloor"
 	"log"
@@ -83,6 +84,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/otastore"
 	"gxb.local/backend/v2/internal/adapters/postgres/petcampaignstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/playerdatastore"
 	"gxb.local/backend/v2/internal/adapters/postgres/presencestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/publicationstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/restorestore"
@@ -905,17 +907,37 @@ func main() {
 	if err != nil {
 		log.Fatalf("operator grant cap: %v", err)
 	}
+	eventsRuns := appeventsrunbuilder.Service{Store: eventstore.Store{}}
+	publicationAuto := apppublication.AutoService{
+		Store:      publicationstore.Store{},
+		Source:     appevents.NoticeSource{Store: eventstore.Store{}, Runs: eventsRuns, Catalogue: operatorCatalogue, Banners: otaServing},
+		Servers:    i4store.ServerDirectoryReader{},
+		Runner:     runner,
+		Operations: operation.Factory{Clock: clock.System{}},
+		Clock:      clock.System{}.Now,
+	}
 	operatorVersion := operator.VersionService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Reader: operatorstore.Store{}, BackendVersion: backendVersion, GitCommit: gitCommit, ContentRevision: &operatorCatalogue.ContentRevision}
 	playerReads := operator.PlayerReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Directory: i4store.PlayerDirectoryReader{}, Wallet: appi5.OperatorWalletService{Store: i5db, Privileges: privileges}}
 	serverReads := operator.ServerReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Servers: i4store.ServerDirectoryReader{}, Online: identitystore.Store{}}
 	sessionReads := operator.SessionReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Sessions: identitystore.Store{}, Players: i4store.PlayerDirectoryReader{}}
-	publicationCommands := apppublication.OperatorCommands{Store: publicationstore.Store{}}
+	publicationCommands := apppublication.OperatorCommands{Store: publicationstore.Store{}, Notices: publicationAuto}
 	publicationReads := apppublication.OperatorRead{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: publicationstore.Store{}}
 	bulkReads := operatorgrant.BulkReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: operatorstore.Store{}}
 	operatorVersionReply := func(ctx context.Context) (any, error) {
 		return operatorVersion.Version(ctx)
 	}
 	logoutCommands := appidentity.LogoutCommands{Store: identitystore.Store{}, DefaultHoldSeconds: appidentity.SessionHoldSecondsTunable()}
+	accountsReads := appidentity.AccountsReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: identitystore.Store{}}
+	setPasswordCommands := appidentity.SetPasswordCommands{Store: identitystore.Store{}}
+	cloneRoot := os.Getenv("GXB_PLAYER_DATA_ROOT")
+	if cloneRoot == "" {
+		cloneRoot = "."
+	}
+	cloneCatalog, cloneCatalogErr := playerdata.LoadCloneCatalog(cloneRoot)
+	if cloneCatalogErr != nil {
+		log.Printf("accounts.clone: player data catalogue unavailable: %v", cloneCatalogErr)
+	}
+	cloneService := playerdata.CloneService{Store: playerdatastore.Store{}, Accounts: identitystore.Store{}, Players: i4store.ClonePlayerAllocator{}, Directory: i4store.RestoredDirectoryRebuilder{Canonical: i5store.Store{}, Conquer: conquerstore.Store{}}, Content: contentstore.Store{Queryer: pool}, Catalog: cloneCatalog}
 	grantCommands := operatorgrant.Commands{Catalogue: operatorCatalogue, Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}, Grants: i5svc, LineCap: grantLineCap}
 	mailCommands := operatorgrant.MailCommands{Catalogue: operatorCatalogue, Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}, Mail: i5svc, LineCap: grantLineCap}
 	redeemCommands := operatorgrant.RedeemCommands{Catalogue: operatorCatalogue, Redeem: i5svc, LineCap: grantLineCap}
@@ -940,7 +962,7 @@ func main() {
 	if err != nil {
 		log.Printf("events shipped definitions: %v", err)
 	}
-	eventCommands := appevents.Commands{Store: eventstore.Store{}, Coverage: otaServing, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: eventHooks, OperatorCatalogue: operatorCatalogue, Heroes: heroNames, Audit: operatorstore.Store{}, DisplayUnsafe: appevents.DisplayUnsafeActivities(displayUnsafeActivities), Content: contentDB, Servers: i4store.ServerDirectoryReader{}, Modules: eventModules, Runs: appeventsrunbuilder.Service{Store: eventstore.Store{}}, RunCoverage: otaServing}
+	eventCommands := appevents.Commands{Store: eventstore.Store{}, Coverage: otaServing, Gifts: eventstore.ContentGifts{}, Catalogue: eventstore.ContentCatalogue{}, Hooks: eventHooks, OperatorCatalogue: operatorCatalogue, Heroes: heroNames, Audit: operatorstore.Store{}, DisplayUnsafe: appevents.DisplayUnsafeActivities(displayUnsafeActivities), Content: contentDB, Servers: i4store.ServerDirectoryReader{}, Modules: eventModules, Runs: eventsRuns, RunCoverage: otaServing, Notices: publicationAuto}
 	for _, file := range shippedDefinitions {
 		eventCommands.Shipped = append(eventCommands.Shipped, appevents.DefinitionFile{Name: file.Name, Body: file.Body})
 	}
@@ -960,10 +982,21 @@ func main() {
 	}
 	eventService := appevents.Service{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Clock: clock.System{}, Servers: i4store.ServerDirectoryReader{}}
 	tuningCommands := appcombat.RouteCommands{Store: combatstore.Store{}}
-	tuningModule := bindModule(tuningCommands.Module(), tuningCommands.Handlers(),
+	rechargeTuningCommands := commerceprivilege.RechargeCommands{Store: commerceprivilegestore.Store{}}
+	rechargeTuningReads := commerceprivilege.RechargeTuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: commerceprivilegestore.Store{}}
+	tuningHandlers := tuningCommands.Handlers()
+	for name, handler := range rechargeTuningCommands.Handlers() {
+		tuningHandlers[name] = handler
+	}
+	tuningModule := bindModule(
+		operator.MergeModules([]operator.Module{tuningCommands.Module()}, []operator.Module{rechargeTuningCommands.Module()})[0],
+		tuningHandlers,
 		map[string]operator.ReadHandler{
-			appcombat.ReadRouteStatus:    operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures, Bench: benchRuns}),
-			appcombat.ReadRouteRevisions: operatorapi.CombatRouteRevisions(appcombat.RouteRevisionsService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}}),
+			appcombat.ReadRouteStatus:               operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures, Bench: benchRuns}),
+			appcombat.ReadRouteRevisions:            operatorapi.CombatRouteRevisions(appcombat.RouteRevisionsService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}}),
+			commerceprivilege.ReadRechargeGet:       operatorapi.RechargeTuningCurrent(rechargeTuningReads),
+			commerceprivilege.ReadRechargeStatus:    operatorapi.RechargeTuningCurrent(rechargeTuningReads),
+			commerceprivilege.ReadRechargeRevisions: operatorapi.RechargeTuningRevisions(rechargeTuningReads),
 		})
 	// The L2 phase-timing harness: the run store is process-local (lost on
 	// restart), the reference engine is the shared corpus, and delivery goes to
@@ -994,12 +1027,29 @@ func main() {
 	catalogModule := bindModule(operatorcatalog.Module(), nil,
 		map[string]operator.ReadHandler{"catalog.search": operatorapi.CatalogSearch(operatorCatalogue)})
 	resetCommands := operatorgrant.ResetCommands{Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}}
+	playerCommandHandlers := resetCommands.Handlers()
+	playerCommandHandlers["player.rename"] = operator.PlayerRenameHandler(i4store.PlayerDirectoryReader{}, displayService)
 	playerModule := bindModule(operator.MergeModules([]operator.Module{operator.PlayerModule()}, []operator.Module{resetCommands.Module()})[0],
-		resetCommands.Handlers(),
+		playerCommandHandlers,
 		map[string]operator.ReadHandler{"player.find": operatorapi.PlayerFind(playerReads), "player.summary": operatorapi.PlayerSummary(playerReads)})
-	serverModule := bindModule(operator.ServerModule(),
-		map[string]operator.Handler{"server.rename": operator.ServerRenameHandler(i4store.ServerDirectoryReader{})},
+	accountHandlers := setPasswordCommands.Handlers()
+	accountHandlers["accounts.clone"] = operator.CloneAccountHandler(cloneService)
+	accountsModule := bindModule(operator.MergeModules([]operator.Module{setPasswordCommands.Module()}, []operator.Module{operator.AccountsModule()})[0],
+		accountHandlers,
+		map[string]operator.ReadHandler{"accounts.logins": operatorapi.AccountsLogins(accountsReads)})
+	serverLifecycle := operator.ServerLifecycleCommands{Store: i4store.ServerDirectoryReader{}, Clock: clock.System{}.Now}
+	serverHandlers := serverLifecycle.Handlers()
+	serverHandlers["server.rename"] = operator.ServerRenameHandler(i4store.ServerDirectoryReader{})
+	serverModule := bindModule(operator.ServerModule(), serverHandlers,
 		map[string]operator.ReadHandler{"server.list": operatorapi.ServerList(serverReads)})
+	guildListReads := operator.GuildListService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Guilds: guildDB, Names: i4store.PlayerDirectoryReader{}}
+	guildModule := bindModule(operator.GuildModule(),
+		map[string]operator.Handler{"guild.set_points": operator.GuildSetPointsHandler(guildSvc)},
+		map[string]operator.ReadHandler{"guild.list": operatorapi.GuildList(guildListReads)})
+	adventureModule := bindModule(operator.AdventureModule(),
+		map[string]operator.Handler{"adventure.trigger": operator.AdventureTriggerHandler(adventurestore.Store{}, adventureWakeup{})}, nil)
+	worldBossModule := bindModule(operator.WorldBossModule(),
+		map[string]operator.Handler{"worldboss.set_cycle": operator.WorldBossSetCycleHandler(appworldboss.Mode{Store: worldbossstore.Store{}}, i4store.ServerDirectoryReader{})}, nil)
 	logoutModule := bindModule(logoutCommands.Module(), nil,
 		map[string]operator.ReadHandler{"session.online": operatorapi.SessionOnline(sessionReads)})
 	publicationModule := bindModule(publicationCommands.Module(), publicationCommands.Handlers(),
@@ -1018,13 +1068,18 @@ func main() {
 			"logs.timeline": operatorapi.LogsTimeline(logsReads),
 			"logs.tail":     operatorapi.LogsTail(logsReads),
 		})
+	gmCommands := gmquestion.OperatorCommands{Store: gmquestionstore.Store{}}
+	gmModule := bindModule(gmCommands.Module(), gmCommands.Handlers(),
+		map[string]operator.ReadHandler{
+			gmquestion.ReadList: operatorapi.GMList(gmquestion.OperatorReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: gmquestionstore.Store{}, Directory: i4store.PlayerDirectoryReader{}}),
+		})
 	// Composition end: every mode owner has registered its rows, so the combat
 	// registry is validated and frozen before any request can look a mode up
 	// (EVENT_BATTLE_BRIDGE_V1 B1/B2).
 	if err := dcombat.FreezeModes(combatresolver.RegisteredTransformIDs()); err != nil {
 		log.Fatalf("combat mode registry: %v", err)
 	}
-	modules := []operator.Module{otaModule, tuningModule, benchModule, logoutModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, publicationModule, operatorModule, logsModule}
+	modules := []operator.Module{otaModule, tuningModule, benchModule, logoutModule, accountsModule, grantCommands.Module(), mailCommands.Module(), redeemModule, eventsModule, catalogModule, playerModule, serverModule, guildModule, adventureModule, worldBossModule, publicationModule, operatorModule, logsModule, gmModule}
 	modules = append(modules, operator.PlannedModules()...)
 	registry, err := operator.NewRegistry(modules...)
 	if err != nil {
@@ -1042,7 +1097,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("events recycle rules: %v", err)
 	}
-	eventJobs := appevents.Jobs{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Coverage: otaServing, Hooks: eventHooks, Clock: clock.System{}, DefaultCycle: defaultCycle, Servers: i4store.PlayerRootLocker{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5db}, Content: contentDB, ClaimGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero}, Modules: eventModules, Directory: i4store.ServerDirectoryReader{}, Recycles: recycles, Stacks: i5svc, Debits: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB}, Receipts: receipts, FactPurger: eventstore.Store{}}
+	eventJobs := appevents.Jobs{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: eventstore.Store{}, Coverage: otaServing, Hooks: eventHooks, Clock: clock.System{}, DefaultCycle: defaultCycle, Servers: i4store.PlayerRootLocker{}, Players: i4store.EventPlayerSource{}, Mail: appi5.SettlementMail{Store: i5db}, Content: contentDB, ClaimGrant: appevents.ChoiceGrant{HeroContent: contentDB, Heroes: heroSvc, Fragments: contentDB, Grants: i5svc, HeroWire: heroproj.StockAwardHero}, Modules: eventModules, Directory: i4store.ServerDirectoryReader{}, Recycles: recycles, Stacks: i5svc, Debits: appi5.MaterialCostDebiter{Store: i5db, Content: contentDB}, Receipts: receipts, FactPurger: eventstore.Store{}, Notices: publicationAuto}
+	if err := publicationAuto.ReconcileNotices(ctx); err != nil {
+		log.Printf("publication automatic notices at boot: %v", err)
+	}
 	startEventsJobs(ctx, pool, eventJobs)
 	startOperator(ctx, runner, registry.Handlers(), registry.Reads(), registry.Modules(), operatorVersionReply, otaAfterCommit{Root: cfg.OTARoot, RecordSettings: otaState.SettingsSync.Record, Serving: otaServing})
 	dailyCounterReset := dailyconsume.Service{Store: dailyconsumestore.Store{}, Runner: runner, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}
@@ -1386,6 +1444,9 @@ func main() {
 	}
 	for _, mid := range stockruntime.ChargeMIDs {
 		mustRegister(mid, stockruntime.ChargeDispatcher{Authority: authority, Service: charge})
+	}
+	for _, mid := range stockruntime.HeroSellAwardMIDs {
+		mustRegister(mid, stockruntime.HeroSellAwardDispatcher{Authority: authority, Service: itemsEnergy.Service})
 	}
 	for _, mid := range stockruntime.AchievementMIDs {
 		mustRegister(mid, stockruntime.AchievementDispatcher{Authority: authority, Service: achievements})

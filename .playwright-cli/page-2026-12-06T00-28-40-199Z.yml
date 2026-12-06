@@ -1,0 +1,51 @@
+- generic [ref=f3e23]:
+  - banner [ref=f3e24]:
+    - generic [ref=f3e25]:
+      - generic [ref=f3e26]: operator@
+      - strong [ref=f3e27]: 127.0.0.1
+    - generic [ref=f3e28]:
+      - status [ref=f3e29]: "Backend: running (pid 2276936)"
+      - button "Theme" [ref=f3e31] [cursor=pointer]
+      - button "Help" [ref=f3e32] [cursor=pointer]
+      - button "Session" [ref=f3e34] [cursor=pointer]
+  - generic [ref=f3e35]:
+    - complementary [ref=f3e36]:
+      - generic [ref=f3e37]:
+        - generic [ref=f3e38]:
+          - generic [ref=f3e39]: Search
+          - searchbox "Search" [ref=f3e40]
+        - navigation "Sections" [ref=f3e41]:
+          - generic [ref=f3e42]:
+            - generic [ref=f3e43]: Game
+            - button "Dashboard" [ref=f3e44] [cursor=pointer]
+            - button "Events" [ref=f3e45] [cursor=pointer]
+            - button "Notices" [ref=f3e46] [cursor=pointer]
+            - button "Players" [ref=f3e47] [cursor=pointer]
+            - button "Battle simulation engine" [ref=f3e48] [cursor=pointer]
+            - button "Mail" [ref=f3e49] [cursor=pointer]
+            - button "Rewards & Redeem" [ref=f3e50] [cursor=pointer]
+            - button "GM" [ref=f3e51] [cursor=pointer]
+          - generic [ref=f3e52]:
+            - generic [ref=f3e53]: Server
+            - button "Server" [ref=f3e54] [cursor=pointer]
+            - button "OTA" [ref=f3e55] [cursor=pointer]
+            - button "Backups" [ref=f3e56] [cursor=pointer]
+            - button "Logs" [ref=f3e57] [cursor=pointer]
+            - button "Terminal" [ref=f3e58] [cursor=pointer]
+            - button "Settings" [ref=f3e59] [cursor=pointer]
+          - generic [ref=f3e60]:
+            - generic [ref=f3e61]: Tools
+            - button "Advanced" [ref=f3e62] [cursor=pointer]
+    - main [ref=f3e63]:
+      - generic [ref=f3e66]:
+        - heading "Dashboard" [level=1] [ref=f3e68]
+        - paragraph [ref=f3e69]: Server URL, backend version, configured paths, servers, events, OTA lanes and lazy asset downloads at a glance.
+        - generic [ref=f3e70]:
+          - button "Refresh" [disabled] [ref=f3e71]
+          - generic [ref=f3e72]: Auto-refresh
+          - combobox "Auto-refresh" [ref=f3e73]:
+            - option "1 s"
+            - option "3 s"
+            - option "10 s" [selected]
+            - option "30 s"
+            - option "60 s"

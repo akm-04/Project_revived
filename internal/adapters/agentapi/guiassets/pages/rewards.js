@@ -1,6 +1,7 @@
 "use strict";
 
 import { describeReply, request } from "../transport.js";
+import { stateText } from "../state_text.js";
 import { confirmAction } from "../components/confirm_action.js";
 import { openDurationPicker } from "../components/duration_picker.js";
 import { actionRow, emptyState, formatTime, formatTimeText, pageHeader, setStatus } from "../components/format.js";
@@ -315,7 +316,7 @@ function describeBulkReply(reply) {
   }
   const body = reply.body && typeof reply.body === "object" ? reply.body : {};
   const result = body.result && typeof body.result === "object" ? body.result : {};
-  const parts = ["state " + (typeof body.state === "string" && body.state !== "" ? body.state : "unknown")];
+  const parts = ["state " + stateText(body.state)];
   if (result.bulk === true) {
     parts.push("bulk job " + (typeof result.semantic_key === "string" ? result.semantic_key : "unknown"));
   }
@@ -337,12 +338,12 @@ function describeRedeemReply(reply) {
   }
   const body = reply.body && typeof reply.body === "object" ? reply.body : {};
   const result = body.result && typeof body.result === "object" ? body.result : {};
-  const parts = ["state " + (typeof body.state === "string" && body.state !== "" ? body.state : "unknown")];
+  const parts = ["state " + stateText(body.state)];
   if (typeof result.code === "string" && result.code !== "") {
     parts.push("code " + result.code);
   }
   if (typeof result.state === "string" && result.state !== "") {
-    parts.push("code state " + result.state);
+    parts.push("code state " + stateText(result.state));
   }
   if (typeof result.expires_at === "string" && result.expires_at !== "") {
     parts.push("expires " + formatTimeText(result.expires_at));

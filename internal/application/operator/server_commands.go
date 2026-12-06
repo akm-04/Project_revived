@@ -18,9 +18,12 @@ const (
 	// player-name maximum is 16, where one non-ASCII character counts as two
 	// (data/tables/misc.lua:130).
 	MaxServerNameDisplayUnits = 16
-	// CodeServerNotFound is server.rename's permanent refusal for an id that is
-	// not a registered logical server.
+	// CodeServerNotFound is the permanent refusal for an id that is not a
+	// registered logical server.
 	CodeServerNotFound = "OPERATOR_SERVER_NOT_FOUND"
+	// CodeServerMinimumVisible is server.retire's refusal when the retirement
+	// would leave fewer than the owner-accepted four visible servers (S7).
+	CodeServerMinimumVisible = "OPERATOR_SERVER_MINIMUM_VISIBLE"
 )
 
 // ErrServerNotFound is the owner's signal that server_id names no row.

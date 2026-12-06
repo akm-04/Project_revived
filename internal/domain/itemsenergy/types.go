@@ -134,6 +134,8 @@ type Catalog struct {
 	RefreshCost  map[int64]RefreshCost
 	Misc         Misc
 	DailyConsume map[int64]DailyConsume
+	// HeroSellAwards is the pinned MID 1051 reverse index of the same revision.
+	HeroSellAwards HeroSellAwardCatalog
 }
 
 func (c Catalog) Validate() error {

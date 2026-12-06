@@ -104,7 +104,8 @@ func TestSettingsSetHandlerWritesTheFileAndLiveValue(t *testing.T) {
 		t.Fatalf("settings.json=%+v err=%v", loaded, err)
 	}
 
-	result, err = handler(context.Background(), tx.Scope{}, operator.Command{Envelope: operator.Envelope{SemanticKey: "second"}, Payload: []byte(`{"lazy_fetch":"off","res_path":""}`)})
+	moved := t.TempDir()
+	result, err = handler(context.Background(), tx.Scope{}, operator.Command{Envelope: operator.Envelope{SemanticKey: "second"}, Payload: []byte(`{"lazy_fetch":"off","res_path":"` + moved + `"}`)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +161,7 @@ func TestSettingsSetHandlerReloadsTheFileAfterASaveError(t *testing.T) {
 	stale.VolumeMB = 7
 	live := NewSettingsValue(stale)
 	file := SettingsFile{Root: filepath.Join(t.TempDir(), "missing")}
-	_, err := callSettings(SettingsSetHandler(file, live), `{"lazy_fetch":"auto","res_path":"","volume_mb":120}`)
+	_, err := callSettings(SettingsSetHandler(file, live), `{"lazy_fetch":"auto","res_path":"`+t.TempDir()+`","volume_mb":120}`)
 	if err == nil {
 		t.Fatal("a failed save must be reported")
 	}
@@ -267,13 +268,15 @@ func TestSettingsSetHandlerRefusalsAre409(t *testing.T) {
 
 func TestSettingsSetHandlerAppliesTunables(t *testing.T) {
 	live := NewSettingsValue(domain.DefaultSettings())
+	res := t.TempDir()
 	recovered := t.TempDir()
-	payload := `{"lazy_fetch":"auto","res_path":"","recovered_res_path":"` + recovered + `","download_base_seconds":10,"download_min_kib_per_second":64,"cache_max_age_seconds":0,"serving_refresh_seconds":2,"volume_mb":120}`
+	payload := `{"lazy_fetch":"auto","res_path":"` + res + `","recovered_res_path":"` + recovered + `","download_base_seconds":10,"download_min_kib_per_second":64,"cache_max_age_seconds":0,"serving_refresh_seconds":2,"volume_mb":120}`
 	result, err := callSettings(SettingsSetHandler(SettingsFile{Root: t.TempDir()}, live), payload)
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := domain.DefaultSettings()
+	want.ResPath = res
 	want.RecoveredResPath = recovered
 	want.DownloadBaseSeconds = 10
 	want.DownloadMinKiBPerSecond = 64
@@ -285,13 +288,39 @@ func TestSettingsSetHandlerAppliesTunables(t *testing.T) {
 	}
 }
 
+// BR5: an empty primary asset path is refused, and an empty optional asset
+// path may not erase a value the settings already hold.
+func TestSettingsSetHandlerRefusesAnEmptyAssetPath(t *testing.T) {
+	live := NewSettingsValue(domain.DefaultSettings())
+	_, err := callSettings(SettingsSetHandler(SettingsFile{Root: t.TempDir()}, live), `{"lazy_fetch":"auto","res_path":""}`)
+	var refusal *operator.Refusal
+	if !errors.As(err, &refusal) || refusal.Code != operator.CodePayloadInvalid {
+		t.Fatalf("empty res_path err=%v", err)
+	}
+
+	res := t.TempDir()
+	apk := t.TempDir()
+	configured := domain.DefaultSettings()
+	configured.ResPath = res
+	configured.ApkResPath = apk
+	live = NewSettingsValue(configured)
+	_, err = callSettings(SettingsSetHandler(SettingsFile{Root: t.TempDir()}, live), `{"lazy_fetch":"auto","res_path":"`+res+`","apk_res_path":""}`)
+	if !errors.As(err, &refusal) || refusal.Code != operator.CodePayloadInvalid {
+		t.Fatalf("clearing apk_res_path err=%v", err)
+	}
+	if _, err := callSettings(SettingsSetHandler(SettingsFile{Root: t.TempDir()}, live), `{"lazy_fetch":"auto","res_path":"`+res+`","apk_res_path":"`+apk+`"}`); err != nil {
+		t.Fatalf("keeping the current paths err=%v", err)
+	}
+}
+
 func TestSettingsSetHandlerRefusesOutOfBoundsTunables(t *testing.T) {
+	res := t.TempDir()
 	for _, payload := range []string{
-		`{"lazy_fetch":"auto","res_path":"","download_base_seconds":4}`,
-		`{"lazy_fetch":"auto","res_path":"","download_min_kib_per_second":102401}`,
-		`{"lazy_fetch":"auto","res_path":"","cache_max_age_seconds":-1}`,
-		`{"lazy_fetch":"auto","res_path":"","serving_refresh_seconds":301}`,
-		`{"lazy_fetch":"auto","res_path":"","volume_mb":0}`,
+		`{"lazy_fetch":"auto","res_path":"` + res + `","download_base_seconds":4}`,
+		`{"lazy_fetch":"auto","res_path":"` + res + `","download_min_kib_per_second":102401}`,
+		`{"lazy_fetch":"auto","res_path":"` + res + `","cache_max_age_seconds":-1}`,
+		`{"lazy_fetch":"auto","res_path":"` + res + `","serving_refresh_seconds":301}`,
+		`{"lazy_fetch":"auto","res_path":"` + res + `","volume_mb":0}`,
 	} {
 		live := NewSettingsValue(domain.DefaultSettings())
 		_, err := callSettings(SettingsSetHandler(SettingsFile{Root: t.TempDir()}, live), payload)

@@ -12,7 +12,7 @@ import (
 
 const operatorServersJSON = `
 SELECT COALESCE(jsonb_agg(jsonb_build_object(
-  'server_id',logical_server_id,'name',name,
+  'server_id',logical_server_id,'name',name,'time_zone',time_zone,
   'open',(existing_login_allowed AND retired_at IS NULL)) ORDER BY logical_server_id),'[]'::jsonb)::text
 FROM logical_servers`
 
@@ -23,6 +23,7 @@ type ServerDirectoryReader struct{}
 type operatorServerWire struct {
 	ServerID int64  `json:"server_id"`
 	Name     string `json:"name"`
+	TimeZone string `json:"time_zone"`
 	Open     bool   `json:"open"`
 }
 
@@ -40,7 +41,7 @@ func (ServerDirectoryReader) OperatorServersTx(ctx context.Context, q tx.Queryer
 	}
 	out := make([]operator.OperatorServer, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, operator.OperatorServer{ServerID: row.ServerID, Name: row.Name, Open: row.Open})
+		out = append(out, operator.OperatorServer{ServerID: row.ServerID, Name: row.Name, TimeZone: row.TimeZone, Open: row.Open})
 	}
 	return out, nil
 }

@@ -48,6 +48,7 @@ func runAgent(root string, args []string) error {
 	terminalService := operatoragent.NewTerminalService(toolLog, time.Now)
 	if executable, err := os.Executable(); err == nil {
 		terminalService.Environment = operatoragent.TerminalEnvironmentWithCLI(os.Environ(), filepath.Dir(executable), root)
+		terminalService.CommandPath = executable
 	}
 	defer terminalService.Shutdown()
 	operations := operatoragent.NewOperations(operationsDirectory, toolLog, time.Now)
@@ -128,7 +129,15 @@ func runAgent(root string, args []string) error {
 		},
 	}, time.Now)
 	publicEngineURL, _ := operatoragent.ReadEnvValue(config.Backend.EnvFile, operatoragent.PublicEngineURLKey)
-	media := &operatormedia.Service{MediaPath: mediaPath, PublicEngineURL: publicEngineURL}
+	// G35: resolve the URL the backend actually uses, not only the env file
+	// entry, so an uploaded picture works whenever the server has a public URL.
+	media := &operatormedia.Service{MediaPath: mediaPath, PublicEngineURL: publicEngineURL, PublicURL: func() string {
+		values, err := settings.Values()
+		if err != nil {
+			return ""
+		}
+		return values.ServerURL
+	}}
 	moduleCatalog := operatoragent.ModuleCatalog{Backend: operator, Local: []appoperator.Module{operatoragent.ServerModule(), operatoragent.AgentOTAModule(), operatoragent.AgentSettingsModule(), operatoragent.DashboardModule(), operatoragent.BackupModule(), operatoragent.AgentLogsModule()}}
 	dashboard := operatoragent.Dashboard{
 		Backend:    backend,

@@ -315,6 +315,40 @@ func TestPublishSupersedesTheLaneAndKeepsCatalogSideBySide(t *testing.T) {
 	}
 }
 
+// BR3: a staged build the active release has passed by is refused; a build
+// registered as a rollback after that active release stays publishable.
+func TestPublishRefusesAStagedBuildTheActiveReleasePassedBy(t *testing.T) {
+	ctx := context.Background()
+	at := time.Unix(1000, 0).UTC()
+	active := buildPayload(t, "1.631.5", "code", 2000)
+	stale := buildPayload(t, "1.631.4", "code", 2000)
+	rollback := buildPayload(t, "1.631.3", "code", 2000)
+	store := newFakeStore()
+	commands := Commands{Store: store, Root: rootWithVolumes(t, active, stale, rollback)}
+	for _, request := range []domain.BuildRequest{active, stale, rollback} {
+		if _, err := commands.RegisterBuild(ctx, noTx{}, "cmd-"+request.Version, request, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	publishedAt := at.Add(time.Hour)
+	store.releases["1.631.5"].State = string(domain.StateActive)
+	store.releases["1.631.5"].PublishedAt = &publishedAt
+	staleBuiltAt := at
+	store.releases["1.631.4"].BuiltAt = &staleBuiltAt
+	rollbackBuiltAt := at.Add(2 * time.Hour)
+	store.releases["1.631.3"].BuiltAt = &rollbackBuiltAt
+
+	revision := int64(0)
+	_, err := commands.Publish(ctx, noTx{}, "cmd-publish-stale", &revision, "1.631.4", at.Add(3*time.Hour))
+	if refusalCode(t, err) != CodeStateInvalid {
+		t.Fatalf("stale publish err=%v", err)
+	}
+	revision = 0
+	if _, err := commands.Publish(ctx, noTx{}, "cmd-publish-rollback", &revision, "1.631.3", at.Add(3*time.Hour)); err != nil {
+		t.Fatalf("a rollback built after the active release must publish: %v", err)
+	}
+}
+
 func TestPublishRefusesNonBuiltAndStaleRevision(t *testing.T) {
 	ctx := context.Background()
 	at := time.Unix(1000, 0).UTC()

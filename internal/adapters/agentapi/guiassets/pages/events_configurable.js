@@ -1,6 +1,7 @@
 "use strict";
 
 import { describeReply, getToken, loadPicture, request } from "../transport.js";
+import { assetBasePath } from "../pictures.js";
 import { openResourcePicker } from "../components/resource_picker.js";
 
 // The configurable skin-event composer (I11A_SKIN_EVENT_BUILDER_V1 rule 7).
@@ -288,7 +289,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
   catalogueHost.id = "events-run-catalogue";
   skinPanel.append(catalogueHost);
 
-  const market = { name: academyDefaultName, rows: academyDefaultRows(), lastView: null };
+  const market = { name: academyDefaultName, rows: academyRows(), lastView: null };
   const marketPanel = buildAcademyMarketPanel();
   body.append(marketPanel);
   templateSelect.addEventListener("change", () => {
@@ -310,7 +311,7 @@ export function mountConfigurableEvents(container, context, options = {}) {
   async function loadFont() {
     try {
       const token = getToken();
-      const response = await fetch("/agent/v1/eventsrun/res/fonts/main_font.ttf", {
+      const response = await fetch(assetBasePath + "fonts/main_font.ttf", {
         headers: token === "" ? {} : { Authorization: "Bearer " + token },
       });
       if (!response.ok) {

@@ -1,0 +1,95 @@
+- generic [ref=f1e23]:
+  - banner [ref=f1e24]:
+    - generic [ref=f1e25]:
+      - generic [ref=f1e26]: operator@
+      - strong [ref=f1e27]: 127.0.0.1
+    - generic [ref=f1e28]:
+      - status [ref=f1e29]: "Backend: running (pid 2131960)"
+      - button "Theme" [ref=f1e31] [cursor=pointer]
+      - button "Help" [ref=f1e32] [cursor=pointer]
+      - button "Session" [ref=f1e34] [cursor=pointer]
+  - generic [ref=f1e35]:
+    - complementary [ref=f1e36]:
+      - generic [ref=f1e37]:
+        - generic [ref=f1e38]:
+          - generic [ref=f1e39]: Search
+          - searchbox "Search" [ref=f1e40]
+        - navigation "Sections" [ref=f1e41]:
+          - generic [ref=f1e1228]:
+            - generic [ref=f1e1229]: Game
+            - button "Dashboard" [ref=f1e1230] [cursor=pointer]
+            - button "Events" [ref=f1e1231] [cursor=pointer]
+            - button "Notices" [ref=f1e1232] [cursor=pointer]
+            - button "Players" [ref=f1e1233] [cursor=pointer]
+            - button "Battle simulation engine" [ref=f1e1234] [cursor=pointer]
+            - button "Mail" [ref=f1e1235] [cursor=pointer]
+            - button "Rewards & Redeem" [ref=f1e1236] [cursor=pointer]
+            - button "GM" [ref=f1e1237] [cursor=pointer]
+          - generic [ref=f1e1238]:
+            - generic [ref=f1e1239]: Server
+            - button "Server" [ref=f1e1240] [cursor=pointer]
+            - button "OTA" [ref=f1e1241] [cursor=pointer]
+            - button "Backups" [ref=f1e1242] [cursor=pointer]
+            - button "Logs" [ref=f1e1243] [cursor=pointer]
+            - button "Terminal" [ref=f1e1244] [cursor=pointer]
+            - button "Settings" [ref=f1e1245] [cursor=pointer]
+          - generic [ref=f1e1246]:
+            - generic [ref=f1e1247]: Tools
+            - button "Advanced" [ref=f1e1248] [cursor=pointer]
+    - main [ref=f1e63]:
+      - generic [ref=f1e1249]:
+        - heading "Server" [level=1] [ref=f1e1251]
+        - generic [ref=f1e1252]:
+          - heading "Server controls" [level=2] [ref=f1e1253]
+          - status [ref=f1e1254]:
+            - generic [ref=f1e1256]: Running
+          - generic [ref=f1e1257]:
+            - button "Start server" [disabled] [ref=f1e1258]
+            - button "Restart server" [ref=f1e1259] [cursor=pointer]
+            - button "Stop server" [ref=f1e1260] [cursor=pointer]
+          - paragraph [ref=f1e1261]: 4 servers, 4 open, 1 players online
+        - generic [ref=f1e1262]:
+          - heading "Public URLs" [level=2] [ref=f1e1263]
+          - paragraph [ref=f1e1264]: "The addresses clients use: the SDK endpoint, the game API and the asset server. Each is optional and must be an absolute http or https URL. The game API URL is also written to the backend env file."
+          - generic [ref=f1e1265]:
+            - generic [ref=f1e1266]:
+              - generic [ref=f1e1267]: SDK URL
+              - textbox "SDK URL" [ref=f1e1268]:
+                - /placeholder: sdk.example
+            - generic [ref=f1e1269]:
+              - generic [ref=f1e1270]: Game API URL
+              - textbox "Game API URL" [ref=f1e1271]:
+                - /placeholder: api.example
+                - text: https://api.gxbengine.dpdns.org/engine
+            - generic [ref=f1e1272]:
+              - generic [ref=f1e1273]: Assets URL
+              - textbox "Assets URL" [ref=f1e1274]:
+                - /placeholder: assets.example
+          - button "Save URLs" [ref=f1e1275] [cursor=pointer]
+        - generic [ref=f1e1276]:
+          - heading "Registered servers" [level=2] [ref=f1e1277]
+          - button "Refresh" [ref=f1e1279] [cursor=pointer]
+          - table [ref=f1e1281]:
+            - rowgroup [ref=f1e1282]:
+              - row [ref=f1e1283]:
+                - columnheader "Server" [ref=f1e1284]
+                - columnheader "Open" [ref=f1e1285]
+                - columnheader "Online" [ref=f1e1286]
+            - rowgroup [ref=f1e1287]:
+              - row [ref=f1e1288]:
+                - cell "#1 Server 1" [ref=f1e1289]
+                - cell "open" [ref=f1e1290]
+                - cell "1" [ref=f1e1291]
+              - row [ref=f1e1292]:
+                - cell "#2 Server 2" [ref=f1e1293]
+                - cell "open" [ref=f1e1294]
+                - cell "0" [ref=f1e1295]
+              - row [ref=f1e1296]:
+                - cell "#3 Server 3" [ref=f1e1297]
+                - cell "open" [ref=f1e1298]
+                - cell "0" [ref=f1e1299]
+              - row [ref=f1e1300]:
+                - cell "#4 Server 4" [ref=f1e1301]
+                - cell "open" [ref=f1e1302]
+                - cell "0" [ref=f1e1303]
+          - status [ref=f1e1304]: Loaded 4 servers.

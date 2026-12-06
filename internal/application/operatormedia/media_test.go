@@ -250,3 +250,17 @@ func isCode(err error, code string) bool {
 	var refusal *Refusal
 	return errors.As(err, &refusal) && refusal.Code == code
 }
+
+func TestMediaURLUsesTheLiveAgentSettingThenTheEnvironment(t *testing.T) {
+	service := Service{MediaPath: t.TempDir()}
+	service.PublicURL = func() string { return "https://live.example/engine" }
+	if got := service.mediaURL("0123456789abcdef.png"); got != "https://live.example/media/0123456789abcdef.png" {
+		t.Fatalf("live setting URL = %q", got)
+	}
+
+	service.PublicURL = nil
+	t.Setenv("GXB_PUBLIC_ENGINE_URL", "http://environment.example/engine")
+	if got := service.mediaURL("0123456789abcdef.png"); got != "http://environment.example/media/0123456789abcdef.png" {
+		t.Fatalf("environment URL = %q", got)
+	}
+}

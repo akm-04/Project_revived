@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 )
 
 // Lane is one immutable artifact line. Assets and catalog releases are loud,
@@ -132,6 +133,11 @@ type RawRelease struct {
 	MD5          string          `json:"md5"`
 	SHA256       string          `json:"sha256"`
 	Manifest     json.RawMessage `json:"manifest"`
+	// BuiltAt and PublishedAt are the lifecycle timestamps releases.json keeps;
+	// a publish compares them to tell a deliberate rollback (built after the
+	// active release) from a staged build the active release passed by.
+	BuiltAt     *time.Time `json:"built_at,omitempty"`
+	PublishedAt *time.Time `json:"published_at,omitempty"`
 }
 
 // ErrInvalidRelease marks a database row that violates the release row shape.

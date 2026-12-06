@@ -19,8 +19,10 @@ const chartTop = 12;
 const chartBottom = 76;
 
 // renderPage draws dashboard.summary as overview cards (G7, G20, G21). The
-// refresh choice is kept per browser; a tick is skipped while a request is in
-// flight, and the timer stops once the page is left.
+// facts render as soon as that one read answers and the ping graphs follow it,
+// so the first open never waits for both (G33). The auto-refresh choice is kept
+// per browser; a tick is skipped while a request is in flight, and the timer
+// stops once the page is left.
 export function renderPage(container, context) {
   container.replaceChildren();
   const heading = pageHeader(context.page.label);
@@ -29,7 +31,6 @@ export function renderPage(container, context) {
   help.textContent = "Server URL, backend version, configured paths, servers, events, OTA lanes and lazy asset downloads at a glance.";
   const controls = document.createElement("div");
   controls.className = "d-flex flex-wrap gap-2 align-items-center mb-2";
-  const refresh = actionButton("Refresh", true, "dashboard-refresh");
   const refreshLabel = document.createElement("label");
   refreshLabel.className = "form-label mb-0";
   refreshLabel.htmlFor = "dashboard-refresh-seconds";
@@ -44,7 +45,7 @@ export function renderPage(container, context) {
     refreshSelect.append(option);
   }
   refreshSelect.value = String(readRefreshSeconds());
-  controls.append(refresh, refreshLabel, refreshSelect);
+  controls.append(refreshLabel, refreshSelect);
   const status = document.createElement("p");
   status.className = "status";
   status.id = "dashboard-status";
@@ -63,6 +64,8 @@ export function renderPage(container, context) {
   let timer = null;
   let inFlight = false;
 
+  // The overview cards (server URL, versions, paths, online count) paint before
+  // the network charts are requested, so the cheap facts never wait for them.
   async function tick() {
     if (inFlight) {
       return;
@@ -72,12 +75,11 @@ export function renderPage(container, context) {
       return;
     }
     inFlight = true;
-    refresh.disabled = true;
     try {
-      await load(overview, pings, details, status);
+      await loadSummary(overview, details, status);
+      await loadPings(pings);
     } finally {
       inFlight = false;
-      refresh.disabled = false;
     }
   }
 
@@ -97,9 +99,6 @@ export function renderPage(container, context) {
     }
   }
 
-  refresh.addEventListener("click", () => {
-    void tick();
-  });
   refreshSelect.addEventListener("change", () => {
     const seconds = readChoice(refreshSelect.value);
     writeRefreshSeconds(seconds);
@@ -110,12 +109,11 @@ export function renderPage(container, context) {
   schedule(readRefreshSeconds());
 }
 
-async function load(overview, pings, details, status) {
-  const [reply, pingsReply] = await Promise.all([request(summaryRead), request(pingsRead)]);
-  if (reply.unauthorized || pingsReply.unauthorized) {
+async function loadSummary(overview, details, status) {
+  const reply = await request(summaryRead);
+  if (reply.unauthorized) {
     return;
   }
-  renderPings(pings, pingsReply);
   if (!reply.ok) {
     status.textContent = describeReply(reply);
     return;
@@ -125,8 +123,8 @@ async function load(overview, pings, details, status) {
   const reachable = summary.api && summary.api.reachable === true;
   overview.replaceChildren();
   overview.append(
-    card("Server URL", serverURLText(summary), "dashboard-server-url", serverURLNote(summary)),
-    card("Backend version", versionText(summary.version), "dashboard-backend-version"),
+    serverURLCard(summary),
+    card("Backend version", versionText(summary.version), "dashboard-backend-version", versionNote(summary.version)),
     card("Backend", backendText(summary.backend), "dashboard-backend"),
     card("API ping", pingText(summary.api), "dashboard-api-ping"),
     card("Players online", onlineText(summary.servers, reachable), "dashboard-players-online"),
@@ -136,7 +134,7 @@ async function load(overview, pings, details, status) {
     card("OTA catalog", laneText(summary.ota, "catalog"), "dashboard-ota-catalog"),
     card("Active events", countText(summary.events), "dashboard-active-events"),
     card("Lazy asset downloads", assetText(summary.assets), "dashboard-lazy-assets", "Files the OTA server served, and files it could not find."),
-    card("Cloudflare metrics", valueText(summary.cloudflare_metrics), "dashboard-cloudflare"),
+    card("Cloudflare metrics", cloudflareText(summary.cloudflare_metrics), "dashboard-cloudflare"),
     pathsCard(summary),
   );
   details.replaceChildren();
@@ -157,6 +155,14 @@ async function load(overview, pings, details, status) {
   details.append(heading, list);
 }
 
+async function loadPings(section) {
+  const reply = await request(pingsRead);
+  if (reply.unauthorized) {
+    return;
+  }
+  renderPings(section, reply);
+}
+
 function card(title, value, identifier, note) {
   const column = document.createElement("div");
   column.className = "col-sm-6 col-lg-4";
@@ -167,7 +173,11 @@ function card(title, value, identifier, note) {
   label.textContent = title;
   const content = document.createElement("div");
   content.className = "h3 mb-0";
-  content.textContent = value;
+  if (value instanceof Node) {
+    content.append(value);
+  } else {
+    content.textContent = value;
+  }
   if (identifier) {
     content.id = identifier;
   }
@@ -230,6 +240,60 @@ function settingsOf(summary) {
 
 // serverURLText names each public URL by its role, so the operator sees the
 // SDK, game API and assets addresses apart instead of one unlabelled string.
+// BR7: the addresses stay on one monospace line each, never broken mid-word;
+// one copy button copies them all for a support ticket.
+function serverURLCard(summary) {
+  const column = document.createElement("div");
+  column.className = "col-sm-6 col-lg-4";
+  const body = document.createElement("div");
+  body.className = "card card-body h-100";
+  const label = document.createElement("div");
+  label.className = "text-secondary";
+  label.textContent = "Server URL";
+  const lines = document.createElement("div");
+  lines.id = "dashboard-server-url";
+  const text = serverURLText(summary);
+  if (text === "Not set") {
+    lines.className = "h3 mb-0";
+    lines.textContent = text;
+  } else {
+    lines.className = "server-url";
+    for (const part of text.split(", ")) {
+      const line = document.createElement("code");
+      line.textContent = part;
+      lines.append(line);
+    }
+  }
+  const copy = document.createElement("button");
+  copy.type = "button";
+  copy.className = "btn btn-sm btn-outline-secondary mt-0";
+  copy.id = "dashboard-server-url-copy";
+  copy.textContent = "Copy";
+  copy.disabled = text === "Not set";
+  copy.addEventListener("click", () => {
+    void copyText(text, copy);
+  });
+  body.append(label, lines, copy);
+  const note = serverURLNote(summary);
+  if (note) {
+    const hint = document.createElement("div");
+    hint.className = "text-secondary small mt-1";
+    hint.textContent = note;
+    body.append(hint);
+  }
+  column.append(body);
+  return column;
+}
+
+async function copyText(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = "Copied";
+  } catch (error) {
+    button.textContent = "Copy failed";
+  }
+}
+
 function serverURLText(summary) {
   const urls = publicURLsOf(summary);
   const parts = [];
@@ -296,19 +360,28 @@ function renderPings(section, reply) {
   }
   const body = reply.body && typeof reply.body === "object" ? reply.body : {};
   const targets = Array.isArray(body.targets) ? body.targets : [];
-  if (targets.length === 0) {
+  // The loopback ports always answer in about a millisecond, so their charts
+  // are noise; one status line keeps the fact without two flat graphs (BR7).
+  const local = targets.filter((target) => isLocalPingTarget(target));
+  const remote = targets.filter((target) => !isLocalPingTarget(target));
+  if (remote.length === 0 && local.length === 0) {
     const empty = document.createElement("p");
     empty.className = "status";
     empty.textContent = "No network target is configured.";
     section.append(empty);
   } else {
-    const grid = document.createElement("div");
-    grid.className = "row g-2";
-    grid.id = "dashboard-ping-cards";
-    for (const target of targets) {
-      grid.append(pingCard(target));
+    if (remote.length > 0) {
+      const grid = document.createElement("div");
+      grid.className = "row g-2";
+      grid.id = "dashboard-ping-cards";
+      for (const target of remote) {
+        grid.append(pingCard(target));
+      }
+      section.append(grid);
     }
-    section.append(grid);
+    if (local.length > 0) {
+      section.append(localPortsLine(local));
+    }
   }
   const omitted = Array.isArray(body.omitted) ? body.omitted : [];
   if (omitted.length > 0) {
@@ -318,6 +391,31 @@ function renderPings(section, reply) {
     note.textContent = "Not probed: " + omitted.map(omissionText).join("; ");
     section.append(note);
   }
+}
+
+function isLocalPingTarget(target) {
+  const entry = target && typeof target === "object" ? target : {};
+  return entry.id === "backend_operator" || entry.id === "backend_api" || entry.id === "backend_realtime";
+}
+
+function localPortsLine(targets) {
+  const line = document.createElement("p");
+  line.className = "small text-secondary mt-2 mb-0";
+  line.id = "dashboard-local-ports";
+  line.textContent = "Local ports: " + targets.map(localPortText).join(" · ");
+  return line;
+}
+
+function localPortText(target) {
+  const entry = target && typeof target === "object" ? target : {};
+  const label = presentText(entry.label, presentText(entry.id, "unknown")).replace(" (TCP connect time)", "");
+  const samples = Array.isArray(entry.samples) ? entry.samples : [];
+  const latest = samples.length > 0 ? samples[samples.length - 1] : null;
+  const milliseconds = sampleMilliseconds(latest);
+  if (milliseconds === null) {
+    return label + ": down";
+  }
+  return label + ": up " + formatMilliseconds(milliseconds);
 }
 
 function omissionText(omission) {
@@ -562,10 +660,31 @@ function versionText(version) {
   if (typeof version.git_commit === "string" && version.git_commit !== "") {
     parts.push("commit " + version.git_commit.slice(0, 12));
   }
-  if (typeof version.migration === "number" && version.migration > 0) {
-    parts.push("migration " + version.migration);
+  return parts.length === 0 ? "source build" : parts.join(", ");
+}
+
+// The migration number is the database schema the backend expects, not the
+// build's own version; it reads as a note under the version.
+function versionNote(version) {
+  if (!version || typeof version !== "object" || typeof version.migration !== "number" || version.migration <= 0) {
+    return undefined;
   }
-  return parts.length === 0 ? "unknown" : parts.join(", ");
+  return "Database schema " + version.migration;
+}
+
+// cloudflare_metrics is a build capability, not a measurement; its raw enum
+// never reaches the operator.
+function cloudflareText(value) {
+  switch (value) {
+    case "not_in_v2":
+      return "Not available in this build";
+    case undefined:
+    case null:
+    case "":
+      return "unknown";
+    default:
+      return String(value);
+  }
 }
 
 function formatAge(seconds) {
@@ -600,15 +719,4 @@ function writeRefreshSeconds(seconds) {
   } catch (error) {
     // A browser that refuses storage keeps the default for this session.
   }
-}
-
-function actionButton(label, primary, identifier) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn " + (primary ? "btn-primary" : "btn-secondary");
-  button.textContent = label;
-  if (identifier) {
-    button.id = identifier;
-  }
-  return button;
 }

@@ -398,6 +398,18 @@ func (s Service) GuildRoom(ctx context.Context, actor identity.ActorContext) (in
 	return int64(g.ID), true, nil
 }
 
+// OperatorGuildRow is one guild.list row (M6). Leader is the leader player id;
+// the operator read joins its name through the player directory. ActivityPoints
+// is the huoyue the client's guild window shows (I9_GUILD_ACTIVITY_V1 C4).
+type OperatorGuildRow struct {
+	GuildID        int64
+	Name           string
+	Level          int64
+	Members        int64
+	Leader         int64
+	ActivityPoints int64
+}
+
 // GuildRank is one guild on the LOAD_RANK_LIST type 4 board (C12).
 type GuildRank struct {
 	Rank   int64

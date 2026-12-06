@@ -10,7 +10,9 @@ import (
 	appclientlog "gxb.local/backend/v2/internal/application/clientlog"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appevents "gxb.local/backend/v2/internal/application/events"
+	appgmquestion "gxb.local/backend/v2/internal/application/gmquestion"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
+	appidentity "gxb.local/backend/v2/internal/application/identitylifecycle"
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/application/operatorcatalog"
 	"gxb.local/backend/v2/internal/application/operatorgrant"
@@ -293,6 +295,48 @@ func BulkShow(service BulkShowService) Read {
 	}
 }
 
+// GMInboxService is the gm.list read.
+type GMInboxService interface {
+	Inbox(context.Context, appgmquestion.InboxFilter) (appgmquestion.InboxPage, error)
+}
+
+// GMList adapts gm.list to the read registry: filters are parsed here, the
+// owner applies them in one bounded read-only transaction.
+func GMList(service GMInboxService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		filter := appgmquestion.InboxFilter{Status: values.Get("status")}
+		if rawServer := values.Get("server_id"); rawServer != "" {
+			server, err := strconv.ParseInt(rawServer, 10, 64)
+			if err != nil || server <= 0 {
+				return nil, operator.Refuse(operator.CodeReadInvalid, "server_id must be a positive id", nil)
+			}
+			filter.ServerID = server
+		}
+		if rawPlayer := values.Get("player_id"); rawPlayer != "" {
+			player, err := strconv.ParseInt(rawPlayer, 10, 64)
+			if err != nil || player <= 0 {
+				return nil, operator.Refuse(operator.CodeReadInvalid, "player_id must be a positive id", nil)
+			}
+			filter.PlayerID = player
+		}
+		if rawLimit := values.Get("limit"); rawLimit != "" {
+			limit, err := strconv.Atoi(rawLimit)
+			if err != nil {
+				return nil, operator.Refuse(operator.CodeReadInvalid, "limit must be a number", nil)
+			}
+			filter.Limit = limit
+		}
+		if rawCursor := values.Get("cursor"); rawCursor != "" {
+			cursor, err := appgmquestion.ParseInboxCursor(rawCursor)
+			if err != nil {
+				return nil, err
+			}
+			filter.Cursor = cursor
+		}
+		return service.Inbox(ctx, filter)
+	}
+}
+
 // PlayerFindService is the player.find read.
 type PlayerFindService interface {
 	Find(context.Context, playerdirectory.OperatorFind) (operator.PlayerFindPage, error)
@@ -333,6 +377,26 @@ func PlayerSummary(service PlayerSummaryService) Read {
 			return nil, operator.Refuse(operator.CodeReadInvalid, "player_id must be a positive id", nil)
 		}
 		return service.Summary(ctx, playerID)
+	}
+}
+
+// AccountsLoginsService is the accounts.logins read.
+type AccountsLoginsService interface {
+	Logins(context.Context, appidentity.SDKLoginFilter) (appidentity.SDKLoginPage, error)
+}
+
+// AccountsLogins adapts accounts.logins to the read registry.
+func AccountsLogins(service AccountsLoginsService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		filter := appidentity.SDKLoginFilter{Search: values.Get("login"), After: values.Get("cursor")}
+		if rawLimit := values.Get("limit"); rawLimit != "" {
+			limit, err := strconv.Atoi(rawLimit)
+			if err != nil {
+				return nil, operator.Refuse(operator.CodeReadInvalid, "limit must be a number", nil)
+			}
+			filter.Limit = limit
+		}
+		return service.Logins(ctx, filter)
 	}
 }
 
@@ -482,4 +546,27 @@ func parseJournalFilter(values url.Values) (appclientlog.JournalFilter, error) {
 		filter.Cursor = cursor
 	}
 	return filter, nil
+}
+
+// GuildListService is the guild.list read.
+type GuildListService interface {
+	List(context.Context, int64, string, int) (operator.GuildListPage, error)
+}
+
+// GuildList adapts guild.list to the read registry.
+func GuildList(service GuildListService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		server, err := strconv.ParseInt(values.Get("server"), 10, 64)
+		if err != nil || server <= 0 {
+			return nil, operator.Refuse(operator.CodeReadInvalid, "server must be a positive id", nil)
+		}
+		page := 1
+		if rawPage := values.Get("page"); rawPage != "" {
+			page, err = strconv.Atoi(rawPage)
+			if err != nil || page < 1 {
+				return nil, operator.Refuse(operator.CodeReadInvalid, "page must be a positive number", nil)
+			}
+		}
+		return service.List(ctx, server, values.Get("search"), page)
+	}
 }

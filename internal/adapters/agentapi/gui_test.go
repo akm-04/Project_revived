@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -71,6 +72,22 @@ func TestGUIIndexAndAssetsCarryTheStrictPolicy(t *testing.T) {
 		if !strings.Contains(index.Body.String(), reference) {
 			t.Fatalf("index does not reference %s", reference)
 		}
+	}
+}
+
+// BR8: the browser asks for /favicon.ico before any session exists, so it must
+// answer without a token.
+func TestGUIFaviconNeedsNoSession(t *testing.T) {
+	handler, _, _ := newForwardingHandler(t)
+	recorder := serveAgent(handler, http.MethodGet, "/favicon.ico", "", "")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body)
+	}
+	if contentType := recorder.Header().Get("Content-Type"); contentType != "image/x-icon" {
+		t.Fatalf("content type = %q", contentType)
+	}
+	if recorder.Body.Len() == 0 {
+		t.Fatal("the favicon body is empty")
 	}
 }
 
@@ -144,6 +161,24 @@ func TestGUIResServesAnImageForASession(t *testing.T) {
 	}
 	if recorder.Body.String() != string([]byte{0x89, 'P', 'N', 'G'}) {
 		t.Fatalf("body = %q", recorder.Body)
+	}
+}
+
+// BR11: the configurable-event tab text uses the client's own font, served
+// from the same res base as the pictures.
+func TestGUIResServesTheClientFont(t *testing.T) {
+	handler, session := newGUIResHandler(t)
+	roots, err := handler.resRoots()
+	if err != nil {
+		t.Fatal(err)
+	}
+	writePicture(t, roots[0], "res/fonts/main_font.ttf")
+	recorder := serveAgent(handler, http.MethodGet, "/agent/v1/res/res/fonts/main_font.ttf", session, "")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("font status = %d, body = %s", recorder.Code, recorder.Body)
+	}
+	if recorder.Header().Get("Content-Type") != "font/ttf" {
+		t.Fatalf("font content type = %q", recorder.Header().Get("Content-Type"))
 	}
 }
 
@@ -653,9 +688,21 @@ func TestGUIOTAPublishAndBackupControlsKeepTheirFix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, fragment := range []string{"stream: true", "input[type=checkbox]", "input[type=radio]"} {
+	for _, fragment := range []string{"stream: true", "input[type=radio]"} {
 		if !strings.Contains(string(backups), fragment) {
 			t.Fatalf("backups.js lost %q", fragment)
+		}
+	}
+	expandable, err := guiAssets.ReadFile("guiassets/components/expandable_list.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{
+		`control.type = mode === "single" ? "radio" : "checkbox";`,
+		`control.addEventListener("click", (event) => event.stopPropagation());`,
+	} {
+		if !strings.Contains(string(expandable), fragment) {
+			t.Fatalf("expandable_list.js lost %q", fragment)
 		}
 	}
 	styles, err := guiAssets.ReadFile("guiassets/app.css")
@@ -669,6 +716,94 @@ func TestGUIOTAPublishAndBackupControlsKeepTheirFix(t *testing.T) {
 
 // TestGUIIndexReferencesOnlySameOriginAssets keeps the page free of a CDN and
 // of inline script, so the CSP stays self-only.
+
+// TestGUIExpandableListCarriesTheC1Behaviour proves the shared list keeps the
+// C1 obligations: exclusive open rows, lazy detail built once, selection reset
+// on an action switch, action enabled state and paging.
+func TestGUIExpandableListCarriesTheC1Behaviour(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/components/expandable_list.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := string(contents)
+	required := []struct {
+		behaviour string
+		fragment  string
+	}{
+		{"exclusive open rows", `details.setAttribute("name", listIdentifier);`},
+		{"lazy detail built once", `if (view.detailState !== "idle") {`},
+		{"detail state marked before the call", `view.detailState = "loading";`},
+		{"selection reset on action switch", `function chooseAction(action) {`},
+		{"cleared selection", `selectedIndexes.clear();`},
+		{"controls rebuilt for the chosen action", `applySelectionMode();`},
+		{"action enabled state", `entry.button.disabled = busy || !selectionFits(entry.action);`},
+		{"paging load more", `actionButton("Load more", false, listIdentifier + "-load-more");`},
+		{"paging cursor", `nextAfter = answer && typeof answer.next === "string" ? answer.next : "";`},
+		{"one alert paragraph", `const failure = errorParagraph();`},
+		{"labelled selection control", `control.setAttribute("aria-label", "Select " + view.summary.title);`},
+		{"popup uses the wide modal", `wide: true,`},
+		{"popup mounts the shared list", `mountExpandableList(dialog.body, Object.assign({}, settings, { popup: true }));`},
+	}
+	for _, item := range required {
+		if !strings.Contains(list, item.fragment) {
+			t.Fatalf("expandable_list.js lost the %s wiring %q", item.behaviour, item.fragment)
+		}
+	}
+}
+
+// TestGUICollapsibleSectionRemembersItsOpenState proves C2 keeps one session
+// storage value per page and id.
+func TestGUICollapsibleSectionRemembersItsOpenState(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/components/section.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	section := string(contents)
+	for _, fragment := range []string{
+		`const storageKey = storagePrefix + ":" + page + ":" + identifier;`,
+		`element.className = "card section-card";`,
+		`element.open = stored === null ? settings.open === true : stored;`,
+		`element.addEventListener("toggle", () => writeOpenState(storageKey, element.open));`,
+		`sessionStorage.setItem(storageKey, open ? "open" : "closed");`,
+	} {
+		if !strings.Contains(section, fragment) {
+			t.Fatalf("section.js lost %q", fragment)
+		}
+	}
+}
+
+// TestGUIBackupsUsesTheSharedListAndRecordedFacts proves the G44 page composes
+// the shared list and section, and BR10 names old manifests "not recorded".
+func TestGUIBackupsUsesTheSharedListAndRecordedFacts(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/pages/backups.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(contents)
+	for _, fragment := range []string{
+		`import { mountExpandableList, openListPopup } from "../components/expandable_list.js";`,
+		`import { collapsibleSection } from "../components/section.js";`,
+		`collapsibleSection("Schedule and retention"`,
+		`collapsibleSection("Automatic snapshots"`,
+		`openListPopup({`,
+		`title: "Manual snapshots"`,
+		`manualOrder`,
+		`"Pin / Unpin"`,
+		`"Prune"`,
+		`stream: true`,
+		`return presentText(value, "not recorded");`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("backups.js lost %q", fragment)
+		}
+	}
+	for _, fragment := range []string{`presentText(entry.backend_version, "unknown")`, `presentNumber(entry.migration, "unknown")`} {
+		if strings.Contains(page, fragment) {
+			t.Fatalf("backups.js still calls an unrecorded manifest fact unknown: %q", fragment)
+		}
+	}
+}
+
 func TestGUIIndexReferencesOnlySameOriginAssets(t *testing.T) {
 	contents, err := guiAssets.ReadFile("guiassets/index.html")
 	if err != nil {
@@ -697,6 +832,70 @@ func TestGUIIndexReferencesOnlySameOriginAssets(t *testing.T) {
 	}
 	if !strings.Contains(contentSecurityPolicy, "script-src 'self'") {
 		t.Fatalf("the GUI policy is not self-only for scripts: %s", contentSecurityPolicy)
+	}
+}
+
+// TestGUIBrowserReviewFixesKeepTheirWiring proves the BR3/BR5/BR6/BR7/BR9/BR11
+// fixes stay wired after later page edits.
+func TestGUIBrowserReviewFixesKeepTheirWiring(t *testing.T) {
+	ota, err := guiAssets.ReadFile("guiassets/pages/ota.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"blockedStale", "stagedRollback", "stage it again with the rollback acknowledgement", "A rollback is staged again"} {
+		if !strings.Contains(string(ota), fragment) {
+			t.Fatalf("ota.js lost the stale-publish guard %q", fragment)
+		}
+	}
+
+	advanced, err := guiAssets.ReadFile("guiassets/advanced.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"prefillSources", "/agent/v1/reads/ota.status", "body.settings_invalid", "setControlValue"} {
+		if !strings.Contains(string(advanced), fragment) {
+			t.Fatalf("advanced.js lost the settings prefill %q", fragment)
+		}
+	}
+
+	dashboard, err := guiAssets.ReadFile("guiassets/pages/dashboard.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"serverURLCard", "dashboard-server-url-copy", "isLocalPingTarget", "dashboard-local-ports", "cloudflareText", "versionNote"} {
+		if !strings.Contains(string(dashboard), fragment) {
+			t.Fatalf("dashboard.js lost the BR6/BR7 fix %q", fragment)
+		}
+	}
+
+	players, err := guiAssets.ReadFile("guiassets/pages/players.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"../target_picker.js", "players-logout-target", "reset-target", "logoutTargetValue"} {
+		if !strings.Contains(string(players), fragment) {
+			t.Fatalf("players.js lost the shared target picker %q", fragment)
+		}
+	}
+	if strings.Contains(string(players), "radioChoice(") {
+		t.Fatal("players.js still builds its own scope radios")
+	}
+
+	staging, err := guiAssets.ReadFile("guiassets/pages/events_configurable.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(staging), "assetBasePath + \"fonts/main_font.ttf\"") {
+		t.Fatal("events_configurable.js no longer reads the font from the shared asset base")
+	}
+	pictures, err := guiAssets.ReadFile("guiassets/pictures.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{"export const assetBasePath", "pictureRequests", "requestPicture"} {
+		if !strings.Contains(string(pictures), fragment) {
+			t.Fatalf("pictures.js lost the cached asset base %q", fragment)
+		}
 	}
 }
 
@@ -759,6 +958,21 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 		`routeChoice(row, "AUTO", "Auto")`,
 		`input.disabled = !row.client_capable;`,
 		`payload.modes[key] = route;`,
+		`"All on server"`,
+		`"All on client"`,
+		`"Custom per mode"`,
+		`battleRouteGroup(state.status.modes)`,
+		`if (input.value === battleRouteCustom) {`,
+		`void applyAllModes(input.value);`,
+		`const route = group === battleRouteServer ? "SERVER" : "CLIENT";`,
+		`for (const mode of switchableModes()) {`,
+		`payload.modes[mode.mode] = route;`,
+		`editableDocument()`,
+		`delete payload.modes[entry.mode];`,
+		`Array.isArray(state.status.unregistered)`,
+		`benchAccountLabel.htmlFor = "battle-simulation-bench-account";`,
+		`benchPerModeLabel.htmlFor = "battle-simulation-bench-per-mode";`,
+		`benchForm.append(benchAccountLabel, benchAccount, benchPerModeLabel, benchPerMode, benchStart, benchRefresh);`,
 		`"These modes already run the battle on the player's device and cannot be changed: "`,
 		`"battle-simulation-bench-results"`,
 		`"battle-simulation-bench-refresh"`,
@@ -782,6 +996,77 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 	}
 	if !strings.Contains(string(shell), `{ id: "battle_simulation", label: "Battle simulation engine", group: "Game" }`) {
 		t.Fatal("shell.js no longer registers the Battle simulation engine page")
+	}
+}
+
+// TestGUIBattleRouteGroupShowsCustomWhenMixed evaluates the page's pure switch
+// helper: server when every switchable mode is SERVER, client when every one is
+// CLIENT, and custom for a mixed document, AUTO or an empty set.
+func TestGUIBattleRouteGroupShowsCustomWhenMixed(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/pages/battle_route_group.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	directory := t.TempDir()
+	if err := os.WriteFile(filepath.Join(directory, "battle_route_group.mjs"), contents, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	script := `
+import { battleRouteGroup } from "./battle_route_group.mjs";
+const server = (configured) => ({ simulation: "SERVER", client_capable: true, configured });
+const cases = [
+  { modes: [server("SERVER"), server("SERVER")], want: "server" },
+  { modes: [server("CLIENT"), server("CLIENT")], want: "client" },
+  { modes: [server("SERVER"), server("CLIENT")], want: "custom" },
+  { modes: [server("AUTO"), server("SERVER")], want: "custom" },
+  { modes: [server("SERVER"), { simulation: "CLIENT", client_capable: true, configured: "CLIENT" }], want: "server" },
+  { modes: [{ simulation: "SERVER", client_capable: false, configured: "SERVER" }], want: "custom" },
+  { modes: [], want: "custom" },
+];
+for (const item of cases) {
+  const got = battleRouteGroup(item.modes);
+  if (got !== item.want) {
+    console.error("battleRouteGroup", JSON.stringify(item.modes), "=", got, "want", item.want);
+    process.exit(1);
+  }
+}
+`
+	command := exec.Command("node", "--input-type=module", "-e", script)
+	command.Dir = directory
+	if output, err := command.CombinedOutput(); err != nil {
+		t.Fatalf("battle route group test failed: %v\n%s", err, output)
+	}
+}
+
+// TestGUITerminalUsesOnePasswordModal proves the page owns one password dialog,
+// closes it when the login view appears, and styles a viewport backdrop (BR4).
+func TestGUITerminalUsesOnePasswordModal(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/pages/terminal.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(contents)
+	for _, fragment := range []string{
+		`dialog.id = "terminal-password-dialog";`,
+		`function showPasswordPrompt() {`,
+		`if (dialog.open || state.terminalID !== "") {`,
+		`if (loginView !== null && loginView.hidden === false) {`,
+		`loginObserver.observe(loginView, { attributes: true, attributeFilter: ["hidden"] });`,
+		`closePasswordPrompt();`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("terminal.js lost the single password modal wiring %q", fragment)
+		}
+	}
+	if strings.Count(page, "dialog.showModal()") != 1 {
+		t.Fatalf("terminal.js opens the password dialog from %d places, want one", strings.Count(page, "dialog.showModal()"))
+	}
+	styles, err := guiAssets.ReadFile("guiassets/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(styles), "#terminal-password-dialog::backdrop") {
+		t.Fatal("app.css does not style the terminal password backdrop")
 	}
 }
 
@@ -828,4 +1113,107 @@ func scriptDirective(policy string) string {
 		directive = directive[:end]
 	}
 	return directive
+}
+
+// TestGUIOperatorReviewFixesKeepTheirWiring proves the 2026-12-05 owner review
+// fixes stay in the pages: the dashboard paints the facts first and lost its
+// Refresh button (G33), Backups saves through an Apply button (G34), the player
+// summary names a failed read (G36), the OTA asset lists stay collapsed (G37),
+// and Mail previews live with a two-step Send (G38).
+func TestGUIOperatorReviewFixesKeepTheirWiring(t *testing.T) {
+	dashboard, err := guiAssets.ReadFile("guiassets/pages/dashboard.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(dashboard)
+	if strings.Contains(page, `id = "dashboard-refresh"`) || strings.Contains(page, `actionButton("Refresh"`) {
+		t.Fatal("dashboard.js brought the Refresh button back")
+	}
+	if !strings.Contains(page, "await loadSummary(overview, details, status);") ||
+		!strings.Contains(page, "await loadPings(pings);") {
+		t.Fatal("dashboard.js no longer loads the facts before the graphs")
+	}
+	if strings.Index(page, "await loadSummary(") > strings.Index(page, "await loadPings(") {
+		t.Fatal("dashboard.js requests the graphs before the facts")
+	}
+	if !strings.Contains(page, "dashboard-refresh-seconds") {
+		t.Fatal("dashboard.js lost the auto-refresh interval control")
+	}
+
+	backups, err := guiAssets.ReadFile("guiassets/pages/backups.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(backups)
+	for _, fragment := range []string{
+		`apply.id = "backup-settings-apply";`,
+		`/agent/v1/backup/schedule`,
+		`/agent/v1/backup/keep`,
+		`"Saved: " + storedSettingsText()`,
+		`"backup-settings-stored"`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("backups.js lost the Apply wiring %q", fragment)
+		}
+	}
+	if strings.Contains(page, "settings.schedule.addEventListener(\"change\"") ||
+		strings.Contains(page, "settings.keep.addEventListener(\"change\"") {
+		t.Fatal("backups.js still saves a radio on change instead of on Apply")
+	}
+
+	players, err := guiAssets.ReadFile("guiassets/pages/players.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(players)
+	for _, fragment := range []string{
+		"The player summary could not be read: ",
+		`player.wallet_error`,
+		"Identity shown; the wallet and VIP read failed: ",
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("players.js lost the summary failure message %q", fragment)
+		}
+	}
+
+	ota, err := guiAssets.ReadFile("guiassets/pages/ota.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(ota)
+	for _, fragment := range []string{
+		`collapsed: true,`,
+		`document.createElement(section.collapsed ? "details" : "section")`,
+		`section.collapsed ? "summary" : "h4"`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("ota.js lost the collapsed asset list %q", fragment)
+		}
+	}
+
+	mail, err := guiAssets.ReadFile("guiassets/pages/mail.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page = string(mail)
+	if strings.Contains(page, "Mail overview") {
+		t.Fatal("mail.js still renders the separate overview block")
+	}
+	for _, fragment := range []string{
+		`"mail-preview"`,
+		`"mail-preview-title"`,
+		`"mail-preview-body"`,
+		`"mail-preview-meta"`,
+		"Press Send again to confirm.",
+		"will be sent to ",
+		`const confirmSendLabel = "Confirm send";`,
+		"resetConfirmation()",
+		`createInput(sendCard.body, "mail-reason", "Reason (required)", "text")`,
+		`body: { reason, semantic_key: entryKey, payload }`,
+		"pendingConfirmation.semanticKey",
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("mail.js lost the live preview or two-step send %q", fragment)
+		}
+	}
 }

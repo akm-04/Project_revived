@@ -39,6 +39,10 @@
   "adventure": {
    "i5": [
     "*ObserveTx"
+   ],
+   "operator": [
+    "*ActiveTypesTx",
+    "*InsertOccurrenceTx"
    ]
   },
   "arena": {
@@ -724,6 +728,9 @@
    ],
    "i5": [
     "*ObserveTx"
+   ],
+   "publication": [
+    "*NoticeOccurrencesTx"
    ]
   },
   "frienddm": {
@@ -1113,6 +1120,9 @@
    "guildbroadcast": [
     "DefaultProfile",
     "NewLockPlan"
+   ],
+   "operator": [
+    "*SetActivityPointsTx"
    ],
    "publicprofile": [
     "*ReadPublicGuildTx"
@@ -1527,6 +1537,7 @@
     "*ApplyItemsEnergyExchangeTx",
     "*ApplyMaterialDebitTx",
     "*FenceActorTx",
+    "*PrepareItemsEnergyEntityExchangeTx",
     "*PrepareItemsEnergyExchangeTx",
     "*PrepareMaterialDebitTx",
     "*ReadProgressionTx",
@@ -1934,6 +1945,14 @@
     "WithDefault",
     "WithEnum"
    ],
+   "commerceprivilege": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault",
+    "WithEnum"
+   ],
    "events": [
     "*ClaimTx",
     "*FinishTx",
@@ -1942,6 +1961,13 @@
     "NewCommand",
     "NewField",
     "Refuse",
+    "WithEnum"
+   ],
+   "gmquestion": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "WithDefault",
     "WithEnum"
    ],
    "identitylifecycle": [
@@ -2010,6 +2036,7 @@
   },
   "otarelease": {
    "events": [
+    "*ActivityBanner",
     "*Covers",
     "*CoversRun"
    ],
@@ -2023,7 +2050,11 @@
     "*MaxFloorTx"
    ]
   },
-  "playerdata": {},
+  "playerdata": {
+   "operator": [
+    "*Clone"
+   ]
+  },
   "playerdirectory": {
    "dormhouse": [
     "Validate"
@@ -2060,6 +2091,9 @@
    "championsleague": [
     "*ReceiveOriginTx",
     "Validate"
+   ],
+   "operator": [
+    "*OperatorRenameTx"
    ],
    "playerpresentation": [
     "*ReadEffectivePlayerDisplayTx"
@@ -2179,7 +2213,12 @@
     "*ObserveTx"
    ]
   },
-  "publication": {},
+  "publication": {
+   "events": [
+    "*ReconcileNotices",
+    "*ReconcileNoticesTx"
+   ]
+  },
   "publicprofile": {
    "profilefeedback": [
     "ReadBasicTx",
@@ -2622,6 +2661,9 @@
   "worldboss": {
    "activitydirectory": [
     "*Project"
+   ],
+   "operator": [
+    "*SetCycleTx"
    ],
    "operatorgrant": [
     "*ResetOperatorWorldBoss"
@@ -3677,6 +3719,14 @@
     "SnapshotTx",
     "Validate"
    ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault",
+    "WithEnum"
+   ],
    "playerroot": [
     "Validate"
    ],
@@ -4209,8 +4259,13 @@
     "Lookup"
    ],
    "otarelease": [
+    "*ActivityBanner",
     "*Covers",
     "*CoversRun"
+   ],
+   "publication": [
+    "*ReconcileNotices",
+    "*ReconcileNoticesTx"
    ],
    "store:contentstore": [
     "*ActiveRevision",
@@ -4250,6 +4305,7 @@
     "*LockOccurrenceTx",
     "*LockOccurrencesTx",
     "*MarkSettledTx",
+    "*NoticeWindowTx",
     "*OccurrenceClaimsTx",
     "*OccurrenceTx",
     "*OccurrencesTx",
@@ -4358,6 +4414,13 @@
    "i5": [
     "*FenceActorTx"
    ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "WithDefault",
+    "WithEnum"
+   ],
    "playerdirectory": [
     "Validate"
    ],
@@ -4366,6 +4429,7 @@
    ],
    "store:i4store": [
     "*LockPlayerRootsTx",
+    "*OperatorPlayersTx",
     "*ProfileTx"
    ],
    "store:kernelstore": [
@@ -4596,6 +4660,7 @@
     "*ReadInviteIssueIDTx",
     "*ReadMembership",
     "*ReadMembershipTx",
+    "*ReadUnfoldedActivityTx",
     "*SaveGuildTx",
     "*SaveMembershipRoleTx",
     "*UpsertInviteForProjectionTx",
@@ -5114,7 +5179,9 @@
     "*InsertSessionHoldTx",
     "*InsertSessionTx",
     "*ListIdleExpiredSessionIDsTx",
+    "*ListLiveSessionIDsForAccountTx",
     "*ListLiveSessionIDsTx",
+    "*ListSDKLoginsTx",
     "*LockAccountTx",
     "*LockLiveContextTx",
     "*LockSessionTx",
@@ -5125,7 +5192,8 @@
     "*RevokeSessionsTx",
     "*SaveEndedContextTx",
     "*SaveRevokedSessionTx",
-    "*TouchSessionActivityTx"
+    "*TouchSessionActivityTx",
+    "*UpdateSDKLoginPasswordTx"
    ],
    "store:kernelstore": [
     "*FindTx",
@@ -5309,6 +5377,7 @@
     "*ApplyItemsEnergyExchangeTx",
     "*ApplyMaterialDebitTx",
     "*FenceActorTx",
+    "*PrepareItemsEnergyEntityExchangeTx",
     "*PrepareItemsEnergyExchangeTx",
     "*PrepareMaterialDebitTx",
     "*ReadProgressionTx",
@@ -5322,6 +5391,7 @@
    "store:contentstore": [
     "*ActiveRevision",
     "*DailyBuyInputsTx",
+    "*HeroEquipmentPositionTx",
     "*HeroFragmentsTx"
    ],
    "store:i4store": [
@@ -5780,19 +5850,40 @@
    ]
   },
   "operator": {
+   "adventure": [
+    "*ActiveTypesTx",
+    "*InsertOccurrenceTx"
+   ],
+   "guildcore": [
+    "*SetActivityPointsTx"
+   ],
    "i5": [
     "*OperatorWalletTx"
    ],
+   "playerdata": [
+    "*Clone"
+   ],
+   "playerdisplay": [
+    "*OperatorRenameTx"
+   ],
+   "store:guildstore": [
+    "*OperatorGuildPageTx"
+   ],
    "store:i4store": [
+    "*CreateServerTx",
     "*FindPlayersTx",
     "*OperatorPlayerTx",
     "*OperatorServersTx",
     "*PlayerNamesTx",
-    "*RenameServersTx"
+    "*RenameServersTx",
+    "*RetireServerTx"
    ],
    "store:identitystore": [
     "*ListOnlineSessionsTx",
     "*OnlineCountsByServerTx"
+   ],
+   "worldboss": [
+    "*SetCycleTx"
    ]
   },
   "operatoragent": {
@@ -5957,9 +6048,18 @@
    ]
   },
   "playerdata": {
+   "store:contentstore": [
+    "*ActiveRevision",
+    "*ReadPlayerDisplayCatalogTx"
+   ],
    "store:i4store": [
+    "*AllocateClonePlayerTx",
     "*LockPlayerRootsTx",
     "*RebuildPlayerDirectoryTx"
+   ],
+   "store:identitystore": [
+    "*CloneLoginExistsTx",
+    "*CreateCloneAccountTx"
    ]
   },
   "playerdirectory": {},
@@ -6107,6 +6207,9 @@
    ]
   },
   "publication": {
+   "events": [
+    "*NoticeOccurrencesTx"
+   ],
    "generation": [
     "DecisionAt",
     "Run"
@@ -6123,7 +6226,8 @@
     "LockKey"
    ],
    "store:i4store": [
-    "*LockPlayerRootsTx"
+    "*LockPlayerRootsTx",
+    "*OperatorServersTx"
    ]
   },
   "publicprofile": {

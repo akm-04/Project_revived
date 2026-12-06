@@ -3712,6 +3712,29 @@
         "retention": null
       }
     },
+    "publication_auto_hidden": {
+      "allowed_query_owners": [
+        "Publication"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/publicationstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/publicationstore/"
+      ],
+      "migration": "migrations/00227_i11a_auto_notices.sql",
+      "owner": "Publication",
+      "write_exceptions": [],
+      "data": {
+        "scope": "server",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "publication_items": {
       "allowed_query_owners": [
         "Publication"
@@ -4879,6 +4902,33 @@
       ],
       "migration": "migrations/00174_i9_11b_daily_buy_inputs.sql",
       "owner": "ItemsEnergy",
+      "write_exceptions": [],
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
+    "content_hero_sell_award_catalogs": {
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "sql/content/",
+        "internal/adapters/postgres/contentstore/",
+        "internal/adapters/postgres/contentqueries/"
+      ],
+      "allowed_write_paths": [
+        "sql/content/",
+        "internal/adapters/postgres/contentstore/",
+        "internal/adapters/postgres/contentqueries/"
+      ],
+      "migration": "migrations/00232_i10_hero_sell_award_catalog.sql",
+      "owner": "content-registry",
       "write_exceptions": [],
       "data": {
         "scope": "content",
@@ -10539,6 +10589,52 @@
         "retention": null
       }
     },
+    "player_gm_answers": {
+      "owner": "gmquestion",
+      "allowed_read_paths": [
+        "internal/adapters/postgres/gmquestionstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/gmquestionstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00230_i11a_gm_inbox.sql",
+      "allowed_query_owners": [
+        "gmquestion"
+      ],
+      "data": {
+        "scope": "player",
+        "owner": [],
+        "via": "player_gm_questions",
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "gm_catcher_mode": {
+      "owner": "gmquestion",
+      "allowed_read_paths": [
+        "internal/adapters/postgres/gmquestionstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/gmquestionstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00230_i11a_gm_inbox.sql",
+      "allowed_query_owners": [
+        "gmquestion"
+      ],
+      "data": {
+        "scope": "infrastructure",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "broadcast_outbox": {
       "owner": "broadcast",
       "migration": "migrations/00156_i9_10_broadcast_outbox.sql",
@@ -10694,6 +10790,29 @@
         "via": null,
         "kind": "ledger",
         "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "operator_tuning_history": {
+      "allowed_query_owners": [
+        "commerce-privilege"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/commerceprivilegestore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/commerceprivilegestore/"
+      ],
+      "migration": "migrations/00233_i10_tuning_recharge_history.sql",
+      "owner": "commerce-privilege",
+      "write_exceptions": [],
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
         "references": [],
         "retention": null
       }
@@ -11123,7 +11242,7 @@
     },
     "event_anniversary_gacha_state": {
       "owner": "events",
-      "migration": "migrations/00226_i11a_event_wave_e7b.sql",
+      "migration": "migrations/00231_i11a_event_wave_e7b.sql",
       "allowed_query_owners": [
         "events"
       ],
@@ -11148,7 +11267,7 @@
     },
     "event_card_match_state": {
       "owner": "events",
-      "migration": "migrations/00226_i11a_event_wave_e7b.sql",
+      "migration": "migrations/00231_i11a_event_wave_e7b.sql",
       "allowed_query_owners": [
         "events"
       ],

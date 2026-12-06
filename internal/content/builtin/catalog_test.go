@@ -49,7 +49,7 @@ func TestLoadGeneratedCatalog(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := c.RevisionID(), "7c46a1ee40816d91a259b8ba5c584b5876d5099b98f7873f02fbd416ca4cb4d5"; got != want {
+	if got, want := c.RevisionID(), "648e882aade4f931489ffa5eaddb21b412b93d865cf6ea9a92c65e395e7ddf65"; got != want {
 		t.Fatalf("revision id = %s, want %s", got, want)
 	}
 	if got, want := len(c.EventWaveE4.Activities), 8; got != want {

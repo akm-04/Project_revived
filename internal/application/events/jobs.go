@@ -110,6 +110,9 @@ type Jobs struct {
 	// FactPurger is the optional event fact retention delete (FB2); nil keeps
 	// existing Jobs literals unchanged.
 	FactPurger FactPurger
+	// Notices is the publication auto-notice recompute (T0080); every tick
+	// refreshes the time-derived RUNNING/SCHEDULED notice window.
+	Notices NoticeReconciler
 
 	OccurrenceBatch int
 	PlayerPage      int
@@ -163,6 +166,11 @@ func (jobs Jobs) write(ctx context.Context, op operation.Context, name string, b
 	return err
 }
 
+// NoticeReconciler is the auto-notice refresh the maintenance tick runs.
+type NoticeReconciler interface {
+	ReconcileNotices(context.Context) error
+}
+
 func (jobs Jobs) newOperation() (operation.Context, error) {
 	if jobs.Operations.Clock == nil {
 		return operation.Context{}, ErrUnavailable
@@ -175,6 +183,16 @@ func (jobs Jobs) newOperation() (operation.Context, error) {
 // the global groups first, so a server created since the last tick joins every
 // running or scheduled global event (EA-15 item 4).
 func (jobs Jobs) MaterialiseCycle(ctx context.Context) error {
+	if err := jobs.materialiseCycle(ctx); err != nil {
+		return err
+	}
+	if jobs.Notices == nil {
+		return nil
+	}
+	return jobs.Notices.ReconcileNotices(ctx)
+}
+
+func (jobs Jobs) materialiseCycle(ctx context.Context) error {
 	if err := jobs.cycleReady(); err != nil {
 		return err
 	}

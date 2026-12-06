@@ -12,6 +12,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/protocol/mids"
+	"gxb.local/backend/v2/internal/protocol/replyconformance"
 )
 
 type questionProbe struct {
@@ -35,6 +36,7 @@ func TestGMQuestionDispatcherUsesOrdinarySourceShapes(t *testing.T) {
 	if loaded.HTTPStatus != 200 {
 		t.Fatal(loaded)
 	}
+	replyconformance.Check(t, 4, loaded.Body)
 	assertGMQuestionBody(t, loaded.Body, `{"list":[]}`)
 
 	probe.entries = []questions.Entry{{
@@ -45,12 +47,22 @@ func TestGMQuestionDispatcherUsesOrdinarySourceShapes(t *testing.T) {
 	if history.HTTPStatus != 200 {
 		t.Fatal(history)
 	}
+	replyconformance.Check(t, 4, history.Body)
 	assertGMQuestionBody(t, history.Body, `{"list":[{"created_time":1700000000,"msg":"help 世界","player_id":225001,"player_type":0,"talker_id":225001,"talker_name":"Player One"}]}`)
+
+	probe.entries[0].Answer = &domain.Answer{Question: probe.entries[0].Question.Operation, Message: "answered", AnsweredAt: time.Unix(1700000100, 0).UTC(), Command: "answer-key"}
+	answered := dispatcher.Dispatch(context.Background(), heroReq(t, 4, map[string]any{}))
+	if answered.HTTPStatus != 200 {
+		t.Fatal(answered)
+	}
+	replyconformance.Check(t, 4, answered.Body)
+	assertGMQuestionBody(t, answered.Body, `{"list":[{"created_time":1700000000,"msg":"help 世界","player_id":225001,"player_type":0,"talker_id":225001,"talker_name":"Player One"},{"created_time":1700000100,"msg":"answered","player_id":0,"player_type":0,"talker_id":10000,"talker_name":"GM"}]}`)
 
 	asked := dispatcher.Dispatch(context.Background(), heroReq(t, 5, map[string]any{"msg": "help"}))
 	if asked.HTTPStatus != 200 {
 		t.Fatal("GM acknowledgement", asked)
 	}
+	replyconformance.Check(t, 5, asked.Body)
 	assertGMQuestionBody(t, asked.Body, `{}`)
 	for _, parameters := range []map[string]any{{}, {"msg": 1}, {"msg": "help", "player_id": int64(225001)}} {
 		result := dispatcher.Dispatch(context.Background(), heroReq(t, 5, parameters))
@@ -65,6 +77,12 @@ func TestGMQuestionDispatcherUsesOrdinarySourceShapes(t *testing.T) {
 		t.Fatal("200 refusal would append local message", refused)
 	}
 	assertGMQuestionBody(t, refused.Body, `{"error_code":35028,"error_msg":""}`)
+	probe.err = domain.ErrNotAllowed
+	blocked := dispatcher.Dispatch(context.Background(), heroReq(t, 5, map[string]any{"msg": "help"}))
+	if blocked.HTTPStatus != 409 {
+		t.Fatal("allow-list refusal", blocked)
+	}
+	assertGMQuestionBody(t, blocked.Body, `{"error_code":35028,"error_msg":""}`)
 	probe.err = questions.ErrUnavailable
 	unavailable := dispatcher.Dispatch(context.Background(), heroReq(t, 4, map[string]any{}))
 	if unavailable.HTTPStatus != 503 {
@@ -77,7 +95,7 @@ func TestGMQuestionDispatcherUsesOrdinarySourceShapes(t *testing.T) {
 		t.Fatal("a corrupt proof is a defect, not a retryable 503", corrupt)
 	}
 	assertGMQuestionBody(t, corrupt.Body, `{"error_code":35028,"error_msg":""}`)
-	if probe.asks != 2 || probe.lists != 4 {
+	if probe.asks != 3 || probe.lists != 5 {
 		t.Fatal("malformed request reached service", probe)
 	}
 }

@@ -504,6 +504,9 @@ func (commands Commands) Schedule(ctx context.Context, transaction tx.Tx, comman
 		occurrence.ID = id
 		result.Occurrences = append(result.Occurrences, viewOf(occurrence, at))
 	}
+	if err := commands.reconcileNotices(ctx, transaction, servers, at); err != nil {
+		return scheduleResult{}, err
+	}
 	return result, nil
 }
 
@@ -555,6 +558,13 @@ func (commands Commands) ScheduleGlobal(ctx context.Context, transaction tx.Tx, 
 		}
 		occurrences[index].ID = id
 		result.Occurrences = append(result.Occurrences, viewOf(occurrences[index], at))
+	}
+	servers := make([]int64, 0, len(directory))
+	for _, server := range directory {
+		servers = append(servers, server.ServerID)
+	}
+	if err := commands.reconcileNotices(ctx, transaction, servers, at); err != nil {
+		return scheduleResult{}, err
 	}
 	view := groupResultOf(group, len(occurrences))
 	result.Group = &view
@@ -735,6 +745,9 @@ func (commands Commands) mutate(ctx context.Context, transaction tx.Tx, occurren
 		}
 		return OccurrenceView{}, err
 	}
+	if err := commands.reconcileNotices(ctx, transaction, []int64{occurrence.LogicalServerID}, at); err != nil {
+		return OccurrenceView{}, err
+	}
 	return viewOf(*occurrence, at), nil
 }
 
@@ -818,6 +831,9 @@ func (commands Commands) cancelGroupOccurrence(ctx context.Context, transaction 
 		if err := commands.Store.SaveGlobalGroupTx(ctx, transaction, *group); err != nil {
 			return OccurrenceView{}, err
 		}
+	}
+	if err := commands.reconcileNotices(ctx, transaction, []int64{occ.LogicalServerID}, at); err != nil {
+		return OccurrenceView{}, err
 	}
 	return viewOf(*occ, at), nil
 }
@@ -963,7 +979,18 @@ func (commands Commands) endGroupNow(ctx context.Context, transaction tx.Tx, gro
 	if err := commands.Store.SaveGlobalGroupTx(ctx, transaction, *group); err != nil {
 		return groupResult{}, err
 	}
+	if err := commands.reconcileNotices(ctx, transaction, occurrenceServers(occurrences), at); err != nil {
+		return groupResult{}, err
+	}
 	return groupResultOf(*group, len(occurrences)), nil
+}
+
+func occurrenceServers(occurrences []events.Occurrence) []int64 {
+	servers := make([]int64, 0, len(occurrences))
+	for _, occurrence := range occurrences {
+		servers = append(servers, occurrence.LogicalServerID)
+	}
+	return servers
 }
 
 func (commands Commands) endGroupOccurrences(ctx context.Context, transaction tx.Tx, occurrences []events.Occurrence, commandKey string, at time.Time) error {
@@ -1026,6 +1053,9 @@ func (commands Commands) setGroupPermanent(ctx context.Context, transaction tx.T
 	group.State = groupStateFor(group.StartsAt, at)
 	group.Revision++
 	if err := commands.Store.SaveGlobalGroupTx(ctx, transaction, *group); err != nil {
+		return groupResult{}, err
+	}
+	if err := commands.reconcileNotices(ctx, transaction, occurrenceServers(occurrences), at); err != nil {
 		return groupResult{}, err
 	}
 	return groupResultOf(*group, len(occurrences)), nil

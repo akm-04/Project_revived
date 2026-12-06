@@ -1,0 +1,715 @@
+- generic [ref=f3e23]:
+  - banner [ref=f3e24]:
+    - generic [ref=f3e25]:
+      - generic [ref=f3e26]: operator@
+      - strong [ref=f3e27]: 127.0.0.1
+    - generic [ref=f3e28]:
+      - status [ref=f3e29]: "Backend: running (pid 2276936)"
+      - button "Theme" [ref=f3e31] [cursor=pointer]
+      - button "Help" [ref=f3e32] [cursor=pointer]
+      - button "Session" [ref=f3e34] [cursor=pointer]
+  - generic [ref=f3e35]:
+    - complementary [ref=f3e36]:
+      - generic [ref=f3e37]:
+        - generic [ref=f3e38]:
+          - generic [ref=f3e39]: Search
+          - searchbox "Search" [ref=f3e40]
+        - navigation "Sections" [ref=f3e41]:
+          - generic [ref=f3e74]:
+            - generic [ref=f3e75]: Game
+            - button "Dashboard" [ref=f3e76] [cursor=pointer]
+            - button "Events" [ref=f3e77] [cursor=pointer]
+            - button "Notices" [ref=f3e78] [cursor=pointer]
+            - button "Players" [ref=f3e79] [cursor=pointer]
+            - button "Battle simulation engine" [ref=f3e80] [cursor=pointer]
+            - button "Mail" [ref=f3e81] [cursor=pointer]
+            - button "Rewards & Redeem" [ref=f3e82] [cursor=pointer]
+            - button "GM" [ref=f3e83] [cursor=pointer]
+          - generic [ref=f3e84]:
+            - generic [ref=f3e85]: Server
+            - button "Server" [ref=f3e86] [cursor=pointer]
+            - button "OTA" [ref=f3e87] [cursor=pointer]
+            - button "Backups" [ref=f3e88] [cursor=pointer]
+            - button "Logs" [ref=f3e89] [cursor=pointer]
+            - button "Terminal" [ref=f3e90] [cursor=pointer]
+            - button "Settings" [ref=f3e91] [cursor=pointer]
+          - generic [ref=f3e92]:
+            - generic [ref=f3e93]: Tools
+            - button "Advanced" [ref=f3e94] [cursor=pointer]
+    - main [ref=f3e63]:
+      - generic "Events" [ref=f3e95]:
+        - heading "Events" [level=1] [ref=f3e97]
+        - generic [ref=f3e98]:
+          - heading "Events overview" [level=2] [ref=f3e100]
+          - generic [ref=f3e101]:
+            - generic [ref=f3e103]:
+              - generic [ref=f3e104]:
+                - checkbox "Global (all servers)" [checked] [ref=f3e105]
+                - generic [ref=f3e106]: Global (all servers)
+              - generic [ref=f3e107]:
+                - checkbox "#1 Server 1 0 online" [disabled]
+                - generic [ref=f3e108]:
+                  - generic [ref=f3e109]: "#1 Server 1"
+                  - generic [ref=f3e110]: 0 online
+              - generic [ref=f3e111]:
+                - checkbox "#2 Server 2 0 online" [disabled]
+                - generic [ref=f3e112]:
+                  - generic [ref=f3e113]: "#2 Server 2"
+                  - generic [ref=f3e114]: 0 online
+              - generic [ref=f3e115]:
+                - checkbox "#3 Server 3 0 online" [disabled]
+                - generic [ref=f3e116]:
+                  - generic [ref=f3e117]: "#3 Server 3"
+                  - generic [ref=f3e118]: 0 online
+              - generic [ref=f3e119]:
+                - checkbox "#4 Server 4 0 online" [disabled]
+                - generic [ref=f3e120]:
+                  - generic [ref=f3e121]: "#4 Server 4"
+                  - generic [ref=f3e122]: 0 online
+            - button "Refresh events" [ref=f3e124] [cursor=pointer]
+            - generic [ref=f3e125]:
+              - heading "All-server events" [level=3] [ref=f3e126]
+              - generic [ref=f3e127]:
+                - group [ref=f3e128]:
+                  - generic "activity 1021 RUNNING all 4 servers" [ref=f3e129] [cursor=pointer]:
+                    - generic [ref=f3e130]: activity 1021
+                    - generic [ref=f3e131]: RUNNING
+                    - generic [ref=f3e132]: all 4 servers
+                - group [ref=f3e133]:
+                  - generic "activity 1002 RUNNING all 4 servers" [ref=f3e134] [cursor=pointer]:
+                    - generic [ref=f3e135]: activity 1002
+                    - generic [ref=f3e136]: RUNNING
+                    - generic [ref=f3e137]: all 4 servers
+                - group [ref=f3e138]:
+                  - generic "activity 1109 RUNNING all 4 servers" [ref=f3e139] [cursor=pointer]:
+                    - generic [ref=f3e140]: activity 1109
+                    - generic [ref=f3e141]: RUNNING
+                    - generic [ref=f3e142]: all 4 servers
+                - group [ref=f3e143]:
+                  - generic "activity 1083 RUNNING all 4 servers" [ref=f3e144] [cursor=pointer]:
+                    - generic [ref=f3e145]: activity 1083
+                    - generic [ref=f3e146]: RUNNING
+                    - generic [ref=f3e147]: all 4 servers
+                - group [ref=f3e148]:
+                  - generic "activity 1058 RUNNING all 4 servers" [ref=f3e149] [cursor=pointer]:
+                    - generic [ref=f3e150]: activity 1058
+                    - generic [ref=f3e151]: RUNNING
+                    - generic [ref=f3e152]: all 4 servers
+                - group [ref=f3e153]:
+                  - generic "activity 1057 RUNNING all 4 servers" [ref=f3e154] [cursor=pointer]:
+                    - generic [ref=f3e155]: activity 1057
+                    - generic [ref=f3e156]: RUNNING
+                    - generic [ref=f3e157]: all 4 servers
+                - group [ref=f3e158]:
+                  - generic "activity 1003 RUNNING all 4 servers" [ref=f3e159] [cursor=pointer]:
+                    - generic [ref=f3e160]: activity 1003
+                    - generic [ref=f3e161]: RUNNING
+                    - generic [ref=f3e162]: all 4 servers
+                - group [ref=f3e163]:
+                  - generic "activity 1007 RUNNING all 4 servers" [ref=f3e164] [cursor=pointer]:
+                    - generic [ref=f3e165]: activity 1007
+                    - generic [ref=f3e166]: RUNNING
+                    - generic [ref=f3e167]: all 4 servers
+                - group [ref=f3e168]:
+                  - generic "activity 1009 RUNNING all 4 servers" [ref=f3e169] [cursor=pointer]:
+                    - generic [ref=f3e170]: activity 1009
+                    - generic [ref=f3e171]: RUNNING
+                    - generic [ref=f3e172]: all 4 servers
+                - group [ref=f3e173]:
+                  - generic "activity 1097 RUNNING all 4 servers" [ref=f3e174] [cursor=pointer]:
+                    - generic [ref=f3e175]: activity 1097
+                    - generic [ref=f3e176]: RUNNING
+                    - generic [ref=f3e177]: all 4 servers
+                - group [ref=f3e178]:
+                  - generic "activity 1121 RUNNING all 4 servers" [ref=f3e179] [cursor=pointer]:
+                    - generic [ref=f3e180]: activity 1121
+                    - generic [ref=f3e181]: RUNNING
+                    - generic [ref=f3e182]: all 4 servers
+                - group [ref=f3e183]:
+                  - generic "activity 1173 RUNNING all 4 servers" [ref=f3e184] [cursor=pointer]:
+                    - generic [ref=f3e185]: activity 1173
+                    - generic [ref=f3e186]: RUNNING
+                    - generic [ref=f3e187]: all 4 servers
+                - group [ref=f3e188]:
+                  - generic "activity 1185 RUNNING all 4 servers" [ref=f3e189] [cursor=pointer]:
+                    - generic [ref=f3e190]: activity 1185
+                    - generic [ref=f3e191]: RUNNING
+                    - generic [ref=f3e192]: all 4 servers
+                - group [ref=f3e193]:
+                  - generic "activity 1001 RUNNING all 4 servers" [ref=f3e194] [cursor=pointer]:
+                    - generic [ref=f3e195]: activity 1001
+                    - generic [ref=f3e196]: RUNNING
+                    - generic [ref=f3e197]: all 4 servers
+                - group [ref=f3e198]:
+                  - generic "activity 1035 RUNNING all 4 servers" [ref=f3e199] [cursor=pointer]:
+                    - generic [ref=f3e200]: activity 1035
+                    - generic [ref=f3e201]: RUNNING
+                    - generic [ref=f3e202]: all 4 servers
+                - group [ref=f3e203]:
+                  - generic "activity 1102 RUNNING all 4 servers" [ref=f3e204] [cursor=pointer]:
+                    - generic [ref=f3e205]: activity 1102
+                    - generic [ref=f3e206]: RUNNING
+                    - generic [ref=f3e207]: all 4 servers
+                - group [ref=f3e208]:
+                  - generic "activity 1150 RUNNING all 4 servers" [ref=f3e209] [cursor=pointer]:
+                    - generic [ref=f3e210]: activity 1150
+                    - generic [ref=f3e211]: RUNNING
+                    - generic [ref=f3e212]: all 4 servers
+            - table [ref=f3e215]:
+              - rowgroup [ref=f3e216]:
+                - row [ref=f3e217]:
+                  - columnheader "server" [ref=f3e218]
+                  - columnheader "banner" [ref=f3e219]
+                  - columnheader "activity" [ref=f3e220]
+                  - columnheader "run" [ref=f3e221]
+                  - columnheader "state" [ref=f3e222]
+                  - columnheader "starts" [ref=f3e223]
+                  - columnheader "ends" [ref=f3e224]
+                  - columnheader "claim until" [ref=f3e225]
+              - rowgroup [ref=f3e226]:
+                - row [ref=f3e227]:
+                  - cell "#1" [ref=f3e228]
+                  - cell [ref=f3e229]:
+                    - img "images/activities/1008.png" [ref=f3e231]
+                  - cell "1008" [ref=f3e232]
+                  - cell "—" [ref=f3e233]
+                  - cell "RUNNING" [ref=f3e234]
+                  - cell [ref=f3e235]:
+                    - time [ref=f3e236]: 11/26/2026, 9:00:00 PM
+                  - cell "permanent" [ref=f3e237]
+                  - cell "none" [ref=f3e238]
+                - row [ref=f3e239]:
+                  - cell "#2" [ref=f3e240]
+                  - cell [ref=f3e241]:
+                    - img "images/activities/1016.png" [ref=f3e243]
+                  - cell "1016" [ref=f3e244]
+                  - cell "—" [ref=f3e245]
+                  - cell "SCHEDULED" [ref=f3e246]
+                  - cell [ref=f3e247]:
+                    - time [ref=f3e248]: 12/8/2026, 9:00:00 PM
+                  - cell [ref=f3e249]:
+                    - time [ref=f3e250]: 12/11/2026, 9:00:00 PM
+                  - cell [ref=f3e251]:
+                    - time [ref=f3e252]: 12/12/2026, 9:00:00 PM
+                - row [ref=f3e253]:
+                  - cell "#1" [ref=f3e254]
+                  - cell [ref=f3e255]:
+                    - img "images/activities/1016.png" [ref=f3e257]
+                  - cell "1016" [ref=f3e258]
+                  - cell "—" [ref=f3e259]
+                  - cell "SCHEDULED" [ref=f3e260]
+                  - cell [ref=f3e261]:
+                    - time [ref=f3e262]: 12/8/2026, 9:00:00 PM
+                  - cell [ref=f3e263]:
+                    - time [ref=f3e264]: 12/11/2026, 9:00:00 PM
+                  - cell [ref=f3e265]:
+                    - time [ref=f3e266]: 12/12/2026, 9:00:00 PM
+                - row [ref=f3e267]:
+                  - cell "#2" [ref=f3e268]
+                  - cell [ref=f3e269]:
+                    - img "images/activities/1008.png" [ref=f3e271]
+                  - cell "1008" [ref=f3e272]
+                  - cell "—" [ref=f3e273]
+                  - cell "SCHEDULED" [ref=f3e274]
+                  - cell [ref=f3e275]:
+                    - time [ref=f3e276]: 12/11/2026, 9:00:00 PM
+                  - cell [ref=f3e277]:
+                    - time [ref=f3e278]: 12/14/2026, 9:00:00 PM
+                  - cell [ref=f3e279]:
+                    - time [ref=f3e280]: 12/15/2026, 9:00:00 PM
+        - generic [ref=f3e281]:
+          - heading "Schedule an event" [level=2] [ref=f3e283]
+          - generic [ref=f3e284]:
+            - paragraph [ref=f3e285]: Tick the events to schedule on all current and future servers.
+            - generic [ref=f3e286]:
+              - generic [ref=f3e287]:
+                - generic [ref=f3e288]:
+                  - checkbox "activity 1001 · MINIGAME · readiness READY" [ref=f3e289]
+                  - text: activity 1001 · MINIGAME · readiness READY
+                - combobox "staged run for activity 1001" [disabled] [ref=f3e290]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e291]:
+                - generic [ref=f3e292]:
+                  - checkbox "activity 1002 · DISPLAY · readiness READY · default 1d" [ref=f3e293]
+                  - text: activity 1002 · DISPLAY · readiness READY · default 1d
+                - combobox "staged run for activity 1002" [disabled] [ref=f3e294]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e295]:
+                - generic [ref=f3e296]:
+                  - checkbox "activity 1003 · MINIGAME · readiness READY" [ref=f3e297]
+                  - text: activity 1003 · MINIGAME · readiness READY
+                - combobox "staged run for activity 1003" [disabled] [ref=f3e298]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e299]:
+                - generic [ref=f3e300]:
+                  - checkbox "activity 1004 · MINIGAME · readiness READY" [ref=f3e301]
+                  - text: activity 1004 · MINIGAME · readiness READY
+                - combobox "staged run for activity 1004" [disabled] [ref=f3e302]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e303]:
+                - generic [ref=f3e304]:
+                  - checkbox "activity 1007 · RULE_MODIFIER · readiness READY · default 3d" [ref=f3e305]
+                  - text: activity 1007 · RULE_MODIFIER · readiness READY · default 3d
+                - combobox "staged run for activity 1007" [disabled] [ref=f3e306]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e307]:
+                - generic [ref=f3e308]:
+                  - checkbox "activity 1008 · RULE_MODIFIER · readiness READY · default 3d" [ref=f3e309]
+                  - text: activity 1008 · RULE_MODIFIER · readiness READY · default 3d
+                - combobox "staged run for activity 1008" [disabled] [ref=f3e310]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e311]:
+                - generic [ref=f3e312]:
+                  - checkbox "activity 1009 · RULE_MODIFIER · readiness READY · default 3d" [ref=f3e313]
+                  - text: activity 1009 · RULE_MODIFIER · readiness READY · default 3d
+                - combobox "staged run for activity 1009" [disabled] [ref=f3e314]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e315]:
+                - generic [ref=f3e316]:
+                  - checkbox "activity 1010 · RULE_MODIFIER · readiness READY · default 3d" [ref=f3e317]
+                  - text: activity 1010 · RULE_MODIFIER · readiness READY · default 3d
+                - combobox "staged run for activity 1010" [disabled] [ref=f3e318]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e319]:
+                - generic [ref=f3e320]:
+                  - checkbox "activity 1011 · RULE_MODIFIER · readiness READY · default 3d" [ref=f3e321]
+                  - text: activity 1011 · RULE_MODIFIER · readiness READY · default 3d
+                - combobox "staged run for activity 1011" [disabled] [ref=f3e322]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e323]:
+                - generic [ref=f3e324]:
+                  - checkbox "activity 1014 · RULE_MODIFIER · readiness READY · default 3d" [ref=f3e325]
+                  - text: activity 1014 · RULE_MODIFIER · readiness READY · default 3d
+                - combobox "staged run for activity 1014" [disabled] [ref=f3e326]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e327]:
+                - generic [ref=f3e328]:
+                  - checkbox "activity 1015 · RULE_MODIFIER · readiness READY · default 3d" [ref=f3e329]
+                  - text: activity 1015 · RULE_MODIFIER · readiness READY · default 3d
+                - combobox "staged run for activity 1015" [disabled] [ref=f3e330]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e331]:
+                - generic [ref=f3e332]:
+                  - checkbox "activity 1016 · RULE_MODIFIER · readiness READY · default 3d" [ref=f3e333]
+                  - text: activity 1016 · RULE_MODIFIER · readiness READY · default 3d
+                - combobox "staged run for activity 1016" [disabled] [ref=f3e334]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e335]:
+                - generic [ref=f3e336]:
+                  - checkbox "activity 1018 · MINIGAME · readiness READY" [ref=f3e337]
+                  - text: activity 1018 · MINIGAME · readiness READY
+                - combobox "staged run for activity 1018" [disabled] [ref=f3e338]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e339]:
+                - generic [ref=f3e340]:
+                  - checkbox "activity 1020 · MINIGAME · readiness READY" [ref=f3e341]
+                  - text: activity 1020 · MINIGAME · readiness READY
+                - combobox "staged run for activity 1020" [disabled] [ref=f3e342]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e343]:
+                - generic [ref=f3e344]:
+                  - checkbox "activity 1021 · DISPLAY · readiness READY · default 1d" [ref=f3e345]
+                  - text: activity 1021 · DISPLAY · readiness READY · default 1d
+                - combobox "staged run for activity 1021" [disabled] [ref=f3e346]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e347]:
+                - generic [ref=f3e348]:
+                  - checkbox "activity 1022 · MINIGAME · readiness READY · default 3d" [ref=f3e349]
+                  - text: activity 1022 · MINIGAME · readiness READY · default 3d
+                - combobox "staged run for activity 1022" [disabled] [ref=f3e350]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e351]:
+                - generic [ref=f3e352]:
+                  - checkbox "activity 1023 · MINIGAME · readiness READY · default 3d" [ref=f3e353]
+                  - text: activity 1023 · MINIGAME · readiness READY · default 3d
+                - combobox "staged run for activity 1023" [disabled] [ref=f3e354]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e355]:
+                - generic [ref=f3e356]:
+                  - checkbox "activity 1029 · MINIGAME · readiness READY · default 3d" [ref=f3e357]
+                  - text: activity 1029 · MINIGAME · readiness READY · default 3d
+                - combobox "staged run for activity 1029" [disabled] [ref=f3e358]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e359]:
+                - generic [ref=f3e360]:
+                  - checkbox "activity 1030 · RULE_MODIFIER · readiness READY · default 7d" [ref=f3e361]
+                  - text: activity 1030 · RULE_MODIFIER · readiness READY · default 7d
+                - combobox "staged run for activity 1030" [disabled] [ref=f3e362]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e363]:
+                - generic [ref=f3e364]:
+                  - checkbox "activity 1032 · RULE_MODIFIER · readiness READY · default 7d" [ref=f3e365]
+                  - text: activity 1032 · RULE_MODIFIER · readiness READY · default 7d
+                - combobox "staged run for activity 1032" [disabled] [ref=f3e366]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e367]:
+                - generic [ref=f3e368]:
+                  - checkbox "activity 1035 · MINIGAME · readiness READY" [ref=f3e369]
+                  - text: activity 1035 · MINIGAME · readiness READY
+                - combobox "staged run for activity 1035" [disabled] [ref=f3e370]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e371]:
+                - generic [ref=f3e372]:
+                  - checkbox "activity 1042 · MINIGAME · readiness MINIGAME_UNBUILT" [ref=f3e373]
+                  - text: activity 1042 · MINIGAME · readiness MINIGAME_UNBUILT
+                - combobox "staged run for activity 1042" [disabled] [ref=f3e374]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e375]:
+                - generic [ref=f3e376]:
+                  - checkbox "activity 1044 · MINIGAME · readiness READY · default 7d" [ref=f3e377]
+                  - text: activity 1044 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1044" [disabled] [ref=f3e378]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e379]:
+                - generic [ref=f3e380]:
+                  - checkbox "activity 1057 · MINIGAME · readiness READY · default 7d" [ref=f3e381]
+                  - text: activity 1057 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1057" [disabled] [ref=f3e382]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e383]:
+                - generic [ref=f3e384]:
+                  - checkbox "activity 1058 · MINIGAME · readiness READY · default 3d" [ref=f3e385]
+                  - text: activity 1058 · MINIGAME · readiness READY · default 3d
+                - combobox "staged run for activity 1058" [disabled] [ref=f3e386]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e387]:
+                - generic [ref=f3e388]:
+                  - checkbox "activity 1071 · TIERED_CLAIM · readiness CLIENT_CONTENT_MISSING" [ref=f3e389]
+                  - text: activity 1071 · TIERED_CLAIM · readiness CLIENT_CONTENT_MISSING
+                - combobox "staged run for activity 1071" [disabled] [ref=f3e390]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e391]:
+                - generic [ref=f3e392]:
+                  - checkbox "activity 1072 · MINIGAME · readiness READY · default 7d" [ref=f3e393]
+                  - text: activity 1072 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1072" [disabled] [ref=f3e394]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e395]:
+                - generic [ref=f3e396]:
+                  - checkbox "activity 1073 · MINIGAME · readiness READY · default 7d" [ref=f3e397]
+                  - text: activity 1073 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1073" [disabled] [ref=f3e398]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e399]:
+                - generic [ref=f3e400]:
+                  - checkbox "activity 1074 · MINIGAME · readiness READY · default 7d" [ref=f3e401]
+                  - text: activity 1074 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1074" [disabled] [ref=f3e402]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e403]:
+                - generic [ref=f3e404]:
+                  - checkbox "activity 1078 · RULE_MODIFIER · readiness READY · default 3d" [ref=f3e405]
+                  - text: activity 1078 · RULE_MODIFIER · readiness READY · default 3d
+                - combobox "staged run for activity 1078" [disabled] [ref=f3e406]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e407]:
+                - generic [ref=f3e408]:
+                  - checkbox "activity 1079 · RULE_MODIFIER · readiness READY · default 3d" [ref=f3e409]
+                  - text: activity 1079 · RULE_MODIFIER · readiness READY · default 3d
+                - combobox "staged run for activity 1079" [disabled] [ref=f3e410]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e411]:
+                - generic [ref=f3e412]:
+                  - checkbox "activity 1080 · RULE_MODIFIER · readiness READY · default 3d" [ref=f3e413]
+                  - text: activity 1080 · RULE_MODIFIER · readiness READY · default 3d
+                - combobox "staged run for activity 1080" [disabled] [ref=f3e414]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e415]:
+                - generic [ref=f3e416]:
+                  - checkbox "activity 1083 · MINIGAME · readiness READY · default 14d" [ref=f3e417]
+                  - text: activity 1083 · MINIGAME · readiness READY · default 14d
+                - combobox "staged run for activity 1083" [disabled] [ref=f3e418]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e419]:
+                - generic [ref=f3e420]:
+                  - checkbox "activity 1084 · DISPLAY · readiness READY · default 30d" [ref=f3e421]
+                  - text: activity 1084 · DISPLAY · readiness READY · default 30d
+                - combobox "staged run for activity 1084" [disabled] [ref=f3e422]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e423]:
+                - generic [ref=f3e424]:
+                  - checkbox "activity 1090 · MINIGAME · readiness READY · default 5d" [ref=f3e425]
+                  - text: activity 1090 · MINIGAME · readiness READY · default 5d
+                - combobox "staged run for activity 1090" [disabled] [ref=f3e426]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e427]:
+                - generic [ref=f3e428]:
+                  - checkbox "activity 1096 · MINIGAME · readiness READY · default 1d" [ref=f3e429]
+                  - text: activity 1096 · MINIGAME · readiness READY · default 1d
+                - combobox "staged run for activity 1096" [disabled] [ref=f3e430]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e431]:
+                - generic [ref=f3e432]:
+                  - checkbox "activity 1097 · MINIGAME · readiness READY · default 30d" [ref=f3e433]
+                  - text: activity 1097 · MINIGAME · readiness READY · default 30d
+                - combobox "staged run for activity 1097" [disabled] [ref=f3e434]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e435]:
+                - generic [ref=f3e436]:
+                  - checkbox "activity 1099 · MINIGAME · readiness READY" [ref=f3e437]
+                  - text: activity 1099 · MINIGAME · readiness READY
+                - combobox "staged run for activity 1099" [disabled] [ref=f3e438]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e439]:
+                - generic [ref=f3e440]:
+                  - checkbox "activity 1100 · MINIGAME · readiness READY · default 7d" [ref=f3e441]
+                  - text: activity 1100 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1100" [disabled] [ref=f3e442]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e443]:
+                - generic [ref=f3e444]:
+                  - checkbox "activity 1102 · MINIGAME · readiness READY · default 2d" [ref=f3e445]
+                  - text: activity 1102 · MINIGAME · readiness READY · default 2d
+                - combobox "staged run for activity 1102" [disabled] [ref=f3e446]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e447]:
+                - generic [ref=f3e448]:
+                  - checkbox "activity 1103 · MINIGAME · readiness READY · default 3d" [ref=f3e449]
+                  - text: activity 1103 · MINIGAME · readiness READY · default 3d
+                - combobox "staged run for activity 1103" [disabled] [ref=f3e450]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e451]:
+                - generic [ref=f3e452]:
+                  - checkbox "activity 1107 · MINIGAME · readiness READY" [ref=f3e453]
+                  - text: activity 1107 · MINIGAME · readiness READY
+                - combobox "staged run for activity 1107" [disabled] [ref=f3e454]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e455]:
+                - generic [ref=f3e456]:
+                  - checkbox "activity 1109 · MINIGAME · readiness READY · default 9d" [ref=f3e457]
+                  - text: activity 1109 · MINIGAME · readiness READY · default 9d
+                - combobox "staged run for activity 1109" [disabled] [ref=f3e458]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e459]:
+                - generic [ref=f3e460]:
+                  - checkbox "activity 1115 · MINIGAME · readiness READY · default 7d" [ref=f3e461]
+                  - text: activity 1115 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1115" [disabled] [ref=f3e462]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e463]:
+                - generic [ref=f3e464]:
+                  - checkbox "activity 1121 · MINIGAME · readiness READY · default 7d" [ref=f3e465]
+                  - text: activity 1121 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1121" [disabled] [ref=f3e466]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e467]:
+                - generic [ref=f3e468]:
+                  - checkbox "activity 1122 · MINIGAME · readiness READY · default 7d" [ref=f3e469]
+                  - text: activity 1122 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1122" [disabled] [ref=f3e470]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e471]:
+                - generic [ref=f3e472]:
+                  - checkbox "activity 1126 · MINIGAME · readiness READY" [ref=f3e473]
+                  - text: activity 1126 · MINIGAME · readiness READY
+                - combobox "staged run for activity 1126" [disabled] [ref=f3e474]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e475]:
+                - generic [ref=f3e476]:
+                  - checkbox "activity 1131 · MINIGAME · readiness READY · default 3d" [ref=f3e477]
+                  - text: activity 1131 · MINIGAME · readiness READY · default 3d
+                - combobox "staged run for activity 1131" [disabled] [ref=f3e478]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e479]:
+                - generic [ref=f3e480]:
+                  - checkbox "activity 1149 · MINIGAME · readiness READY · default 7d" [ref=f3e481]
+                  - text: activity 1149 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1149" [ref=f3e482]:
+                  - option "No staged run (built-in content)" [selected]
+                  - 'option "run #1 · Snow Elf · e78785d57a1a"'
+              - generic [ref=f3e483]:
+                - generic [ref=f3e484]:
+                  - checkbox "activity 1150 · MINIGAME · readiness READY · default 3d" [ref=f3e485]
+                  - text: activity 1150 · MINIGAME · readiness READY · default 3d
+                - combobox "staged run for activity 1150" [disabled] [ref=f3e486]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e487]:
+                - generic [ref=f3e488]:
+                  - checkbox "activity 1167 · MINIGAME · readiness READY · default 7d" [ref=f3e489]
+                  - text: activity 1167 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1167" [disabled] [ref=f3e490]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e491]:
+                - generic [ref=f3e492]:
+                  - checkbox "activity 1172 · MINIGAME · readiness READY · default 14d" [ref=f3e493]
+                  - text: activity 1172 · MINIGAME · readiness READY · default 14d
+                - combobox "staged run for activity 1172" [disabled] [ref=f3e494]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e495]:
+                - generic [ref=f3e496]:
+                  - checkbox "activity 1173 · MINIGAME · readiness READY · default 30d" [ref=f3e497]
+                  - text: activity 1173 · MINIGAME · readiness READY · default 30d
+                - combobox "staged run for activity 1173" [disabled] [ref=f3e498]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e499]:
+                - generic [ref=f3e500]:
+                  - checkbox "activity 1176 · MINIGAME · readiness READY · default 7d" [ref=f3e501]
+                  - text: activity 1176 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1176" [disabled] [ref=f3e502]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e503]:
+                - generic [ref=f3e504]:
+                  - checkbox "activity 1180 · MINIGAME · readiness READY · default 7d" [ref=f3e505]
+                  - text: activity 1180 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1180" [disabled] [ref=f3e506]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e507]:
+                - generic [ref=f3e508]:
+                  - checkbox "activity 1185 · MINIGAME · readiness READY · default 7d" [ref=f3e509]
+                  - text: activity 1185 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1185" [disabled] [ref=f3e510]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e511]:
+                - generic [ref=f3e512]:
+                  - checkbox "activity 1191 · MINIGAME · readiness READY · default 7d" [ref=f3e513]
+                  - text: activity 1191 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1191" [disabled] [ref=f3e514]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e515]:
+                - generic [ref=f3e516]:
+                  - checkbox "activity 1200 · MINIGAME · readiness READY" [ref=f3e517]
+                  - text: activity 1200 · MINIGAME · readiness READY
+                - combobox "staged run for activity 1200" [disabled] [ref=f3e518]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e519]:
+                - generic [ref=f3e520]:
+                  - checkbox "activity 1204 · MINIGAME · readiness READY · default 14d" [ref=f3e521]
+                  - text: activity 1204 · MINIGAME · readiness READY · default 14d
+                - combobox "staged run for activity 1204" [disabled] [ref=f3e522]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e523]:
+                - generic [ref=f3e524]:
+                  - checkbox "activity 1208 · MINIGAME · readiness READY · default 7d" [ref=f3e525]
+                  - text: activity 1208 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1208" [disabled] [ref=f3e526]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e527]:
+                - generic [ref=f3e528]:
+                  - checkbox "activity 1209 · MINIGAME · readiness READY · default 7d" [ref=f3e529]
+                  - text: activity 1209 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1209" [disabled] [ref=f3e530]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e531]:
+                - generic [ref=f3e532]:
+                  - checkbox "activity 1224 · MINIGAME · readiness READY · default 3d" [ref=f3e533]
+                  - text: activity 1224 · MINIGAME · readiness READY · default 3d
+                - combobox "staged run for activity 1224" [disabled] [ref=f3e534]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e535]:
+                - generic [ref=f3e536]:
+                  - checkbox "activity 1228 · MINIGAME · readiness READY · default 28d" [ref=f3e537]
+                  - text: activity 1228 · MINIGAME · readiness READY · default 28d
+                - combobox "staged run for activity 1228" [disabled] [ref=f3e538]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e539]:
+                - generic [ref=f3e540]:
+                  - checkbox "activity 1229 · MINIGAME · readiness READY · default 7d" [ref=f3e541]
+                  - text: activity 1229 · MINIGAME · readiness READY · default 7d
+                - combobox "staged run for activity 1229" [disabled] [ref=f3e542]:
+                  - option "No staged run (built-in content)" [selected]
+              - generic [ref=f3e543]:
+                - generic [ref=f3e544]:
+                  - checkbox "activity 1233 · MINIGAME · readiness READY · default 3d" [ref=f3e545]
+                  - text: activity 1233 · MINIGAME · readiness READY · default 3d
+                - combobox "staged run for activity 1233" [disabled] [ref=f3e546]:
+                  - option "No staged run (built-in content)" [selected]
+            - paragraph
+            - paragraph [ref=f3e547]: No duration chosen.
+            - generic [ref=f3e548]:
+              - button "Choose duration" [ref=f3e549] [cursor=pointer]
+              - button "Schedule" [ref=f3e550] [cursor=pointer]
+        - generic [ref=f3e551]:
+          - heading "Change a single-server event" [level=2] [ref=f3e553]
+          - generic [ref=f3e554]:
+            - generic [ref=f3e555]:
+              - generic [ref=f3e556]: Occurrence
+              - combobox "Occurrence" [ref=f3e557]:
+                - option "choose one" [selected]
+                - option "#1 · 1008 · RUNNING"
+                - option "#117 · 1016 · SCHEDULED"
+                - option "#116 · 1016 · SCHEDULED"
+                - option "#115 · 1008 · SCHEDULED"
+            - generic [ref=f3e558]:
+              - button "Extend" [disabled] [ref=f3e559]
+              - button "End now" [disabled] [ref=f3e560]
+              - button "Make permanent" [disabled] [ref=f3e561]
+        - generic [ref=f3e563]:
+          - generic [ref=f3e564]: Configurable events
+          - generic [ref=f3e565]:
+            - generic [ref=f3e567]:
+              - generic [ref=f3e568]: Template
+              - combobox [ref=f3e569]:
+                - option "1149 · Double Skin Consume" [selected]
+                - option "1185 · Academy Supermarket"
+            - generic [ref=f3e570]:
+              - paragraph [ref=f3e571]: "Build one skin_consume_pair run: pick two skins, compose the 832x661 cutouts on the two canvases, choose the background and name, then validate and stage it. Every price, gift and picture is written into one immutable run."
+              - generic [ref=f3e572]:
+                - generic [ref=f3e573]:
+                  - generic [ref=f3e574]: Left skin
+                  - button "Pick left skin" [ref=f3e575] [cursor=pointer]
+                  - generic [ref=f3e576]: No skin chosen.
+                - generic [ref=f3e577]:
+                  - generic [ref=f3e578]: Right skin
+                  - button "Pick right skin" [ref=f3e579] [cursor=pointer]
+                  - generic [ref=f3e580]: No skin chosen.
+                - generic [ref=f3e581]:
+                  - generic [ref=f3e582]: Run name
+                  - textbox "the left skin's name" [ref=f3e583]
+              - generic [ref=f3e584]:
+                - generic [ref=f3e585]:
+                  - generic [ref=f3e586]: Background picture (uploaded as a media item)
+                  - button "Choose File" [ref=f3e587] [cursor=pointer]
+                - button "Keep current background" [ref=f3e589] [cursor=pointer]
+                - paragraph [ref=f3e591]: Using the current 1149_bg.png.
+              - generic [ref=f3e592]:
+                - generic [ref=f3e593]:
+                  - generic [ref=f3e594]: Left picture (832x661)
+                  - generic [ref=f3e596]:
+                    - generic [ref=f3e597]:
+                      - generic [ref=f3e598]: Zoom
+                      - slider "Zoom" [ref=f3e599]: "1"
+                    - generic [ref=f3e600]:
+                      - generic [ref=f3e601]: X
+                      - slider "X" [ref=f3e602]: "0"
+                    - generic [ref=f3e603]:
+                      - generic [ref=f3e604]: "Y"
+                      - slider "Y" [ref=f3e605]: "0"
+                - generic [ref=f3e606]:
+                  - generic [ref=f3e607]: Right picture (832x661)
+                  - generic [ref=f3e609]:
+                    - generic [ref=f3e610]:
+                      - generic [ref=f3e611]: Zoom
+                      - slider "Zoom" [ref=f3e612]: "1"
+                    - generic [ref=f3e613]:
+                      - generic [ref=f3e614]: X
+                      - slider "X" [ref=f3e615]: "0"
+                    - generic [ref=f3e616]:
+                      - generic [ref=f3e617]: "Y"
+                      - slider "Y" [ref=f3e618]: "0"
+              - generic [ref=f3e619]:
+                - generic [ref=f3e620]: List tab 199x104
+                - generic [ref=f3e623]: Selected tab 229x125
+              - generic [ref=f3e626]:
+                - checkbox "Bundle gift = both side rows" [checked] [ref=f3e627]
+                - generic [ref=f3e628]: Bundle gift = both side rows
+              - generic [ref=f3e629]:
+                - button "Validate" [ref=f3e630] [cursor=pointer]
+                - button "Stage" [disabled] [ref=f3e631]
+                - button "Build assets with this run" [ref=f3e632] [cursor=pointer]
+                - button "Build code with this run" [ref=f3e633] [cursor=pointer]
+              - paragraph [ref=f3e634]: Pick two skins to begin.
+            - generic [ref=f3e635]:
+              - heading "Staged runs" [level=6] [ref=f3e636]
+              - table [ref=f3e637]:
+                - row [ref=f3e638]:
+                  - columnheader "Run" [ref=f3e639]
+                  - columnheader "Template" [ref=f3e640]
+                  - columnheader "Name" [ref=f3e641]
+                  - columnheader "SHA" [ref=f3e642]
+                  - columnheader "Created" [ref=f3e643]
+                - row [ref=f3e644]:
+                  - cell "1" [ref=f3e645]
+                  - cell "skin_consume_pair · 1149" [ref=f3e646]
+                  - cell "Snow Elf" [ref=f3e647]
+                  - cell "e78785d57a1a" [ref=f3e648]
+                  - cell "2026-11-30T00:29:16.257702Z" [ref=f3e649]

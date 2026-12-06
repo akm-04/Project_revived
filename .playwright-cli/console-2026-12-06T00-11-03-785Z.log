@@ -1,0 +1,17 @@
+[     329ms] [VERBOSE] [DOM] Password forms should have (optionally hidden) username fields for accessibility: (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:18960/:0
+[     329ms] [VERBOSE] [DOM] Password forms should have (optionally hidden) username fields for accessibility: (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:18960/:0
+[     347ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18960/favicon.ico:0
+[  147814ms] TypeError: academyDefaultRows is not a function
+    at mountConfigurableEvents (http://127.0.0.1:18960/gui/pages/events_configurable.js:291:52)
+    at Module.renderPage (http://127.0.0.1:18960/gui/pages/events.js:84:3)
+    at renderPage (http://127.0.0.1:18960/gui/shell.js:463:10)
+[  157972ms] TypeError: academyDefaultRows is not a function
+    at mountConfigurableEvents (http://127.0.0.1:18960/gui/pages/events_configurable.js:291:52)
+    at Module.renderPage (http://127.0.0.1:18960/gui/pages/events.js:84:3)
+    at renderPage (http://127.0.0.1:18960/gui/shell.js:463:10)
+[  261669ms] [VERBOSE] [DOM] Password forms should have (optionally hidden) username fields for accessibility: (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:18960/:0
+[  373407ms] [VERBOSE] [DOM] Password forms should have (optionally hidden) username fields for accessibility: (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:18960/:0
+[  373407ms] [VERBOSE] [DOM] Password forms should have (optionally hidden) username fields for accessibility: (More info: https://goo.gl/9p2vKq) %o @ http://127.0.0.1:18960/:0
+[  373425ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18960/favicon.ico:0
+[ 1018400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://127.0.0.1:18960/agent/v1/backend/status:0
+[ 1033421ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://127.0.0.1:18960/agent/v1/backend/status:0

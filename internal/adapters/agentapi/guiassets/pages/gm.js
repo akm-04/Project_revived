@@ -101,7 +101,7 @@ export function renderPage(container, context) {
     }
     const confirmation = await confirmAction({
       title: "Answer GM message",
-      summary: "Send this answer to the player. It is stored as a GM answer row and served in the in-game GM chat (MID 4).",
+      summary: "Send this answer to the player. It is stored as a GM answer row and served in the in-game GM chat.",
       confirmLabel: "Send answer",
     });
     if (confirmation === null) {
@@ -179,14 +179,15 @@ function buildOverview(gmModule) {
   heading.textContent = "GM questions";
   const hint = document.createElement("p");
   hint.className = "hint";
-  hint.textContent = "Player questions from the in-game GM window, answered here and served in MID 4.";
+  hint.textContent = "Player questions from the in-game GM window, answered here and served in the in-game GM chat.";
   const rows = document.createElement("dl");
   rows.className = "row";
   const state = overviewRow(rows, "Module", "gm-module-state");
   if (gmModule === null) {
     state.textContent = "absent from the module list";
   } else if (gmModule.planned) {
-    state.textContent = "planned: " + gmModule.planned;
+    state.textContent = "Not available in this build";
+    state.title = "planned: " + gmModule.planned;
   } else {
     state.textContent = "registered";
   }
@@ -355,11 +356,13 @@ function buildAnswer(gmModule, inbox) {
   const answerField = fieldMatching(fields, answerFieldPattern);
   const planned = gmModule !== null && Boolean(gmModule.planned);
   if (planned) {
-    hint.textContent = "The GM module is planned, not callable yet: " + gmModule.planned;
+    hint.textContent = "This feature is not available in this build.";
+    hint.title = "planned: " + gmModule.planned;
   } else if (command === null) {
     hint.textContent = "gm.answer is not declared by this agent's module list.";
   } else if (fields.length === 0) {
-    hint.textContent = "gm.answer declares no payload fields in this build, so the answer shape is UNKNOWN and cannot be sent from this page.";
+    hint.textContent = "This build does not declare the answer fields, so an answer cannot be sent from this page.";
+    hint.title = "gm.answer declares no payload fields";
   } else if (answerField === null) {
     hint.textContent = "gm.answer declares no answer field in this build, so the typed answer has no payload field.";
   } else {
@@ -445,11 +448,13 @@ function buildCatcher(gmModule) {
   const allowField = fieldMatching(fields, catcherAllowListFieldPattern);
   const planned = gmModule !== null && Boolean(gmModule.planned);
   if (planned) {
-    hint.textContent = "The GM module is planned, not callable yet: " + gmModule.planned;
+    hint.textContent = "This feature is not available in this build.";
+    hint.title = "planned: " + gmModule.planned;
   } else if (command === null) {
     hint.textContent = "gm.catcher_mode is not declared by this agent's module list.";
   } else if (fields.length === 0) {
-    hint.textContent = "gm.catcher_mode declares no payload fields in this build, so the mode shape is UNKNOWN and cannot be sent from this page.";
+    hint.textContent = "This build does not declare the catcher-mode fields, so a mode cannot be sent from this page.";
+    hint.title = "gm.catcher_mode declares no payload fields";
   } else if (modeField === null) {
     hint.textContent = "gm.catcher_mode declares no mode field in this build, so the selected mode has no payload field.";
   } else {

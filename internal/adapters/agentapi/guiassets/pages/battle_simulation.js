@@ -3,6 +3,12 @@
 import { confirmAction } from "../components/confirm_action.js";
 import { pageHeader, setStatus } from "../components/format.js";
 import { describeReply, request } from "../transport.js";
+import {
+  battleRouteClient,
+  battleRouteCustom,
+  battleRouteGroup,
+  battleRouteServer,
+} from "./battle_route_group.js";
 
 const routeStatusRead = "/agent/v1/reads/tuning.combat_route.status";
 const routeRevisionsRead = "/agent/v1/reads/tuning.combat_route.revisions";
@@ -36,6 +42,47 @@ export function renderPage(container, context) {
   const summary = document.createElement("p");
   summary.className = "mb-2";
   summary.id = "battle-simulation-summary";
+
+  const routeCard = document.createElement("div");
+  routeCard.className = "card card-body mb-3";
+  const routeTitle = document.createElement("h2");
+  routeTitle.className = "card-title";
+  routeTitle.textContent = "Battles resolve on";
+  const routeGroup = document.createElement("fieldset");
+  routeGroup.className = "mb-0";
+  routeGroup.id = "battle-route-group";
+  const routeLegend = document.createElement("legend");
+  routeLegend.className = "visually-hidden";
+  routeLegend.textContent = "Battles resolve on";
+  const routeOptions = document.createElement("div");
+  routeOptions.className = "d-flex flex-wrap gap-3";
+  const routeInputs = {};
+  for (const [value, labelText] of [
+    [battleRouteServer, "All on server"],
+    [battleRouteClient, "All on client"],
+    [battleRouteCustom, "Custom per mode"],
+  ]) {
+    const label = document.createElement("label");
+    label.className = "form-check form-check-inline mb-0";
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.className = "form-check-input";
+    input.name = "battle-route-all";
+    input.value = value;
+    input.id = "battle-route-all-" + value;
+    const text = document.createElement("span");
+    text.className = "form-check-label";
+    text.textContent = labelText;
+    label.append(input, text);
+    routeOptions.append(label);
+    routeInputs[value] = input;
+  }
+  const routeStatus = document.createElement("p");
+  routeStatus.className = "status mt-2 mb-0";
+  routeStatus.id = "battle-route-status";
+  routeStatus.setAttribute("role", "status");
+  routeGroup.append(routeLegend, routeOptions, routeStatus);
+  routeCard.append(routeTitle, routeGroup);
 
   const tableCard = document.createElement("div");
   tableCard.className = "card card-body mb-3";
@@ -136,13 +183,20 @@ export function renderPage(container, context) {
   benchNote.className = "module-help";
   benchNote.textContent = "Bench one idle phone against the server: the run pushes settled jobs to its live realtime session, compares the results and never starts, resolves or settles an attempt.";
   const benchForm = document.createElement("div");
-  benchForm.className = "action-row mb-2";
+  benchForm.className = "action-row align-items-end mb-2";
+  const benchAccountLabel = document.createElement("label");
+  benchAccountLabel.className = "form-label mb-0";
+  benchAccountLabel.htmlFor = "battle-simulation-bench-account";
+  benchAccountLabel.textContent = "Account UUID";
   const benchAccount = document.createElement("input");
   benchAccount.type = "text";
   benchAccount.className = "form-control form-control-sm";
   benchAccount.id = "battle-simulation-bench-account";
-  benchAccount.placeholder = "account UUID";
   benchAccount.autocomplete = "off";
+  const benchPerModeLabel = document.createElement("label");
+  benchPerModeLabel.className = "form-label mb-0";
+  benchPerModeLabel.htmlFor = "battle-simulation-bench-per-mode";
+  benchPerModeLabel.textContent = "Samples per mode";
   const benchPerMode = document.createElement("input");
   benchPerMode.type = "number";
   benchPerMode.className = "form-control form-control-sm";
@@ -160,7 +214,7 @@ export function renderPage(container, context) {
   benchRefresh.className = "btn btn-outline-secondary btn-sm";
   benchRefresh.id = "battle-simulation-bench-refresh";
   benchRefresh.textContent = "Refresh status";
-  benchForm.append(benchAccount, benchPerMode, benchStart, benchRefresh);
+  benchForm.append(benchAccountLabel, benchAccount, benchPerModeLabel, benchPerMode, benchStart, benchRefresh);
   const benchStatusLine = document.createElement("p");
   benchStatusLine.className = "status";
   benchStatusLine.id = "battle-simulation-bench-status";
@@ -194,7 +248,7 @@ export function renderPage(container, context) {
   clientNote.id = "battle-simulation-client-modes";
   clientCard.append(clientTitle, clientNote);
 
-  container.append(heading, help, status, summary, tableCard, jobsCard, revisionsCard, benchCard, clientCard);
+  container.append(heading, help, status, summary, routeCard, tableCard, jobsCard, revisionsCard, benchCard, clientCard);
 
   const state = { status: null, staged: new Map(), revisions: [], benchID: "" };
 
@@ -204,6 +258,18 @@ export function renderPage(container, context) {
       return;
     }
     stage(input.dataset.mode, input.value);
+  });
+  routeOptions.addEventListener("change", (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== "radio" || !input.checked) {
+      return;
+    }
+    if (input.value === battleRouteCustom) {
+      showPerModeTable();
+      routeStatus.textContent = "Choose a route per mode below.";
+      return;
+    }
+    void applyAllModes(input.value);
   });
   apply.addEventListener("click", () => {
     void applyChanges();
@@ -239,6 +305,29 @@ export function renderPage(container, context) {
       state.staged.set(key, route);
     }
     updatePending();
+    showPerModeTable();
+    routeStatus.textContent = "Staged changes; apply them below.";
+  }
+
+  function showPerModeTable() {
+    routeInputs[battleRouteCustom].checked = true;
+    tableCard.hidden = false;
+  }
+
+  function showRouteGroup(group) {
+    for (const [choice, input] of Object.entries(routeInputs)) {
+      input.checked = choice === group;
+    }
+    tableCard.hidden = group !== battleRouteCustom;
+    if (group === battleRouteServer) {
+      routeStatus.textContent = "Every switchable mode resolves on the server.";
+      return;
+    }
+    if (group === battleRouteClient) {
+      routeStatus.textContent = "Every switchable mode resolves on the client.";
+      return;
+    }
+    routeStatus.textContent = "The modes use different routes; choose Custom per mode to change one.";
   }
 
   function configuredLabel(row) {
@@ -389,6 +478,7 @@ export function renderPage(container, context) {
     }
     fillSummary();
     fillTable();
+    showRouteGroup(battleRouteGroup(state.status.modes));
     await loadRevisions();
     setStatus(status, "Loaded " + state.status.modes.length + " registered modes.", "");
   }
@@ -430,6 +520,20 @@ export function renderPage(container, context) {
     revisionsStatus.textContent = state.revisions.length === 0 ? "No route revision history yet." : "";
   }
 
+  // editableDocument copies the document and drops entries the registry no
+  // longer recognises, so a bulk write never sends a key the backend refuses.
+  function editableDocument() {
+    const payload = JSON.parse(JSON.stringify(state.status.document));
+    if (payload.modes === null || typeof payload.modes !== "object") {
+      payload.modes = {};
+    }
+    const unregistered = Array.isArray(state.status.unregistered) ? state.status.unregistered : [];
+    for (const entry of unregistered) {
+      delete payload.modes[entry.mode];
+    }
+    return payload;
+  }
+
   function changeSummary(changes) {
     const parts = [];
     for (const [key, route] of changes) {
@@ -437,6 +541,45 @@ export function renderPage(container, context) {
       parts.push((row === null ? key : row.name) + " " + (row === null ? "" : row.configured) + " -> " + route);
     }
     return "Change " + parts.length + " mode" + (parts.length === 1 ? ": " : "s: ") + parts.join("; ") + ".";
+  }
+
+  function switchableModes() {
+    return state.status.modes.filter((mode) => mode.simulation === serverSimulation && mode.client_capable);
+  }
+
+  function allModesSummary(changes, route) {
+    const parts = changes.map((mode) => mode.name + " (" + mode.configured + " -> " + route + ")");
+    return "Set " + parts.length + " switchable mode" + (parts.length === 1 ? "" : "s") + " to " + route + ": " + parts.join("; ") + ".";
+  }
+
+  async function applyAllModes(group) {
+    if (state.status === null) {
+      return;
+    }
+    const route = group === battleRouteServer ? "SERVER" : "CLIENT";
+    const changes = switchableModes().filter((mode) => mode.configured !== route);
+    if (changes.length === 0) {
+      showRouteGroup(battleRouteGroup(state.status.modes));
+      setStatus(routeStatus, "Every switchable mode is already " + route + ".", "");
+      return;
+    }
+    const confirmation = await confirmAction({
+      title: route === "SERVER" ? "Resolve every battle on the server" : "Resolve every battle on the client",
+      summary: allModesSummary(changes, route),
+      confirmLabel: "Set " + changes.length + " mode" + (changes.length === 1 ? "" : "s") + " to " + route,
+    });
+    if (confirmation === null) {
+      showRouteGroup(battleRouteGroup(state.status.modes));
+      return;
+    }
+    const payload = editableDocument();
+    for (const mode of switchableModes()) {
+      payload.modes[mode.mode] = route;
+    }
+    routeInputs[group].disabled = true;
+    const reply = await request(routeSetCommand, commandBody(payload, confirmation, state.status.revision));
+    routeInputs[group].disabled = false;
+    await settle(reply, "Applied: " + changes.length + " switchable mode" + (changes.length === 1 ? "" : "s") + " set to " + route + ".");
   }
 
   async function applyChanges() {
@@ -452,7 +595,7 @@ export function renderPage(container, context) {
     if (confirmation === null) {
       return;
     }
-    const payload = JSON.parse(JSON.stringify(state.status.document));
+    const payload = editableDocument();
     for (const [key, route] of changes) {
       payload.modes[key] = route;
     }

@@ -1570,7 +1570,7 @@
    "mid": 1050
   },
   {
-   "effect": "unknown",
+   "effect": "state",
    "mid": 1051
   },
   {
@@ -3482,11 +3482,11 @@
    "mid": 2578
   },
   {
-   "effect": "unknown",
+   "effect": "state",
    "mid": 2580
   },
   {
-   "effect": "unknown",
+   "effect": "state",
    "mid": 2581
   },
   {
@@ -4666,7 +4666,7 @@
    "mid": 3106
   },
   {
-   "effect": "unknown",
+   "effect": "state",
    "mid": 3107
   },
   {

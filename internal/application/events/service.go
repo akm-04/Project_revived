@@ -331,6 +331,7 @@ type Store interface {
 	LockOccurrenceSharedTx(context.Context, tx.Tx, int64) (*events.Occurrence, error)
 	ActiveOccurrenceTx(context.Context, tx.Queryer, int64, int64, time.Time) (*events.Occurrence, error)
 	ActiveOccurrencesTx(context.Context, tx.Queryer, int64, time.Time) ([]events.Occurrence, error)
+	NoticeWindowTx(context.Context, tx.Queryer, int64, time.Time) ([]events.Occurrence, error)
 	ClaimOccurrenceTx(context.Context, tx.Queryer, int64, int64, time.Time) (*events.Occurrence, error)
 	OccurrenceTx(context.Context, tx.Queryer, int64) (*events.Occurrence, error)
 	SaveOccurrenceTx(context.Context, tx.Tx, events.Occurrence) error
@@ -444,6 +445,21 @@ type Commands struct {
 	Heroes map[int64]string
 	// RunCoverage is the rule 6a gate both active OTA lanes answer.
 	RunCoverage RunCoverage
+	// Notices recomputes the automatic lobby notices in the command's own
+	// transaction, so publication never drifts from the event schedule.
+	Notices NoticeSync
+}
+
+// NoticeSync is the publication auto-notice recompute seam (T0080).
+type NoticeSync interface {
+	ReconcileNoticesTx(context.Context, tx.Tx, []int64, time.Time) error
+}
+
+func (commands Commands) reconcileNotices(ctx context.Context, transaction tx.Tx, servers []int64, at time.Time) error {
+	if commands.Notices == nil {
+		return nil
+	}
+	return commands.Notices.ReconcileNoticesTx(ctx, transaction, servers, at)
 }
 
 // Service serves the bounded reads and the ActiveModifiers seam.

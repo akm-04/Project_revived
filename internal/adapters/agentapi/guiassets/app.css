@@ -681,6 +681,19 @@ textarea:not(.form-control) {
   white-space: nowrap;
 }
 
+/* BR7: the dashboard addresses stay on one line and scroll sideways instead
+   of breaking a URL mid-word. */
+.server-url {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-x: auto;
+}
+
+.server-url code {
+  white-space: nowrap;
+}
+
 .player-table-scroll {
   max-height: 320px;
   overflow: auto;
@@ -769,7 +782,10 @@ label.form-check,
   padding-inline-start: 0;
 }
 
-.form-check .form-check-input {
+.form-check .form-check-input,
+/* A checkbox used directly in a table cell carries no .form-check wrapper, so
+   it keeps Tabler's round 16px shape without this rule (BR9). */
+input[type="checkbox"].form-check-input {
   /* Tabler sets this from --tblr-border-radius (8px) on the input itself: a round 16px checkbox. */
   --tblr-form-check-border-radius: 4px;
   width: 1rem;
@@ -811,4 +827,191 @@ label.form-check,
   .action-row > .btn {
     flex: 1 1 auto;
   }
+}
+
+
+/* ---------------------------------------------------------------------------
+   T0083A: shared expandable list (C1) and collapsed sections (C2). */
+.section-card > .section-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: var(--tblr-card-spacer-y) var(--tblr-card-spacer-x);
+  cursor: pointer;
+  list-style: none;
+}
+
+.section-card > .section-summary::-webkit-details-marker {
+  display: none;
+}
+
+.section-card > .section-summary::after {
+  content: "▾";
+  color: var(--tblr-secondary-color);
+}
+
+.section-card:not([open]) > .section-summary::after {
+  content: "▸";
+}
+
+.section-card > .section-body {
+  padding-top: 0;
+}
+
+.expandable-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.expandable-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.expandable-filter {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.expandable-filter .form-label {
+  margin-bottom: 0.25rem;
+}
+
+.expandable-status,
+.expandable-empty {
+  margin: 0;
+}
+
+.expandable-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.expandable-list-popup .expandable-rows {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.expandable-row {
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  background: var(--tblr-bg-surface);
+  color: var(--tblr-body-color);
+}
+
+.expandable-row[open] {
+  border-color: var(--tblr-primary);
+}
+
+.expandable-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.expandable-summary::-webkit-details-marker {
+  display: none;
+}
+
+.expandable-select {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.expandable-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.expandable-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.expandable-subtitle {
+  color: var(--tblr-secondary-color);
+  font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.expandable-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+
+.expandable-detail {
+  padding: 0 0.75rem 0.75rem;
+}
+
+.expandable-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.expandable-actions .segmented {
+  display: inline-flex;
+  flex: none;
+  overflow: hidden;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius-pill);
+  background: var(--tblr-bg-surface);
+}
+
+.expandable-actions .segmented-choice {
+  padding: 0.35rem 0.8rem;
+  color: var(--tblr-body-color);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.expandable-actions .segmented-choice + .segmented-choice {
+  border-inline-start: 1px solid var(--tblr-border-color);
+}
+
+.expandable-actions .segmented-choice.active {
+  color: var(--tblr-primary-fg);
+  background: var(--tblr-primary);
+}
+
+.expandable-actions .segmented-choice:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.backup-create {
+  margin-top: 0.75rem;
+/* G45/BR4: the terminal password prompt is the only modal on the page; its
+   native backdrop covers the whole viewport. */
+#terminal-password-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+#terminal-password-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
 }

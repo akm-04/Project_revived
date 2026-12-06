@@ -1,126 +1,180 @@
 "use strict";
 
 import { confirmAction } from "../components/confirm_action.js";
-import { formatTime, pageHeader, setStatus } from "../components/format.js";
+import { mountExpandableList, openListPopup } from "../components/expandable_list.js";
+import { formatTime, formatTimeText, pageHeader, setStatus } from "../components/format.js";
+import { actionButton, createModal, errorParagraph } from "../components/modal.js";
 import { openPathPicker } from "../components/path_picker.js";
+import { collapsibleSection } from "../components/section.js";
 import { describeReply, request } from "../transport.js";
 
 const operationPollMilliseconds = 1000;
+const listPageSize = 50;
 const noBackupFolderMessage = "No backup folder set. Choose a folder to enable snapshots.";
-const snapshotColumns = ["Restore", "Select", "Snapshot", "Name", "Time", "Size", "Backend", "Migration", "State", "Keep", "Delete"];
 
-// renderPage is the Backups screen: the snapshot overview and table first, the
-// three agent-run actions below. Update backend stays under Advanced.
+// renderPage is the Backups screen (G44): one summary card, the schedule and
+// retention section, and the collapsed automatic snapshot list. Manual
+// snapshots live in the shared list popup, pinned first then newest first.
 export function renderPage(container, context) {
   container.replaceChildren();
   container.append(pageHeader(context.page.label));
-  const folder = buildFolderCard();
-  const overview = buildOverview();
-  const settings = buildSettingsCard();
-  const list = buildList();
-  const snapshot = buildSnapshotAction();
-  const restore = buildAction("Restore selected snapshot");
-  const prune = buildAction("Prune snapshots");
-  container.append(folder.card, overview.card, settings.card, list.card, snapshot.card, restore.card, prune.card);
-  restore.button.disabled = true;
 
-  let selectedEntry = null;
-  let backendMigration = null;
+  const pageIdentifier = context.page.id;
   let loadedBackups = [];
   let loadedKeepPrune = {};
+  let loadedSettings = null;
   let currentKeep = null;
   let currentSchedule = "1d";
-  const selectedIDs = new Set();
+  let backendMigration = null;
 
-  function selectSnapshot(entry) {
-    if (entry.damaged === true) {
-      return;
-    }
-    selectedEntry = entry;
-    selectedIDs.clear();
-    for (const table of [list.automatic, list.manual]) {
-      for (const checkbox of table.querySelectorAll("input[type=checkbox]")) {
-        checkbox.checked = false;
-      }
-    }
-    updateDeleteSelected();
-    restore.button.disabled = false;
-  }
+  const summary = buildSummaryCard();
+  const settingsSection = collapsibleSection("Schedule and retention", {
+    id: "backup-schedule",
+    page: pageIdentifier,
+  });
+  const settings = buildSettingsCard();
+  settingsSection.body.append(settings.element);
+  const automaticSection = collapsibleSection("Automatic snapshots", {
+    id: "backup-automatic",
+    page: pageIdentifier,
+  });
+  const automaticList = mountExpandableList(automaticSection.body, {
+    selection: "single",
+    search: false,
+    emptyText: "No automatic snapshots yet.",
+    load: ({ after }) => pagedRows(automaticSnapshots(), after),
+    summary: snapshotSummary,
+    detail: snapshotDetail,
+    actions: [
+      { label: "Restore", tone: "primary", selection: "single", selectable: notDamaged, run: restoreSnapshots },
+    ],
+  });
+  container.append(summary.card, settingsSection.element, automaticSection.element);
 
-  function toggleSelected(entry, checked) {
-    if (checked) {
-      selectedEntry = null;
-      restore.button.disabled = true;
-      for (const table of [list.automatic, list.manual]) {
-        for (const radio of table.querySelectorAll("input[type=radio]")) {
-          radio.checked = false;
-        }
-      }
-      selectedIDs.add(entry.id);
-    } else {
-      selectedIDs.delete(entry.id);
-    }
-    updateDeleteSelected();
-  }
-
-  function updateDeleteSelected() {
-    list.deleteSelected.disabled = selectedIDs.size === 0;
-    list.deleteSelected.textContent =
-      selectedIDs.size === 0 ? "Delete selected" : "Delete selected (" + selectedIDs.size + ")";
-  }
+  const snapshotBox = { card: summary.card, status: summary.snapshotStatus, result: summary.snapshotResult };
 
   async function loadList() {
-    list.status.textContent = "";
-    overview.status.textContent = "";
+    setStatus(summary.status, "", "");
     const reply = await request("/agent/v1/backup/list");
     if (reply.unauthorized) {
       return;
     }
     if (!reply.ok) {
-      fillOverview(overview, null);
-      for (const table of [list.automatic, list.manual]) {
-        table.replaceChildren(tableHead(snapshotColumns));
-        table.append(noRowsRow(snapshotColumns.length, "The snapshot list is unavailable."));
-      }
-      setStatus(list.status, describeReply(reply), "error");
+      loadedBackups = [];
+      fillSummary(summary, null, []);
+      await automaticList.reload();
+      setStatus(summary.status, describeReply(reply), "error");
       return;
     }
     const body = reply.body && typeof reply.body === "object" ? reply.body : {};
     const backups = Array.isArray(body.backups) ? body.backups : [];
-    const hasFolder = typeof body.directory === "string" && body.directory !== "";
-    folder.input.value = hasFolder ? body.directory : "";
-    snapshot.button.disabled = !hasFolder;
-    if (hasFolder) {
-      if (folder.status.textContent === noBackupFolderMessage) {
-        folder.status.textContent = "";
-      }
-    } else {
-      setStatus(folder.status, noBackupFolderMessage, "error");
-    }
     loadedBackups = backups;
     loadedKeepPrune = body.keep_prune && typeof body.keep_prune === "object" ? body.keep_prune : {};
-    selectedEntry = null;
-    selectedIDs.clear();
-    updateDeleteSelected();
     backendMigration =
       typeof body.backend_migration === "number" && Number.isFinite(body.backend_migration)
         ? body.backend_migration
         : null;
-    restore.button.disabled = true;
-    fillOverview(overview, body);
-    fillSettings(settings, body);
     currentKeep = typeof body.keep === "number" ? body.keep : null;
     currentSchedule = typeof body.schedule === "string" && body.schedule !== "" ? body.schedule : "1d";
-    const tableContext = { selectSnapshot, toggleSelected, onDelete: deleteSnapshots, onKeepChanged: loadList, status: list.status };
-    fillTables(list, backups, tableContext);
-    setStatus(list.status, "Loaded " + backups.length + " snapshot" + (backups.length === 1 ? "." : "s."), "success");
+    loadedSettings = { schedule: currentSchedule, keep: currentKeep };
+    fillSummary(summary, body, backups);
+    fillSettings(settings, loadedSettings);
+    await automaticList.reload();
+    setStatus(summary.status, "Loaded " + backups.length + " snapshot" + (backups.length === 1 ? "." : "s."), "success");
   }
 
-  snapshot.button.addEventListener("click", async () => {
-    const name = snapshot.name.value.trim();
-    const pin = snapshot.pin.checked;
+  function chosenSchedule() {
+    const checked = settings.schedule.querySelector("input[type=radio]:checked");
+    return checked === null ? currentSchedule : checked.value;
+  }
+
+  function chosenKeep() {
+    const checked = settings.keep.querySelector("input[type=radio]:checked");
+    return checked === null ? currentKeep : Number(checked.value);
+  }
+
+  function refillSettings() {
+    if (loadedSettings !== null) {
+      fillSettings(settings, loadedSettings);
+    }
+  }
+
+  function storedSettingsText() {
+    return "scheduled snapshots " + scheduleLabel(currentSchedule) +
+      ", keeping the newest " + presentNumber(currentKeep, "not recorded") + " automatic snapshots";
+  }
+
+  async function refuseSave(reply) {
+    const reason = describeReply(reply);
+    await loadList();
+    setStatus(settings.status, reason, "error");
+  }
+
+  async function applySettings() {
+    const schedule = chosenSchedule();
+    const keep = chosenKeep();
+    const scheduleChanged = schedule !== currentSchedule;
+    const keepChanged = currentKeep !== null && keep !== currentKeep;
+    settings.apply.disabled = true;
+    try {
+      if (keepChanged && keep < currentKeep) {
+        const count = presentNumber(loadedKeepPrune[String(keep)], 0);
+        const snapshots = count === 1 ? "snapshot" : "snapshots";
+        const confirmation = await confirmAction({
+          title: "Lower automatic retention",
+          summary:
+            "Keep the newest " + keep + " automatic snapshots. " +
+            count + " automatic " + snapshots + " beyond that limit will be deleted now; " +
+            "pinned, damaged and in-use snapshots stay. This cannot be undone.",
+          confirmLabel: "Lower and prune",
+        });
+        if (confirmation === null) {
+          refillSettings();
+          return;
+        }
+      }
+      if (!scheduleChanged && !keepChanged) {
+        setStatus(settings.status, "No change; the stored settings are still " + storedSettingsText() + ".", "success");
+        return;
+      }
+      let pruned = 0;
+      if (scheduleChanged) {
+        const reply = await request("/agent/v1/backup/schedule", { method: "POST", body: { schedule } });
+        if (reply.unauthorized) {
+          return;
+        }
+        if (!reply.ok) {
+          await refuseSave(reply);
+          return;
+        }
+      }
+      if (keepChanged) {
+        const reply = await request("/agent/v1/backup/keep", { method: "POST", body: { keep } });
+        if (reply.unauthorized) {
+          return;
+        }
+        if (!reply.ok) {
+          await refuseSave(reply);
+          return;
+        }
+        pruned = reply.body && Array.isArray(reply.body.removed) ? reply.body.removed.length : 0;
+      }
+      await loadList();
+      setStatus(
+        settings.status,
+        "Saved: " + storedSettingsText() + (pruned > 0 ? "; " + pruned + " pruned." : "."),
+        "success",
+      );
+    } finally {
+      settings.apply.disabled = false;
+    }
+  }
+
+  async function takeSnapshot() {
+    const name = summary.snapshotName.value.trim();
+    const pin = summary.snapshotPin.checked;
     if (pin && name === "") {
-      setStatus(snapshot.status, "A name is required to keep (pin) a snapshot.", "error");
+      setStatus(summary.snapshotStatus, "A name is required to keep (pin) a snapshot.", "error");
       return;
     }
     const confirmation = await confirmAction({
@@ -135,75 +189,144 @@ export function renderPage(container, context) {
       method: "POST",
       body: { kind: "manual", name, pin, reason: confirmation.reason },
     });
-    await showOperation(snapshot, reply, confirmation);
+    await showOperation(snapshotBox, reply, confirmation);
     if (reply.ok) {
       await loadList();
     }
-  });
+  }
 
-  restore.button.addEventListener("click", async () => {
-    if (selectedEntry === null) {
-      setStatus(restore.status, "Select a valid snapshot row first.", "error");
+  async function openManualSnapshots() {
+    await openListPopup({
+      title: "Manual snapshots",
+      modalId: "backup-manual-list",
+      search: "Search manual snapshots",
+      selection: "single",
+      emptyText: "No manual snapshots yet.",
+      load: ({ search, after }) => pagedRows(manualSnapshots(search), after),
+      summary: snapshotSummary,
+      detail: snapshotDetail,
+      actions: [
+        { label: "Restore", tone: "primary", selection: "single", selectable: notDamaged, run: restoreSnapshots },
+        { label: "Prune", tone: "danger", selection: "multiple", selectable: prunable, run: pruneSnapshots },
+        { label: "Pin / Unpin", tone: "secondary", selection: "single", selectable: notDamaged, run: pinSnapshots },
+      ],
+    });
+    await loadList();
+  }
+
+  async function restoreSnapshots(chosen) {
+    const entry = chosen[0];
+    if (entry === undefined) {
       return;
     }
-    const name = presentText(selectedEntry.name, "unnamed");
-    const preview = await request("/agent/v1/backup/restore-preview?name=" + encodeURIComponent(selectedEntry.id));
+    const name = snapshotLabel(entry);
+    const previewReply = await request("/agent/v1/backup/restore-preview?name=" + encodeURIComponent(entry.id));
     const confirmation = await confirmAction({
       title: "Restore snapshot",
-      summary: restoreSummary(selectedEntry, name, backendMigration, preview.ok ? preview.body : null),
+      summary: restoreSummary(entry, name, backendMigration, previewReply.ok ? previewReply.body : null),
       confirmLabel: "Restore snapshot",
     });
     if (confirmation === null) {
       return;
     }
-    restore.status.textContent = "";
-    restore.result.textContent = "Restoring " + name + "…";
     const reply = await request("/agent/v1/backup/restore", {
       method: "POST",
-      body: { id: selectedEntry.id, reason: confirmation.reason, stream: true },
+      body: { id: entry.id, reason: confirmation.reason, stream: true },
     });
-    await showOperation(restore, reply, confirmation);
-    if (reply.ok) {
-      await loadList();
+    if (!reply.ok) {
+      throw new Error(describeReply(reply));
     }
-  });
+    await waitForOperation(reply.body);
+    await loadList();
+  }
 
-  prune.button.addEventListener("click", async () => {
+  async function pruneSnapshots(chosen) {
+    if (chosen.length === 0) {
+      return;
+    }
+    const labels = chosen.map(snapshotLabel);
+    const many = chosen.length > 1;
     const confirmation = await confirmAction({
-      title: "Prune snapshots",
+      title: many ? "Prune snapshots" : "Prune snapshot",
       summary:
-        "Delete every snapshot except the newest ones this installation keeps. " +
-        "A damaged snapshot and one a running operation references are kept.",
-      confirmLabel: "Prune",
+        "Delete " + chosen.length + " " + (many ? "snapshots" : "snapshot") + ": " +
+        labels.join("; ") + ". This removes each dump and its manifest; it cannot be undone.",
+      confirmLabel: many ? "Prune selected" : "Prune snapshot",
     });
     if (confirmation === null) {
       return;
     }
-    const reply = await request("/agent/v1/backup/prune", {
+    const reply = await request("/agent/v1/backup/delete", {
       method: "POST",
-      body: { reason: confirmation.reason },
+      body: { ids: chosen.map((entry) => entry.id), reason: confirmation.reason },
     });
-    await showOperation(prune, reply, confirmation);
-    if (reply.ok) {
-      await loadList();
+    if (!reply.ok) {
+      throw new Error(deleteFailureText(reply));
     }
-  });
+    await loadList();
+  }
 
-  folder.browse.addEventListener("click", async () => {
+  async function pinSnapshots(chosen) {
+    const entry = chosen[0];
+    if (entry === undefined) {
+      return;
+    }
+    if (entry.pinned === true) {
+      const confirmation = await confirmAction({
+        title: "Unpin snapshot",
+        summary: "Unpin \"" + snapshotLabel(entry) + "\". It returns to normal pruning and automatic steps.",
+        confirmLabel: "Unpin",
+      });
+      if (confirmation === null) {
+        return;
+      }
+      const reply = await request("/agent/v1/backup/unpin", { method: "POST", body: { id: entry.id } });
+      if (!reply.ok) {
+        throw new Error(describeReply(reply));
+      }
+      await loadList();
+      return;
+    }
+    const name = await askSnapshotName(entry);
+    if (name === null) {
+      return;
+    }
+    const reply = await request("/agent/v1/backup/pin", { method: "POST", body: { id: entry.id, name } });
+    if (!reply.ok) {
+      throw new Error(describeReply(reply));
+    }
+    await loadList();
+  }
+
+  function automaticSnapshots() {
+    return loadedBackups.filter((entry) => entry && entry.kind !== "manual").sort(newestOrder);
+  }
+
+  function manualSnapshots(searchText) {
+    const needle = typeof searchText === "string" ? searchText.trim().toLowerCase() : "";
+    return loadedBackups
+      .filter((entry) => entry && entry.kind === "manual")
+      .filter((entry) => needle === "" || snapshotSearchText(entry).includes(needle))
+      .sort(manualOrder);
+  }
+
+  summary.snapshotButton.addEventListener("click", () => void takeSnapshot());
+  summary.manualButton.addEventListener("click", () => void openManualSnapshots());
+  settings.apply.addEventListener("click", () => void applySettings());
+  summary.browse.addEventListener("click", async () => {
     const chosen = await openPathPicker({
       title: "Backup folder",
-      start: folder.input.value.trim(),
+      start: summary.input.value.trim(),
       mode: "folder",
     });
     if (chosen !== null) {
-      folder.input.value = chosen;
+      summary.input.value = chosen;
     }
   });
-
-  folder.save.addEventListener("click", async () => {
-    const path = folder.input.value.trim();
+  summary.save.addEventListener("click", async () => {
+    const path = summary.input.value.trim();
     if (path === "") {
-      setStatus(folder.status, "Choose a backup folder first.", "error");
+      setStatus(summary.folderStatus, "Choose a backup folder first.", "error");
       return;
     }
     const reply = await request("/agent/v1/backup/path", { method: "POST", body: { path } });
@@ -211,197 +334,45 @@ export function renderPage(container, context) {
       return;
     }
     if (!reply.ok) {
-      setStatus(folder.status, describeReply(reply), "error");
+      setStatus(summary.folderStatus, describeReply(reply), "error");
       return;
     }
-    setStatus(folder.status, "Backup folder set. Snapshots in it are listed.", "success");
+    setStatus(summary.folderStatus, "Backup folder set. Snapshots in it are listed.", "success");
     await loadList();
   });
-
-  settings.schedule.addEventListener("change", async (event) => {
-    if (event.target.type !== "radio" || !event.target.checked) {
-      return;
-    }
-    const reply = await request("/agent/v1/backup/schedule", { method: "POST", body: { schedule: event.target.value } });
-    if (reply.unauthorized) {
-      return;
-    }
-    if (!reply.ok) {
-      selectRadio(settings.schedule, currentSchedule);
-      setStatus(settings.status, describeReply(reply), "error");
-      return;
-    }
-    setStatus(settings.status, "Scheduled snapshots: " + scheduleLabel(event.target.value) + ".", "success");
-    await loadList();
-  });
-
-  settings.keep.addEventListener("change", async (event) => {
-    if (event.target.type !== "radio" || !event.target.checked) {
-      return;
-    }
-    const value = Number(event.target.value);
-    if (currentKeep !== null && value === currentKeep) {
-      return;
-    }
-    if (currentKeep !== null && value < currentKeep) {
-      const count = presentNumber(loadedKeepPrune[String(value)], 0);
-      const snapshots = count === 1 ? "snapshot" : "snapshots";
-      const confirmation = await confirmAction({
-        title: "Lower automatic retention",
-        summary:
-          "Keep the newest " + value + " automatic snapshots. " +
-          count + " automatic " + snapshots + " beyond that limit will be deleted now; " +
-          "pinned, damaged and in-use snapshots stay. This cannot be undone.",
-        confirmLabel: "Lower and prune",
-      });
-      if (confirmation === null) {
-        selectRadio(settings.keep, currentKeep);
-        return;
-      }
-    }
-    const reply = await request("/agent/v1/backup/keep", { method: "POST", body: { keep: value } });
-    if (reply.unauthorized) {
-      return;
-    }
-    if (!reply.ok) {
-      selectRadio(settings.keep, String(currentKeep));
-      setStatus(settings.status, describeReply(reply), "error");
-      return;
-    }
-    const removed = reply.body && Array.isArray(reply.body.removed) ? reply.body.removed.length : 0;
-    setStatus(
-      settings.status,
-      "Keeping the newest " + value + " automatic snapshots" + (removed > 0 ? "; " + removed + " pruned." : "."),
-      "success",
-    );
-    await loadList();
-  });
-
-  list.deleteSelected.addEventListener("click", () => {
-    const entries = loadedBackups.filter((entry) => selectedIDs.has(entry.id));
-    void deleteSnapshots(entries);
-  });
-
-  list.refresh.addEventListener("click", () => {
-    void loadList();
-  });
-
-  async function deleteSnapshots(entries) {
-    if (entries.length === 0) {
-      setStatus(list.status, "Select a snapshot first.", "error");
-      return;
-    }
-    const labels = entries.map(snapshotLabel);
-    const many = entries.length > 1;
-    const confirmation = await confirmAction({
-      title: many ? "Delete snapshots" : "Delete snapshot",
-      summary:
-        "Delete " + entries.length + " " + (many ? "snapshots" : "snapshot") + ": " +
-        labels.join("; ") + ". This removes each dump and its manifest; it cannot be undone.",
-      confirmLabel: many ? "Delete selected" : "Delete snapshot",
-    });
-    if (confirmation === null) {
-      return;
-    }
-    const reply = await request("/agent/v1/backup/delete", {
-      method: "POST",
-      body: { ids: entries.map((entry) => entry.id), reason: confirmation.reason },
-    });
-    if (reply.unauthorized) {
-      return;
-    }
-    await loadList();
-    showDeleteResult(list.status, reply);
-  }
 
   void loadList();
 }
 
-function showDeleteResult(status, reply) {
-  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
-  const deleted = Array.isArray(body.deleted) ? body.deleted : [];
-  const failed = Array.isArray(body.failed) ? body.failed : [];
-  if (reply.ok) {
-    setStatus(status, "Deleted " + deleted.length + " snapshot" + (deleted.length === 1 ? "." : "s."), "success");
-    return;
-  }
-  if (failed.length === 0) {
-    setStatus(status, describeReply(reply), "error");
-    return;
-  }
-  const refused = failed
-    .map((failure) => presentText(failure.id, "unknown") + " (" + presentText(failure.message, "refused") + ")")
-    .join("; ");
-  const deletedPart = deleted.length === 0 ? "Nothing was deleted" : "Deleted " + deleted.length;
-  setStatus(status, deletedPart + "; refused: " + refused + ".", "error");
-}
-
-function snapshotLabel(entry) {
-  const id = presentText(entry.id, "unknown");
-  const name = presentText(entry.name, "");
-  return name === "" ? id : name + " (" + id + ")";
-}
-
-// scheduleLabel mirrors the agent's schedule names in the status line.
-function scheduleLabel(value) {
-  return value === "off" ? "off" : "every " + value;
-}
-
-function selectRadio(group, value) {
-  for (const input of group.querySelectorAll("input[type=radio]")) {
-    input.checked = input.value === String(value);
-  }
-}
-
-// buildFolderCard is the configurable snapshot folder. Setting it validates and
-// rescans the folder at once, so an existing snapshots folder needs no restart.
-function buildFolderCard() {
+function buildSummaryCard() {
   const card = document.createElement("div");
   card.className = "card card-body";
-  const heading = document.createElement("h2");
-  heading.className = "card-title";
-  heading.textContent = "Backup folder";
-  const hint = document.createElement("p");
-  hint.className = "hint";
-  hint.textContent =
-    "Snapshots are written here. Setting a folder validates it and lists the snapshots already in it, with no restart.";
-  const group = document.createElement("div");
-  group.className = "input-group";
-  const input = document.createElement("input");
-  input.type = "text";
-  input.className = "form-control";
-  input.id = "backup-path";
-  input.autocomplete = "off";
-  input.spellcheck = false;
-  input.placeholder = "absolute folder, for example /srv/gxb/backups";
-  const browse = document.createElement("button");
-  browse.type = "button";
-  browse.className = "btn btn-outline-secondary";
-  browse.id = "backup-path-browse";
-  browse.textContent = "Browse...";
-  const save = document.createElement("button");
-  save.type = "button";
-  save.className = "btn btn-primary";
-  save.id = "backup-path-save";
-  save.textContent = "Set folder";
-  group.append(input, browse, save);
-  const status = document.createElement("p");
-  status.className = "status mt-2";
-  status.id = "backup-path-status";
-  status.setAttribute("role", "status");
-  card.append(heading, hint, group, status);
-  return { card, input, browse, save, status };
-}
-
-function buildOverview() {
-  const card = document.createElement("div");
-  card.className = "card card-body";
+  card.id = "backup-summary";
   const heading = document.createElement("h2");
   heading.className = "card-title";
   heading.textContent = "Backups";
   const hint = document.createElement("p");
   hint.className = "hint";
   hint.textContent = "Database snapshots owned by the operator agent; they stay readable while the backend is down.";
+
+  const group = document.createElement("div");
+  group.className = "input-group mb-2";
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "form-control";
+  input.id = "backup-path";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.setAttribute("aria-label", "Backup folder");
+  input.placeholder = "absolute folder, for example /srv/gxb/backups";
+  const browse = actionButton("Browse...", false, "backup-path-browse");
+  const save = actionButton("Set folder", true, "backup-path-save");
+  group.append(input, browse, save);
+  const folderStatus = document.createElement("p");
+  folderStatus.className = "status mt-2";
+  folderStatus.id = "backup-path-status";
+  folderStatus.setAttribute("role", "status");
+
   const rows = document.createElement("dl");
   rows.className = "row";
   const directory = overviewRow(rows, "Snapshot directory", "backup-directory");
@@ -409,48 +380,72 @@ function buildOverview() {
   const count = overviewRow(rows, "Snapshots", "backup-count");
   const damaged = overviewRow(rows, "Damaged", "backup-damaged");
   const newest = overviewRow(rows, "Newest", "backup-newest-age");
+
+  const manualRow = document.createElement("div");
+  manualRow.className = "action-row";
+  const manualButton = actionButton("Manual snapshots (0)", true, "backup-manual-open");
+  manualRow.append(manualButton);
+
+  const create = document.createElement("div");
+  create.className = "backup-create";
+  const nameLabel = document.createElement("label");
+  nameLabel.className = "form-label";
+  nameLabel.htmlFor = "backup-snapshot-name";
+  nameLabel.textContent = "Name (optional, 1-80 characters; required to keep)";
+  const snapshotName = document.createElement("input");
+  snapshotName.type = "text";
+  snapshotName.className = "form-control";
+  snapshotName.id = "backup-snapshot-name";
+  snapshotName.maxLength = 80;
+  snapshotName.autocomplete = "off";
+  const keepLabel = document.createElement("label");
+  keepLabel.className = "form-check";
+  const snapshotPin = document.createElement("input");
+  snapshotPin.type = "checkbox";
+  snapshotPin.className = "form-check-input";
+  snapshotPin.id = "backup-snapshot-pin";
+  const keepText = document.createElement("span");
+  keepText.className = "form-check-label";
+  keepText.textContent = "Keep (pin): never pruned";
+  keepLabel.append(snapshotPin, keepText);
+  const snapshotButton = actionButton("Back up now", true, "backup-snapshot-now");
+  const snapshotStatus = document.createElement("p");
+  snapshotStatus.className = "status mt-2";
+  snapshotStatus.setAttribute("role", "status");
+  const snapshotResult = document.createElement("pre");
+  snapshotResult.className = "component-output";
+  create.append(nameLabel, snapshotName, keepLabel, snapshotButton, snapshotStatus, snapshotResult);
+
   const status = document.createElement("p");
-  status.className = "status";
-  card.append(heading, hint, rows, status);
-  return { card, directory, keep, count, damaged, newest, status };
-}
+  status.className = "status mt-2";
+  status.id = "backup-summary-status";
+  status.setAttribute("role", "status");
 
-function overviewRow(list, label, valueID) {
-  const term = document.createElement("dt");
-  term.className = "col-5";
-  term.textContent = label;
-  const value = document.createElement("dd");
-  value.className = "col-7";
-  value.id = valueID;
-  value.textContent = "unknown";
-  list.append(term, value);
-  return value;
-}
-
-function fillOverview(overview, body) {
-  if (body === null) {
-    overview.directory.textContent = "unknown";
-    overview.keep.textContent = "unknown";
-    overview.count.textContent = "unknown";
-    overview.damaged.textContent = "unknown";
-    overview.newest.textContent = "unknown";
-    return;
-  }
-  const backups = Array.isArray(body.backups) ? body.backups : [];
-  const damaged = backups.filter((backup) => backup && backup.damaged === true).length;
-  overview.directory.textContent = presentText(body.directory, "No backup folder set");
-  overview.keep.textContent = presentNumber(body.keep, "unknown");
-  overview.count.textContent = String(backups.length);
-  overview.damaged.textContent = String(damaged);
-  overview.newest.textContent = backups.length === 0 ? "No snapshots yet" : formatAge(body.newest_age_seconds);
+  card.append(heading, hint, group, folderStatus, rows, manualRow, create, status);
+  return {
+    card,
+    input,
+    browse,
+    save,
+    folderStatus,
+    directory,
+    keep,
+    count,
+    damaged,
+    newest,
+    manualButton,
+    snapshotName,
+    snapshotPin,
+    snapshotButton,
+    snapshotStatus,
+    snapshotResult,
+    status,
+  };
 }
 
 function buildSettingsCard() {
-  const card = document.createElement("div");
-  card.className = "card card-body";
-  const heading = document.createElement("h2");
-  heading.className = "card-title";
-  heading.textContent = "Schedule and retention";
+  const element = document.createElement("div");
+  element.className = "backup-settings";
   const hint = document.createElement("p");
   hint.className = "hint";
   hint.textContent =
@@ -468,12 +463,17 @@ function buildSettingsCard() {
     ["15", "15"],
     ["30", "30"],
   ]);
+  const stored = document.createElement("p");
+  stored.className = "hint mb-2";
+  stored.id = "backup-settings-stored";
+  const apply = actionButton("Apply", true);
+  apply.id = "backup-settings-apply";
   const status = document.createElement("p");
-  status.className = "status";
+  status.className = "status mt-2";
   status.id = "backup-settings-status";
   status.setAttribute("role", "status");
-  card.append(heading, hint, schedule.group, keep.group, status);
-  return { card, schedule: schedule.group, keep: keep.group, status };
+  element.append(hint, schedule.group, keep.group, stored, apply, status);
+  return { element, schedule: schedule.group, keep: keep.group, stored, apply, status };
 }
 
 function buildRadioGroup(name, legendText, options) {
@@ -500,283 +500,232 @@ function buildRadioGroup(name, legendText, options) {
   return { group };
 }
 
+function pagedRows(rows, after) {
+  const parsed = typeof after === "string" && after !== "" ? Number(after) : 0;
+  const start = Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
+  const page = rows.slice(start, start + listPageSize);
+  const next = start + listPageSize < rows.length ? String(start + listPageSize) : "";
+  return { rows: page, next };
+}
+
+function snapshotSummary(entry) {
+  const badges = [];
+  if (entry.pinned === true) {
+    badges.push({ text: "Pinned", tone: "blue" });
+  }
+  if (entry.damaged === true) {
+    badges.push({ text: "Damaged", tone: "red" });
+  }
+  return {
+    title: snapshotTitle(entry),
+    subtitle:
+      presentText(entry.id, "no id") + " · " + formatSize(entry.size) + " · backend " +
+      versionText(entry.backend_version) + " · migration " + migrationText(entry.migration),
+    badges,
+  };
+}
+
+function snapshotDetail(entry) {
+  const list = document.createElement("dl");
+  list.className = "row mb-0";
+  detailRow(list, "Snapshot id", presentText(entry.id, "not recorded"));
+  detailRow(list, "Created", formatTime(entry.created_at));
+  detailRow(list, "Size", formatSize(entry.size));
+  detailRow(list, "Backend version", versionText(entry.backend_version));
+  detailRow(list, "Migration", migrationText(entry.migration));
+  detailRow(list, "Digest state", digestState(entry));
+  detailRow(list, "Created by", presentText(entry.operator, "not recorded"));
+  detailRow(list, "Reason", presentText(entry.reason, "not recorded"));
+  detailRow(list, "Database", presentText(entry.database, "not recorded"));
+  return list;
+}
+
+function detailRow(list, label, value) {
+  const term = document.createElement("dt");
+  term.className = "col-5";
+  term.textContent = label;
+  const detail = document.createElement("dd");
+  detail.className = "col-7";
+  if (value instanceof Node) {
+    detail.append(value);
+  } else {
+    detail.textContent = value;
+  }
+  list.append(term, detail);
+}
+
+function digestState(entry) {
+  if (entry.damaged === true) {
+    return "Does not match its manifest: " + presentText(entry.damaged_reason, "damaged");
+  }
+  return "Matches its manifest";
+}
+
+function overviewRow(list, label, valueID) {
+  const term = document.createElement("dt");
+  term.className = "col-5";
+  term.textContent = label;
+  const value = document.createElement("dd");
+  value.className = "col-7";
+  value.id = valueID;
+  value.textContent = "not recorded";
+  list.append(term, value);
+  return value;
+}
+
+function fillSummary(summary, body, backups) {
+  const manualCount = backups.filter((entry) => entry && entry.kind === "manual").length;
+  summary.manualButton.textContent = "Manual snapshots (" + manualCount + ")";
+  if (body === null) {
+    summary.directory.textContent = "not recorded";
+    summary.keep.textContent = "not recorded";
+    summary.count.textContent = "not recorded";
+    summary.damaged.textContent = "not recorded";
+    summary.newest.textContent = "not recorded";
+    summary.snapshotButton.disabled = true;
+    return;
+  }
+  const hasFolder = typeof body.directory === "string" && body.directory !== "";
+  summary.input.value = hasFolder ? body.directory : "";
+  summary.snapshotButton.disabled = !hasFolder;
+  if (hasFolder) {
+    if (summary.folderStatus.textContent === noBackupFolderMessage) {
+      summary.folderStatus.textContent = "";
+      summary.folderStatus.classList.remove("text-danger");
+    }
+  } else {
+    setStatus(summary.folderStatus, noBackupFolderMessage, "error");
+  }
+  const damaged = backups.filter((backup) => backup && backup.damaged === true).length;
+  summary.directory.textContent = presentText(body.directory, "No backup folder set");
+  summary.keep.textContent = presentNumber(body.keep, "not recorded");
+  summary.count.textContent = String(backups.length);
+  summary.damaged.textContent = String(damaged);
+  summary.newest.textContent = backups.length === 0 ? "No snapshots yet" : formatAge(body.newest_age_seconds);
+}
+
 function fillSettings(settings, body) {
   selectRadio(settings.schedule, presentText(body.schedule, "1d"));
   selectRadio(settings.keep, presentNumber(body.keep, "5"));
+  settings.stored.textContent = "Stored: " + scheduleLabel(presentText(body.schedule, "1d")) +
+    ", keeping the newest " + presentNumber(body.keep, "not recorded") + " automatic snapshots.";
 }
 
-function buildList() {
-  const card = document.createElement("div");
-  card.className = "card card-body";
-  const heading = document.createElement("h2");
-  heading.className = "card-title";
-  heading.textContent = "Snapshots";
-  const controls = document.createElement("div");
-  controls.className = "btn-list mb-2";
-  const refresh = document.createElement("button");
-  refresh.type = "button";
-  refresh.className = "btn btn-outline-secondary btn-sm";
-  refresh.id = "backup-refresh";
-  refresh.textContent = "Refresh";
-  const deleteSelected = document.createElement("button");
-  deleteSelected.type = "button";
-  deleteSelected.className = "btn btn-outline-danger btn-sm";
-  deleteSelected.id = "backup-delete-selected";
-  deleteSelected.textContent = "Delete selected";
-  deleteSelected.disabled = true;
-  controls.append(refresh, deleteSelected);
-  const automatic = buildSection("Automatic snapshots", "backup-table-automatic");
-  const manual = buildSection("Manual backups", "backup-table-manual");
-  const rule = document.createElement("hr");
-  const status = document.createElement("p");
-  status.className = "status";
-  status.id = "backup-list-status";
-  status.setAttribute("role", "status");
-  card.append(heading, controls, automatic.heading, automatic.wrap);
-  card.append(rule, manual.heading, manual.wrap, status);
-  return { card, automatic: automatic.table, manual: manual.table, status, refresh, deleteSelected };
-}
-
-function buildSection(title, tableID) {
-  const heading = document.createElement("h3");
-  heading.className = "card-subtitle mb-2";
-  heading.textContent = title;
-  const table = document.createElement("table");
-  table.className = "table table-sm table-vcenter card-table mb-0";
-  table.id = tableID;
-  const wrap = document.createElement("div");
-  wrap.className = "table-responsive";
-  wrap.append(table);
-  return { heading, wrap, table };
-}
-
-function buildAction(title, controls) {
-  const card = document.createElement("div");
-  card.className = "card card-body";
-  const heading = document.createElement("h2");
-  heading.className = "card-title";
-  heading.textContent = title;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn btn-primary";
-  button.textContent = title;
-  const status = document.createElement("p");
-  status.className = "status mt-2";
-  status.setAttribute("role", "status");
-  const result = document.createElement("pre");
-  result.className = "component-output";
-  card.append(heading);
-  for (const control of controls || []) {
-    card.append(control);
+function selectRadio(group, value) {
+  for (const input of group.querySelectorAll("input[type=radio]")) {
+    input.checked = input.value === String(value);
   }
-  card.append(button, status, result);
-  return { card, button, status, result };
 }
 
-// buildSnapshotAction adds the optional name field and the keep (pin) toggle to
-// the plain action card.
-function buildSnapshotAction() {
-  const nameLabel = document.createElement("label");
-  nameLabel.className = "form-label";
-  nameLabel.htmlFor = "backup-snapshot-name";
-  nameLabel.textContent = "Name (optional, 1-80 characters; required to keep)";
-  const name = document.createElement("input");
-  name.type = "text";
-  name.className = "form-control";
-  name.id = "backup-snapshot-name";
-  name.maxLength = 80;
-  name.autocomplete = "off";
-  const keepLabel = document.createElement("label");
-  keepLabel.className = "form-check";
-  const pin = document.createElement("input");
-  pin.type = "checkbox";
-  pin.className = "form-check-input";
-  pin.id = "backup-snapshot-pin";
-  const keepText = document.createElement("span");
-  keepText.className = "form-check-label";
-  keepText.textContent = "Keep (pin): never pruned";
-  keepLabel.append(pin, keepText);
-  const action = buildAction("Back up now", [nameLabel, name, keepLabel]);
-  action.name = name;
-  action.pin = pin;
-  return action;
-}
-
-function fillTables(list, backups, context) {
-  fillTable(list.automatic, backups.filter((entry) => entry && entry.kind !== "manual"), context, "No automatic snapshots yet.");
-  fillTable(list.manual, backups.filter((entry) => entry && entry.kind === "manual"), context, "No manual backups yet.");
-}
-
-function fillTable(table, backups, context, emptyText) {
-  table.replaceChildren();
-  table.append(tableHead(snapshotColumns));
-  const body = document.createElement("tbody");
-  if (backups.length === 0) {
-    body.append(noRowsRow(snapshotColumns.length, emptyText));
-    table.append(body);
-    return;
+function snapshotTitle(entry) {
+  const name = presentText(entry.name, "");
+  if (name !== "") {
+    return name;
   }
-  backups.forEach((rawEntry, index) => {
-    const entry = rawEntry && typeof rawEntry === "object" ? rawEntry : {};
-    const row = document.createElement("tr");
-
-    const restoreCell = document.createElement("td");
-    const radio = document.createElement("input");
-    radio.type = "radio";
-    radio.name = "backup-select";
-    radio.className = "form-check-input";
-    radio.value = presentText(entry.id, "");
-    radio.id = table.id + "-restore-" + index;
-    radio.disabled = entry.damaged === true;
-    radio.addEventListener("change", () => context.selectSnapshot(entry));
-    restoreCell.append(radio);
-
-    const selectCell = document.createElement("td");
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.className = "form-check-input";
-    checkbox.value = presentText(entry.id, "");
-    checkbox.id = table.id + "-select-" + index;
-    checkbox.disabled = entry.damaged === true || entry.pinned === true;
-    checkbox.addEventListener("change", () => context.toggleSelected(entry, checkbox.checked));
-    selectCell.append(checkbox);
-
-    row.append(
-      restoreCell,
-      selectCell,
-      textCell(presentText(entry.id, "unknown")),
-      textCell(presentText(entry.name, "—")),
-      textCell(formatTime(entry.created_at)),
-      textCell(formatSize(entry.size)),
-      textCell(presentText(entry.backend_version, "unknown")),
-      textCell(presentNumber(entry.migration, "unknown")),
-      stateCell(entry),
-      keepCell(entry, context),
-      deleteCell(entry, context),
-    );
-    body.append(row);
-  });
-  table.append(body);
+  const created = formatTimeText(entry.created_at);
+  return created === "" || created === "unknown" ? "Unnamed snapshot" : created;
 }
 
-// keepCell pins an unnamed snapshot with the typed name, or unpins a kept one.
-// Both reload the list so the row reflects the stored manifest.
-function keepCell(entry, context) {
-  const cell = document.createElement("td");
-  const id = presentText(entry.id, "");
-  if (entry.pinned === true) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "btn btn-outline-secondary btn-sm";
-    button.textContent = "Unpin";
-    button.addEventListener("click", () => changeKeep("/agent/v1/backup/unpin", { id }, context));
-    cell.append(button);
-    return cell;
+function snapshotLabel(entry) {
+  const name = presentText(entry.name, "");
+  const identifier = presentText(entry.id, "snapshot");
+  return name === "" ? identifier : name + " (" + identifier + ")";
+}
+
+function snapshotSearchText(entry) {
+  return [
+    presentText(entry.name, ""),
+    presentText(entry.id, ""),
+    versionText(entry.backend_version),
+  ].join(" ").toLowerCase();
+}
+
+function manualOrder(left, right) {
+  const pinned = (right.pinned === true ? 1 : 0) - (left.pinned === true ? 1 : 0);
+  if (pinned !== 0) {
+    return pinned;
   }
-  const name = document.createElement("input");
-  name.type = "text";
-  name.className = "form-control form-control-sm";
-  name.placeholder = "name";
-  name.maxLength = 80;
-  name.autocomplete = "off";
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn btn-outline-primary btn-sm";
-  button.textContent = "Pin";
-  button.addEventListener("click", () => {
-    if (name.value.trim() === "") {
-      setStatus(context.status, "A name is required to pin a snapshot.", "error");
-      return;
+  return newestOrder(left, right);
+}
+
+function newestOrder(left, right) {
+  return createdValue(right) - createdValue(left);
+}
+
+function createdValue(entry) {
+  const parsed = Date.parse(entry && typeof entry.created_at === "string" ? entry.created_at : "");
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function notDamaged(entry) {
+  return entry.damaged !== true;
+}
+
+function prunable(entry) {
+  return entry.damaged !== true && entry.pinned !== true;
+}
+
+function askSnapshotName(entry) {
+  return new Promise((resolve) => {
+    let settled = false;
+    function settle(value) {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      resolve(value);
     }
-    void changeKeep("/agent/v1/backup/pin", { id, name: name.value.trim() }, context);
+    const dialog = createModal({
+      title: "Pin snapshot",
+      modalId: "backup-pin-name",
+      onClose: () => settle(null),
+    });
+    const summary = document.createElement("p");
+    summary.className = "confirm-summary";
+    summary.textContent = "Keep \"" + snapshotLabel(entry) + "\" out of every prune and automatic step.";
+    const label = document.createElement("label");
+    label.className = "form-label";
+    label.htmlFor = "backup-pin-name";
+    label.textContent = "Name";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "form-control";
+    input.id = "backup-pin-name";
+    input.maxLength = 80;
+    input.autocomplete = "off";
+    input.value = presentText(entry.name, "");
+    const failure = errorParagraph();
+    const cancel = actionButton("Cancel", false, "backup-pin-cancel");
+    const confirm = actionButton("Pin", true, "backup-pin-confirm");
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        confirm.click();
+      }
+    });
+    cancel.addEventListener("click", () => dialog.close());
+    confirm.addEventListener("click", () => {
+      const name = input.value.trim();
+      if (name === "") {
+        failure.textContent = "A name is required to pin a snapshot.";
+        return;
+      }
+      settle(name);
+      dialog.close();
+    });
+    dialog.body.append(summary, label, input, failure);
+    dialog.footer.append(cancel, confirm);
+    input.focus();
   });
-  cell.append(name, button);
-  return cell;
-}
-
-// deleteCell offers Delete for an unpinned, undamaged snapshot; the agent
-// refuses a pinned, damaged or in-use one.
-function deleteCell(entry, context) {
-  const cell = document.createElement("td");
-  if (entry.pinned === true || entry.damaged === true) {
-    return cell;
-  }
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn btn-outline-danger btn-sm";
-  button.textContent = "Delete";
-  button.addEventListener("click", () => void context.onDelete([entry]));
-  cell.append(button);
-  return cell;
-}
-
-async function changeKeep(path, body, context) {
-  const reply = await request(path, { method: "POST", body });
-  if (reply.unauthorized) {
-    return;
-  }
-  if (!reply.ok) {
-    setStatus(context.status, describeReply(reply), "error");
-    return;
-  }
-  await context.onKeepChanged();
-}
-
-function tableHead(labels) {
-  const head = document.createElement("thead");
-  const row = document.createElement("tr");
-  for (const label of labels) {
-    const cell = document.createElement("th");
-    cell.textContent = label;
-    row.append(cell);
-  }
-  head.append(row);
-  return head;
-}
-
-function textCell(value) {
-  const cell = document.createElement("td");
-  if (value instanceof Node) {
-    cell.append(value);
-  } else {
-    cell.textContent = value;
-  }
-  return cell;
-}
-
-function stateCell(entry) {
-  const cell = document.createElement("td");
-  if (entry.damaged === true) {
-    cell.textContent = "damaged";
-    if (typeof entry.damaged_reason === "string" && entry.damaged_reason !== "") {
-      cell.title = entry.damaged_reason;
-    }
-    return cell;
-  }
-  if (entry.pinned === true) {
-    cell.textContent = "pinned";
-    return cell;
-  }
-  cell.textContent = "valid";
-  return cell;
-}
-
-function noRowsRow(columns, text) {
-  const row = document.createElement("tr");
-  const cell = document.createElement("td");
-  cell.colSpan = columns;
-  cell.textContent = text;
-  row.append(cell);
-  return row;
 }
 
 // restoreSummary is the restore confirmation text; the preview names the
 // accounts the snapshot does not hold (S2.2).
 function restoreSummary(entry, name, backendMigration, preview) {
   const base =
-    "Restore snapshot \"" + name + "\" (" + presentText(entry.id, "unknown") + "). " +
-    "Snapshot migration " + presentNumber(entry.migration, "unknown") +
-    "; backend migration " + presentNumber(backendMigration, "unknown") + ". " +
+    "Restore snapshot \"" + name + "\" (" + presentText(entry.id, "not recorded") + "). " +
+    "Snapshot migration " + migrationText(entry.migration) +
+    "; backend migration " + migrationText(backendMigration) + ". " +
     "Restore replaces the current database with the selected snapshot. " +
     "The backend is stopped first and every player connection is lost; " +
     "an older snapshot is migrated forward to the backend schema, then the backend starts. " +
@@ -828,12 +777,27 @@ async function followOperation(box, operation, header) {
     box.result.textContent = header + "\n" + describeOperation(current);
   }
   if (current && current.state === "FAILED") {
-    setStatus(box.status, "The operation failed at step " + presentText(current.failed_step, "unknown") + ".", "error");
+    setStatus(box.status, "The operation failed at step " + presentText(current.failed_step, "not recorded") + ".", "error");
+  }
+}
+
+async function waitForOperation(operation) {
+  let current = operation && typeof operation === "object" ? operation : {};
+  while (typeof current.id === "string" && current.id !== "" && current.state !== "DONE" && current.state !== "FAILED") {
+    await delay(operationPollMilliseconds);
+    const reply = await request("/agent/v1/ops/" + encodeURIComponent(current.id));
+    if (!reply.ok) {
+      throw new Error(describeReply(reply));
+    }
+    current = reply.body && typeof reply.body === "object" ? reply.body : {};
+  }
+  if (current.state === "FAILED") {
+    throw new Error("The operation failed at step " + presentText(current.failed_step, "not recorded") + ".");
   }
 }
 
 function describeOperation(operation) {
-  const lines = ["state: " + presentText(operation.state, "unknown")];
+  const lines = ["state: " + presentText(operation.state, "not recorded")];
   if (typeof operation.failed_step === "string" && operation.failed_step !== "") {
     lines.push("failed step: " + operation.failed_step);
   }
@@ -843,9 +807,20 @@ function describeOperation(operation) {
   const steps = Array.isArray(operation.steps) ? operation.steps : [];
   for (const step of steps) {
     const detail = typeof step.detail === "string" && step.detail !== "" ? " — " + step.detail : "";
-    lines.push("- " + presentText(step.name, "step") + ": " + presentText(step.state, "unknown") + detail);
+    lines.push("- " + presentText(step.name, "step") + ": " + presentText(step.state, "not recorded") + detail);
   }
   return lines.join("\n");
+}
+
+function deleteFailureText(reply) {
+  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+  const failed = Array.isArray(body.failed) ? body.failed : [];
+  if (failed.length === 0) {
+    return describeReply(reply);
+  }
+  return failed
+    .map((failure) => presentText(failure.id, "snapshot") + " (" + presentText(failure.message, "refused") + ")")
+    .join("; ");
 }
 
 function presentText(value, fallback) {
@@ -856,9 +831,24 @@ function presentNumber(value, fallback) {
   return typeof value === "number" && Number.isFinite(value) ? String(value) : fallback;
 }
 
+function versionText(value) {
+  return presentText(value, "not recorded");
+}
+
+function migrationText(value) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    return "not recorded";
+  }
+  return String(value);
+}
+
+function scheduleLabel(value) {
+  return value === "off" ? "off" : "every " + value;
+}
+
 function formatSize(value) {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
-    return "unknown";
+    return "not recorded";
   }
   const units = ["B", "KiB", "MiB", "GiB", "TiB"];
   let size = value;
@@ -873,7 +863,7 @@ function formatSize(value) {
 
 function formatAge(seconds) {
   if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) {
-    return "unknown";
+    return "not recorded";
   }
   if (seconds < 60) {
     return Math.floor(seconds) + " s";

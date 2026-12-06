@@ -195,6 +195,16 @@ type BackupService struct {
 	// them while the schedule goroutine reads them at every tick. Every method
 	// has a pointer receiver, so the lock is never copied.
 	settingsLock sync.RWMutex
+	// verifiedDumps maps a dump path to the size, modification time and
+	// digest it last matched its manifest with, so a list re-hashes only a
+	// changed dump. Restore always re-hashes.
+	verifiedDumps sync.Map
+}
+
+type verifiedDump struct {
+	size     int64
+	modified time.Time
+	digest   string
 }
 
 func (service *BackupService) lockSettingsRead() func() {
@@ -1018,6 +1028,13 @@ func (service *BackupService) entry(id string) BackupEntry {
 	if manifest.ID != id {
 		return BackupEntry{BackupManifest: BackupManifest{ID: id}, Damaged: true, DamagedReason: "the manifest names another snapshot"}
 	}
+	info, err := os.Stat(dumpPath)
+	if err != nil {
+		return BackupEntry{BackupManifest: manifest, Damaged: true, DamagedReason: "the dump is missing or unreadable"}
+	}
+	if service.dumpStillVerified(dumpPath, info, manifest.SHA256) {
+		return BackupEntry{BackupManifest: manifest}
+	}
 	digest, size, err := digestFile(dumpPath)
 	if err != nil {
 		return BackupEntry{BackupManifest: manifest, Damaged: true, DamagedReason: "the dump is missing or unreadable"}
@@ -1025,7 +1042,17 @@ func (service *BackupService) entry(id string) BackupEntry {
 	if digest != manifest.SHA256 || size != manifest.Size {
 		return BackupEntry{BackupManifest: manifest, Damaged: true, DamagedReason: "the dump does not match the manifest"}
 	}
+	service.verifiedDumps.Store(dumpPath, verifiedDump{size: info.Size(), modified: info.ModTime(), digest: digest})
 	return BackupEntry{BackupManifest: manifest}
+}
+
+func (service *BackupService) dumpStillVerified(dumpPath string, info os.FileInfo, manifestDigest string) bool {
+	cached, found := service.verifiedDumps.Load(dumpPath)
+	if !found {
+		return false
+	}
+	stamp := cached.(verifiedDump)
+	return stamp.size == info.Size() && stamp.modified.Equal(info.ModTime()) && stamp.digest == manifestDigest
 }
 
 // Restore is B5: verify, safety snapshot, stop, restore into a new database,

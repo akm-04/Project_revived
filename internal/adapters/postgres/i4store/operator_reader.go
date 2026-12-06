@@ -23,6 +23,9 @@ type operatorPlayerWire struct {
 	LastLoginAt     *time.Time `json:"last_login_at"`
 }
 
+// operatorPlayerPageLimit bounds the operator list page one read may join.
+const operatorPlayerPageLimit = 200
+
 const operatorPlayerProjection = `jsonb_build_object('player_id',p.player_id,'account_uid',a.account_uid,'name',d.name,'lev',d.lev,'logical_server_id',p.logical_server_id,'created_at',p.created_at,'last_login_at',o.last_login_at)`
 
 // FindPlayersTx applies the bounded prefix/uid/server filters in one scoped
@@ -78,6 +81,35 @@ WHERE p.player_id=$1`, int64(pid)).Scan(&raw)
 		return playerdirectory.OperatorPlayer{}, false, err
 	}
 	return players[0], true, nil
+}
+
+// OperatorPlayersTx reads a bounded page of player rows by id for an operator
+// list read. A missing id is absent, so the caller can tell a stale reference
+// from an existing player.
+func (PlayerDirectoryReader) OperatorPlayersTx(ctx context.Context, q tx.Queryer, ids []identity.PlayerID) ([]playerdirectory.OperatorPlayer, error) {
+	if q == nil || len(ids) == 0 || len(ids) > operatorPlayerPageLimit {
+		return nil, errors.New("invalid operator player page read")
+	}
+	values := make([]int64, 0, len(ids))
+	for _, id := range ids {
+		if !id.Valid() {
+			return nil, errors.New("invalid operator player page id")
+		}
+		values = append(values, int64(id))
+	}
+	var raw string
+	err := q.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(row),'[]'::jsonb)::text FROM (
+SELECT `+operatorPlayerProjection+` AS row
+FROM players p
+JOIN player_directory_profiles d ON d.player_id=p.player_id
+JOIN accounts a ON a.account_id=p.account_id
+LEFT JOIN player_login_observations o ON o.player_id=p.player_id
+WHERE p.player_id=ANY($1)
+ORDER BY p.player_id) scoped`, values).Scan(&raw)
+	if err != nil {
+		return nil, err
+	}
+	return decodeOperatorPlayers(raw, len(ids))
 }
 
 // ServerPlayerIDsTx enumerates one logical server's players in the id range the
