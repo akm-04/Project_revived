@@ -557,15 +557,14 @@ export function renderPage(container) {
   void loadCommands(commands);
 }
 
-// buildCommandsPanel is the collapsible Commands block. Every row comes from
-// the agent's agent.cli.usage read, so the page carries no command text of its
-// own.
+// buildCommandsPanel is the Commands block. Every row comes from the agent's
+// agent.cli.usage read, so the page carries no command text of its own.
 function buildCommandsPanel(onChoose) {
-  const card = document.createElement("details");
+  const card = document.createElement("section");
   card.className = "card card-body mt-3";
   card.id = "terminal-commands";
-  const title = document.createElement("summary");
-  title.className = "card-title mb-0";
+  const title = document.createElement("h2");
+  title.className = "card-title";
   title.textContent = "Commands";
   const hint = document.createElement("p");
   hint.className = "module-help";
@@ -594,6 +593,14 @@ async function loadCommands(panel) {
   const commands = Array.isArray(body.commands) ? body.commands : [];
   panel.list.replaceChildren();
   if (commands.length === 0) {
+    const usage = presentText(body.usage, "");
+    if (usage !== "") {
+      const text = document.createElement("pre");
+      text.className = "component-output mb-0";
+      text.textContent = usage;
+      panel.list.append(text);
+      return;
+    }
     panel.status.textContent = "The agent reported no CLI commands.";
     return;
   }

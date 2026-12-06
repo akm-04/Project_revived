@@ -748,7 +748,7 @@ function createReleaseCheck() {
   title.textContent = "Check a release number";
   const help = document.createElement("p");
   help.className = "module-help";
-  help.textContent = "Asks ota.release whether any lane holds this exact version.";
+  help.textContent = "Asks the release registry whether any lane holds this exact version.";
   const row = document.createElement("div");
   row.className = "row g-2 align-items-end";
   const inputColumn = document.createElement("div");
