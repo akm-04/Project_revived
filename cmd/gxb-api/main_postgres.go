@@ -75,10 +75,12 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/identitystore"
 	"gxb.local/backend/v2/internal/adapters/postgres/illusionstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/inscriptionstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/itemsenergystore"
 	"gxb.local/backend/v2/internal/adapters/postgres/kernelstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/libraryforumstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/librarystore"
 	"gxb.local/backend/v2/internal/adapters/postgres/marchstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/memoirstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/mentorstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/occultstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/oneononestore"
@@ -178,12 +180,15 @@ import (
 	appevolution "gxb.local/backend/v2/internal/application/heroevolution"
 	appherorecommend "gxb.local/backend/v2/internal/application/herorecommend"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
+	appmailtuning "gxb.local/backend/v2/internal/application/i5/mailtuning"
 	appidentity "gxb.local/backend/v2/internal/application/identitylifecycle"
 	appillusion "gxb.local/backend/v2/internal/application/illusion"
 	appinscription "gxb.local/backend/v2/internal/application/inscription"
+	appitemsenergy "gxb.local/backend/v2/internal/application/itemsenergy"
 	applibraryforum "gxb.local/backend/v2/internal/application/libraryforum"
 	applibrary "gxb.local/backend/v2/internal/application/librarylocal"
 	appmarch "gxb.local/backend/v2/internal/application/march"
+	appmemoir "gxb.local/backend/v2/internal/application/memoir"
 	appmentor "gxb.local/backend/v2/internal/application/mentor"
 	"gxb.local/backend/v2/internal/application/missioninputs"
 	appoccult "gxb.local/backend/v2/internal/application/occult"
@@ -1099,14 +1104,24 @@ func main() {
 	shopTuningReads := appshop.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: shopstore.Store{}}
 	summonTuningCommands := appsummon.TuningCommands{Store: summonstore.Store{}, Content: contentDB}
 	summonTuningReads := appsummon.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: summonstore.Store{}}
+	memoirTuningCommands := appmemoir.TuningCommands{Store: memoirstore.Store{}, Content: contentDB}
+	memoirTuningReads := appmemoir.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: memoirstore.Store{}}
+	itemsenergyTuningCommands := appitemsenergy.TuningCommands{Store: itemsenergystore.Store{}, Content: contentDB}
+	itemsenergyTuningReads := appitemsenergy.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: itemsenergystore.Store{}}
+	mailTuningCommands := appmailtuning.TuningCommands{Store: i5store.Store{}}
+	mailTuningReads := appmailtuning.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: i5store.Store{}}
+	socialexchangeTuningCommands := socialexchange.TuningCommands{Store: socialexchangestore.Store{}, Content: contentDB}
+	socialexchangeTuningReads := socialexchange.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: socialexchangestore.Store{}}
+	socialinviteTuningCommands := socialinvite.TuningCommands{Store: socialinvitestore.Store{}}
+	socialinviteTuningReads := socialinvite.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: socialinvitestore.Store{}}
 	tuningHandlers := tuningCommands.Handlers()
-	for _, overlay := range []map[string]operator.Handler{rechargeTuningCommands.Handlers(), shopTuningCommands.Handlers(), summonTuningCommands.Handlers()} {
+	for _, overlay := range []map[string]operator.Handler{rechargeTuningCommands.Handlers(), shopTuningCommands.Handlers(), summonTuningCommands.Handlers(), memoirTuningCommands.Handlers(), itemsenergyTuningCommands.Handlers(), mailTuningCommands.Handlers(), socialexchangeTuningCommands.Handlers(), socialinviteTuningCommands.Handlers()} {
 		for name, handler := range overlay {
 			tuningHandlers[name] = handler
 		}
 	}
 	tuningModule := bindModule(
-		operator.MergeModules([]operator.Module{tuningCommands.Module()}, []operator.Module{rechargeTuningCommands.Module(), shopTuningCommands.Module(), summonTuningCommands.Module()})[0],
+		operator.MergeModules([]operator.Module{tuningCommands.Module()}, []operator.Module{rechargeTuningCommands.Module(), shopTuningCommands.Module(), summonTuningCommands.Module(), memoirTuningCommands.Module(), itemsenergyTuningCommands.Module(), mailTuningCommands.Module(), socialexchangeTuningCommands.Module(), socialinviteTuningCommands.Module()})[0],
 		tuningHandlers,
 		map[string]operator.ReadHandler{
 			appcombat.ReadRouteStatus:               operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures, Bench: benchRuns}),
@@ -1120,6 +1135,21 @@ func main() {
 			appsummon.ReadTuningGet:                 operatorapi.SummonTuningCurrent(summonTuningReads),
 			appsummon.ReadTuningStatus:              operatorapi.SummonTuningCurrent(summonTuningReads),
 			appsummon.ReadTuningRevisions:           operatorapi.SummonTuningRevisions(summonTuningReads),
+			appmemoir.ReadTuningGet:                 operatorapi.MemoirTuningCurrent(memoirTuningReads),
+			appmemoir.ReadTuningStatus:              operatorapi.MemoirTuningCurrent(memoirTuningReads),
+			appmemoir.ReadTuningRevisions:           operatorapi.MemoirTuningRevisions(memoirTuningReads),
+			appitemsenergy.ReadTuningGet:            operatorapi.ItemsEnergyTuningCurrent(itemsenergyTuningReads),
+			appitemsenergy.ReadTuningStatus:         operatorapi.ItemsEnergyTuningCurrent(itemsenergyTuningReads),
+			appitemsenergy.ReadTuningRevisions:      operatorapi.ItemsEnergyTuningRevisions(itemsenergyTuningReads),
+			appmailtuning.ReadTuningGet:             operatorapi.MailTuningCurrent(mailTuningReads),
+			appmailtuning.ReadTuningStatus:          operatorapi.MailTuningCurrent(mailTuningReads),
+			appmailtuning.ReadTuningRevisions:       operatorapi.MailTuningRevisions(mailTuningReads),
+			socialexchange.ReadTuningGet:            operatorapi.SocialExchangeTuningCurrent(socialexchangeTuningReads),
+			socialexchange.ReadTuningStatus:         operatorapi.SocialExchangeTuningCurrent(socialexchangeTuningReads),
+			socialexchange.ReadTuningRevisions:      operatorapi.SocialExchangeTuningRevisions(socialexchangeTuningReads),
+			socialinvite.ReadTuningGet:              operatorapi.SocialInviteTuningCurrent(socialinviteTuningReads),
+			socialinvite.ReadTuningStatus:           operatorapi.SocialInviteTuningCurrent(socialinviteTuningReads),
+			socialinvite.ReadTuningRevisions:        operatorapi.SocialInviteTuningRevisions(socialinviteTuningReads),
 		})
 	// The L2 phase-timing harness: the run store is process-local (lost on
 	// restart), the reference engine is the shared corpus, and delivery goes to
