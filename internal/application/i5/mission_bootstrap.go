@@ -42,7 +42,11 @@ func (m MissionBootstrap) OverlayMID1(ctx context.Context, q tx.Queryer, actor i
 	if err != nil {
 		return err
 	}
-	view := MissionView{Root: root, Instances: instances, Definitions: definitions}
+	allDay, err := m.Owner.Missions.MealAllDayTx(ctx, q, MissionScope{PlayerID: actor.PlayerID, DecisionAt: at})
+	if err != nil {
+		return err
+	}
+	view := MissionView{Root: root, MealAllDay: allDay, Instances: instances, Definitions: definitions}
 	if m.Owner.Missions.Activity != nil {
 		activity, err := m.Owner.Missions.Activity.MissionActivityCatalogTx(ctx, q, revision)
 		if err != nil {

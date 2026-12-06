@@ -103,6 +103,10 @@ func (petMissionObservations) ObserveMissionTx(context.Context, tx.Queryer, appi
 	return appi5.MissionObservation{}, nil
 }
 
+func (petMissionObservations) MealAllDayTx(context.Context, tx.Queryer, appi5.MissionScope) (bool, error) {
+	return false, nil
+}
+
 type petMissionClock struct{ at time.Time }
 
 func (c petMissionClock) Now(context.Context) (time.Time, error) { return c.at, nil }
