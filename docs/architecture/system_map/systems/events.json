@@ -6,7 +6,7 @@
  ],
  "contracts": [
   {
-   "count": 16,
+   "count": 19,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
@@ -14,7 +14,7 @@
    "file": "docs/architecture/popup_catalog/REVIEWED.json"
   },
   {
-   "count": 20,
+   "count": 24,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
@@ -66,7 +66,7 @@
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
-   "count": 19,
+   "count": 23,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
   },
   {
@@ -85,6 +85,7 @@
   "internal/adapters/stockruntime/wavee10d_dispatcher.go",
   "internal/adapters/stockruntime/wavee10g_dispatcher.go",
   "internal/adapters/stockruntime/wavee10h_dispatcher.go",
+  "internal/adapters/stockruntime/wavee11c_dispatcher.go",
   "internal/adapters/stockruntime/wavee9c_dispatcher.go"
  ],
  "facts": {
@@ -296,11 +297,43 @@
   },
   {
    "handler": {
+    "file": "internal/adapters/stockruntime/wavee11c_dispatcher.go",
+    "line": 44
+   },
+   "mid": 2466,
+   "name": "ACTIVITY_BUY_SNOW_BALL"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11c_dispatcher.go",
+    "line": 44
+   },
+   "mid": 2467,
+   "name": "GET_SNOW_BALL_RANK"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11c_dispatcher.go",
+    "line": 44
+   },
+   "mid": 2544,
+   "name": "ACTIVITY_DA_CALL"
+  },
+  {
+   "handler": {
     "file": "internal/adapters/stockruntime/wavee10c_dispatcher.go",
     "line": 35
    },
    "mid": 2548,
    "name": "ACTIVITY_ALICE_BOX"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee11c_dispatcher.go",
+    "line": 44
+   },
+   "mid": 2572,
+   "name": "ACTIVITY_PARTY_STAR_AWARD"
   },
   {
    "handler": {

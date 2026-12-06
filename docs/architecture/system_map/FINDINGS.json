@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 459,
-  "window_sender_mid_count": 97,
-  "non_window_sender_mid_count": 362,
+  "count": 455,
+  "window_sender_mid_count": 95,
+  "non_window_sender_mid_count": 360,
   "registration_status_counts": {
-   "inactive_fallback": 443,
+   "inactive_fallback": 439,
    "no_registration": 1,
    "unattributed_registration": 15,
    "registration_without_dispatch_handler": 0
@@ -2954,32 +2954,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2466,
-    "name": "ACTIVITY_BUY_SNOW_BALL",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowBall.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowBall.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2467,
-    "name": "GET_SNOW_BALL_RANK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowBall.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowBall.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2529,
     "name": "SNOW_GACHA",
     "registration_status": "inactive_fallback",
@@ -3159,19 +3133,6 @@
     "non_window_sender_files": [
      "app/model/StickBless.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2544,
-    "name": "ACTIVITY_DA_CALL",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1129.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1129.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -3365,19 +3326,6 @@
     ],
     "window_sender_files": [
      "app/windows/activities/Activity1154.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2572,
-    "name": "ACTIVITY_PARTY_STAR_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1152.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1152.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
@@ -6381,7 +6329,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 518,
+  "count": 514,
   "mids": [
    6,
    17,
@@ -6643,8 +6591,6 @@
    2460,
    2461,
    2463,
-   2466,
-   2467,
    2527,
    2529,
    2530,
@@ -6660,7 +6606,6 @@
    2540,
    2541,
    2542,
-   2544,
    2545,
    2546,
    2547,
@@ -6670,7 +6615,6 @@
    2569,
    2570,
    2571,
-   2572,
    2573,
    2574,
    2577,
