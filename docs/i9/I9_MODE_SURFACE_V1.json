@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 288,
+   "DELIVERED": 292,
    "ACTIVE": 374,
    "INACTIVE_SUPERSEDED": 102,
-   "LATER": 407,
+   "LATER": 403,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -7961,37 +7961,37 @@
    "mid": 2549,
    "name": "VALENTINE_GIVE_GIFT",
    "family": "UNCLASSIFIED_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2550,
    "name": "VALENTINE_GIFT_RANK",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2551,
    "name": "NEW_WHITE_DAY_GIFT",
    "family": "UNCLASSIFIED_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2552,
    "name": "NEW_WHITE_DAY_RANK",
    "family": "ACTIVITY_LONG_TAIL",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 2553,
