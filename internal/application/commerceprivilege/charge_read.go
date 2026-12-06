@@ -48,10 +48,31 @@ func (s Charge) Query(c context.Context, a identity.ActorContext, at time.Time, 
 			row.ChargeID = product.ID
 			charges = append(charges, row)
 		}
-		body = map[string]any{"charges": charges, "giftbags": []any{}, "server_time": at.UTC().Unix()}
+		body = map[string]any{"charges": charges, "giftbags": giftBagRows(catalog, history, tuning, tuned), "server_time": at.UTC().Unix()}
 		return nil
 	})
 	return body, err
+}
+
+// giftBagRows lists the gift bags the VIP window may show: a bought one-shot bag
+// disappears, and a require_charge bag waits for its predecessor. Purchase
+// history supplies both counts, so the list never advertises an unbuyable bag.
+func giftBagRows(catalog d.ChargeCatalog, history map[int64]d.Purchase, tuning d.ChargeTuning, tuned bool) []d.GiftBag {
+	rows := make([]d.GiftBag, 0, len(catalog.GiftBags))
+	for _, bag := range catalog.GiftBags {
+		if tuned && tuning.Validate() == nil && tuning.ProductOff(bag.ID) {
+			continue
+		}
+		count := history[bag.ID].ChargeCount
+		if bag.OneShot && count > 0 {
+			continue
+		}
+		if bag.RequireCharge > 0 && history[bag.RequireCharge].ChargeCount <= 0 {
+			continue
+		}
+		rows = append(rows, d.GiftBag{ChargeID: bag.ID, ChargeCount: count, LastBuyTime: history[bag.ID].LastBuyTime, EndTime: -1})
+	}
+	return rows
 }
 
 func readProfile() tx.Profile {

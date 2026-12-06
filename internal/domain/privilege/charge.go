@@ -44,11 +44,30 @@ type VipAward struct {
 	Crystal  int64   `json:"crystal"`
 }
 
+// GiftBagProduct is one VIP-window gift bag: a giftbag.lua page-2 row expanded
+// through gift.lua. OneShot is is_buy_remove; RequireCharge is the bag that must
+// already be bought (0 for none). Crystal and Mana are the gift's settleable
+// scalars; VIPXP is gift.lua vip_exp.
+type GiftBagProduct struct {
+	ID            int64   `json:"id"`
+	GiftID        int64   `json:"gift_id"`
+	Crystal       int64   `json:"crystal"`
+	Mana          int64   `json:"mana"`
+	VIPXP         int64   `json:"vip_exp"`
+	Items         []int64 `json:"items"`
+	ItemNums      []int64 `json:"item_nums"`
+	OneShot       bool    `json:"one_shot"`
+	RequireCharge int64   `json:"require_charge"`
+}
+
 type ChargeCatalog struct {
 	Policy            string          `json:"policy"`
 	PrivilegeSkillMax int64           `json:"privilege_skill_max"`
 	Products          []ChargeProduct `json:"products"`
 	VipAwards         []VipAward      `json:"vip_awards"`
+	// GiftBags is empty on revisions installed before I10 C4A, so its absence
+	// stays valid and simply leaves the tap without gift bags.
+	GiftBags []GiftBagProduct `json:"giftbags,omitempty"`
 }
 
 func (c ChargeCatalog) Validate() error {
@@ -56,6 +75,7 @@ func (c ChargeCatalog) Validate() error {
 		return ErrUnavailable
 	}
 	seen := make(map[int64]struct{}, len(c.Products))
+	bagSeen := make(map[int64]struct{}, len(c.GiftBags))
 	for _, p := range c.Products {
 		_, repeated := seen[p.ID]
 		negative := p.Diamond < 0 || p.ExtraDiamond < 0 || p.FirstExtraDiamond < 0 || p.CardDays < 0
@@ -65,6 +85,29 @@ func (c ChargeCatalog) Validate() error {
 			return ErrUnavailable
 		}
 		seen[p.ID] = struct{}{}
+	}
+	for _, bag := range c.GiftBags {
+		_, clash := seen[bag.ID]
+		_, repeated := bagSeen[bag.ID]
+		vectorMismatch := len(bag.Items) != len(bag.ItemNums)
+		for i := 0; i < len(bag.Items) && !vectorMismatch; i++ {
+			vectorMismatch = bag.Items[i] <= 0 || bag.ItemNums[i] <= 0
+		}
+		negative := bag.Crystal < 0 || bag.Mana < 0 || bag.VIPXP < 0
+		if bag.ID <= 0 || bag.GiftID <= 0 || clash || repeated || negative || vectorMismatch {
+			return ErrUnavailable
+		}
+		bagSeen[bag.ID] = struct{}{}
+	}
+	for _, bag := range c.GiftBags {
+		if bag.RequireCharge < 0 || (bag.RequireCharge > 0 && bag.RequireCharge == bag.ID) {
+			return ErrUnavailable
+		}
+		if bag.RequireCharge > 0 {
+			if _, known := bagSeen[bag.RequireCharge]; !known {
+				return ErrUnavailable
+			}
+		}
 	}
 	for index, award := range c.VipAwards {
 		itemsValid := len(award.Items) == len(award.ItemNums) && len(award.Items) > 0
@@ -90,6 +133,15 @@ func (c ChargeCatalog) Product(id int64) (ChargeProduct, bool) {
 		}
 	}
 	return ChargeProduct{}, false
+}
+
+func (c ChargeCatalog) GiftBag(id int64) (GiftBagProduct, bool) {
+	for _, bag := range c.GiftBags {
+		if bag.ID == id {
+			return bag, true
+		}
+	}
+	return GiftBagProduct{}, false
 }
 
 // ChargeOverride replaces the source values of one product. A nil field keeps
@@ -193,6 +245,45 @@ func DecideGrant(p ChargeProduct, priorCount int64, t ChargeTuning, tuned bool) 
 	return out, nil
 }
 
+// GiftBagGrant is one gift bag's reward after the one-shot, require_charge and
+// D476 terms are applied.
+type GiftBagGrant struct {
+	Crystal  int64
+	VIPXP    int64
+	Mana     int64
+	Items    []int64
+	ItemNums []int64
+}
+
+// DecideGiftBagGrant refuses a bag already bought (one-shot), a bag whose
+// require_charge predecessor is still unbought, and a bag withdrawn by the D476
+// overlay; the overlay can also reprice crystal and VIP xp.
+func DecideGiftBagGrant(p GiftBagProduct, priorCount, requiredCount int64, t ChargeTuning, tuned bool) (GiftBagGrant, error) {
+	if p.OneShot && priorCount > 0 {
+		return GiftBagGrant{}, ErrChargeRefused
+	}
+	if p.RequireCharge > 0 && requiredCount <= 0 {
+		return GiftBagGrant{}, ErrChargeRefused
+	}
+	out := GiftBagGrant{Crystal: p.Crystal, VIPXP: p.VIPXP, Mana: p.Mana, Items: p.Items, ItemNums: p.ItemNums}
+	if tuned && t.Validate() == nil {
+		if t.Mode == TuningDisabled || t.ProductOff(p.ID) {
+			return GiftBagGrant{}, ErrChargeRefused
+		}
+		override := t.Products[strconv.FormatInt(p.ID, 10)]
+		if override.Crystal != nil {
+			out.Crystal = *override.Crystal
+		}
+		if override.VIPXP != nil {
+			out.VIPXP = *override.VIPXP
+		}
+	}
+	if out.Crystal == 0 && out.Mana == 0 && len(out.Items) == 0 {
+		return GiftBagGrant{}, ErrChargeRefused
+	}
+	return out, nil
+}
+
 func (g ChargeGrant) tuned(o ChargeOverride) ChargeGrant {
 	if o.Crystal != nil {
 		g.Crystal = *o.Crystal
@@ -218,6 +309,15 @@ type Purchase struct {
 	ChargeID    int64 `json:"charge_id"`
 	ChargeCount int64 `json:"charge_count"`
 	LastBuyTime int64 `json:"last_buy_time"`
+}
+
+// GiftBag is the stock 354 giftbags[] row. EndTime -1 suppresses the stock
+// countdown (GiftViewWindow.lua:277-279); availability is server-authoritative.
+type GiftBag struct {
+	ChargeID    int64 `json:"charge_id"`
+	ChargeCount int64 `json:"charge_count"`
+	LastBuyTime int64 `json:"last_buy_time"`
+	EndTime     int64 `json:"end_time"`
 }
 
 // PlayerCharge is the bounded other-player read of C16.
