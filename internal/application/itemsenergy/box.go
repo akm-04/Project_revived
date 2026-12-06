@@ -2,9 +2,11 @@ package itemsenergy
 
 import (
 	"context"
+	"encoding/json"
 
 	gen "gxb.local/backend/v2/internal/application/generation"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
+	"gxb.local/backend/v2/internal/domain/character"
 	"gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -40,12 +42,29 @@ func (s Service) ExchangeCode(c context.Context, actor identity.ActorContext, it
 		if err != nil {
 			return nil, err
 		}
+		equipmentLines, equipmentAwards, err := s.resolveEquipmentRewards(c, sc, catalog, rewards.Equipment)
+		if err != nil {
+			return nil, err
+		}
+		spiritLines := spiritEntityLines(rewards.Spirits)
 		lines := rewardLines(rewards)
 		lines = append(lines, heroAwards.lines...)
-		if len(lines) == 0 && len(heroIDs) == 0 {
+		lines = append(lines, equipmentLines...)
+		if len(lines) == 0 && len(heroIDs) == 0 && len(spiritLines) == 0 {
 			return nil, d.ErrRefused
 		}
-		if len(lines) == 0 {
+		spiritAwards := []any{}
+		if len(spiritLines) > 0 {
+			exchange := exchangePlan{cost: cost, restoration: rewardPlan(actor.PlayerID, "box_open", sc.Operation.Operation(), append(lines, spiritLines...))}
+			applied, err := s.settleEntities(c, sc, actor, exchange, true)
+			if err != nil {
+				return nil, err
+			}
+			spiritAwards, err = spiritMaterializedAwards(applied.Restoration)
+			if err != nil {
+				return nil, err
+			}
+		} else if len(lines) == 0 {
 			// A box restoring a new hero entity only has no fungible line; the
 			// hero owner materializes it below, inside the same transaction.
 			if s.Debiter == nil {
@@ -67,6 +86,7 @@ func (s Service) ExchangeCode(c context.Context, actor identity.ActorContext, it
 			}
 		}
 		awards := rewardAwards(rewards)
+		awards = append(awards, equipmentAwards...)
 		awards = append(awards, heroAwards.awards...)
 		if err = s.materializeHeroes(c, sc, actor.PlayerID, catalog, heroIDs, &awards); err != nil {
 			return nil, err
@@ -74,7 +94,7 @@ func (s Service) ExchangeCode(c context.Context, actor identity.ActorContext, it
 		if awards == nil {
 			awards = []any{}
 		}
-		return map[string]any{"awards": awards, "spirit_awards": []any{}}, nil
+		return map[string]any{"awards": awards, "spirit_awards": spiritAwards}, nil
 	})
 }
 
@@ -191,4 +211,77 @@ func rewardAwards(rewards d.Rewards) []any {
 		awards = append(awards, map[string]any{"table_id": award.TableID, "item_num": award.ItemNum, "to_stone": false, "is_partner": false})
 	}
 	return awards
+}
+
+// spiritEntityLines merges a box's horcrux rows into one generated-instance
+// line per template, in first-draw order.
+func spiritEntityLines(spirits []d.EntityReward) []grant.Line {
+	amounts := map[int64]int64{}
+	order := []int64{}
+	for _, spirit := range spirits {
+		if _, seen := amounts[spirit.ItemID]; !seen {
+			order = append(order, spirit.ItemID)
+		}
+		amounts[spirit.ItemID] += spirit.Amount
+	}
+	lines := make([]grant.Line, 0, len(order))
+	for _, itemID := range order {
+		lines = append(lines, grant.Line{Kind: grant.SpecializedDomain, Domain: "spirit", ItemID: itemID, Amount: amounts[itemID]})
+	}
+	return lines
+}
+
+// resolveEquipmentRewards expands each gear-pack selector into the source
+// equipment item of all six Normal-Hero slots, in slot order. The content read
+// takes no lock; the exchange below closes the stack lock union.
+func (s Service) resolveEquipmentRewards(c context.Context, sc gen.TimedScope, catalog d.Catalog, equipment []d.EquipmentReward) ([]grant.Line, []any, error) {
+	if len(equipment) == 0 {
+		return nil, nil, nil
+	}
+	amounts := map[int64]int64{}
+	order := []int64{}
+	for _, request := range equipment {
+		for slot := int64(1); slot <= character.HeroEquipmentSlotCount; slot++ {
+			position, err := s.EquipmentPositions.HeroEquipmentPositionTx(c, sc.Tx, catalog.Revision, request.HeroTableID, request.Color, slot)
+			if err != nil {
+				return nil, nil, d.ErrRefused
+			}
+			itemID := int64(position.ItemID)
+			if itemID == 0 {
+				// A zero position is source content with nothing to grant.
+				continue
+			}
+			if _, seen := amounts[itemID]; !seen {
+				order = append(order, itemID)
+			}
+			amounts[itemID]++
+		}
+	}
+	lines := make([]grant.Line, 0, len(order))
+	awards := make([]any, 0, len(order))
+	for _, itemID := range order {
+		lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: itemID, Amount: amounts[itemID]})
+		awards = append(awards, map[string]any{"table_id": itemID, "item_num": amounts[itemID], "to_stone": false, "is_partner": false})
+	}
+	return lines, awards, nil
+}
+
+// spiritMaterializedAwards projects the provider's typed rows into the MID 241
+// spirit_awards array (GiftbagUseWindow.lua:181, Backpack.lua:230 read
+// spirit_id). The shape copies godstrial's reward decode.
+func spiritMaterializedAwards(result appi5.GrantResult) ([]any, error) {
+	awards := []any{}
+	for _, materialization := range result.Materializations {
+		if materialization.ProviderID != "spirit-generated-instance" {
+			return nil, d.ErrUnavailable
+		}
+		var payload struct {
+			Awards []any `json:"spirit_awards"`
+		}
+		if err := json.Unmarshal(materialization.ResultPayload, &payload); err != nil {
+			return nil, d.ErrUnavailable
+		}
+		awards = append(awards, payload.Awards...)
+	}
+	return awards, nil
 }

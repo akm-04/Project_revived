@@ -165,10 +165,18 @@ func TestBoxResolutionAndFailClosed(t *testing.T) {
 	if err != nil || len(hero.Heroes) != 1 || hero.Heroes[0] != 50000005 {
 		t.Fatalf("hero reward = %+v %v", hero, err)
 	}
-	for giftID := int64(102); giftID <= 104; giftID++ {
+	for giftID := int64(102); giftID <= 103; giftID++ {
 		if _, err := catalog.GiftRewards(catalog.Gifts[giftID], 1); !errors.Is(err, ErrRefused) {
 			t.Fatalf("gift %d was not refused fail-closed: %v", giftID, err)
 		}
+	}
+	equipment, err := catalog.GiftRewards(catalog.Gifts[104], 1)
+	if err != nil || len(equipment.Equipment) != 1 || equipment.Equipment[0].HeroTableID != 17001 || equipment.Equipment[0].Color != 1 {
+		t.Fatalf("gear pack selector = %+v %v", equipment.Equipment, err)
+	}
+	catalog.Gifts[107] = Gift{ID: 107, Equip: "17001"}
+	if _, err := catalog.GiftRewards(catalog.Gifts[107], 1); !errors.Is(err, ErrRefused) {
+		t.Fatalf("malformed gear pack selector accepted: %v", err)
 	}
 	if _, err := catalog.ResolveBox(50000001, 999, 1); !errors.Is(err, ErrRefused) {
 		t.Fatalf("foreign gift id accepted: %v", err)
@@ -226,16 +234,22 @@ func TestBoxDrawScheduleIsUnitThenDropsOrder(t *testing.T) {
 	}
 }
 
-// TestHorcruxRewardsRefuseBeforeMutation pins C11/B6: a type-24 horcrux row
-// refuses a fixed gift and a drawn drop, and a drawn refusal is deterministic
-// for the same stream (the draw is consumed before the refusal).
+// TestHorcruxRewardsRefuseBeforeMutation pins the type-24 horcrux family: a
+// fixed gift row and a drawn drop both classify as generated spirit instances,
+// the draw is still consumed exactly once, and a row with a blocked scalar
+// refuses the whole gift.
 func TestHorcruxRewardsRefuseBeforeMutation(t *testing.T) {
 	catalog := testCatalog()
-	if _, err := catalog.GiftRewards(catalog.Gifts[105], 1); !errors.Is(err, ErrRefused) {
-		t.Fatalf("fixed horcrux row was not refused: %v", err)
+	fixed, err := catalog.GiftRewards(catalog.Gifts[105], 1)
+	if err != nil || len(fixed.Spirits) != 1 || fixed.Spirits[0].ItemID != 50000008 || fixed.Spirits[0].Amount != 1 {
+		t.Fatalf("fixed horcrux row = %+v %v", fixed.Spirits, err)
 	}
-	if _, err := catalog.ResolveBox(50000009, 105, 1); !errors.Is(err, ErrRefused) {
-		t.Fatalf("box with a fixed horcrux row was not refused: %v", err)
+	twice, err := catalog.GiftRewards(catalog.Gifts[105], 2)
+	if err != nil || len(twice.Spirits) != 1 || twice.Spirits[0].Amount != 2 {
+		t.Fatalf("two horcrux units = %+v %v", twice.Spirits, err)
+	}
+	if _, err := catalog.ResolveBox(50000009, 105, 1); err != nil {
+		t.Fatalf("box with a fixed horcrux row does not resolve: %v", err)
 	}
 	plan, err := catalog.ResolveBox(50000011, 106, 1)
 	if err != nil {
@@ -243,11 +257,16 @@ func TestHorcruxRewardsRefuseBeforeMutation(t *testing.T) {
 	}
 	for attempt := 0; attempt < 2; attempt++ {
 		stream := &recordingUniform{script: []uint64{0}}
-		if _, err := catalog.RollBox(plan, stream); !errors.Is(err, ErrRefused) {
-			t.Fatalf("rolled horcrux attempt %d was not refused: %v", attempt, err)
+		rewards, err := catalog.RollBox(plan, stream)
+		if err != nil || len(rewards.Spirits) != 1 || rewards.Spirits[0].ItemID != 50000008 || rewards.Spirits[0].Amount != 1 {
+			t.Fatalf("rolled horcrux attempt %d = %+v %v", attempt, rewards.Spirits, err)
 		}
 		if len(stream.calls) != 1 {
-			t.Fatalf("rolled horcrux attempt %d drew %d times, want the roll before the refusal", attempt, len(stream.calls))
+			t.Fatalf("rolled horcrux attempt %d drew %d times", attempt, len(stream.calls))
 		}
+	}
+	catalog.Gifts[108] = Gift{ID: 108, Items: []int64{50000007}, ItemNums: []int64{1}, LuckyCoin: 1, Equip: "17001|1"}
+	if _, err := catalog.GiftRewards(catalog.Gifts[108], 1); !errors.Is(err, ErrRefused) {
+		t.Fatalf("blocked scalar beside a gear pack was not refused: %v", err)
 	}
 }
