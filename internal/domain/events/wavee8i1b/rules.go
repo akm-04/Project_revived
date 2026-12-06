@@ -214,6 +214,11 @@ const TravelPurchaseChargeID int64 = 80008803
 // TravelPurchaseGiftID is the pack's gift (charge_list.lua:246).
 const TravelPurchaseGiftID int64 = 99030301
 
+// TravelPurchaseAwardKey names the occurrence-scoped claim-ledger marker the
+// 1234 pack writes on purchase. Its prefix cannot collide with a reward claim
+// period, so the marker never reads as an awarded row.
+const TravelPurchaseAwardKey = "pack_buy:80008803"
+
 // TravelRowOfGift returns the chapter row one gift id belongs to.
 func TravelRowOfGift(giftID int64) (TravelRow, bool) {
 	for _, row := range travelRows {

@@ -4,6 +4,7 @@ package playerdisplay_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"reflect"
@@ -142,7 +143,7 @@ func (f waveE8I1BFixture) forActor(a identity.ActorContext) waveE8I1BFixture {
 	return f
 }
 
-func waveE8I1BDeploy(t *testing.T, p *pg.Pool, modules appevents.Modules, activityID int64, duration string, server identity.LogicalServerID) {
+func waveE8I1BDeploy(t *testing.T, p *pg.Pool, modules appevents.Modules, activityID int64, duration string, server identity.LogicalServerID, start time.Time) {
 	t.Helper()
 	raw, err := os.ReadFile("../../../internal/content/events/definitions/" + waveE8I1BFileName(activityID))
 	if err != nil {
@@ -161,7 +162,7 @@ func waveE8I1BDeploy(t *testing.T, p *pg.Pool, modules appevents.Modules, activi
 	}
 	payload, _ := json.Marshal(map[string]any{
 		"activity_id": activityID, "logical_server_ids": []int64{int64(server)}, "duration": duration,
-		"start": time.Now().UTC().Add(-time.Hour).Format(time.RFC3339),
+		"start": start.UTC().Format(time.RFC3339),
 	})
 	key, _ = ids.NewUUID()
 	command, err = operator.NewCommand("events.schedule",
@@ -193,6 +194,15 @@ func waveE8I1BCrystal(t *testing.T, p *pg.Pool, player identity.PlayerID) int64 
 		t.Fatalf("crystal balance: %v", err)
 	}
 	return amount
+}
+
+func waveE8I1BQualifyingCharge(t *testing.T, p *pg.Pool, player identity.PlayerID) int64 {
+	t.Helper()
+	var charge int64
+	if err := p.Raw().QueryRow(ctx, `SELECT COALESCE((SELECT qualifying_charge FROM commerce_privilege_roots WHERE player_id=$1),0)`, int64(player)).Scan(&charge); err != nil {
+		t.Fatalf("qualifying charge: %v", err)
+	}
+	return charge
 }
 
 func waveE8I1BFlag(t *testing.T, details map[string]any, key string, index int) int64 {
@@ -233,7 +243,7 @@ func TestEventWaveE8I1BNative(t *testing.T) {
 		if activityID == d.VipRecallActivityID {
 			duration = "permanent"
 		}
-		waveE8I1BDeploy(t, p, f.modules, activityID, duration, a.LogicalServerID)
+		waveE8I1BDeploy(t, p, f.modules, activityID, duration, a.LogicalServerID, time.Now().UTC().Add(-time.Hour))
 	}
 
 	detailsOf := func(activityID int64) map[string]any {
@@ -343,7 +353,14 @@ func TestEventWaveE8I1BNative(t *testing.T) {
 	if resp := claim(d.ChenshouTravelActivityID, map[string]any{"activity_id": d.ChenshouTravelActivityID, "award_id": 1, "sub_award_id": 2}, op()); resp.HTTPStatus == http.StatusOK {
 		t.Fatalf("1234 whole row at count 1 should be refused: %#v", resp.Body)
 	}
-	exec(t, p, `UPDATE commerce_charge_purchases SET charge_count=5 WHERE player_id=$1 AND charge_id=80008803`, int64(a.PlayerID))
+	// The server total counts this occurrence's buyers, so four more players
+	// buy the zero-diamond pack through the production tap.
+	for index := 0; index < 4; index++ {
+		buyer := bornActorOn(t, p, a.LogicalServerID)
+		if _, err := f.charge.Tap(ctx, buyer, commerceprivilege.TapRequest{ChargeID: 80008803, IntentID: fmt.Sprintf("e8i1b-1234-buyer-%d", index)}, opPinned(rev)); err != nil {
+			t.Fatalf("tap 80008803 buyer %d: %v", index, err)
+		}
+	}
 	if got := waveE8BNumber(t, detailsOf(d.ChenshouTravelActivityID)["whole_charge_count"]); got != 5 {
 		t.Fatalf("1234 whole_charge_count = %d", got)
 	}
@@ -357,6 +374,25 @@ func TestEventWaveE8I1BNative(t *testing.T) {
 	}
 	if got := waveE8I1BFlag(t, detailsOf(d.ChenshouTravelActivityID), "whole_awarded", 0); got != 1 {
 		t.Fatalf("1234 whole claimed flag = %d", got)
+	}
+	// 1234's purchase state is occurrence-scoped, not the lifetime product
+	// counter: a rerun starts un-bought with a zero server total.
+	var travelStart time.Time
+	if err := p.Raw().QueryRow(ctx, `SELECT starts_at FROM event_occurrences WHERE activity_id=$1 AND logical_server_id=$2 ORDER BY id LIMIT 1`, d.ChenshouTravelActivityID, int64(a.LogicalServerID)).Scan(&travelStart); err != nil {
+		t.Fatalf("1234 first occurrence start: %v", err)
+	}
+	exec(t, p, `UPDATE event_occurrences SET ends_at=$1, claim_until=$1 WHERE activity_id=$2 AND logical_server_id=$3`, travelStart.Add(time.Second), d.ChenshouTravelActivityID, int64(a.LogicalServerID))
+	waveE8I1BDeploy(t, p, f.modules, d.ChenshouTravelActivityID, "30d", a.LogicalServerID, travelStart.Add(time.Minute))
+	details = detailsOf(d.ChenshouTravelActivityID)
+	if waveE8BNumber(t, details["is_buy"]) != 0 || waveE8BNumber(t, details["whole_charge_count"]) != 0 {
+		t.Fatalf("1234 rerun starts dirty = %#v", details)
+	}
+	if _, err := f.charge.Tap(ctx, a, commerceprivilege.TapRequest{ChargeID: 80008803, IntentID: "e8i1b-1234-rerun-buy"}, opPinned(rev)); err != nil {
+		t.Fatalf("tap 80008803 on the rerun: %v", err)
+	}
+	details = detailsOf(d.ChenshouTravelActivityID)
+	if waveE8BNumber(t, details["is_buy"]) != 1 || waveE8BNumber(t, details["whole_charge_count"]) != 1 {
+		t.Fatalf("1234 rerun purchase = %#v", details)
 	}
 
 	// 1159: the free binding claims the reached VIP level without an award id,
@@ -386,11 +422,19 @@ func TestEventWaveE8I1BNative(t *testing.T) {
 		t.Fatal("1159 pack of an unbound level should be refused")
 	}
 	beforeCrystal = waveE8I1BCrystal(t, p, a.PlayerID)
+	beforeCharge := waveE8I1BQualifyingCharge(t, p, a.PlayerID)
+	recallRow, found := d.RecallRowOfLevel(4)
+	if !found {
+		t.Fatal("1159 bound level has no recall row")
+	}
 	if _, err := f.charge.Tap(ctx, a, commerceprivilege.TapRequest{ChargeID: 80007004, IntentID: "e8i1b-1159-buy"}, opPinned(rev)); err != nil {
 		t.Fatalf("tap 80007004: %v", err)
 	}
-	if got := waveE8I1BCrystal(t, p, a.PlayerID); got != beforeCrystal+1200 {
-		t.Fatalf("1159 paid crystal = %d, want %d", got, beforeCrystal+1200)
+	if got := waveE8I1BCrystal(t, p, a.PlayerID); got != beforeCrystal+recallRow.Diamond {
+		t.Fatalf("1159 paid crystal = %d, want %d", got, beforeCrystal+recallRow.Diamond)
+	}
+	if got := waveE8I1BQualifyingCharge(t, p, a.PlayerID); got != beforeCharge+recallRow.Diamond {
+		t.Fatalf("1159 paid qualifying charge = %d, want %d", got, beforeCharge+recallRow.Diamond)
 	}
 	details = detailsOf(d.VipRecallActivityID)
 	base, _ = details["base_info"].(map[string]any)

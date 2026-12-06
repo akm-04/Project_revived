@@ -167,47 +167,6 @@ func (Store) PlayerProductLastBuysTx(c context.Context, q tx.Queryer, player ide
 	return out, nil
 }
 
-// ServerProductPurchaseCountsTx sums the per-player product counters of one
-// logical server. A zero-diamond pack writes no charge-ledger row, so event
-// 1234's "This Server total purchased" reads the per-product counter instead.
-// The counter is lifetime: the purchase table keeps no per-purchase time.
-//
-// shortcut: player ids encode the logical server and the counter is lifetime,
-// so this is exact only while the pack's charge id belongs to one occurrence
-// run; make it occurrence-scoped if 1234 ever reruns on one server.
-func (Store) ServerProductPurchaseCountsTx(c context.Context, q tx.Queryer, server identity.LogicalServerID, chargeIDs []int64) (map[int64]int64, error) {
-	out := map[int64]int64{}
-	if q == nil || !server.Valid() || len(chargeIDs) == 0 || len(chargeIDs) > maxProductChargeIDs {
-		return out, d.ErrUnavailable
-	}
-	for _, chargeID := range chargeIDs {
-		if chargeID <= 0 {
-			return out, d.ErrUnavailable
-		}
-	}
-	// players.player_id is bounded to (server*100000, (server+1)*100000) by
-	// migration 00002, so the owner never joins another owner's table.
-	lower := int64(server) * playerIDServerSpan
-	upper := lower + playerIDServerSpan
-	var raw string
-	e := q.QueryRow(c, `SELECT COALESCE(jsonb_agg(jsonb_build_object('charge_id',charge_id,'count',n)),'[]'::jsonb)::text FROM (SELECT charge_id,SUM(charge_count) AS n FROM commerce_charge_purchases WHERE player_id>=$1 AND player_id<$2 AND charge_id=ANY($3) GROUP BY charge_id) t`, lower, upper, chargeIDs).Scan(&raw)
-	if e != nil {
-		return map[int64]int64{}, e
-	}
-	var rows []productChargeCount
-	if e = json.Unmarshal([]byte(raw), &rows); e != nil {
-		return map[int64]int64{}, e
-	}
-	for _, row := range rows {
-		out[row.ChargeID] = row.Count
-	}
-	return out, nil
-}
-
-// playerIDServerSpan is the player-id block size of one logical server
-// (migration 00002 players CHECK).
-const playerIDServerSpan int64 = 100000
-
 func validChargeWindow(from, to time.Time) bool {
 	return !from.IsZero() && !to.IsZero() && to.After(from)
 }

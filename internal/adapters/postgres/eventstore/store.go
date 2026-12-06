@@ -751,6 +751,43 @@ func (Store) HasClaimTx(ctx context.Context, query tx.Queryer, playerID, occurre
 	return claimed, nil
 }
 
+const occurrenceAwardClaimExists = `SELECT EXISTS(
+	SELECT 1 FROM player_event_claims WHERE occurrence_id=$1 AND player_id=$2 AND period=$3
+)`
+
+// OccurrenceAwardClaimTx reports whether one player holds the occurrence-scoped
+// award marker stored under awardKey, whatever its tier.
+func (Store) OccurrenceAwardClaimTx(ctx context.Context, query tx.Queryer, occurrenceID, playerID int64, awardKey string) (bool, error) {
+	if query == nil || occurrenceID <= 0 || playerID <= 0 || !validAwardKey(awardKey) {
+		return false, errInvalid
+	}
+	var claimed bool
+	if err := query.QueryRow(ctx, occurrenceAwardClaimExists, occurrenceID, playerID, awardKey).Scan(&claimed); err != nil {
+		return false, err
+	}
+	return claimed, nil
+}
+
+const countOccurrenceAwardClaims = `SELECT COUNT(*) FROM player_event_claims WHERE occurrence_id=$1 AND period=$2`
+
+// CountOccurrenceAwardClaimsTx counts the award markers one occurrence holds
+// under awardKey. A server total is this bounded aggregate, never a page.
+func (Store) CountOccurrenceAwardClaimsTx(ctx context.Context, query tx.Queryer, occurrenceID int64, awardKey string) (int64, error) {
+	if query == nil || occurrenceID <= 0 || !validAwardKey(awardKey) {
+		return 0, errInvalid
+	}
+	var count int64
+	if err := query.QueryRow(ctx, countOccurrenceAwardClaims, occurrenceID, awardKey).Scan(&count); err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
+// validAwardKey bounds an award marker to the claim ledger's period column.
+func validAwardKey(awardKey string) bool {
+	return utf8.ValidString(awardKey) && utf8.RuneCountInString(awardKey) >= 1 && utf8.RuneCountInString(awardKey) <= 32
+}
+
 const activeHooks = `SELECT COALESCE(jsonb_agg(hook ORDER BY occurrence_id,ordinality),'[]'::jsonb)::text FROM (
 	SELECT o.id AS occurrence_id,h.hook,h.ord AS ordinality
 	FROM event_occurrences o

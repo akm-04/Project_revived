@@ -6,6 +6,8 @@
 // 1195 the VIP welfare gift. Every details projection reads the shared claim
 // ledger, the per-product commerce purchase counter, the campaign clear facts
 // and the privilege snapshot; no activity keeps a state table of its own.
+// 1234's purchase state is an occurrence-scoped marker in that same claim
+// ledger, so a rerun starts un-bought.
 package wavee8i1b
 
 import (
@@ -25,9 +27,13 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// Claims reads the shared claim ledger rows of one occurrence.
+// Claims reads the shared claim ledger rows of one occurrence and records the
+// occurrence-scoped pack purchase marker there.
 type Claims interface {
 	ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]appevents.Claim, error)
+	InsertClaimTx(context.Context, tx.Tx, appevents.Claim) (appevents.Claim, bool, error)
+	OccurrenceAwardClaimTx(context.Context, tx.Queryer, int64, int64, string) (bool, error)
+	CountOccurrenceAwardClaimsTx(context.Context, tx.Queryer, int64, string) (int64, error)
 }
 
 // Gifts expands one gift row of the caller-pinned content revision.
@@ -36,11 +42,11 @@ type Gifts interface {
 	PurchaseGiftTxAtRevision(context.Context, tx.Queryer, string, int64) ([]events.RewardLine, bool, error)
 }
 
-// Purchases reads the per-product commerce purchase counter. A zero-diamond
-// pack leaves no charge-ledger row, so its buy flag and server total live here.
+// Purchases reads the per-product commerce purchase counter for the souvenir
+// and VIP recall windows. 1234's zero-diamond pack marks the occurrence in the
+// claim ledger instead, so its buy flag and server total follow a rerun.
 type Purchases interface {
 	PlayerProductLastBuysTx(context.Context, tx.Queryer, identity.PlayerID, []int64) (map[int64]int64, error)
-	ServerProductPurchaseCountsTx(context.Context, tx.Queryer, identity.LogicalServerID, []int64) (map[int64]int64, error)
 }
 
 // Campaigns reads a committed normal or elite campaign first clear.
@@ -196,15 +202,15 @@ func (c *Child) travelDetails(ctx context.Context, q tx.Queryer, playerID identi
 		}
 		achieved[row.GiftID] = cleared
 	}
-	purchased, err := playerPurchased(ctx, c.Purchases, q, playerID, d.TravelPurchaseChargeID)
+	purchased, err := travelPurchased(ctx, c.Claims, q, playerID, occurrence.ID)
 	if err != nil {
 		return nil, err
 	}
-	counts, err := c.Purchases.ServerProductPurchaseCountsTx(ctx, q, identity.LogicalServerID(occurrence.LogicalServerID), []int64{d.TravelPurchaseChargeID})
+	count, err := c.Claims.CountOccurrenceAwardClaimsTx(ctx, q, occurrence.ID, d.TravelPurchaseAwardKey)
 	if err != nil {
 		return nil, err
 	}
-	return d.TravelDetails(purchased, achieved, selfAwarded, wholeAwarded, counts[d.TravelPurchaseChargeID]), nil
+	return d.TravelDetails(purchased, achieved, selfAwarded, wholeAwarded, count), nil
 }
 
 func (c *Child) recallDetails(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time) (map[string]any, error) {
@@ -314,7 +320,7 @@ func (c *Child) claimTravel(ctx context.Context, scope appevents.MutationScope, 
 				if !read.Occurrence.Active(read.DecisionAt) {
 					return nil, refused("the activity is not running")
 				}
-				purchased, err := playerPurchased(ctx, c.Purchases, read.Query, read.Actor.PlayerID, d.TravelPurchaseChargeID)
+				purchased, err := travelPurchased(ctx, c.Claims, read.Query, read.Actor.PlayerID, read.Occurrence.ID)
 				if err != nil {
 					return nil, err
 				}
@@ -342,11 +348,11 @@ func (c *Child) claimTravel(ctx context.Context, scope appevents.MutationScope, 
 			if !read.Occurrence.Active(read.DecisionAt) {
 				return nil, refused("the activity is not running")
 			}
-			counts, err := c.Purchases.ServerProductPurchaseCountsTx(ctx, read.Query, identity.LogicalServerID(read.Occurrence.LogicalServerID), []int64{d.TravelPurchaseChargeID})
+			count, err := c.Claims.CountOccurrenceAwardClaimsTx(ctx, read.Query, read.Occurrence.ID, d.TravelPurchaseAwardKey)
 			if err != nil {
 				return nil, err
 			}
-			if err := d.TravelWholeClaimAllowed(row, counts[d.TravelPurchaseChargeID], false); err != nil {
+			if err := d.TravelWholeClaimAllowed(row, count, false); err != nil {
 				return nil, refused("the server reward is not reached")
 			}
 			return c.giftLines(ctx, read, row.GiftID)
@@ -545,9 +551,7 @@ func (r Resolver) resolveTravel(ctx context.Context, t tx.Tx, a identity.ActorCo
 	if occurrence == nil || occurrence.State(at) != events.PhaseRunning {
 		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
 	}
-	// shortcut: the zero-diamond pack keeps no per-purchase time, so one
-	// purchase per player is lifetime; make it occurrence-scoped if 1234 reruns.
-	purchased, err := playerPurchased(ctx, r.Purchases, t, a.PlayerID, chargeID)
+	purchased, err := travelPurchased(ctx, r.Claims, t, a.PlayerID, occurrence.ID)
 	if err != nil {
 		return dp.ChargeProduct{}, nil, err
 	}
@@ -564,6 +568,16 @@ func (r Resolver) resolveTravel(ctx context.Context, t tx.Tx, a identity.ActorCo
 	nonCrystal, diamond, err := packLines(lines)
 	if err != nil {
 		return dp.ChargeProduct{}, nil, err
+	}
+	// The marker, not the lifetime product counter, is 1234's purchase state:
+	// a rerun occurrence starts with no buyer and a zero server total.
+	if _, won, err := r.Claims.InsertClaimTx(ctx, t, appevents.Claim{
+		PlayerID: int64(a.PlayerID), OccurrenceID: occurrence.ID, Tier: d.TravelPurchaseChargeID,
+		Period: d.TravelPurchaseAwardKey, Choice: 1, ClaimedAt: at.UTC(), GrantReceipt: d.TravelPurchaseAwardKey,
+	}); err != nil {
+		return dp.ChargeProduct{}, nil, err
+	} else if !won {
+		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
 	}
 	return dp.ChargeProduct{ID: chargeID, Diamond: diamond}, nonCrystal, nil
 }
@@ -641,6 +655,11 @@ func purchasedInWindow(ctx context.Context, purchases Purchases, q tx.Queryer, p
 		return false, nil
 	}
 	return true, nil
+}
+
+// travelPurchased reads 1234's occurrence-scoped purchase marker.
+func travelPurchased(ctx context.Context, claims Claims, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64) (bool, error) {
+	return claims.OccurrenceAwardClaimTx(ctx, q, occurrenceID, int64(playerID), d.TravelPurchaseAwardKey)
 }
 
 func playerPurchased(ctx context.Context, purchases Purchases, q tx.Queryer, playerID identity.PlayerID, chargeID int64) (bool, error) {
