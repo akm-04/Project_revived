@@ -54,6 +54,8 @@ type Claims interface {
 	PlayerPeriodClaimCountsTx(context.Context, tx.Queryer, int64, int64, string, int) (map[int64]int64, error)
 	ClaimCountsByAwardTx(context.Context, tx.Queryer, int64, int64) (map[int64]int64, error)
 	RecentOccurrencePeriodClaimsTx(context.Context, tx.Queryer, int64, string, int) ([]appevents.Claim, error)
+	OccurrencePeriodChoiceCountsTx(context.Context, tx.Queryer, int64, string) (map[int64]int64, error)
+	OccurrencePeriodPlayersTx(context.Context, tx.Queryer, int64, string) ([]int64, error)
 }
 
 // Gifts expands one gift row of the caller-pinned content revision. Lines rolls
@@ -278,6 +280,10 @@ func (c *Child) fireworkSendBody(ctx context.Context, scope appevents.MutationSc
 	if err != nil {
 		return nil, err
 	}
+	heatBefore, err := c.fireworkHeat(ctx, scope.Tx, scope.Occurrence.ID)
+	if err != nil {
+		return nil, err
+	}
 	sentToday := state.sentToday(at)
 	if _, err := c.Costs.DebitMaterialCostTx(ctx, scope.Tx, scope.Actor.PlayerID,
 		appi5.MaterialCost{Stacks: []appi5.StackMaterialCost{{ItemID: firework.ItemID, Amount: amount}}}, scope.GrantOperation); err != nil {
@@ -288,7 +294,6 @@ func (c *Child) fireworkSendBody(ctx context.Context, scope appevents.MutationSc
 		return nil, err
 	}
 	ordinal := sumCounts(sendCounts)
-	feverBefore := d.FireworkFever(sendCounts)
 	for index := int64(0); index < amount; index++ {
 		tier := ordinal + index + 1
 		if _, _, err := c.Claims.InsertClaimTx(ctx, scope.Tx, appevents.Claim{
@@ -304,7 +309,7 @@ func (c *Child) fireworkSendBody(ctx context.Context, scope appevents.MutationSc
 	if err := c.saveFireworkState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, at, state); err != nil {
 		return nil, err
 	}
-	if err := c.grantFeverLevels(ctx, scope, feverBefore, feverBefore+firework.Fever*amount); err != nil {
+	if err := c.grantFeverLevels(ctx, scope, heatBefore, heatBefore+firework.Fever*amount); err != nil {
 		return nil, err
 	}
 	details, err := c.fireworkDetails(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence, at)
@@ -314,10 +319,29 @@ func (c *Child) fireworkSendBody(ctx context.Context, scope appevents.MutationSc
 	return json.Marshal(map[string]any{"details": details})
 }
 
-// grantFeverLevels pays the heat packs of every level this send crossed. The
-// client shows only the next level's pack and sends no claim for it.
+// fireworkHeat is the server-wide heat: every player's send claims in the
+// occurrence, weighted by firework type.
+func (c *Child) fireworkHeat(ctx context.Context, q tx.Queryer, occurrenceID int64) (int64, error) {
+	units, err := c.Claims.OccurrencePeriodChoiceCountsTx(ctx, q, occurrenceID, d.FireworkSendPeriod)
+	if err != nil {
+		return 0, err
+	}
+	return d.FireworkFever(units), nil
+}
+
+// grantFeverLevels pays the heat packs of every level this send crossed to
+// every player who has launched in the occurrence (FIREWORK_RULE_TEXT rule 5).
+// The per-recipient business key makes each level at-most-once. The client
+// shows only the next level's pack and sends no claim for it.
 func (c *Child) grantFeverLevels(ctx context.Context, scope appevents.MutationScope, before, after int64) error {
 	oldLevel, newLevel := d.FireworkLevel(before), d.FireworkLevel(after)
+	if newLevel <= oldLevel {
+		return nil
+	}
+	participants, err := c.Claims.OccurrencePeriodPlayersTx(ctx, scope.Tx, scope.Occurrence.ID, d.FireworkSendPeriod)
+	if err != nil {
+		return err
+	}
 	for _, row := range d.FireworkFeverLevels {
 		if row.GiftID <= 0 || row.ID <= oldLevel || row.ID > newLevel {
 			continue
@@ -329,9 +353,12 @@ func (c *Child) grantFeverLevels(ctx context.Context, scope appevents.MutationSc
 		if !found || len(lines) == 0 {
 			return appevents.ErrCatalogueMissing
 		}
-		businessKey := fmt.Sprintf("events:e10h:%d:%d:firework-level:%d", scope.Occurrence.ID, int64(scope.Actor.PlayerID), row.ID)
-		if _, err := c.Entitlements.Grant.GrantLines(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence, lines, scope.ContentRevision, businessKey); err != nil {
-			return err
+		for _, participantID := range participants {
+			recipient := identity.ActorContext{PlayerID: identity.PlayerID(participantID), LogicalServerID: scope.Actor.LogicalServerID}
+			businessKey := fmt.Sprintf("events:e10h:%d:%d:firework-level:%d", scope.Occurrence.ID, participantID, row.ID)
+			if _, err := c.Entitlements.Grant.GrantLines(ctx, scope.Tx, recipient, scope.GrantOperation, &scope.Occurrence, lines, scope.ContentRevision, businessKey); err != nil {
+				return err
+			}
 		}
 	}
 	return nil
@@ -346,7 +373,7 @@ func (c *Child) fireworkPhotoBody(ctx context.Context, scope appevents.MutationS
 	if err != nil {
 		return nil, err
 	}
-	fire, found, err := c.sharedFirework(ctx, scope.Tx, scope.Occurrence.ID, fireID)
+	fire, found, err := c.sharedFirework(ctx, scope.Tx, scope.Occurrence.ID, fireID, at)
 	if err != nil {
 		return nil, err
 	}
@@ -577,7 +604,7 @@ func (c *Child) fireworkDetails(ctx context.Context, q tx.Queryer, playerID iden
 	}
 	purchasedByRow := shopPurchases(purchases)
 	successByType := photoSuccesses(successes)
-	launches, err := c.sharedFireworks(ctx, q, occurrence.ID)
+	launches, err := c.sharedFireworks(ctx, q, occurrence.ID, at)
 	if err != nil {
 		return nil, err
 	}
@@ -588,7 +615,10 @@ func (c *Child) fireworkDetails(ctx context.Context, q tx.Queryer, playerID iden
 			"fire_id": launch.fireID, "fire_type": launch.fireType, "player_name": names[launch.playerID],
 		})
 	}
-	fever := d.FireworkFever(units)
+	fever, err := c.fireworkHeat(ctx, q, occurrence.ID)
+	if err != nil {
+		return nil, err
+	}
 	return map[string]any{
 		"exchange_ticket": d.FireworkTicketBalance(units, successByType, purchasedByRow),
 		"exchange_times":  d.FireworkExchangeTimes(purchasedByRow),
@@ -640,15 +670,20 @@ type fireworkLaunch struct {
 	playerID int64
 }
 
-// sharedFireworks projects the recent send claims of every player into the
-// shared sky, newest first.
-func (c *Child) sharedFireworks(ctx context.Context, q tx.Queryer, occurrenceID int64) ([]fireworkLaunch, error) {
+// sharedFireworks projects the send claims of every player that are still in
+// the sky at at, newest first. A launch expires after
+// FireworkSkyLifetimeSeconds so an old id cannot be photographed again.
+func (c *Child) sharedFireworks(ctx context.Context, q tx.Queryer, occurrenceID int64, at time.Time) ([]fireworkLaunch, error) {
 	claims, err := c.Claims.RecentOccurrencePeriodClaimsTx(ctx, q, occurrenceID, d.FireworkSendPeriod, d.FireworkFiresLimit)
 	if err != nil {
 		return nil, err
 	}
+	cutoff := at.Add(-time.Duration(d.FireworkSkyLifetimeSeconds) * time.Second)
 	out := make([]fireworkLaunch, 0, len(claims))
 	for _, claim := range claims {
+		if claim.ClaimedAt.Before(cutoff) {
+			continue
+		}
 		fireworkType := int64(claim.Choice)
 		if _, known := d.FireworkTypeOf(fireworkType); !known {
 			continue
@@ -660,8 +695,8 @@ func (c *Child) sharedFireworks(ctx context.Context, q tx.Queryer, occurrenceID 
 	return out, nil
 }
 
-func (c *Child) sharedFirework(ctx context.Context, q tx.Queryer, occurrenceID, fireID int64) (fireworkLaunch, bool, error) {
-	launches, err := c.sharedFireworks(ctx, q, occurrenceID)
+func (c *Child) sharedFirework(ctx context.Context, q tx.Queryer, occurrenceID, fireID int64, at time.Time) (fireworkLaunch, bool, error) {
+	launches, err := c.sharedFireworks(ctx, q, occurrenceID, at)
 	if err != nil {
 		return fireworkLaunch{}, false, err
 	}

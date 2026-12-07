@@ -71,13 +71,6 @@ var (
 	ErrRefused = errors.New("wave e9c refused")
 )
 
-// Record is the claim-ledger view one stored row contributes.
-type Record struct {
-	Tier   int64
-	Period string
-	Choice int
-}
-
 func refused(format string, arguments ...any) error {
 	return fmt.Errorf("%w: %s", ErrRefused, fmt.Sprintf(format, arguments...))
 }
@@ -195,19 +188,22 @@ type FusionProgress struct {
 // Level is the client's details.element_lev value.
 func (progress FusionProgress) Level() int64 { return ElementLevel(progress.ElementNum) }
 
-// FusionProgressOf derives the progress from fusion (fx:) and reward (aw:)
-// rows only; a row of another family is ignored.
-func FusionProgressOf(records []Record) FusionProgress {
+// FusionProgressOfCounts derives the same progress from unbounded per-tier
+// claim counts: every fusion (fx:) row adds its element total, every reward
+// (aw:) row is one award.
+func FusionProgressOfCounts(fusionCounts, rewardCounts map[int64]int64) FusionProgress {
 	progress := FusionProgress{}
-	for _, record := range records {
-		switch {
-		case strings.HasPrefix(record.Period, FusionPeriodPrefix):
-			if row, found := FusionRowOf(record.Tier); found {
-				progress.Fusions++
-				progress.ElementNum += row.ElementNum
-			}
-		case strings.HasPrefix(record.Period, RewardPeriodPrefix):
-			progress.AwardCount++
+	for tier, count := range fusionCounts {
+		row, found := FusionRowOf(tier)
+		if !found || count <= 0 {
+			continue
+		}
+		progress.Fusions += count
+		progress.ElementNum += row.ElementNum * count
+	}
+	for _, count := range rewardCounts {
+		if count > 0 {
+			progress.AwardCount += count
 		}
 	}
 	return progress

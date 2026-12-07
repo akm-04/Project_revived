@@ -49,20 +49,17 @@ func TestElementLevelBoundaries(t *testing.T) {
 	}
 }
 
-func TestFusionProgressOf(t *testing.T) {
-	records := []Record{
-		{Tier: 1, Period: FusionPeriod(1)},
-		{Tier: 5, Period: FusionPeriod(2)},
-		{Tier: 1, Period: RewardPeriod(1)},
-		{Tier: 2, Period: RewardPeriod(2)},
-		{Tier: 1, Period: "draw:1"},
-	}
-	progress := FusionProgressOf(records)
+func TestFusionProgressOfCounts(t *testing.T) {
+	progress := FusionProgressOfCounts(map[int64]int64{1: 1, 5: 1}, map[int64]int64{1: 2})
 	if progress.Fusions != 2 || progress.ElementNum != 13 || progress.AwardCount != 2 {
 		t.Fatalf("progress = %+v", progress)
 	}
 	if got := progress.Level(); got != 0 {
 		t.Fatalf("level = %d, want 0", got)
+	}
+	// A tier outside the table is not a fusion row.
+	if progress := FusionProgressOfCounts(map[int64]int64{99: 4}, nil); progress.Fusions != 0 || progress.ElementNum != 0 {
+		t.Fatalf("unknown tier progress = %+v", progress)
 	}
 }
 

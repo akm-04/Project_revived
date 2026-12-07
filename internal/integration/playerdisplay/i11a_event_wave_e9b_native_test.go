@@ -42,9 +42,12 @@ func waveE9BModules(t *testing.T, p *postgres.Pool) appevents.Modules {
 			ActivityID: activityID,
 			Claims:     eventstore.Store{}, Gifts: eventstore.ContentGifts{},
 			Charges: commerceprivilegestore.Store{}, Heroes: contentstore.Store{Queryer: p},
-			Roster:  characterstore.Store{Queryer: p},
-			Rewards: eventstore.ContentCatalogue{},
-			Costs:   appi5.MaterialCostDebiter{Store: i5store.Store{Queryer: p}, Content: contentstore.Store{Queryer: p}},
+			Roster:     characterstore.Store{Queryer: p},
+			Stacks:     i5store.Store{Queryer: p},
+			Skins:      characterstore.Store{Queryer: p},
+			Appearance: contentstore.Store{Queryer: p},
+			Rewards:    eventstore.ContentCatalogue{},
+			Costs:      appi5.MaterialCostDebiter{Store: i5store.Store{Queryer: p}, Content: contentstore.Store{Queryer: p}},
 			Entitlements: appevents.Entitlements{
 				Claims: eventstore.Store{},
 				Grant:  extensionEntitlements(p).Grant,
@@ -224,6 +227,9 @@ func TestEventWaveE9BNative(t *testing.T) {
 	if waveE9BNumber(t, skinBase["point"]) != 13000-2022 {
 		t.Fatalf("1139 claimed details = %#v", skinDetails)
 	}
+	// A fresh full-price purchase of the same skin is refused: the item is
+	// already in the backpack and its entitlement active (Activity1139.lua:341-351).
+	requireWaveE8D1Conflict(t, reward, a, map[string]any{"activity_id": int64(1139), "award_id": int64(1)}, "1139 owned skin")
 
 	// --- 1212 Mystery Gift ------------------------------------------------
 	mysteryDetails := waveE2Details(t, activity, a, wavee9b.MysteryGiftActivityID)

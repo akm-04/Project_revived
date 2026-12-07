@@ -278,8 +278,8 @@ func TestEventWaveE10HNative(t *testing.T) {
 		t.Fatalf("B send claims after refused send = %d, want 0", got)
 	}
 	bAfter := waveE10HDetails(t, bFixture, b, d.ActivityFireworkID)
-	if waveE10CNumber(t, bAfter["fever"]) != 0 || waveE10CNumber(t, bAfter["lev"]) != 1 {
-		t.Fatalf("B heat after refused send = %#v", bAfter)
+	if waveE10CNumber(t, bAfter["fever"]) != 2 || waveE10CNumber(t, bAfter["lev"]) != 1 {
+		t.Fatalf("B server heat after refused send = %#v", bAfter)
 	}
 	afterFires, _ := bAfter["fires"].([]any)
 	if len(afterFires) != 2 {
@@ -291,6 +291,11 @@ func TestEventWaveE10HNative(t *testing.T) {
 			t.Fatalf("B fire after refused send = %#v, want only A's launches", fire)
 		}
 	}
+
+	// B joins the launch list so a later level-up pays every participant, not
+	// only the player whose send crosses it.
+	waveE10HSetItem(t, p, int64(b.PlayerID), 50001165, 1)
+	waveE1BReply(t, bFixture.firework.Dispatch(ctx, playtestRequestOp(b, stockruntime.FireworkSendMID, map[string]any{"fire_type": int64(1), "fire_num": int64(1)}, op())))
 
 	// The first firework blooms in [0.9, 1.1): the photo pays two tickets and
 	// consumes one of the five free chances.
@@ -357,17 +362,20 @@ func TestEventWaveE10HNative(t *testing.T) {
 	}
 
 	// 143 grand fireworks add 1001 heat and cross level two, whose pack is
-	// granted once; further heat stays in level two and an exact replay pays
-	// nothing again.
+	// granted once to every launcher; further heat stays in level two and an
+	// exact replay pays nothing again.
 	waveE10HSetItem(t, p, int64(a.PlayerID), 50001167, 200)
 	feverOp := op()
 	feverSent := waveE1BReply(t, f.firework.Dispatch(ctx, playtestRequestOp(a, stockruntime.FireworkSendMID, map[string]any{"fire_type": int64(3), "fire_num": int64(143)}, feverOp)))
 	feverDetails, _ := feverSent["details"].(map[string]any)
-	if waveE10CNumber(t, feverDetails["fever"]) != 2+143*7 || waveE10CNumber(t, feverDetails["lev"]) != 2 {
+	if waveE10CNumber(t, feverDetails["fever"]) != 3+143*7 || waveE10CNumber(t, feverDetails["lev"]) != 2 {
 		t.Fatalf("1075 heat details = %#v", feverDetails)
 	}
 	if got := waveE10HItem(t, p, int64(a.PlayerID), 50001002); got != 5 {
 		t.Fatalf("level two pack item = %d, want 5", got)
+	}
+	if got := waveE10HItem(t, p, int64(b.PlayerID), 50001002); got != 5 {
+		t.Fatalf("participant level two pack item = %d, want 5", got)
 	}
 	waveE1BReply(t, f.firework.Dispatch(ctx, playtestRequestOp(a, stockruntime.FireworkSendMID, map[string]any{"fire_type": int64(3), "fire_num": int64(1)}, op())))
 	if got := waveE10HItem(t, p, int64(a.PlayerID), 50001002); got != 5 {

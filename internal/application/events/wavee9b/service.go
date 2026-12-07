@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"gxb.local/backend/v2/internal/application/characterasset"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/domain/character"
@@ -58,6 +59,24 @@ type Rewards interface {
 	CheckRewardsTxAtRevision(context.Context, tx.Queryer, string, []events.RewardLine) error
 }
 
+// Stacks reads the player's canonical item stacks: 1139 refuses a skin item the
+// player already holds in the backpack.
+type Stacks interface {
+	ListStacksTx(context.Context, tx.Queryer, identity.PlayerID) ([]economy.StackState, error)
+}
+
+// Skins reads the Hero skin entitlements: 1139 refuses a skin the player has
+// already activated.
+type Skins interface {
+	ListHeroSkinEntitlementsTx(context.Context, tx.Queryer, identity.PlayerID, int64) ([]character.HeroSkinEntitlement, error)
+}
+
+// Appearance resolves one skin item's model and partner from the caller's exact
+// content revision.
+type Appearance interface {
+	AppearanceSkinItemTx(context.Context, tx.Queryer, string, int64) (characterasset.AppearanceSkinItemDefinition, bool, error)
+}
+
 // Costs debits a material cost inside the caller's transaction. It is the
 // fallback for a purchase whose reward is a new hero entity (no fungible
 // restoration line the material-exchange union can settle).
@@ -76,6 +95,9 @@ type Child struct {
 	Roster     Roster
 	Rewards    Rewards
 	Costs      Costs
+	Stacks     Stacks
+	Skins      Skins
+	Appearance Appearance
 	// Entitlements reserves the shared claim rows and settles free or priced
 	// rewards through ChoiceGrant.
 	Entitlements appevents.Entitlements
@@ -100,10 +122,14 @@ func (c *Child) claimReady() bool {
 		c.Entitlements.Claims == nil || c.Entitlements.Grant.Grants == nil || c.Entitlements.Grant.Exchange == nil {
 		return false
 	}
-	if c.ActivityID == d.HeroExchangeActivityID {
+	switch c.ActivityID {
+	case d.HeroExchangeActivityID:
 		return c.Roster != nil
+	case d.MultiskinActivityID:
+		return c.Stacks != nil && c.Skins != nil && c.Appearance != nil
+	default:
+		return true
 	}
-	return true
 }
 
 // DetailsTx builds the MID 229 details object from indexed reads only. It
@@ -353,6 +379,9 @@ func (c *Child) claimMultiskin(ctx context.Context, scope appevents.MutationScop
 			if !read.Occurrence.Active(read.DecisionAt) {
 				return nil, refused("the activity is not running")
 			}
+			if err := c.checkSkinOwnership(ctx, read.Query, read.Actor.PlayerID, read.ContentRevision, row, read.DecisionAt); err != nil {
+				return nil, err
+			}
 			claims, err := c.Claims.ClaimsForPlayerTx(ctx, read.Query, int64(read.Actor.PlayerID), read.Occurrence.ID, appevents.MaxClaimsLimit)
 			if err != nil {
 				return nil, err
@@ -560,6 +589,38 @@ func (c *Child) giftLines(ctx context.Context, read appevents.RewardReadScope, g
 		return nil, appevents.ErrCatalogueMissing
 	}
 	return lines, nil
+}
+
+// checkSkinOwnership refuses a 1139 purchase whose skin item is already in the
+// backpack or whose skin entitlement is already active, the two conditions the
+// stock window blocks before it opens the buy popup (Activity1139.lua:341-351).
+func (c *Child) checkSkinOwnership(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, revision string, row d.SellRow, at time.Time) error {
+	definition, found, err := c.Appearance.AppearanceSkinItemTx(ctx, q, revision, row.SkinItem)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return appevents.ErrCatalogueMissing
+	}
+	stacks, err := c.Stacks.ListStacksTx(ctx, q, playerID)
+	if err != nil {
+		return err
+	}
+	for _, stack := range stacks {
+		if stack.ItemID == row.SkinItem && stack.Quantity > 0 {
+			return refused("the skin item is already in the backpack")
+		}
+	}
+	entitlements, err := c.Skins.ListHeroSkinEntitlementsTx(ctx, q, playerID, definition.HeroOriginTableID)
+	if err != nil {
+		return err
+	}
+	for _, entitlement := range entitlements {
+		if entitlement.ModelID == definition.ModelID && entitlement.EffectiveAt(at) {
+			return refused("the skin is already owned")
+		}
+	}
+	return nil
 }
 
 // checkExchangeSource proves the actor owns award_id's base hero at the

@@ -35,10 +35,17 @@ type fakeTag struct{}
 
 func (fakeTag) RowsAffected() int64 { return 1 }
 
-type fakeHeroes struct{ heroes []character.Hero }
+type fakeHeroes struct {
+	heroes       []character.Hero
+	serverOwners int64
+}
 
 func (f fakeHeroes) ListHeroesTx(context.Context, tx.Queryer, identity.PlayerID) ([]character.Hero, error) {
 	return f.heroes, nil
+}
+
+func (f fakeHeroes) CountOriginOwnersOnServerTx(context.Context, tx.Queryer, int64, int64) (int64, error) {
+	return f.serverOwners, nil
 }
 
 type fakeClaims struct {
@@ -131,7 +138,9 @@ func testScope(t *testing.T, activityID int64) appevents.MutationScope {
 func TestDetailsProjectFactsAndClaims(t *testing.T) {
 	claims := &fakeClaims{rows: []appevents.Claim{{Tier: 1, Period: appevents.PermanentPeriod()}}}
 	child := testChild(d.TrainingActivityID, claims, fakeHeroes{heroes: []character.Hero{
-		{PartnerID: d.TrainingPartnerID, Star: 4, Level: 80, Color: 12},
+		// The instance id differs from the client table id: ownership must match
+		// OriginTableID, not the awakening-dependent PartnerID.
+		{PartnerID: 9000001, OriginTableID: d.TrainingPartnerID, Star: 4, Level: 80, Color: 12},
 	}})
 	scope := testScope(t, d.TrainingActivityID)
 	details, err := child.DetailsTx(context.Background(), fakeQueryer{}, scope.Actor.PlayerID, scope.Occurrence, scope.TimedOperation.DecisionAt())
@@ -197,7 +206,7 @@ func TestClaimIncompleteMissionRefuses(t *testing.T) {
 
 func TestClaimCompleteMissionGrantsGift(t *testing.T) {
 	child := testChild(d.TrainingActivityID, &fakeClaims{}, fakeHeroes{heroes: []character.Hero{
-		{PartnerID: d.TrainingPartnerID, Star: 5, Level: 1, Color: 1},
+		{PartnerID: 9000001, OriginTableID: d.TrainingPartnerID, Star: 5, Level: 1, Color: 1},
 	}})
 	scope := testScope(t, d.TrainingActivityID)
 	result, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.TrainingActivityID, AwardID: 4, HasAward: true})
@@ -264,5 +273,26 @@ func TestModuleNoAwardAndCatalogue(t *testing.T) {
 	missing.Gifts = fakeGifts{found: false}
 	if err := missing.CheckCatalogueTx(context.Background(), fakeQueryer{}, d.TrainingActivityID, "revision"); !errors.Is(err, appevents.ErrCatalogueMissing) {
 		t.Fatalf("missing gift catalogue = %v", err)
+	}
+}
+
+func TestTrainingServerCountReadsPartnerOwnersOnServer(t *testing.T) {
+	claims := &fakeClaims{}
+	child := testChild(d.TrainingActivityID, claims, fakeHeroes{serverOwners: 200, heroes: []character.Hero{
+		{PartnerID: 9000001, OriginTableID: d.TrainingPartnerID, Star: 1, Level: 1, Color: 1},
+	}})
+	scope := testScope(t, d.TrainingActivityID)
+	details, err := child.DetailsTx(context.Background(), fakeQueryer{}, scope.Actor.PlayerID, scope.Occurrence, scope.TimedOperation.DecisionAt())
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := details["mission_list"].([]map[string]any)
+	for index := 4; index < 8; index++ {
+		if list[index]["count"] != int64(200) {
+			t.Fatalf("1140 server row %d count = %#v", index+1, list[index])
+		}
+	}
+	if list[4]["is_complete"] != int64(1) || list[6]["is_complete"] != int64(1) || list[7]["is_complete"] != int64(0) {
+		t.Fatalf("1140 server row completion = %#v", list[4:8])
 	}
 }

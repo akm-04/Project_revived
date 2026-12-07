@@ -104,16 +104,25 @@ func BaseInfo(activityID int64, facts Facts) (map[string]any, bool) {
 	return GoddessBaseInfo(facts.ChargeCount), true
 }
 
+// GoddessRebate is the diamond rebate 1143 pays on the charge made during the
+// event. The rate is capped at 100%, so the rebate never exceeds the charge.
+func GoddessRebate(charge int64) int64 {
+	if charge <= 0 {
+		return 0
+	}
+	rebate := charge * GoddessRebateRate / noDiscountBasisPoints
+	if rebate > charge {
+		return charge
+	}
+	return rebate
+}
+
 // GoddessBaseInfo is 1143's whole details object: the charge made during the
 // event and the rebate it earns at GoddessRebateRate.
 func GoddessBaseInfo(charge int64) map[string]any {
-	rebate := charge
-	if charge < 0 {
-		rebate = 0
-	}
 	return map[string]any{
 		"charge_count": charge,
-		"return_count": rebate * GoddessRebateRate / noDiscountBasisPoints,
+		"return_count": GoddessRebate(charge),
 		"rebate_rate":  GoddessRebateRate,
 	}
 }

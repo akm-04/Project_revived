@@ -30,13 +30,12 @@ const (
 )
 
 // Claims reads the shared claim ledger of one occurrence: the unbounded
-// per-award counts that fix the draw and exchange ordinals, the per-family
-// counts that rebuild the pool ledger, and the bounded page that only the rare
-// draw bodies need.
+// per-award and per-family counts that fix fusion progress, the draw and
+// exchange ordinals, and the complete rare-win aggregate.
 type Claims interface {
 	ClaimCountsByAwardTx(context.Context, tx.Queryer, int64, int64) (map[int64]int64, error)
 	ClaimCountsByAwardPrefixTx(context.Context, tx.Queryer, int64, int64, string) (map[int64]int64, error)
-	ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]appevents.Claim, error)
+	CountAwardBodyItemTx(context.Context, tx.Queryer, int64, int64, []string, int64) (int64, error)
 }
 
 // Gifts expands one gift row of the caller-pinned content revision, rolling any
@@ -84,11 +83,11 @@ func (c *Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.P
 		return nil, appevents.ErrUnavailable
 	}
 	if c.ActivityID == d.ElementFusionActivityID {
-		claims, err := c.Claims.ClaimsForPlayerTx(ctx, q, int64(playerID), occurrence.ID, appevents.MaxClaimsLimit)
+		progress, err := c.fusionProgress(ctx, q, playerID, occurrence.ID)
 		if err != nil {
 			return nil, err
 		}
-		return d.FusionDetails(d.FusionProgressOf(recordsOf(claims))), nil
+		return d.FusionDetails(progress), nil
 	}
 	baseInfo, err := c.poolBaseInfo(ctx, q, playerID, occurrence.ID, at)
 	if err != nil {
@@ -135,11 +134,11 @@ func (c *Child) claimFusionReward(ctx context.Context, scope appevents.MutationS
 	if _, err := c.runningAt(scope); err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	claims, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
+	progress, err := c.fusionProgress(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	if err := d.CheckFusionAward(request.AwardID, d.FusionProgressOf(recordsOf(claims))); err != nil {
+	if err := d.CheckFusionAward(request.AwardID, progress); err != nil {
 		return appevents.ClaimResult{}, refused(err.Error())
 	}
 	giftID, found := d.RewardGiftID(request.AwardID)
@@ -281,11 +280,11 @@ func (c *Child) ExchangeFusion(ctx context.Context, actor identity.ActorContext,
 		if !found {
 			return nil, appevents.ErrClaimMalformed
 		}
-		claims, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
+		progress, err := c.fusionProgress(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
 		if err != nil {
 			return nil, err
 		}
-		ordinal := d.FusionProgressOf(recordsOf(claims)).Fusions + 1
+		ordinal := progress.Fusions + 1
 		receipt := fusionReceipt(scope.Occurrence.ID, int64(scope.Actor.PlayerID), fusionID, ordinal)
 		claim := appevents.Claim{
 			PlayerID: int64(scope.Actor.PlayerID), OccurrenceID: scope.Occurrence.ID, Tier: fusionID,
@@ -303,11 +302,11 @@ func (c *Child) ExchangeFusion(ctx context.Context, actor identity.ActorContext,
 		if _, err := c.Costs.DebitMaterialCostTx(ctx, scope.Tx, scope.Actor.PlayerID, cost, scope.GrantOperation); err != nil {
 			return nil, err
 		}
-		refreshed, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
+		refreshed, err := c.fusionProgress(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
 		if err != nil {
 			return nil, err
 		}
-		return json.Marshal(d.FusionDetails(d.FusionProgressOf(recordsOf(refreshed))))
+		return json.Marshal(d.FusionDetails(refreshed))
 	})
 	if err != nil {
 		return nil, err
@@ -345,11 +344,11 @@ func (c *Child) ExchangeConsume(ctx context.Context, actor identity.ActorContext
 		if err != nil {
 			return nil, err
 		}
-		claims, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
+		wins, err := c.rareWinCount(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
 		if err != nil {
 			return nil, err
 		}
-		if err := d.CheckExchange(row, ledger.Bought[row.ID-1], ledger.Balance(), rareWins(claims)); err != nil {
+		if err := d.CheckExchange(row, ledger.Bought[row.ID-1], ledger.Balance(), wins); err != nil {
 			return nil, refused(err.Error())
 		}
 		ordinal := ledger.Bought[row.ID-1] + 1
@@ -443,7 +442,7 @@ func (c *Child) poolBaseInfo(ctx context.Context, q tx.Queryer, playerID identit
 	if err != nil {
 		return nil, err
 	}
-	claims, err := c.Claims.ClaimsForPlayerTx(ctx, q, int64(playerID), occurrenceID, appevents.MaxClaimsLimit)
+	wins, err := c.rareWinCount(ctx, q, playerID, occurrenceID)
 	if err != nil {
 		return nil, err
 	}
@@ -451,7 +450,7 @@ func (c *Child) poolBaseInfo(ctx context.Context, q tx.Queryer, playerID identit
 	if freeUsed {
 		freeTimes = 0
 	}
-	return d.BaseInfo(freeTimes, ledger.Balance(), ledger.Bought, rareWins(claims)), nil
+	return d.BaseInfo(freeTimes, ledger.Balance(), ledger.Bought, wins), nil
 }
 
 // poolLedger reads the pool's three claim families under their own period
@@ -492,39 +491,27 @@ func claimTotal(counts map[int64]int64) int64 {
 	return total
 }
 
-// rareWins counts the draw claims whose stored award body carries the pool's
-// super-rare item; the rare exchange closes after the first win
-// (ACTIVITY_CONSUME_POOL_RULE text 3).
-func rareWins(claims []appevents.Claim) int64 {
-	wins := int64(0)
-	for _, claim := range claims {
-		if !d.IsDrawClaim(claim.Period) || len(claim.AwardBody) == 0 {
-			continue
-		}
-		var body struct {
-			Awards []struct {
-				TableID int64 `json:"table_id"`
-			} `json:"awards"`
-		}
-		if json.Unmarshal(claim.AwardBody, &body) != nil {
-			continue
-		}
-		for _, award := range body.Awards {
-			if award.TableID == d.PoolRareItemID {
-				wins++
-				break
-			}
-		}
+// fusionProgress derives fusion progress from the unbounded per-family claim
+// counts, so a history past the 1000-row page stays exact.
+func (c *Child) fusionProgress(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64) (d.FusionProgress, error) {
+	fusions, err := c.Claims.ClaimCountsByAwardPrefixTx(ctx, q, int64(playerID), occurrenceID, d.FusionPeriodPrefix)
+	if err != nil {
+		return d.FusionProgress{}, err
 	}
-	return wins
+	rewards, err := c.Claims.ClaimCountsByAwardPrefixTx(ctx, q, int64(playerID), occurrenceID, d.RewardPeriodPrefix)
+	if err != nil {
+		return d.FusionProgress{}, err
+	}
+	return d.FusionProgressOfCounts(fusions, rewards), nil
 }
 
-func recordsOf(claims []appevents.Claim) []d.Record {
-	records := make([]d.Record, 0, len(claims))
-	for _, claim := range claims {
-		records = append(records, d.Record{Tier: claim.Tier, Period: claim.Period, Choice: claim.Choice})
-	}
-	return records
+// rareWinCount counts the draw claims whose stored award body carries the pool's
+// super-rare item; the rare exchange closes after the first win
+// (ACTIVITY_CONSUME_POOL_RULE text 3). The aggregate is complete, so a rare win
+// outside the bounded claim page still closes the exchange.
+func (c *Child) rareWinCount(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64) (int64, error) {
+	return c.Claims.CountAwardBodyItemTx(ctx, q, int64(playerID), occurrenceID,
+		[]string{d.DrawPeriodPrefix, d.GameDayPeriodPrefix}, d.PoolRareItemID)
 }
 
 func (c *Child) runningAt(scope appevents.MutationScope) (time.Time, error) {

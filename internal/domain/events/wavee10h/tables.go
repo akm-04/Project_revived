@@ -25,6 +25,12 @@ const (
 	// FireworkFiresLimit bounds the shared firework list one details answer
 	// carries.
 	FireworkFiresLimit = 50
+	// FireworkSkyLifetimeSeconds is how long a launch stays visible and
+	// photo-eligible. The client shows one fire for at most five seconds plus
+	// the longest 3.3s end stage; a minute covers a short queue and still
+	// refuses an ancient id.
+	// shortcut: a fixed lifetime, not the client's actual queue depth.
+	FireworkSkyLifetimeSeconds int64 = 60
 	// FireworkFireIDShift packs a send ordinal under its player id in the
 	// occurrence-wide fire id the client echoes back to the photo request.
 	FireworkFireIDShift = 20
