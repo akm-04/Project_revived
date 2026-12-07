@@ -9,6 +9,7 @@ import (
 	"gxb.local/backend/v2/internal/application/socialinbox"
 	"gxb.local/backend/v2/internal/application/socialrelation"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/objective"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/lockkey"
 	"gxb.local/backend/v2/internal/foundation/operation"
@@ -36,6 +37,13 @@ type Service struct {
 	Fence             ActorFence
 	Bond              DailyBondOwner
 	ClassInfo         ClassInfoProjector
+	Facts             FactObserver
+}
+
+// FactObserver records objective facts (e.g. FRIEND_GIFT_SENT) inside the gift
+// transaction for active event missions.
+type FactObserver interface {
+	ObserveTx(context.Context, tx.Tx, operation.Context, ...objective.Fact) error
 }
 
 // DailyBondOwner is the Mentor seam that raises the pair's bond once per day
@@ -482,6 +490,17 @@ func (s Service) Send(c context.Context, actor identity.ActorContext, recipient 
 		t := Transfer{ID: transferID, Sender: actor.PlayerID, Recipient: recipient, SenderDay: day, SenderGeneration: epoch.Generation, SendOperation: op.ID, RequestFingerprint: fp, StartedAt: op.StartedAt.UTC(), IssuedAt: at, FriendshipGeneration: v.FriendshipGeneration, RecipientBlockVersion: v.RecipientBlockVersion, RewardRevision: content.Revision, VectorFingerprint: content.Catalog.VectorFingerprint, Amount: content.Catalog.Amount, NoticeID: n.NoticeID, Version: 1}
 		if e := s.Store.InsertTransfer(c, sc.Tx, t); e != nil {
 			return e
+		}
+		if s.Facts != nil {
+			if e := s.Facts.ObserveTx(c, sc.Tx, op, objective.Fact{
+				PlayerID:          actor.PlayerID,
+				Kind:              "FRIEND_GIFT_SENT",
+				SourceDomain:      "social_gift",
+				SourceBusinessKey: t.ID.String(),
+				Delta:             1,
+			}); e != nil {
+				return e
+			}
 		}
 		if s.Bond != nil {
 			if e := s.Bond.AddDailyBondTx(c, sc.Tx, actor.PlayerID, recipient, at); e != nil {

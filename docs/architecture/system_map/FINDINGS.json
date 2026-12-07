@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 353,
-  "window_sender_mid_count": 62,
-  "non_window_sender_mid_count": 291,
+  "count": 323,
+  "window_sender_mid_count": 56,
+  "non_window_sender_mid_count": 267,
   "registration_status_counts": {
-   "inactive_fallback": 321,
+   "inactive_fallback": 291,
    "no_registration": 1,
    "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
@@ -4279,396 +4279,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2928,
-    "name": "RAGNAROK_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2929,
-    "name": "RAGNAROK_CAMP_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2930,
-    "name": "RAGNAROK_START_FIGHT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/SelectTeamNewWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/SelectTeamNewWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2931,
-    "name": "RAGNAROK_FIGHT_RESULT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/scenes/BattleCreate.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/scenes/BattleCreate.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2932,
-    "name": "RAGNAROK_FIRST_ENTER",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2933,
-    "name": "RAGNAROK_MISSION_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2934,
-    "name": "RAGNAROK_MISSION_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/RagnarokTaskWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/RagnarokTaskWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2935,
-    "name": "RAGNAROK_MISSION_CHAT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ChatWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ChatWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2936,
-    "name": "RAGNAROK_GACHA",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/RagnarokGachaWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/RagnarokGachaWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2937,
-    "name": "RAGNAROK_GET_ROOM_LIST",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2938,
-    "name": "RAGNAROK_EXCHANGE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2939,
-    "name": "RAGNAROK_SHOP_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2940,
-    "name": "RAGNAROK_SET_ROOM_PUBLIC",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2941,
-    "name": "RAGNAROK_QUICK_JOIN_ROOM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2944,
-    "name": "RAGNAROK_BOSS_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2945,
-    "name": "RAGNAROK_RANK_LIST",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2946,
-    "name": "RAGNAROK_GET_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2947,
-    "name": "RAGNAROK_ENTER_SINGLE_FIGHT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2948,
-    "name": "RAGNAROK_START_SINGLE_FIGHT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/SelectTeamNewWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/SelectTeamNewWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2949,
-    "name": "RAGNAROK_SINGLE_FIGHT_RESULT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/scenes/BattleCreate.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/scenes/BattleCreate.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2950,
-    "name": "RAGNAROK_END_SINGLE_FIGHT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2951,
-    "name": "RAGNAROK_CREATE_ROOM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2952,
-    "name": "RAGNAROK_JOIN_ROOM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2953,
-    "name": "RAGNAROK_EXIT_ROOM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2954,
-    "name": "RAGNAROK_KICK_MEMBER",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2955,
-    "name": "RAGNAROK_INVITE_FRIEND",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2956,
-    "name": "RAGNAROK_ENTER_TEAM_FIGHT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2957,
-    "name": "RAGNAROK_START_TEAM_FIGHT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/SelectTeamNewWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/SelectTeamNewWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2958,
-    "name": "RAGNAROK_TEAM_FIGHT_RESULT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/scenes/BattleCreate.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/scenes/BattleCreate.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2959,
-    "name": "RAGNAROK_FINISH_TEAM_FIGHT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Ragnarok.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Ragnarok.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2980,
     "name": "SKIN_SHOP_INFO",
     "registration_status": "inactive_fallback",
@@ -4994,7 +4604,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 392,
+  "count": 362,
   "mids": [
    6,
    17,
@@ -5338,36 +4948,6 @@
    2917,
    2918,
    2919,
-   2928,
-   2929,
-   2930,
-   2931,
-   2932,
-   2933,
-   2934,
-   2935,
-   2936,
-   2937,
-   2938,
-   2939,
-   2940,
-   2941,
-   2944,
-   2945,
-   2946,
-   2947,
-   2948,
-   2949,
-   2950,
-   2951,
-   2952,
-   2953,
-   2954,
-   2955,
-   2956,
-   2957,
-   2958,
-   2959,
    2980,
    2981,
    2984,
@@ -6474,6 +6054,21 @@
   }
  ],
  "unattributed_pushes": [
+  {
+   "kind": "notice",
+   "parent_mid": 36854,
+   "namespace": "rt.NoticeNamespaceGeneric",
+   "notice_type": 32,
+   "roles": [
+    "Role",
+    "World"
+   ],
+   "file": "internal/adapters/stockruntime/ragnarok_room_notice.go",
+   "line": 28,
+   "app_imports": [
+    "events/wavee14c"
+   ]
+  },
   {
    "kind": "direct",
    "mid": 36855,

@@ -978,7 +978,7 @@
   },
   {
    "callees": 16,
-   "callers": 2,
+   "callers": 3,
    "mids": 20,
    "name": "adventure",
    "path": "internal/application/adventure",
@@ -1230,7 +1230,7 @@
   },
   {
    "callees": 19,
-   "callers": 3,
+   "callers": 4,
    "mids": 44,
    "name": "events",
    "path": "internal/application/events",
@@ -1751,7 +1751,7 @@
    "tables": 0
   },
   {
-   "callees": 11,
+   "callees": 13,
    "callers": 2,
    "mids": 0,
    "name": "socialgift",

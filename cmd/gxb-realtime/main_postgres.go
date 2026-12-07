@@ -23,6 +23,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/adventurestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/arenastore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/eventstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/frienddmstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/generaldmstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/guildcampaignstore"
@@ -47,6 +48,7 @@ import (
 	apparena "gxb.local/backend/v2/internal/application/arena"
 	appbroadcast "gxb.local/backend/v2/internal/application/broadcast"
 	"gxb.local/backend/v2/internal/application/channelchat"
+	appeventswavee14c "gxb.local/backend/v2/internal/application/events/wavee14c"
 	"gxb.local/backend/v2/internal/application/frienddm"
 	"gxb.local/backend/v2/internal/application/generaldm"
 	appgeneration "gxb.local/backend/v2/internal/application/generation"
@@ -368,6 +370,16 @@ func run() error {
 			Authority: authority, Time: postgres.AuthoritativeTime{Queryer: pool}, MaxHandles: runtimePolicy.MaxConnections,
 			OnDeliveryError: func(err error) { log.Printf("adventure room notice degraded: %v", err) }},
 		Delivered: stockruntime.NewRoomNoticeLedger(), Pushes: stockruntime.NewAdventurePushLedger()}
+	ragnarokRoomEvents, err := stockruntime.NewRagnarokRoomNoticeRegistry()
+	if err != nil {
+		log.Fatal(err)
+	}
+	ragnarokRooms := stockruntime.RagnarokRoomNoticeHandler{
+		Service: appeventswavee14c.NoticeReader{Board: eventstore.Store{}, Profiles: i4store.PlayerDirectoryReader{}, Queryer: pool},
+		Delivery: stockruntime.RoomDelivery{Registry: connectionsRegistry, Publisher: stockruntime.RealtimePublisher{Registry: ragnarokRoomEvents, Limits: limits.Default()},
+			Authority: authority, Time: postgres.AuthoritativeTime{Queryer: pool}, MaxHandles: runtimePolicy.MaxConnections,
+			OnDeliveryError: func(err error) { log.Printf("ragnarok room notice degraded: %v", err) }},
+	}
 	guildFightEvents, err := stockruntime.NewGuildFightEventRegistry()
 	if err != nil {
 		log.Fatal(err)
@@ -394,6 +406,7 @@ func run() error {
 		OnDeliveryError: func(err error) { log.Printf("broadcast delivery degraded: %v", err) }}
 	wakeups, err := realtimewakeup.NewRegistry(realtimewakeup.Registration{Route: apparena.FriendFightNoticeRoute, Handler: friendNotices}, realtimewakeup.Registration{Route: apparena.TournamentNoticeRoute, Handler: tournamentNotices}, realtimewakeup.Registration{Route: postgres.SocialReloadRoute, Handler: socialHandler}, realtimewakeup.Registration{Route: frienddm.WakeupRoute, Handler: friendReconcile}, realtimewakeup.Registration{Route: generaldm.WakeupRoute, Handler: generalReconcile}, realtimewakeup.Registration{Route: achievement.NoticeRoute, Handler: achievementNotices}, realtimewakeup.Registration{Route: appillusion.RoomNoticeRoute, Handler: illusionRooms}, realtimewakeup.Registration{Route: appoccult.RoomNoticeRoute, Handler: occultRooms}, realtimewakeup.Registration{Route: appadventure.NoticeRoute, Handler: adventureNotices},
 		realtimewakeup.Registration{Route: appadventure.RoomNoticeRoute, Handler: adventureRooms},
+		realtimewakeup.Registration{Route: appeventswavee14c.RoomNoticeRoute, Handler: ragnarokRooms},
 		realtimewakeup.Registration{Route: roominvite.NoticeListRoute, Handler: roomInviteNotices},
 		realtimewakeup.Registration{Route: guildcore.ApplyNoticeRoute, Handler: guildApplyNotices},
 		realtimewakeup.Registration{Route: appbroadcast.Route, Handler: broadcastNotices},

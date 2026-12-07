@@ -43,6 +43,9 @@
    "operator": [
     "*ActiveTypesTx",
     "*InsertOccurrenceTx"
+   ],
+   "socialgift": [
+    "*ObserveTx"
    ]
   },
   "arena": {
@@ -737,6 +740,9 @@
    ],
    "publication": [
     "*NoticeOccurrencesTx"
+   ],
+   "socialgift": [
+    "*ObserveTx"
    ]
   },
   "frienddm": {
@@ -1721,6 +1727,7 @@
    "socialgift": [
     "*FenceActorTx",
     "*GiftGrantIdentityExistsTx",
+    "*ObserveTx",
     "*ReadGrantEvidenceTx",
     "*SettleGrantTx",
     "*VerifyGiftBalanceTx"
@@ -6781,6 +6788,12 @@
    ]
   },
   "socialgift": {
+   "adventure": [
+    "*ObserveTx"
+   ],
+   "events": [
+    "*ObserveTx"
+   ],
    "generation": [
     "DecisionAt",
     "Operation",
@@ -6792,6 +6805,7 @@
    "i5": [
     "*FenceActorTx",
     "*GiftGrantIdentityExistsTx",
+    "*ObserveTx",
     "*ReadGrantEvidenceTx",
     "*SettleGrantTx",
     "*VerifyGiftBalanceTx"
