@@ -38,7 +38,7 @@ local loader = {
 }
 
 local engine = runnerModule.new({
-	manifest = { engine_abi = "GXB_CLIENT_ENGINE_V1", corpus_id = string.rep("a", 64), modules = {}, transforms = {} },
+	manifest = { engine_abi = runnerModule.EngineABI, corpus_id = string.rep("a", 64), modules = {}, transforms = {} },
 	env = environmentModule,
 	loader = loader,
 	selftest = { run = function() return true end },
@@ -70,7 +70,7 @@ local jitBefore = jit and jit.status() or false
 local hookBefore = hostHook ~= nil
 
 local handle = engine:start({
-	engine_abi = "GXB_CLIENT_ENGINE_V1",
+	engine_abi = runnerModule.EngineABI,
 	corpus_id = string.rep("a", 64),
 	input = { os_time = 123 },
 	stream = { seed = { 1, 1, 1, 1, 1, 1 } },

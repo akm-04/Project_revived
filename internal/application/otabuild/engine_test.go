@@ -26,6 +26,26 @@ func TestEngineABIMatchesServerAcceptedClientEngine(t *testing.T) {
 	}
 }
 
+// The runner declares its own EngineABI and the device refuses a manifest that
+// drifted from it; a release whose runner still says the old ABI would send a
+// capability header the server refuses.
+func TestRunnerDeclaredEngineABIMatchesServer(t *testing.T) {
+	source, err := os.ReadFile(filepath.Join(repoClientTree(t), "src", "app", "gxb", "battle", "runner.lua"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	match := regexp.MustCompile("runnerModule\\.EngineABI = \"([^\"]+)\"").FindStringSubmatch(string(source))
+	if match == nil {
+		t.Fatal("runner.lua declares no runnerModule.EngineABI")
+	}
+	if match[1] != EngineABI {
+		t.Fatalf("runner.lua EngineABI %q != otabuild.EngineABI %q", match[1], EngineABI)
+	}
+	if match[1] != combat.ClientEngineABI {
+		t.Fatalf("runner.lua EngineABI %q != combat.ClientEngineABI %q", match[1], combat.ClientEngineABI)
+	}
+}
+
 // repoRoot is the backend tree the test's client/ota tree lives in.
 func repoClientTree(t *testing.T) string {
 	t.Helper()

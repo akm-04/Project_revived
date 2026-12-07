@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V3 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V6 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- A job runs in a coroutine whose only yield point is the driver frame boundary
 -- (combat_next_frame -> frame_done). The instruction hook checks the wall-time
 -- budget and raises; it never yields. The hook and JIT switch exist only inside
@@ -7,13 +7,34 @@
 -- under the battle hook. The hook also trips only for the job's own coroutine.
 local runnerModule = {}
 
-runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V3"
+runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V6"
 
 local defaultBudgetMS = 10000
 local defaultSliceMS = 8
 local defaultFrameYield = 30
 local defaultMemoryLimitKB = 524288
 local hookInstructions = 10000
+-- V6 Opt E: a single-job release runs one bounded incremental GC step; a full
+-- collection waits for finishWave (end of an 8-job wave) unless the live heap
+-- passes this ceiling, where the full collection runs at once as a safety
+-- guard.
+local memoryCeilingKB = 471040
+
+-- V6 Opt B2a: the parsed table-class instances of one corpus, built once in a
+-- dedicated table-init environment and reused by every job of the same
+-- (corpus_id, engine_abi). The loader invalidates its chunk cache on the same
+-- key, so a corpus or ABI change drops both caches together.
+local tableClassCache = { corpus_id = nil, engine_abi = nil, instances = {}, environment = nil }
+
+local function tableCacheFor(corpusID, engineABI)
+	if tableClassCache.corpus_id ~= corpusID or tableClassCache.engine_abi ~= engineABI then
+		tableClassCache.corpus_id = corpusID
+		tableClassCache.engine_abi = engineABI
+		tableClassCache.instances = {}
+		tableClassCache.environment = nil
+	end
+	return tableClassCache
+end
 
 local function now(options)
 	return options.now_ms()
@@ -31,6 +52,29 @@ end
 
 local function decline(reason, detail)
 	return { result = "DECLINED", decline_reason = reason, detail = detail }
+end
+
+-- The stock tables module materializes each xyd.tables.<name> lazily: the
+-- entry it creates carries __instance once its metatable __index is the parsed
+-- class instance. The dedicated table-init environment materializes them all
+-- once, and this reads the instances it built.
+local function collectTableInstances(environment)
+	local instances = {}
+	local xydTable = type(environment) == "table" and environment.xyd or nil
+	local tables = type(xydTable) == "table" and xydTable.tables or nil
+	if type(tables) ~= "table" then
+		return instances
+	end
+	for name, proxy in pairs(tables) do
+		if type(name) == "string" and type(proxy) == "table" and rawget(proxy, "__instance") then
+			local metatable = getmetatable(proxy)
+			local instance = type(metatable) == "table" and metatable.__index or nil
+			if type(instance) == "table" then
+				instances[name] = instance
+			end
+		end
+	end
+	return instances
 end
 
 local function classify(failure, flags)
@@ -112,6 +156,28 @@ function handleMethods:restoreHost()
 	self.saved_jit_on = false
 end
 
+-- V6 Opt E: release no longer full-collects, so the heap can still hold the
+-- previous jobs' garbage. The bound therefore tracks live growth: when the
+-- collector frees earlier garbage mid-job the baseline follows the low-water
+-- mark, so the job's own later allocations are still counted.
+function handleMethods:sampleMemory()
+	local current = collectgarbage("count")
+	if current < self.started_memory then
+		self.started_memory = current
+	end
+	local growth = current - self.started_memory
+	if growth < 0 then
+		growth = 0
+	end
+	if growth > self.peak_memory_kb then
+		self.peak_memory_kb = growth
+	end
+	if growth > self.memory_limit_kb then
+		self.flags.memory_exceeded = true
+	end
+	return growth
+end
+
 function handleMethods:step()
 	if self.state ~= "READY" and self.state ~= "RUNNING" then
 		return false
@@ -129,6 +195,13 @@ function handleMethods:step()
 		return false
 	end
 	if coroutine.status(self.coroutine) == "dead" then
+		-- The last slice can allocate the report and finish in one resume; the
+		-- memory bound is still enforced before the job counts as uploaded.
+		self:sampleMemory()
+		if self.flags.memory_exceeded then
+			self:finish(decline("MEMORY"))
+			return false
+		end
 		self:finish(self:collect())
 		return false
 	end
@@ -140,10 +213,7 @@ function handleMethods:step()
 		self:finish(decline("MEMORY"))
 		return false
 	end
-	local growth = collectgarbage("count") - self.started_memory
-	if growth > self.peak_memory_kb then
-		self.peak_memory_kb = growth
-	end
+	local growth = self:sampleMemory()
 	if growth > self.memory_limit_kb then
 		self:finish(decline("MEMORY", "GXB_BATTLE_MEMORY"))
 		return false
@@ -185,6 +255,9 @@ function handleMethods:collect()
 		-- the bootstrap, transforms and per-job preparation are excluded, the
 		-- same boundary the server reference measures.
 		engine_ms = math.floor(now(self.options) - (self.run_started or self.started)),
+		-- The complementary half, on the same monotonic clock: coroutine start
+		-- through the end of prepare, right before the driver begins.
+		setup_ms = math.floor(self.setup_ms or 0),
 		memory_kb = math.floor(self.peak_memory_kb or 0),
 	}
 end
@@ -192,6 +265,10 @@ end
 function handleMethods:finish(result)
 	if result.jit == nil then
 		result.jit = self.jit_state or "unknown"
+	end
+	-- A decline after bootstrap still reports the setup half it paid for.
+	if result.setup_ms == nil and self.setup_ms ~= nil then
+		result.setup_ms = math.floor(self.setup_ms)
 	end
 	self.result = result
 	self.state = "DONE"
@@ -216,9 +293,15 @@ function handleMethods:release()
 	self.loader = nil
 	self.stream = nil
 	self.coroutine = nil
-	-- The job shared the live heap; one full collection keeps the next job's
-	-- growth measurement honest and the phone's memory bounded.
-	pcall(collectgarbage, "collect")
+	-- V6 Opt E: a stop-the-world collection here would walk the 50 MB live
+	-- table graph once per job. One bounded step keeps release cheap;
+	-- finishWave does the full collection at the end of the wave, and this
+	-- guard still collects at once if the live heap passes the ceiling.
+	pcall(collectgarbage, "step", 200)
+	local counted, kilobytes = pcall(collectgarbage, "count")
+	if counted and type(kilobytes) == "number" and kilobytes > memoryCeilingKB then
+		pcall(collectgarbage, "collect")
+	end
 end
 
 function handleMethods:result_value()
@@ -231,6 +314,92 @@ local handleMethods_for_declined
 
 local engineMethods = {}
 engineMethods.__index = engineMethods
+
+-- V6 T0081: the parsed table classes live in this dedicated environment, built
+-- once per (corpus_id, engine_abi). It carries only what the stock table
+-- classes read while parsing (isClient, ngx, xyd, the table parser preload and
+-- the cocos class/import helpers): no combat input, models, fighters, RNG
+-- stream or reports. Jobs reach it through read-only proxies, so a finished
+-- job's sandbox is never reachable from the cache.
+function engineMethods:buildTableEnvironment()
+	local environment = self.env.create({ os_time = 0 })
+	environment.isClient = false
+	environment.ngx = { ctx = { battle = {} } }
+	environment.xyd = { tables = {} }
+	local loader = self.loader.new({
+		environment = environment,
+		modules = self.manifest.modules,
+		engine_modules = engineModules(),
+		corpus_id = self.manifest.corpus_id,
+		engine_abi = self.manifest.engine_abi,
+		read = self.read,
+		read_stock = self.read_stock,
+	})
+	environment.require = loader.require
+	local parser = {
+		parse = function(name, callback)
+			name = string.gsub(name, "%.lua$", "")
+			self:parse_table(name, callback)
+		end,
+	}
+	environment.package.preload["lib.battle.app.common.tables.TableParser"] = function() return parser end
+	environment.package.preload["app.common.tables.TableParser"] = function() return parser end
+	environment.package.preload["socket"] = function()
+		return { gettime = function() return 0 end }
+	end
+	-- framework/functions.lua installs io.* helpers while loading; the table
+	-- classes never call them.
+	environment.io = {}
+	environment.require("framework.functions")
+	environment.io = nil
+	environment.require("app.common.enums")
+	environment.require("app.common.const")
+	environment.require("app.common.utils")
+	local cocos = environment.require("lib.battle.framework.cocos")
+	environment.class = cocos.class
+	environment.import = cocos.import
+	environment.require("app.common.tables.tables")
+	-- The tables module fixes its lazy key -> class map on xyd.tables'
+	-- metatable. Materializing every class the corpus ships builds the parsed
+	-- class set without any battle module; a class whose payload the corpus does
+	-- not carry stays lazy.
+	local proxies = environment.xyd.tables
+	local classMap = getmetatable(proxies)
+	if type(classMap) ~= "table" then
+		return environment
+	end
+	local modules = self.manifest.modules or {}
+	for key, moduleName in pairs(classMap) do
+		if type(key) == "string" and type(moduleName) == "string" and modules[moduleName] then
+			pcall(function() return proxies[key] end)
+		end
+	end
+	return environment
+end
+
+function engineMethods:tableInstances()
+	local cache = self.table_cache
+	if cache.environment == nil then
+		cache.environment = self:buildTableEnvironment()
+		cache.instances = collectTableInstances(cache.environment)
+	end
+	return cache.instances
+end
+
+-- A job seeds a plain proxy per cached table name. Assignment does not reach
+-- the stock __index metatable, and each method call resolves through the proxy
+-- to the cached instance, so the job's own xyd.tables holds no shared state.
+function engineMethods:seedJobTables(environment)
+	local cached = self:tableInstances()
+	local xydTable = type(environment) == "table" and environment.xyd or nil
+	local tables = type(xydTable) == "table" and xydTable.tables or nil
+	if type(tables) ~= "table" then
+		return
+	end
+	for name, instance in pairs(cached) do
+		tables[name] = setmetatable({ __instance = true }, { __index = instance })
+	end
+end
 
 function engineMethods:capability()
 	if self.selftest_state ~= nil then
@@ -292,6 +461,10 @@ function engineMethods:prepare(job, started)
 		stream = stream,
 		stream_module = stream_module,
 		parse_table = function(name, callback) self:parse_table(name, callback) end,
+		-- bootstrap calls this once after the stock tables module installed
+		-- the job's fresh xyd.tables. The first job builds the dedicated
+		-- table-init environment here, inside its own budgeted slice.
+		seed_tables = function() self:seedJobTables(environment) end,
 		frame_done = function()
 			frames = frames + 1
 			local current = now(self.options)
@@ -313,11 +486,13 @@ function engineMethods:prepare(job, started)
 	local driver = loader.load_engine("gxb.battle.driver")
 	local handle
 	local coroutine_body = function()
+		local setup_started = now(self.options)
 		loader.execute_engine("gxb.battle.bootstrap", runtime)
 		for _, id in ipairs(manifest.transforms or {}) do
 			loader.execute_transform(id)
 		end
 		loader.execute_engine("gxb.battle.prepare")
+		handle.setup_ms = now(self.options) - setup_started
 		handle.run_started = now(self.options)
 		driver()
 	end
@@ -349,6 +524,14 @@ function engineMethods:run(job)
 	return handle:result_value()
 end
 
+-- V6 Opt E: the overlay calls this once when a batch wave ends (all jobs
+-- uploaded, or the hold aborted), so the full collection runs once per wave
+-- instead of once per job.
+function engineMethods:finishWave()
+	pcall(collectgarbage, "collect")
+	return true
+end
+
 function engineMethods:parse_table(name, callback)
 	local table = self.tables(name)
 	local keys
@@ -358,15 +541,14 @@ function engineMethods:parse_table(name, callback)
 			keys[field] = index
 		end
 	end
+	-- V6 Opt B1: corpus rows are immutable after decode (no table class writes
+	-- them), so the parse callback reads the decoded row directly instead of a
+	-- fresh shallow copy per row.
 	for _, row in ipairs(table.rows) do
-		local copy = {}
-		for key, value in pairs(row) do
-			copy[key] = value
-		end
 		if keys then
-			callback(copy, keys)
+			callback(row, keys)
 		else
-			callback(copy)
+			callback(row)
 		end
 	end
 end
@@ -395,8 +577,20 @@ function handleMethods_for_declined(engine, result)
 	}, methods)
 end
 
+function runnerModule.clearTableCache()
+	tableClassCache.corpus_id = nil
+	tableClassCache.engine_abi = nil
+	tableClassCache.instances = {}
+	tableClassCache.environment = nil
+end
+
 function runnerModule.new(options)
 	local manifest = assert(options.manifest, "runner manifest")
+	-- V6 T0081: a manifest whose ABI is not this runner's must fail at
+	-- construction, so a stale release cannot run slots under a drifted ABI.
+	if manifest.engine_abi ~= runnerModule.EngineABI then
+		error("GXB_BATTLE_LOAD_ERROR engine abi drift " .. tostring(manifest.engine_abi) .. " ~= " .. runnerModule.EngineABI, 0)
+	end
 	local self = {
 		options = options,
 		env = assert(options.env, "runner env module"),
@@ -410,6 +604,7 @@ function runnerModule.new(options)
 		slice_ms = options.slice_ms or defaultSliceMS,
 		frame_yield = options.frame_yield or defaultFrameYield,
 		memory_limit_kb = options.memory_limit_kb or defaultMemoryLimitKB,
+		table_cache = tableCacheFor(manifest.corpus_id, manifest.engine_abi),
 		live = setmetatable({}, { __mode = "v" }),
 	}
 	return setmetatable(self, engineMethods)

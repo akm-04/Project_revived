@@ -76,6 +76,12 @@ local function combatNumberText(value)
 		end
 		return "0"
 	end
+	-- V6 Opt C: an exact finite integer in the float64 safe range formats
+	-- identically as "%.0f" and the loop below cannot improve on it; the
+	-- report corpus samples integers heavily, so this is the hot path.
+	if value == math.floor(value) and value >= -9007199254740991 and value <= 9007199254740991 then
+		return string.format("%.0f", value)
+	end
 	local negative = value < 0
 	local magnitude = negative and -value or value
 	local formatted, precision
@@ -263,6 +269,11 @@ local cocos = require("lib.battle.framework.cocos")
 class = cocos.class
 import = cocos.import
 require("app.common.tables.tables")
+-- V6 Opt B2a: a warm (corpus_id, engine_abi) seeds the fresh job's xyd.tables
+-- with proxies over the already-parsed class instances.
+if runtime.seed_tables then
+	runtime.seed_tables()
+end
 require("lib.battle.battleConfig"):new()
 ngx.ctx.battle.battleType = xyd.BattleType.CreateReport
 

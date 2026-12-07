@@ -83,6 +83,20 @@ local function gxbBattleCancelWait(hold)
 	end
 end
 
+local function gxbBattleCancelFrame(hold)
+	if hold.frameTimer == nil then
+		return
+	end
+	local scheduler = hold.frameScheduler
+	local timer = hold.frameTimer
+	hold.frameTimer = nil
+	hold.framePending = false
+	hold.frameScheduler = nil
+	if scheduler ~= nil and type(scheduler.unscheduleGlobal) == "function" then
+		pcall(scheduler.unscheduleGlobal, timer)
+	end
+end
+
 -- The job deadline is server time; use the synced game clock when the model
 -- has it, else the device wall clock.
 local function gxbBattleNow()
@@ -93,6 +107,69 @@ local function gxbBattleNow()
 		return serverTime
 	end
 	return os.time()
+end
+
+-- V6: the wave's end-of-wave collection. The device facade installs
+-- runner.finishWave; a host without it (the simulated overlay test) is a
+-- no-op.
+local function gxbBattleFinishWave()
+	local loaded, runner = pcall(require, "app.gxb.battle.runner")
+	if loaded and type(runner) == "table" and type(runner.finishWave) == "function" then
+		pcall(runner.finishWave)
+		return
+	end
+	local loadedDevice, device = pcall(require, "app.gxb.battle_device")
+	if loadedDevice and type(device) == "table" and type(device.finishWave) == "function" then
+		pcall(device.finishWave)
+	end
+end
+
+-- V6: a job whose deadline already passed is not simulated; the server has
+-- expired it and the held request must go back for the server's real reply.
+local function gxbBattleDeadlinePassed(job)
+	local deadline = tonumber(job.deadline_unix)
+	if deadline == nil then
+		return false
+	end
+	return gxbBattleNow() >= deadline
+end
+
+-- The device facade answers the same monotonic wall clock it feeds engine_ms,
+-- so wall_ms and setup_ms share one time base. A host without the facade (the
+-- simulated overlay test) falls back to os.clock.
+local function gxbBattleDeviceModule()
+	local loaded, device = pcall(require, "app.gxb.battle_device")
+	if loaded and type(device) == "table" then
+		return device
+	end
+	return nil
+end
+
+local function gxbBattleClockMs()
+	local device = gxbBattleDeviceModule()
+	local nowMs = device ~= nil and (device.now_ms or device.nowMs) or nil
+	if type(nowMs) == "function" then
+		local called, value = pcall(nowMs)
+		if called and type(value) == "number" then
+			return value
+		end
+	end
+	return os.clock() * 1000
+end
+
+-- V6: the corpus tables warm one bounded slice per frame before the first job,
+-- so the 45-table decode never blocks the UI. A host without the facade warms
+-- inside device.start as before.
+local function gxbBattleWarmStep()
+	local device = gxbBattleDeviceModule()
+	if device == nil or type(device.warmStep) ~= "function" then
+		return true
+	end
+	local called, done = pcall(device.warmStep, 8)
+	if not called then
+		return true
+	end
+	return done == true
 end
 
 -- One bounded wait, measured against the job deadline the server issued. After
@@ -147,7 +224,19 @@ local function gxbBattleAbandon(hold)
 	end
 	hold.finished = true
 	hold.abandoned = true
+	gxbBattleCancelFrame(hold)
+	if hold.handle ~= nil then
+		local handle = hold.handle
+		hold.handle = nil
+		if type(handle.abort) == "function" then
+			pcall(handle.abort, handle, "abandoned")
+		end
+	end
 	gxbBattleForget(hold)
+	if not hold.waveFinished then
+		hold.waveFinished = true
+		gxbBattleFinishWave()
+	end
 	if hold.resetLoading ~= nil then
 		hold.resetLoading()
 	end
@@ -263,54 +352,47 @@ local function gxbBattleValidInteger(value, minimum, maximum)
 	return number
 end
 
-local function gxbBattleDeclined(reason, engineMS)
-	return { result = "DECLINED", decline_reason = reason, engine_ms = engineMS }
+local function gxbBattleDeclined(reason, engineMS, setupMS)
+	return { result = "DECLINED", decline_reason = reason, engine_ms = engineMS, setup_ms = setupMS or 0 }
 end
 
-local function gxbBattleRunJob(job)
-	local loaded, runner = pcall(require, "app.gxb.battle.runner")
-	if not loaded or type(runner) ~= "table" then
-		return gxbBattleDeclined("LOAD_ERROR", 0)
+-- One runner result checked into the ruling-14 body shape. fallbackEngineMS is
+-- the measured wall time when the engine did not report its own engine_ms.
+local function gxbBattleAcceptResult(produced, fallbackEngineMS)
+	if type(produced) ~= "table" then
+		return gxbBattleDeclined("RUNTIME_ERROR", fallbackEngineMS or 0)
 	end
-	gxbBattleInstallDevice(runner)
-	if type(runner.run) ~= "function" then
-		return gxbBattleDeclined("LOAD_ERROR", 0)
+	local engineMS = gxbBattleValidInteger(produced.engine_ms, 0, GXB_BATTLE_MAX_ENGINE_MS)
+	if engineMS == nil then
+		engineMS = fallbackEngineMS or 0
 	end
-	local started = os.clock()
-	local called, produced = pcall(runner.run, job)
-	local engineMS = math.floor((os.clock() - started) * 1000)
 	if engineMS < 0 then
 		engineMS = 0
 	end
 	if engineMS > GXB_BATTLE_MAX_ENGINE_MS then
 		engineMS = GXB_BATTLE_MAX_ENGINE_MS
 	end
-	if not called or type(produced) ~= "table" then
-		return gxbBattleDeclined("RUNTIME_ERROR", engineMS)
-	end
-	local reported = gxbBattleValidInteger(produced.engine_ms, 0, GXB_BATTLE_MAX_ENGINE_MS)
-	if reported ~= nil then
-		engineMS = reported
-	end
+	-- The runner measures bootstrap + transforms + prepare on the same clock.
+	local setupMS = gxbBattleValidInteger(produced.setup_ms, 0, GXB_BATTLE_MAX_ENGINE_MS) or 0
 	if produced.result == "DECLINED" then
 		if produced.decline_reason ~= nil and gxbBattleDeclineReasons[produced.decline_reason] then
-			return gxbBattleDeclined(produced.decline_reason, engineMS)
+			return gxbBattleDeclined(produced.decline_reason, engineMS, setupMS)
 		end
-		return gxbBattleDeclined("RUNTIME_ERROR", engineMS)
+		return gxbBattleDeclined("RUNTIME_ERROR", engineMS, setupMS)
 	end
 	if produced.result ~= "UPLOADED" then
-		return gxbBattleDeclined("RUNTIME_ERROR", engineMS)
+		return gxbBattleDeclined("RUNTIME_ERROR", engineMS, setupMS)
 	end
 	local outcome = produced.outcome
 	local star = type(outcome) == "table" and gxbBattleValidInteger(outcome.star, 0, 3) or nil
 	local frames = type(outcome) == "table" and gxbBattleValidInteger(outcome.frames, 0, GXB_BATTLE_MAX_COUNT) or nil
 	if star == nil or frames == nil or type(outcome.timed_out) ~= "boolean" or type(outcome.report_error) ~= "boolean" then
-		return gxbBattleDeclined("RUNTIME_ERROR", engineMS)
+		return gxbBattleDeclined("RUNTIME_ERROR", engineMS, setupMS)
 	end
 	local draws = gxbBattleValidInteger(produced.draws, 0, GXB_BATTLE_MAX_COUNT)
 	local reseeds = gxbBattleValidInteger(produced.reseeds, 0, GXB_BATTLE_MAX_COUNT)
 	if draws == nil or reseeds == nil or type(produced.report) ~= "string" then
-		return gxbBattleDeclined("RUNTIME_ERROR", engineMS)
+		return gxbBattleDeclined("RUNTIME_ERROR", engineMS, setupMS)
 	end
 	return {
 		result = "UPLOADED",
@@ -324,15 +406,64 @@ local function gxbBattleRunJob(job)
 		draws = draws,
 		reseeds = reseeds,
 		engine_ms = engineMS,
+		setup_ms = setupMS,
 	}
 end
 
-local function gxbBattleUploadBody(job, result)
+local function gxbBattleRunJob(job)
+	local loaded, runner = pcall(require, "app.gxb.battle.runner")
+	if not loaded or type(runner) ~= "table" then
+		return gxbBattleDeclined("LOAD_ERROR", 0)
+	end
+	gxbBattleInstallDevice(runner)
+	if type(runner.run) ~= "function" then
+		return gxbBattleDeclined("LOAD_ERROR", 0)
+	end
+	local started = gxbBattleClockMs()
+	local called, produced = pcall(runner.run, job)
+	if not called then
+		return gxbBattleDeclined("RUNTIME_ERROR", 0)
+	end
+	return gxbBattleAcceptResult(produced, math.floor(gxbBattleClockMs() - started))
+end
+
+-- A refusal finished handle keeps the cooperative path single-shaped.
+local function gxbBattleFinishedHandle(result)
+	return {
+		step = function() return false end,
+		result_value = function() return result end,
+		status = function() return "DONE" end,
+		abort = function() return result end,
+	}
+end
+
+local function gxbBattleBegin(job)
+	local loaded, runner = pcall(require, "app.gxb.battle.runner")
+	if not loaded or type(runner) ~= "table" then
+		return gxbBattleFinishedHandle(gxbBattleDeclined("LOAD_ERROR", 0))
+	end
+	gxbBattleInstallDevice(runner)
+	if type(runner.start) == "function" then
+		local called, handle = pcall(runner.start, job)
+		if called and type(handle) == "table" and type(handle.step) == "function" then
+			return handle
+		end
+		return gxbBattleFinishedHandle(gxbBattleDeclined(called and "RUNTIME_ERROR" or "LOAD_ERROR", 0))
+	end
+	-- A tree whose runner has no start still runs, blocking, in one slice.
+	return gxbBattleFinishedHandle(gxbBattleRunJob(job))
+end
+
+-- V6 telemetry: wall_ms covers the whole job (setup + stepping), setup_ms the
+-- bootstrap/transforms/prepare half. Both are optional on the server.
+local function gxbBattleUploadBody(job, result, timings)
 	local body = {
 		attempt_id = job.attempt_id,
 		engine_abi = job.engine_abi,
 		corpus_id = job.corpus_id,
 		engine_ms = result.engine_ms or 0,
+		wall_ms = timings ~= nil and timings.wall_ms or 0,
+		setup_ms = timings ~= nil and timings.setup_ms or 0,
 		result = result.result,
 	}
 	if result.result == "UPLOADED" then
@@ -349,6 +480,25 @@ end
 local gxbBattleMaybeResend
 local gxbBattleProcessNext
 local gxbBattleHoldDuplicate
+local gxbBattleFrame
+local gxbBattleSchedule
+local gxbBattleFinishJob
+local gxbBattleBeginNext
+local gxbBattleAdvance
+
+-- A body that is not an error payload. MID 9901 answers { state = ... }, and a
+-- stock success may add error_code = 0; anything else (35028, a 4xx/5xx body)
+-- is a refusal even when the HTTP status is 200.
+local function gxbBattleIsSuccessBody(response)
+	if response == nil then
+		return true
+	end
+	if type(response) ~= "table" then
+		return false
+	end
+	local code = tonumber(response.error_code)
+	return code == nil or code == 0
+end
 
 local function gxbBattleAddJobs(hold, jobs)
 	local added = 0
@@ -369,63 +519,244 @@ local function gxbBattleAddJobs(hold, jobs)
 	return added
 end
 
-local function gxbBattleUpload(hold, job, result)
+-- One job's upload. Accepted only on a clean success; a non-nil error body is
+-- a terminal refusal of the batch (HTTP 409/400 or an error_code payload), while
+-- a transport error with no body keeps the bounded retry budget.
+local function gxbBattleUpload(hold, job, result, timings)
 	local attempts = 0
 	hold.uploadsPending = hold.uploadsPending + 1
+	local function settle()
+		hold.uploadsPending = hold.uploadsPending - 1
+	end
 	local function send()
 		if hold.abandoned or hold.finished then
-			hold.uploadsPending = hold.uploadsPending - 1
+			settle()
 			return
 		end
-		local body = gxbBattleUploadBody(job, result)
-		hold.backend:webRequest_(GXB_BATTLE_UPLOAD_MID, body, function(errorCode, response)
-			if hold.abandoned or hold.finished then
-				hold.uploadsPending = hold.uploadsPending - 1
-				return
-			end
-			if gxbBattleIsSessionError(response) then
-				hold.uploadsPending = hold.uploadsPending - 1
-				gxbBattleDropAllHolds()
-				return
-			end
-			if errorCode == xyd.error.OK or response ~= nil then
-				hold.uploadsPending = hold.uploadsPending - 1
+		local body = gxbBattleUploadBody(job, result, timings)
+		local issued = pcall(function()
+			hold.backend:webRequest_(GXB_BATTLE_UPLOAD_MID, body, function(errorCode, response)
+				if hold.abandoned or hold.finished then
+					settle()
+					return
+				end
+				if gxbBattleIsSessionError(response) then
+					settle()
+					gxbBattleDropAllHolds()
+					return
+				end
+				if errorCode == xyd.error.OK and gxbBattleIsSuccessBody(response) then
+					-- V6: the next job is already scheduled; only the final
+					-- upload of the wave needs to trigger the re-send.
+					settle()
+					gxbBattleMaybeResend(hold)
+					return
+				end
+				if errorCode ~= xyd.error.OK and response == nil and attempts < GXB_BATTLE_UPLOAD_RETRY_LIMIT then
+					attempts = attempts + 1
+					send()
+					return
+				end
+				-- V6: a terminal refusal drops the in-flight next job at once so
+				-- no further work is simulated for a batch the server refused.
+				settle()
+				hold.stopJobs = true
+				gxbBattleCancelFrame(hold)
+				local inflightHandle = hold.handle
+				hold.handle = nil
+				hold.currentJob = nil
+				if inflightHandle ~= nil and type(inflightHandle.abort) == "function" then
+					pcall(inflightHandle.abort, inflightHandle, "UPLOAD_REFUSED")
+				end
 				gxbBattleMaybeResend(hold)
-				return
-			end
-			if attempts < GXB_BATTLE_UPLOAD_RETRY_LIMIT then
-				attempts = attempts + 1
-				send()
-				return
-			end
-			hold.uploadsPending = hold.uploadsPending - 1
+			end, nil, true, false)
+		end)
+		if not issued then
+			settle()
+			hold.stopJobs = true
 			gxbBattleMaybeResend(hold)
-		end, nil, true, false)
+		end
 	end
 	send()
+end
+
+gxbBattleFinishJob = function(hold)
+	if hold.abandoned or hold.finished or hold.handle == nil then
+		return
+	end
+	local handle = hold.handle
+	local job = hold.currentJob
+	hold.handle = nil
+	hold.currentJob = nil
+	local read, produced = pcall(handle.result_value, handle)
+	if not read then
+		produced = nil
+	end
+	local result = gxbBattleAcceptResult(produced, 0)
+	local wallMS = 0
+	if hold.jobStartedAt ~= nil then
+		wallMS = math.floor(gxbBattleClockMs() - hold.jobStartedAt)
+	end
+	if wallMS < 0 then
+		wallMS = 0
+	end
+	if wallMS > GXB_BATTLE_MAX_ENGINE_MS then
+		wallMS = GXB_BATTLE_MAX_ENGINE_MS
+	end
+	gxbBattleUpload(hold, job, result, { wall_ms = wallMS, setup_ms = result.setup_ms or 0 })
+	-- V6: pipeline the next job under this job's upload, so the wave pays one
+	-- network round trip instead of one per job.
+	gxbBattleAdvance(hold)
+end
+
+local function gxbBattleExpireJob(hold)
+	hold.currentJob = nil
+	hold.nextJob = #hold.jobs + 1
+	hold.stopJobs = true
+	gxbBattleMaybeResend(hold)
+end
+
+gxbBattleBeginNext = function(hold)
+	if hold.abandoned or hold.finished then
+		return
+	end
+	local job = hold.currentJob
+	if job == nil then
+		job = hold.jobs[hold.nextJob]
+		if job == nil then
+			gxbBattleMaybeResend(hold)
+			return
+		end
+		if gxbBattleDeadlinePassed(job) then
+			-- Expired before it started: never simulate it. The server already
+			-- expired the job, so the rest of the batch is dropped and the held
+			-- request goes back once for the server's real reply.
+			gxbBattleExpireJob(hold)
+			return
+		end
+		hold.nextJob = hold.nextJob + 1
+		hold.currentJob = job
+		hold.jobStartedAt = gxbBattleClockMs()
+	end
+	-- Warm the corpus one frame slice at a time; the job's wall clock already
+	-- runs, and an expired or abandoned hold stops before any engine start.
+	if not gxbBattleWarmStep() then
+		if hold.abandoned or hold.finished then
+			return
+		end
+		if gxbBattleDeadlinePassed(job) then
+			gxbBattleExpireJob(hold)
+			return
+		end
+		gxbBattleSchedule(hold)
+		return
+	end
+	hold.handle = gxbBattleBegin(job)
+	gxbBattleSchedule(hold)
+end
+
+gxbBattleFrame = function(hold)
+	if hold.abandoned or hold.finished then
+		return
+	end
+	hold.framePending = false
+	hold.frameTimer = nil
+	if hold.handle == nil then
+		gxbBattleBeginNext(hold)
+		return
+	end
+	local stepped, more = pcall(hold.handle.step, hold.handle)
+	if not stepped then
+		hold.handle = gxbBattleFinishedHandle(gxbBattleDeclined("RUNTIME_ERROR", 0))
+		more = false
+	end
+	if hold.abandoned or hold.finished then
+		return
+	end
+	if more then
+		gxbBattleSchedule(hold)
+		return
+	end
+	gxbBattleFinishJob(hold)
+end
+
+gxbBattleSchedule = function(hold)
+	if hold.abandoned or hold.finished or hold.framePending then
+		return
+	end
+	local scheduler = gxbBattleScheduler()
+	if scheduler == nil then
+		-- Headless host: step to the job boundary without a frame source.
+		if hold.handle == nil then
+			gxbBattleBeginNext(hold)
+			return
+		end
+		while not hold.abandoned and not hold.finished and hold.handle ~= nil do
+			local stepped, more = pcall(hold.handle.step, hold.handle)
+			if not stepped then
+				hold.handle = gxbBattleFinishedHandle(gxbBattleDeclined("RUNTIME_ERROR", 0))
+				more = false
+			end
+			if not more then
+				gxbBattleFinishJob(hold)
+				return
+			end
+		end
+		return
+	end
+	hold.frameScheduler = scheduler
+	hold.framePending = true
+	local timer = scheduler.performWithDelayGlobal(function()
+		hold.framePending = false
+		hold.frameTimer = nil
+		gxbBattleFrame(hold)
+	end, 0)
+	hold.frameTimer = timer
+end
+
+gxbBattleAdvance = function(hold)
+	if hold.abandoned or hold.finished then
+		return
+	end
+	if hold.stopJobs or hold.nextJob > #hold.jobs then
+		gxbBattleMaybeResend(hold)
+		return
+	end
+	gxbBattleSchedule(hold)
 end
 
 gxbBattleProcessNext = function(hold)
 	if hold.abandoned or hold.finished then
 		return
 	end
-	local job = hold.jobs[hold.nextJob]
-	if job == nil then
+	if hold.stopJobs then
 		gxbBattleMaybeResend(hold)
 		return
 	end
-	hold.nextJob = hold.nextJob + 1
-	local result = gxbBattleRunJob(job)
-	gxbBattleUpload(hold, job, result)
-	gxbBattleProcessNext(hold)
+	if hold.handle ~= nil or hold.framePending then
+		return
+	end
+	gxbBattleSchedule(hold)
 end
 
 gxbBattleMaybeResend = function(hold)
 	if hold.abandoned or hold.finished or hold.resending then
 		return
 	end
-	if hold.uploadsPending > 0 or hold.nextJob <= #hold.jobs then
+	if hold.uploadsPending > 0 then
 		return
+	end
+	-- V6 pipelining: a clean earlier upload can settle while the next job is
+	-- still running or queued on a frame; the wave is not done until it ends.
+	if not hold.stopJobs and (hold.handle ~= nil or hold.currentJob ~= nil or hold.framePending) then
+		return
+	end
+	if not hold.stopJobs and hold.nextJob <= #hold.jobs then
+		return
+	end
+	if not hold.waveFinished then
+		hold.waveFinished = true
+		gxbBattleFinishWave()
 	end
 	hold.resending = true
 	if hold.resetLoading ~= nil then
@@ -515,6 +846,14 @@ local function gxbBattleStartHold(backend, mid, params, callback, userdata, skip
 		duplicateResends = 0,
 		waitTimer = nil,
 		scheduler = nil,
+		handle = nil,
+		currentJob = nil,
+		jobStartedAt = nil,
+		frameTimer = nil,
+		frameScheduler = nil,
+		framePending = false,
+		stopJobs = false,
+		waveFinished = false,
 		finished = false,
 		abandoned = false,
 	}
@@ -581,6 +920,8 @@ local function gxbBattleIntercept(backend, mid, body, params, callback, userdata
 		return true
 	end
 	hold.duplicateResends = 0
+	hold.stopJobs = false
+	hold.waveFinished = false
 	gxbBattleProcessNext(hold)
 	return true
 end
