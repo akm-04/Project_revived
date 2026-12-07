@@ -31,6 +31,7 @@ func scanRouteTuning(row tx.Row) (app.RouteTuningRevision, bool, error) {
 	if err := payload.Decode("combat_route_tuning", version, []byte(raw), &stored.Tuning); err != nil {
 		return app.RouteTuningRevision{}, true, err
 	}
+	d.NormalizeRouteTuning(&stored.Tuning)
 	sum := sha256.Sum256([]byte(raw))
 	if hex.EncodeToString(sum[:]) != stored.Digest {
 		return app.RouteTuningRevision{}, true, d.ErrIntegrity
@@ -98,6 +99,7 @@ func (Store) RouteTuningHistoryTx(c context.Context, q tx.Queryer, limit int) ([
 		if err := payload.Decode("combat_route_tuning", row.Version, []byte(row.Payload), &tuning); err != nil {
 			return nil, err
 		}
+		d.NormalizeRouteTuning(&tuning)
 		sum := sha256.Sum256([]byte(row.Payload))
 		if hex.EncodeToString(sum[:]) != row.Digest {
 			return nil, d.ErrIntegrity

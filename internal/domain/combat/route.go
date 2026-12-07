@@ -22,6 +22,19 @@ func (route Route) Valid() bool {
 	return route == RouteServer || route == RouteClient || route == RouteAuto
 }
 
+// RouteFallback is the global fallback setting of the same overlay
+// (CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1 ruling 2).
+type RouteFallback string
+
+const (
+	RouteFallbackNone   RouteFallback = "NONE"
+	RouteFallbackServer RouteFallback = "SERVER"
+)
+
+func (fallback RouteFallback) Valid() bool {
+	return fallback == RouteFallbackNone || fallback == RouteFallbackServer
+}
+
 // VerifyPolicy is the optional verifier setting of the same overlay.
 type VerifyPolicy string
 
@@ -68,6 +81,7 @@ type AutoTuning struct {
 type RouteTuning struct {
 	Version            int               `json:"version"`
 	Default            Route             `json:"default"`
+	Fallback           RouteFallback     `json:"fallback"`
 	Modes              map[ModeKey]Route `json:"modes"`
 	JobDeadlineSeconds int               `json:"job_deadline_seconds"`
 	Auto               AutoTuning        `json:"auto"`
@@ -75,12 +89,13 @@ type RouteTuning struct {
 	VerifyPermille     int               `json:"verify_permille"`
 }
 
-// DefaultRouteTuning is the factory document Reset writes and the migration
-// seeds.
+// DefaultRouteTuning is the factory document Reset writes. The revision-1
+// migration seed of an existing database is never rewritten.
 func DefaultRouteTuning() RouteTuning {
 	return RouteTuning{
 		Version:            RouteTuningVersion,
-		Default:            RouteServer,
+		Default:            RouteClient,
+		Fallback:           RouteFallbackNone,
 		Modes:              map[ModeKey]Route{},
 		JobDeadlineSeconds: 30,
 		Auto: AutoTuning{
@@ -108,6 +123,15 @@ func DecodeRouteTuning(raw []byte) (RouteTuning, error) {
 	return tuning, nil
 }
 
+// NormalizeRouteTuning supplies the member a stored version-1 document written
+// before CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1 omits: an absent fallback
+// decodes as NONE (ruling 2). A stored revision is never rewritten.
+func NormalizeRouteTuning(tuning *RouteTuning) {
+	if tuning.Fallback == "" {
+		tuning.Fallback = RouteFallbackNone
+	}
+}
+
 // Validate refuses the whole document when any field is outside ruling 4 or a
 // modes key is not a CLIENT_CAPABLE mode. The previous document stays in force.
 func (tuning RouteTuning) Validate() error {
@@ -116,6 +140,9 @@ func (tuning RouteTuning) Validate() error {
 	}
 	if !tuning.Default.Valid() {
 		return fmt.Errorf("default must be SERVER, CLIENT or AUTO")
+	}
+	if !tuning.Fallback.Valid() {
+		return fmt.Errorf("fallback must be NONE or SERVER")
 	}
 	if tuning.Modes == nil {
 		return fmt.Errorf("modes must be an object; use {} for no explicit mode")

@@ -28,7 +28,7 @@ func (commands RouteCommands) Module() operator.Module {
 			{Name: CommandRouteReset, Class: operator.ClassLive, Help: "Write the factory combat route document as the next revision.", Handler: commands.resetHandler},
 		},
 		Reads: []operator.Read{
-			{Name: ReadRouteStatus, Help: "Configured and effective battle route per mode with its registration source and bench policy, the entries the registry no longer recognises, process-local AUTO state and last admission refusals; job counts appear when the job table exists."},
+			{Name: ReadRouteStatus, Help: "Configured and effective battle route per mode with its registration source and bench policy, the global fallback, the entries the registry no longer recognises, process-local AUTO state and last admission refusals; within job retention the NONE failures and SERVER fallbacks with their last reasons appear when the job table exists."},
 			{Name: ReadRouteRevisions, Help: "Append-only route tuning history, newest first, for the GUI restore list.", Fields: []operator.Field{
 				operator.NewField("limit", operator.FieldInt, false, "history revisions to read").Bounded(1, MaxRouteRevisionLimit).WithDefault(DefaultRouteRevisionLimit),
 			}},
@@ -43,6 +43,7 @@ func RouteTuningFields() []operator.Field {
 	return []operator.Field{
 		operator.NewField("version", operator.FieldInt, false, "document version; only 1 is accepted").Bounded(d.RouteTuningVersion, d.RouteTuningVersion).WithDefault(d.RouteTuningVersion),
 		operator.NewField("default", operator.FieldString, false, "route for a capable mode without an explicit entry").WithEnum(string(d.RouteServer), string(d.RouteClient), string(d.RouteAuto)).WithDefault(string(defaults.Default)),
+		operator.NewField("fallback", operator.FieldString, false, "what a failed client battle does: NONE fails the fight visibly, SERVER re-runs it on the server").WithEnum(string(d.RouteFallbackNone), string(d.RouteFallbackServer)).WithDefault(string(defaults.Fallback)),
 		operator.NewField("modes", operator.FieldObject, false, `explicit entries {MODE_KEY: "SERVER"|"CLIENT"|"AUTO"}; only CLIENT_CAPABLE modes are accepted`).WithDefault(defaults.Modes),
 		operator.NewField("job_deadline_seconds", operator.FieldInt, false, "validity of a client battle job").Bounded(d.MinJobDeadlineSeconds, d.MaxJobDeadlineSeconds).WithDefault(defaults.JobDeadlineSeconds),
 		operator.NewField("auto", operator.FieldObject, false, "AUTO thresholds").WithDefault(defaults.Auto),

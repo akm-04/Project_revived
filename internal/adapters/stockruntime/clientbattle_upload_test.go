@@ -322,14 +322,21 @@ func (a clientBattleFakeAuthority) ResolveGameplayBearer(context.Context, string
 }
 
 type clientBattleFakeService struct {
-	state appcombat.ClientUploadState
-	err   error
-	got   appcombat.ClientUpload
+	state      appcombat.ClientUploadState
+	err        error
+	got        appcombat.ClientUpload
+	declined   ids.UUID
+	declineErr error
 }
 
 func (s *clientBattleFakeService) UploadClientResult(_ context.Context, _ identity.ActorContext, _ ids.UUID, upload appcombat.ClientUpload) (appcombat.ClientUploadState, error) {
 	s.got = upload
 	return s.state, s.err
+}
+
+func (s *clientBattleFakeService) DeclineRefusedUpload(_ context.Context, _ identity.ActorContext, attemptID ids.UUID) error {
+	s.declined = attemptID
+	return s.declineErr
 }
 
 func clientBattleDispatch(dispatcher ClientBattleUploadDispatcher, payload []byte, token string) httpedge.Response {
@@ -471,6 +478,9 @@ func TestClientBattleUploadDecodeRefusalNamesTheCheck(t *testing.T) {
 	if service.got.AttemptID != (ids.UUID{}) {
 		t.Fatal("the service saw the refused upload")
 	}
+	if service.declined.String() != clientBattleTestAttempt {
+		t.Fatalf("the refused upload did not decline its issued job: %s", service.declined)
+	}
 }
 
 func TestClientBattleUploadDispatcherRejectsADecodeFailure(t *testing.T) {
@@ -483,6 +493,9 @@ func TestClientBattleUploadDispatcherRejectsADecodeFailure(t *testing.T) {
 	}
 	if service.got.AttemptID != (ids.UUID{}) {
 		t.Fatal("the service saw an invalid upload")
+	}
+	if service.declined != (ids.UUID{}) {
+		t.Fatalf("an unparsable attempt id declined %s", service.declined)
 	}
 }
 
