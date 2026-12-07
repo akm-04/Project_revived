@@ -22,6 +22,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	"gxb.local/backend/v2/internal/application/operator"
+	d "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -258,7 +259,7 @@ func TestCombatRouteResetAndRestoreWriteNewRevisions(t *testing.T) {
 		t.Fatalf("reset: %d %s", reset.Code, reset.Body)
 	}
 	factory := routeStatus(t, handler)
-	if factory.Revision != historyRevision+1 || factory.Document.Default != "SERVER" || factory.Document.JobDeadlineSeconds != 30 {
+	if factory.Revision != historyRevision+1 || factory.Document.Default != "CLIENT" || factory.Document.Fallback != d.RouteFallbackNone || factory.Document.JobDeadlineSeconds != 30 {
 		t.Fatalf("reset document=%+v", factory)
 	}
 
@@ -296,8 +297,12 @@ func TestCombatRouteStatusIsWarmingAndResetsOnRestart(t *testing.T) {
 		t.Fatalf("jobs=%+v", status.Jobs)
 	}
 	for _, mode := range status.Modes {
-		if mode.Effective != "SERVER" {
-			t.Fatalf("mode=%+v", mode)
+		want := d.RouteServer
+		if mode.ClientCapable {
+			want = d.RouteClient
+		}
+		if mode.Effective != want {
+			t.Fatalf("mode=%+v want %s", mode, want)
 		}
 	}
 

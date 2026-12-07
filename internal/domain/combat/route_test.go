@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"gxb.local/backend/v2/internal/foundation/payload"
 )
 
 func withClientCapable(t *testing.T, key ModeKey) {
@@ -59,6 +61,7 @@ func TestRouteTuningValidationRanges(t *testing.T) {
 		{"version zero", func(tuning *RouteTuning) { tuning.Version = 0 }},
 		{"version two", func(tuning *RouteTuning) { tuning.Version = 2 }},
 		{"default enum", func(tuning *RouteTuning) { tuning.Default = "MAYBE" }},
+		{"fallback enum", func(tuning *RouteTuning) { tuning.Fallback = "MAYBE" }},
 		{"modes nil", func(tuning *RouteTuning) { tuning.Modes = nil }},
 		{"modes unknown key", func(tuning *RouteTuning) { tuning.Modes = map[ModeKey]Route{"NOT_A_MODE": RouteClient} }},
 		{"modes not capable", func(tuning *RouteTuning) { tuning.Modes = map[ModeKey]Route{ModeArenaPlayoffs: RouteClient} }},
@@ -150,8 +153,29 @@ func TestDecodeRouteTuningKeepsFactoryDefaultsForOmittedFields(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if tuning.Default != RouteServer || tuning.JobDeadlineSeconds != 30 || tuning.Auto.SaturatedWindowSeconds != 60 || tuning.Auto.MinSamples != 20 || tuning.Verify != VerifyOff {
+	if tuning.Default != RouteClient || tuning.Fallback != RouteFallbackNone || tuning.JobDeadlineSeconds != 30 || tuning.Auto.SaturatedWindowSeconds != 60 || tuning.Auto.MinSamples != 20 || tuning.Verify != VerifyOff {
 		t.Fatalf("defaults=%+v", tuning)
+	}
+}
+
+// TestStoredRouteTuningWithoutFallbackReadsNone is ruling 2's compatibility
+// clause: a stored version-1 document written before the fallback member decodes
+// as NONE, and a stored document that names an unknown value is refused by the
+// command decoder.
+func TestStoredRouteTuningWithoutFallbackReadsNone(t *testing.T) {
+	stored := RouteTuning{}
+	if err := payload.Decode("combat_route_tuning", payload.Current, []byte(completeRouteDocument), &stored); err != nil {
+		t.Fatal(err)
+	}
+	if stored.Fallback != "" {
+		t.Fatalf("a document without fallback decoded to %q before normalization", stored.Fallback)
+	}
+	NormalizeRouteTuning(&stored)
+	if stored.Fallback != RouteFallbackNone {
+		t.Fatalf("normalized fallback=%q, want NONE", stored.Fallback)
+	}
+	if _, err := DecodeRouteTuning([]byte(`{"version":1,"fallback":"MAYBE"}`)); err == nil {
+		t.Fatal("an unknown fallback value was accepted")
 	}
 }
 

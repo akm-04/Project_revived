@@ -25,15 +25,23 @@ func TestBuildRouteStatusNoSamplesAndJobTableAbsent(t *testing.T) {
 	if status.Revision != 1 {
 		t.Fatalf("revision=%d", status.Revision)
 	}
+	if status.Document.Default != d.RouteClient || status.Document.Fallback != d.RouteFallbackNone {
+		t.Fatalf("factory document %+v", status.Document)
+	}
 	if len(status.Modes) != len(d.RegisteredModeKeys()) {
 		t.Fatalf("modes=%d want %d", len(status.Modes), len(d.RegisteredModeKeys()))
 	}
 	qualified := map[d.ModeKey]bool{d.ModeAdventureCoop: true, d.ModeAdventurePVP: true, d.ModeArena: true, d.ModeChampionsLeague: true, d.ModeEventCentreBoard: true, d.ModeIllusionTeam: true, d.ModeMemoirPlayer: true, d.ModeOccultTeam: true, d.ModeOneOnOne: true, d.ModeTopFloor: true, d.ModeTopFloorTask: true, d.ModeWorkplace: true, fixtureModeKey: true}
 	for _, mode := range status.Modes {
-		// The flag is per mode; the stored route still defaults to SERVER, so a
-		// flagged mode issues nothing until an operator switches it.
-		if mode.ClientCapable != qualified[mode.Mode] || mode.Effective != d.RouteServer || mode.Configured != d.RouteServer {
-			t.Fatalf("mode=%+v", mode)
+		// The factory document defaults to CLIENT; a mode outside the capability
+		// set still resolves on the server and an operator switch can change
+		// both.
+		want := d.RouteServer
+		if qualified[mode.Mode] {
+			want = d.RouteClient
+		}
+		if mode.ClientCapable != qualified[mode.Mode] || mode.Effective != want || mode.Configured != d.RouteClient {
+			t.Fatalf("mode=%+v want configured CLIENT effective %s", mode, want)
 		}
 	}
 	if status.Auto.State != "warming up (samples 0/20)" {
@@ -175,11 +183,16 @@ func TestBuildRouteStatusAutoDocumentOnlyWidensCapableModes(t *testing.T) {
 }
 
 // TestRouteJobStatusReportsFiveStatesPerProducer pins ruling 4's status rows:
-// the five states, the producer each implies, and the retention label.
+// the five states, the producer each implies, the retention label and ruling
+// 8's NONE/SERVER split with the last reasons.
 func TestRouteJobStatusReportsFiveStatesPerProducer(t *testing.T) {
-	status := routeJobStatus(RouteJobCounts{Issued: 3, Uploaded: 4, Declined: 5, Expired: 6, Fallback: 11})
+	reasons := []RouteJobReason{{Mode: string(d.ModeTopFloor), State: "EXPIRED", Fallback: d.ClientBattleFallbackNone, Reason: "deadline", At: routeTestBase}}
+	status := routeJobStatus(RouteJobCounts{Issued: 3, Uploaded: 4, Declined: 5, Expired: 6, Fallback: 11, FallbackNone: 7}, reasons)
 	if !status.Available || status.Note != "within job retention" {
 		t.Fatalf("status %+v", status)
+	}
+	if status.ClientFailuresNone != 7 || status.ServerFallbacks != 11 || len(status.LastReasons) != 1 || status.LastReasons[0].Reason != "deadline" {
+		t.Fatalf("fallback split %+v", status)
 	}
 	want := []RouteJobCount{
 		{State: "ISSUED", Producer: "PENDING", Count: 3},
@@ -260,6 +273,7 @@ func TestRegisteredModeReachesRouteStatusByNameAndSource(t *testing.T) {
 func TestStoredDocumentNamingRemovedModeLoadsAndIsReported(t *testing.T) {
 	removed := d.ModeKey("EVT_0000_REMOVED")
 	tuning := d.DefaultRouteTuning()
+	tuning.Default = d.RouteServer
 	tuning.Modes[removed] = d.RouteClient
 	status := buildRouteStatus(RouteTuningRevision{Revision: 7, Tuning: tuning, Command: CommandRouteSet, AppliedAt: routeTestBase}, NewRouteSamples(routeTestBase), routeTestBase)
 	if len(status.Unregistered) != 1 || status.Unregistered[0].Mode != removed || status.Unregistered[0].Route != d.RouteClient {

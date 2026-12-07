@@ -74,8 +74,12 @@ func playerCursor(t *testing.T, ctx context.Context, pool *postgres.Pool, server
 func TestBenchseedRouteFence(t *testing.T) {
 	key := d.ModeWorkplace
 	factory := d.DefaultRouteTuning()
+	if err := checkRoute(factory, key); err == nil || factory.Default != d.RouteClient {
+		t.Fatalf("the factory CLIENT route was admitted: %v", err)
+	}
+	factory.Default = d.RouteServer
 	if err := checkRoute(factory, key); err != nil {
-		t.Fatalf("factory SERVER route refused: %v", err)
+		t.Fatalf("explicit SERVER route refused: %v", err)
 	}
 	client := factory
 	client.Default = d.RouteClient

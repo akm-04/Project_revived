@@ -51,7 +51,7 @@
  },
  {
   "file": "internal/integration/playerdisplay/t0098_league_client_battle_native_test.go",
-  "line": 590,
+  "line": 591,
   "reason": "design constant check (route job window vs league ResultSeconds), not a measured wall-clock duration; the detector follows ClientJobWindow's arithmetic"
  }
 ]

@@ -21,11 +21,17 @@ const benchStatusRead = "/agent/v1/reads/combat.client_bench.status";
 const staleRevisionCode = "OPERATOR_REVISION_STALE";
 const serverSimulation = "SERVER";
 const autoRoute = "AUTO";
+const fallbackNone = "NONE";
+const fallbackServer = "SERVER";
 const revisionLimit = 20;
 const routeWords = {
   SERVER: "server",
   CLIENT: "player's phone",
   AUTO: "automatic",
+};
+const fallbackWords = {
+  NONE: "fail the fight visibly",
+  SERVER: "re-run the battle on the server",
 };
 const jobWords = {
   ISSUED: "waiting for the phone",
@@ -52,7 +58,7 @@ export function renderPage(container, context) {
   const heading = pageHeader(context.page.label);
   const help = document.createElement("p");
   help.className = "module-help";
-  help.textContent = "Choose, for each bench-qualified mode, whether the server, the player's phone or automatic switching decides the battle. Changes affect new battles only.";
+  help.textContent = "Choose, for each bench-qualified mode, whether the server, the player's phone or automatic switching decides the battle. A failed phone battle either fails the fight visibly or is re-run on the server, as the fallback switch says. Changes affect new battles only.";
   const status = document.createElement("p");
   status.className = "status";
   status.id = "battle-simulation-status";
@@ -101,7 +107,40 @@ export function renderPage(container, context) {
   routeStatus.id = "battle-route-status";
   routeStatus.setAttribute("role", "status");
   routeGroup.append(routeLegend, routeOptions, routeStatus);
-  routeCard.append(routeTitle, routeGroup);
+  const fallbackGroup = document.createElement("fieldset");
+  fallbackGroup.className = "mb-0 mt-3";
+  fallbackGroup.id = "battle-fallback-group";
+  const fallbackLegend = document.createElement("legend");
+  fallbackLegend.className = "form-label";
+  fallbackLegend.textContent = "When the phone's battle fails";
+  const fallbackOptions = document.createElement("div");
+  fallbackOptions.className = "d-flex flex-wrap gap-3";
+  const fallbackInputs = {};
+  for (const [value, labelText] of [
+    [fallbackNone, "Fail the fight visibly (no server re-run)"],
+    [fallbackServer, "Re-run it on the server"],
+  ]) {
+    const label = document.createElement("label");
+    label.className = "form-check form-check-inline mb-0";
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.className = "form-check-input";
+    input.name = "battle-fallback";
+    input.value = value;
+    input.id = "battle-fallback-" + value.toLowerCase();
+    const text = document.createElement("span");
+    text.className = "form-check-label";
+    text.textContent = labelText;
+    label.append(input, text);
+    fallbackOptions.append(label);
+    fallbackInputs[value] = input;
+  }
+  const fallbackStatus = document.createElement("p");
+  fallbackStatus.className = "status mt-2 mb-0";
+  fallbackStatus.id = "battle-fallback-status";
+  fallbackStatus.setAttribute("role", "status");
+  fallbackGroup.append(fallbackLegend, fallbackOptions, fallbackStatus);
+  routeCard.append(routeTitle, routeGroup, fallbackGroup);
 
   const tableCard = document.createElement("div");
   tableCard.className = "card card-body mb-3";
@@ -142,7 +181,7 @@ export function renderPage(container, context) {
   reset.type = "button";
   reset.className = "btn btn-outline-danger";
   reset.id = "battle-simulation-reset";
-  reset.textContent = "Reset to shipped defaults (all server)";
+  reset.textContent = "Reset to shipped defaults (client, visible failure)";
   const apply = document.createElement("button");
   apply.type = "button";
   apply.className = "btn btn-primary";
@@ -278,6 +317,13 @@ export function renderPage(container, context) {
     }
     stage(input.dataset.mode, input.value);
   });
+  fallbackOptions.addEventListener("change", (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== "radio" || !input.checked || state.status === null) {
+      return;
+    }
+    void applyFallback(input.value);
+  });
   routeOptions.addEventListener("change", (event) => {
     const input = event.target;
     if (!(input instanceof HTMLInputElement) || input.type !== "radio" || !input.checked) {
@@ -347,6 +393,53 @@ export function renderPage(container, context) {
       return;
     }
     routeStatus.textContent = "The modes use different routes; choose Custom per mode to change one.";
+  }
+
+  function showFallback(value) {
+    const current = value === fallbackServer ? fallbackServer : fallbackNone;
+    for (const [choice, input] of Object.entries(fallbackInputs)) {
+      input.checked = choice === current;
+    }
+    fallbackStatus.textContent = current === fallbackNone
+      ? "A failed phone battle fails the fight visibly; the server does not re-run it."
+      : "A failed phone battle is re-run on the server and the fight still finishes.";
+  }
+
+  function setFallbackDisabled(disabled) {
+    for (const input of Object.values(fallbackInputs)) {
+      input.disabled = disabled;
+    }
+  }
+
+  // applyFallback is the fallback switch's one writer: it confirms the
+  // consequence, then writes the whole document at the revision it was read at.
+  async function applyFallback(value) {
+    if (state.status === null) {
+      return;
+    }
+    const document = state.status.document && typeof state.status.document === "object" ? state.status.document : {};
+    const current = document.fallback === fallbackServer ? fallbackServer : fallbackNone;
+    if (value === current) {
+      return;
+    }
+    const consequence = value === fallbackNone
+      ? "A failed phone battle now fails the fight visibly; the server never re-runs it."
+      : "A failed phone battle is now re-run on the server instead of failing the fight.";
+    const confirmation = await confirmAction({
+      title: value === fallbackNone ? "Fail phone battles visibly" : "Re-run failed phone battles on the server",
+      summary: "Change the fallback from " + fallbackWords[current] + " to " + fallbackWords[value] + ". " + consequence + " This affects new battles only.",
+      confirmLabel: "Set fallback to " + value,
+    });
+    if (confirmation === null) {
+      showFallback(current);
+      return;
+    }
+    const payload = editableDocument();
+    payload.fallback = value;
+    setFallbackDisabled(true);
+    const reply = await request(routeSetCommand, commandBody(payload, confirmation, state.status.revision));
+    setFallbackDisabled(false);
+    await settle(reply, "Applied: a failed phone battle will " + fallbackWords[value] + ".");
   }
 
   function configuredLabel(row) {
@@ -433,8 +526,11 @@ export function renderPage(container, context) {
     const document = state.status.document && typeof state.status.document === "object" ? state.status.document : {};
     const auto = state.status.auto && typeof state.status.auto === "object" ? state.status.auto : {};
     const autoState = typeof auto.state === "string" && auto.state !== "" ? auto.state : "unknown";
+    const fallback = document.fallback === fallbackServer ? fallbackServer : fallbackNone;
     summary.textContent = "Tuning revision " + state.status.revision + " · default route " + routeText(document.default) +
+      " · fallback " + (fallback === fallbackNone ? "visible failure" : "server re-run") +
       " · automatic switching " + autoState + " · this process only, counting from " + formatTimeText(auto.reset_at_restart);
+    showFallback(fallback);
     fillJobs();
     fillBenchLast();
   }
@@ -443,17 +539,27 @@ export function renderPage(container, context) {
     const jobs = state.status.jobs && typeof state.status.jobs === "object" ? state.status.jobs : {};
     jobsLine.removeAttribute("title");
     if (jobs.available && Array.isArray(jobs.counts)) {
+      const noneFailures = Number.isInteger(jobs.client_failures_none) ? jobs.client_failures_none : 0;
+      const serverFallbacks = Number.isInteger(jobs.server_fallbacks) ? jobs.server_fallbacks : 0;
       jobsLine.textContent = (jobs.note ? jobs.note + ": " : "") + jobs.counts
         .map((count) => jobStateText(count.state) + ": " + count.count)
-        .join(" · ");
+        .join(" · ") + " · client failures without a fallback: " + noneFailures + " · server fallbacks: " + serverFallbacks;
       jobsLine.title = jobs.counts.map((count) => count.state + " " + count.producer + " " + count.count).join(" · ");
     } else {
       jobsLine.textContent = typeof jobs.note === "string" ? jobs.note : "Job counts are not available.";
     }
     const auto = state.status.auto && typeof state.status.auto === "object" ? state.status.auto : {};
     const refusals = Array.isArray(auto.last_refusals) ? auto.last_refusals : [];
-    refusalsLine.textContent = refusals.length === 0 ? "Last admission refusals: none in this process." :
+    const refusalText = refusals.length === 0 ? "Last admission refusals: none in this process." :
       "Last admission refusals (newest first): " + refusals.map(formatTimeText).join(", ");
+    const lastReasons = Array.isArray(jobs.last_reasons) ? jobs.last_reasons : [];
+    const reasonText = lastReasons.length === 0 ? "No client job failure in the retention window." :
+      "Last client job failures (newest first): " + lastReasons.map((entry) =>
+        entry.mode + " " + entry.state + " " +
+        (entry.fallback === fallbackNone ? "failed visibly" : "fell back to the server") +
+        (entry.reason ? " (" + entry.reason + ")" : "")
+      ).join("; ") + ".";
+    refusalsLine.textContent = refusalText + " " + reasonText;
   }
 
   function fillBenchLast() {
@@ -655,7 +761,7 @@ export function renderPage(container, context) {
     }
     const confirmation = await confirmAction({
       title: "Reset to shipped defaults",
-      summary: "Write the shipped defaults: every mode resolves on the server (default server, no per-mode entries).",
+      summary: "Write the shipped defaults: the default route is the player's phone, no per-mode entries are written, and a failed phone battle fails visibly (fallback none).",
       confirmLabel: "Reset to shipped defaults",
     });
     if (confirmation === null) {

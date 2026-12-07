@@ -825,7 +825,7 @@ func t0075ModeRoute(t *testing.T, p *pg.Pool, key d.ModeKey, route d.Route) {
 // an unexpired ISSUED job, receives no payload, and a job past its deadline
 // expires into the SERVER path.
 func TestT0075ClientBattleGateCoversEveryWaveOneMode(t *testing.T) {
-	if defaultRoute := d.DefaultRouteTuning(); defaultRoute.Default != d.RouteServer || len(defaultRoute.Modes) != 0 {
+	if defaultRoute := d.DefaultRouteTuning(); defaultRoute.Default != d.RouteClient || defaultRoute.Fallback != d.RouteFallbackNone || len(defaultRoute.Modes) != 0 {
 		t.Fatalf("the factory route document is %+v", defaultRoute)
 	}
 	f := newT0069TopFloor(t)

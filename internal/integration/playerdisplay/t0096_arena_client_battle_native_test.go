@@ -26,6 +26,7 @@ func t0096ClientRoute(t *testing.T, p *pg.Pool) {
 	t.Helper()
 	t0069Route(t, p, func(tuning *cd.RouteTuning) {
 		tuning.Default = cd.RouteServer
+		tuning.Fallback = cd.RouteFallbackServer
 		tuning.Modes = map[cd.ModeKey]cd.Route{cd.ModeArena: cd.RouteClient}
 		tuning.JobDeadlineSeconds = cd.MaxJobDeadlineSeconds
 	})

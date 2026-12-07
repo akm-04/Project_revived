@@ -37,6 +37,11 @@ type t0066Fixture struct {
 func newT0066Fixture(t *testing.T) *t0066Fixture {
 	t.Helper()
 	p := pool(t)
+	// This fixture's upload and expiry cases predate the NONE factory fallback
+	// and assert today's SERVER fallback; the new default is covered by T0117.
+	t0069Route(t, p, func(tuning *d.RouteTuning) {
+		tuning.Fallback = d.RouteFallbackServer
+	})
 	server := rankingServer(t, p)
 	base := topFloorService(t, p)
 	driver, ok := base.Combat.(combat.Service)

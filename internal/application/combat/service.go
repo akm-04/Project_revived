@@ -383,13 +383,19 @@ func (s Service) resolve(ctx context.Context, op operation.Context, attemptID id
 	// CLIENT_BATTLE_ROUTE_V3 ruling 5 step 5: before dispatching a worker, read
 	// the same persisted decision every caller reads. An unexpired ISSUED job or
 	// an UPLOADED one belongs to the client, so the server caller waits as it
-	// does for a busy attempt. The insert re-checks under the lock.
-	busy, err := s.clientJobBusy(ctx, attempt.ID)
+	// does for a busy attempt. A job past its deadline is expired before the
+	// worker runs, with the fallback the tuning names in that transaction
+	// (CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1 ruling 4).
+	jobDecision, err := s.clientJobDecision(ctx, op, attempt.ID)
 	if err != nil {
 		return Resolved{}, err
 	}
-	if busy {
+	if jobDecision.Busy {
 		return Resolved{Attempt: attempt}, d.ErrNotReady
+	}
+	if jobDecision.FailureReason != "" {
+		reason := clientBattleFailedCode + ":" + jobDecision.FailureReason
+		return Resolved{}, errors.Join(fmt.Errorf("%w: %s", d.ErrResolverPermanent, reason), s.recordFailure(ctx, op, attempt.ID, true, reason))
 	}
 	// The worker only runs the deployed corpus; an attempt frozen under another
 	// one can never reproduce its battle (D25c).
@@ -443,6 +449,7 @@ func (s Service) resolve(ctx context.Context, op operation.Context, attemptID id
 		return Resolved{}, err
 	}
 	var out Resolved
+	var fallbackFailure string
 	evidence := resolutionEvidence{store: s.Store, reader: s.Fresh, attempt: attempt.ID, hash: hash}
 	result, err := s.Runner.Run(ctx, op, resolveProfile(), tx.Options{Isolation: tx.RepeatableRead}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, evidence, func(ctx context.Context, scope tx.Scope) error {
 		current, err := s.Store.LockAttemptTx(ctx, scope.Tx, attempt.ID)
@@ -456,8 +463,15 @@ func (s Service) resolve(ctx context.Context, op operation.Context, attemptID id
 			out = Resolved{Attempt: current, Resolution: resolution, Report: output.Report}
 			return nil
 		}
-		if err = s.serverFallbackTx(ctx, scope.Tx, current.ID); err != nil {
+		failed, err := s.serverFallbackTx(ctx, scope.Tx, current.ID)
+		if err != nil {
 			return err
+		}
+		if failed != "" {
+			// The job became a NONE decision while the worker ran; commit the
+			// expiry and store no server result (ruling 4).
+			fallbackFailure = failed
+			return nil
 		}
 		next, err := current.Resolve(hash)
 		if err != nil {
@@ -471,6 +485,10 @@ func (s Service) resolve(ctx context.Context, op operation.Context, attemptID id
 	})
 	if err != nil {
 		return Resolved{}, err
+	}
+	if fallbackFailure != "" {
+		reason := clientBattleFailedCode + ":" + fallbackFailure
+		return Resolved{}, errors.Join(fmt.Errorf("%w: %s", d.ErrResolverPermanent, reason), s.recordFailure(ctx, op, attempt.ID, true, reason))
 	}
 	if result.Reconciled {
 		return s.loadByID(ctx, attempt.ID)

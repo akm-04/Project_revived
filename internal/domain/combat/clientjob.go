@@ -38,9 +38,16 @@ func (r DeclineReason) Valid() bool {
 	return false
 }
 
-// ClientBattleFallbackServer is the durable fallback ruling 5 records on a
-// declined or expired job.
-const ClientBattleFallbackServer = "SERVER"
+// Durable fallback values ruling 5 records on a declined or expired job
+// (CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1 ruling 3).
+const (
+	ClientBattleFallbackNone   = "NONE"
+	ClientBattleFallbackServer = "SERVER"
+)
+
+func ValidClientBattleFallback(value string) bool {
+	return value == ClientBattleFallbackNone || value == ClientBattleFallbackServer
+}
 
 // MaxClientJobEngineMS bounds the engine duration MID 9901 accepts.
 const MaxClientJobEngineMS = 600000
@@ -63,6 +70,7 @@ type ClientJob struct {
 	State             ClientJobState
 	Fallback          string
 	DeclineReason     DeclineReason
+	ExpiryReason      string
 	DeviceID          string
 	EngineMS          int64
 }
@@ -74,23 +82,23 @@ func (j ClientJob) Validate() error {
 	if j.AttemptID.IsZero() || j.Mode == "" || len(j.Mode) > 64 || !engineABIPattern.MatchString(j.EngineABI) || !validHash(j.CorpusID) ||
 		j.TransformID == "" || len(j.TransformID) > 128 || !validHash(j.SnapshotHash) || !validHash(j.PreparedInputHash) ||
 		j.StreamPolicy != clientStreamPolicy || j.IssuedAt.IsZero() || !j.Deadline.After(j.IssuedAt) ||
-		len(j.DeviceID) > 256 || j.EngineMS < 0 || j.EngineMS > MaxClientJobEngineMS {
+		len(j.ExpiryReason) > 64 || len(j.DeviceID) > 256 || j.EngineMS < 0 || j.EngineMS > MaxClientJobEngineMS {
 		return ErrInvalid
 	}
-	if j.Fallback != "" && j.Fallback != ClientBattleFallbackServer {
+	if j.Fallback != "" && !ValidClientBattleFallback(j.Fallback) {
 		return ErrInvalid
 	}
 	switch j.State {
 	case ClientJobIssued, ClientJobUploaded:
-		if j.Fallback != "" || j.DeclineReason != "" {
+		if j.Fallback != "" || j.DeclineReason != "" || j.ExpiryReason != "" {
 			return ErrInvalid
 		}
 	case ClientJobDeclined:
-		if j.Fallback != ClientBattleFallbackServer || !j.DeclineReason.Valid() {
+		if !ValidClientBattleFallback(j.Fallback) || !j.DeclineReason.Valid() || j.ExpiryReason != "" {
 			return ErrInvalid
 		}
 	case ClientJobExpired:
-		if j.Fallback != ClientBattleFallbackServer || j.DeclineReason != "" {
+		if !ValidClientBattleFallback(j.Fallback) || j.DeclineReason != "" {
 			return ErrInvalid
 		}
 	default:
@@ -106,12 +114,13 @@ type ClientJobTransition struct {
 	To            ClientJobState
 	Fallback      string
 	DeclineReason DeclineReason
+	ExpiryReason  string
 	DeviceID      string
 	EngineMS      *int64
 }
 
 func (t ClientJobTransition) Validate() error {
-	if t.From != ClientJobIssued || len(t.DeviceID) > 256 {
+	if t.From != ClientJobIssued || len(t.ExpiryReason) > 64 || len(t.DeviceID) > 256 {
 		return ErrInvalid
 	}
 	if t.EngineMS != nil && (*t.EngineMS < 0 || *t.EngineMS > MaxClientJobEngineMS) {
@@ -119,15 +128,15 @@ func (t ClientJobTransition) Validate() error {
 	}
 	switch t.To {
 	case ClientJobUploaded:
-		if t.Fallback != "" || t.DeclineReason != "" || t.EngineMS == nil {
+		if t.Fallback != "" || t.DeclineReason != "" || t.ExpiryReason != "" || t.EngineMS == nil {
 			return ErrInvalid
 		}
 	case ClientJobDeclined:
-		if t.Fallback != ClientBattleFallbackServer || !t.DeclineReason.Valid() || t.EngineMS == nil {
+		if !ValidClientBattleFallback(t.Fallback) || !t.DeclineReason.Valid() || t.ExpiryReason != "" || t.EngineMS == nil {
 			return ErrInvalid
 		}
 	case ClientJobExpired:
-		if t.Fallback != ClientBattleFallbackServer || t.DeclineReason != "" || t.EngineMS != nil {
+		if !ValidClientBattleFallback(t.Fallback) || t.DeclineReason != "" || t.EngineMS != nil {
 			return ErrInvalid
 		}
 	default:

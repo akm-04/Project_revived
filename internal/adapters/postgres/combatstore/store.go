@@ -398,7 +398,7 @@ func (Store) FindMemberSettlementTx(c context.Context, q tx.Queryer, attempt ids
 	return s, true, nil
 }
 
-const clientJobColumns = `attempt_id::text,mode,engine_abi,corpus_id,transform_id,snapshot_hash,prepared_input_hash,stream_policy,seed,issued_at,deadline,state,COALESCE(fallback,''),COALESCE(decline_reason,''),COALESCE(device_id,''),COALESCE(engine_ms,0)`
+const clientJobColumns = `attempt_id::text,mode,engine_abi,corpus_id,transform_id,snapshot_hash,prepared_input_hash,stream_policy,seed,issued_at,deadline,state,COALESCE(fallback,''),COALESCE(decline_reason,''),COALESCE(expiry_reason,''),COALESCE(device_id,''),COALESCE(engine_ms,0)`
 
 const maxSeedWord = 4294967295
 
@@ -407,7 +407,7 @@ func scanClientJob(row tx.Row) (d.ClientJob, bool, error) {
 	var id, state, reason string
 	var seed []int64
 	err := row.Scan(&id, &j.Mode, &j.EngineABI, &j.CorpusID, &j.TransformID, &j.SnapshotHash, &j.PreparedInputHash, &j.StreamPolicy,
-		&seed, &j.IssuedAt, &j.Deadline, &state, &j.Fallback, &reason, &j.DeviceID, &j.EngineMS)
+		&seed, &j.IssuedAt, &j.Deadline, &state, &j.Fallback, &reason, &j.ExpiryReason, &j.DeviceID, &j.EngineMS)
 	if errors.Is(err, kernelstore.ErrNoRows) {
 		return j, false, nil
 	}
@@ -467,9 +467,35 @@ func (Store) ClientJobCountsTx(c context.Context, q tx.Queryer) (app.RouteJobCou
 	if q == nil {
 		return counts, d.ErrInvalid
 	}
-	err := q.QueryRow(c, `SELECT count(*) FILTER (WHERE state='ISSUED'),count(*) FILTER (WHERE state='UPLOADED'),count(*) FILTER (WHERE state='DECLINED'),count(*) FILTER (WHERE state='EXPIRED'),count(*) FILTER (WHERE fallback='SERVER') FROM combat_client_jobs`).
-		Scan(&counts.Issued, &counts.Uploaded, &counts.Declined, &counts.Expired, &counts.Fallback)
+	err := q.QueryRow(c, `SELECT count(*) FILTER (WHERE state='ISSUED'),count(*) FILTER (WHERE state='UPLOADED'),count(*) FILTER (WHERE state='DECLINED'),count(*) FILTER (WHERE state='EXPIRED'),count(*) FILTER (WHERE fallback='SERVER'),count(*) FILTER (WHERE fallback='NONE') FROM combat_client_jobs`).
+		Scan(&counts.Issued, &counts.Uploaded, &counts.Declined, &counts.Expired, &counts.Fallback, &counts.FallbackNone)
 	return counts, err
+}
+
+// ClientJobRecentFailuresTx lists the newest declined and expired jobs with
+// the reason each recorded, bounded to the route status read's small window.
+func (Store) ClientJobRecentFailuresTx(c context.Context, q tx.Queryer, limit int) ([]app.RouteJobReason, error) {
+	if q == nil || limit < 1 || limit > app.MaxRouteJobReasons {
+		return nil, d.ErrInvalid
+	}
+	var raw string
+	err := q.QueryRow(c, `SELECT COALESCE(json_agg(row_to_json(entry) ORDER BY entry.at DESC),'[]'::json) FROM (
+		SELECT mode,state,COALESCE(fallback,'') AS fallback,COALESCE(decline_reason,expiry_reason,'') AS reason,
+		CASE WHEN state='EXPIRED' THEN deadline ELSE issued_at END AS at
+		FROM combat_client_jobs WHERE state IN ('DECLINED','EXPIRED')
+		ORDER BY deadline DESC LIMIT $1
+	) entry`, limit).Scan(&raw)
+	if err != nil {
+		return nil, err
+	}
+	var rows []app.RouteJobReason
+	if err = json.Unmarshal([]byte(raw), &rows); err != nil {
+		return nil, d.ErrIntegrity
+	}
+	for position := range rows {
+		rows[position].At = rows[position].At.UTC()
+	}
+	return rows, nil
 }
 
 // PendingRoomAttemptIDsTx lists the room attempts whose client job no longer
@@ -539,8 +565,8 @@ func (Store) TransitionClientJobTx(c context.Context, t tx.Tx, attempt ids.UUID,
 	if transition.EngineMS != nil {
 		engineMS = *transition.EngineMS
 	}
-	tag, err := t.Exec(c, `UPDATE combat_client_jobs SET state=$2,fallback=$3,decline_reason=$4,device_id=COALESCE($5,device_id),engine_ms=$6 WHERE attempt_id=$1 AND state=$7`,
-		attempt.String(), string(transition.To), nullable(transition.Fallback), nullable(string(transition.DeclineReason)), nullable(transition.DeviceID), engineMS, string(transition.From))
+	tag, err := t.Exec(c, `UPDATE combat_client_jobs SET state=$2,fallback=$3,decline_reason=$4,expiry_reason=$5,device_id=COALESCE($6,device_id),engine_ms=$7 WHERE attempt_id=$1 AND state=$8`,
+		attempt.String(), string(transition.To), nullable(transition.Fallback), nullable(string(transition.DeclineReason)), nullable(transition.ExpiryReason), nullable(transition.DeviceID), engineMS, string(transition.From))
 	if err != nil {
 		return err
 	}

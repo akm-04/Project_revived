@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	d "gxb.local/backend/v2/internal/domain/combat"
@@ -127,6 +128,12 @@ func (s Service) UploadClientResult(ctx context.Context, actor identity.ActorCon
 		return "", fmt.Errorf("client battle upload actor or gameplay context is invalid: %w", ErrClientBattleForbidden)
 	}
 	if err := upload.Validate(); err != nil {
+		// CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1 ruling 7: a Validate
+		// refusal that names the actor's own attempt declines its issued job at
+		// once. The reply keeps T0115's named check.
+		if declineErr := s.DeclineRefusedUpload(ctx, actor, upload.AttemptID); declineErr != nil {
+			log.Printf("combat client battle event=refusal stage=validate_decline cause=%q", declineErr)
+		}
 		return "", err
 	}
 	var decision uploadDecision
@@ -205,7 +212,11 @@ func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorCont
 		return uploadDecision{}, err
 	}
 	if !now.Before(job.Deadline) {
-		if err = s.expireJobTx(ctx, t, current.ID, job, "deadline"); err != nil {
+		fallback, err := s.tuningFallbackTx(ctx, t)
+		if err != nil {
+			return uploadDecision{}, err
+		}
+		if err = s.expireJobTx(ctx, t, current.ID, job, "deadline", fallback); err != nil {
 			return uploadDecision{}, err
 		}
 		return uploadDecision{refusal: fmt.Errorf("client battle job deadline has passed: %w", ErrClientBattleExpired)}, nil
@@ -294,33 +305,61 @@ func (s Service) invalidUploadTx(ctx context.Context, t tx.Tx, attempt ids.UUID,
 	return uploadDecision{refusal: clientBattleInvalid(reason)}, nil
 }
 
-// declineJobTx records a client decline and the irreversible SERVER fallback
-// (ruling 5), then feeds the ruling-6 device streak and writes ruling 12's
-// decline and fallback lines.
+// declineJobTx records a client decline and the irreversible fallback the
+// tuning names in this transaction (CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1
+// rulings 3 and 9), then feeds the ruling-6 device streak only under a SERVER
+// fallback.
 func (s Service) declineJobTx(ctx context.Context, t tx.Tx, attempt ids.UUID, job d.ClientJob, engineMS int64, reason d.DeclineReason) error {
-	ms := engineMS
-	transition := d.ClientJobTransition{From: d.ClientJobIssued, To: d.ClientJobDeclined, Fallback: d.ClientBattleFallbackServer, DeclineReason: reason, EngineMS: &ms}
-	if err := s.Store.TransitionClientJobTx(ctx, t, attempt, transition); err != nil {
+	fallback, err := s.tuningFallbackTx(ctx, t)
+	if err != nil {
 		return err
 	}
-	s.Devices.Observe(job.DeviceID, d.ClientJobDeclined)
+	ms := engineMS
+	transition := d.ClientJobTransition{From: d.ClientJobIssued, To: d.ClientJobDeclined, Fallback: string(fallback), DeclineReason: reason, EngineMS: &ms}
+	if err = s.Store.TransitionClientJobTx(ctx, t, attempt, transition); err != nil {
+		return err
+	}
 	logClientBattle("decline", job, d.ProducerClientEngineV1, string(reason), time.Duration(engineMS)*time.Millisecond)
-	logClientBattle("fallback", job, d.ProducerServerWorkerV1, "declined", time.Duration(engineMS)*time.Millisecond)
+	s.observeFallback(job.DeviceID, d.ClientJobDeclined, fallback, job, "declined", time.Duration(engineMS)*time.Millisecond)
 	return nil
 }
 
-// expireJobTx records a deadline or unserved-job expiry and the irreversible
-// SERVER fallback (rulings 5 and 7), then feeds the ruling-6 device streak and
-// writes ruling 12's expiry and fallback lines.
-func (s Service) expireJobTx(ctx context.Context, t tx.Tx, attempt ids.UUID, job d.ClientJob, reason string) error {
-	transition := d.ClientJobTransition{From: d.ClientJobIssued, To: d.ClientJobExpired, Fallback: d.ClientBattleFallbackServer}
+// expireJobTx records a deadline or unserved-job expiry with the fallback the
+// tuning names in this transaction (CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1
+// rulings 3 and 9), then feeds the ruling-6 device streak only under a SERVER
+// fallback.
+func (s Service) expireJobTx(ctx context.Context, t tx.Tx, attempt ids.UUID, job d.ClientJob, reason string, fallback d.RouteFallback) error {
+	transition := d.ClientJobTransition{From: d.ClientJobIssued, To: d.ClientJobExpired, Fallback: string(fallback), ExpiryReason: reason}
 	if err := s.Store.TransitionClientJobTx(ctx, t, attempt, transition); err != nil {
 		return err
 	}
-	s.Devices.Observe(job.DeviceID, d.ClientJobExpired)
 	logClientBattle("expiry", job, d.ProducerClientEngineV1, reason, 0)
-	logClientBattle("fallback", job, d.ProducerServerWorkerV1, reason, 0)
+	s.observeFallback(job.DeviceID, d.ClientJobExpired, fallback, job, reason, 0)
 	return nil
+}
+
+// observeFallback writes ruling 9's fallback (SERVER) or failure (NONE) line
+// and feeds the ruling-6 cache only while a SERVER fallback is configured.
+func (s Service) observeFallback(deviceID string, state d.ClientJobState, fallback d.RouteFallback, job d.ClientJob, reason string, duration time.Duration) {
+	if fallback == d.RouteFallbackServer {
+		s.Devices.Observe(deviceID, state)
+		logClientBattle("fallback", job, d.ProducerServerWorkerV1, reason, duration)
+		return
+	}
+	logClientBattle("failure", job, d.ProducerServerWorkerV1, reason, duration)
+}
+
+// tuningFallbackTx reads the tuning's fallback in the caller's transaction; a
+// missing overlay is the factory NONE.
+func (s Service) tuningFallbackTx(ctx context.Context, q tx.Queryer) (d.RouteFallback, error) {
+	tuning, err := s.routeTuningTx(ctx, q)
+	if err != nil {
+		return "", err
+	}
+	if !tuning.Fallback.Valid() {
+		return "", d.ErrIntegrity
+	}
+	return tuning.Fallback, nil
 }
 
 // clientResolution builds the server-owned evidence of one client upload. The
@@ -344,50 +383,146 @@ func clientResolution(attempt d.Attempt, engineABI string, upload ClientUpload) 
 	}
 }
 
-// clientJobBusy classifies an attempt's persisted job decision before a worker
-// is dispatched (ruling 5 step 5): an unexpired ISSUED job or an UPLOADED job
-// means the client owns the result, so the server caller waits as it does for
-// a busy attempt. A declined or expired job, or no job row, runs the worker.
-func (s Service) clientJobBusy(ctx context.Context, attempt ids.UUID) (bool, error) {
-	job, found, err := s.Store.ReadClientJobTx(ctx, s.Fresh, attempt)
-	if err != nil || !found {
-		return false, err
-	}
-	if job.State == d.ClientJobUploaded {
-		return true, nil
-	}
-	if job.State != d.ClientJobIssued {
-		return false, nil
-	}
-	now, err := s.Store.NowTx(ctx, s.Fresh)
-	if err != nil {
-		return false, err
-	}
-	return now.Before(job.Deadline), nil
+// clientJobDecision classifies an attempt's persisted job decision before a
+// worker is dispatched (CLIENT_BATTLE_ROUTE_V3 ruling 5 step 5,
+// CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1 ruling 4). An unexpired ISSUED
+// job or an UPLOADED one means the client owns the result, so the server caller
+// waits. A job past its deadline is expired here, before any worker runs, with
+// the tuning's fallback read in this transaction. A DECLINED or EXPIRED job
+// with fallback NONE names the permanent failure reason; with SERVER it runs
+// the worker.
+func (s Service) clientJobDecision(ctx context.Context, op operation.Context, attempt ids.UUID) (clientJobDecision, error) {
+	var decision clientJobDecision
+	_, err := s.Runner.Run(ctx, op, resolveProfile(), tx.Options{Isolation: tx.RepeatableRead}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(ctx context.Context, scope tx.Scope) error {
+		job, found, err := s.Store.LockClientJobTx(ctx, scope.Tx, attempt)
+		if err != nil || !found {
+			return err
+		}
+		switch job.State {
+		case d.ClientJobUploaded:
+			decision.Busy = true
+		case d.ClientJobDeclined:
+			if job.Fallback == d.ClientBattleFallbackNone {
+				decision.FailureReason = string(job.DeclineReason)
+			}
+		case d.ClientJobExpired:
+			if job.Fallback == d.ClientBattleFallbackNone {
+				decision.FailureReason = job.ExpiryReason
+				if decision.FailureReason == "" {
+					decision.FailureReason = "expired"
+				}
+			}
+		case d.ClientJobIssued:
+			now, err := s.Store.NowTx(ctx, scope.Tx)
+			if err != nil {
+				return err
+			}
+			if now.Before(job.Deadline) {
+				decision.Busy = true
+				return nil
+			}
+			fallback, err := s.tuningFallbackTx(ctx, scope.Tx)
+			if err != nil {
+				return err
+			}
+			if err = s.expireJobTx(ctx, scope.Tx, attempt, job, "deadline", fallback); err != nil {
+				return err
+			}
+			if fallback == d.RouteFallbackNone {
+				decision.FailureReason = "deadline"
+			}
+		default:
+			return d.ErrIntegrity
+		}
+		return nil
+	})
+	return decision, err
+}
+
+// clientJobDecision is the pre-dispatch answer: the server waits (Busy), runs
+// the worker, or fails the attempt permanently with FailureReason.
+type clientJobDecision struct {
+	Busy          bool
+	FailureReason string
 }
 
 // serverFallbackTx is the worker insert's re-check under the attempt row lock
 // (ruling 5 step 5). It refuses to insert while the job is ISSUED and before
-// its deadline; at the deadline the first caller expires it and records the
-// irreversible SERVER fallback, after which the server resolution proceeds.
-func (s Service) serverFallbackTx(ctx context.Context, t tx.Tx, attempt ids.UUID) error {
+// its deadline; at the deadline the first caller expires it with the tuning's
+// fallback. When that fallback is NONE it answers the failure reason so the
+// caller can roll the insert back, record the permanent failure and return
+// ErrResolverPermanent (CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1 ruling 4).
+func (s Service) serverFallbackTx(ctx context.Context, t tx.Tx, attempt ids.UUID) (string, error) {
 	job, found, err := s.Store.LockClientJobTx(ctx, t, attempt)
 	if err != nil || !found {
-		return err
+		return "", err
 	}
 	switch job.State {
 	case d.ClientJobIssued:
 		now, err := s.Store.NowTx(ctx, t)
 		if err != nil {
-			return err
+			return "", err
 		}
 		if now.Before(job.Deadline) {
-			return d.ErrNotReady
+			return "", d.ErrNotReady
 		}
-		return s.expireJobTx(ctx, t, attempt, job, "deadline")
-	case d.ClientJobDeclined, d.ClientJobExpired:
-		return nil
+		fallback, err := s.tuningFallbackTx(ctx, t)
+		if err != nil {
+			return "", err
+		}
+		if err = s.expireJobTx(ctx, t, attempt, job, "deadline", fallback); err != nil {
+			return "", err
+		}
+		if fallback == d.RouteFallbackNone {
+			return "deadline", nil
+		}
+		return "", nil
+	case d.ClientJobDeclined:
+		if job.Fallback == d.ClientBattleFallbackNone {
+			return string(job.DeclineReason), nil
+		}
+		return "", nil
+	case d.ClientJobExpired:
+		if job.Fallback == d.ClientBattleFallbackNone {
+			if job.ExpiryReason == "" {
+				return "expired", nil
+			}
+			return job.ExpiryReason, nil
+		}
+		return "", nil
 	default:
-		return d.ErrIntegrity
+		return "", d.ErrIntegrity
 	}
+}
+
+// DeclineRefusedUpload records CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1
+// ruling 7's prompt decline for a MID 9901 upload the wire refused before the
+// upload fence. Only the attempt's own actor and an ISSUED job change anything;
+// every other refusal changes nothing. The caller has already authenticated the
+// actor.
+func (s Service) DeclineRefusedUpload(ctx context.Context, actor identity.ActorContext, attemptID ids.UUID) error {
+	if !actor.PlayerID.Valid() || attemptID.IsZero() {
+		return nil
+	}
+	_, err := s.Runner.Run(ctx, operation.Context{}, resolveProfile(), tx.Options{Isolation: tx.RepeatableRead}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(ctx context.Context, scope tx.Scope) error {
+		current, err := s.Store.LockAttemptTx(ctx, scope.Tx, attemptID)
+		if errors.Is(err, ErrAttemptNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if current.ActorPlayer != int64(actor.PlayerID) {
+			return nil
+		}
+		job, found, err := s.Store.LockClientJobTx(ctx, scope.Tx, current.ID)
+		if err != nil || !found {
+			return err
+		}
+		if job.State != d.ClientJobIssued {
+			return nil
+		}
+		return s.declineJobTx(ctx, scope.Tx, current.ID, job, 0, d.DeclineRuntimeError)
+	})
+	return err
 }

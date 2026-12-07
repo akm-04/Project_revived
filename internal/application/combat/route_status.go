@@ -89,19 +89,36 @@ type RouteAutoStatus struct {
 // table still retains, not lifetime totals.
 const jobRetentionNote = "within job retention"
 
+// MaxRouteJobReasons bounds the last-reason list of the job health view
+// (CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1 ruling 8).
+const MaxRouteJobReasons = 10
+
 // RouteJobCounts is one aggregate read of the durable job table.
 type RouteJobCounts struct {
-	Issued   int64
-	Uploaded int64
-	Declined int64
-	Expired  int64
-	Fallback int64
+	Issued       int64
+	Uploaded     int64
+	Declined     int64
+	Expired      int64
+	Fallback     int64
+	FallbackNone int64
 }
 
-// RouteJobCounter reads the durable job counts in the status transaction.
-// combatstore.Store implements it; nil keeps the status unavailable.
+// RouteJobReason is one recent decline or expiry with the fallback and reason
+// it recorded. At is the job deadline for an expiry, its issue time otherwise.
+type RouteJobReason struct {
+	Mode     string    `json:"mode"`
+	State    string    `json:"state"`
+	Fallback string    `json:"fallback"`
+	Reason   string    `json:"reason"`
+	At       time.Time `json:"at"`
+}
+
+// RouteJobCounter reads the durable job counts and recent reasons in the
+// status transaction. combatstore.Store implements it; nil keeps the status
+// unavailable.
 type RouteJobCounter interface {
 	ClientJobCountsTx(context.Context, tx.Queryer) (RouteJobCounts, error)
+	ClientJobRecentFailuresTx(context.Context, tx.Queryer, int) ([]RouteJobReason, error)
 }
 
 // RouteJobCount is one status row. Producer is the producer the state implies:
@@ -114,10 +131,15 @@ type RouteJobCount struct {
 }
 
 // RouteJobStatus is ruling 4's job view, labelled within job retention.
+// ClientFailuresNone and ServerFallbacks split the failed jobs by the fallback
+// each recorded; LastReasons names the newest ones (ruling 8).
 type RouteJobStatus struct {
-	Available bool            `json:"available"`
-	Note      string          `json:"note"`
-	Counts    []RouteJobCount `json:"counts,omitempty"`
+	Available          bool             `json:"available"`
+	Note               string           `json:"note"`
+	Counts             []RouteJobCount  `json:"counts,omitempty"`
+	ClientFailuresNone int64            `json:"client_failures_none"`
+	ServerFallbacks    int64            `json:"server_fallbacks"`
+	LastReasons        []RouteJobReason `json:"last_reasons"`
 }
 
 // RouteStatus is the tuning.combat_route.status reply the CLI and GUI share.
@@ -172,6 +194,7 @@ func (service RouteStatusService) Status(ctx context.Context) (RouteStatus, erro
 	}
 	var stored RouteTuningRevision
 	var counts RouteJobCounts
+	var reasons []RouteJobReason
 	jobCounts := service.Jobs != nil
 	_, err = service.Runner.Run(ctx, current, routeStatusProfile(), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(ctx context.Context, scope tx.Scope) error {
 		row, found, readErr := service.Store.RouteTuningCurrentTx(ctx, scope.Tx, false)
@@ -184,6 +207,10 @@ func (service RouteStatusService) Status(ctx context.Context) (RouteStatus, erro
 		stored = row
 		if jobCounts {
 			counts, readErr = service.Jobs.ClientJobCountsTx(ctx, scope.Tx)
+			if readErr != nil {
+				return readErr
+			}
+			reasons, readErr = service.Jobs.ClientJobRecentFailuresTx(ctx, scope.Tx, MaxRouteJobReasons)
 			if readErr != nil {
 				return readErr
 			}
@@ -201,7 +228,7 @@ func (service RouteStatusService) Status(ctx context.Context) (RouteStatus, erro
 	status.Bench = service.Bench.LatestPerMode()
 	status.Devices = service.Devices.Snapshot()
 	if jobCounts {
-		status.Jobs = routeJobStatus(counts)
+		status.Jobs = routeJobStatus(counts, reasons)
 	}
 	return status, nil
 }
@@ -288,7 +315,10 @@ func unregisteredModes(tuning d.RouteTuning) []RouteUnregisteredMode {
 // routeJobStatus renders the aggregate in ruling 4's five states, each with the
 // producer the state implies. Zero rows stay visible so an operator sees the
 // labelled window is empty rather than guessing.
-func routeJobStatus(counts RouteJobCounts) RouteJobStatus {
+func routeJobStatus(counts RouteJobCounts, reasons []RouteJobReason) RouteJobStatus {
+	if reasons == nil {
+		reasons = []RouteJobReason{}
+	}
 	return RouteJobStatus{
 		Available: true,
 		Note:      jobRetentionNote,
@@ -299,6 +329,9 @@ func routeJobStatus(counts RouteJobCounts) RouteJobStatus {
 			{State: "EXPIRED", Producer: d.ProducerServerWorkerV1, Count: counts.Expired},
 			{State: "FALLBACK", Producer: d.ProducerServerWorkerV1, Count: counts.Fallback},
 		},
+		ClientFailuresNone: counts.FallbackNone,
+		ServerFallbacks:    counts.Fallback,
+		LastReasons:        reasons,
 	}
 }
 

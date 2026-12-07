@@ -31,9 +31,12 @@ const (
 
 const maxClientBattleCounter = 1<<31 - 1
 
-// ClientBattleUploadPort is the combat owner's winner fence the wire calls.
+// ClientBattleUploadPort is the combat owner's winner fence the wire calls,
+// plus ruling 7's prompt decline of an upload the wire refused before the
+// fence.
 type ClientBattleUploadPort interface {
 	UploadClientResult(context.Context, identity.ActorContext, ids.UUID, appcombat.ClientUpload) (appcombat.ClientUploadState, error)
+	DeclineRefusedUpload(context.Context, identity.ActorContext, ids.UUID) error
 }
 
 // ClientBattleUploadDispatcher serves MID 9901 (ruling 14). It authenticates
@@ -59,6 +62,7 @@ func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge
 	upload, err := decodeClientUpload(req.RawPayload)
 	if err != nil {
 		logClientBattleUploadRefusal("decode", err)
+		d.declineRefusedUpload(ctx, actor, req.RawPayload)
 		response := failureReply(malformed(clientBattleInvalid))
 		response.Cause = err
 		return response
@@ -96,6 +100,39 @@ func failClientBattleUpload(err error) httpedge.Response {
 
 func logClientBattleUploadRefusal(stage string, cause error) {
 	log.Printf("combat client battle event=refusal stage=%s cause=%q", stage, cause)
+}
+
+// declineRefusedUpload applies CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1
+// ruling 7: the authenticated actor's ISSUED job is declined at once instead of
+// waiting for its deadline. The application re-checks the actor; a payload
+// whose attempt id does not parse changes nothing.
+func (d ClientBattleUploadDispatcher) declineRefusedUpload(ctx context.Context, actor identity.ActorContext, raw []byte) {
+	if d.Service == nil {
+		return
+	}
+	attemptID, ok := refusedUploadAttemptID(raw)
+	if !ok {
+		return
+	}
+	if err := d.Service.DeclineRefusedUpload(ctx, actor, attemptID); err != nil {
+		log.Printf("combat client battle event=refusal stage=refused_decline cause=%q", err)
+	}
+}
+
+// refusedUploadAttemptID reads only the attempt id of a payload the strict
+// decoder refused; a canonical UUID is required.
+func refusedUploadAttemptID(raw []byte) (ids.UUID, bool) {
+	var envelope struct {
+		AttemptID *string `json:"attempt_id"`
+	}
+	if err := json.Unmarshal(raw, &envelope); err != nil || envelope.AttemptID == nil {
+		return ids.UUID{}, false
+	}
+	attemptID, err := ids.ParseUUID(*envelope.AttemptID)
+	if err != nil || attemptID.String() != *envelope.AttemptID {
+		return ids.UUID{}, false
+	}
+	return attemptID, true
 }
 
 // clientBattleUploadEnvelope accepts only ruling 14's fields plus the stock

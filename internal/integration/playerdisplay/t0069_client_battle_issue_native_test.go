@@ -71,6 +71,7 @@ func t0069ClientRoute(t *testing.T, p *pg.Pool) {
 	t.Helper()
 	t0069Route(t, p, func(tuning *d.RouteTuning) {
 		tuning.Default = d.RouteClient
+		tuning.Fallback = d.RouteFallbackServer
 		tuning.Modes = map[d.ModeKey]d.Route{}
 	})
 }
@@ -83,6 +84,7 @@ func t0069SlowClientRoute(t *testing.T, p *pg.Pool) {
 	t.Helper()
 	t0069Route(t, p, func(tuning *d.RouteTuning) {
 		tuning.Default = d.RouteClient
+		tuning.Fallback = d.RouteFallbackServer
 		tuning.Modes = map[d.ModeKey]d.Route{}
 		tuning.JobDeadlineSeconds = d.MaxJobDeadlineSeconds
 	})

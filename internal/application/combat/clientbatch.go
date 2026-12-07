@@ -57,18 +57,26 @@ func orderedAttempts(attemptIDs []ids.UUID) []ids.UUID {
 }
 
 // issueClientBatch runs the gate of every attempt in one transaction and joins
-// the deferrals it produced into the bounded batch the reply carries.
+// the deferrals it produced into the bounded batch the reply carries. Under
+// fallback NONE a refusing attempt is recorded permanently in the same
+// transaction; the failures are returned only when the wave produced no job
+// (CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1 ruling 5).
 func (s Service) issueClientBatch(ctx context.Context, op operation.Context, ordered []ids.UUID, decision ClientBattleDecision) (*d.ClientBattleRequiredError, error) {
 	jobs := make([]d.ClientJob, 0, d.ClientBatchMax)
 	inputs := make([]json.RawMessage, 0, d.ClientBatchMax)
+	failures := make([]error, 0)
 	_, err := s.Runner.Run(ctx, op, resolveProfile(), tx.Options{Isolation: tx.RepeatableRead}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(ctx context.Context, scope tx.Scope) error {
 		for _, attemptID := range ordered {
 			if len(jobs) >= d.ClientBatchMax {
 				break
 			}
-			issued, err := s.issueClientJobTx(ctx, scope.Tx, attemptID, decision)
+			issued, failed, err := s.issueClientJobTx(ctx, scope.Tx, attemptID, decision)
 			if err != nil {
 				return err
+			}
+			if failed != nil {
+				failures = append(failures, &AttemptResolveError{AttemptID: failed.AttemptID, Err: failed.permanentError()})
+				continue
 			}
 			if issued == nil {
 				continue
@@ -82,6 +90,9 @@ func (s Service) issueClientBatch(ctx context.Context, op operation.Context, ord
 		return nil, err
 	}
 	if len(jobs) == 0 {
+		if len(failures) > 0 {
+			return nil, errors.Join(failures...)
+		}
 		return nil, nil
 	}
 	return &d.ClientBattleRequiredError{Jobs: jobs, PreparedInputs: inputs}, nil
