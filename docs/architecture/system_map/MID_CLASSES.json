@@ -153397,7 +153397,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 158,
+     "line": 163,
      "value": "repeatable_read"
     }
    ],
@@ -153405,7 +153405,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 158,
+     "line": 163,
      "value": "true"
     }
    ],
@@ -153413,7 +153413,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 158,
+     "line": 163,
      "value": "1"
     }
    ],
@@ -153424,7 +153424,7 @@
      "file": "internal/application/events/wavee14b/arena.go",
      "function": "Child.EnemyInfo",
      "isolation": "repeatable_read",
-     "line": 158,
+     "line": 163,
      "read_only": "true",
      "retry": "1"
     }
@@ -153468,12 +153468,12 @@
     },
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 381,
+     "line": 386,
      "value": "serializable"
     },
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 427,
+     "line": 432,
      "value": "serializable"
     }
    ],
@@ -153496,12 +153496,12 @@
     },
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 381,
+     "line": 386,
      "value": "false"
     },
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 427,
+     "line": 432,
      "value": "false"
     }
    ],
@@ -153524,12 +153524,12 @@
     },
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 381,
+     "line": 386,
      "value": "6"
     },
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 427,
+     "line": 432,
      "value": "6"
     }
    ],
@@ -153587,7 +153587,7 @@
      "file": "internal/application/events/wavee14b/arena.go",
      "function": "Child.FightResult",
      "isolation": "serializable",
-     "line": 381,
+     "line": 386,
      "read_only": "false",
      "retry": "6"
     },
@@ -153595,7 +153595,7 @@
      "file": "internal/application/events/wavee14b/arena.go",
      "function": "Child.FightResult",
      "isolation": "serializable",
-     "line": 427,
+     "line": 432,
      "read_only": "false",
      "retry": "6"
     }
@@ -154069,7 +154069,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 205,
+     "line": 210,
      "value": "repeatable_read"
     }
    ],
@@ -154077,7 +154077,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 205,
+     "line": 210,
      "value": "true"
     }
    ],
@@ -154085,7 +154085,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 205,
+     "line": 210,
      "value": "1"
     }
    ],
@@ -154096,7 +154096,7 @@
      "file": "internal/application/events/wavee14b/arena.go",
      "function": "Child.RankList",
      "isolation": "repeatable_read",
-     "line": 205,
+     "line": 210,
      "read_only": "true",
      "retry": "1"
     }
@@ -154150,7 +154150,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 275,
+     "line": 280,
      "value": "repeatable_read"
     }
    ],
@@ -154158,7 +154158,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 275,
+     "line": 280,
      "value": "true"
     }
    ],
@@ -154166,7 +154166,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 275,
+     "line": 280,
      "value": "1"
     }
    ],
@@ -154177,7 +154177,7 @@
      "file": "internal/application/events/wavee14b/arena.go",
      "function": "Child.BattleRecords",
      "isolation": "repeatable_read",
-     "line": 275,
+     "line": 280,
      "read_only": "true",
      "retry": "1"
     }
@@ -154211,7 +154211,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 332,
+     "line": 337,
      "value": "repeatable_read"
     }
    ],
@@ -154219,7 +154219,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 332,
+     "line": 337,
      "value": "true"
     }
    ],
@@ -154227,7 +154227,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee14b/arena.go",
-     "line": 332,
+     "line": 337,
      "value": "1"
     }
    ],
@@ -154238,7 +154238,7 @@
      "file": "internal/application/events/wavee14b/arena.go",
      "function": "Child.ReplayReport",
      "isolation": "repeatable_read",
-     "line": 332,
+     "line": 337,
      "read_only": "true",
      "retry": "1"
     }

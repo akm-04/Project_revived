@@ -60,13 +60,18 @@ type Content interface {
 	ActiveRevision(context.Context, tx.Queryer) (string, error)
 }
 
+// SnowBrawlTransformID is the combat resolver transform that adds both sides'
+// Snowman main-role fighters and effect buffs.
+const SnowBrawlTransformID = "SNOW_BRAWL_MAIN_ROLE_V1"
+
 // SnowBrawlModeRegistration is the combat tuple event 1132 declares.
 func SnowBrawlModeRegistration() cd.ModeRegistration {
 	return cd.ModeRegistration{
 		Key: SnowBrawlMode, Family: snowBrawlFamily, DisplayName: "Snow Brawl",
 		Trust: cd.ServerReport, OnChoiceChange: cd.ChoiceReplaysFrozen,
-		Replay:   cd.ReplaySpec{Response: cd.ReplayStoredReport},
-		Producer: cd.ProducerProfileID,
+		Replay:    cd.ReplaySpec{Response: cd.ReplayStoredReport},
+		Transform: SnowBrawlTransformID,
+		Producer:  cd.ProducerProfileID,
 	}
 }
 
@@ -587,6 +592,13 @@ func (c *Child) fightStartRequest(sc gen.TimedScope, actor identity.ActorContext
 		teamB = append(teamB, combat.Participant{Origin: cd.Template, Kind: cd.HeroActor, Identity: heroID, TemplateParams: d.HeroTemplate(heroID, enemy.Level, enemy.Color)})
 	}
 	var empty combat.StartRequest
+	transformParams, err := json.Marshal(map[string]any{
+		"main_role_a": map[string]any{"hero": d.PartnerTemplate(self), "effect_id": self.EffectID},
+		"main_role_b": map[string]any{"hero": d.PartnerTemplate(enemy), "effect_id": enemy.EffectID},
+	})
+	if err != nil {
+		return empty, err
+	}
 	fingerprint, err := fightFingerprint(op, request, occurrence.ID, self.Level, enemy.Level)
 	if err != nil {
 		return empty, err
@@ -595,7 +607,10 @@ func (c *Child) fightStartRequest(sc gen.TimedScope, actor identity.ActorContext
 	return combat.StartRequest{
 		Mode: SnowBrawlMode, Actor: actor, Locator: locator, GenerationRef: fightStage{occurrenceID: occurrence.ID}.generationRef(),
 		StartFingerprint: fingerprint, ResultDeadline: sc.Operation.DecisionAt().Add(fightResultWindow),
-		Battle: combat.BattleRequest{CampaignType: d.CampaignType, BattleID: d.BattleID, TeamA: teamA, WavesB: [][]combat.Participant{teamB}},
+		Battle: combat.BattleRequest{
+			CampaignType: d.CampaignType, BattleID: d.BattleID, TeamA: teamA, WavesB: [][]combat.Participant{teamB},
+			Context: &cd.BattleContext{Transform: SnowBrawlTransformID, Parameters: transformParams},
+		},
 	}, nil
 }
 

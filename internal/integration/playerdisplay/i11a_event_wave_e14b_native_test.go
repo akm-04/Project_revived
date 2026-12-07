@@ -3,6 +3,7 @@
 package playerdisplay_test
 
 import (
+	"encoding/json"
 	"net/http"
 	"testing"
 	"time"
@@ -157,6 +158,27 @@ func TestEventWaveE14BNative(t *testing.T) {
 	report, _ := battle["battle_report"].(string)
 	if report == "" {
 		t.Fatalf("2536 battle_report = %#v", fought["battle_result"])
+	}
+	var parsedReport struct {
+		Fighter map[string]struct {
+			IsMainRole int `json:"is_main_role"`
+		} `json:"fighter"`
+	}
+	if err := json.Unmarshal([]byte(report), &parsedReport); err != nil {
+		t.Fatalf("2536 parse battle_report: %v", err)
+	}
+	var mainA, mainB int
+	for key, fighter := range parsedReport.Fighter {
+		if fighter.IsMainRole == 1 {
+			if len(key) > 0 && key[0] == 'A' {
+				mainA++
+			} else if len(key) > 0 && key[0] == 'B' {
+				mainB++
+			}
+		}
+	}
+	if mainA != 1 || mainB != 1 {
+		t.Fatalf("2536 battle_report main roles = (A=%d, B=%d), want (1, 1); fighters=%v", mainA, mainB, parsedReport.Fighter)
 	}
 
 	records := waveE14BDispatch(t, f, a, stockruntime.SnowBattleRecordsMID, map[string]any{"activity_id": d.ActivityID})
