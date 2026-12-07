@@ -129,6 +129,19 @@ xyd = {
 	version = function() return "1.631.0" end,
 	isChatRoomMessage = function() return true end,
 }
+local toastCalls = {}
+xyd.tables.translation.translation = function(_, key)
+	if key == "NET_WORK_ERROR_TEXT" then
+		return "Network error!"
+	end
+	return key
+end
+local windowManager = {
+	openWindow = function(_, windowName, parameters)
+		toastCalls[#toastCalls + 1] = { name = windowName, parameters = parameters }
+	end,
+}
+xyd.WindowManager = { get = function() return windowManager end }
 local alertCalls = {}
 xyd.CommonAlertType = { ONE_BTN = 1, TWO_BTN = 2 }
 xyd.CommonAlertWindow = { open = function(alertType, message, callback)
@@ -516,10 +529,11 @@ local function freshPollingBackend()
 end
 
 local alertsBefore = #alertCalls
-local reloginPoll = freshPollingBackend()
+local reloginPoll, reloginBackend = freshPollingBackend()
 local pollsAfterReloginSetup = totalHeldPolls()
 reloginPoll:complete(cjson.encode({ error_code = 20003, error_msg = "Unstable network,try to relogin!" }), 401)
 ok(#alertCalls == alertsBefore + 1, "401 with message.lua 20003 opened one stock alert")
+ok(reloginBackend.socket_.state == "closed", "terminal relogin closed the attached adapter")
 local reloginAlert = alertCalls[#alertCalls]
 ok(reloginAlert.alertType == 1 and reloginAlert.message == "Unstable network,try to relogin!",
 	"relogin alert is the stock one-button alert with the server error message")
@@ -535,23 +549,44 @@ ok(totalHeldPolls() == pollsAfterReloginSetup, "relogin stopped polling without 
 local restartedSession = cjson.encode({ error_code = 20003, error_msg = "Unstable network,try to relogin!" })
 local restartAlertsBefore = #alertCalls
 local restartPoll, restartBackend = freshPollingBackend()
-local heldBeforeRestart = totalHeldPolls()
+local restartTransport = restartBackend.socket_.transport
+local secondRestartAdapter = restartBackend:createTCPSocket("10.0.0.1", 18954)
+ok(secondRestartAdapter:connect(), "a second logical socket attached before relogin")
 restartBackend:sendChatMessage("after restart")
 local restartSend = lastRequest()
 ok(requestPayload(restartSend).hold == false and requestPayload(restartSend).frames[1].frame.data.message == "after restart",
 	"server-restart case holds a chat send beside the poll")
-local requestsBeforeRestartReplies = #httpRequests
 restartSend:complete(restartedSession, 401)
+
+local adaptersClosedByRelogin = 0
+for _, attachedAdapter in ipairs({ restartBackend.socket_, secondRestartAdapter }) do
+	adaptersClosedByRelogin = adaptersClosedByRelogin + 1
+	ok(attachedAdapter.state == "closed" and #attachedAdapter.pending == 0,
+		"terminal relogin closed an attached adapter and cleared its pending sends")
+end
+ok(adaptersClosedByRelogin == 2, "terminal relogin closed every attached adapter")
+ok(next(restartTransport.adapters) == nil, "terminal relogin detached every closed adapter")
+local requestsBeforeTerminalCalls = #httpRequests
+local sessionsBeforeTerminalCalls = createdSessionCount()
+ok(restartBackend.socket_:sendMessage(32782, { message = "ignored" }) == false,
+	"a terminal adapter rejected a later send")
+ok(restartBackend.socket_:connect() == false and secondRestartAdapter:connect() == false,
+	"terminal adapters rejected reconnect calls")
+ok(secondRestartAdapter:sendMessage(32782, { message = "ignored" }) == false,
+	"the second terminal adapter rejected a later send")
+restartBackend.socket_:close()
+secondRestartAdapter:close()
+restartBackend.socket_:release()
+secondRestartAdapter:release()
+local newRestartAdapter = restartBackend:createTCPSocket("10.0.0.1", 18954)
+ok(newRestartAdapter:connect() == false and newRestartAdapter:sendMessage(32782, { message = "ignored" }) == false,
+	"an adapter created after terminal relogin stayed inert")
 restartPoll:complete(restartedSession, 401)
-ok(#alertCalls == restartAlertsBefore + 1, "an unknown session on a concurrent poll and send opened exactly one relogin alert")
-scheduler.advance(10)
-ok(#httpRequests == requestsBeforeRestartReplies and totalHeldPolls() == heldBeforeRestart,
-	"the relogin cancelled the poll and send retries")
-local sessionsBeforeReconnect = createdSessionCount()
 restartBackend.socket_:fail()
 scheduler.advance(6)
-ok(createdSessionCount() == sessionsBeforeReconnect and #httpRequests == requestsBeforeRestartReplies,
-	"a stock reconnect after the relogin opened no new session")
+ok(#alertCalls == restartAlertsBefore + 1, "a late old poll reply did not open a second relogin alert")
+ok(createdSessionCount() == sessionsBeforeTerminalCalls and #httpRequests == requestsBeforeTerminalCalls,
+	"send, reconnect, close, release and a late poll reply issued no terminal-session request")
 
 local closeAlertsBefore = #alertCalls
 local closeSessionPoll, closeBackend = freshPollingBackend()
@@ -564,12 +599,28 @@ local requestsBeforeCloseReply = #httpRequests
 scheduler.advance(10)
 ok(#httpRequests == requestsBeforeCloseReply, "the close relogin cancelled its retry")
 
+local fallbackAlertsBefore = #alertCalls
+local fallbackRestartsBefore = restartCalls
+local fallbackPoll, fallbackBackend = freshPollingBackend()
+local originalAlertService = xyd.CommonAlertWindow
+xyd.CommonAlertWindow = nil
+fallbackPoll:complete(restartedSession, 401)
+xyd.CommonAlertWindow = originalAlertService
+ok(#alertCalls == fallbackAlertsBefore, "missing alert service did not create a replacement alert")
+ok(restartCalls == fallbackRestartsBefore + 1 and exitProgramCalls == 0,
+	"missing alert service used the stock restart fallback")
+local requestsAfterFallback = #httpRequests
+scheduler.advance(6)
+ok(fallbackBackend.socket_.state == "closed" and #httpRequests == requestsAfterFallback,
+	"alert fallback left the transport terminal without reconnecting")
+
 -- The poll session expired while the app sat in the background (or the process
 -- restarted) but the account session is live: 410 reopens the sockets on a new
 -- poll session without an alert.
 local goneBody = cjson.encode({ error_code = 410 })
 for _, goneCase in ipairs({ "poll", "send", "close" }) do
 	local goneAlertsBefore = #alertCalls
+	local toastsBeforeGone = #toastCalls
 	local gonePoll, goneBackend = freshPollingBackend()
 	local goneRequest = gonePoll
 	if goneCase == "send" then
@@ -583,10 +634,55 @@ for _, goneCase in ipairs({ "poll", "send", "close" }) do
 	goneRequest:complete(goneBody, 410)
 	scheduler.advance(6)
 	ok(#alertCalls == goneAlertsBefore, "410 on a " .. goneCase .. " did not alert")
+	if goneCase == "send" then
+		ok(#toastCalls == toastsBeforeGone + 1 and toastCalls[#toastCalls].parameters.message == "Network error!",
+			"410 on a dropped send showed one existing network-error toast")
+	else
+		ok(#toastCalls == toastsBeforeGone, "410 without a dropped send showed no send-failure toast")
+	end
 	if goneCase ~= "close" then
 		ok(createdSessionCount() == sessionsBeforeGone + 1, "410 on a " .. goneCase .. " reopened on a new poll session")
 	end
 end
+
+local raceAlertsBefore = #alertCalls
+local racePoll, raceBackend = freshPollingBackend()
+local raceTransport = raceBackend.socket_.transport
+local raceGeneration = raceTransport.generation
+local raceSessionsBefore = createdSessionCount()
+local raceToastsBefore = #toastCalls
+raceBackend:sendChatMessage("in flight")
+local raceSend = lastRequest()
+raceBackend:sendChatMessage("queued")
+ok(#requestPayload(raceSend).frames == 1, "the race has one send in flight and one queued")
+raceBackend.socket_:closeOnServer()
+local raceClose = lastRequest()
+ok(requestPayload(raceClose).closes[1] == raceBackend.socket_.tag, "the race also has a close request in flight")
+local requestsBeforeGoneReplies = #httpRequests
+raceSend:complete(goneBody, 410)
+ok(raceTransport.generation == raceGeneration + 1, "the first concurrent 410 reset the transport once")
+ok(#toastCalls == raceToastsBefore + 1 and toastCalls[#toastCalls].parameters.message == "Network error!",
+	"one dropped in-flight or queued chat message showed one network-error toast")
+ok(#raceTransport.outgoing == 0 and #raceBackend.socket_.pending == 0, "the 410 reset dropped queued and in-flight chat messages")
+local requestsBeforeLateGoneReply = #httpRequests
+racePoll:complete(goneBody, 410)
+raceClose:complete(goneBody, 410)
+ok(raceTransport.generation == raceGeneration + 1 and #toastCalls == raceToastsBefore + 1,
+	"late poll and close 410s did not reset again or repeat the send-failure toast")
+ok(#httpRequests == requestsBeforeLateGoneReply and createdSessionCount() == raceSessionsBefore,
+	"the late old-generation 410 issued no request")
+ok(#alertCalls == raceAlertsBefore, "concurrent 410 replies did not open an alert")
+scheduler.advance(0)
+scheduler.advance(5)
+ok(createdSessionCount() == raceSessionsBefore + 1, "concurrent poll, send and close 410 responses opened exactly one new poll session")
+local raceCreate = lastRequest()
+ok(requestPayload(raceCreate).session_id == nil and requestPayload(raceCreate).hold == false,
+	"the 410 recovery created a session instead of reusing the expired one")
+raceCreate:complete(reply("race-replacement-session"))
+local raceLogin = httpRequests[#httpRequests - 1]
+ok(requestPayload(raceLogin).frames[1].frame.mid == 32771,
+	"the new session sent only socket login, not a replay of dropped chat messages")
+ok(#httpRequests > requestsBeforeGoneReplies, "the stock reconnect began only after the single 410 reset")
 
 local refusedAlertsBefore = #alertCalls
 local refusedPoll = freshPollingBackend()
@@ -603,6 +699,28 @@ serverErrorPoll:complete("server error", 500)
 ok(#alertCalls == errorAlertsBefore, "HTTP 500 did not alert")
 scheduler.advance(0.5)
 ok(totalHeldPolls() == pollsBeforeServerError + 1 and pendingPoll() ~= nil, "HTTP 500 retried the poll")
+
+for _, retryCase in ipairs({ "409", "503", "malformed", "network" }) do
+	local retryPoll = freshPollingBackend()
+	local sessionID = requestPayload(retryPoll).session_id
+	local sessionsBeforeRetry = createdSessionCount()
+	local pollsBeforeRetry = totalHeldPolls()
+	if retryCase == "409" then
+		retryPoll:complete(cjson.encode({ error_code = 409 }), 409)
+	elseif retryCase == "503" then
+		retryPoll:complete(cjson.encode({ error_code = 35033 }), 503)
+	elseif retryCase == "malformed" then
+		retryPoll:complete("{", 200)
+	else
+		retryPoll:fail()
+	end
+	scheduler.advance(0.5)
+	local retriedPoll = pendingPoll()
+	ok(retriedPoll ~= nil and retriedPoll ~= retryPoll and totalHeldPolls() == pollsBeforeRetry + 1,
+		"poll " .. retryCase .. " failure retried")
+	ok(requestPayload(retriedPoll).session_id == sessionID and createdSessionCount() == sessionsBeforeRetry,
+		"poll " .. retryCase .. " failure reused the same session instead of 410 recovery")
+end
 
 local okAlertsBefore = #alertCalls
 local acceptedPoll = freshPollingBackend()

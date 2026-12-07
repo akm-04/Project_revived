@@ -41,19 +41,45 @@ local function gxbNormalizeIncomingJSON(value)
 	return normalized
 end
 
--- Stock Backend.lua:428-447 alerts and restarts into login for an error body
--- whose error_msg is non-empty; the poll reuses that same stock alert call.
-local function gxbShowReloginAlert(errorMessage)
-	if xyd == nil or xyd.CommonAlertWindow == nil or xyd.CommonAlertType == nil then
+local function gxbRestartForRelogin()
+	if restart_game then
+		restart_game()
 		return
 	end
-	xyd.CommonAlertWindow.open(xyd.CommonAlertType.ONE_BTN, errorMessage, function()
-		if restart_game then
-			restart_game()
-		else
-			xyd.exitProgram()
-		end
-	end)
+	if xyd ~= nil and type(xyd.exitProgram) == "function" then
+		xyd.exitProgram()
+	end
+end
+
+-- Stock Backend.lua:428-447 uses this alert and its restart callback for 20003.
+local function gxbShowReloginAlert(errorMessage)
+	local alertService = xyd ~= nil and xyd.CommonAlertWindow or nil
+	local oneButtonAlertType = xyd ~= nil and xyd.CommonAlertType ~= nil and xyd.CommonAlertType.ONE_BTN or nil
+	if alertService == nil or type(alertService.open) ~= "function" or oneButtonAlertType == nil then
+		gxbRestartForRelogin()
+		return
+	end
+	local alertOpened = pcall(alertService.open, oneButtonAlertType, errorMessage, gxbRestartForRelogin)
+	if not alertOpened then
+		gxbRestartForRelogin()
+	end
+end
+
+local function gxbShowSendFailure()
+	if xyd == nil or xyd.tables == nil or xyd.tables.translation == nil or type(xyd.tables.translation.translation) ~= "function" then
+		return
+	end
+	if xyd.WindowManager == nil or type(xyd.WindowManager.get) ~= "function" then
+		return
+	end
+	local message = xyd.tables.translation:translation("NET_WORK_ERROR_TEXT")
+	if type(message) ~= "string" or message == "" then
+		return
+	end
+	local windowManager = xyd.WindowManager.get()
+	if windowManager ~= nil and type(windowManager.openWindow) == "function" then
+		windowManager:openWindow("toast", { message = message })
+	end
 end
 
 local function gxbReloginMessage(status, body)
@@ -169,7 +195,15 @@ function GXBHTTPPollAdapter:close()
 end
 
 function GXBHTTPPollAdapter:connect()
-	if self.released or self.state == GXB_SOCKET_CONNECTING or self.state == GXB_SOCKET_OPEN then
+	if self.released then
+		return false
+	end
+	if self.transport.sessionEnded then
+		self.state = GXB_SOCKET_CLOSED
+		self.pending = {}
+		return false
+	end
+	if self.state == GXB_SOCKET_CONNECTING or self.state == GXB_SOCKET_OPEN then
 		return self.state ~= GXB_SOCKET_CLOSED and self.state ~= GXB_SOCKET_RELEASED
 	end
 	self.state = GXB_SOCKET_CONNECTING
@@ -179,6 +213,11 @@ function GXBHTTPPollAdapter:connect()
 end
 
 function GXBHTTPPollAdapter:sendMessage(mid, body)
+	if self.transport.sessionEnded then
+		self.state = GXB_SOCKET_CLOSED
+		self.pending = {}
+		return false, "closed"
+	end
 	if self.released or self.state == GXB_SOCKET_CLOSED or self.state == GXB_SOCKET_RELEASED then
 		return false, "closed"
 	end
@@ -278,6 +317,11 @@ function GXBHTTPPollTransport:hasAdapters()
 end
 
 function GXBHTTPPollTransport:attach(adapter)
+	if self.sessionEnded then
+		adapter.state = GXB_SOCKET_CLOSED
+		adapter.pending = {}
+		return
+	end
 	self.adapters[adapter.tag] = adapter
 	if self.state == "open" and not self.pollInFlight and self.retryHandle == nil then
 		-- The held poll stops once every socket has closed and the server drops an
@@ -320,6 +364,9 @@ function GXBHTTPPollTransport:scheduleRetry(callback, milliseconds)
 end
 
 function GXBHTTPPollTransport:request(payload, timeout, callback)
+	if self.sessionEnded then
+		return nil
+	end
 	if network == nil or type(network.createHTTPRequest) ~= "function" then
 		callback(nil, "unavailable")
 		return nil
@@ -486,10 +533,19 @@ function GXBHTTPPollTransport:stopForRelogin(errorMessage)
 	if self.sessionEnded then
 		return
 	end
+	self:resetSession()
 	self.sessionEnded = true
-	self:cancelRetry()
-	self.pollInFlight = false
-	self.pollRequest = nil
+	self.state = "ended"
+	local adapters = {}
+	for _, adapter in pairs(self.adapters) do
+		adapters[#adapters + 1] = adapter
+	end
+	for _, adapter in ipairs(adapters) do
+		adapter.state = GXB_SOCKET_CLOSED
+		adapter.pending = {}
+		adapter:closeOnServer()
+		self:detach(adapter)
+	end
 	gxbShowReloginAlert(errorMessage)
 end
 
@@ -514,7 +570,7 @@ function GXBHTTPPollTransport:startPoll()
 				return
 			end
 			if status == GXB_HTTP_POLL_SESSION_GONE then
-				self:fail()
+				self:failForGoneSession()
 				return
 			end
 			self:retryOrFail("poll")
@@ -538,7 +594,7 @@ function GXBHTTPPollTransport:startPoll()
 end
 
 function GXBHTTPPollTransport:closeSocket(tag)
-	if type(tag) ~= "string" or tag == "" or self.state ~= "open" then
+	if self.sessionEnded or type(tag) ~= "string" or tag == "" or self.state ~= "open" then
 		return
 	end
 	for _, pending in ipairs(self.closes) do
@@ -573,7 +629,7 @@ function GXBHTTPPollTransport:flushCloses()
 				return
 			end
 			if status == GXB_HTTP_POLL_SESSION_GONE then
-				self:fail()
+				self:failForGoneSession()
 				return
 			end
 			-- A transport failure keeps the tags for the next successful poll; a
@@ -650,7 +706,7 @@ function GXBHTTPPollTransport:issueSend(payload, frames, generation)
 				return
 			end
 			if status == GXB_HTTP_POLL_SESSION_GONE then
-				self:fail()
+				self:failForGoneSession()
 				return
 			end
 			self:retrySend(payload, frames, generation)
@@ -687,11 +743,36 @@ function GXBHTTPPollTransport:retrySend(payload, frames, generation)
 end
 
 function GXBHTTPPollTransport:send(adapter, mid, data)
+	if self.sessionEnded then
+		return
+	end
 	self.outgoing[#self.outgoing + 1] = { adapter = adapter, mid = mid, data = data or {} }
 	self:pump()
 end
 
+function GXBHTTPPollTransport:failForGoneSession()
+	if self.sessionEnded then
+		return
+	end
+	local droppedChatMessage = false
+	if xyd ~= nil and xyd.mid ~= nil then
+		for _, frame in ipairs(self.outgoing) do
+			if frame.mid == xyd.mid.SEND_CHAT_MESSAGE then
+				droppedChatMessage = true
+				break
+			end
+		end
+	end
+	self:fail()
+	if droppedChatMessage then
+		gxbShowSendFailure()
+	end
+end
+
 function GXBHTTPPollTransport:resetSession()
+	if self.sessionEnded then
+		return
+	end
 	self.generation = self.generation + 1
 	self.state = "idle"
 	self.sessionID = nil
@@ -710,6 +791,9 @@ function GXBHTTPPollTransport:resetSession()
 end
 
 function GXBHTTPPollTransport:fail()
+	if self.sessionEnded then
+		return
+	end
 	self:resetSession()
 	local adapters = {}
 	for _, adapter in pairs(self.adapters) do
