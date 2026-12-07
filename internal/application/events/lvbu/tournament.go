@@ -138,52 +138,64 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 				return fmt.Errorf("%w: no tournament ticket", d.ErrRefused)
 			}
 		}
-		profile, found, err := s.Directory.ProfileTx(c, sc.Tx, a.PlayerID)
-		if err != nil {
-			return err
-		}
-		if !found {
-			return d.ErrUnavailable
-		}
-		starterTeam, err := scope.catalog.StartTeam()
-		if err != nil {
-			return err
-		}
-		candidates, err := s.Store.LvbuCandidatesTx(c, sc.Tx, scope.occurrence.ID, a.PlayerID, scope.score, tournamentNearbyRows, starterTeam)
-		if err != nil {
-			return err
-		}
-		stream := cd.NewStream(sc.Operation.Operation().Derive("events.lvbu/1431/opponents/v1", 0))
-		pool := make([]d.Opponent, 0, len(candidates))
-		for _, candidate := range candidates {
-			pool = append(pool, d.Opponent{PlayerID: int64(candidate.Player), Score: candidate.Score, PartnerIDs: candidate.PartnerIDs})
-		}
-		met := map[int64]bool{}
-		opponents := make([]d.Opponent, 0, d.TournamentRounds)
-		for round := 0; round < d.TournamentRounds; round++ {
-			picked, found, err := d.PickOpponent(pool, scope.score, met, stream)
+		selfTeam := scope.state.PartnerIDs
+		var opponents []d.Opponent
+		if admissionPaid {
+			// Anti-exploit: a replacement reuses the retired run's exact frozen
+			// opponents and the formation it froze, so neither a lost round nor a
+			// retry can re-roll the pairing or counter-pick the player's team.
+			opponents, selfTeam, err = frozenTournamentRun(pending)
+			if err != nil {
+				return err
+			}
+		} else {
+			profile, found, err := s.Directory.ProfileTx(c, sc.Tx, a.PlayerID)
 			if err != nil {
 				return err
 			}
 			if !found {
-				picked, err = s.robotOpponent(c, sc, scope.catalog, scope.revision, profile.Level, stream)
-				if err != nil {
-					return err
-				}
+				return d.ErrUnavailable
 			}
-			if picked.PlayerID > 0 {
-				face, found, err := s.Directory.ProfileTx(c, sc.Tx, identity.PlayerID(picked.PlayerID))
+			starterTeam, err := scope.catalog.StartTeam()
+			if err != nil {
+				return err
+			}
+			candidates, err := s.Store.LvbuCandidatesTx(c, sc.Tx, scope.occurrence.ID, a.PlayerID, scope.score, tournamentNearbyRows, starterTeam)
+			if err != nil {
+				return err
+			}
+			stream := cd.NewStream(sc.Operation.Operation().Derive("events.lvbu/1431/opponents/v1", 0))
+			pool := make([]d.Opponent, 0, len(candidates))
+			for _, candidate := range candidates {
+				pool = append(pool, d.Opponent{PlayerID: int64(candidate.Player), Score: candidate.Score, PartnerIDs: candidate.PartnerIDs})
+			}
+			met := map[int64]bool{}
+			opponents = make([]d.Opponent, 0, d.TournamentRounds)
+			for round := 0; round < d.TournamentRounds; round++ {
+				picked, found, err := d.PickOpponent(pool, scope.score, met, stream)
 				if err != nil {
 					return err
 				}
 				if !found {
-					return d.ErrUnavailable
+					picked, err = s.robotOpponent(c, sc, scope.catalog, scope.revision, profile.Level, stream)
+					if err != nil {
+						return err
+					}
 				}
-				picked.Name, picked.AvatarID, picked.AvatarFrameID = face.Name, face.AvatarID, face.AvatarFrameID
-				picked.Lev, picked.ConquerLev, picked.ConquerLoopID = face.Level, face.ConquerLevel, face.ConquerLoopID
-				met[picked.PlayerID] = true
+				if picked.PlayerID > 0 {
+					face, found, err := s.Directory.ProfileTx(c, sc.Tx, identity.PlayerID(picked.PlayerID))
+					if err != nil {
+						return err
+					}
+					if !found {
+						return d.ErrUnavailable
+					}
+					picked.Name, picked.AvatarID, picked.AvatarFrameID = face.Name, face.AvatarID, face.AvatarFrameID
+					picked.Lev, picked.ConquerLev, picked.ConquerLoopID = face.Level, face.ConquerLevel, face.ConquerLoopID
+					met[picked.PlayerID] = true
+				}
+				opponents = append(opponents, picked)
 			}
-			opponents = append(opponents, picked)
 		}
 		coherent, err := ca.NewCoherentReadScope(tx.Scope{Tx: sc.Tx, Operation: sc.Operation.Operation(), Attempt: sc.Attempt, Options: sc.Options}, scope.revision, sc.Operation.DecisionAt())
 		if err != nil {
@@ -209,7 +221,7 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 			}
 			digest := sha256.Sum256(payload)
 			requests = append(requests, combat.StartRequest{Mode: cd.ModeLvbuTournament, Actor: a, Locator: locator, GenerationRef: tournamentGeneration(scope.occurrence.ID),
-				StartFingerprint: hex.EncodeToString(digest[:]), ResultDeadline: sc.Operation.DecisionAt().Add(tournamentResultWindow), Battle: tournamentBattle(scope.state.PartnerIDs, opponent.PartnerIDs)})
+				StartFingerprint: hex.EncodeToString(digest[:]), ResultDeadline: sc.Operation.DecisionAt().Add(tournamentResultWindow), Battle: tournamentBattle(selfTeam, opponent.PartnerIDs)})
 			locators = append(locators, locator)
 		}
 		started, err := s.Combat.StartManyTx(c, sc.Tx, coherent, requests)
@@ -232,7 +244,7 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 		staged = staged[:0]
 		for index, round := range started {
 			staged = append(staged, tournamentRound{opponent: opponents[index], locator: locators[index], attempt: round.Attempt.ID,
-				row: tournamentRoundRow(tournamentRound{opponent: opponents[index], locator: locators[index]}, scope.state.PartnerIDs, 0)})
+				row: tournamentRoundRow(tournamentRound{opponent: opponents[index], locator: locators[index]}, selfTeam, 0)})
 		}
 		recordRounds := make([]d.Round, len(staged))
 		for index := range staged {
@@ -470,16 +482,23 @@ func (s Service) resolveRoundBatch(c context.Context, op operation.Context, wave
 	return stars, nil
 }
 
-// retireStaleTournamentRun ends a pending run no open round can finish: every
-// open attempt is closable at the decision time (permanently failed,
-// withdrawable or past its result deadline). It closes them through the mode's
-// expiry close path and removes the record so it is no longer the resume point.
-// A run with a live open attempt stays resumable and reports false; the close
-// path refuses a live attempt, so replacing a partially live run would not be
-// atomic.
+// retireStaleTournamentRun ends a pending run that can no longer settle: a
+// required round failed permanently, or every open round is already closable.
+// It closes every open round atomically and removes the record so it is no
+// longer the resume point.
+//
+// The prefix check protects the stop rule: rounds are scanned in order and
+// their resolved stars tally the run's wins and losses. Once the run is
+// decided, retirement stops and reports false, so a player cannot escape an
+// already-lost run by failing a later round. A run with a live open round and
+// no permanent failure stays resumable and also reports false.
 func (s Service) retireStaleTournamentRun(c context.Context, sc gen.TimedScope, record d.Record) (bool, error) {
 	at := sc.Operation.DecisionAt()
 	open := make([]cd.Attempt, 0, len(record.Rounds))
+	wins, losses := int64(0), int64(0)
+	readyPrefix := true
+	permanentFailure := false
+	allClosable := true
 	for _, row := range record.Rounds {
 		current, found, err := s.Combat.CurrentAttemptTx(c, sc.Tx, row.Locator)
 		if err != nil {
@@ -491,25 +510,74 @@ func (s Service) retireStaleTournamentRun(c context.Context, sc gen.TimedScope, 
 		if !current.Attempt.Unresolved() {
 			continue
 		}
+		if current.Attempt.State == cd.ResolutionReady {
+			if readyPrefix {
+				resolved, resolvedFound, err := s.Combat.ResolutionTx(c, sc.Tx, current.Attempt.ID)
+				if err != nil {
+					return false, err
+				}
+				if !resolvedFound {
+					return false, fmt.Errorf("%w: pending run %s round %s has no resolution", d.ErrUnavailable, record.ID, row.Locator.DomainLocator)
+				}
+				if resolved.Resolution.Outcome.Star > 0 {
+					wins++
+				} else {
+					losses++
+				}
+				if d.TournamentOver(wins, losses) {
+					return false, nil
+				}
+			}
+		} else {
+			readyPrefix = false
+		}
+		if current.Attempt.State == cd.Staged && current.Attempt.ResolverStatus == cd.ResolverPermanentFailed {
+			permanentFailure = true
+		}
 		if !current.Attempt.Closable(at) {
-			return false, nil
+			allClosable = false
 		}
 		open = append(open, current.Attempt)
 	}
-	if len(open) == 0 {
+	if len(open) == 0 || !permanentFailure && !allClosable {
 		return false, nil
 	}
+	requests := make([]combat.TerminalRequest, 0, len(open))
 	for _, attempt := range open {
-		request := combat.TerminalRequest{Locator: attempt.Locator, GenerationRef: attempt.GenerationRef,
-			TerminalKind: tournamentExpiredKind, SemanticReceiptID: "lvbu-tournament-expired:" + attempt.ID.String(), At: at}
-		if _, err := s.Combat.CloseTx(c, sc.Tx, request); err != nil {
-			return false, err
-		}
+		requests = append(requests, combat.TerminalRequest{Locator: attempt.Locator, GenerationRef: attempt.GenerationRef,
+			TerminalKind: tournamentExpiredKind, SemanticReceiptID: "lvbu-tournament-expired:" + attempt.ID.String(), At: at})
+	}
+	if _, err := s.Combat.CloseFailedRunTx(c, sc.Tx, requests); err != nil {
+		return false, err
 	}
 	if err := s.Store.DeletePendingLvbuRecordTx(c, sc.Tx, record); err != nil {
 		return false, err
 	}
 	return true, nil
+}
+
+// frozenTournamentRun rebuilds the retired run's exact frozen opponents and
+// the player's frozen formation from its record rows, so a replacement neither
+// re-draws opponents nor reads a formation the player may have changed since.
+func frozenTournamentRun(record d.Record) ([]d.Opponent, []int64, error) {
+	if len(record.Rounds) == 0 {
+		return nil, nil, d.ErrUnavailable
+	}
+	self, err := d.ParsePipeIDs(record.Rounds[0].SelfTeam)
+	if err != nil || len(self) != d.TeamSize {
+		return nil, nil, d.ErrUnavailable
+	}
+	opponents := make([]d.Opponent, 0, len(record.Rounds))
+	for _, row := range record.Rounds {
+		enemy, err := d.ParsePipeIDs(row.EnemyTeam)
+		if err != nil || len(enemy) != d.TeamSize {
+			return nil, nil, d.ErrUnavailable
+		}
+		opponents = append(opponents, d.Opponent{PlayerID: row.PlayerID, PartnerIDs: enemy, Name: row.PlayerName,
+			AvatarID: row.AvatarID, AvatarFrameID: row.AvatarFrameID, Lev: row.Lev, ConquerLev: row.ConquerLev,
+			ConquerLoopID: row.ConquerLoopID, Robot: row.PlayerID == 0})
+	}
+	return opponents, self, nil
 }
 
 // resumeTournamentRounds rebuilds the staged rounds of a pending run from its

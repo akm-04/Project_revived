@@ -372,6 +372,7 @@
    "client_battle_test.go",
    "coop_test.go",
    "observer_test.go",
+   "pvp_deadend_test.go",
    "reads_test.go",
    "room_service_test.go",
    "solo_test.go",

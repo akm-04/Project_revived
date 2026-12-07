@@ -110,7 +110,7 @@ func (s Service) issueClientJob(ctx context.Context, op operation.Context, attem
 	var deferred *d.ClientBattleRequiredError
 	var failure *clientBattleFailure
 	_, err := s.Runner.Run(ctx, op, resolveProfile(), tx.Options{Isolation: tx.RepeatableRead}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(ctx context.Context, scope tx.Scope) error {
-		issued, failed, err := s.issueClientJobTx(ctx, scope.Tx, attemptID, decision)
+		issued, failed, err := s.issueClientJobTx(ctx, scope.Tx, attemptID, decision, 0)
 		if err != nil {
 			return err
 		}
@@ -126,7 +126,7 @@ func (s Service) issueClientJob(ctx context.Context, op operation.Context, attem
 	return deferred, nil
 }
 
-func (s Service) issueClientJobTx(ctx context.Context, t tx.Tx, attemptID ids.UUID, decision ClientBattleDecision) (*d.ClientBattleRequiredError, *clientBattleFailure, error) {
+func (s Service) issueClientJobTx(ctx context.Context, t tx.Tx, attemptID ids.UUID, decision ClientBattleDecision, batchIndex int) (*d.ClientBattleRequiredError, *clientBattleFailure, error) {
 	current, err := s.Store.LockAttemptTx(ctx, t, attemptID)
 	if err != nil {
 		return nil, nil, err
@@ -173,7 +173,7 @@ func (s Service) issueClientJobTx(ctx context.Context, t tx.Tx, attemptID ids.UU
 	if reason := clientBattleOriginates(current, registration, decision); reason != "" {
 		return s.refuseOrFailClientBattleTx(ctx, t, current, decision.Mode, reason, tuning.Fallback)
 	}
-	return s.insertClientJobTx(ctx, t, current, registration, decision, now, tuning)
+	return s.insertClientJobTx(ctx, t, current, registration, decision, now, tuning, batchIndex)
 }
 
 // clientBattleOriginates names the first refusal of ruling 3's actor and
@@ -192,7 +192,7 @@ func clientBattleOriginates(current d.Attempt, registration d.ModeRegistration, 
 // never had a job. A refusing check takes the SERVER path under fallback SERVER
 // and records the permanent failure CLIENT_BATTLE_UNAVAILABLE:<reason> under
 // fallback NONE (CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1 ruling 5).
-func (s Service) insertClientJobTx(ctx context.Context, t tx.Tx, current d.Attempt, registration d.ModeRegistration, decision ClientBattleDecision, now time.Time, tuning d.RouteTuning) (*d.ClientBattleRequiredError, *clientBattleFailure, error) {
+func (s Service) insertClientJobTx(ctx context.Context, t tx.Tx, current d.Attempt, registration d.ModeRegistration, decision ClientBattleDecision, now time.Time, tuning d.RouteTuning, batchIndex int) (*d.ClientBattleRequiredError, *clientBattleFailure, error) {
 	engineABI, corpusID, ok := d.ParseBattleHeader(decision.Request.HeaderValues)
 	if !ok {
 		return s.refuseOrFailClientBattleTx(ctx, t, current, decision.Mode, "header", tuning.Fallback)
@@ -248,7 +248,7 @@ func (s Service) insertClientJobTx(ctx context.Context, t tx.Tx, current d.Attem
 		StreamPolicy:      d.ClientEntropyPolicyVersion,
 		Seed:              seed,
 		IssuedAt:          now.UTC(),
-		Deadline:          now.Add(time.Duration(tuning.JobDeadlineSeconds) * time.Second).UTC(),
+		Deadline:          clientJobDeadline(now, tuning, current.ResultDeadline, batchIndex),
 		State:             d.ClientJobIssued,
 		DeviceID:          decision.deviceKey(),
 	}
@@ -260,6 +260,20 @@ func (s Service) insertClientJobTx(ctx context.Context, t tx.Tx, current d.Attem
 	}
 	logClientBattle("issue", job, d.ProducerClientEngineV1, "", 0)
 	return clientBattleDeferral(job, prepared.Canonical), nil, nil
+}
+
+// clientJobDeadline spreads one wave's jobs so a client that plays them
+// serially keeps each job's window. A single job (batchIndex 0) keeps the flat
+// deadline; later waves add at most fifteen seconds each and never pass the
+// attempt's result deadline.
+func clientJobDeadline(now time.Time, tuning d.RouteTuning, resultDeadline time.Time, batchIndex int) time.Time {
+	window := time.Duration(tuning.JobDeadlineSeconds) * time.Second
+	step := min(window, 15*time.Second)
+	deadline := now.Add(window + time.Duration(batchIndex)*step)
+	if deadline.After(resultDeadline) {
+		deadline = resultDeadline
+	}
+	return deadline.UTC()
 }
 
 // reissueClientJobTx answers an attempt that already holds a job. An unexpired

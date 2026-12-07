@@ -2,6 +2,7 @@ package adventure
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	cb "gxb.local/backend/v2/internal/application/combat"
@@ -14,7 +15,11 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-const pvpTerminalKind = "ADVENTURE_PVP_RESULT"
+const (
+	pvpTerminalKind = "ADVENTURE_PVP_RESULT"
+	// pvpClosedKind names a PVP attempt the resolver can never finish.
+	pvpClosedKind = "ADVENTURE_PVP_CLOSED"
+)
 
 // Fight answers 2419: an Arena-section opponent (robot fallback), one server
 // report, is_win beside the report and the win gift in the reply.
@@ -59,7 +64,13 @@ func (s Mode) Fight(c context.Context, a identity.ActorContext, request FightReq
 	}
 	decision := cb.RequestClientBattle(c, a, cd.ModeAdventurePVP)
 	if _, err = s.Combat.ResolveForClientBattle(c, op, started.Attempt.ID, decision); err != nil {
-		return Response{}, err
+		if cb.IsClientBattleRequired(err) {
+			return Response{}, err
+		}
+		if !errors.Is(err, cd.ErrResolverPermanent) {
+			return Response{}, err
+		}
+		return Response{}, errors.Join(err, s.closeUnresolvedPvp(c, op, started.Attempt))
 	}
 	var response Response
 	_, _, err = s.Timed.Run(c, op, profile(), tx.Options{Isolation: tx.Serializable}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
@@ -123,6 +134,17 @@ func pvpStart(a identity.ActorContext, occurrence d.Occurrence, request FightReq
 	return cb.StartRequest{Mode: cd.ModeAdventurePVP, Actor: a, Locator: locator(a, occurrence, "ADVENTURE_PVP"),
 		GenerationRef: "ADVENTURE_PVP/" + occurrence.SourceKey, StartFingerprint: pvpFingerprint(a),
 		ResultDeadline: at.Add(attemptLimit), Battle: pvpBattle(a, request, enemy)}
+}
+
+// closeUnresolvedPvp ends a PVP attempt the resolver can never finish, so the
+// next tap starts a new attempt instead of replaying the dead one.
+func (s Mode) closeUnresolvedPvp(c context.Context, op operation.Context, attempt cd.Attempt) error {
+	_, _, err := s.Timed.Run(c, op, profile(), tx.Options{Isolation: tx.Serializable}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
+		_, err := s.Combat.CloseTx(c, sc.Tx, cb.TerminalRequest{Locator: attempt.Locator, GenerationRef: attempt.GenerationRef,
+			TerminalKind: pvpClosedKind, SemanticReceiptID: "adventure-pvp-closed:" + attempt.ID.String(), At: sc.Operation.DecisionAt()})
+		return err
+	})
+	return err
 }
 
 func pvpFingerprint(a identity.ActorContext) string {

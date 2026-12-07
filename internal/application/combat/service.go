@@ -1,6 +1,7 @@
 package combat
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -658,6 +659,113 @@ func (s Service) CloseTx(ctx context.Context, t tx.Tx, request TerminalRequest) 
 	return Closed{Attempt: next}, s.Store.SaveAttemptTx(ctx, t, next, current.StateVersion)
 }
 
+// CloseFailedRunTx closes every unresolved attempt of one failed run inside
+// the mode's transaction. It exists for a run whose required round failed
+// permanently: the remaining Staged and ResolutionReady rounds are siblings of
+// that failure and may close before their result deadline, while a run with no
+// permanent failure stays protected by the ordinary closable rule.
+func (s Service) CloseFailedRunTx(ctx context.Context, t tx.Tx, requests []TerminalRequest) ([]Closed, error) {
+	if t == nil || len(requests) == 0 {
+		return nil, d.ErrInvalid
+	}
+	ordered := append([]TerminalRequest(nil), requests...)
+	for _, request := range ordered {
+		if !validTerminalRequest(request) {
+			return nil, d.ErrInvalid
+		}
+	}
+	slices.SortFunc(ordered, func(left, right TerminalRequest) int {
+		if order := cmp.Compare(left.Locator.DomainKind, right.Locator.DomainKind); order != 0 {
+			return order
+		}
+		if order := cmp.Compare(left.Locator.AuthorityScope, right.Locator.AuthorityScope); order != 0 {
+			return order
+		}
+		return cmp.Compare(left.Locator.DomainLocator, right.Locator.DomainLocator)
+	})
+	for _, request := range ordered {
+		if err := s.Store.LockLocatorTx(ctx, t, request.Locator); err != nil {
+			return nil, err
+		}
+	}
+	type failedRunAttempt struct {
+		request TerminalRequest
+		open    d.Attempt
+		found   bool
+	}
+	attempts := make([]failedRunAttempt, len(ordered))
+	permanentFailure := false
+	allClosable := true
+	anyOpen := false
+	for index, request := range ordered {
+		open, found, err := s.Store.FindUnresolvedTx(ctx, t, request.Locator)
+		if err != nil {
+			return nil, err
+		}
+		attempts[index] = failedRunAttempt{request: request, open: open, found: found}
+		if !found {
+			continue
+		}
+		anyOpen = true
+		if open.State == d.Staged && open.ResolverStatus == d.ResolverPermanentFailed {
+			permanentFailure = true
+		}
+		if !open.Closable(request.At) {
+			allClosable = false
+		}
+	}
+	if anyOpen && !permanentFailure && !allClosable {
+		return nil, d.ErrStale
+	}
+	closed := make([]Closed, 0, len(attempts))
+	for _, item := range attempts {
+		if !item.found {
+			done, found, err := s.Store.FindTerminalTx(ctx, t, item.request.Locator, item.request.SemanticReceiptID)
+			if err != nil || !found {
+				return nil, errors.Join(err, ErrAttemptNotFound)
+			}
+			if done.TerminalKind != item.request.TerminalKind {
+				return nil, d.ErrStale
+			}
+			closed = append(closed, Closed{Attempt: done, Replayed: true})
+			continue
+		}
+		if item.open.GenerationRef != item.request.GenerationRef {
+			return nil, d.ErrStale
+		}
+		_, used, err := s.Store.FindTerminalTx(ctx, t, item.request.Locator, item.request.SemanticReceiptID)
+		if err != nil {
+			return nil, err
+		}
+		if used {
+			return nil, d.ErrStale
+		}
+		current, err := s.Store.LockAttemptTx(ctx, t, item.open.ID)
+		if err != nil {
+			return nil, err
+		}
+		next := current
+		if current.Closable(item.request.At) {
+			next, err = current.Close(item.request.TerminalKind, item.request.SemanticReceiptID, item.request.At)
+		} else {
+			next, err = current.CloseSiblingOfFailedRun(item.request.TerminalKind, item.request.SemanticReceiptID, item.request.At)
+		}
+		if err != nil {
+			return nil, err
+		}
+		if err = s.Store.SaveAttemptTx(ctx, t, next, current.StateVersion); err != nil {
+			return nil, err
+		}
+		closed = append(closed, Closed{Attempt: next})
+	}
+	return closed, nil
+}
+
+func validTerminalRequest(request TerminalRequest) bool {
+	return request.Locator.Valid() && request.GenerationRef != "" && request.TerminalKind != "" &&
+		request.SemanticReceiptID != "" && !request.At.IsZero()
+}
+
 type AttestRequest struct {
 	TerminalRequest
 	ValidatorID      string
@@ -1002,6 +1110,22 @@ func (s Service) ReplayTx(ctx context.Context, q tx.Queryer, id ids.UUID, retent
 	}
 	resolved, err := s.loadTx(ctx, q, attempt)
 	return resolved, err == nil, err
+}
+
+// ResolutionTx reads one attempt's persisted resolution without requiring the
+// attempt to be terminal, so a mode can score a round that is still
+// RESOLUTION_READY (the tournament retirement prefix check). found is false
+// when the attempt has no resolution yet.
+func (s Service) ResolutionTx(ctx context.Context, q tx.Queryer, id ids.UUID) (Resolved, bool, error) {
+	attempt, found, err := s.Store.ReadAttemptTx(ctx, q, id)
+	if err != nil || !found || attempt.ResolutionHash == "" {
+		return Resolved{}, false, err
+	}
+	resolved, err := s.loadTx(ctx, q, attempt)
+	if err != nil {
+		return Resolved{}, false, err
+	}
+	return resolved, true, nil
 }
 
 // AttemptTx reads one attempt so its owning mode can decide closure.

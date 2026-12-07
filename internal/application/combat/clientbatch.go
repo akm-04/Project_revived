@@ -66,11 +66,14 @@ func (s Service) issueClientBatch(ctx context.Context, op operation.Context, ord
 	inputs := make([]json.RawMessage, 0, d.ClientBatchMax)
 	failures := make([]error, 0)
 	_, err := s.Runner.Run(ctx, op, resolveProfile(), tx.Options{Isolation: tx.RepeatableRead}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(ctx context.Context, scope tx.Scope) error {
+		jobs = jobs[:0]
+		inputs = inputs[:0]
+		failures = failures[:0]
 		for _, attemptID := range ordered {
 			if len(jobs) >= d.ClientBatchMax {
 				break
 			}
-			issued, failed, err := s.issueClientJobTx(ctx, scope.Tx, attemptID, decision)
+			issued, failed, err := s.issueClientJobTx(ctx, scope.Tx, attemptID, decision, len(jobs))
 			if err != nil {
 				return err
 			}

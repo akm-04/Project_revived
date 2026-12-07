@@ -158,8 +158,14 @@ type CombatPort interface {
 	ResolveBatchForClientBattle(context.Context, operation.Context, []ids.UUID, combat.ClientBattleDecision) ([]combat.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error)
 	CloseTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Closed, error)
+	// CloseFailedRunTx closes a run's remaining rounds around a required
+	// PERMANENT_FAILED round in the caller's transaction.
+	CloseFailedRunTx(context.Context, tx.Tx, []combat.TerminalRequest) ([]combat.Closed, error)
 	CurrentAttemptTx(context.Context, tx.Queryer, cd.Locator) (combat.CurrentAttempt, bool, error)
 	AttemptTx(context.Context, tx.Queryer, ids.UUID) (cd.Attempt, bool, error)
+	// ResolutionTx reads a round's persisted resolution while it is still
+	// RESOLUTION_READY.
+	ResolutionTx(context.Context, tx.Queryer, ids.UUID) (combat.Resolved, bool, error)
 	ReplayTx(context.Context, tx.Queryer, ids.UUID, cd.Retention, time.Time) (combat.Resolved, bool, error)
 }
 
