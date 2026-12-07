@@ -135,12 +135,7 @@ func LogsModule() Module {
 // (I11A_OPERATOR_COMMANDS_V1 ruling 4: an unbuilt owner is not registered).
 // Their commands are declarations only and cannot be called.
 func PlannedModules() []Module {
-	later := "later leaf"
-	return []Module{
-		{ID: "apk", Title: "APK build", LogChannel: "apk", Planned: later, Commands: []CommandSpec{
-			{Name: "apk.build", Class: ClassMaintenance, Help: "Build the Android client APK."},
-		}},
-	}
+	return nil
 }
 
 // GuildModule is the guild module (I11A-3 M6/M7, CONTROL_PLANE_OBLIGATIONS_V1

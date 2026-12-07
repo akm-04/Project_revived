@@ -21,6 +21,10 @@ const toolVersionTimeout = 5 * time.Second
 var (
 	goVersionPattern   = regexp.MustCompile(`go(\d+)\.(\d+)(?:\.(\d+))?`)
 	goDirectivePattern = regexp.MustCompile(`^(\d+)\.(\d+)(?:\.(\d+))?$`)
+	// java prints 'openjdk version "17.0.9"' through Java 8's
+	// 'java version "1.8.0_381"'; some builds print only "openjdk 17.0.1".
+	javaQuotedVersionPattern = regexp.MustCompile(`version "(\d+)(?:\.(\d+))?`)
+	javaPlainVersionPattern  = regexp.MustCompile(`^(?:openjdk|java) (\d+)`)
 )
 
 // ToolStatus is one tool the P2 diagnostic looked for: where it was found, its
@@ -55,6 +59,89 @@ func DiagnoseToolchain(toolchainPath, sourceDirectory string) ToolchainReport {
 	}
 	report.Ready = report.Problem() == ""
 	return report
+}
+
+// DiagnoseAPKTools resolves java and python3, the two tools the S3b APK build
+// runs. Java must report major 17 or newer; python3 only has to answer.
+func DiagnoseAPKTools(toolchainPath string) ToolchainReport {
+	mode := "system-wide (PATH)"
+	if toolchainPath != "" {
+		mode = "portable tools folder " + toolchainPath
+	}
+	report := ToolchainReport{Mode: mode, Tools: []ToolStatus{diagnoseJava(toolchainPath), diagnosePython(toolchainPath)}}
+	report.Ready = report.Problem() == ""
+	return report
+}
+
+// diagnoseJava is the S3b check: the java the build will run, 17 or newer.
+func diagnoseJava(toolchainPath string) ToolStatus {
+	tool := ToolStatus{Name: "java"}
+	path, err := toolchain.Locate(toolchainPath, "java")
+	if err != nil {
+		tool.Problem = err.Error()
+		return tool
+	}
+	tool.Path = path
+	version, problem := toolVersion(path, "-version")
+	if problem != "" {
+		tool.Problem = problem
+		return tool
+	}
+	tool.Version = version
+	major, known := javaMajorVersion(version)
+	if !known {
+		tool.Problem = fmt.Sprintf("the java version %q cannot be read", version)
+		return tool
+	}
+	if major < 17 {
+		tool.Problem = fmt.Sprintf("java %s is older than 17", version)
+	}
+	return tool
+}
+
+func diagnosePython(toolchainPath string) ToolStatus {
+	tool := ToolStatus{Name: "python3"}
+	path, err := toolchain.Locate(toolchainPath, "python3")
+	if err != nil {
+		tool.Problem = err.Error()
+		return tool
+	}
+	tool.Path = path
+	version, problem := toolVersion(path, "--version")
+	if problem != "" {
+		tool.Problem = problem
+		return tool
+	}
+	tool.Version = version
+	return tool
+}
+
+// javaMajorVersion reads the major number from the one line java -version
+// printed; Java 8's 1.x form reports 8, not 1.
+func javaMajorVersion(reported string) (int, bool) {
+	if found := javaQuotedVersionPattern.FindStringSubmatch(reported); found != nil {
+		major, err := strconv.Atoi(found[1])
+		if err != nil {
+			return 0, false
+		}
+		if major != 1 {
+			return major, true
+		}
+		legacy, err := strconv.Atoi(found[2])
+		if err != nil {
+			return 0, false
+		}
+		return legacy, true
+	}
+	found := javaPlainVersionPattern.FindStringSubmatch(reported)
+	if found == nil {
+		return 0, false
+	}
+	major, err := strconv.Atoi(found[1])
+	if err != nil {
+		return 0, false
+	}
+	return major, true
 }
 
 // Problem names every failing tool and the mode in use, or returns "" when the

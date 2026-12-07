@@ -97,6 +97,26 @@ func AgentOTAModule() operator.Module {
 	}
 }
 
+// AgentAPKModule is the agent's APK build module (S3b): one maintenance long
+// operation that runs the app_repack script and reports the signed APK. The
+// build never publishes or distributes it.
+func AgentAPKModule() operator.Module {
+	return operator.Module{
+		ID:         "apk",
+		Title:      "APK build",
+		Role:       operator.RoleRoot,
+		LogChannel: "apk",
+		Commands: []operator.CommandSpec{
+			{Name: "apk.build", Class: operator.ClassMaintenance, Route: operator.RouteAgent,
+				Help: "Build the signed client APK from the app_repack folder. Without build_dir the build writes build_v2 inside app_repack, so a second build replaces the previous signed APK there; pass a different build_dir to keep it. With keystore_path the signer uses that keystore and the passwords from the configured 0600 password files; otherwise it uses its built-in debug key. Rebuild after changing the server URL; install over the old app only with the same key.", Fields: []operator.Field{
+					operator.NewField("keystore_path", operator.FieldString, false, "absolute keystore file; empty uses the signer's built-in debug key"),
+					operator.NewField("keystore_alias", operator.FieldString, false, "alias inside the keystore; required with keystore_path"),
+					operator.NewField("build_dir", operator.FieldString, false, "absolute build folder; default <app_repack>/build_v2"),
+				}},
+		},
+	}
+}
+
 // BackupModule is the agent's backup module (B1-B7): snapshots, listing,
 // pruning, restore and the update-backend maintenance flow all run in the
 // agent, so they work while the backend or database is down.

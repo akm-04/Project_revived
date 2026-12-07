@@ -15,6 +15,9 @@ const retireCommand = "/agent/v1/commands/server.retire";
 const startPath = "/agent/v1/backend/start";
 const restartPath = "/agent/v1/backend/restart";
 const stopPath = "/agent/v1/backend/stop";
+const apkBuildPath = "/agent/v1/apk/build";
+const operationPollMilliseconds = 1000;
+const operationPollLimit = 600;
 
 // renderPage is the Server screen (G34, BR14): the process controls, the
 // public URLs, the registered servers with rename and retire per row, the
@@ -26,7 +29,8 @@ export function renderPage(container, context) {
   const publicURLs = buildPublicURLsSection();
   const list = buildList();
   const create = buildCreate();
-  container.append(controls.card, publicURLs.card, list.card, create.card);
+  const apk = buildAPKBuild();
+  container.append(controls.card, publicURLs.card, list.card, create.card, apk.card);
 
   async function loadStatus() {
     const [statusReply, pingsReply] = await Promise.all([request(statusRead), request(pingsRead)]);
@@ -407,6 +411,161 @@ function refusalCode(reply) {
 // buildPublicURLsSection shows the three client-facing addresses by role
 // instead of one unlabelled field. Each is optional and must be http(s); an
 // unknown role or a malformed value is a 409 refusal from the agent.
+// buildAPKBuild is the S3b card: the optional operator keystore, the build
+// button, the live operation steps and the signed APK path.
+function buildAPKBuild() {
+  const card = document.createElement("section");
+  card.className = "card card-body mt-3";
+  card.id = "apk-build";
+  const title = document.createElement("h3");
+  title.className = "card-title";
+  title.textContent = "APK build";
+  const help = document.createElement("p");
+  help.className = "module-help";
+  help.textContent = "Builds the signed client APK from the app_repack folder. With no build folder, a second build replaces the previous signed APK inside app_repack's build_v2; set a different folder to keep it.";
+  const reminder = document.createElement("p");
+  reminder.className = "hint";
+  reminder.textContent = "Rebuild after changing the server URL; install over the old app only with the same key";
+
+  const form = document.createElement("div");
+  form.className = "row g-2 mb-2";
+  const inputs = new Map();
+  for (const [key, label, hint] of [
+    ["keystore", "Keystore path (optional)", "absolute keystore file; empty uses the signer's built-in debug key"],
+    ["alias", "Keystore alias (optional)", "alias inside the keystore; required with a keystore path"],
+    ["build", "Build folder (optional)", "absolute folder; default <app_repack>/build_v2"],
+  ]) {
+    const column = document.createElement("div");
+    column.className = "col-12 col-md-4";
+    const fieldLabel = document.createElement("label");
+    fieldLabel.className = "form-label";
+    fieldLabel.htmlFor = "apk-" + key;
+    fieldLabel.textContent = label;
+    const input = document.createElement("input");
+    input.type = "text";
+    input.className = "form-control";
+    input.id = "apk-" + key;
+    input.autocomplete = "off";
+    input.placeholder = hint;
+    column.append(fieldLabel, input);
+    form.append(column);
+    inputs.set(key, input);
+  }
+
+  const build = actionButton("Build APK", "apk-build-button");
+  const status = document.createElement("p");
+  status.className = "status mt-2";
+  status.id = "apk-build-status";
+  status.setAttribute("role", "status");
+  const steps = document.createElement("ol");
+  steps.className = "mb-2";
+  steps.id = "apk-build-steps";
+  const result = document.createElement("p");
+  result.className = "text-break";
+  result.id = "apk-build-result";
+  card.append(title, help, reminder, form, build, status, steps, result);
+
+  build.addEventListener("click", () => {
+    void runAPKBuild(inputs, build, status, steps, result);
+  });
+  return { card };
+}
+
+async function runAPKBuild(inputs, button, status, steps, result) {
+  const payload = {};
+  for (const [key, field] of [
+    ["keystore", "keystore_path"],
+    ["alias", "keystore_alias"],
+    ["build", "build_dir"],
+  ]) {
+    const value = inputs.get(key).value.trim();
+    if (value !== "") {
+      payload[field] = value;
+    }
+  }
+  button.disabled = true;
+  steps.replaceChildren();
+  result.textContent = "";
+  setStatus(status, "Starting the build…");
+  const reply = await request(apkBuildPath, { method: "POST", body: payload });
+  if (reply.unauthorized) {
+    button.disabled = false;
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(status, describeReply(reply), "error");
+    button.disabled = false;
+    return;
+  }
+  const operationID = reply.body && typeof reply.body === "object" ? reply.body.operation_id : "";
+  if (typeof operationID !== "string" || operationID === "") {
+    setStatus(status, describeReply(reply), "error");
+    button.disabled = false;
+    return;
+  }
+  const operation = await pollAPKBuild(operationID, steps, status);
+  button.disabled = false;
+  if (operation === null) {
+    setStatus(status, "The build did not finish; check it on the Logs page.", "error");
+    return;
+  }
+  if (operation.unauthorized) {
+    return;
+  }
+  if (!operation.ok) {
+    setStatus(status, describeReply(operation), "error");
+    return;
+  }
+  const record = operation.body && typeof operation.body === "object" ? operation.body : {};
+  if (record.state === "FAILED") {
+    const failedStep = typeof record.failed_step === "string" && record.failed_step !== "" ? record.failed_step : "an unknown step";
+    const detail = typeof record.error === "string" && record.error !== "" ? record.error : "no detail";
+    setStatus(status, "The build failed at " + failedStep + ": " + detail, "error");
+    return;
+  }
+  const value = record.result && typeof record.result === "object" ? record.result : {};
+  const apkPath = typeof value.apk_path === "string" ? value.apk_path : "";
+  if (apkPath === "") {
+    setStatus(status, "The build finished but named no signed APK.", "error");
+    return;
+  }
+  setStatus(status, "Build finished.", "success");
+  result.textContent = "Signed APK: " + apkPath;
+}
+
+async function pollAPKBuild(operationID, steps, status) {
+  for (let attempt = 0; attempt < operationPollLimit; attempt += 1) {
+    await delay(operationPollMilliseconds);
+    const reply = await request("/agent/v1/ops/" + encodeURIComponent(operationID));
+    if (reply.unauthorized || !reply.ok) {
+      return reply;
+    }
+    const operation = reply.body && typeof reply.body === "object" ? reply.body : {};
+    renderAPKSteps(steps, operation);
+    if (operation.state === "DONE" || operation.state === "FAILED") {
+      return reply;
+    }
+    setStatus(status, "Building…");
+  }
+  return null;
+}
+
+function renderAPKSteps(list, operation) {
+  list.replaceChildren();
+  const entries = Array.isArray(operation.steps) ? operation.steps : [];
+  for (const entry of entries) {
+    if (entry === null || typeof entry !== "object") {
+      continue;
+    }
+    const item = document.createElement("li");
+    const name = typeof entry.name === "string" ? entry.name : "step";
+    const state = typeof entry.state === "string" ? entry.state : "";
+    const detail = typeof entry.detail === "string" && entry.detail !== "" ? " — " + entry.detail : "";
+    item.textContent = name + ": " + state + detail;
+    list.append(item);
+  }
+}
+
 function buildPublicURLsSection() {
   const card = document.createElement("div");
   card.className = "card card-body";
@@ -736,4 +895,10 @@ function presentText(value, fallback) {
 
 function presentNumber(value, fallback) {
   return typeof value === "number" && Number.isFinite(value) ? String(value) : fallback;
+}
+
+function delay(milliseconds) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds);
+  });
 }
