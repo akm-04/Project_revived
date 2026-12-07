@@ -111,6 +111,14 @@ func TestEventWaveE12DNative(t *testing.T) {
 	if err != nil || win.Body["is_win"] != 1 {
 		t.Fatalf("campaign win %+v %v", win, err)
 	}
+	if items, _ := win.Body["items"].([]any); len(items) == 0 {
+		t.Fatalf("campaign win items reply empty, want stick drop %d: %#v", de.StickItemID, win.Body["items"])
+	} else {
+		row, _ := items[0].(map[string]any)
+		if waveE10CNumber(t, row["item_id"]) != de.StickItemID || waveE10CNumber(t, row["item_num"]) != normalHits {
+			t.Fatalf("campaign win items[0] = %#v, want item_id=%d item_num=%d", row, de.StickItemID, normalHits)
+		}
+	}
 	if got := waveE10HItem(t, p, int64(campaignPlayer.PlayerID), de.StickItemID); got != normalHits {
 		t.Fatalf("stick items after the campaign win = %d, want %d", got, normalHits)
 	}
@@ -240,6 +248,16 @@ func TestEventWaveE12DNative(t *testing.T) {
 	}
 	if err := tr.Commit(ctx); err != nil {
 		t.Fatal(err)
+	}
+	// Claiming a lower daily chest (index 1, medal 20) even when DayHuoyue is
+	// already 150 must not emit the daily red envelope packet.
+	if _, err := chestService.ClaimActivityChest(ctx, chestPlayer, "DAY", 1, op()); err != nil {
+		t.Fatal(err)
+	}
+	for _, activityID := range []int64{dg.ActivityRedEnvelopeID, dg.ActivitySakuraPacketID} {
+		if got := waveE11GStock(t, p, int64(chestPlayer.PlayerID), activityID, appwavee11g.DailyPacketTier); got != 0 {
+			t.Fatalf("activity %d daily packet stock after chest 1 = %d, want 0", activityID, got)
+		}
 	}
 	claimOp := op()
 	if _, err := chestService.ClaimActivityChest(ctx, chestPlayer, "DAY", 5, claimOp); err != nil {

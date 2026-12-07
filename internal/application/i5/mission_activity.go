@@ -121,7 +121,7 @@ func (s Service) ClaimActivityChest(ctx context.Context, actor identity.ActorCon
 		if err := s.Missions.Store.SaveMissionRootTx(ctx, tr.Tx, root, view.Root.StateVersion); err != nil {
 			return err
 		}
-		if period == "DAY" && root.DayHuoyue >= 150 && s.ActivityPackets != nil {
+		if period == "DAY" && medal >= 150 && s.ActivityPackets != nil {
 			if err := s.ActivityPackets.DailyActivityPacketTx(ctx, tr.Tx, actor, scope.DecisionAt); err != nil {
 				return err
 			}

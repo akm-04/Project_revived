@@ -483,7 +483,8 @@ func (s Mode) Magic(c context.Context, a identity.ActorContext, q MagicPull, op 
 			}
 			if dropCount > 0 {
 				lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: dropID, Amount: dropCount})
-				eventItem(out, dropID, dropCount)
+				stickItems, _ := out["stick_items"].([]any)
+				out["stick_items"] = append(stickItems, map[string]any{"item_id": dropID, "item_num": dropCount})
 			}
 		}
 		if err = s.settle(c, sc, a, "magic", lines); err != nil {

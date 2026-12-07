@@ -947,6 +947,8 @@ func (s Mode) reward(c context.Context, sc gen.TimedScope, a identity.ActorConte
 			}
 			if amount > 0 {
 				lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: itemID, Amount: amount})
+				items, _ := body["items"].([]any)
+				body["items"] = append(items, map[string]any{"item_id": itemID, "item_num": amount})
 			}
 		}
 	}
