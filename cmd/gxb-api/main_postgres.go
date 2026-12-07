@@ -1850,12 +1850,27 @@ func main() {
 		map[string]operator.ReadHandler{"catalog.search": operatorapi.CatalogSearch(operatorCatalogue)})
 	resetCommands := operatorgrant.ResetCommands{Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}}
 	removeCommands := operatorgrant.RemoveCommands{Catalogue: operatorCatalogue, Directory: i4store.PlayerDirectoryReader{}, Content: contentDB, Stacks: i5svc, Scalars: i5CrossOwner, Temporals: i5svc, Sessions: identitystore.Store{}}
+	playerStatsCommands := operatorgrant.PlayerStatsCommands{
+		Directory:   i4store.PlayerDirectoryReader{},
+		Progression: i5svc,
+		VIP: commerceprivilege.OperatorVIPEditor{
+			Store:       commerceprivilegestore.Store{},
+			Content:     contentDB,
+			Effects:     appi5.PrivilegeTransitionOwner{Store: i5db, Content: contentDB},
+			Directory:   i4store.DirectoryLevelProjection{},
+			Receipts:    receipts,
+			ReceiptRead: kernelstore.Reader{Queryer: pool},
+		},
+	}
 	playerCommandHandlers := resetCommands.Handlers()
 	playerCommandHandlers["player.rename"] = operator.PlayerRenameHandler(i4store.PlayerDirectoryReader{}, displayService)
 	for name, handler := range removeCommands.Handlers() {
 		playerCommandHandlers[name] = handler
 	}
-	playerModule := bindModule(operator.MergeModules([]operator.Module{operator.PlayerModule()}, []operator.Module{resetCommands.Module(), removeCommands.Module()})[0],
+	for name, handler := range playerStatsCommands.Handlers() {
+		playerCommandHandlers[name] = handler
+	}
+	playerModule := bindModule(operator.MergeModules([]operator.Module{operator.PlayerModule()}, []operator.Module{resetCommands.Module(), removeCommands.Module(), playerStatsCommands.Module()})[0],
 		playerCommandHandlers,
 		map[string]operator.ReadHandler{"player.find": operatorapi.PlayerFind(playerReads), "player.summary": operatorapi.PlayerSummary(playerReads), "player.inventory": operatorapi.PlayerInventory(playerInventoryReads)})
 	accountHandlers := setPasswordCommands.Handlers()

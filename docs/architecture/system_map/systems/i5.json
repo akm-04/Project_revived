@@ -701,6 +701,7 @@
    "objective_facts_test.go",
    "occult_ticket_test.go",
    "operator_inventory_test.go",
+   "operator_progression_test.go",
    "pet_acquisition_test.go",
    "pet_progression_test.go",
    "player_display_value_test.go",

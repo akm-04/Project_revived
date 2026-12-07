@@ -16,6 +16,7 @@ type OperatorWallet struct {
 	Gold     int64
 	Crystals int64
 	VIPLevel int64
+	Exp      int64
 }
 
 // OperatorWalletReader is I5's port for the operator player summary.
@@ -49,7 +50,11 @@ func (s OperatorWalletService) OperatorWalletTx(ctx context.Context, q tx.Querye
 	if err != nil {
 		return OperatorWallet{}, err
 	}
-	return OperatorWallet{Gold: gold.Amount, Crystals: crystals.Amount, VIPLevel: privilege.VIPLevel}, nil
+	progression, err := s.Store.ReadProgressionTx(ctx, q, player)
+	if err != nil {
+		return OperatorWallet{}, err
+	}
+	return OperatorWallet{Gold: gold.Amount, Crystals: crystals.Amount, VIPLevel: privilege.VIPLevel, Exp: progression.Exp}, nil
 }
 
 var _ OperatorWalletReader = OperatorWalletService{}

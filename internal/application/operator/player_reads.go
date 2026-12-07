@@ -41,6 +41,7 @@ type PlayerFindPage struct {
 type PlayerSummary struct {
 	PlayerRow
 	VIPLevel  int64      `json:"vip_level"`
+	Exp       int64      `json:"exp"`
 	Gold      int64      `json:"gold"`
 	Crystals  int64      `json:"crystals"`
 	CreatedAt time.Time  `json:"created_at"`
@@ -136,6 +137,7 @@ func (s PlayerReadService) Summary(ctx context.Context, playerID int64) (PlayerS
 			return nil
 		}
 		summary.VIPLevel = wallet.VIPLevel
+		summary.Exp = wallet.Exp
 		summary.Gold = wallet.Gold
 		summary.Crystals = wallet.Crystals
 		return nil
