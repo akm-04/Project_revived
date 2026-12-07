@@ -141,6 +141,7 @@ func TestWorldBossCycleHistoryAndRestoreNative(t *testing.T) {
 		t.Fatalf("history after restore: %+v", restored.Revisions)
 	}
 
+	expected = head + 2
 	unknown := nativePost(t, handler, operator.CommandWorldBossCycleRestore, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "server:1", Reason: "native unknown", SemanticKey: newKey(t), ExpectedRevision: &expected}, map[string]int64{"revision": 999999}))
 	if unknown.Code != http.StatusConflict || routeCode(t, unknown.Body.Bytes()) != operator.CodeWorldBossCycleRevisionUnknown {
 		t.Fatalf("unknown revision: %d %s", unknown.Code, unknown.Body)
