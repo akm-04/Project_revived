@@ -35,9 +35,11 @@ type Gifts interface {
 	GiftTxAtRevision(context.Context, tx.Queryer, string, int64) ([]events.RewardLine, bool, error)
 }
 
-// Heroes reads the player's bounded roster the partner state missions use.
+// Heroes reads the player's bounded roster the partner state missions use and
+// the server-wide count of that partner's owners 1140/1197 display.
 type Heroes interface {
 	ListHeroesTx(context.Context, tx.Queryer, identity.PlayerID) ([]character.Hero, error)
+	CountOriginOwnersOnServerTx(context.Context, tx.Queryer, int64, int64) (int64, error)
 }
 
 // Child is one Wave E8E activity.
@@ -119,13 +121,19 @@ func (c Child) readFacts(ctx context.Context, q tx.Queryer, playerID identity.Pl
 		return d.Facts{}, err
 	}
 	for _, hero := range heroes {
-		if hero.PartnerID != partnerID {
+		// The configured partner is a client table id. Instance PartnerID changes
+		// through awakening while OriginTableID keeps the base identity.
+		if hero.OriginTableID != partnerID {
 			continue
 		}
 		facts.HasPartner = true
 		facts.PartnerStar = maximum(facts.PartnerStar, hero.Star)
 		facts.PartnerLevel = maximum(facts.PartnerLevel, hero.Level)
 		facts.PartnerColor = maximum(facts.PartnerColor, hero.Color)
+	}
+	facts.ServerCount, err = c.Heroes.CountOriginOwnersOnServerTx(ctx, q, occurrence.LogicalServerID, partnerID)
+	if err != nil {
+		return d.Facts{}, err
 	}
 	return facts, nil
 }

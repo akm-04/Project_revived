@@ -943,6 +943,39 @@ func (Store) ClaimsForPlayerTx(ctx context.Context, query tx.Queryer, playerID, 
 	return out, nil
 }
 
+const selectPlayerPeriodPrefixClaims = `SELECT COALESCE(jsonb_agg(jsonb_build_object(	'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period,
+	'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt,
+	'award_body',COALESCE(award_body::text,''),'payload_version',payload_version)
+	ORDER BY (substring(period,length($3)+1))::bigint,tier),'[]'::jsonb)::text
+FROM player_event_claims
+WHERE player_id=$1 AND occurrence_id=$2 AND left(period,length($3))=$3`
+
+// ClaimsForPlayerPeriodPrefixTx reads every claim row of one player occurrence
+// under one period prefix, ordered by the numeric ordinal the period carries
+// after the prefix. It is the lossless history a caller needs when the ordinal
+// or walk of the rows themselves is the state (1050's board walk), so it must
+// not stop at the bounded page. The scan is scoped to one player and one
+// occurrence.
+func (Store) ClaimsForPlayerPeriodPrefixTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID int64, prefix string) ([]appevents.Claim, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 ||
+		!utf8.ValidString(prefix) || utf8.RuneCountInString(prefix) < 1 || utf8.RuneCountInString(prefix) > 32 {
+		return nil, errInvalid
+	}
+	var raw string
+	if err := query.QueryRow(ctx, selectPlayerPeriodPrefixClaims, playerID, occurrenceID, prefix).Scan(&raw); err != nil {
+		return nil, err
+	}
+	var rows []claimRow
+	if err := json.Unmarshal([]byte(raw), &rows); err != nil {
+		return nil, err
+	}
+	out := make([]appevents.Claim, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, row.domain())
+	}
+	return out, nil
+}
+
 const selectPlayerPeriodClaimCounts = `SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text
 FROM (
 	SELECT choice,COUNT(*) AS count FROM player_event_claims
@@ -1024,6 +1057,32 @@ func (Store) ClaimCountsByAwardPrefixTx(ctx context.Context, query tx.Queryer, p
 		return nil, errInvalid
 	}
 	return claimAwardCounts(ctx, query, selectPlayerAwardPrefixCounts, playerID, occurrenceID, periodPrefix)
+}
+
+const countAwardBodyItem = `SELECT COUNT(*) FROM player_event_claims
+WHERE player_id=$1 AND occurrence_id=$2
+AND EXISTS (SELECT 1 FROM unnest($3::text[]) AS prefix WHERE left(period,length(prefix))=prefix)
+AND award_body @> jsonb_build_object('awards', jsonb_build_array(jsonb_build_object('table_id',$4::bigint)))`
+
+// CountAwardBodyItemTx counts one player's occurrence claims under the given
+// period prefixes whose stored award body carries one stock table id. It is one
+// complete aggregate over the claim ledger, never a truncated page, so a rare
+// win past the 1000-row page still counts.
+func (Store) CountAwardBodyItemTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID int64, periodPrefixes []string, tableID int64) (int64, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 || tableID <= 0 ||
+		len(periodPrefixes) < 1 || len(periodPrefixes) > 8 {
+		return 0, errInvalid
+	}
+	for _, prefix := range periodPrefixes {
+		if !utf8.ValidString(prefix) || utf8.RuneCountInString(prefix) < 1 || utf8.RuneCountInString(prefix) > 32 {
+			return 0, errInvalid
+		}
+	}
+	var count int64
+	if err := query.QueryRow(ctx, countAwardBodyItem, playerID, occurrenceID, periodPrefixes, tableID).Scan(&count); err != nil {
+		return 0, err
+	}
+	return count, nil
 }
 
 func claimAwardCounts(ctx context.Context, query tx.Queryer, statement string, arguments ...any) (map[int64]int64, error) {

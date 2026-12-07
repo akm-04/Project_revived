@@ -178,9 +178,9 @@ type Facts struct {
 	PartnerLevel int64
 	PartnerColor int64
 	HasPartner   bool
-	// ServerCount is the number of players on the occurrence's logical server
-	// who completed all of 1146's personal missions, read from the shared claim
-	// ledger. 1140/1197's population rows have no producer, so they stay 0.
+	// ServerCount is 1146's number of players who completed all personal
+	// missions (the shared claim ledger) and 1140/1197's number of players on the
+	// occurrence's logical server who own the activity partner row.
 	ServerCount int64
 	// Claimed is the claim ledger's 1-based mission rows.
 	Claimed []int64

@@ -285,6 +285,7 @@ import (
 	eventwavee8f "gxb.local/backend/v2/internal/domain/events/wavee8f"
 	eventwavee8g1 "gxb.local/backend/v2/internal/domain/events/wavee8g1"
 	eventwavee8h "gxb.local/backend/v2/internal/domain/events/wavee8h"
+	eventwavee8i1a "gxb.local/backend/v2/internal/domain/events/wavee8i1a"
 	eventwavee8i1b "gxb.local/backend/v2/internal/domain/events/wavee8i1b"
 	eventwavee9a "gxb.local/backend/v2/internal/domain/events/wavee9a"
 	eventwavee9b "gxb.local/backend/v2/internal/domain/events/wavee9b"
@@ -636,9 +637,12 @@ func main() {
 			ActivityID: activityID,
 			Claims:     eventstore.Store{}, Gifts: eventstore.ContentGifts{},
 			Charges: commerceprivilegestore.Store{}, Heroes: contentDB,
-			Roster:  characterstore.Store{Queryer: pool},
-			Rewards: eventstore.ContentCatalogue{},
-			Costs:   appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Roster:     characterstore.Store{Queryer: pool},
+			Stacks:     i5store.Store{Queryer: pool},
+			Skins:      characterstore.Store{Queryer: pool},
+			Appearance: contentDB,
+			Rewards:    eventstore.ContentCatalogue{},
+			Costs:      appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
 			Entitlements: appevents.Entitlements{
 				Claims: eventstore.Store{},
 				Grant:  eventChoiceGrant,
@@ -886,6 +890,9 @@ func main() {
 			Gifts: eventstore.ContentGifts{},
 		}
 	}
+	// 1143's rebate settles inside the charge tap: the child resolves the
+	// running occurrence and grants only the cumulative difference.
+	eventWaveE8I1ARebate := eventWaveE8I1AChild(eventwavee8i1a.GoddessBlessingActivityID)
 	// Wave E8H (T0076): 1178 Returning Player Event reads the socialrecall
 	// completed-task projection and records the returning player's confirmed
 	// summoner through the socialrecall owner (MID 2730).
@@ -1483,6 +1490,7 @@ func main() {
 		Store:       commerceprivilegestore.Store{},
 		Content:     contentDB,
 		EventPacks:  eventWaveE10FRouter,
+		Rebate:      eventWaveE8I1ARebate,
 		Grants:      i5svc,
 		Effects:     appi5.PrivilegeTransitionOwner{Store: i5db, Content: contentDB},
 		Directory:   i4store.DirectoryLevelProjection{},

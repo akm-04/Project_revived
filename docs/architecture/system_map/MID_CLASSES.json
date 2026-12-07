@@ -29788,12 +29788,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1002,
+     "line": 1035,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1086,
+     "line": 1145,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -30764,12 +30764,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1002,
+     "line": 1035,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1086,
+     "line": 1145,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -30849,7 +30849,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 960,
+     "line": 993,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -31736,7 +31736,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 960,
+     "line": 993,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -87601,12 +87601,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1002,
+     "line": 1035,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1086,
+     "line": 1145,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -87814,12 +87814,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1002,
+     "line": 1035,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1086,
+     "line": 1145,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -89746,7 +89746,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 960,
+     "line": 993,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -91060,17 +91060,32 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 960,
+     "line": 993,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1002,
+     "line": 1035,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/wavee10h.go",
-     "line": 32,
+     "line": 22,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_array(choice,units)),'[]'::jsonb)::text FROM ("
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/wavee10h.go",
+     "line": 22,
+     "statement": "SELECT choice,COUNT(*) AS units FROM player_event_claims WHERE occurrence_id=$1 AND period=$2 GROUP BY choice ) grouped"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/wavee10h.go",
+     "line": 46,
+     "statement": "SELECT COALESCE(jsonb_agg(DISTINCT player_id),'[]'::jsonb)::text FROM player_event_claims WHERE occurrence_id=$1 AND period=$2"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/wavee10h.go",
+     "line": 84,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'tier',tier,'choice',choice,'claimed_at',claimed_at) ORDER BY claimed_at DESC,tier DESC),'[]'::jsonb)::text FROM ("
     },
     {
@@ -91177,17 +91192,27 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 960,
+     "line": 993,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1002,
+     "line": 1035,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/wavee10h.go",
-     "line": 32,
+     "line": 22,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_array(choice,units)),'[]'::jsonb)::text FROM ("
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/wavee10h.go",
+     "line": 22,
+     "statement": "SELECT choice,COUNT(*) AS units FROM player_event_claims WHERE occurrence_id=$1 AND period=$2 GROUP BY choice ) grouped"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/wavee10h.go",
+     "line": 84,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'tier',tier,'choice',choice,'claimed_at',claimed_at) ORDER BY claimed_at DESC,tier DESC),'[]'::jsonb)::text FROM ("
     },
     {
@@ -91322,8 +91347,8 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 927,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
+     "line": 1054,
+     "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -101379,7 +101404,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 960,
+     "line": 993,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -110644,7 +110669,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 960,
+     "line": 993,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -156324,7 +156349,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 960,
+     "line": 993,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -160621,12 +160646,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 927,
-     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
-    },
-    {
-     "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1021,
+     "line": 1054,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -194113,7 +194133,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 960,
+     "line": 993,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -195260,7 +195280,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 960,
+     "line": 993,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -197031,7 +197051,7 @@
    "isolation": [
     {
      "file": "internal/application/commerceprivilege/tap.go",
-     "line": 161,
+     "line": 172,
      "value": "serializable"
     }
    ],
@@ -197039,18 +197059,18 @@
    "read_only": [
     {
      "file": "internal/application/commerceprivilege/tap.go",
-     "line": 161,
+     "line": 172,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/commerceprivilege/tap.go:189",
+    "internal/application/commerceprivilege/tap.go:200",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/commerceprivilege/tap.go",
-     "line": 161,
+     "line": 172,
      "value": "6"
     }
    ],
@@ -197061,6 +197081,8 @@
     "internal/adapters/postgres/commerceprivilegestore/store.go:36",
     "internal/adapters/postgres/commerceprivilegestore/store.go:70",
     "internal/adapters/postgres/commerceprivilegestore/store.go:99",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i4store/privilege_projection.go:33",
     "internal/adapters/postgres/i5store/missions.go:14",
@@ -197091,7 +197113,7 @@
      "file": "internal/application/commerceprivilege/tap.go",
      "function": "Charge.Tap",
      "isolation": "serializable",
-     "line": 161,
+     "line": 172,
      "read_only": "false",
      "retry": "6"
     }
@@ -197128,9 +197150,19 @@
      "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/contentstore/hero_origin_catalog.go",
+     "line": 14,
+     "statement": "SELECT COALESCE(jsonb_agg(table_id ORDER BY table_id),'[]'::jsonb)::text FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=origin_table_id"
+    },
+    {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
      "line": 246,
      "statement": "SELECT h.table_id,h.origin_table_id,h.kind,h.initial_star,h.fragment_item_id FROM gxb_content_resource_definitions r JOIN gxb_content_hero_templates h ON h.revision_id=r.revision_id AND h.table_id=r.partner_id WHERE r.revision_id=$1 AND r.item_id=$2 AND r.partner_id IS NOT NULL AND h.table_id=h.origin_table_id"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 289,
+     "statement": "SELECT h.table_id,h.origin_table_id,h.initial_star,h.fragment_item_id, s.summon_fragment_count,s.summon_mana FROM gxb_content_hero_templates h JOIN gxb_content_hero_normal_star s ON s.revision_id=h.revision_id AND s.target_star=h.initial_star WHERE h.revision_id=$1 AND h.table_id=$2 AND h.origin_table_id=h.table_id AND h.kind='NORMAL'"
     },
     {
      "file": "internal/adapters/postgres/contentstore/missions.go",
@@ -197271,7 +197303,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT ResolveEventPackTx has 9 implementers, not followed: iappacks.Resolver.ResolveEventPackTx, wavee10f.PackResolver.ResolveEventPackTx, wavee7.Cultivate.ResolveEventPackTx, wavee7.FundNew.ResolveEventPackTx, wavee7.LevelCharge.ResolveEventPackTx, wavee7.Router.ResolveEventPackTx, wavee8d2.Child.ResolveEventPackTx, wavee8d2.Router.ResolveEventPackTx, wavee8i1b.Resolver.ResolveEventPackTx at internal/application/commerceprivilege/tap.go:214",
+    "FANOUT ResolveEventPackTx has 9 implementers, not followed: iappacks.Resolver.ResolveEventPackTx, wavee10f.PackResolver.ResolveEventPackTx, wavee7.Cultivate.ResolveEventPackTx, wavee7.FundNew.ResolveEventPackTx, wavee7.LevelCharge.ResolveEventPackTx, wavee7.Router.ResolveEventPackTx, wavee8d2.Child.ResolveEventPackTx, wavee8d2.Router.ResolveEventPackTx, wavee8i1b.Resolver.ResolveEventPackTx at internal/application/commerceprivilege/tap.go:225",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"

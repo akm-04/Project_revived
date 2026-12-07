@@ -20,14 +20,16 @@ import (
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee10b"
 	"gxb.local/backend/v2/internal/domain/identity"
-	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/domain/objective"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// Claims reads the shared claim ledger rows of one occurrence.
+// Claims reads the shared claim ledger rows of one occurrence: the bounded
+// page other windows need and the lossless roll history 1050's board walk
+// rebuilds from.
 type Claims interface {
 	ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]appevents.Claim, error)
+	ClaimsForPlayerPeriodPrefixTx(context.Context, tx.Queryer, int64, int64, string) ([]appevents.Claim, error)
 }
 
 // Gifts expands one gift row of the caller-pinned content revision.
@@ -57,6 +59,7 @@ type Stacks interface {
 // Facts reads the append-only event fact ledger (1214 mission row 2).
 type Facts interface {
 	SumFactDeltaTx(context.Context, tx.Queryer, identity.PlayerID, string, time.Time, time.Time) (int64, error)
+	CountFactDaysTx(context.Context, tx.Queryer, identity.PlayerID, string, int64, time.Time, time.Time) (int64, error)
 }
 
 // Spends reads the append-only spend ledger (1214 mission row 4).
@@ -152,8 +155,8 @@ func (c *Child) ExactDetailsTx(ctx context.Context, q tx.Queryer, playerID ident
 	return c.DetailsTx(ctx, q, playerID, occurrence, at)
 }
 
-func (c *Child) sakuraDetails(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time, claims []appevents.Claim) (map[string]any, error) {
-	rolls, err := d.SakuraRollsOf(recordsOf(claims))
+func (c *Child) sakuraDetails(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time, _ []appevents.Claim) (map[string]any, error) {
+	rolls, err := c.sakuraRolls(ctx, q, playerID, occurrence.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -224,34 +227,20 @@ func (c *Child) wufuCounts(ctx context.Context, q tx.Queryer, playerID identity.
 }
 
 // medalDays counts the game days in [from, to) that earned at least
-// d.WufuMedalThreshold daily activity medals.
+// d.WufuMedalThreshold daily activity medals. The fact owner's day bucket is
+// uncapped, so a permanent occurrence never stops counting after 400 days.
 func (c *Child) medalDays(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, from, to time.Time) (int64, error) {
-	const boundedDays = 400
-	days := int64(0)
-	for day, scanned := modes.Day(from), 0; scanned < boundedDays; day, scanned = day+1, scanned+1 {
-		dayStart := modes.DayBegins(day)
-		if !dayStart.Before(to) {
-			break
-		}
-		dayEnd := modes.DayBegins(day + 1)
-		if dayStart.Before(from) {
-			dayStart = from
-		}
-		if dayEnd.After(to) {
-			dayEnd = to
-		}
-		if !dayEnd.After(dayStart) {
-			continue
-		}
-		medals, err := c.Facts.SumFactDeltaTx(ctx, q, playerID, objective.DailyQuestMedalKind, dayStart, dayEnd)
-		if err != nil {
-			return 0, err
-		}
-		if medals >= d.WufuMedalThreshold {
-			days++
-		}
+	return c.Facts.CountFactDaysTx(ctx, q, playerID, objective.DailyQuestMedalKind, d.WufuMedalThreshold, from, to)
+}
+
+// sakuraRolls reads the complete ordinal history of one occurrence; the
+// bounded claim page cannot rebuild a walk longer than 1000 rolls.
+func (c *Child) sakuraRolls(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64) ([]d.SakuraRoll, error) {
+	claims, err := c.Claims.ClaimsForPlayerPeriodPrefixTx(ctx, q, int64(playerID), occurrenceID, d.SakuraRollPeriodPrefix)
+	if err != nil {
+		return nil, err
 	}
-	return days, nil
+	return d.SakuraRollsOf(recordsOf(claims))
 }
 
 func (c *Child) specialFuCount(ctx context.Context, q tx.Queryer, playerID identity.PlayerID) (int64, error) {
@@ -357,11 +346,7 @@ func (c *Child) claimSakura(ctx context.Context, scope appevents.MutationScope, 
 	if at.IsZero() || !scope.Occurrence.Active(at) {
 		return appevents.ClaimResult{}, refused("the activity is not running")
 	}
-	claims, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
-	if err != nil {
-		return appevents.ClaimResult{}, err
-	}
-	rolls, err := d.SakuraRollsOf(recordsOf(claims))
+	rolls, err := c.sakuraRolls(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
@@ -411,11 +396,7 @@ func (c *Child) claimSakura(ctx context.Context, scope appevents.MutationScope, 
 			return appevents.ClaimResult{}, err
 		}
 	}
-	refreshed, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
-	if err != nil {
-		return appevents.ClaimResult{}, err
-	}
-	nextRolls, err := d.SakuraRollsOf(recordsOf(refreshed))
+	nextRolls, err := c.sakuraRolls(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}

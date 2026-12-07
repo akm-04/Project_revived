@@ -69,6 +69,14 @@ type EventPackResolver interface {
 	ResolveEventPackTx(context.Context, tx.Tx, identity.ActorContext, int64, string, time.Time, operation.Context) (d.ChargeProduct, []grant.Line, error)
 }
 
+// ChargeRebate settles the running recharge rebate of a qualifying charge
+// (1143 Goddess Blessing). It grants the occurrence-bounded difference and
+// records it in its own claim ledger, so the tap itself stays the only charge
+// authority.
+type ChargeRebate interface {
+	SettleChargeRebateTx(context.Context, tx.Tx, identity.ActorContext, operation.Context, string, time.Time, int64) error
+}
+
 // Charge owns the recharge tap (I9_COMMERCE_CHARGE_V1 C8).
 type Charge struct {
 	Timed       gen.TimedRunner
@@ -85,6 +93,9 @@ type Charge struct {
 	// EventPacks is optional: nil keeps the base catalogue the only tap
 	// surface, so every existing composition and test behaves unchanged.
 	EventPacks EventPackResolver
+	// Rebate is optional: nil leaves the qualifying charge without a rebate,
+	// so every existing composition and test behaves unchanged.
+	Rebate ChargeRebate
 }
 
 type TapRequest struct {
@@ -338,6 +349,11 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 		event := d.ChargeEvent{EventID: eventID, PlayerID: a.PlayerID, LogicalServerID: a.LogicalServerID, ChargeID: q.ChargeID, QualifyingDiamonds: qualifying, At: at, OperationID: sc.Operation.Operation().ID}
 		if e = s.Store.InsertChargeEventTx(c, sc.Tx, event); e != nil {
 			return nil, e
+		}
+		if s.Rebate != nil {
+			if e = s.Rebate.SettleChargeRebateTx(c, sc.Tx, a, sc.Operation.Operation(), revision, at, qualifying); e != nil {
+				return nil, e
+			}
 		}
 	}
 	if e = s.Store.SaveCardsTx(c, sc.Tx, a.PlayerID, nextCards, at); e != nil {

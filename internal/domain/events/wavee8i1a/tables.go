@@ -148,6 +148,10 @@ func MoegirlsGiftOf(id int64) (MoegirlsGift, bool) {
 // (Activity1143.lua:36 divides it by 100): 10000 is 100%.
 const GoddessRebateRate int64 = 10000
 
+// GoddessRebateRowID is 1143's one permanent claim row: it stores the total
+// rebate already granted to the player in the occurrence.
+const GoddessRebateRowID int64 = 1
+
 // GiftIDs lists every gift one activity's MID 231 arm can grant. 1040 claims
 // through MID 1051 and 1143 grants nothing, so both list none.
 func GiftIDs(activityID int64) []int64 {

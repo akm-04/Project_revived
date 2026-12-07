@@ -21,6 +21,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/stockruntime"
 	"gxb.local/backend/v2/internal/application/activitydirectory"
 	apphero "gxb.local/backend/v2/internal/application/characterhero"
+	cp "gxb.local/backend/v2/internal/application/commerceprivilege"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appeventswavee8i1a "gxb.local/backend/v2/internal/application/events/wavee8i1a"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
@@ -39,6 +40,7 @@ type waveE8I1AFixture struct {
 	modules  appevents.Modules
 	activity stockruntime.ActivityDispatcher
 	reward   stockruntime.ActivityRewardDispatcher
+	rebate   appeventswavee8i1a.Child
 }
 
 // waveE8I1AServices builds the production constructors of the six windows:
@@ -61,14 +63,19 @@ func waveE8I1AServices(t *testing.T, p *pg.Pool) waveE8I1AFixture {
 
 	ids := appeventswavee8i1a.ActivityIDs()
 	list := make([]appevents.Module, 0, len(ids))
+	var rebate appeventswavee8i1a.Child
 	for _, activityID := range ids {
-		list = append(list, appeventswavee8i1a.Module(appeventswavee8i1a.Child{
+		child := appeventswavee8i1a.Child{
 			ActivityID:   activityID,
 			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: choiceGrant},
 			Claims:       eventstore.Store{}, Charges: commerceprivilegestore.Store{},
 			ServerPlayers: commerceprivilegestore.Store{}, Privileges: privilege,
 			Spends: values, Occurrences: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
-		}))
+		}
+		list = append(list, appeventswavee8i1a.Module(child))
+		if activityID == d.GoddessBlessingActivityID {
+			rebate = child
+		}
 	}
 	modules, err := appevents.NewModules(list...)
 	if err != nil {
@@ -85,6 +92,7 @@ func waveE8I1AServices(t *testing.T, p *pg.Pool) waveE8I1AFixture {
 		modules:  modules,
 		activity: stockruntime.ActivityDispatcher{Service: runtime, Reads: runner, Levels: i4store.PlayerDirectoryReader{}},
 		reward:   stockruntime.ActivityRewardDispatcher{Service: claims},
+		rebate:   rebate,
 	}
 }
 
@@ -305,8 +313,20 @@ func TestEventWaveE8I1ANative(t *testing.T) {
 	}
 
 	// One 10000-diamond tap charges the actor in the event day and lifts VIP
-	// above the 1024 VIP-3 tab.
-	chargeTap(t, p, revision, a, 80001002, uuid().String())
+	// above the 1024 VIP-3 tab; 1143's hook grants the same 10000 back.
+	charge := chargeService(p)
+	charge.Rebate = f.rebate
+	if _, err := charge.Tap(ctx, a, cp.TapRequest{ChargeID: 80001002, IntentID: uuid().String()}, opPinned(revision)); err != nil {
+		t.Fatal("rebate tap", err)
+	}
+	var rebateGranted int64
+	if err := p.Raw().QueryRow(ctx, "SELECT COALESCE((award_body->>'granted')::bigint,0) FROM player_event_claims WHERE player_id=$1 AND occurrence_id=(SELECT MAX(id) FROM event_occurrences WHERE activity_id=$2) AND tier=$3 AND period=$4",
+		int64(a.PlayerID), d.GoddessBlessingActivityID, d.GoddessRebateRowID, appevents.PermanentPeriod()).Scan(&rebateGranted); err != nil {
+		t.Fatal("1143 rebate row", err)
+	}
+	if rebateGranted != 10000 {
+		t.Fatalf("1143 rebate granted = %d, want 10000", rebateGranted)
+	}
 	now := time.Now().UTC()
 	for _, player := range extras {
 		waveE8I1AChargeRow(t, p, server, player, now, 10000)

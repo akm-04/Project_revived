@@ -18,6 +18,8 @@ import (
 	d "gxb.local/backend/v2/internal/domain/events/wavee8i1a"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/modes"
+	"gxb.local/backend/v2/internal/foundation/operation"
+	"gxb.local/backend/v2/internal/foundation/payload"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -370,6 +372,92 @@ func (c Child) CheckCatalogueTx(ctx context.Context, q tx.Queryer, activityID in
 		}
 	}
 	return nil
+}
+
+// SettleChargeRebateTx grants 1143's rebate for one qualifying charge. The
+// charge ledger already holds the row, so the cumulative charge over the
+// occurrence is final; the claim row at GoddessRebateRowID stores the rebate
+// granted so far and a second charge or a replay grants only the difference.
+// It is a no-op for the other five windows and for a charge outside an
+// occurrence.
+func (c Child) SettleChargeRebateTx(ctx context.Context, t tx.Tx, actor identity.ActorContext, op operation.Context, revision string, at time.Time, diamonds int64) error {
+	if c.ActivityID != d.GoddessBlessingActivityID || diamonds <= 0 {
+		return nil
+	}
+	if t == nil || !actor.PlayerID.Valid() || at.IsZero() ||
+		c.Occurrences == nil || c.Charges == nil || c.Entitlements.Claims == nil || c.Entitlements.Grant.Grants == nil {
+		return appevents.ErrUnavailable
+	}
+	occurrence, err := c.Occurrences.ClaimOccurrenceTx(ctx, t, int64(actor.LogicalServerID), d.GoddessBlessingActivityID, at)
+	if err != nil {
+		return err
+	}
+	if occurrence == nil {
+		return nil
+	}
+	from, to := occurrenceWindow(*occurrence, at)
+	// The window is half-open and the tap inserted this charge at at, so extend
+	// by the ledger's microsecond resolution to include it.
+	if to.Equal(at) {
+		to = to.Add(time.Microsecond)
+	}
+	total, err := c.Charges.PlayerChargeTx(ctx, t, actor.PlayerID, from, to)
+	if err != nil {
+		return err
+	}
+	target := d.GoddessRebate(total)
+	claim, err := rebateClaim(*occurrence, actor, at)
+	if err != nil {
+		return err
+	}
+	stored, won, err := c.Entitlements.Claims.InsertClaimTx(ctx, t, claim)
+	if err != nil {
+		return err
+	}
+	previous := int64(0)
+	if !won {
+		var body goddessRebateBody
+		if err := payload.Decode("player_event_claims", stored.PayloadVersion, stored.AwardBody, &body); err != nil {
+			return err
+		}
+		previous = body.Granted
+	}
+	if target <= previous {
+		return nil
+	}
+	lines := []events.RewardLine{{Kind: events.RewardKindCurrency, ResourceKey: "crystal", Amount: target - previous}}
+	if _, err := c.Entitlements.Grant.GrantLines(ctx, t, actor, op, occurrence, lines, revision, rebateBusinessKey(target)); err != nil {
+		return err
+	}
+	body, version, err := payload.Encode(goddessRebateBody{Granted: target})
+	if err != nil {
+		return err
+	}
+	stored.PayloadVersion = version
+	return c.Entitlements.Claims.UpdateClaimReplyTx(ctx, t, stored, body)
+}
+
+// goddessRebateBody is the stored cumulative rebate of the one 1143 claim row.
+type goddessRebateBody struct {
+	Granted int64 `json:"granted"`
+}
+
+func rebateClaim(occurrence events.Occurrence, actor identity.ActorContext, at time.Time) (appevents.Claim, error) {
+	body, version, err := payload.Encode(goddessRebateBody{})
+	if err != nil {
+		return appevents.Claim{}, err
+	}
+	return appevents.Claim{
+		PlayerID: int64(actor.PlayerID), OccurrenceID: occurrence.ID,
+		Tier: d.GoddessRebateRowID, Period: appevents.PermanentPeriod(), Choice: 1,
+		ClaimedAt: at.UTC(), GrantReceipt: fmt.Sprintf("1143-rebate:%d:%d", occurrence.ID, actor.PlayerID),
+		AwardBody: body, PayloadVersion: version,
+	}, nil
+}
+
+// rebateBusinessKey makes the i5 grant at-most-once for one cumulative total.
+func rebateBusinessKey(target int64) string {
+	return fmt.Sprintf("1143-rebate:%d", target)
 }
 
 // SettleMinigameTx settles nothing: an unclaimed window gift expires with the

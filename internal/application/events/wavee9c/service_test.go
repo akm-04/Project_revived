@@ -5,7 +5,6 @@ import (
 	"testing"
 	"time"
 
-	appevents "gxb.local/backend/v2/internal/application/events"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee9c"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -21,6 +20,7 @@ type fakeClaims struct {
 	freeDraws map[int64]int64
 	exchanges map[int64]int64
 	today     map[int64]int64
+	rareWins  int64
 }
 
 func (f fakeClaims) ClaimCountsByAwardTx(context.Context, tx.Queryer, int64, int64) (map[int64]int64, error) {
@@ -39,8 +39,8 @@ func (f fakeClaims) ClaimCountsByAwardPrefixTx(_ context.Context, _ tx.Queryer, 
 	return f.today, nil
 }
 
-func (f fakeClaims) ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]appevents.Claim, error) {
-	return nil, nil
+func (f fakeClaims) CountAwardBodyItemTx(context.Context, tx.Queryer, int64, int64, []string, int64) (int64, error) {
+	return f.rareWins, nil
 }
 
 // TestPoolDetailsCountersCrossTheClaimPage proves the pool counters use the
