@@ -1499,7 +1499,7 @@
   },
   {
    "callees": 10,
-   "callers": 18,
+   "callers": 19,
    "mids": 0,
    "name": "operator",
    "path": "internal/application/operator",
@@ -1841,12 +1841,21 @@
   },
   {
    "callees": 17,
-   "callers": 6,
+   "callers": 7,
    "mids": 23,
    "name": "topfloor",
    "path": "internal/application/topfloor",
    "purpose": "composes the Top Floor owner (C5B_TOP_FLOOR_MODE_V1): ladder entry, opponents, tickets, START through the Combat foundation, terminal rank settlement, daily mail settlement and history facts",
    "tables": 17
+  },
+  {
+   "callees": 2,
+   "callers": 0,
+   "mids": 0,
+   "name": "topfloortuning",
+   "path": "internal/application/topfloortuning",
+   "purpose": "",
+   "tables": 0
   },
   {
    "callees": 16,

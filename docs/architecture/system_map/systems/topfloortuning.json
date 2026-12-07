@@ -1,0 +1,55 @@
+{
+ "background": [],
+ "content": [],
+ "contracts": [],
+ "decorated_by": [],
+ "dispatcher_files": [],
+ "facts": {
+  "consumers": {},
+  "emits": [],
+  "reads": []
+ },
+ "locks": {
+  "profiles": [
+   {
+    "lock_timeout_ms": 500,
+    "name": "topfloor-tuning"
+   }
+  ],
+  "ranks": [],
+  "row_lock_methods": {
+   "operator_tuning_history": [
+    "topfloorstore.TuningRevisionCurrentTx"
+   ]
+  },
+  "row_locks": [
+   "operator_tuning_history"
+  ],
+  "unresolved_methods": []
+ },
+ "login": [],
+ "mids": [],
+ "name": "topfloortuning",
+ "pushes": [],
+ "stores": [
+  "internal/adapters/postgres/topfloorstore"
+ ],
+ "tables": {
+  "owned": [],
+  "read": [
+   "operator_tuning_history",
+   "top_floor_task_bans"
+  ],
+  "written": [
+   "operator_tuning_history",
+   "top_floor_task_bans"
+  ]
+ },
+ "tests": {
+  "integration": [],
+  "scenarios_naming": [],
+  "unit": [
+   "tuning_commands_test.go"
+  ]
+ }
+}

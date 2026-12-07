@@ -7026,7 +7026,8 @@
     "shop",
     "socialexchange",
     "socialinvite",
-    "summon"
+    "summon",
+    "topfloortuning"
    ]
   },
   {
@@ -7251,7 +7252,8 @@
     "internal/adapters/postgres/shopstore",
     "internal/adapters/postgres/socialexchangestore",
     "internal/adapters/postgres/socialinvitestore",
-    "internal/adapters/postgres/summonstore"
+    "internal/adapters/postgres/summonstore",
+    "internal/adapters/postgres/topfloorstore"
    ],
    "declared": false
   },
