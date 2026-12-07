@@ -6976,6 +6976,21 @@
  ],
  "unattributed_pushes": [
   {
+   "kind": "notice",
+   "parent_mid": 36854,
+   "namespace": "rt.NoticeNamespaceGeneric",
+   "notice_type": 32,
+   "roles": [
+    "Role",
+    "World"
+   ],
+   "file": "internal/adapters/stockruntime/ragnarok_room_notice.go",
+   "line": 28,
+   "app_imports": [
+    "events/wavee14c"
+   ]
+  },
+  {
    "kind": "direct",
    "mid": 36855,
    "roles": [

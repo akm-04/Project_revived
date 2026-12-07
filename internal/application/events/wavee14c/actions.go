@@ -200,6 +200,9 @@ func (c *Child) MissionAward(ctx context.Context, actor identity.ActorContext, o
 			if err != nil {
 				return nil, err
 			}
+			if err := c.hydrateMissions(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence, scope.TimedOperation.DecisionAt(), &state); err != nil {
+				return nil, err
+			}
 			if !state.MissionAwardReady() {
 				return nil, refused("the missions are not complete")
 			}
@@ -639,6 +642,9 @@ func (c *Child) enterSingleBody(ctx context.Context, scope appevents.MutationSco
 	now := scope.TimedOperation.DecisionAt().Unix()
 	expired := state.Single.Started && now-state.Single.StartTime >= d.BossTimeLimit
 	if !state.Single.Started || expired || state.Single.Finished {
+		if err := c.debitItem(ctx, scope, d.BossTicketItemID, 1); err != nil {
+			return nil, err
+		}
 		state.Single = d.SingleState{Started: true, StartTime: now}
 		state.Single.MonsterDamage = make([]int64, d.SingleMonsterCount)
 		state.Single.MonsterDead = make([]bool, d.SingleMonsterCount)
@@ -676,7 +682,11 @@ func (c *Child) StartSingleFight(ctx context.Context, actor identity.ActorContex
 			if !state.Single.Started || state.Single.Finished {
 				return nil, refused("the encounter is not open")
 			}
+			if state.Single.MonsterDead[request.Position-1] {
+				return nil, refused("the monster is already defeated")
+			}
 			state.Single.Position = request.Position
+			state.Single.ActivePosition = request.Position
 			state.Single.Heroes = append([]int64(nil), request.Formation...)
 			if err := c.saveState(ctx, scope, state, stored); err != nil {
 				return nil, err
@@ -718,9 +728,23 @@ func (c *Child) singleResultBody(ctx context.Context, scope appevents.MutationSc
 	if !state.Single.Started || state.Single.Finished {
 		return singleExistReply(state.Single)
 	}
+	if state.Single.ActivePosition != request.Position {
+		return nil, refused("start the battle before reporting its result")
+	}
 	position := int(request.Position - 1)
-	state.Single.MonsterDamage[position] += request.Damage
-	state.Single.Damage += request.Damage
+	if state.Single.MonsterDead[position] {
+		return singleExistReply(state.Single)
+	}
+	capped := request.Damage
+	if remaining := d.BossKillDamage - state.Single.MonsterDamage[position]; capped > remaining {
+		capped = remaining
+	}
+	if capped < 0 {
+		capped = 0
+	}
+	state.Single.MonsterDamage[position] += capped
+	state.Single.Damage += capped
+	state.Single.ActivePosition = 0
 	if state.Single.MonsterDamage[position] >= d.BossKillDamage {
 		state.Single.MonsterDead[position] = true
 	}
@@ -849,6 +873,9 @@ func (c *Child) EnterTeamFight(ctx context.Context, actor identity.ActorContext,
 			if room.Started {
 				return json.RawMessage(`{}`), nil
 			}
+			if err := c.debitItem(ctx, scope, d.BossTicketItemID, 1); err != nil {
+				return nil, err
+			}
 			room.Started = true
 			room.StartTime = scope.TimedOperation.DecisionAt().Unix()
 			room.Positions = append([]int64(nil), room.Members...)
@@ -857,6 +884,9 @@ func (c *Child) EnterTeamFight(ctx context.Context, actor identity.ActorContext,
 			room.Finished = false
 			if err := c.saveRoom(ctx, scope, record, room.Normalize()); err != nil {
 				return nil, err
+			}
+			if c.RoomNotices != nil {
+				c.RoomNotices.EmitRoomNotice(ctx, scope.Occurrence.ID, room.RoomID, FunctionEnterTeamFight)
 			}
 			return json.RawMessage(`{}`), nil
 		})
@@ -896,6 +926,9 @@ func (c *Child) StartTeamFight(ctx context.Context, actor identity.ActorContext,
 			if err := c.saveRoom(ctx, scope, record, room.Normalize()); err != nil {
 				return nil, err
 			}
+			if c.RoomNotices != nil {
+				c.RoomNotices.EmitRoomNotice(ctx, scope.Occurrence.ID, room.RoomID, FunctionEnterTeamFight)
+			}
 			return json.RawMessage(`{}`), nil
 		})
 }
@@ -933,6 +966,9 @@ func (c *Child) TeamFightResult(ctx context.Context, actor identity.ActorContext
 			if err := c.saveRoom(ctx, scope, record, room.Normalize()); err != nil {
 				return nil, err
 			}
+			if c.RoomNotices != nil {
+				c.RoomNotices.EmitRoomNotice(ctx, scope.Occurrence.ID, room.RoomID, FunctionTeamFightResult)
+			}
 			return json.Marshal(map[string]any{"error_code": int64(0)})
 		})
 }
@@ -969,33 +1005,47 @@ func (c *Child) finishTeamBody(ctx context.Context, scope appevents.MutationScop
 		return json.RawMessage(`{}`), nil
 	}
 	elapsed := scope.TimedOperation.DecisionAt().Unix() - room.StartTime
-	for index, member := range room.Members {
-		damage := int64(0)
-		if index < len(room.Damage) {
-			damage = room.Damage[index]
+	allDefeated := len(room.Damage) >= d.TeamMonsterCount
+	for i := 0; i < d.TeamMonsterCount && allDefeated; i++ {
+		if room.Damage[i] < d.BossKillDamage {
+			allDefeated = false
 		}
-		if damage <= 0 {
-			continue
-		}
-		_, _, _, totalScore, _ := settlementScores(damage, elapsed, 0)
-		giftID, found := d.BossAwardGift(totalScore)
-		if !found {
-			continue
-		}
-		memberActor := identity.ActorContext{LogicalServerID: scope.Actor.LogicalServerID, PlayerID: identity.PlayerID(member)}
-		gift, _ := d.GiftFor(giftID)
-		if _, err := c.Entitlements.Grant.GrantLines(ctx, scope.Tx, memberActor, scope.GrantOperation, &scope.Occurrence,
-			grantLines(gift), scope.ContentRevision,
-			fmt.Sprintf("events:e14c:%d:%d:team:%d", scope.Occurrence.ID, member, room.StartTime)); err != nil {
-			return nil, err
-		}
-		if err := c.saveBoardFor(ctx, scope, identity.PlayerID(member), d.CarryPeriod, totalScore); err != nil {
-			return nil, err
+	}
+	if !allDefeated && elapsed < d.BossTimeLimit {
+		return nil, refused("the team fight has not reached the time limit or defeated all bosses")
+	}
+	if allDefeated {
+		for index, member := range room.Members {
+			damage := int64(0)
+			if index < len(room.Damage) {
+				damage = room.Damage[index]
+			}
+			if damage <= 0 {
+				continue
+			}
+			_, _, _, totalScore, _ := settlementScores(damage, elapsed, 0)
+			giftID, found := d.BossAwardGift(totalScore)
+			if !found {
+				continue
+			}
+			memberActor := identity.ActorContext{LogicalServerID: scope.Actor.LogicalServerID, PlayerID: identity.PlayerID(member)}
+			gift, _ := d.GiftFor(giftID)
+			if _, err := c.Entitlements.Grant.GrantLines(ctx, scope.Tx, memberActor, scope.GrantOperation, &scope.Occurrence,
+				grantLines(gift), scope.ContentRevision,
+				fmt.Sprintf("events:e14c:%d:%d:team:%d", scope.Occurrence.ID, member, room.StartTime)); err != nil {
+				return nil, err
+			}
+			if err := c.saveBoardFor(ctx, scope, identity.PlayerID(member), d.CarryPeriod, totalScore); err != nil {
+				return nil, err
+			}
 		}
 	}
 	room.Finished = true
 	if err := c.saveRoom(ctx, scope, record, room.Normalize()); err != nil {
 		return nil, err
+	}
+	if c.RoomNotices != nil {
+		c.RoomNotices.EmitRoomNotice(ctx, scope.Occurrence.ID, room.RoomID, FunctionFinishTeamFight)
 	}
 	return json.RawMessage(`{}`), nil
 }

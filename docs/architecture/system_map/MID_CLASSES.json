@@ -18921,17 +18921,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -18979,17 +18979,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -19039,17 +19039,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -19064,8 +19064,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -19157,7 +19159,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -19165,7 +19167,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -19173,7 +19175,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -19346,6 +19348,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -19515,11 +19527,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -19561,17 +19573,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -19619,17 +19631,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -19679,17 +19691,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -19704,8 +19716,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -19797,7 +19811,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -19805,7 +19819,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -19813,7 +19827,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -19986,6 +20000,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -20155,11 +20179,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -20201,17 +20225,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -20259,17 +20283,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -20319,17 +20343,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -20344,8 +20368,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -20437,7 +20463,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -20445,7 +20471,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -20453,7 +20479,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -20626,6 +20652,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -20795,11 +20831,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -20841,17 +20877,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -20899,17 +20935,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -20959,17 +20995,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -20984,8 +21020,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -21077,7 +21115,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -21085,7 +21123,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -21093,7 +21131,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -21266,6 +21304,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -21435,11 +21483,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -21481,17 +21529,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -21539,17 +21587,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -21599,17 +21647,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -21624,8 +21672,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -21717,7 +21767,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -21725,7 +21775,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -21733,7 +21783,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -21906,6 +21956,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -22075,11 +22135,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -22121,17 +22181,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -22179,17 +22239,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -22239,17 +22299,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -22264,8 +22324,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -22357,7 +22419,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -22365,7 +22427,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -22373,7 +22435,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -22546,6 +22608,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -22715,11 +22787,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -22761,17 +22833,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -22819,17 +22891,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -22879,17 +22951,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -22904,8 +22976,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -22997,7 +23071,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -23005,7 +23079,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -23013,7 +23087,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -23186,6 +23260,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -23355,11 +23439,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -23401,17 +23485,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -23459,17 +23543,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -23519,17 +23603,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -23544,8 +23628,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -23637,7 +23723,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -23645,7 +23731,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -23653,7 +23739,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -23826,6 +23912,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -23995,11 +24091,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -24041,17 +24137,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -24099,17 +24195,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -24159,17 +24255,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -24184,8 +24280,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -24277,7 +24375,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -24285,7 +24383,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -24293,7 +24391,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -24466,6 +24564,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -24635,11 +24743,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -24681,17 +24789,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -24739,17 +24847,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -24799,17 +24907,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -24824,8 +24932,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -24917,7 +25027,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -24925,7 +25035,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -24933,7 +25043,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -25106,6 +25216,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -25275,11 +25395,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -25321,17 +25441,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -25379,17 +25499,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -25439,17 +25559,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -25464,8 +25584,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -25557,7 +25679,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -25565,7 +25687,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -25573,7 +25695,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -25746,6 +25868,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -25915,11 +26047,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -25961,17 +26093,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -26019,17 +26151,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -26079,17 +26211,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -26104,8 +26236,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -26197,7 +26331,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -26205,7 +26339,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -26213,7 +26347,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -26386,6 +26520,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -26555,11 +26699,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -26601,17 +26745,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -26659,17 +26803,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -26719,17 +26863,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -26744,8 +26888,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -26837,7 +26983,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -26845,7 +26991,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -26853,7 +26999,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -27026,6 +27172,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -27195,11 +27351,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -27241,17 +27397,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -27299,17 +27455,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -27359,17 +27515,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -27384,8 +27540,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -27477,7 +27635,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -27485,7 +27643,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -27493,7 +27651,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -27666,6 +27824,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -27835,11 +28003,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -27881,17 +28049,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "serializable"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "serializable"
     },
     {
@@ -27939,17 +28107,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "true"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "false"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "false"
     },
     {
@@ -27999,17 +28167,17 @@
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 67,
+     "line": 75,
      "value": "1"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 379,
+     "line": 387,
      "value": "3"
     },
     {
      "file": "internal/application/socialgift/service.go",
-     "line": 559,
+     "line": 578,
      "value": "3"
     },
     {
@@ -28024,8 +28192,10 @@
     }
    ],
    "state_writes": [
+    "internal/adapters/postgres/adventurestore/store.go:54",
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/frienddmstore/store.go:151",
     "internal/adapters/postgres/frienddmstore/store.go:194",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -28117,7 +28287,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.read",
      "isolation": "repeatable_read",
-     "line": 67,
+     "line": 75,
      "read_only": "true",
      "retry": "1"
     },
@@ -28125,7 +28295,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Send",
      "isolation": "serializable",
-     "line": 379,
+     "line": 387,
      "read_only": "false",
      "retry": "3"
     },
@@ -28133,7 +28303,7 @@
      "file": "internal/application/socialgift/service.go",
      "function": "Service.Claim",
      "isolation": "serializable",
-     "line": 559,
+     "line": 578,
      "read_only": "false",
      "retry": "3"
     },
@@ -28306,6 +28476,16 @@
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'function_id',function_id,'gate_kind',gate_kind,'required_level',required_level, 'raw_open_value',raw_open_value,'source_fact_key',source_fact_key, 'announcement_capability',announcement_capability ) ORDER BY function_id),'[]'::jsonb)::text FROM gxb_content_function_gates WHERE revision_id=$1"
     },
     {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT 1 FROM event_occurrences WHERE logical_server_id=$1 AND cancelled_at IS NULL AND settled_at IS NULL AND starts_at <= $2 AND (ends_at IS NULL OR ends_at > $2) )"
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/facts.go",
+     "line": 28,
+     "statement": "SELECT EXISTS("
+    },
+    {
      "file": "internal/adapters/postgres/frienddmstore/store.go",
      "line": 21,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('occurrence',jsonb_build_object('id',o.occurrence_id::text,'digest',o.operation_digest,'sender',o.sender_id,'recipient',o.recipient_id,'sequence',o.recipient_sequence,'accepted_at',o.accepted_at,'message',o.message,'friendship_generation',o.friendship_generation,'recipient_block_version',o.recipient_block_version,'content_revision',o.content_revision,'emoticon_id',o.emoticon_id,'entitlement_version',o.entitlement_version),'status',d.status,'version',d.state_version,'claim_generation',d.claim_generation,'owner_fence',d.owner_fence,'expires_at',d.expires_at,'updated_at',d.updated_at) ORDER BY o.recipient_sequence),'[]'::jsonb) FROM friend_dm_occurrences o JOIN friend_dm_delivery d USING(occurrence_id) WHERE d.recipient_id=$1 AND d.status='PENDING'"
@@ -28475,11 +28655,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED body at internal/application/mentor/service.go:133",
-    "UNRESOLVED body at internal/application/socialgift/service.go:67",
+    "UNRESOLVED body at internal/application/socialgift/service.go:75",
     "UNRESOLVED body at internal/application/socialprojection/service.go:86",
     "UNRESOLVED cancel at internal/adapters/stockruntime/social_dispatcher.go:171",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:347",
-    "UNRESOLVED cancel at internal/application/socialgift/service.go:513",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:355",
+    "UNRESOLVED cancel at internal/application/socialgift/service.go:532",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "transaction ReadOnly flag not statically decidable at internal/application/mentor/service.go:132",
     "transaction isolation not statically decidable at internal/application/mentor/service.go:132"
@@ -173657,7 +173837,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 231,
+     "line": 260,
      "value": "repeatable_read"
     }
    ],
@@ -173665,7 +173845,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 231,
+     "line": 260,
      "value": "true"
     }
    ],
@@ -173673,7 +173853,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 231,
+     "line": 260,
      "value": "1"
     }
    ],
@@ -173684,7 +173864,7 @@
      "file": "internal/application/events/wavee14c/service.go",
      "function": "Child.Info",
      "isolation": "repeatable_read",
-     "line": 231,
+     "line": 260,
      "read_only": "true",
      "retry": "1"
     }
@@ -173713,7 +173893,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 260,
+     "line": 289,
      "value": "repeatable_read"
     }
    ],
@@ -173721,7 +173901,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 260,
+     "line": 289,
      "value": "true"
     }
    ],
@@ -173729,7 +173909,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 260,
+     "line": 289,
      "value": "1"
     }
    ],
@@ -173740,7 +173920,7 @@
      "file": "internal/application/events/wavee14c/service.go",
      "function": "Child.CampInfo",
      "isolation": "repeatable_read",
-     "line": 260,
+     "line": 289,
      "read_only": "true",
      "retry": "1"
     }
@@ -174172,7 +174352,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 290,
+     "line": 319,
      "value": "repeatable_read"
     }
    ],
@@ -174180,7 +174360,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 290,
+     "line": 319,
      "value": "true"
     }
    ],
@@ -174188,7 +174368,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 290,
+     "line": 319,
      "value": "1"
     }
    ],
@@ -174199,12 +174379,32 @@
      "file": "internal/application/events/wavee14c/service.go",
      "function": "Child.MissionInfo",
      "isolation": "repeatable_read",
-     "line": 290,
+     "line": 319,
      "read_only": "true",
      "retry": "1"
     }
    ],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 659,
+     "statement": "SELECT EXISTS(SELECT 1 FROM a) AS exists, COALESCE((SELECT revision_id FROM a),'') AS revision_id, COALESCE((SELECT activation_version FROM a),0)::bigint AS activation_version, COALESCE((SELECT activated_at FROM a),'epoch'::timestamptz) AS activated_at, COALESCE((SELECT activated_by FROM a),'') AS activated_by"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 659,
+     "statement": "SELECT revision_id, activation_version, activated_at, activated_by FROM gxb_content_activation WHERE slot='content' )"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 659,
+     "statement": "WITH a AS ("
+    },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
@@ -174310,6 +174510,11 @@
      "file": "internal/adapters/postgres/contentstore/hero_origin_catalog.go",
      "line": 14,
      "statement": "SELECT COALESCE(jsonb_agg(table_id ORDER BY table_id),'[]'::jsonb)::text FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=origin_table_id"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/hero_progression.go",
+     "line": 215,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('item_id',r.item_id,'origin_table_id',r.partner_id) ORDER BY r.item_id),'[]'::jsonb)::text FROM gxb_content_resource_definitions r WHERE r.revision_id=$1 AND r.partner_id IS NOT NULL"
     },
     {
      "file": "internal/adapters/postgres/contentstore/hero_progression.go",
@@ -174780,7 +174985,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 319,
+     "line": 351,
      "value": "repeatable_read"
     }
    ],
@@ -174788,7 +174993,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 319,
+     "line": 351,
      "value": "true"
     }
    ],
@@ -174796,7 +175001,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 319,
+     "line": 351,
      "value": "1"
     }
    ],
@@ -174807,7 +175012,7 @@
      "file": "internal/application/events/wavee14c/service.go",
      "function": "Child.RoomList",
      "isolation": "repeatable_read",
-     "line": 319,
+     "line": 351,
      "read_only": "true",
      "retry": "1"
     }
@@ -175075,7 +175280,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 363,
+     "line": 395,
      "value": "repeatable_read"
     }
    ],
@@ -175083,7 +175288,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 363,
+     "line": 395,
      "value": "true"
     }
    ],
@@ -175091,7 +175296,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 363,
+     "line": 395,
      "value": "1"
     }
    ],
@@ -175102,7 +175307,7 @@
      "file": "internal/application/events/wavee14c/service.go",
      "function": "Child.ShopInfo",
      "isolation": "repeatable_read",
-     "line": 363,
+     "line": 395,
      "read_only": "true",
      "retry": "1"
     }
@@ -175321,7 +175526,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 393,
+     "line": 425,
      "value": "repeatable_read"
     }
    ],
@@ -175329,7 +175534,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 393,
+     "line": 425,
      "value": "true"
     }
    ],
@@ -175337,7 +175542,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 393,
+     "line": 425,
      "value": "1"
     }
    ],
@@ -175348,7 +175553,7 @@
      "file": "internal/application/events/wavee14c/service.go",
      "function": "Child.BossInfo",
      "isolation": "repeatable_read",
-     "line": 393,
+     "line": 425,
      "read_only": "true",
      "retry": "1"
     }
@@ -175377,7 +175582,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 422,
+     "line": 454,
      "value": "repeatable_read"
     }
    ],
@@ -175385,7 +175590,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 422,
+     "line": 454,
      "value": "true"
     }
    ],
@@ -175393,7 +175598,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee14c/service.go",
-     "line": 422,
+     "line": 454,
      "value": "1"
     }
    ],
@@ -175404,7 +175609,7 @@
      "file": "internal/application/events/wavee14c/service.go",
      "function": "Child.RankList",
      "isolation": "repeatable_read",
-     "line": 422,
+     "line": 454,
      "read_only": "true",
      "retry": "1"
     }
@@ -175716,7 +175921,13 @@
    ],
    "state_writes": [
     "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879"
+    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
+    "internal/adapters/postgres/i5store/store.go:284",
+    "internal/adapters/postgres/i5store/store.go:347",
+    "internal/adapters/postgres/i5store/store.go:402",
+    "internal/adapters/postgres/i5store/store.go:512",
+    "internal/adapters/postgres/i5store/store.go:562"
    ],
    "system": "events/wavee14c",
    "transactions": [
@@ -175730,6 +175941,46 @@
     }
    ],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_dorm_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
+     "line": 170,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 659,
+     "statement": "SELECT EXISTS(SELECT 1 FROM a) AS exists, COALESCE((SELECT revision_id FROM a),'') AS revision_id, COALESCE((SELECT activation_version FROM a),0)::bigint AS activation_version, COALESCE((SELECT activated_at FROM a),'epoch'::timestamptz) AS activated_at, COALESCE((SELECT activated_by FROM a),'') AS activated_by"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 659,
+     "statement": "SELECT revision_id, activation_version, activated_at, activated_by FROM gxb_content_activation WHERE slot='content' )"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 659,
+     "statement": "WITH a AS ("
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 760,
+     "statement": "SELECT class,catalog_status,settlement_activation,COALESCE(resource_key,''),COALESCE(item_id,0), COALESCE(stack_cap,0),COALESCE(overflow_to_mail,false),COALESCE(regen_seconds,0), COALESCE(regen_amount,0),COALESCE(cap_rule,''),COALESCE(static_cap,0),COALESCE(specialized_owner,''),COALESCE(reason,'') FROM gxb_content_resource_definitions WHERE revision_id=$1 AND class=$2 AND resource_key=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 760,
+     "statement": "SELECT class,catalog_status,settlement_activation,COALESCE(resource_key,''),COALESCE(item_id,0), COALESCE(stack_cap,0),COALESCE(overflow_to_mail,false),COALESCE(regen_seconds,0), COALESCE(regen_amount,0),COALESCE(cap_rule,''),COALESCE(static_cap,0),COALESCE(specialized_owner,''),COALESCE(reason,'') FROM gxb_content_resource_definitions WHERE revision_id=$1 AND item_id=$2"
+    },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
      "line": 129,
@@ -175768,7 +176019,8 @@
    ],
    "unknown": [
     "FANOUT CheckCatalogueTx has 66 implementers, not followed: academymarket.Child.CheckCatalogueTx, anniversarygacha.Child.CheckCatalogueTx, cardmatch.Child.CheckCatalogueTx, flipgift.Child.CheckCatalogueTx, growthfund.Child.CheckCatalogueTx, iappacks.Child.CheckCatalogueTx, kitelogin.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, moonwheel.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newopenservice.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, secretshop.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee10a.Child.CheckCatalogueTx, wavee10b.Child.CheckCatalogueTx, wavee10c.Child.CheckCatalogueTx, wavee10d.Child.CheckCatalogueTx, wavee10e.Child.CheckCatalogueTx, wavee10f.Child.CheckCatalogueTx, wavee10g.Child.CheckCatalogueTx, wavee10h.Child.CheckCatalogueTx, wavee11b.Child.CheckCatalogueTx, wavee11c.Child.CheckCatalogueTx, wavee11d.Child.CheckCatalogueTx, wavee11e.StarTreasure.CheckCatalogueTx, wavee11e.StickBless.CheckCatalogueTx, wavee11f.Child.CheckCatalogueTx, wavee11g.Child.CheckCatalogueTx, wavee11h.Child.CheckCatalogueTx, wavee12a.Child.CheckCatalogueTx, wavee12b.Child.CheckCatalogueTx, wavee13a.Child.CheckCatalogueTx, wavee14c.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx, wavee7.Cultivate.CheckCatalogueTx, wavee7.FundNew.CheckCatalogueTx, wavee7.LevelCharge.CheckCatalogueTx, wavee8a.Child.CheckCatalogueTx, wavee8c1.Child.CheckCatalogueTx, wavee8c2.Child.CheckCatalogueTx, wavee8d1.Child.CheckCatalogueTx, wavee8d2.Child.CheckCatalogueTx, wavee8e.Child.CheckCatalogueTx, wavee8f.Child.CheckCatalogueTx, wavee8g1.Child.CheckCatalogueTx, wavee8g2.Child.CheckCatalogueTx, wavee8h.Child.CheckCatalogueTx, wavee8i1a.Child.CheckCatalogueTx, wavee8i1b.Child.CheckCatalogueTx, wavee8i2.Fund.CheckCatalogueTx, wavee8i2.HotSpring.CheckCatalogueTx, wavee9a.Child.CheckCatalogueTx, wavee9b.Child.CheckCatalogueTx, wavee9c.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
-    "UNRESOLVED body at internal/application/events/mutation.go:162"
+    "UNRESOLVED body at internal/application/events/mutation.go:162",
+    "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
   },
@@ -176808,7 +177060,13 @@
    ],
    "state_writes": [
     "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879"
+    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
+    "internal/adapters/postgres/i5store/store.go:284",
+    "internal/adapters/postgres/i5store/store.go:347",
+    "internal/adapters/postgres/i5store/store.go:402",
+    "internal/adapters/postgres/i5store/store.go:512",
+    "internal/adapters/postgres/i5store/store.go:562"
    ],
    "system": "events/wavee14c",
    "transactions": [
@@ -176822,6 +177080,46 @@
     }
    ],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
+     "line": 25,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
+     "line": 25,
+     "statement": "SELECT payload::text FROM content_dorm_input_catalogs WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/dorm_inputs.go",
+     "line": 170,
+     "statement": "SELECT manifest::text FROM gxb_content_revisions WHERE revision_id=$1"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 659,
+     "statement": "SELECT EXISTS(SELECT 1 FROM a) AS exists, COALESCE((SELECT revision_id FROM a),'') AS revision_id, COALESCE((SELECT activation_version FROM a),0)::bigint AS activation_version, COALESCE((SELECT activated_at FROM a),'epoch'::timestamptz) AS activated_at, COALESCE((SELECT activated_by FROM a),'') AS activated_by"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 659,
+     "statement": "SELECT revision_id, activation_version, activated_at, activated_by FROM gxb_content_activation WHERE slot='content' )"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 659,
+     "statement": "WITH a AS ("
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 760,
+     "statement": "SELECT class,catalog_status,settlement_activation,COALESCE(resource_key,''),COALESCE(item_id,0), COALESCE(stack_cap,0),COALESCE(overflow_to_mail,false),COALESCE(regen_seconds,0), COALESCE(regen_amount,0),COALESCE(cap_rule,''),COALESCE(static_cap,0),COALESCE(specialized_owner,''),COALESCE(reason,'') FROM gxb_content_resource_definitions WHERE revision_id=$1 AND class=$2 AND resource_key=$3"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 760,
+     "statement": "SELECT class,catalog_status,settlement_activation,COALESCE(resource_key,''),COALESCE(item_id,0), COALESCE(stack_cap,0),COALESCE(overflow_to_mail,false),COALESCE(regen_seconds,0), COALESCE(regen_amount,0),COALESCE(cap_rule,''),COALESCE(static_cap,0),COALESCE(specialized_owner,''),COALESCE(reason,'') FROM gxb_content_resource_definitions WHERE revision_id=$1 AND item_id=$2"
+    },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
      "line": 129,
@@ -176865,7 +177163,8 @@
    ],
    "unknown": [
     "FANOUT CheckCatalogueTx has 66 implementers, not followed: academymarket.Child.CheckCatalogueTx, anniversarygacha.Child.CheckCatalogueTx, cardmatch.Child.CheckCatalogueTx, flipgift.Child.CheckCatalogueTx, growthfund.Child.CheckCatalogueTx, iappacks.Child.CheckCatalogueTx, kitelogin.Child.CheckCatalogueTx, monthcard.Child.CheckCatalogueTx, monthgift.Child.CheckCatalogueTx, moonwheel.Child.CheckCatalogueTx, newdate.Child.CheckCatalogueTx, newopenservice.Child.CheckCatalogueTx, newsevenlogin.Child.CheckCatalogueTx, onlinegift.Child.CheckCatalogueTx, openservice.Child.CheckCatalogueTx, petgift.Child.CheckCatalogueTx, pointexchange.Child.CheckCatalogueTx, rechargeboard.Child.CheckCatalogueTx, secretshop.Child.CheckCatalogueTx, sevenlogin.Child.CheckCatalogueTx, smallmonthcard.Child.CheckCatalogueTx, solarwheel.Child.CheckCatalogueTx, stoneexchange.Child.CheckCatalogueTx, vipweekly.Child.CheckCatalogueTx, wavee10a.Child.CheckCatalogueTx, wavee10b.Child.CheckCatalogueTx, wavee10c.Child.CheckCatalogueTx, wavee10d.Child.CheckCatalogueTx, wavee10e.Child.CheckCatalogueTx, wavee10f.Child.CheckCatalogueTx, wavee10g.Child.CheckCatalogueTx, wavee10h.Child.CheckCatalogueTx, wavee11b.Child.CheckCatalogueTx, wavee11c.Child.CheckCatalogueTx, wavee11d.Child.CheckCatalogueTx, wavee11e.StarTreasure.CheckCatalogueTx, wavee11e.StickBless.CheckCatalogueTx, wavee11f.Child.CheckCatalogueTx, wavee11g.Child.CheckCatalogueTx, wavee11h.Child.CheckCatalogueTx, wavee12a.Child.CheckCatalogueTx, wavee12b.Child.CheckCatalogueTx, wavee13a.Child.CheckCatalogueTx, wavee14c.Child.CheckCatalogueTx, wavee1a.Child.CheckCatalogueTx, wavee2.Child.CheckCatalogueTx, wavee7.Cultivate.CheckCatalogueTx, wavee7.FundNew.CheckCatalogueTx, wavee7.LevelCharge.CheckCatalogueTx, wavee8a.Child.CheckCatalogueTx, wavee8c1.Child.CheckCatalogueTx, wavee8c2.Child.CheckCatalogueTx, wavee8d1.Child.CheckCatalogueTx, wavee8d2.Child.CheckCatalogueTx, wavee8e.Child.CheckCatalogueTx, wavee8f.Child.CheckCatalogueTx, wavee8g1.Child.CheckCatalogueTx, wavee8g2.Child.CheckCatalogueTx, wavee8h.Child.CheckCatalogueTx, wavee8i1a.Child.CheckCatalogueTx, wavee8i1b.Child.CheckCatalogueTx, wavee8i2.Fund.CheckCatalogueTx, wavee8i2.HotSpring.CheckCatalogueTx, wavee9a.Child.CheckCatalogueTx, wavee9b.Child.CheckCatalogueTx, wavee9c.Child.CheckCatalogueTx at internal/application/events/mutation.go:242",
-    "UNRESOLVED body at internal/application/events/mutation.go:162"
+    "UNRESOLVED body at internal/application/events/mutation.go:162",
+    "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
   },

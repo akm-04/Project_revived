@@ -197,7 +197,12 @@ func TestEventWaveE14CNative(t *testing.T) {
 	}
 
 	// Three killed monsters settle the single boss once and rank the score.
+	grantGenuine(t, p, a, revision, "e14c single boss ticket", []grant.Line{{Kind: grant.StackItem, ItemID: d.BossTicketItemID, Amount: 1}})
+	singleTicketsBefore := waveE10HItem(t, p, int64(a.PlayerID), d.BossTicketItemID)
 	waveE14CDispatch(t, f, a, stockruntime.RagnarokEnterSingleFightMID, map[string]any{}, op())
+	if got := waveE10HItem(t, p, int64(a.PlayerID), d.BossTicketItemID); got != singleTicketsBefore-1 {
+		t.Fatalf("single boss tickets left = %d, want %d", got, singleTicketsBefore-1)
+	}
 	var result map[string]any
 	for position := int64(1); position <= d.SingleMonsterCount; position++ {
 		waveE14CDispatch(t, f, a, stockruntime.RagnarokStartSingleFightMID,
@@ -251,7 +256,12 @@ func TestEventWaveE14CNative(t *testing.T) {
 	waveE14CDispatch(t, f, a, stockruntime.RagnarokInviteFriendMID, map[string]any{"player_id": int64(b.PlayerID)}, op())
 	waveE14CDispatch(t, fc, c, stockruntime.RagnarokExitRoomMID, map[string]any{}, op())
 	waveE14CDispatch(t, fc, c, stockruntime.RagnarokJoinRoomMID, map[string]any{"room_id": roomID}, op())
+	grantGenuine(t, p, a, revision, "e14c team boss ticket", []grant.Line{{Kind: grant.StackItem, ItemID: d.BossTicketItemID, Amount: 1}})
+	teamTicketsBefore := waveE10HItem(t, p, int64(a.PlayerID), d.BossTicketItemID)
 	waveE14CDispatch(t, f, a, stockruntime.RagnarokEnterTeamFightMID, map[string]any{}, op())
+	if got := waveE10HItem(t, p, int64(a.PlayerID), d.BossTicketItemID); got != teamTicketsBefore-1 {
+		t.Fatalf("team boss tickets left = %d, want %d", got, teamTicketsBefore-1)
+	}
 	for index, member := range []waveE14CFixture{f, fb, fc} {
 		waveE14CDispatch(t, member, []identity.ActorContext{a, b, c}[index], stockruntime.RagnarokStartTeamFightMID,
 			map[string]any{"formation": formation, "pos": int64(index + 1)}, op())

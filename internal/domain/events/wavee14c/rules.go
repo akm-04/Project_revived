@@ -20,6 +20,7 @@ type State struct {
 	FirstEnter     bool             `json:"first_enter"`
 	CampaignStars  map[string]int64 `json:"campaign_stars"`
 	MissionCounts  map[string]int64 `json:"mission_counts"`
+	MissionOffsets map[string]int64 `json:"mission_offsets,omitempty"`
 	MissionLevels  map[string]int64 `json:"mission_levels"`
 	MissionClaimed bool             `json:"mission_claimed"`
 	ShopTimes      []int64          `json:"shop_times"`
@@ -38,8 +39,9 @@ type SingleState struct {
 	StartTime     int64    `json:"start_time"`
 	Heroes        []int64  `json:"heroes"`
 	DeadHeroes    []int64  `json:"dead_heroes"`
-	Position      int64    `json:"position"`
-	Damage        int64    `json:"damage"`
+	Position       int64    `json:"position"`
+	ActivePosition int64    `json:"active_position,omitempty"`
+	Damage         int64    `json:"damage"`
 	MonsterDamage []int64  `json:"monster_damage"`
 	MonsterDead   []bool   `json:"monster_dead"`
 	HeroStatus    []string `json:"hero_status"`
@@ -68,6 +70,9 @@ func (state State) Normalize() State {
 	}
 	if state.MissionCounts == nil {
 		state.MissionCounts = make(map[string]int64, len(Missions))
+	}
+	if state.MissionOffsets == nil {
+		state.MissionOffsets = make(map[string]int64, len(Missions))
 	}
 	if state.MissionLevels == nil {
 		state.MissionLevels = make(map[string]int64, len(Missions))
@@ -320,6 +325,10 @@ func (state *State) AdvanceMissions() {
 		if state.MissionLevels[key] < int64(len(mission.Conditions)) {
 			state.MissionLevels[key]++
 		}
+		if state.MissionOffsets == nil {
+			state.MissionOffsets = make(map[string]int64, len(Missions))
+		}
+		state.MissionOffsets[key] += condition
 		if state.MissionCounts[key] >= condition {
 			state.MissionCounts[key] -= condition
 		} else {

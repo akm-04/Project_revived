@@ -15,6 +15,7 @@ import (
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/playerdirectory"
+	"gxb.local/backend/v2/internal/domain/character"
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee14c"
@@ -77,6 +78,29 @@ type Catalogue interface {
 	CheckRewardsTxAtRevision(context.Context, tx.Queryer, string, []events.RewardLine) error
 }
 
+// MissionFacts reads occurrence-window objective facts for missions 2, 4, and 5.
+type MissionFacts interface {
+	SumFactDeltaTx(context.Context, tx.Queryer, identity.PlayerID, string, time.Time, time.Time) (int64, error)
+	SumFactDeltaByDomainsTx(context.Context, tx.Queryer, identity.PlayerID, string, []string, time.Time, time.Time) (int64, error)
+}
+
+// MissionSpends reads occurrence-window spends for missions 3 and 6.
+type MissionSpends interface {
+	SpendWindowTx(context.Context, tx.Queryer, identity.PlayerID, string, time.Time, time.Time) (int64, error)
+}
+
+// MissionGains reads occurrence-window gains for missions 7 and 8.
+type MissionGains interface {
+	GainWindowTx(context.Context, tx.Queryer, identity.PlayerID, string, time.Time, time.Time) (int64, error)
+	GainResourcesWindowTx(context.Context, tx.Queryer, identity.PlayerID, []string, time.Time, time.Time) (int64, error)
+}
+
+// ScrollContent resolves hero scroll item IDs for mission 7.
+type ScrollContent interface {
+	ActiveRevision(context.Context, tx.Queryer) (string, error)
+	HeroPieceMappingsTx(context.Context, tx.Queryer, string) ([]character.HeroPieceMapping, error)
+}
+
 // Child is activity 1203's application surface. Mutations is a pointer so the
 // composition root attaches the shared runner after the module list exists.
 type Child struct {
@@ -87,6 +111,11 @@ type Child struct {
 	Stacks       Stacks
 	Costs        Costs
 	Catalogue    Catalogue
+	Facts        MissionFacts
+	Spends       MissionSpends
+	Gains        MissionGains
+	Content      ScrollContent
+	RoomNotices  RoomNoticeEmitter
 	Entitlements appevents.Entitlements
 	Clock        Clock
 	Reads        tx.Runner
@@ -295,6 +324,9 @@ func (c *Child) MissionInfo(ctx context.Context, actor identity.ActorContext, op
 			}
 			state, _, err := c.loadState(ctx, scope.Tx, actor.PlayerID, occurrence.ID)
 			if err != nil {
+				return err
+			}
+			if err := c.hydrateMissions(ctx, scope.Tx, actor.PlayerID, *occurrence, at, &state); err != nil {
 				return err
 			}
 			out = missionBody(state)
