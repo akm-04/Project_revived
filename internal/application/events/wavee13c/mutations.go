@@ -4,12 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee13c"
 	"gxb.local/backend/v2/internal/domain/grant"
+	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
 // selectTx reserves one number of the current round and consumes one
@@ -180,43 +183,53 @@ func (c *Child) buyItemTx(ctx context.Context, scope appevents.MutationScope, co
 // settleCompleted pays the acting player every completed round they won and
 // have not been paid yet.
 func (c *Child) settleCompleted(ctx context.Context, scope appevents.MutationScope, day int64) error {
+	at := scope.TimedOperation.DecisionAt().UTC()
 	for roundDay := int64(1); roundDay < day; roundDay++ {
-		marks, err := c.Claims.RecentClaimsTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, settledPeriod(roundDay), 1)
-		if err != nil {
-			return err
-		}
-		if len(marks) > 0 {
-			continue
-		}
-		if err := c.settleRound(ctx, scope, roundDay); err != nil {
-			return err
-		}
-		mark := appevents.Claim{
-			PlayerID: int64(scope.Actor.PlayerID), OccurrenceID: scope.Occurrence.ID, Tier: 1,
-			Period: settledPeriod(roundDay), Choice: 1, ClaimedAt: scope.TimedOperation.DecisionAt().UTC(),
-			GrantReceipt:   fmt.Sprintf("event:%d:%d:settled:%d", scope.Occurrence.ID, int64(scope.Actor.PlayerID), roundDay),
-			PayloadVersion: 1,
-		}
-		if _, _, err := c.Claims.InsertClaimTx(ctx, scope.Tx, mark); err != nil {
+		if err := c.settlePlayerRoundIfUnpaid(ctx, scope.Tx, scope.Occurrence, scope.Actor.PlayerID, roundDay, nil, at); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (c *Child) settleRound(ctx context.Context, scope appevents.MutationScope, day int64) error {
+// settlePlayerRoundIfUnpaid settles one completed round for one player if no
+// settled marker exists yet. When picks is nil it loads the player's picks from
+// the claim ledger.
+func (c *Child) settlePlayerRoundIfUnpaid(ctx context.Context, dbTx tx.Tx, occurrence events.Occurrence, playerID identity.PlayerID, day int64, picks []int64, at time.Time) error {
+	marks, err := c.Claims.RecentClaimsTx(ctx, dbTx, int64(playerID), occurrence.ID, settledPeriod(day), 1)
+	if err != nil {
+		return err
+	}
+	if len(marks) > 0 {
+		return nil
+	}
+	if picks == nil {
+		picks, err = c.playerPicks(ctx, dbTx, playerID, occurrence.ID, day)
+		if err != nil {
+			return err
+		}
+	}
+	if len(picks) > 0 {
+		if err := c.deliverRoundReward(ctx, dbTx, occurrence, playerID, day, picks, at); err != nil {
+			return err
+		}
+	}
+	mark := appevents.Claim{
+		PlayerID: int64(playerID), OccurrenceID: occurrence.ID, Tier: 1,
+		Period: settledPeriod(day), Choice: 1, ClaimedAt: at.UTC(),
+		GrantReceipt:   fmt.Sprintf("event:%d:%d:settled:%d", occurrence.ID, int64(playerID), day),
+		PayloadVersion: 1,
+	}
+	_, _, err = c.Claims.InsertClaimTx(ctx, dbTx, mark)
+	return err
+}
+
+func (c *Child) deliverRoundReward(ctx context.Context, dbTx tx.Tx, occurrence events.Occurrence, playerID identity.PlayerID, day int64, picks []int64, at time.Time) error {
 	row, err := roundRow(c.ActivityID, day)
 	if err != nil {
 		return err
 	}
-	picks, err := c.playerPicks(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, day)
-	if err != nil {
-		return err
-	}
-	if len(picks) == 0 {
-		return nil
-	}
-	numbers := d.WinningNumbers(c.ActivityID, scope.Occurrence.ID, day, row.TicketNum, row.LuckyNum)
+	numbers := d.WinningNumbers(c.ActivityID, occurrence.ID, day, row.TicketNum, row.LuckyNum)
 	lines := make([]grant.Line, 0, 2)
 	if d.ContainsNumber(picks, d.MajorNumber(numbers)) {
 		major, err := giftLines(row.GiftID)
@@ -238,16 +251,16 @@ func (c *Child) settleRound(ctx context.Context, scope appevents.MutationScope, 
 	if len(lines) == 0 {
 		return nil
 	}
-	_, _, err = c.Mail.DeliverTx(ctx, scope.Tx, appi5.SettlementMailRequest{
-		Recipient:     scope.Actor.PlayerID,
+	_, _, err = c.Mail.DeliverTx(ctx, dbTx, appi5.SettlementMailRequest{
+		Recipient:     playerID,
 		SourceKind:    lotteryMailKind,
-		SourceKey:     fmt.Sprintf("lottery:%d:%d:%d", scope.Occurrence.ID, int64(scope.Actor.PlayerID), day),
+		SourceKey:     fmt.Sprintf("lottery:%d:%d:%d", occurrence.ID, int64(playerID), day),
 		Title:         lotteryMailTitle,
 		Sender:        "System",
 		Body:          lotteryMailBody,
 		PolicyVersion: d.PolicyID,
 		Lines:         lines,
-		At:            scope.TimedOperation.DecisionAt().UTC(),
+		At:            at.UTC(),
 	})
 	return err
 }

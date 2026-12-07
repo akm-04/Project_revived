@@ -16,8 +16,9 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// roundDays is how many daily rounds this occurrence serves, clamped to its
-// round table.
+// roundDays is how many daily rounds this occurrence serves. When the
+// occurrence window exceeds the round table length, RoundFor wraps modulo the
+// table so multi-week occurrences keep advancing to fresh daily rounds.
 func (c *Child) roundDays(occurrence events.Occurrence) int64 {
 	table := int64(len(d.RoundsOf(c.ActivityID)))
 	if table == 0 {
@@ -33,9 +34,6 @@ func (c *Child) roundDays(occurrence events.Occurrence) int64 {
 	}
 	if served < 1 {
 		return 1
-	}
-	if served > table {
-		return table
 	}
 	return served
 }
@@ -87,7 +85,7 @@ func shopRow(id int64) (d.ShopRow, bool) {
 
 func (c *Child) active(scope appevents.MutationScope) error {
 	at := scope.TimedOperation.DecisionAt()
-	if at.IsZero() || !scope.Occurrence.Active(at) {
+	if at.IsZero() || scope.Occurrence.State(at) != events.PhaseRunning {
 		return refused("the activity is not running")
 	}
 	return nil

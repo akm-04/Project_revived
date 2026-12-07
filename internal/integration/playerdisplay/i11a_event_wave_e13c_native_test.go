@@ -3,6 +3,7 @@
 package playerdisplay_test
 
 import (
+	"context"
 	"net/http"
 	"testing"
 	"time"
@@ -29,6 +30,7 @@ import (
 
 type waveE13CFixture struct {
 	modules  appevents.Modules
+	happy    *appwavee13c.Child
 	activity stockruntime.ActivityDispatcher
 	write    stockruntime.WaveE13CWriteDispatcher
 	read     stockruntime.WaveE13CReadDispatcher
@@ -76,6 +78,7 @@ func waveE13CServices(t *testing.T, p *pg.Pool) waveE13CFixture {
 	runtime := activitydirectory.Runtime{Directory: activitydirectory.Directory{Registry: registry}, Time: pg.AuthoritativeTime{Queryer: p}}
 	return waveE13CFixture{
 		modules:  modules,
+		happy:    happy,
 		activity: stockruntime.ActivityDispatcher{Service: runtime, Reads: runner, Levels: i4store.PlayerDirectoryReader{}},
 		write:    stockruntime.WaveE13CWriteDispatcher{Happy: happy, Consume: consume, Buy: consume},
 		read:     stockruntime.WaveE13CReadDispatcher{Happy: happy, Consume: consume},
@@ -339,5 +342,40 @@ func TestEventWaveE13CNative(t *testing.T) {
 	}
 	if response := f.write.Dispatch(ctx, playtestRequestOp(a, stockruntime.LotteryConsumeBuyItemMID, map[string]any{"num": int64(0)}, op())); response.HTTPStatus != http.StatusBadRequest {
 		t.Fatalf("2228 num 0 = %d %#v", response.HTTPStatus, response.Body)
+	}
+
+	// SettleMinigameTx pays a silent winner who never writes again (including
+	// the final round) and is idempotent on replay.
+	b := bornActorOn(t, p, 1)
+	roundSeven, _ := d.RoundFor(d.ActivityHappyID, 7)
+	majorSeven := d.MajorNumber(d.WinningNumbers(d.ActivityHappyID, happyOccurrence, 7, roundSeven.TicketNum, roundSeven.LuckyNum))
+	exec(t, p, `INSERT INTO player_event_claims(player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt,award_body,payload_version)
+		VALUES($1,$2,$3,'pick:7',1,clock_timestamp(),$4,NULL,1) ON CONFLICT DO NOTHING`,
+		int64(b.PlayerID), happyOccurrence, majorSeven, "seed:lottery:pick:7")
+	settleAt := start.Add(7*24*time.Hour + time.Minute)
+	happyOcc, err := (eventstore.Store{}).OccurrenceTx(ctx, p, happyOccurrence)
+	if err != nil {
+		t.Fatalf("load happy occurrence: %v", err)
+	}
+	runner := tx.Runner{DB: p}
+	for pass := 0; pass < 2; pass++ {
+		if _, err := runner.Run(ctx, op(), appi5.DefaultProfile(), tx.Options{Isolation: tx.ReadCommitted}, tx.RetryPolicy{MaxAttempts: 1}, nil,
+			func(ctx context.Context, scope tx.Scope) error {
+				return base.happy.SettleMinigameTx(ctx, scope.Tx, *happyOcc, settleAt)
+			}); err != nil {
+			t.Fatalf("SettleMinigameTx pass %d: %v", pass, err)
+		}
+	}
+	if got := scalar(t, p, "SELECT count(*) FROM mail_records WHERE recipient_player_id=$1 AND source_kind='EVENT_LOTTERY'", int64(b.PlayerID)); got != 1 {
+		t.Fatalf("silent final-round winner mail count = %d, want 1", got)
+	}
+	if got := scalar(t, p, "SELECT count(*) FROM player_event_claims WHERE player_id=$1 AND occurrence_id=$2 AND period='settled:7'", int64(b.PlayerID), happyOccurrence); got != 1 {
+		t.Fatalf("silent final-round winner settled:7 marker = %d, want 1", got)
+	}
+
+	// Mutations are refused during CLAIM_WINDOW (after ends_at).
+	exec(t, p, `UPDATE event_occurrences SET ends_at=clock_timestamp()-interval '1 minute', claim_until=clock_timestamp()+interval '1 hour' WHERE id=$1`, happyOccurrence)
+	if response := f.write.Dispatch(ctx, playtestRequestOp(a, stockruntime.LotterySelectNumMID, map[string]any{"num": int64(6)}, op())); response.HTTPStatus == http.StatusOK {
+		t.Fatalf("2208 during CLAIM_WINDOW = 200 %#v, want refusal", response.Body)
 	}
 }

@@ -27,17 +27,18 @@ func Day(start, at time.Time) int64 {
 	return int64(at.Sub(start)/time.Duration(RoundSeconds*int64(time.Second))) + 1
 }
 
-// AwardTime is the instant the round day closes; the client counts down to
-// award_time + IntervalSeconds (Activity1116.lua:459-462).
+// AwardTime is the instant the round draw begins; the client counts down to
+// award_time + IntervalSeconds (Activity1116.lua:467, Activity1148.lua:646),
+// which lands exactly on the next round's start boundary.
 func AwardTime(start time.Time, day int64) int64 {
-	return start.Add(time.Duration(day*RoundSeconds) * time.Second).Unix()
+	return start.Add(time.Duration(day*RoundSeconds-IntervalSeconds) * time.Second).Unix()
 }
 
 // WinningNumbers draws the round's winning numbers deterministically from the
 // occurrence and day, so MID 2210/2226 (read-only) and settlement agree with
-// no stored draw. The first number is the major number; the rest are the lucky
-// numbers. The original draw algorithm is UNKNOWN; this stable hash is the
-// private policy, and it cannot be re-rolled by a retry or a reopen.
+// no stored draw state. The first number is the major number; the rest are the
+// lucky numbers (distinct integers in [1, ticketNumber]), matching the wire
+// shape consumed by Activity1116.lua and Activity1148.lua.
 func WinningNumbers(activityID, occurrenceID, day, ticketNumber, luckyNumber int64) []int64 {
 	if ticketNumber < 1 || luckyNumber < 1 {
 		return nil

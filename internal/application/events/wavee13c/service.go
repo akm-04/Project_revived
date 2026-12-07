@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	appevents "gxb.local/backend/v2/internal/application/events"
@@ -400,9 +401,42 @@ func (c *Child) PlayerInfoByNum(ctx context.Context, actor identity.ActorContext
 	return map[string]any{"player_info": info}, nil
 }
 
-// SettleMinigameTx is the occurrence-end arm. Round prizes are paid on every
-// player write, so nothing extra is owed here.
-func (c *Child) SettleMinigameTx(context.Context, tx.Tx, events.Occurrence, time.Time) error {
+// SettleMinigameTx settles every unpaid round for every participant when the
+// occurrence closes, so players who did not perform another write—including
+// final-round winners—still receive their reward mail.
+func (c *Child) SettleMinigameTx(ctx context.Context, dbTx tx.Tx, occurrence events.Occurrence, at time.Time) error {
+	if c == nil || c.Claims == nil || c.Mail == nil {
+		return nil
+	}
+	totalRounds := c.roundDays(occurrence)
+	for roundDay := int64(1); roundDay <= totalRounds; roundDay++ {
+		claims, err := c.Claims.OccurrencePeriodClaimsTx(ctx, dbTx, occurrence.ID, pickPeriod(roundDay), d.MaxPickPage)
+		if err != nil {
+			return err
+		}
+		if len(claims) == 0 {
+			continue
+		}
+		byPlayer := make(map[int64][]int64)
+		for _, claim := range claims {
+			if claim.PlayerID <= 0 || claim.Tier <= 0 {
+				continue
+			}
+			byPlayer[claim.PlayerID] = append(byPlayer[claim.PlayerID], claim.Tier)
+		}
+		players := make([]int64, 0, len(byPlayer))
+		for playerID := range byPlayer {
+			players = append(players, playerID)
+		}
+		sort.Slice(players, func(i, j int) bool { return players[i] < players[j] })
+		for _, playerID := range players {
+			picks := byPlayer[playerID]
+			sort.Slice(picks, func(i, j int) bool { return picks[i] < picks[j] })
+			if err := c.settlePlayerRoundIfUnpaid(ctx, dbTx, occurrence, identity.PlayerID(playerID), roundDay, picks, at); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 

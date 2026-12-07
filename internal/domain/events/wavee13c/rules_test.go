@@ -52,8 +52,8 @@ func TestDayAndAwardTimeFollowTheDailyBoundary(t *testing.T) {
 			t.Fatalf("Day(%s) = %d, want %d", testCase.at, got, testCase.want)
 		}
 	}
-	if got := AwardTime(start, 1); got != start.Add(24*time.Hour).Unix() {
-		t.Fatalf("AwardTime(1) = %d", got)
+	if got := AwardTime(start, 1); got+IntervalSeconds != start.Add(24*time.Hour).Unix() {
+		t.Fatalf("AwardTime(1)+IntervalSeconds = %d, want %d", got+IntervalSeconds, start.Add(24*time.Hour).Unix())
 	}
 	if got := IntervalSeconds; got != 100 {
 		t.Fatalf("interval = %d, want misc activity_lottery_interval 100", got)
