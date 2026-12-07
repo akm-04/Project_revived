@@ -16,6 +16,8 @@ const logoutCommand = "/agent/v1/commands/session.logout";
 const logoutAllCommand = "/agent/v1/commands/session.logout_all";
 const renameCommand = "/agent/v1/commands/player.rename";
 const removeItemsCommand = "/agent/v1/commands/player.remove_items";
+const setLevelCommand = "/agent/v1/commands/player.set_level";
+const setVIPCommand = "/agent/v1/commands/player.set_vip";
 const pageSize = 50;
 const removeItemsMaximum = 1000000;
 
@@ -97,6 +99,8 @@ export function renderPage(container, context) {
   summaryHost.id = "players-summary";
   summarySection.append(summaryTitle, summaryStatus, summaryHost);
 
+  const progression = buildProgressionCard();
+
   const inventorySection = section("card card-body mt-3");
   const inventoryTitle = document.createElement("h3");
   inventoryTitle.className = "card-title";
@@ -158,7 +162,7 @@ export function renderPage(container, context) {
 
   const resetSection = buildResetCounters();
 
-  container.append(help, refresh, status, renameStatus, overview, filterSection, onlineSection, searchSection, summarySection, inventorySection, logoutSection, resetSection);
+  container.append(help, refresh, status, renameStatus, overview, filterSection, onlineSection, searchSection, summarySection, progression.section, inventorySection, logoutSection, resetSection);
 
   const state = {
     serverFilter: { global: true, server_ids: [] },
@@ -183,7 +187,9 @@ export function renderPage(container, context) {
     searchRows: [],
     searchTable,
     renameStatus,
+    progression,
   };
+  progression.state = state;
   const logoutTarget = createTargetPicker(targetHost, {
     idPrefix: "players-logout",
     selectedPlayers: () => Array.from(state.selected.values()),
@@ -535,6 +541,7 @@ async function loadSummary(playerID, state, selectedPlayer) {
   const ticket = ++state.summaryRequest;
   state.summaryStatus.textContent = "Loading player summary…";
   state.summaryHost.replaceChildren();
+  setProgressionTarget(state, null, "Loading player progression…");
   state.inventoryPlayer = selectedPlayer && Number(selectedPlayer.player_id) === Number(playerID) ? selectedPlayer : { player_id: playerID, name: null };
   state.inventoryGrant.disabled = false;
   void loadInventory(playerID, state);
@@ -549,6 +556,7 @@ async function loadSummary(playerID, state, selectedPlayer) {
     // G36: the reason stays inside the card, never as an empty summary.
     state.summaryStatus.textContent = "";
     state.summaryHost.replaceChildren(paragraph("status text-danger", "The player summary could not be read: " + describeReply(reply)));
+    setProgressionTarget(state, null, "The selected player's progression is unavailable.");
     return;
   }
   const player = reply.body && typeof reply.body === "object" ? reply.body : {};
@@ -564,6 +572,7 @@ async function loadSummary(playerID, state, selectedPlayer) {
     ["Player id", player.player_id],
     ["Account uid", player.account_uid],
     ["Level", player.level],
+    ["Exp", player.exp],
     ["Server", player.logical_server_id],
     ["VIP level", player.vip_level],
     ["Gold", player.gold],
@@ -584,6 +593,210 @@ async function loadSummary(playerID, state, selectedPlayer) {
     list.append(term, valueCell);
   }
   state.summaryHost.append(list);
+  updateProgressionCard(state, player);
+}
+
+function buildProgressionCard() {
+  const sectionElement = section("card card-body mt-3");
+  const title = document.createElement("h3");
+  title.className = "card-title";
+  title.textContent = "Progression";
+  const help = paragraph("module-help", "Set one player's level and cumulative exp, or its VIP level. An upward level change runs the normal level-up effects (energy awards, function unlocks, directory level); a downward change moves level and exp only and keeps awards already granted. Energy is not changed here: use Grant resources with temporal:energy. The player sees the change after relog.");
+  const current = paragraph("hint", "Select a player to show its current progression.");
+  current.id = "players-progression-current";
+
+  const levelRow = document.createElement("div");
+  levelRow.className = "row g-2 mb-2";
+  const levelColumn = document.createElement("div");
+  levelColumn.className = "col-md-3";
+  const levelLabel = document.createElement("label");
+  levelLabel.className = "form-label";
+  levelLabel.htmlFor = "players-progression-level";
+  levelLabel.textContent = "Level (1 to 100)";
+  const levelInput = document.createElement("input");
+  levelInput.type = "number";
+  levelInput.className = "form-control";
+  levelInput.id = "players-progression-level";
+  levelInput.min = "1";
+  levelInput.max = "100";
+  levelColumn.append(levelLabel, levelInput);
+  const expColumn = document.createElement("div");
+  expColumn.className = "col-md-3";
+  const expLabel = document.createElement("label");
+  expLabel.className = "form-label";
+  expLabel.htmlFor = "players-progression-exp";
+  expLabel.textContent = "Cumulative exp (optional)";
+  const expInput = document.createElement("input");
+  expInput.type = "number";
+  expInput.className = "form-control";
+  expInput.id = "players-progression-exp";
+  expInput.min = "0";
+  expInput.max = "613614";
+  expInput.placeholder = "the level's threshold";
+  expColumn.append(expLabel, expInput);
+  const levelAction = document.createElement("div");
+  levelAction.className = "col-md-3 d-flex align-items-end";
+  const levelButton = actionButton("Set level", true, "players-progression-level-apply");
+  levelButton.disabled = true;
+  levelAction.append(levelButton);
+  levelRow.append(levelColumn, expColumn, levelAction);
+
+  const vipRow = document.createElement("div");
+  vipRow.className = "row g-2 mb-2";
+  const vipColumn = document.createElement("div");
+  vipColumn.className = "col-md-3";
+  const vipLabel = document.createElement("label");
+  vipLabel.className = "form-label";
+  vipLabel.htmlFor = "players-progression-vip";
+  vipLabel.textContent = "VIP level (0 to 15)";
+  const vipInput = document.createElement("input");
+  vipInput.type = "number";
+  vipInput.className = "form-control";
+  vipInput.id = "players-progression-vip";
+  vipInput.min = "0";
+  vipInput.max = "15";
+  vipColumn.append(vipLabel, vipInput);
+  const vipAction = document.createElement("div");
+  vipAction.className = "col-md-3 d-flex align-items-end";
+  const vipButton = actionButton("Set VIP", true, "players-progression-vip-apply");
+  vipButton.disabled = true;
+  vipAction.append(vipButton);
+  vipRow.append(vipColumn, vipAction);
+
+  const status = paragraph("hint", "VIP award claims are left unchanged. A downward VIP change is refused outside this command.");
+  status.id = "players-progression-status";
+  status.setAttribute("role", "status");
+  sectionElement.append(title, help, current, levelRow, vipRow, status);
+
+  const card = { section: sectionElement, current, level: levelInput, exp: expInput, vip: vipInput, levelButton, vipButton, status, player: null, state: null };
+  levelButton.addEventListener("click", () => {
+    void applyProgressionLevel(card);
+  });
+  vipButton.addEventListener("click", () => {
+    void applyProgressionVIP(card);
+  });
+  return card;
+}
+
+function updateProgressionCard(state, player) {
+  const card = state.progression;
+  if (!card) {
+    return;
+  }
+  setProgressionTarget(state, { player_id: Number(player.player_id), name: typeof player.name === "string" ? player.name : null }, "Current level " + valueText(player.level) + ", exp " + valueText(player.exp) + ", VIP level " + valueText(player.vip_level) + ".");
+  card.level.value = Number.isInteger(Number(player.level)) ? String(player.level) : "";
+  card.exp.value = Number.isInteger(Number(player.exp)) ? String(player.exp) : "";
+  card.vip.value = Number.isInteger(Number(player.vip_level)) ? String(player.vip_level) : "";
+}
+
+function setProgressionTarget(state, player, currentText) {
+  const card = state.progression;
+  if (!card) {
+    return;
+  }
+  card.player = player;
+  card.current.textContent = currentText;
+  card.levelButton.disabled = player === null;
+  card.vipButton.disabled = player === null;
+}
+
+async function applyProgressionLevel(card) {
+  const player = card.player;
+  if (!player) {
+    setStatus(card.status, "Select a player first.", "error");
+    return;
+  }
+  const level = Number(card.level.value);
+  if (!Number.isInteger(level) || level < 1 || level > 100) {
+    setStatus(card.status, "Enter a whole level between 1 and 100.", "error");
+    return;
+  }
+  const expText = card.exp.value.trim();
+  let exp = null;
+  if (expText !== "") {
+    exp = Number(expText);
+    if (!Number.isInteger(exp) || exp < 0 || exp > 613614) {
+      setStatus(card.status, "Enter a whole cumulative exp between 0 and 613614, or leave it empty for the level's threshold.", "error");
+      return;
+    }
+  }
+  const confirmation = await confirmAction({
+    title: "Set player progression",
+    summary: "Set " + valueText(player.name) + " (#" + player.player_id + ") to level " + level + (exp === null ? " at the level's threshold." : " with " + exp + " cumulative exp."),
+    confirmLabel: "Set level",
+  });
+  if (confirmation === null) {
+    return;
+  }
+  const payload = { target: { player_ids: [player.player_id] }, level };
+  if (exp !== null) {
+    payload.exp = exp;
+  }
+  card.levelButton.disabled = true;
+  const reply = await request(setLevelCommand, {
+    method: "POST",
+    body: { reason: confirmation.reason, semantic_key: confirmation.semantic_key, payload },
+  });
+  card.levelButton.disabled = false;
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(card.status, describeReply(reply), "error");
+    return;
+  }
+  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+  const result = body.result && typeof body.result === "object" ? body.result : {};
+  const parts = ["Level set to " + valueText(result.level) + " with exp " + valueText(result.exp) + "."];
+  if (result.direction === "UP") {
+    parts.push("Energy awarded: " + valueText(result.energy_award) + ".");
+    if (Array.isArray(result.new_function_ids) && result.new_function_ids.length > 0) {
+      parts.push("New functions: " + result.new_function_ids.join(", ") + ".");
+    }
+  } else if (result.direction === "DOWN") {
+    parts.push("Awards already granted stay.");
+  }
+  parts.push("The player sees the change after relog.");
+  await loadSummary(player.player_id, card.state, player);
+  setStatus(card.status, parts.join(" "), "success");
+}
+
+async function applyProgressionVIP(card) {
+  const player = card.player;
+  if (!player) {
+    setStatus(card.status, "Select a player first.", "error");
+    return;
+  }
+  const vipLevel = Number(card.vip.value);
+  if (!Number.isInteger(vipLevel) || vipLevel < 0 || vipLevel > 15) {
+    setStatus(card.status, "Enter a whole VIP level between 0 and 15.", "error");
+    return;
+  }
+  const confirmation = await confirmAction({
+    title: "Set player VIP",
+    summary: "Set " + valueText(player.name) + " (#" + player.player_id + ") to VIP level " + vipLevel + ". The qualifying charge moves to that level's catalog threshold; VIP award claims stay unchanged.",
+    confirmLabel: "Set VIP",
+  });
+  if (confirmation === null) {
+    return;
+  }
+  card.vipButton.disabled = true;
+  const reply = await request(setVIPCommand, {
+    method: "POST",
+    body: { reason: confirmation.reason, semantic_key: confirmation.semantic_key, payload: { target: { player_ids: [player.player_id] }, vip_level: vipLevel } },
+  });
+  card.vipButton.disabled = false;
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(card.status, describeReply(reply), "error");
+    return;
+  }
+  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+  const result = body.result && typeof body.result === "object" ? body.result : {};
+  await loadSummary(player.player_id, card.state, player);
+  setStatus(card.status, "VIP level set to " + valueText(result.vip_level) + " (charge " + valueText(result.charge) + "). The player sees the change after relog.", "success");
 }
 
 async function loadInventory(playerID, state) {

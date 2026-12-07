@@ -105,6 +105,7 @@
    "commands_test.go",
    "mail_test.go",
    "module_test.go",
+   "player_stats_test.go",
    "redeem_test.go",
    "remove_test.go",
    "reset_commands_test.go"

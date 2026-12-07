@@ -1430,6 +1430,11 @@ func TestGUIOperatorReviewFixesKeepTheirWiring(t *testing.T) {
 		"The player summary could not be read: ",
 		`player.wallet_error`,
 		"Identity shown; the wallet and VIP read failed: ",
+		`const setLevelCommand = "/agent/v1/commands/player.set_level";`,
+		`const setVIPCommand = "/agent/v1/commands/player.set_vip";`,
+		"players-progression-level",
+		"players-progression-vip",
+		"temporal:energy",
 	} {
 		if !strings.Contains(page, fragment) {
 			t.Fatalf("players.js lost the summary failure message %q", fragment)

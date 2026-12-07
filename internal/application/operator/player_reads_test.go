@@ -70,12 +70,12 @@ func TestPlayerSummaryShowsIdentityWhenTheWalletReadFails(t *testing.T) {
 }
 
 func TestPlayerSummaryReadsTheWalletWhenItAnswers(t *testing.T) {
-	service := summaryService(summaryFixture(), summaryWallet{wallet: appi5.OperatorWallet{Gold: 1234, Crystals: 99, VIPLevel: 3}})
+	service := summaryService(summaryFixture(), summaryWallet{wallet: appi5.OperatorWallet{Gold: 1234, Crystals: 99, VIPLevel: 3, Exp: 456}})
 	summary, err := service.Summary(context.Background(), 100001)
 	if err != nil {
 		t.Fatalf("summary = %v", err)
 	}
-	if summary.Gold != 1234 || summary.Crystals != 99 || summary.VIPLevel != 3 || summary.WalletError != "" {
+	if summary.Gold != 1234 || summary.Crystals != 99 || summary.VIPLevel != 3 || summary.Exp != 456 || summary.WalletError != "" {
 		t.Fatalf("summary = %+v", summary)
 	}
 }

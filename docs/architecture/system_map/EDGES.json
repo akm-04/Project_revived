@@ -610,6 +610,9 @@
    "oneonone": [
     "*SnapshotTx"
    ],
+   "operatorgrant": [
+    "*OperatorSetVIPTx"
+   ],
    "petcampaign": [
     "*SnapshotTx"
    ],
@@ -1656,6 +1659,7 @@
     "*DebitTemporalTx",
     "*OperatorCreateRedeemTx",
     "*OperatorDisableRedeemTx",
+    "*OperatorSetProgressionTx",
     "*ResetOperatorOccultTickets",
     "*ResetOperatorSkillPoints",
     "BindContentRevision",
@@ -6111,6 +6115,9 @@
    "campaign": [
     "*ResetOperatorCampaignDaily"
    ],
+   "commerceprivilege": [
+    "*OperatorSetVIPTx"
+   ],
    "dailyconsume": [
     "*ResetOperatorDailyBuys"
    ],
@@ -6127,6 +6134,7 @@
     "*DebitTemporalTx",
     "*OperatorCreateRedeemTx",
     "*OperatorDisableRedeemTx",
+    "*OperatorSetProgressionTx",
     "*ResetOperatorOccultTickets",
     "*ResetOperatorSkillPoints",
     "BindContentRevision",
