@@ -32,7 +32,7 @@ const defaultOperatorAddress = "127.0.0.1:8091"
 // startOperator opens the operator listener (I11A_ARCHITECTURE_V1 ruling 1,
 // I11A_OPERATOR_COMMANDS_V1 ruling 7) when the agent passed its per-start
 // token in GXB_OPERATOR_TOKEN; without a token there is no operator surface.
-func startOperator(ctx context.Context, runner tx.Runner, handlers map[string]operator.Handler, reads map[string]operator.ReadHandler, modules []operator.Module, version func(context.Context) (any, error), committed otaAfterCommit, removeItems removeItemsAfterCommit) {
+func startOperator(ctx context.Context, runner tx.Runner, handlers map[string]operator.Handler, reads map[string]operator.ReadHandler, modules []operator.Module, version func(context.Context) (any, error), committed otaAfterCommit, removeItems removeItemsAfterCommit, tuningResets operator.TuningResetAll) {
 	token := os.Getenv("GXB_OPERATOR_TOKEN")
 	if token == "" {
 		log.Printf("operator listener disabled: GXB_OPERATOR_TOKEN is not set")
@@ -53,7 +53,7 @@ func startOperator(ctx context.Context, runner tx.Runner, handlers map[string]op
 		log.Fatalf("operator listener must bind a loopback address, got %s", listener.Addr())
 	}
 	bus := operator.Bus{Runner: runner, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: handlers}
-	executor := postCommitExecutor{Next: bus, OTA: committed, RemoveItems: removeItems}
+	executor := postCommitExecutor{Next: bus, OTA: committed, RemoveItems: removeItems, TuningResets: tuningResets}
 	server := &http.Server{Handler: operatorapi.Handler{Bus: executor, Token: token, Reads: reads, Modules: modules, Version: version}, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: time.Minute, WriteTimeout: 5 * time.Minute, IdleTimeout: time.Minute}
 	go func() {
 		<-ctx.Done()
@@ -101,9 +101,10 @@ type otaAfterCommit struct {
 // refresh so MID 2/20480 and /res see the change at once instead of after the
 // refresh interval.
 type postCommitExecutor struct {
-	Next        operatorapi.Executor
-	OTA         otaAfterCommit
-	RemoveItems removeItemsAfterCommit
+	Next         operatorapi.Executor
+	OTA          otaAfterCommit
+	RemoveItems  removeItemsAfterCommit
+	TuningResets operator.TuningResetAll
 }
 
 // removeItemsAfterCommit revokes the edited player's live session after the
@@ -206,6 +207,19 @@ func (executor postCommitExecutor) Execute(ctx context.Context, command operator
 			return outcome, nil
 		}
 		return executor.RemoveItems.Apply(detached, command, outcome), nil
+	case operator.CommandTuningResetAll:
+		if outcome.Replayed {
+			return outcome, nil
+		}
+		overlays, decodeErr := tuningResetAllOverlays(outcome.Result)
+		if decodeErr != nil {
+			log.Printf("tuning reset_all after-commit: %v", decodeErr)
+			return outcome, nil
+		}
+		if hookErr := executor.TuningResets.AfterCommit(detached, overlays); hookErr != nil {
+			log.Printf("tuning reset_all after-commit: %v", hookErr)
+		}
+		return outcome, nil
 	case "ota.withdraw":
 		if outcome.Replayed {
 			return outcome, nil
@@ -220,6 +234,24 @@ func (executor postCommitExecutor) Execute(ctx context.Context, command operator
 	default:
 		return outcome, nil
 	}
+}
+
+// tuningResetAllOverlays names the overlays an applied reset_all changed, so
+// each overlay's own post-commit hook runs once.
+func tuningResetAllOverlays(result json.RawMessage) ([]string, error) {
+	var reply struct {
+		Overlays []struct {
+			Overlay string `json:"overlay"`
+		} `json:"overlays"`
+	}
+	if err := json.Unmarshal(result, &reply); err != nil {
+		return nil, err
+	}
+	overlays := make([]string, 0, len(reply.Overlays))
+	for _, row := range reply.Overlays {
+		overlays = append(overlays, row.Overlay)
+	}
+	return overlays, nil
 }
 
 // refreshServing replaces the in-process serving snapshot so MID 2/20480 and

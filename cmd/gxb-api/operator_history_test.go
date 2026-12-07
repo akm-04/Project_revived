@@ -265,3 +265,31 @@ func TestPostCommitRemoveItemsReportsALogoutFailureInTheReply(t *testing.T) {
 		t.Fatalf("result = %v", result)
 	}
 }
+
+func TestPostCommitTuningResetAllRunsEachOverlayHookOnce(t *testing.T) {
+	hookCalls := map[string]int{}
+	resets, err := operator.NewTuningResetAll(
+		map[string]operator.Handler{"tuning.shop.reset": func(context.Context, tx.Scope, operator.Command) (any, error) { return nil, nil }},
+		map[string]operator.TuningRevisionReader{"shop": func(context.Context, tx.Queryer) (int64, error) { return 1, nil }},
+		map[string]func(context.Context) error{"shop": func(context.Context) error { hookCalls["shop"]++; return nil }},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := json.RawMessage(`{"overlays_reset":1,"overlays":[{"overlay":"shop","command":"tuning.shop.reset","revision_before":1,"revision_after":2}]}`)
+	command := operator.Command{ModuleCommand: operator.CommandTuningResetAll}
+	executor := postCommitExecutor{Next: fixedExecutor{outcome: operator.Outcome{State: operator.StateApplied, Result: result}}, TuningResets: resets}
+	if _, err := executor.Execute(context.Background(), command); err != nil {
+		t.Fatal(err)
+	}
+	if hookCalls["shop"] != 1 {
+		t.Fatalf("post-commit hook calls = %v", hookCalls)
+	}
+	replayed := postCommitExecutor{Next: fixedExecutor{outcome: operator.Outcome{State: operator.StateApplied, Result: result, Replayed: true}}, TuningResets: resets}
+	if _, err := replayed.Execute(context.Background(), command); err != nil {
+		t.Fatal(err)
+	}
+	if hookCalls["shop"] != 1 {
+		t.Fatalf("a replay ran the post-commit hook: %v", hookCalls)
+	}
+}
