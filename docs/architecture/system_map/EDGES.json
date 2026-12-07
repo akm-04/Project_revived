@@ -336,6 +336,13 @@
    "memoir": [
     "*LockStoryRosterTx"
    ],
+   "operator": [
+    "*OperatorHeroesTx"
+   ],
+   "operatorgrant": [
+    "*SetOperatorHeroStatsTx",
+    "Error"
+   ],
    "petcampaign": [
     "*LockStoryRosterTx"
    ],
@@ -6038,6 +6045,9 @@
     "*ActiveTypesTx",
     "*InsertOccurrenceTx"
    ],
+   "characterhero": [
+    "*OperatorHeroesTx"
+   ],
    "guildcore": [
     "*SetActivityPointsTx"
    ],
@@ -6110,6 +6120,10 @@
    ],
    "campaign": [
     "*ResetOperatorCampaignDaily"
+   ],
+   "characterhero": [
+    "*SetOperatorHeroStatsTx",
+    "Error"
    ],
    "dailyconsume": [
     "*ResetOperatorDailyBuys"

@@ -141,6 +141,7 @@
   "unit": [
    "account_clone_test.go",
    "envelope_test.go",
+   "hero_reads_test.go",
    "inventory_reads_test.go",
    "module_test.go",
    "player_commands_test.go",

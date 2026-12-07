@@ -1850,14 +1850,19 @@ func main() {
 		map[string]operator.ReadHandler{"catalog.search": operatorapi.CatalogSearch(operatorCatalogue)})
 	resetCommands := operatorgrant.ResetCommands{Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}}
 	removeCommands := operatorgrant.RemoveCommands{Catalogue: operatorCatalogue, Directory: i4store.PlayerDirectoryReader{}, Content: contentDB, Stacks: i5svc, Scalars: i5CrossOwner, Temporals: i5svc, Sessions: identitystore.Store{}}
+	heroCommands := operatorgrant.HeroCommands{Directory: i4store.PlayerDirectoryReader{}, Editor: heroSvc}
+	playerHeroReads := operator.PlayerHeroReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Directory: i4store.PlayerDirectoryReader{}, Heroes: heroSvc}
 	playerCommandHandlers := resetCommands.Handlers()
 	playerCommandHandlers["player.rename"] = operator.PlayerRenameHandler(i4store.PlayerDirectoryReader{}, displayService)
 	for name, handler := range removeCommands.Handlers() {
 		playerCommandHandlers[name] = handler
 	}
-	playerModule := bindModule(operator.MergeModules([]operator.Module{operator.PlayerModule()}, []operator.Module{resetCommands.Module(), removeCommands.Module()})[0],
+	for name, handler := range heroCommands.Handlers() {
+		playerCommandHandlers[name] = handler
+	}
+	playerModule := bindModule(operator.MergeModules([]operator.Module{operator.PlayerModule()}, []operator.Module{resetCommands.Module(), removeCommands.Module(), heroCommands.Module()})[0],
 		playerCommandHandlers,
-		map[string]operator.ReadHandler{"player.find": operatorapi.PlayerFind(playerReads), "player.summary": operatorapi.PlayerSummary(playerReads), "player.inventory": operatorapi.PlayerInventory(playerInventoryReads)})
+		map[string]operator.ReadHandler{"player.find": operatorapi.PlayerFind(playerReads), "player.summary": operatorapi.PlayerSummary(playerReads), "player.inventory": operatorapi.PlayerInventory(playerInventoryReads), "player.heroes": operatorapi.PlayerHeroes(playerHeroReads)})
 	accountHandlers := setPasswordCommands.Handlers()
 	accountHandlers["accounts.clone"] = operator.CloneAccountHandler(cloneService)
 	accountsModule := bindModule(operator.MergeModules([]operator.Module{setPasswordCommands.Module()}, []operator.Module{operator.AccountsModule()})[0],

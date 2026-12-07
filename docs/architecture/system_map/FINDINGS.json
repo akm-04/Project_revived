@@ -4567,6 +4567,7 @@
   }
  ],
  "gaps": [
+  "internal/application/characterhero/operator_stats.go:248: fact kind is not a constant",
   "internal/application/characterhero/promotion_service.go:601: fact kind is not a constant",
   "internal/application/characterhero/promotion_service.go:601: fact kind is not a constant",
   "internal/application/characterhero/promotion_service.go:751: fact kind is not a constant",
