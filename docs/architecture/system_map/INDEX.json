@@ -433,6 +433,7 @@
    "300": "topfloor",
    "3003": "events",
    "3004": "events",
+   "3005": "events",
    "301": "ranking",
    "3035": "events",
    "304": "characterhero",
@@ -1221,7 +1222,7 @@
   {
    "callees": 19,
    "callers": 3,
-   "mids": 34,
+   "mids": 35,
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",

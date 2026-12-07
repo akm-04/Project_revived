@@ -1,7 +1,7 @@
 // Package wavee10d applies the three Wave E10D activities on the shared event
 // foundation: 1207 Lukang's paper-card house (dedicated MIDs 2976/2977), 1220
-// Girls' Treasure (dedicated MID 2992) and 1223 the Contract bug-ticket shop
-// (dedicated MID 3004). Every mutation runs through the shared MutationRunner,
+// Girls' Treasure (dedicated MID 2992) and 1223 the Contract shop and summon
+// (dedicated MIDs 3004/3005). Every mutation runs through the shared MutationRunner,
 // so the operation receipt, the exact definition revision and the pinned
 // catalogue answer a replay before any rule runs. All progress lives in the
 // shared claim ledger and every count is a period-filtered aggregate.
@@ -23,18 +23,26 @@ import (
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/operation"
+	"gxb.local/backend/v2/internal/foundation/payload"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
 const (
-	lukangSummonAction = "lukang-summon"
-	lukangSummonSchema = "gxb.events.wavee10d.lukang_summon.v1"
-	lukangExtraAction  = "lukang-extra"
-	lukangExtraSchema  = "gxb.events.wavee10d.lukang_extra.v1"
-	treasureAction     = "treasure-summon"
-	treasureSchema     = "gxb.events.wavee10d.treasure_summon.v1"
-	contractAction     = "contract-ticket"
-	contractSchema     = "gxb.events.wavee10d.contract_ticket.v1"
+	lukangSummonAction   = "lukang-summon"
+	lukangSummonSchema   = "gxb.events.wavee10d.lukang_summon.v1"
+	lukangExtraAction    = "lukang-extra"
+	lukangExtraSchema    = "gxb.events.wavee10d.lukang_extra.v1"
+	treasureAction       = "treasure-summon"
+	treasureSchema       = "gxb.events.wavee10d.treasure_summon.v1"
+	contractAction       = "contract-ticket"
+	contractSchema       = "gxb.events.wavee10d.contract_ticket.v1"
+	contractSummonAction = "contract-summon"
+	contractSummonSchema = "gxb.events.wavee10d.contract_summon.v1"
+
+	// contractStatePeriod and contractStateTier are the one claim row holding
+	// the summon pity pair; a ten pull is not a claim row per draw.
+	contractStatePeriod = "contract_state"
+	contractStateTier   = int64(1)
 
 	// treasureRecordLimit is the newest draw rows details.record serves; the
 	// client says "Only show the last 10 records".
@@ -43,10 +51,12 @@ const (
 	treasurePityReadLimit = 50
 )
 
-// Claims reads the shared claim ledger counts of one occurrence and period.
+// Claims reads the shared claim ledger counts and the one contract state row
+// of one occurrence and period.
 type Claims interface {
 	ClaimChoiceCountsTx(context.Context, tx.Queryer, int64, int64, string) (int64, map[int]int64, error)
 	RecentClaimsTx(context.Context, tx.Queryer, int64, int64, string, int) ([]appevents.Claim, error)
+	ClaimTx(context.Context, tx.Queryer, int64, int64, int64, string) (*appevents.Claim, error)
 }
 
 // Gifts expands one gift row of the caller-pinned content revision.
@@ -110,7 +120,11 @@ func (c *Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.P
 		if err != nil {
 			return nil, err
 		}
-		return d.ContractDetails(bought), nil
+		pity, err := c.loadContractState(ctx, q, playerID, occurrence.ID)
+		if err != nil {
+			return nil, err
+		}
+		return d.ContractDetails(bought, pity.UpCount), nil
 	default:
 		return nil, appevents.ErrUnavailable
 	}
@@ -495,6 +509,130 @@ func (c *Child) buyTicketBody(ctx context.Context, scope appevents.MutationScope
 		return nil, err
 	}
 	return json.Marshal(map[string]any{"awards": awards, "buy_times": bought + num})
+}
+
+// ContractSummon serves MID 3005 ACTIVITY_CONTRACT_SUMMON: id 1 is one V-Card
+// pull outside the guarantees, id 2 is a ten pull that advances them.
+func (c *Child) ContractSummon(ctx context.Context, actor identity.ActorContext, summonID int64, op operation.Context) (map[string]any, error) {
+	if c == nil || c.ActivityID != d.Activity1223ID || !c.claimReady() {
+		return nil, appevents.ErrUnavailable
+	}
+	if _, err := d.ContractSummonDraws(summonID); err != nil {
+		return nil, appevents.ErrClaimMalformed
+	}
+	parameters, err := json.Marshal(map[string]int64{"id": summonID})
+	if err != nil {
+		return nil, err
+	}
+	return c.run(ctx, actor, op, appevents.MutationRequest{
+		ActivityID: c.ActivityID, Action: contractSummonAction, Parameters: parameters,
+		ResultSchema: contractSummonSchema, PolicyVersion: d.PolicyID,
+	}, func(ctx context.Context, scope appevents.MutationScope) (json.RawMessage, error) {
+		return c.summonContractBody(ctx, scope, summonID)
+	})
+}
+
+func (c *Child) summonContractBody(ctx context.Context, scope appevents.MutationScope, summonID int64) (json.RawMessage, error) {
+	at := scope.TimedOperation.DecisionAt()
+	if !scope.Occurrence.Active(at) {
+		return nil, refused("the activity is not running")
+	}
+	draws, err := d.ContractSummonDraws(summonID)
+	if err != nil {
+		return nil, ruleError(err)
+	}
+	pity, err := c.loadContractState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
+	if err != nil {
+		return nil, err
+	}
+	var picks []d.ContractRow
+	if draws == d.ContractSingleDraws {
+		row, err := d.ContractSingle(drawValue(scope.GrantOperation, "events.wavee10d.contract.draw/v1", 0))
+		if err != nil {
+			return nil, ruleError(err)
+		}
+		picks = []d.ContractRow{row}
+	} else {
+		var values [d.ContractTenDraws]uint64
+		for ordinal := int64(0); ordinal < d.ContractTenDraws; ordinal++ {
+			values[ordinal] = drawValue(scope.GrantOperation, "events.wavee10d.contract.draw/v1", uint64(ordinal))
+		}
+		rows, advanced, err := d.ContractTenDraw(pity, values)
+		if err != nil {
+			return nil, ruleError(err)
+		}
+		picks = rows
+		pity = advanced
+	}
+	if err := c.saveContractState(ctx, scope, pity); err != nil {
+		return nil, err
+	}
+	lines := make([]events.RewardLine, 0, len(picks))
+	for _, row := range picks {
+		kind := events.RewardKindItem
+		if row.Rarity <= 3 {
+			kind = events.RewardKindHero
+		}
+		lines = append(lines, events.RewardLine{Kind: kind, ItemID: row.ItemID, Amount: row.Num})
+	}
+	cost := appi5.MaterialCost{Stacks: []appi5.StackMaterialCost{{ItemID: d.ContractTicketItemID, Amount: draws}}}
+	awards, err := c.settlePriced(ctx, scope, lines, cost, contractSummonAction, summonID)
+	if err != nil {
+		return nil, err
+	}
+	if awards == nil {
+		awards = []map[string]any{}
+	}
+	bought, _, err := c.choiceCounts(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, d.ContractBuyPeriod)
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(map[string]any{
+		"awards":    awards,
+		"items":     []map[string]any{},
+		"base_info": d.ContractDetails(bought, pity.UpCount),
+	})
+}
+
+// loadContractState reads the one pity row of the occurrence; an absent row is
+// the fresh pair.
+func (c *Child) loadContractState(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64) (d.ContractPity, error) {
+	var pity d.ContractPity
+	claim, err := c.Claims.ClaimTx(ctx, q, int64(playerID), occurrenceID, contractStateTier, contractStatePeriod)
+	if err != nil {
+		return d.ContractPity{}, err
+	}
+	if claim == nil || len(claim.AwardBody) == 0 {
+		return d.ContractPity{}, nil
+	}
+	if err := payload.Decode("player_event_claims", claim.PayloadVersion, claim.AwardBody, &pity); err != nil {
+		return d.ContractPity{}, err
+	}
+	return d.ContractNormalized(pity), nil
+}
+
+// saveContractState writes the pity pair before the ticket debit and the
+// awards, so the row lock is taken ahead of every i5 write.
+func (c *Child) saveContractState(ctx context.Context, scope appevents.MutationScope, pity d.ContractPity) error {
+	body, version, err := payload.Encode(d.ContractNormalized(pity))
+	if err != nil {
+		return err
+	}
+	claim, err := c.Claims.ClaimTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, contractStateTier, contractStatePeriod)
+	if err != nil {
+		return err
+	}
+	if claim == nil {
+		_, _, err = c.Entitlements.Claims.InsertClaimTx(ctx, scope.Tx, appevents.Claim{
+			PlayerID: int64(scope.Actor.PlayerID), OccurrenceID: scope.Occurrence.ID, Tier: contractStateTier,
+			Period: contractStatePeriod, Choice: 1, ClaimedAt: scope.TimedOperation.DecisionAt().UTC(),
+			GrantReceipt: claimBusinessKey(scope, "contract-state", contractStateTier),
+			AwardBody:    body, PayloadVersion: version,
+		})
+		return err
+	}
+	claim.PayloadVersion = version
+	return c.Entitlements.Claims.UpdateClaimReplyTx(ctx, scope.Tx, *claim, body)
 }
 
 // settleLukang prices one 1207 draw. The first draw is free, so it takes the

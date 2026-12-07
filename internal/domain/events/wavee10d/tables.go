@@ -1,8 +1,8 @@
 // Package wavee10d holds the pure rules of the Wave E10D activities: 1207
 // Lukang's paper-card house (activity_lukang_*.lua), 1220 Girls' Treasure
 // (activity_girls_treasure.lua and the dropbox pools it names) and 1223 the
-// Contract bug-ticket shop (misc.lua activity_tie_* rows). It reads no clock,
-// SQL, transaction or wire type.
+// Contract shop and its summon (misc.lua activity_tie_* rows and
+// activity_contract.lua). It reads no clock, SQL, transaction or wire type.
 package wavee10d
 
 const (

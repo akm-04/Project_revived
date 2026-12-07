@@ -243,7 +243,7 @@ func TestContractRules(t *testing.T) {
 	if err := ContractPurchaseAllowed(0, 0); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("zero tickets error = %v", err)
 	}
-	details := ContractDetails(7)
+	details := ContractDetails(7, 0)
 	if details["buy_times"] != int64(7) || details["up_count"] != int64(0) {
 		t.Fatalf("contract details = %#v", details)
 	}

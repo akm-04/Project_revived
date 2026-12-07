@@ -10,7 +10,7 @@
    "file": "docs/architecture/CUMULATIVE_CONTENT_GENERATION_LOCK.json"
   },
   {
-   "count": 30,
+   "count": 31,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
@@ -18,7 +18,7 @@
    "file": "docs/architecture/popup_catalog/REVIEWED.json"
   },
   {
-   "count": 35,
+   "count": 36,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
@@ -78,7 +78,7 @@
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
-   "count": 34,
+   "count": 35,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
   },
   {
@@ -432,7 +432,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/wavee10d_dispatcher.go",
-    "line": 52
+    "line": 56
    },
    "mid": 2976,
    "name": "LUKANG_SUMMON"
@@ -440,7 +440,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/wavee10d_dispatcher.go",
-    "line": 52
+    "line": 56
    },
    "mid": 2977,
    "name": "LUKANG_EXTRA"
@@ -448,7 +448,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/wavee10d_dispatcher.go",
-    "line": 52
+    "line": 56
    },
    "mid": 2992,
    "name": "ACTIVITY_1220_SUMMON"
@@ -464,10 +464,18 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/wavee10d_dispatcher.go",
-    "line": 52
+    "line": 56
    },
    "mid": 3004,
    "name": "ACTIVITY_CONTRACT_BUG_TICKET"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee10d_dispatcher.go",
+    "line": 56
+   },
+   "mid": 3005,
+   "name": "ACTIVITY_CONTRACT_SUMMON"
   },
   {
    "handler": {
@@ -601,6 +609,7 @@
   "unit": [
    "activity_test.go",
    "claim_daily_test.go",
+   "claim_grant_dup_hero_test.go",
    "claim_grant_seams_test.go",
    "claim_grant_test.go",
    "claim_purchase_test.go",

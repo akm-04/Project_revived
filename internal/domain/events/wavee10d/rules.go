@@ -244,11 +244,11 @@ func ContractPurchaseAllowed(num, bought int64) error {
 	return nil
 }
 
-// ContractDetails is the MID 234 object Activity1223.lua reads. up_count has
-// no producer in this wave: MID 3005 ACTIVITY_CONTRACT_SUMMON is UNKNOWN, so
-// the counter stays at its initial zero.
-func ContractDetails(buyTimes int64) map[string]any {
-	return map[string]any{"buy_times": clamp(buyTimes, 0, ContractTicketLimit), "up_count": int64(0)}
+// ContractDetails is the MID 234 object Activity1223.lua reads. up_count is
+// the draw count since the last Up reward, which refreshLayout divides by ten
+// to show the remaining ten pulls (Activity1223.lua:240-246).
+func ContractDetails(buyTimes, upCount int64) map[string]any {
+	return map[string]any{"buy_times": clamp(buyTimes, 0, ContractTicketLimit), "up_count": clamp(upCount, 0, ContractUpSafe-1)}
 }
 
 func clamp(value, low, high int64) int64 {
