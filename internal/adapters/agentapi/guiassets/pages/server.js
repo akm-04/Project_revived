@@ -1,11 +1,13 @@
 "use strict";
 
 import { confirmAction } from "../components/confirm_action.js";
-import { navigateButton, pageHeader, setStatus } from "../components/format.js";
+import { pageHeader, setStatus } from "../components/format.js";
 import { describeReply, request } from "../transport.js";
 
 const statusRead = "/agent/v1/backend/status";
 const pingsRead = "/agent/v1/reads/dashboard.pings";
+const diagnoseRead = "/agent/v1/reads/server.diagnose";
+const databaseCommandPrefix = "/agent/v1/commands/";
 const serversRead = "/agent/v1/reads/server.list";
 const settingsRead = "/agent/v1/reads/agent.settings";
 const publicURLsCommand = "/agent/v1/commands/server.public_urls.set";
@@ -24,9 +26,10 @@ export function renderPage(container, context) {
   container.append(pageHeader(context.page.label));
   const controls = buildControls();
   const publicURLs = buildPublicURLsSection();
+  const database = buildDatabaseSection();
   const list = buildList();
   const create = buildCreate();
-  container.append(controls.card, publicURLs.card, list.card, create.card);
+  container.append(controls.card, publicURLs.card, database.card, list.card, create.card);
 
   async function loadStatus() {
     const [statusReply, pingsReply] = await Promise.all([request(statusRead), request(pingsRead)]);
@@ -104,7 +107,8 @@ export function renderPage(container, context) {
       return;
     }
     const body = reply.body && typeof reply.body === "object" ? reply.body : {};
-    setStatus(publicURLs.status, presentText(body.message, "The public URLs are saved."), "success");
+    const rebuild = body.apk_rebuild_required === true;
+    setStatus(publicURLs.status, presentText(body.message, "The public URLs are saved."), rebuild ? "warning" : "success");
     await loadPublicURLs();
     await loadStatus();
   }
@@ -155,6 +159,34 @@ export function renderPage(container, context) {
     await runAction({ path: stopPath, reason: confirmation.reason });
   });
 
+  controls.diagnose.addEventListener("click", async () => {
+    controls.diagnose.disabled = true;
+    const reply = await request(diagnoseRead);
+    controls.diagnose.disabled = false;
+    if (reply.unauthorized) {
+      return;
+    }
+    renderDiagnose(controls, reply);
+  });
+
+  database.check.addEventListener("click", () => {
+    void runDatabaseAction(database, "database.status", {}, "check the database from the Server page");
+  });
+  database.start.addEventListener("click", () => {
+    void runDatabaseAction(database, "database.start", {}, "start the database from the Server page");
+  });
+  database.stop.addEventListener("click", async () => {
+    const confirmation = await confirmAction({
+      title: "Stop database",
+      summary: "Stop the PostgreSQL service. The backend must be stopped first; with it running the stop is refused.",
+      confirmLabel: "Stop database",
+    });
+    if (confirmation === null) {
+      return;
+    }
+    await runDatabaseAction(database, "database.stop", { force: false }, confirmation.reason);
+  });
+
   void refresh();
 }
 
@@ -167,7 +199,7 @@ async function retireServer(server, list, reload) {
   }
   const confirmation = await confirmAction({
     title: "Retire server #" + serverID,
-    summary: "Take a pre-delete snapshot on Backups first. Retiring #" + serverID + " " + name +
+    summary: "A pre-retire snapshot is taken automatically; the retire is refused when that snapshot fails. Retiring #" + serverID + " " + name +
       " hides it from the client server list, stops new logins and keeps every player row. At least four visible servers must remain.",
     confirmLabel: "Retire server",
     input: { label: "Server name", value: "", required: true },
@@ -192,9 +224,11 @@ async function retireServer(server, list, reload) {
     return;
   }
   const result = reply.body && typeof reply.body === "object" && reply.body.result && typeof reply.body.result === "object" ? reply.body.result : {};
+  const snapshot = reply.body && typeof reply.body === "object" && reply.body.snapshot && typeof reply.body.snapshot === "object" ? reply.body.snapshot : {};
   const visible = Number.isFinite(Number(result.visible_servers)) ? ", " + result.visible_servers + " visible servers remain" : "";
+  const snapshotName = presentText(snapshot.name, presentText(snapshot.id, ""));
   await reload();
-  setStatus(list.status, "Retired server #" + serverID + " " + name + visible + ".", "success");
+  setStatus(list.status, "Retired server #" + serverID + " " + name + visible + "." + (snapshotName === "" ? "" : " The pre-retire snapshot is " + snapshotName + "."), "success");
 }
 
 async function saveAllNames(list, reload) {
@@ -435,6 +469,75 @@ function buildPublicURLsSection() {
   return { card, sdk, api, assets, save, status };
 }
 
+// buildDatabaseSection is the S2 database card: it works only while
+// agent.json has a database block, and the agent refuses otherwise.
+function buildDatabaseSection() {
+  const card = document.createElement("div");
+  card.className = "card card-body";
+  card.id = "server-database";
+  const heading = document.createElement("h2");
+  heading.className = "card-title";
+  heading.textContent = "Database";
+  const help = document.createElement("p");
+  help.className = "module-help";
+  help.textContent = "The agent manages PostgreSQL only when agent.json has a database block. Check, start or stop the service here; the SQL probe uses the backend DSN the agent already holds and never shows it.";
+  const buttons = document.createElement("div");
+  buttons.className = "btn-list";
+  const check = databaseButton("Check database", "server-database-status");
+  const start = databaseButton("Start database", "server-database-start");
+  const stop = databaseButton("Stop database", "server-database-stop");
+  buttons.append(check, start, stop);
+  const status = document.createElement("p");
+  status.className = "status mt-2";
+  status.id = "server-database-status-line";
+  status.setAttribute("role", "status");
+  const result = document.createElement("pre");
+  result.className = "component-output";
+  result.id = "server-database-result";
+  card.append(heading, help, buttons, status, result);
+  return { card, check, start, stop, status, result };
+}
+
+function databaseButton(label, identifier) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn btn-outline-secondary";
+  button.id = identifier;
+  button.textContent = label;
+  return button;
+}
+
+async function runDatabaseAction(database, command, payload, reason) {
+  database.status.textContent = "";
+  database.result.textContent = "";
+  for (const button of [database.check, database.start, database.stop]) {
+    button.disabled = true;
+  }
+  const reply = await request(databaseCommandPrefix + command, {
+    method: "POST",
+    body: { reason, semantic_key: newSemanticKey(), payload },
+  });
+  for (const button of [database.check, database.start, database.stop]) {
+    button.disabled = false;
+  }
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(database.status, describeReply(reply), "error");
+    return;
+  }
+  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+  if (command === "database.stop") {
+    setStatus(database.status, "The database is stopped.", "success");
+    return;
+  }
+  const running = body.running === true;
+  const ping = body.ping && typeof body.ping === "object" ? body.ping : {};
+  const probe = ping.sql === true ? "the SQL ping answered" : presentText(ping.message, "the SQL ping did not answer");
+  setStatus(database.status, (running ? "Running" : "Stopped") + "; " + probe + ".", running && ping.sql === true ? "success" : "warning");
+}
+
 function urlField(grid, identifier, labelText, placeholder) {
   const column = document.createElement("div");
   column.className = "col-12 col-md-4";
@@ -484,10 +587,16 @@ function buildControls() {
   const start = actionButton("Start server", "server-start");
   const restart = actionButton("Restart server", "server-restart");
   const stop = actionButton("Stop server", "server-stop");
+  const diagnose = actionButton("Diagnose", "server-diagnose");
+  diagnose.classList.remove("btn-primary");
+  diagnose.classList.add("btn-outline-secondary");
   start.disabled = true;
   restart.disabled = true;
   stop.disabled = true;
-  buttons.append(start, restart, stop);
+  buttons.append(start, restart, stop, diagnose);
+  const diagnoseReport = document.createElement("div");
+  diagnoseReport.id = "server-diagnose-report";
+  diagnoseReport.className = "mt-2";
   const counts = document.createElement("p");
   counts.className = "small text-secondary mb-0";
   counts.id = "server-counts";
@@ -498,8 +607,36 @@ function buildControls() {
   status.setAttribute("role", "status");
   const result = document.createElement("pre");
   result.className = "component-output";
-  card.append(heading, statusLine, buttons, counts, status, result);
-  return { card, dot, words, start, restart, stop, counts, status, result };
+  card.append(heading, statusLine, buttons, counts, diagnoseReport, status, result);
+  return { card, dot, words, start, restart, stop, diagnose, diagnoseReport, counts, status, result };
+}
+
+// renderDiagnose paints the six report sections; a failed section is red and a
+// warning section is yellow, so the operator sees what needs attention first.
+function renderDiagnose(controls, reply) {
+  controls.diagnoseReport.replaceChildren();
+  controls.status.textContent = "";
+  if (!reply.ok) {
+    setStatus(controls.status, describeReply(reply), "error");
+    return;
+  }
+  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+  const sections = Array.isArray(body.sections) ? body.sections : [];
+  if (sections.length === 0) {
+    controls.diagnoseReport.textContent = "The diagnose report is empty.";
+    return;
+  }
+  for (const section of sections) {
+    const line = document.createElement("p");
+    line.className = "mb-1";
+    const state = presentText(section.state, "unknown");
+    line.classList.toggle("text-danger", state === "fail");
+    line.classList.toggle("text-warning", state === "warn");
+    const name = document.createElement("strong");
+    name.textContent = presentText(section.name, "section") + " (" + state + "): ";
+    line.append(name, document.createTextNode(presentText(section.message, "")));
+    controls.diagnoseReport.append(line);
+  }
 }
 
 function applyStatus(controls, reply, pings) {
@@ -597,11 +734,6 @@ function buildList() {
   saveAll.className = "btn btn-primary mt-2";
   saveAll.id = "server-rename-save-all";
   saveAll.textContent = "Save all changed names";
-  const reminder = document.createElement("p");
-  reminder.className = "hint";
-  reminder.append("Before retiring a server, take a pre-delete snapshot on ");
-  reminder.append(navigateButton("Backups", "backups"));
-  reminder.append(" first.");
   const status = document.createElement("p");
   status.className = "status";
   status.id = "server-list-status";
@@ -609,7 +741,7 @@ function buildList() {
   const tableWrap = document.createElement("div");
   tableWrap.className = "table-responsive";
   tableWrap.append(table);
-  card.append(heading, controls, tableWrap, hint, saveAll, reminder, status);
+  card.append(heading, controls, tableWrap, hint, saveAll, status);
   return { card, table, status, refresh, saveAll, entries: [] };
 }
 

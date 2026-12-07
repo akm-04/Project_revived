@@ -83,6 +83,11 @@ type Handler struct {
 	Files *operatoragent.FileBrowser
 	// Pings answers the dashboard.pings read from the agent's sampler (G37).
 	Pings *operatoragent.PingSampler
+	// Database runs the managed PostgreSQL service (S2); nil refuses every
+	// database.* command.
+	Database *operatoragent.DatabaseControl
+	// Diagnose builds the server.diagnose report (S2).
+	Diagnose *operatoragent.Diagnostics
 	// Media stores notice pictures on this machine and answers their public URL
 	// (G41).
 	Media *operatormedia.Service
@@ -463,6 +468,25 @@ func (handler Handler) serveCommand(writer http.ResponseWriter, request *http.Re
 		handler.servePublicURLsSet(writer, body)
 		return
 	}
+	if name == "server.retire" {
+		handler.serveServerRetire(writer, request, body)
+		return
+	}
+	if name == "server.restart_all" {
+		handler.serveServerRestartAll(writer, request, body)
+		return
+	}
+	switch name {
+	case "database.status", "database.start", "database.stop":
+		handler.serveDatabaseCommand(writer, request, name, body)
+		return
+	}
+	handler.forwardCommand(writer, request, name, body)
+}
+
+// forwardCommand posts one typed command and passes the backend answer
+// through unchanged.
+func (handler Handler) forwardCommand(writer http.ResponseWriter, request *http.Request, name string, body commandRequest) {
 	probedPayload, err := handler.probeRunPayload(name, body.Payload)
 	if err != nil {
 		writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, "the run art could not be probed")
@@ -486,6 +510,153 @@ func (handler Handler) serveCommand(writer http.ResponseWriter, request *http.Re
 	}
 	handler.record(name, "command", outcomeWord(response.Status), map[string]any{"status": response.Status})
 	writeBackend(writer, response)
+}
+
+// serveServerRetire takes the S6 pre-retire snapshot, then forwards the retire
+// command. The backend reply keeps its shape and gains a snapshot object, so
+// the GUI can name the snapshot the retire left behind.
+func (handler Handler) serveServerRetire(writer http.ResponseWriter, request *http.Request, body commandRequest) {
+	if handler.Backup == nil {
+		writeRefusal(writer, http.StatusServiceUnavailable, operatoragent.CodeBackupToolsMissing, "the backup service is not configured, so the server cannot be retired without a pre-retire snapshot")
+		return
+	}
+	var payload struct {
+		ServerID    int64  `json:"server_id"`
+		ConfirmName string `json:"confirm_name"`
+	}
+	if err := decodeCommandPayload(body.Payload, &payload); err != nil {
+		writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, err.Error())
+		return
+	}
+	if payload.ServerID <= 0 {
+		writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, "server_id must be a positive id")
+		return
+	}
+	label := "pre-retire " + strconv.FormatInt(payload.ServerID, 10)
+	operation, err := handler.Backup.Snapshot(request.Context(), operatoragent.SnapshotOptions{
+		Kind:   operatoragent.BackupKindPreDelete,
+		Reason: "retire server " + label,
+		Name:   label,
+		Pinned: true,
+	})
+	if err != nil {
+		handler.record("server.retire", "snapshot", "failed", map[string]any{"operation_id": operation.ID, "failed_step": operation.FailedStep})
+		handler.writeAgentError(writer, "server.retire", err)
+		return
+	}
+	snapshot, err := snapshotFromOperation(operation)
+	if err != nil {
+		handler.record("server.retire", "snapshot", "failed", map[string]any{"operation_id": operation.ID})
+		handler.writeAgentError(writer, "server.retire", err)
+		return
+	}
+	response, err := handler.Operator.Command(request.Context(), operatoragent.OperatorRequest{
+		Name: "server.retire",
+		Envelope: operator.Envelope{
+			Principal:        "root",
+			Role:             operator.RoleRoot,
+			Scope:            "global",
+			Reason:           body.Reason,
+			SemanticKey:      body.SemanticKey,
+			ExpectedRevision: body.ExpectedRevision,
+		},
+		Payload: body.Payload,
+	})
+	if err != nil {
+		handler.writeAgentError(writer, "server.retire", err)
+		return
+	}
+	handler.record("server.retire", "command", outcomeWord(response.Status), map[string]any{"status": response.Status, "snapshot": snapshot.ID})
+	if response.Status < 200 || response.Status >= 300 {
+		writeBackend(writer, response)
+		return
+	}
+	reply := map[string]json.RawMessage{}
+	if err := json.Unmarshal(response.Body, &reply); err != nil {
+		writeBackend(writer, response)
+		return
+	}
+	encodedSnapshot, err := json.Marshal(snapshot)
+	if err != nil {
+		writeBackend(writer, response)
+		return
+	}
+	reply["snapshot"] = encodedSnapshot
+	writeJSON(writer, response.Status, reply)
+}
+
+// retireSnapshot is the snapshot a retire reports back to the GUI.
+type retireSnapshot struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// snapshotFromOperation reads the manifest the snapshot operation finished
+// with. A snapshot without an identity is never taken as proof of a backup.
+func snapshotFromOperation(operation operatoragent.Operation) (retireSnapshot, error) {
+	var result struct {
+		Manifest operatoragent.BackupManifest `json:"manifest"`
+	}
+	if len(operation.Result) == 0 || json.Unmarshal(operation.Result, &result) != nil || result.Manifest.ID == "" {
+		return retireSnapshot{}, operatoragent.Temporarily(operatoragent.CodeBackupFailed, "the pre-retire snapshot finished without a manifest, so the server was not retired")
+	}
+	return retireSnapshot{ID: result.Manifest.ID, Name: result.Manifest.Name}, nil
+}
+
+// serveServerRestartAll runs S4 as one recorded operation and answers its
+// steps; a failure names the step that stopped it.
+func (handler Handler) serveServerRestartAll(writer http.ResponseWriter, request *http.Request, body commandRequest) {
+	operation, err := handler.Maintenance.RestartAll(request.Context(), body.Reason)
+	if err != nil {
+		handler.record("server.restart_all", "operation", "failed", map[string]any{"operation_id": operation.ID, "failed_step": operation.FailedStep})
+		handler.writeAgentError(writer, "server.restart_all", err)
+		return
+	}
+	handler.record("server.restart_all", "operation", "ok", map[string]any{"operation_id": operation.ID})
+	writeJSON(writer, http.StatusOK, operation)
+}
+
+// serveDatabaseCommand runs database.status, database.start and database.stop
+// in the agent, so they work while the backend is down.
+func (handler Handler) serveDatabaseCommand(writer http.ResponseWriter, request *http.Request, name string, body commandRequest) {
+	if handler.Database == nil {
+		writeRefusal(writer, http.StatusServiceUnavailable, operatoragent.CodeDatabaseUnmanaged, "the database control is not configured")
+		return
+	}
+	switch name {
+	case "database.status":
+		status, err := handler.Database.Status(request.Context())
+		if err != nil {
+			handler.writeAgentError(writer, name, err)
+			return
+		}
+		handler.record(name, "status", "ok", map[string]any{"running": status.Running, "sql": status.Ping.SQL})
+		writeJSON(writer, http.StatusOK, status)
+	case "database.start":
+		status, err := handler.Database.Start(request.Context())
+		if err != nil {
+			handler.writeAgentError(writer, name, err)
+			return
+		}
+		handler.record(name, "start", "ok", map[string]any{"running": status.Running, "sql": status.Ping.SQL})
+		writeJSON(writer, http.StatusOK, status)
+	case "database.stop":
+		var options struct {
+			Force bool `json:"force"`
+		}
+		if len(body.Payload) > 0 {
+			if err := decodeCommandPayload(body.Payload, &options); err != nil {
+				writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, err.Error())
+				return
+			}
+		}
+		if err := handler.Database.Stop(request.Context(), options.Force); err != nil {
+			handler.writeAgentError(writer, name, err)
+			return
+		}
+		handler.record(name, "stop", "ok", map[string]any{"forced": options.Force})
+		writeJSON(writer, http.StatusOK, map[string]string{"state": "stopped"})
+	}
 }
 
 func (handler Handler) serveRead(writer http.ResponseWriter, request *http.Request, name string) {
@@ -517,6 +688,10 @@ func (handler Handler) serveRead(writer http.ResponseWriter, request *http.Reque
 		handler.serveCLIUsage(writer)
 		return
 	}
+	if name == "server.diagnose" {
+		handler.serveDiagnose(writer, request)
+		return
+	}
 	if name == "backup.restore_preview" {
 		handler.serveBackupRestorePreview(writer, request)
 		return
@@ -536,6 +711,18 @@ func (handler Handler) serveDashboard(writer http.ResponseWriter, request *http.
 	summary := handler.Dashboard.Summary(request.Context())
 	handler.record("dashboard.summary", "read", "ok", map[string]any{"servers": len(summary.Servers), "events": len(summary.Events)})
 	writeJSON(writer, http.StatusOK, summary)
+}
+
+// serveDiagnose answers the one S2 report; every section comes from the
+// agent's own facts, so the read never forwards.
+func (handler Handler) serveDiagnose(writer http.ResponseWriter, request *http.Request) {
+	if handler.Diagnose == nil {
+		writeRefusal(writer, http.StatusServiceUnavailable, operatoragent.CodeFailed, "the diagnose report is not configured")
+		return
+	}
+	report := handler.Diagnose.Run(request.Context())
+	handler.record("server.diagnose", "read", report.State, map[string]any{"state": report.State, "sections": len(report.Sections)})
+	writeJSON(writer, http.StatusOK, report)
 }
 
 // servePings answers the sampler's in-memory history; the sampler belongs to

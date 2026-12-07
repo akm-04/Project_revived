@@ -34,7 +34,10 @@ type SetupReport struct {
 
 // The items each gated action needs; one list per action, never per caller.
 var (
-	setupKeysBackend = []string{SetupKeyBackendPath, SetupKeyOTARoot, SetupKeyResPath}
+	// setupKeysBackend gates every backend start and restart: P2 runs the
+	// toolchain diagnostic before each one, because a missing tool breaks the
+	// backend or the operation that started it.
+	setupKeysBackend = []string{SetupKeyBackendPath, SetupKeyOTARoot, SetupKeyResPath, SetupKeyToolchain}
 	setupKeysPublish = []string{SetupKeyOTARoot, SetupKeyResPath}
 	setupKeysBuild   = []string{SetupKeyOTARoot, SetupKeyResPath, SetupKeyToolchain}
 )
@@ -54,12 +57,21 @@ func CheckSetup(root string) SetupReport {
 }
 
 func checkConfigSetup(config Config) SetupReport {
-	items := []SetupItem{
+	items := append(checkP1Setup(config), checkToolchain(config))
+	return newSetupReport(items)
+}
+
+// checkP1Setup is the P1 path set without the P2 toolchain, so a caller that
+// needs the full toolchain report (server.diagnose) runs the diagnostic once.
+func checkP1Setup(config Config) []SetupItem {
+	return []SetupItem{
 		checkBackendPath(config),
 		checkOTARoot(config),
 		checkResPath(config),
-		checkToolchain(config),
 	}
+}
+
+func newSetupReport(items []SetupItem) SetupReport {
 	report := SetupReport{Items: items}
 	report.Ready = true
 	for _, item := range items {

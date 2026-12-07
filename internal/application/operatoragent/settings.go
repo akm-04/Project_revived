@@ -71,11 +71,13 @@ type AgentSettingsChange struct {
 }
 
 // AgentSettingsReply says the write succeeded and that agent.json is read only
-// at agent start.
+// at agent start. APKRebuildRequired is set when the game API URL changed: the
+// APK carries the prelogin address that asks for it (S3).
 type AgentSettingsReply struct {
-	Values          AgentSettingsValues `json:"values"`
-	RestartRequired bool                `json:"restart_required"`
-	Message         string              `json:"message"`
+	Values             AgentSettingsValues `json:"values"`
+	RestartRequired    bool                `json:"restart_required"`
+	APKRebuildRequired bool                `json:"apk_rebuild_required,omitempty"`
+	Message            string              `json:"message"`
 }
 
 // ServerURLReply is the server.url.set result; the APK carries the prelogin URL
@@ -249,6 +251,7 @@ func (service SettingsService) SetPublicURLs(values map[string]string) (AgentSet
 		return AgentSettingsReply{}, Refuse(CodeSettingsUnavailable, "agent.json is unreadable: "+err.Error())
 	}
 	apiURL := updated[PublicRoleAPI]
+	rebuildRequired := apiURL != "" && apiURL != config.PublicURLs[PublicRoleAPI]
 	config.PublicURLs = updated
 	if err := config.Validate(); err != nil {
 		return AgentSettingsReply{}, Refuse(CodeSettingsInvalid, err.Error())
@@ -267,8 +270,11 @@ func (service SettingsService) SetPublicURLs(values map[string]string) (AgentSet
 	if apiURL != "" && config.Backend.EnvFile == "" {
 		message += " There is no backend env file, so the game API URL was not written there."
 	}
+	if rebuildRequired {
+		message += " The APK must be rebuilt with this address (app_repack), because the APK carries the address that asks for it."
+	}
 	current, _ := service.Values()
-	return AgentSettingsReply{Values: current, Message: message}, nil
+	return AgentSettingsReply{Values: current, APKRebuildRequired: rebuildRequired, Message: message}, nil
 }
 
 // NormalizePublicEngineURL accepts the absolute http or https address the client

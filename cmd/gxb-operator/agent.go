@@ -77,7 +77,7 @@ func runAgent(root string, args []string) error {
 	operator := operatorclient.New(config.Backend.OperatorAddr, tokens)
 	logService := &operatoragent.LogService{
 		Directory:       logsDirectory,
-		DatabaseLogPath: config.DatabaseLog,
+		DatabaseLogPath: config.DatabaseLogPath(root),
 		Operator:        operator,
 		Now:             time.Now,
 	}
@@ -134,6 +134,17 @@ func runAgent(root string, args []string) error {
 			return values.PublicURLs
 		},
 	}, time.Now)
+	databaseControl := &operatoragent.DatabaseControl{
+		Config:          config.Database,
+		Root:            root,
+		LogPath:         config.DatabaseLogPath(root),
+		EnvironmentFile: config.Backend.EnvFile,
+		ToolchainPath:   config.ToolchainPath,
+		Backend:         backend,
+		Tools:           tools,
+		Log:             toolLog,
+		Now:             time.Now,
+	}
 	publicEngineURL, _ := operatoragent.ReadEnvValue(config.Backend.EnvFile, operatoragent.PublicEngineURLKey)
 	// G35: resolve the URL the backend actually uses, not only the env file
 	// entry, so an uploaded picture works whenever the server has a public URL.
@@ -144,7 +155,15 @@ func runAgent(root string, args []string) error {
 		}
 		return values.ServerURL
 	}}
-	moduleCatalog := operatoragent.ModuleCatalog{Backend: operator, Local: []appoperator.Module{operatoragent.ServerModule(), operatoragent.AgentOTAModule(), operatoragent.AgentSettingsModule(), operatoragent.DashboardModule(), operatoragent.BackupModule(), operatoragent.AgentLogsModule()}}
+	diagnostics := &operatoragent.Diagnostics{
+		Root:     root,
+		Database: databaseControl,
+		Backend:  backend,
+		Operator: operator,
+		Pings:    pings,
+		Now:      time.Now,
+	}
+	moduleCatalog := operatoragent.ModuleCatalog{Backend: operator, Local: []appoperator.Module{operatoragent.ServerModule(), operatoragent.AgentOTAModule(), operatoragent.AgentSettingsModule(), operatoragent.DashboardModule(), operatoragent.BackupModule(), operatoragent.AgentLogsModule(), operatoragent.DatabaseModule()}}
 	dashboard := operatoragent.Dashboard{
 		Backend:    backend,
 		Operator:   operator,
@@ -160,7 +179,7 @@ func runAgent(root string, args []string) error {
 		Sessions:    operatoragent.NewSessions(time.Now),
 		Backend:     backend,
 		Operator:    operator,
-		Maintenance: operatoragent.Maintenance{Backend: backend, Operator: operator, Tokens: tokens, Operations: operations, Guard: backendGuard, Root: root},
+		Maintenance: operatoragent.Maintenance{Backend: backend, Operator: operator, Tokens: tokens, Operations: operations, Guard: backendGuard, Root: root, Database: databaseControl},
 		Backup:      backup,
 		Operations:  operations,
 		Build:       buildOperation,
@@ -172,6 +191,8 @@ func runAgent(root string, args []string) error {
 		Paths:       &operatoragent.PathsService{Root: root, Backend: backend},
 		Files:       &operatoragent.FileBrowser{Root: root},
 		Pings:       pings,
+		Database:    databaseControl,
+		Diagnose:    diagnostics,
 		Media:       media,
 		OTARoot:     config.OTARoot,
 		Listen:      config.Listen,

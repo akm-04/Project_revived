@@ -1787,8 +1787,15 @@ func (service *BackupService) ready() error {
 }
 
 func (service *BackupService) dsn() (string, error) {
-	if service.EnvironmentFile != "" {
-		lines, err := ReadEnvFile(service.EnvironmentFile)
+	return readDatabaseDSN(service.EnvironmentFile, os.Getenv)
+}
+
+// readDatabaseDSN reads the backend DSN from the env file first, then the
+// backend process environment the agent inherits, so the backup service and
+// the database control read one place.
+func readDatabaseDSN(environmentFile string, lookup func(string) string) (string, error) {
+	if environmentFile != "" {
+		lines, err := ReadEnvFile(environmentFile)
 		if err != nil {
 			return "", Temporarily(CodeBackupDSNMissing, "the backend env file is unreadable")
 		}
@@ -1799,7 +1806,10 @@ func (service *BackupService) dsn() (string, error) {
 			}
 		}
 	}
-	if value := os.Getenv(PostgresDSNVariable); value != "" {
+	if lookup == nil {
+		lookup = os.Getenv
+	}
+	if value := lookup(PostgresDSNVariable); value != "" {
 		return value, nil
 	}
 	return "", Refuse(CodeBackupDSNMissing, "the backend DSN is not configured")

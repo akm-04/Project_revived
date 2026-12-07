@@ -33,6 +33,30 @@ func ServerModule() operator.Module {
 				operator.NewField("api", operator.FieldString, false, "game API URL; absolute http or https"),
 				operator.NewField("assets", operator.FieldString, false, "assets URL; absolute http or https"),
 			}},
+			{Name: "server.restart_all", Class: operator.ClassMaintenance, Route: operator.RouteAgent, Help: "Stop the backend, restart the managed PostgreSQL service, start the backend and check its health, as one recorded operation; a failure stops at the named step."},
+		},
+		Reads: []operator.Read{
+			{Name: "server.diagnose", Help: "One report of the P1 paths, the P2 toolchain, the database, the backend process and health, the public URL pings and the free disk of the agent root and the snapshot folder."},
+		},
+	}
+}
+
+// DatabaseModule is the agent's database module (S2): it only exists while
+// agent.json has a database block; otherwise every command refuses with
+// AGENT_DATABASE_UNMANAGED.
+func DatabaseModule() operator.Module {
+	return operator.Module{
+		ID:         "database",
+		Title:      "Database",
+		Role:       operator.RoleRoot,
+		LogChannel: "database",
+		Screen:     operator.Screen{Tab: "Server"},
+		Commands: []operator.CommandSpec{
+			{Name: "database.status", Class: operator.ClassMaintenance, Route: operator.RouteAgent, Help: "Report pg_ctl status and probe the backend DSN over TCP and SQL; refused while agent.json has no database block."},
+			{Name: "database.start", Class: operator.ClassMaintenance, Route: operator.RouteAgent, Help: "Start the managed PostgreSQL service with pg_ctl, waiting up to 60 s; the log goes to the database log file the Logs tab reads."},
+			{Name: "database.stop", Class: operator.ClassMaintenance, Route: operator.RouteAgent, Help: "Stop the managed PostgreSQL service; refused while the backend runs unless force is set.", Fields: []operator.Field{
+				operator.NewField("force", operator.FieldBool, false, "stop even though the backend is running"),
+			}},
 		},
 	}
 }

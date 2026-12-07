@@ -119,6 +119,58 @@ func TestBackupUpdateBackendIsAMaintenanceCommandWithAFolder(t *testing.T) {
 	t.Fatal("backup.update_backend is not declared")
 }
 
+// TestServerModuleDeclaresDiagnoseAndRestartAll proves S2/S4 are reachable in
+// the registry: the GUI and CLI build their controls from it.
+func TestServerModuleDeclaresDiagnoseAndRestartAll(t *testing.T) {
+	module := ServerModule()
+	commands := map[string]operator.CommandSpec{}
+	for _, command := range module.Commands {
+		commands[command.Name] = command
+	}
+	restartAll, found := commands["server.restart_all"]
+	if !found || restartAll.Class != operator.ClassMaintenance || restartAll.Route != operator.RouteAgent {
+		t.Fatalf("server.restart_all = %+v (found %v)", restartAll, found)
+	}
+	diagnose := false
+	for _, read := range module.Reads {
+		if read.Name == "server.diagnose" {
+			diagnose = true
+		}
+	}
+	if !diagnose {
+		t.Fatalf("server.diagnose read = %+v", module.Reads)
+	}
+}
+
+// TestDatabaseModuleIsAnAgentMaintenanceModule proves the database commands
+// have their own module and run in the agent, where they work with the backend
+// down.
+func TestDatabaseModuleIsAnAgentMaintenanceModule(t *testing.T) {
+	module := DatabaseModule()
+	if module.ID != "database" || len(module.Commands) != 3 {
+		t.Fatalf("module = %+v", module)
+	}
+	for _, command := range module.Commands {
+		if command.Class != operator.ClassMaintenance || command.Route != operator.RouteAgent {
+			t.Fatalf("command %q = %+v", command.Name, command)
+		}
+	}
+	for _, name := range []string{"database.status", "database.start", "database.stop"} {
+		if !moduleOwnsCommand(module, name) {
+			t.Fatalf("missing command %q", name)
+		}
+	}
+}
+
+func moduleOwnsCommand(module operator.Module, name string) bool {
+	for _, command := range module.Commands {
+		if command.Name == name {
+			return true
+		}
+	}
+	return false
+}
+
 func TestLogsModuleMergesTheAgentAndBackendHalves(t *testing.T) {
 	catalog := ModuleCatalog{
 		Backend: fakeBackendModules{modules: []operator.Module{operator.LogsModule()}},
