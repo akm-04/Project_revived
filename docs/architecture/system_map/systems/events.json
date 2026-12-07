@@ -119,6 +119,10 @@
    },
    {
     "lock_timeout_ms": 5000,
+    "name": "events-snow-brawl"
+   },
+   {
+    "lock_timeout_ms": 5000,
     "name": "events-zhuge"
    }
   ],

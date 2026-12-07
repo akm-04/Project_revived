@@ -9,6 +9,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/combatresolver"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	"gxb.local/backend/v2/internal/application/events/lvbu"
+	"gxb.local/backend/v2/internal/application/events/wavee14b"
 	"gxb.local/backend/v2/internal/application/events/zhuge"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 )
@@ -19,6 +20,7 @@ import (
 func TestMain(m *testing.M) {
 	modules, err := appevents.NewModules(append(appevents.CoreModules(),
 		lvbu.Module(nil, nil, nil, nil),
+		wavee14b.Module(nil),
 		zhuge.Module(nil, nil, nil),
 	)...)
 	if err != nil {
