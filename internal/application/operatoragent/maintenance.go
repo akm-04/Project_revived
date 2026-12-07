@@ -111,6 +111,9 @@ type Maintenance struct {
 	Guard      *BackendGuard
 	// Root is the agent root holding agent.json; the P1/P2 setup gate reads it.
 	Root string
+	// Database is the managed PostgreSQL control; nil or unmanaged skips the
+	// database step of RestartAll.
+	Database *DatabaseControl
 }
 
 // StartBackend mints the per-start operator token and launches the backend. The
@@ -221,6 +224,49 @@ func (maintenance Maintenance) Restart(ctx context.Context, closed bool, reason 
 		maintenance.logoutStep(reason),
 	}
 	return maintenance.Operations.Run(ctx, "backend.restart", steps)
+}
+
+// RestartAll is S4: stop the backend, restart the managed database, start the
+// backend, then prove the operator API answers. Each step is recorded, so a
+// failure stops at a known step. The database step is skipped when PostgreSQL
+// is managed outside the tool.
+func (maintenance Maintenance) RestartAll(ctx context.Context, reason string) (Operation, error) {
+	if err := maintenance.Guard.Acquire(); err != nil {
+		return Operation{}, err
+	}
+	defer maintenance.Guard.Unlock()
+	if err := requireSetup(CheckSetup(maintenance.Root), setupKeysBackend...); err != nil {
+		return Operation{}, err
+	}
+
+	steps := []Step{
+		{Name: "stop backend", Run: func(context.Context) (any, error) {
+			return nil, maintenance.Backend.Stop()
+		}},
+		{Name: "restart database", Run: func(ctx context.Context) (any, error) {
+			if maintenance.Database == nil || !maintenance.Database.Managed() {
+				return map[string]string{"skipped": "PostgreSQL is managed outside the tool"}, nil
+			}
+			if err := maintenance.Database.Restart(ctx); err != nil {
+				return nil, err
+			}
+			return map[string]string{"state": "restarted"}, nil
+		}},
+		{Name: "start backend", Run: func(context.Context) (any, error) {
+			return nil, StartBackend(maintenance.Backend, maintenance.Tokens, false)
+		}},
+		{Name: "health check", Run: func(ctx context.Context) (any, error) {
+			if maintenance.Operator == nil {
+				return map[string]string{"verified": "false"}, nil
+			}
+			version, err := maintenance.Operator.Version(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"migration": version.Migration}, nil
+		}},
+	}
+	return maintenance.Operations.Run(ctx, "backend.restart_all", steps)
 }
 
 // logoutStep logs every session out with a reason that names what happened; a

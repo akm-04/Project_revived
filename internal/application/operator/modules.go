@@ -51,7 +51,7 @@ func ServerModule() Module {
 				NewField("name", FieldString, true, "1 to 16 display characters; a non-ASCII character counts as two"),
 				NewField("visible", FieldBool, true, "true lists the server in MID 18 and admits logins; false keeps it provisioned"),
 			}},
-			{Name: "server.retire", Class: ClassMaintenance, Help: "Retire a logical server: take a backup.snapshot first on the Backups page (kind pre-delete), then run this. It hides the server from MID 18, stops new logins to it and keeps every player row. Refused when it would leave fewer than 4 visible servers. Send server_id and confirm_name (the server's current name).", Fields: []Field{
+			{Name: "server.retire", Class: ClassMaintenance, Help: "Retire a logical server. The operator agent takes a pinned pre-retire snapshot first and refuses the retire when that snapshot fails. It hides the server from MID 18, stops new logins to it and keeps every player row. Refused when it would leave fewer than 4 visible servers. Send server_id and confirm_name (the server's current name).", Fields: []Field{
 				NewField("server_id", FieldInt, true, "logical server id").Bounded(1, 999_999_999),
 				NewField("confirm_name", FieldString, true, "the server's current name, typed exactly"),
 			}},

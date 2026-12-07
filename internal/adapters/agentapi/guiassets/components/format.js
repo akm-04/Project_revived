@@ -41,10 +41,12 @@ export function formatBytes(value) {
 }
 
 // setStatus paints a status line by tone: neutral for progress and plain facts,
-// text-danger for errors, text-success for a completed action.
+// text-danger for errors, text-warning for a caution such as an APK rebuild,
+// text-success for a completed action.
 export function setStatus(element, text, tone) {
   element.textContent = text;
   element.classList.toggle("text-danger", tone === "error");
+  element.classList.toggle("text-warning", tone === "warning");
   element.classList.toggle("text-success", tone === "success");
 }
 

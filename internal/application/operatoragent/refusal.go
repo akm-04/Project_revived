@@ -107,6 +107,12 @@ const (
 	// message names every failing check (S3b).
 	CodeAPKPreflight = "AGENT_APK_PREFLIGHT"
 
+	// database control refusals (S2): an absent database block means the tool
+	// does not manage PostgreSQL; a running backend owns the connection.
+	CodeDatabaseUnmanaged      = "AGENT_DATABASE_UNMANAGED"
+	CodeDatabaseBackendRunning = "AGENT_DATABASE_BACKEND_RUNNING"
+	CodeDatabaseFailed         = "AGENT_DATABASE_FAILED"
+
 	// terminal refusals (G42): the shell exists only while the agent listens on
 	// loopback and only for an authenticated session (G42).
 	CodeTerminalDisabled    = "AGENT_TERMINAL_DISABLED"

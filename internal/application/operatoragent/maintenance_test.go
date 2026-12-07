@@ -79,6 +79,10 @@ type fakeOperatorAPI struct {
 
 func (api *fakeOperatorAPI) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	switch {
+	case request.URL.Path == "/operator/v1/version":
+		api.recorder.add("version")
+		writer.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(writer, `{"migration":244}`)
 	case request.URL.Path == "/operator/v1/reads/ota.status":
 		api.recorder.add("read:ota.status")
 		writer.Header().Set("Content-Type", "application/json")
@@ -176,10 +180,12 @@ func validSetupRoot(t *testing.T) string {
 	if err := os.WriteFile(filepath.Join(otaRoot, "settings.json"), settings, 0o644); err != nil {
 		t.Fatal(err)
 	}
+	toolchain := writeSetupToolchain(t, root)
 	config, err := json.Marshal(map[string]any{
-		"listen":   "127.0.0.1:8090",
-		"ota_root": otaRoot,
-		"backend":  map[string]any{"binary": binary, "operator_addr": "127.0.0.1:8091"},
+		"listen":         "127.0.0.1:8090",
+		"ota_root":       otaRoot,
+		"toolchain_path": toolchain,
+		"backend":        map[string]any{"binary": binary, "operator_addr": "127.0.0.1:8091"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -188,6 +194,28 @@ func validSetupRoot(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return root
+}
+
+// writeSetupToolchain lays out the portable P2 tools the start gate runs, so a
+// test never depends on the host PATH.
+func writeSetupToolchain(t *testing.T, root string) string {
+	t.Helper()
+	toolchain := filepath.Join(root, "tools")
+	if err := os.MkdirAll(toolchain, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, output := range map[string]string{
+		"go":         "go version go1.99.0 linux/amd64",
+		"pg_dump":    "pg_dump (PostgreSQL) 17.0",
+		"pg_restore": "pg_restore (PostgreSQL) 17.0",
+		"psql":       "psql (PostgreSQL) 17.0",
+	} {
+		script := "#!/bin/sh\nprintf '%s\\n' '" + output + "'\n"
+		if err := os.WriteFile(filepath.Join(toolchain, name), []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return toolchain
 }
 
 func newMaintenance(t *testing.T) (operatoragent.Maintenance, *fakeBackend, *fakeOperatorAPI, *httptest.Server) {
@@ -641,4 +669,172 @@ func TestSetupGateRefusesEveryMaintenanceEntryPoint(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestRestartAllStopsBackendRestartsTheDatabaseThenChecksHealth proves S4 runs
+// its steps in order and records the step a failure stops at.
+func TestRestartAllStopsBackendRestartsTheDatabaseThenChecksHealth(t *testing.T) {
+	maintenance, backend, api, _ := newMaintenance(t)
+	backend.running = true
+	root := t.TempDir()
+	dataDir := filepath.Join(root, "data")
+	if err := os.MkdirAll(dataDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	pgCtl, argvFile := restartFakePgCtl(t, root)
+	maintenance.Database = &operatoragent.DatabaseControl{
+		Config:            &operatoragent.DatabaseConfig{DataDir: dataDir, PgCtl: pgCtl},
+		Root:              root,
+		LookupEnvironment: func(string) string { return "" },
+		Now:               time.Now,
+	}
+	operation, err := maintenance.RestartAll(context.Background(), "recover")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if operation.State != operatoragent.OperationDone {
+		t.Fatalf("operation = %+v", operation)
+	}
+	wantSteps := []string{"stop backend", "restart database", "start backend", "health check"}
+	stepNames := make([]string, len(operation.Steps))
+	for index, step := range operation.Steps {
+		stepNames[index] = step.Name
+	}
+	if !reflect.DeepEqual(stepNames, wantSteps) {
+		t.Fatalf("steps = %v, want %v", stepNames, wantSteps)
+	}
+	wantCalls := []string{"stop", "start:open", "version"}
+	if got := api.recorder.snapshot(); !reflect.DeepEqual(got, wantCalls) {
+		t.Fatalf("calls = %v, want %v", got, wantCalls)
+	}
+	lines := recordedArgv(t, argvFile)
+	wantRestart := "restart -D " + dataDir + " -l " + filepath.Join(root, operatoragent.LogsDirectoryName, operatoragent.DatabaseLogFileName) + " -m fast -w -t 60"
+	if len(lines) != 1 || lines[0] != wantRestart {
+		t.Fatalf("pg_ctl argv = %v", lines)
+	}
+	if !strings.Contains(string(operation.Result), `"migration":244`) {
+		t.Fatalf("health result = %s", operation.Result)
+	}
+}
+
+func TestRestartAllSkipsAnUnmanagedDatabase(t *testing.T) {
+	maintenance, backend, api, _ := newMaintenance(t)
+	backend.running = true
+	operation, err := maintenance.RestartAll(context.Background(), "recover")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantCalls := []string{"stop", "start:open", "version"}
+	if got := api.recorder.snapshot(); !reflect.DeepEqual(got, wantCalls) {
+		t.Fatalf("calls = %v, want %v", got, wantCalls)
+	}
+	databaseStep := ""
+	for _, step := range operation.Steps {
+		if step.Name == "restart database" {
+			databaseStep = step.State
+		}
+	}
+	if databaseStep != operatoragent.OperationDone {
+		t.Fatalf("the unmanaged database step state = %q", databaseStep)
+	}
+}
+
+func TestRestartAllStopsAtTheFailedStep(t *testing.T) {
+	maintenance, backend, api, _ := newMaintenance(t)
+	backend.running = true
+	root := t.TempDir()
+	dataDir := filepath.Join(root, "data")
+	if err := os.MkdirAll(dataDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	failing := filepath.Join(root, "pg_ctl")
+	if err := os.WriteFile(failing, []byte("#!/bin/sh\nexit 1\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	maintenance.Database = &operatoragent.DatabaseControl{Config: &operatoragent.DatabaseConfig{DataDir: dataDir, PgCtl: failing}, Root: root, LookupEnvironment: func(string) string { return "" }}
+	operation, err := maintenance.RestartAll(context.Background(), "recover")
+	var refusal *operatoragent.Refusal
+	if !errors.As(err, &refusal) || refusal.Code != operatoragent.CodeDatabaseFailed {
+		t.Fatalf("restart all = %v", err)
+	}
+	if operation.State != operatoragent.OperationFailed || operation.FailedStep != "restart database" {
+		t.Fatalf("operation = %+v", operation)
+	}
+	if backend.running {
+		t.Fatal("the backend was restarted after the database step failed")
+	}
+	if got := api.recorder.snapshot(); !reflect.DeepEqual(got, []string{"stop"}) {
+		t.Fatalf("steps after the failure = %v", got)
+	}
+}
+
+// TestStartAndRestartRefuseOnAToolchainProblem proves P2: the diagnostic runs
+// before every start and restart, and a missing tool refuses before any step.
+func TestStartAndRestartRefuseOnAToolchainProblem(t *testing.T) {
+	actions := map[string]func(operatoragent.Maintenance) error{
+		"start": func(maintenance operatoragent.Maintenance) error {
+			_, err := maintenance.Start(context.Background(), false, "backend start")
+			return err
+		},
+		"restart": func(maintenance operatoragent.Maintenance) error {
+			_, err := maintenance.Restart(context.Background(), false, "backend restart")
+			return err
+		},
+		"restart_all": func(maintenance operatoragent.Maintenance) error {
+			_, err := maintenance.RestartAll(context.Background(), "recover")
+			return err
+		},
+	}
+	for name, action := range actions {
+		t.Run(name, func(t *testing.T) {
+			maintenance, backend, api, _ := newMaintenance(t)
+			config, err := operatoragent.ReadConfig(maintenance.Root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			config.ToolchainPath = t.TempDir()
+			if err := operatoragent.SaveConfig(maintenance.Root, config); err != nil {
+				t.Fatal(err)
+			}
+			err = action(maintenance)
+			var refusal *operatoragent.Refusal
+			if !errors.As(err, &refusal) || refusal.Code != operatoragent.CodeSetupIncomplete || !strings.Contains(refusal.Message, "Toolchain") {
+				t.Fatalf("%s = %v", name, err)
+			}
+			if calls := api.recorder.snapshot(); len(calls) != 0 {
+				t.Fatalf("a refused %s ran steps: %v", name, calls)
+			}
+			if len(backend.tokens) != 0 {
+				t.Fatalf("a refused %s started the backend", name)
+			}
+		})
+	}
+}
+
+// restartFakePgCtl writes a POSIX pg_ctl stand-in that records its argv.
+func restartFakePgCtl(t *testing.T, root string) (string, string) {
+	t.Helper()
+	argvFile := filepath.Join(root, "pg-ctl-restart-argv.log")
+	path := filepath.Join(root, "pg_ctl")
+	script := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '" + argvFile + "'\nexit 0\n"
+	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return path, argvFile
+}
+
+func recordedArgv(t *testing.T, path string) []string {
+	t.Helper()
+	contents, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		t.Fatal(err)
+	}
+	text := strings.TrimSpace(string(contents))
+	if text == "" {
+		return nil
+	}
+	return strings.Split(text, "\n")
 }

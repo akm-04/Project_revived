@@ -100,6 +100,17 @@ const (
 	PublicRoleAssets = "assets"
 )
 
+// DatabaseConfig is the optional database block: present means the agent
+// manages the local PostgreSQL service (S2); absent means the database is
+// managed outside the tool and every database.* command refuses.
+type DatabaseConfig struct {
+	// DataDir is the PostgreSQL data directory pg_ctl -D reads.
+	DataDir string `json:"data_dir"`
+	// PgCtl is the pg_ctl executable; empty resolves <toolchain_path>/bin/pg_ctl
+	// and then PATH.
+	PgCtl string `json:"pg_ctl,omitempty"`
+}
+
 // PublicURLs is the role-keyed public address map. The old form was a plain
 // list; decoding a list keeps the first entry as the "api" URL, because the one
 // old value was the game address and the list carried no roles. Further list
@@ -201,6 +212,26 @@ type Config struct {
 	KeyPasswordFile      string `json:"key_password_file,omitempty"`
 	// MediaPath is the G41 notice picture folder; empty means <agent root>/media.
 	MediaPath string `json:"media_path,omitempty"`
+	// Database is the optional S2 PostgreSQL control block; nil means the
+	// agent does not manage the database.
+	Database *DatabaseConfig `json:"database,omitempty"`
+}
+
+// DatabaseLogFileName is the log file pg_ctl starts the managed database with
+// when database_log is unset, so the Logs tab reads the same file.
+const DatabaseLogFileName = "postgresql.log"
+
+// DatabaseLogPath resolves the PostgreSQL log file the Logs tab reads: the
+// configured database_log, else the managed database's own -l file, else
+// empty (an unmanaged database keeps the source ABSENT).
+func (config Config) DatabaseLogPath(root string) string {
+	if config.DatabaseLog != "" {
+		return config.DatabaseLog
+	}
+	if config.Database == nil {
+		return ""
+	}
+	return filepath.Join(root, LogsDirectoryName, DatabaseLogFileName)
 }
 
 // BackupDirectory resolves the snapshot folder: the configured path, else the
@@ -426,6 +457,17 @@ func (config Config) Validate() error {
 		}
 		if err := validateSecretFile(file.name, file.path); err != nil {
 			return fmt.Errorf("%s: %v", AgentConfigFileName, err)
+		}
+	}
+	if config.Database != nil {
+		if config.Database.DataDir == "" {
+			return errors.New(AgentConfigFileName + ": database.data_dir is required when the database block is present")
+		}
+		if !filepath.IsAbs(config.Database.DataDir) {
+			return errors.New(AgentConfigFileName + ": database.data_dir must be absolute")
+		}
+		if config.Database.PgCtl != "" && !filepath.IsAbs(config.Database.PgCtl) {
+			return errors.New(AgentConfigFileName + ": database.pg_ctl must be absolute")
 		}
 	}
 	if config.Backend.MigrationsDir != "" {

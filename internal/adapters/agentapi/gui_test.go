@@ -1532,10 +1532,21 @@ func TestGUIT0091OperatorPagesKeepTheirWiring(t *testing.T) {
 		"names: changed.map",
 		"OPERATOR_SERVER_MINIMUM_VISIBLE",
 		"at least four visible servers must remain",
-		"pre-delete snapshot on Backups",
+		"A pre-retire snapshot is taken automatically",
+		"The pre-retire snapshot is ",
 		`"Time zone"`,
 		"entry.time_zone",
 		"noRowsRow(5",
+		`const diagnoseRead = "/agent/v1/reads/server.diagnose";`,
+		"server-diagnose",
+		"server-diagnose-report",
+		"server-database",
+		`databaseCommandPrefix + command`,
+		`"database.status"`,
+		`"database.start"`,
+		`"database.stop"`,
+		"apk_rebuild_required",
+		`rebuild ? "warning" : "success"`,
 	} {
 		if !strings.Contains(string(server), fragment) {
 			t.Fatalf("server.js lost the BR14 wiring %q", fragment)
