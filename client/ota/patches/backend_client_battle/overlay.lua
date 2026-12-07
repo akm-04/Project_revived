@@ -1213,6 +1213,8 @@ local function gxbBattleIntercept(backend, mid, body, params, callback, userdata
 	hold.completedUploads = {}
 	hold.batchIssued = false
 	hold.batchSettled = false
+	-- an upload refusal released the lock before this resend; the new wave takes it again
+	gxbBattleAcquireLoadingLock(hold)
 	gxbBattleProcessNext(hold)
 	return true
 end
