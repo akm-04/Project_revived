@@ -10821,6 +10821,29 @@
         "retention": null
       }
     },
+    "skinshop_tuning": {
+      "owner": "skinshop",
+      "migration": "migrations/00241_i11a_skinshop_tuning.sql",
+      "allowed_query_owners": [
+        "skinshop"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/skinshopstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/skinshopstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
     "operator_commands": {
       "owner": "operator",
       "allowed_query_owners": [
@@ -10851,11 +10874,13 @@
       "allowed_read_paths": [
         "internal/adapters/postgres/commerceprivilegestore/",
         "internal/adapters/postgres/shopstore/",
+        "internal/adapters/postgres/skinshopstore/",
         "internal/adapters/postgres/summonstore/"
       ],
       "allowed_write_paths": [
         "internal/adapters/postgres/commerceprivilegestore/",
         "internal/adapters/postgres/shopstore/",
+        "internal/adapters/postgres/skinshopstore/",
         "internal/adapters/postgres/summonstore/"
       ],
       "migration": "migrations/00233_i10_tuning_recharge_history.sql",

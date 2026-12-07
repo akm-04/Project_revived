@@ -96,6 +96,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/retentionstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/sharedroomstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/shopstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/skinshopstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/socialexchangestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/socialgiftstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/socialinboxstore"
@@ -233,6 +234,7 @@ import (
 	"gxb.local/backend/v2/internal/application/roominvite"
 	appsharedroom "gxb.local/backend/v2/internal/application/sharedroom"
 	appshop "gxb.local/backend/v2/internal/application/shop"
+	appskinshop "gxb.local/backend/v2/internal/application/skinshop"
 	"gxb.local/backend/v2/internal/application/socialdismiss"
 	"gxb.local/backend/v2/internal/application/socialexchange"
 	"gxb.local/backend/v2/internal/application/socialfriendbase"
@@ -1725,6 +1727,8 @@ func main() {
 	rechargeTuningReads := commerceprivilege.RechargeTuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: commerceprivilegestore.Store{}}
 	shopTuningCommands := appshop.TuningCommands{Store: shopstore.Store{}, Content: contentDB}
 	shopTuningReads := appshop.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: shopstore.Store{}}
+	skinShopTuningCommands := appskinshop.TuningCommands{Store: skinshopstore.Store{}}
+	skinShopTuningReads := appskinshop.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: skinshopstore.Store{}}
 	summonTuningCommands := appsummon.TuningCommands{Store: summonstore.Store{}, Content: contentDB}
 	summonTuningReads := appsummon.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: summonstore.Store{}}
 	memoirTuningCommands := appmemoir.TuningCommands{Store: memoirstore.Store{}, Content: contentDB}
@@ -1740,13 +1744,13 @@ func main() {
 	topfloorTuningCommands := apptopfloortuning.TuningCommands{Store: topfloorstore.Store{}}
 	topfloorTuningReads := apptopfloortuning.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: topfloorstore.Store{}}
 	tuningHandlers := tuningCommands.Handlers()
-	for _, overlay := range []map[string]operator.Handler{rechargeTuningCommands.Handlers(), shopTuningCommands.Handlers(), summonTuningCommands.Handlers(), memoirTuningCommands.Handlers(), itemsenergyTuningCommands.Handlers(), mailTuningCommands.Handlers(), socialexchangeTuningCommands.Handlers(), socialinviteTuningCommands.Handlers(), topfloorTuningCommands.Handlers()} {
+	for _, overlay := range []map[string]operator.Handler{rechargeTuningCommands.Handlers(), shopTuningCommands.Handlers(), skinShopTuningCommands.Handlers(), summonTuningCommands.Handlers(), memoirTuningCommands.Handlers(), itemsenergyTuningCommands.Handlers(), mailTuningCommands.Handlers(), socialexchangeTuningCommands.Handlers(), socialinviteTuningCommands.Handlers(), topfloorTuningCommands.Handlers()} {
 		for name, handler := range overlay {
 			tuningHandlers[name] = handler
 		}
 	}
 	tuningModule := bindModule(
-		operator.MergeModules([]operator.Module{tuningCommands.Module()}, []operator.Module{rechargeTuningCommands.Module(), shopTuningCommands.Module(), summonTuningCommands.Module(), memoirTuningCommands.Module(), itemsenergyTuningCommands.Module(), mailTuningCommands.Module(), socialexchangeTuningCommands.Module(), socialinviteTuningCommands.Module(), topfloorTuningCommands.Module()})[0],
+		operator.MergeModules([]operator.Module{tuningCommands.Module()}, []operator.Module{rechargeTuningCommands.Module(), shopTuningCommands.Module(), skinShopTuningCommands.Module(), summonTuningCommands.Module(), memoirTuningCommands.Module(), itemsenergyTuningCommands.Module(), mailTuningCommands.Module(), socialexchangeTuningCommands.Module(), socialinviteTuningCommands.Module(), topfloorTuningCommands.Module()})[0],
 		tuningHandlers,
 		map[string]operator.ReadHandler{
 			appcombat.ReadRouteStatus:               operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures, Bench: benchRuns}),
@@ -1757,6 +1761,9 @@ func main() {
 			appshop.ReadTuningGet:                   operatorapi.ShopTuningCurrent(shopTuningReads),
 			appshop.ReadTuningStatus:                operatorapi.ShopTuningCurrent(shopTuningReads),
 			appshop.ReadTuningRevisions:             operatorapi.ShopTuningRevisions(shopTuningReads),
+			appskinshop.ReadTuningGet:               operatorapi.SkinShopTuningCurrent(skinShopTuningReads),
+			appskinshop.ReadTuningStatus:            operatorapi.SkinShopTuningCurrent(skinShopTuningReads),
+			appskinshop.ReadTuningRevisions:         operatorapi.SkinShopTuningRevisions(skinShopTuningReads),
 			appsummon.ReadTuningGet:                 operatorapi.SummonTuningCurrent(summonTuningReads),
 			appsummon.ReadTuningStatus:              operatorapi.SummonTuningCurrent(summonTuningReads),
 			appsummon.ReadTuningRevisions:           operatorapi.SummonTuningRevisions(summonTuningReads),
@@ -2033,6 +2040,25 @@ func main() {
 	shopDispatcher := stockruntime.ShopDispatcher{Authority: authority, Service: shopComposition.Service}
 	for _, mid := range stockruntime.ShopMIDs {
 		mustRegister(mid, shopDispatcher)
+	}
+	skinShopService := appskinshop.Service{
+		Timed:       heroSvc.Timed,
+		Fresh:       pool,
+		Content:     contentDB,
+		Store:       skinshopstore.Store{},
+		Fence:       i5db,
+		Players:     i4store.PlayerRootLocker{},
+		Exchange:    i5svc,
+		Grant:       i5svc,
+		Scalars:     i5db,
+		Balances:    i5db,
+		Heroes:      characterstore.Store{},
+		Receipts:    receipts,
+		ReceiptRead: kernelstore.Reader{Queryer: pool},
+	}
+	skinShopDispatcher := stockruntime.SkinShopDispatcher{Authority: authority, Service: skinShopService}
+	for _, mid := range stockruntime.SkinShopMIDs {
+		mustRegister(mid, skinShopDispatcher)
 	}
 	ranking := stockruntime.RankingDispatcher{Authority: authority, Service: boardRanking, Trophy: achievements, Guilds: guildView}
 	// MID 9903 is the L2 phase-timing harness's per-job result; it updates the

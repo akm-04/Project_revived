@@ -133,6 +133,7 @@
   {"mid": 2933, "function": "Child.MissionInfo", "file": "internal/application/events/wavee14c/service.go"},
   {"mid": 2937, "function": "Child.RoomList", "file": "internal/application/events/wavee14c/service.go"},
   {"mid": 2939, "function": "Child.ShopInfo", "file": "internal/application/events/wavee14c/service.go"},
+  {"mid": 2980, "function": "Service.Info", "file": "internal/application/skinshop/service.go"},
   {"mid": 2944, "function": "Child.BossInfo", "file": "internal/application/events/wavee14c/service.go"},
   {"mid": 2945, "function": "Child.RankList", "file": "internal/application/events/wavee14c/service.go"}
  ]

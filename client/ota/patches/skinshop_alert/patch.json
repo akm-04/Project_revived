@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/SkinShopDetailAlertWindow.lua",
+  "stock_sha256": "bfafea75e1823b6c8b9a00c511571c448e8051eee742723d843d05de8d43f2b1",
+  "kind": "replace_exact",
+  "anchor": "\tif arg_1_0.isDiscount then\n\t\targ_1_0.price = arg_1_2.discount\n\telse\n\t\targ_1_0.price = arg_1_2.price\n\tend",
+  "insert": "overlay.lua",
+  "origin": "T0008: a forced currency row must always show a price; fall back to the stock row price rather than passing nil into the confirm buttons"
+}

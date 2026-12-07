@@ -54,6 +54,7 @@ import (
 	unavailabledomainpetcampaign "gxb.local/backend/v2/internal/domain/petcampaign"
 	unavailabledomainprivilege "gxb.local/backend/v2/internal/domain/privilege"
 	unavailabledomainshop "gxb.local/backend/v2/internal/domain/shop"
+	unavailabledomainskinshop "gxb.local/backend/v2/internal/domain/skinshop"
 	unavailabledomainspirit "gxb.local/backend/v2/internal/domain/spirit"
 	unavailabledomainsummon "gxb.local/backend/v2/internal/domain/summon"
 	unavailabledomaintopfloor "gxb.local/backend/v2/internal/domain/topfloor"
@@ -118,6 +119,7 @@ var unavailableSentinels = []error{
 	unavailabledomainpetcampaign.ErrUnavailable,
 	unavailabledomainprivilege.ErrUnavailable,
 	unavailabledomainshop.ErrUnavailable,
+	unavailabledomainskinshop.ErrUnavailable,
 	unavailabledomainspirit.ErrUnavailable,
 	unavailabledomainsummon.ErrUnavailable,
 	unavailabledomaintopfloor.ErrUnavailable,
