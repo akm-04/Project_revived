@@ -50,6 +50,15 @@ type Tuning struct {
 	SmallTenGuarantee       string           `json:"small_ten_guarantee"`
 	MediumTenGuarantee      string           `json:"medium_ten_guarantee"`
 	MagicFragmentWeights    map[string]int64 `json:"magic_fragment_weights"`
+	// D1 (CPO-15): the paid pull costs. Zero or absent keeps the source
+	// button's amount; the debit currency stays the source one.
+	SmallSingleCost  int64 `json:"small_single_cost"`
+	SmallTenCost     int64 `json:"small_ten_cost"`
+	MediumSingleCost int64 `json:"medium_single_cost"`
+	MediumTenCost    int64 `json:"medium_ten_cost"`
+	SXSingleCost     int64 `json:"sx_single_cost"`
+	MagicSingleCost  int64 `json:"magic_single_cost"`
+	MagicTenCost     int64 `json:"magic_ten_cost"`
 }
 
 var errTuning = errors.New("summon: operator tuning")
@@ -59,6 +68,9 @@ const MaxJuicePerPull = 100
 
 // MaxTradingCardPerPull bounds each trading card rate the same way.
 const MaxTradingCardPerPull = 100
+
+// MaxPullCost bounds a D1 pull cost so a typo cannot charge a fortune.
+const MaxPullCost = 1_000_000
 
 // ValidateTuningDocument is the operator writer's strict gate: version 1 plus
 // the bounds no catalog is needed for. Hero ids and cohort sizes need the
@@ -117,6 +129,11 @@ func validateTuningValues(t Tuning) error {
 	}
 	for _, rate := range []*int64{t.TradingCardSmallPerTwentyPulls, t.TradingCardMediumPaidPerPull, t.TradingCardTicketPerPull, t.TradingCardMediumFreePerPull, t.TradingCardSXPerPull, t.TradingCardMagicPerPull, t.TradingCardGachaponPerPull} {
 		if rate != nil && (*rate < 0 || *rate > MaxTradingCardPerPull) {
+			return errTuning
+		}
+	}
+	for _, cost := range []int64{t.SmallSingleCost, t.SmallTenCost, t.MediumSingleCost, t.MediumTenCost, t.SXSingleCost, t.MagicSingleCost, t.MagicTenCost} {
+		if cost < 0 || cost > MaxPullCost {
 			return errTuning
 		}
 	}
@@ -191,7 +208,62 @@ func (c Catalog) Tune(t Tuning) (Catalog, error) {
 		return c, errTuning
 	}
 	c.Policy, c.tuning = p, t
+	c.Buttons = tunedButtons(c.Buttons, t)
 	return c, nil
+}
+
+// tunedButtons applies the D1 pull costs to a copy of the source rows: zero
+// keeps the source amount and a row keeps the currency it already debits.
+func tunedButtons(buttons []Button, tuning Tuning) []Button {
+	tuned := append([]Button(nil), buttons...)
+	for index := range tuned {
+		cost := pullCost(tuning, tuned[index])
+		if cost <= 0 {
+			continue
+		}
+		if tuned[index].Mana > 0 {
+			tuned[index].Mana = cost
+			continue
+		}
+		if tuned[index].Crystal > 0 {
+			tuned[index].Crystal = cost
+		}
+	}
+	return tuned
+}
+
+// pullCost maps one button to its D1 field; the 100-pull Small button and the
+// ticket rows keep their source cost, which the two-field shape cannot express.
+func pullCost(tuning Tuning, button Button) int64 {
+	switch button.Family {
+	case Small:
+		if button.Free {
+			return 0
+		}
+		if button.Pulls == 1 {
+			return tuning.SmallSingleCost
+		}
+		if button.Pulls == 10 {
+			return tuning.SmallTenCost
+		}
+	case MediumPaid:
+		if button.Pulls == 1 {
+			return tuning.MediumSingleCost
+		}
+		if button.Pulls == 10 {
+			return tuning.MediumTenCost
+		}
+	case SX:
+		return tuning.SXSingleCost
+	case Magic:
+		if button.Pulls == 1 {
+			return tuning.MagicSingleCost
+		}
+		if button.Pulls == 10 {
+			return tuning.MagicTenCost
+		}
+	}
+	return 0
 }
 
 // summonable accepts the optional Partner/Pet scalars, where zero means "keep the source".

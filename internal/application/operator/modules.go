@@ -182,20 +182,29 @@ func AdventureModule() Module {
 }
 
 // WorldBossModule is the world boss module (I11A-3 M10, CPO-28): the current
-// boss and the fixed cycle.
+// boss, the fixed cycle and the append-only cycle history (F4).
 func WorldBossModule() Module {
 	return Module{
 		ID:         "worldboss",
 		Title:      "World Boss",
 		Role:       RoleRoot,
 		LogChannel: "worldboss",
+		Defaults:   &Defaults{Values: map[string]any{"all": true, "mode": "default"}, ResetCommand: CommandWorldBossSetCycle},
 		Screen:     Screen{Tab: "World Boss", Columns: []string{"server_id", "mode", "boss_ids", "previous_boss", "current_boss"}},
 		Commands: []CommandSpec{
-			{Name: "worldboss.set_cycle", Class: ClassLive, Help: "Set the World Boss now, pin a fixed boss order, or restore the shipped order. Changing the current boss starts it fresh: the running boss loses its courage and progress.", Fields: []Field{
+			{Name: CommandWorldBossSetCycle, Class: ClassLive, Help: "Set the World Boss now, pin a fixed boss order, or restore the shipped order. Changing the current boss starts it fresh: the running boss loses its courage and progress. Every applied document is kept as the next history revision.", Fields: []Field{
 				NewField("server", FieldInt, false, "logical server id").Bounded(1, 999_999_999),
 				NewField("all", FieldBool, false, "every registered server instead of one"),
 				NewField("mode", FieldString, true, "default restores the shipped order").WithEnum("default", "current_boss", "fixed_cycle"),
 				NewField("boss_ids", FieldArray, false, "boss ids in cycle order, 10011..10015"),
+			}},
+			{Name: CommandWorldBossCycleRestore, Class: ClassLive, Help: "Apply a past worldboss cycle document and write it as the next history revision. mode=default through worldboss.set_cycle is the factory reset.", Fields: []Field{
+				NewField("revision", FieldInt, true, "history revision to restore").Bounded(1, 1<<62),
+			}},
+		},
+		Reads: []Read{
+			{Name: ReadWorldBossCycleHistory, Help: "Append-only worldboss.set_cycle history, newest first; every row carries the document it applied.", Fields: []Field{
+				NewField("limit", FieldInt, false, "history revisions to read").Bounded(1, 100).WithDefault(20),
 			}},
 		},
 	}

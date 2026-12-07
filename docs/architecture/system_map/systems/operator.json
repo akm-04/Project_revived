@@ -74,11 +74,15 @@
    ],
    "operator_commands": [
     "operatorstore.ClaimTx"
+   ],
+   "worldboss_cycle_tuning": [
+    "worldbossstore.LockCycleHeadTx"
    ]
   },
   "row_locks": [
    "logical_servers",
-   "operator_commands"
+   "operator_commands",
+   "worldboss_cycle_tuning"
   ],
   "unresolved_methods": []
  },
@@ -92,7 +96,8 @@
   "internal/adapters/postgres/guildstore",
   "internal/adapters/postgres/i4store",
   "internal/adapters/postgres/identitystore",
-  "internal/adapters/postgres/operatorstore"
+  "internal/adapters/postgres/operatorstore",
+  "internal/adapters/postgres/worldbossstore"
  ],
  "tables": {
   "owned": [
@@ -113,12 +118,16 @@
    "player_directory_profiles",
    "player_guild_activity_days",
    "player_login_observations",
-   "players"
+   "players",
+   "worldboss_cycle_history",
+   "worldboss_cycle_tuning"
   ],
   "written": [
    "adventure_occurrences",
    "logical_servers",
-   "operator_commands"
+   "operator_commands",
+   "worldboss_cycle_history",
+   "worldboss_cycle_tuning"
   ]
  },
  "tests": {

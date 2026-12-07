@@ -69,6 +69,13 @@ func TuningDocumentFields() []operator.Field {
 		operator.NewField("small_ten_guarantee", operator.FieldString, false, "Small ten-block guarantee: source (default), hero, item or none").WithEnum("hero", "item", "none"),
 		operator.NewField("medium_ten_guarantee", operator.FieldString, false, "Medium ten-block guarantee: source (default), hero, item or none").WithEnum("hero", "item", "none"),
 		operator.NewField("magic_fragment_weights", operator.FieldObject, false, "Magic ten-pull fragment weights out of 10000 keyed by the source fragment counts; every source key is required"),
+		operator.NewField("small_single_cost", operator.FieldInt, false, "paid Small single-pull mana cost; 0 or absent keeps the source").Bounded(0, d.MaxPullCost),
+		operator.NewField("small_ten_cost", operator.FieldInt, false, "paid Small ten-pull mana cost; 0 or absent keeps the source").Bounded(0, d.MaxPullCost),
+		operator.NewField("medium_single_cost", operator.FieldInt, false, "paid Medium single-pull crystal cost; 0 or absent keeps the source").Bounded(0, d.MaxPullCost),
+		operator.NewField("medium_ten_cost", operator.FieldInt, false, "paid Medium ten-pull crystal cost; 0 or absent keeps the source").Bounded(0, d.MaxPullCost),
+		operator.NewField("sx_single_cost", operator.FieldInt, false, "SX purchase crystal cost; 0 or absent keeps the source").Bounded(0, d.MaxPullCost),
+		operator.NewField("magic_single_cost", operator.FieldInt, false, "Magic single-pull crystal cost; 0 or absent keeps the source").Bounded(0, d.MaxPullCost),
+		operator.NewField("magic_ten_cost", operator.FieldInt, false, "Magic ten-pull crystal cost; 0 or absent keeps the source").Bounded(0, d.MaxPullCost),
 	}
 }
 

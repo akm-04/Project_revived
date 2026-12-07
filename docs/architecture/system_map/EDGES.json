@@ -2783,6 +2783,9 @@
     "*Project"
    ],
    "operator": [
+    "*CycleRevisionTx",
+    "*InsertCycleRevisionTx",
+    "*LockCycleHeadTx",
     "*SetCycleTx"
    ],
    "operatorgrant": [
@@ -6068,6 +6071,9 @@
     "*OnlineCountsByServerTx"
    ],
    "worldboss": [
+    "*CycleRevisionTx",
+    "*InsertCycleRevisionTx",
+    "*LockCycleHeadTx",
     "*SetCycleTx"
    ]
   },

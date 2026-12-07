@@ -211,6 +211,57 @@ func TestOperatorTuning(t *testing.T) {
 	}
 }
 
+func TestOperatorTuningOverridesPaidPullCosts(t *testing.T) {
+	c := load(t)
+	tuned, err := c.Tune(Tuning{
+		Version: 1, SmallSingleCost: 12345, SmallTenCost: 111111,
+		MediumSingleCost: 300, MediumTenCost: 2600,
+		SXSingleCost: 400, MagicSingleCost: 600, MagicTenCost: 6000,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		kind, index, mana, crystal int64
+	}{
+		{1, 2, 12345, 0}, {1, 3, 111111, 0},
+		{2, 1, 0, 300}, {2, 2, 0, 2600},
+		{4, 1, 0, 400}, {33, 1, 0, 600}, {33, 2, 0, 6000},
+	}
+	for _, want := range cases {
+		button := button(t, &tuned, want.kind, want.index)
+		if button.Mana != want.mana || button.Crystal != want.crystal {
+			t.Fatalf("button %d/%d = mana %d crystal %d, want %d/%d", want.kind, want.index, button.Mana, button.Crystal, want.mana, want.crystal)
+		}
+	}
+	if button(t, c, 1, 2).Mana != 10000 || button(t, c, 2, 1).Crystal != 288 || button(t, c, 33, 2).Crystal != 5000 {
+		t.Fatal("tuning leaked into the source catalog")
+	}
+	if button(t, &tuned, 1, 4).Mana != button(t, c, 1, 4).Mana {
+		t.Fatal("the 100-pull Small button must keep its source cost")
+	}
+	if button(t, &tuned, 3, 1).Crystal != 0 || button(t, &tuned, 6, 1).ItemNum != 1 || button(t, &tuned, 7, 1).ItemNum != 1 {
+		t.Fatal("free and ticket rows must keep their source cost")
+	}
+
+	absent, err := c.Tune(Tuning{Version: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if button(t, &absent, 1, 2).Mana != 10000 || button(t, &absent, 1, 3).Mana != 90000 || button(t, &absent, 2, 1).Crystal != 288 || button(t, &absent, 2, 2).Crystal != 2590 {
+		t.Fatal("absent costs changed a button")
+	}
+	zero, err := c.Tune(Tuning{Version: 1, SmallSingleCost: 0, MagicTenCost: 0})
+	if err != nil || button(t, &zero, 1, 2).Mana != 10000 || button(t, &zero, 33, 2).Crystal != 5000 {
+		t.Fatal("zero cost must keep the source", err)
+	}
+	for _, bad := range []Tuning{{SmallSingleCost: -1}, {MagicTenCost: MaxPullCost + 1}} {
+		if _, err := c.Tune(bad); err == nil {
+			t.Fatal("out-of-bounds cost accepted", bad)
+		}
+	}
+}
+
 func TestShowcaseRotatesApartFromTheRateUpAndJuicePerPull(t *testing.T) {
 	c := load(t)
 	pets := map[int64]bool{}

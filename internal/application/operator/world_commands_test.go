@@ -152,15 +152,118 @@ func (fake *fakeWorldBossCycles) SetCycleTx(_ context.Context, _ tx.Tx, servers 
 	return fake.changes, fake.err
 }
 
+type fakeWorldBossRevisions struct {
+	head      int64
+	revisions map[int64]d.CycleRevision
+	inserted  []d.CycleRevision
+	lockErr   error
+	insertErr error
+}
+
+func (fake *fakeWorldBossRevisions) LockCycleHeadTx(context.Context, tx.Tx) (int64, error) {
+	return fake.head, fake.lockErr
+}
+
+func (fake *fakeWorldBossRevisions) CycleRevisionTx(_ context.Context, _ tx.Queryer, revision int64) (d.CycleRevision, bool, error) {
+	row, found := fake.revisions[revision]
+	return row, found, nil
+}
+
+func (fake *fakeWorldBossRevisions) InsertCycleRevisionTx(_ context.Context, _ tx.Tx, row d.CycleRevision) (int64, error) {
+	fake.inserted = append(fake.inserted, row)
+	return row.Revision, fake.insertErr
+}
+
 func TestWorldBossSetCycleHandlerExpandsAllServers(t *testing.T) {
 	setter := &fakeWorldBossCycles{changes: []d.CycleChange{{ServerID: 1, CurrentBoss: 10012}}}
+	revisions := &fakeWorldBossRevisions{head: 1}
 	scope, _ := commandOperation()
-	_, err := WorldBossSetCycleHandler(setter, fakeServerDirectory{servers: []OperatorServer{{ServerID: 2}, {ServerID: 1}}})(context.Background(), scope, Command{Payload: []byte(`{"all":true,"mode":"current_boss","boss_ids":[10012]}`)})
+	_, err := WorldBossSetCycleHandler(setter, fakeServerDirectory{servers: []OperatorServer{{ServerID: 2}, {ServerID: 1}}}, revisions)(context.Background(), scope, Command{Envelope: Envelope{SemanticKey: "set-cycle-key"}, Payload: []byte(`{"all":true,"mode":"current_boss","boss_ids":[10012]}`)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(setter.servers) != 2 || setter.servers[0] != 1 || setter.servers[1] != 2 || setter.mode != "current_boss" {
 		t.Fatalf("owner saw %+v", setter)
+	}
+	if len(revisions.inserted) != 1 || revisions.inserted[0].Revision != 2 || revisions.inserted[0].Document.All != true || revisions.inserted[0].Document.Mode != "current_boss" || revisions.inserted[0].CommandKey != "set-cycle-key" {
+		t.Fatalf("history saw %+v", revisions.inserted)
+	}
+}
+
+func TestWorldBossCycleRestoreWritesTheOldDocumentAsNextRevision(t *testing.T) {
+	old := d.CycleDocument{Server: 2, Mode: d.FixedCycleMode, BossIDs: []int64{10013, 10014}}
+	revisions := &fakeWorldBossRevisions{head: 6, revisions: map[int64]d.CycleRevision{3: {Revision: 3, Document: old}}}
+	setter := &fakeWorldBossCycles{changes: []d.CycleChange{{ServerID: 2, Mode: d.FixedCycleMode, CurrentBoss: 10013}}}
+	scope, _ := commandOperation()
+	expected := int64(6)
+	result, err := WorldBossCycleRestoreHandler(setter, fakeServerDirectory{}, revisions)(context.Background(), scope, Command{
+		Envelope: Envelope{ExpectedRevision: &expected},
+		Payload:  []byte(`{"revision":3}`),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(setter.servers) != 1 || setter.servers[0] != 2 || setter.mode != d.FixedCycleMode || len(setter.bossIDs) != 2 || setter.bossIDs[1] != 10014 {
+		t.Fatalf("owner saw %+v", setter)
+	}
+	if len(revisions.inserted) != 1 {
+		t.Fatalf("history saw %+v", revisions.inserted)
+	}
+	inserted := revisions.inserted[0]
+	if inserted.Revision != 7 || inserted.RestoredFrom != 3 || inserted.Command != CommandWorldBossCycleRestore || inserted.Document.Server != 2 || inserted.Document.Mode != d.FixedCycleMode || len(inserted.Document.BossIDs) != 2 {
+		t.Fatalf("history saw %+v", inserted)
+	}
+	page, ok := result.(WorldBossCycleRestorePage)
+	if !ok || page.Revision != 7 || page.RestoredFrom != 3 || len(page.Servers) != 1 {
+		t.Fatalf("result %#v", result)
+	}
+}
+
+func TestWorldBossCycleRestoreExpandsAllServers(t *testing.T) {
+	revisions := &fakeWorldBossRevisions{head: 2, revisions: map[int64]d.CycleRevision{1: {Revision: 1, Document: d.CycleDocument{All: true, Mode: d.CycleDefault}}}}
+	setter := &fakeWorldBossCycles{}
+	scope, _ := commandOperation()
+	expected := int64(2)
+	if _, err := WorldBossCycleRestoreHandler(setter, fakeServerDirectory{servers: []OperatorServer{{ServerID: 2}, {ServerID: 1}}}, revisions)(context.Background(), scope, Command{
+		Envelope: Envelope{ExpectedRevision: &expected},
+		Payload:  []byte(`{"revision":1}`),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if len(setter.servers) != 2 || setter.servers[0] != 1 || setter.servers[1] != 2 || setter.mode != d.CycleDefault {
+		t.Fatalf("owner saw %+v", setter)
+	}
+}
+
+func TestWorldBossCycleRestoreRefuses(t *testing.T) {
+	scope, _ := commandOperation()
+	current, stale := int64(5), int64(4)
+	cases := []struct {
+		name     string
+		envelope Envelope
+		payload  string
+		row      *d.CycleRevision
+		code     string
+	}{
+		{"missing expected revision", Envelope{}, `{"revision":1}`, &d.CycleRevision{Revision: 1, Document: d.CycleDocument{Server: 1, Mode: d.CycleDefault}}, CodeWorldBossCycleRevisionRequired},
+		{"stale expected revision", Envelope{ExpectedRevision: &stale}, `{"revision":1}`, &d.CycleRevision{Revision: 1, Document: d.CycleDocument{Server: 1, Mode: d.CycleDefault}}, CodeRevisionStale},
+		{"unknown revision", Envelope{ExpectedRevision: &current}, `{"revision":9}`, nil, CodeWorldBossCycleRevisionUnknown},
+		{"invalid stored document", Envelope{ExpectedRevision: &current}, `{"revision":4}`, &d.CycleRevision{Revision: 4, Document: d.CycleDocument{Server: 1, Mode: "bogus"}}, CodePayloadInvalid},
+		{"zero revision", Envelope{ExpectedRevision: &current}, `{"revision":0}`, nil, CodePayloadInvalid},
+	}
+	for _, item := range cases {
+		revisions := &fakeWorldBossRevisions{head: 5, revisions: map[int64]d.CycleRevision{}}
+		if item.row != nil {
+			revisions.revisions[item.row.Revision] = *item.row
+		}
+		_, err := WorldBossCycleRestoreHandler(&fakeWorldBossCycles{}, fakeServerDirectory{}, revisions)(context.Background(), scope, Command{Envelope: item.envelope, Payload: []byte(item.payload)})
+		var refusal *Refusal
+		if !errors.As(err, &refusal) || refusal.Code != item.code {
+			t.Fatalf("%s mapped to %v", item.name, err)
+		}
+		if len(revisions.inserted) != 0 {
+			t.Fatalf("%s appended a revision", item.name)
+		}
 	}
 }
 
@@ -173,7 +276,7 @@ func TestWorldBossSetCycleHandlerValidatesMode(t *testing.T) {
 		`{"all":true,"server":1,"mode":"default"}`,
 	}
 	for _, payload := range cases {
-		_, err := WorldBossSetCycleHandler(&fakeWorldBossCycles{}, fakeServerDirectory{})(context.Background(), scope, Command{Payload: []byte(payload)})
+		_, err := WorldBossSetCycleHandler(&fakeWorldBossCycles{}, fakeServerDirectory{}, &fakeWorldBossRevisions{head: 1})(context.Background(), scope, Command{Payload: []byte(payload)})
 		var refusal *Refusal
 		if !errors.As(err, &refusal) || refusal.Code != CodePayloadInvalid {
 			t.Fatalf("%s mapped to %v", payload, err)

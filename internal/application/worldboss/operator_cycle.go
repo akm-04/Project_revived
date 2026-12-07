@@ -17,19 +17,8 @@ func (s Mode) SetCycleTx(ctx context.Context, transaction tx.Tx, serverIDs []int
 	if s.Store == nil || transaction == nil || at.IsZero() || len(serverIDs) == 0 {
 		return nil, d.ErrInvalid
 	}
-	switch mode {
-	case d.CycleDefault, d.CycleCurrentBoss, d.FixedCycleMode:
-	default:
-		return nil, d.ErrInvalid
-	}
-	if mode == d.CycleCurrentBoss && (len(bossIDs) != 1 || !d.ValidCycle(bossIDs)) {
-		return nil, d.ErrInvalid
-	}
-	if mode == d.FixedCycleMode && !d.ValidCycle(bossIDs) {
-		return nil, d.ErrInvalid
-	}
-	if mode == d.CycleDefault && len(bossIDs) != 0 {
-		return nil, d.ErrInvalid
+	if err := d.ValidateOperatorCycle(mode, bossIDs); err != nil {
+		return nil, err
 	}
 	ordered := append([]int64(nil), serverIDs...)
 	sort.Slice(ordered, func(left, right int) bool { return ordered[left] < ordered[right] })
