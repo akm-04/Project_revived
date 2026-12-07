@@ -86,14 +86,20 @@ func TestNoticeWindowReturnsLiveScheduledAndClaimableOccurrences(t *testing.T) {
 		}
 		return id
 	}
+	if _, err := raw.Exec(c, `INSERT INTO operator_commands(semantic_key,module_command,payload_sha256,principal,role,scope,reason,state,created_at,finished_at) VALUES('test-cancel','events.cancel',repeat('0',64),'test','root','global','notice window test','APPLIED',$1,$1) ON CONFLICT (semantic_key) DO NOTHING`, at); err != nil {
+		t.Fatal(err)
+	}
 	insertGroupOccurrence := func(logicalServer, groupID, activityID int64, cancelledAt time.Time) {
 		t.Helper()
 		var cancelled *time.Time
+		var cancelledBy *string
 		if !cancelledAt.IsZero() {
 			cancelled = &cancelledAt
+			command := "test-cancel"
+			cancelledBy = &command
 		}
-		if _, err := raw.Exec(c, `INSERT INTO event_occurrences(logical_server_id,activity_id,definition_revision,starts_at,ends_at,claim_until,source,created_at,global_group_id,cancelled_at) VALUES($1,$2,1,$3,$4,$5,'OPERATOR',$6,$7,$8)`,
-			int32(logicalServer), activityID, at.Add(-time.Minute), at.Add(time.Hour), at.Add(2*time.Hour), at, groupID, cancelled); err != nil {
+		if _, err := raw.Exec(c, `INSERT INTO event_occurrences(logical_server_id,activity_id,definition_revision,starts_at,ends_at,claim_until,source,created_at,global_group_id,cancelled_at,cancelled_by_command) VALUES($1,$2,1,$3,$4,$5,'OPERATOR',$6,$7,$8,$9)`,
+			int32(logicalServer), activityID, at.Add(-time.Minute), at.Add(time.Hour), at.Add(2*time.Hour), at, groupID, cancelled, cancelledBy); err != nil {
 			t.Fatal(err)
 		}
 	}
