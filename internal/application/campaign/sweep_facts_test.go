@@ -64,7 +64,31 @@ func TestSweepRecordsAllFactsInOneBatch(t *testing.T) {
 	}
 }
 
-func TestSweepTrialBatchKeepsVoyageAndInfinityFacts(t *testing.T) {
+func TestSweepVoyageBatchCountsEveryRun(t *testing.T) {
+	batch := &sweepFactBatch{}
+	mode := Mode{Facts: batch}
+	if err := mode.recordSweepFactsTx(context.Background(), nil, sweepTestOperation, 7, Sweep{CampaignID: 16001, Count: 2}, "CAMPAIGN_TRIAL_WIN", true, d.TrialGroup{ID: 16}); err != nil {
+		t.Fatal(err)
+	}
+	if len(batch.batches) != 1 {
+		t.Fatalf("RecordTx calls = %d, want 1", len(batch.batches))
+	}
+	facts := batch.batches[0]
+	want := []string{"CAMPAIGN_SWEEP", objective.VoyageFinishedKind, "CAMPAIGN_TRIAL_WIN", "CAMPAIGN_TRIAL_WIN"}
+	if len(facts) != len(want) {
+		t.Fatalf("facts = %+v", facts)
+	}
+	for index, kind := range want {
+		if facts[index].Kind != kind {
+			t.Fatalf("fact %d = %q, want %q", index, facts[index].Kind, kind)
+		}
+	}
+	if facts[1].Delta != 2 {
+		t.Fatalf("voyage delta = %d, want 2", facts[1].Delta)
+	}
+}
+
+func TestSweepTrialBatchKeepsInfinityFacts(t *testing.T) {
 	batch := &sweepFactBatch{}
 	mode := Mode{Facts: batch}
 	if err := mode.recordSweepFactsTx(context.Background(), nil, sweepTestOperation, 7, Sweep{CampaignID: 100018, Count: 2}, "CAMPAIGN_TRIAL_WIN", true, d.TrialGroup{ID: 3, NextID: 9}); err != nil {

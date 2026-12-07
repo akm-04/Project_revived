@@ -71,8 +71,9 @@ const IntimacyImprovedKind = "INTIMACY_IMPROVED"
 // Adventure 10003 (C4, D368).
 const ShopPurchaseKind = "SHOP_PURCHASE"
 
-// VoyageFinishedKind is one finished Voyage (time_travel) stage or one Voyage
-// sweep action; it feeds mission 10030 (fact 125, I9-MISSION-PRODUCERS).
+// VoyageFinishedKind counts finished Voyage (time_travel) stages; a Voyage
+// sweep emits one fact whose delta is the number of swept runs. It feeds
+// mission 10030 (fact 125, I9-MISSION-PRODUCERS).
 const VoyageFinishedKind = "VOYAGE_FINISHED"
 
 func (f Fact) Validate() error {

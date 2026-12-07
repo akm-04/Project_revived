@@ -153,9 +153,9 @@ func (s Mode) Sweep(c context.Context, a identity.ActorContext, q Sweep, op oper
 // open objectives once instead of once per fact.
 func (s Mode) recordSweepFactsTx(c context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, q Sweep, kind string, trial bool, group d.TrialGroup) error {
 	facts := []objective.Fact{{PlayerID: player, SourceDomain: "campaign", SourceBusinessKey: op.ID.String() + "/sweep", Kind: objective.CampaignSweepKind, Delta: q.Count}}
-	// One sweep action counts one Voyage finish, not one per swept run.
+	// The raid count button equals pressing raid once per run, so a sweep of N counts N Voyage finishes.
 	if trial && d.VoyageMission(group.ID) {
-		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "campaign", SourceBusinessKey: op.ID.String() + "/voyage", Kind: objective.VoyageFinishedKind, Delta: 1})
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "campaign", SourceBusinessKey: op.ID.String() + "/voyage", Kind: objective.VoyageFinishedKind, Delta: q.Count})
 	}
 	for i := int64(0); i < q.Count; i++ {
 		key := fmt.Sprintf("%s/%d", op.ID, i)
