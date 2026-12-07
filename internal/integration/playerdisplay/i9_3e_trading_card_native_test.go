@@ -74,6 +74,8 @@ func TestI9_3ETradingCardNative(t *testing.T) {
 	}
 	replyconformance.Check(t, 50, body)
 
+	// tuning.summon.reset in other tests leaves a factory row behind.
+	exec(t, p, `DELETE FROM summon_tuning`)
 	exec(t, p, `INSERT INTO summon_tuning(payload,updated_at)VALUES('{"version":1,"trading_card_medium_paid_per_pull":0}',now())`)
 	i911cScalar(t, p, a, "crystal", 2590)
 	body, e = s.Summon(request(), a, app.Pull{Type: 2, Index: 2}, op())
