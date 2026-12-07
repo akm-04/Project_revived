@@ -3,6 +3,7 @@ package commerceprivilegestore
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"time"
 
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -39,6 +40,33 @@ func (Store) PlayerChargeTx(c context.Context, q tx.Queryer, player identity.Pla
 		return 0, e
 	}
 	return total, nil
+}
+
+// PlayerChargeTiersTx reads one player's qualifying diamonds per distinct
+// charge row value in [from, to), with one count per value. A caller that must
+// decompose every separate recharge reads this instead of the summed total; the
+// GROUP BY keeps the result bounded by the distinct charge amounts.
+func (Store) PlayerChargeTiersTx(c context.Context, q tx.Queryer, player identity.PlayerID, from, to time.Time) (map[int64]int64, error) {
+	out := map[int64]int64{}
+	if q == nil || !player.Valid() || !validChargeWindow(from, to) {
+		return out, d.ErrUnavailable
+	}
+	var raw string
+	if e := q.QueryRow(c, `SELECT COALESCE(jsonb_object_agg(qualifying_diamonds, n),'{}'::jsonb)::text FROM (SELECT qualifying_diamonds,COUNT(*) AS n FROM commerce_charge_events WHERE player_id=$1 AND at>=$2 AND at<$3 GROUP BY qualifying_diamonds) t`, int64(player), from.UTC(), to.UTC()).Scan(&raw); e != nil {
+		return map[int64]int64{}, e
+	}
+	var grouped map[string]int64
+	if e := json.Unmarshal([]byte(raw), &grouped); e != nil {
+		return map[int64]int64{}, e
+	}
+	for key, rows := range grouped {
+		amount, e := strconv.ParseInt(key, 10, 64)
+		if e != nil {
+			return map[int64]int64{}, e
+		}
+		out[amount] = rows
+	}
+	return out, nil
 }
 
 // PlayerChargeCoinCountTx counts one event coin per full diamondsPerCoin block

@@ -40,6 +40,20 @@ const (
 	MaxGrabsPerPacket = 200
 	// DailyGrabLimit is misc.lua redpackets_get_limit for event 1036 only.
 	DailyGrabLimit int64 = 20
+	// StickerItemID is misc.lua activity_sticker_item: the sticker item the
+	// 1036 send and grab rewards grant.
+	StickerItemID int64 = 50001678
+	// StickerGrabRate is misc.lua activity_redpacket_sticker_rate out of
+	// StickerRateScale: one grab rolls one sticker drop.
+	StickerGrabRate int64 = 2000
+	// StickerRateScale is the client table rate base.
+	StickerRateScale int64 = 10000
+	// StickerGrabDailyLimit is misc.lua activity_redpacket_sticker_limit: the
+	// separate daily cap on stickers a grab may grant.
+	StickerGrabDailyLimit int64 = 5
+	// StickerPeriod records one grab-granted sticker row (tier is that day's
+	// grant ordinal) so the separate daily cap is one bounded count.
+	StickerPeriod = "sticker"
 	// ContentRunes bounds one packet message. The windows cut at 23/20 runes;
 	// the server accepts a little more so a client quirk never loses a send.
 	ContentRunes = 64
@@ -71,16 +85,19 @@ type Tier struct {
 	MoneyPerPacket int64
 	// MinPerGrab is pac_min: the smallest share one grab may pay.
 	MinPerGrab int64
+	// RewardSticker is reward_sticker: the sticker item count one sent
+	// envelope of this tier grants.
+	RewardSticker int64
 }
 
 // Tiers is both stock tables in row order; the two files carry the same
 // five rows.
 var Tiers = []Tier{
-	{ID: 1, Amount: 300, SlotsPerPacket: 5, MoneyPerPacket: 60, MinPerGrab: 5},
-	{ID: 2, Amount: 600, SlotsPerPacket: 10, MoneyPerPacket: 200, MinPerGrab: 5},
-	{ID: 3, Amount: 1200, SlotsPerPacket: 10, MoneyPerPacket: 500, MinPerGrab: 5},
-	{ID: 4, Amount: 3000, SlotsPerPacket: 15, MoneyPerPacket: 800, MinPerGrab: 10},
-	{ID: 5, Amount: 6000, SlotsPerPacket: 10, MoneyPerPacket: 1500, MinPerGrab: 10},
+	{ID: 1, Amount: 300, SlotsPerPacket: 5, MoneyPerPacket: 60, MinPerGrab: 5, RewardSticker: 3},
+	{ID: 2, Amount: 600, SlotsPerPacket: 10, MoneyPerPacket: 200, MinPerGrab: 5, RewardSticker: 6},
+	{ID: 3, Amount: 1200, SlotsPerPacket: 10, MoneyPerPacket: 500, MinPerGrab: 5, RewardSticker: 12},
+	{ID: 4, Amount: 3000, SlotsPerPacket: 15, MoneyPerPacket: 800, MinPerGrab: 10, RewardSticker: 30},
+	{ID: 5, Amount: 6000, SlotsPerPacket: 10, MoneyPerPacket: 1500, MinPerGrab: 10, RewardSticker: 60},
 }
 
 // TierOf returns one table row by its one-based client id.

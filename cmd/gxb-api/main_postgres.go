@@ -950,6 +950,7 @@ func main() {
 		return &appeventswavee11f.Child{
 			ActivityID: activityID, Claims: eventstore.Store{},
 			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
+			Charges:      commerceprivilegestore.Store{},
 			Occurrences:  eventstore.Store{},
 			Clock:        postgres.AuthoritativeTime{Queryer: pool},
 			Reads:        runner,
@@ -1126,6 +1127,7 @@ func main() {
 			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
 			Stacks: i5store.Store{Queryer: pool}, Facts: eventstore.Store{},
 			Spends: i5store.Store{Queryer: pool}, Gains: i5store.Store{Queryer: pool}, Content: contentDB,
+			Levels:       i4store.PlayerDirectoryReader{},
 			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
 			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},
 		}

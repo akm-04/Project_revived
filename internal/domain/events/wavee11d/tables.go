@@ -76,14 +76,16 @@ var DecodeRewards = []DecodeReward{
 }
 
 // ScratchGroup is one activity_scratch.lua row: the card-group weight in tenths
-// of a percent (0.2 in the table is 2 here) and the eight card ids in display
-// order. extract_mode and level_limit are carried by
-// the client table but have no server consumer here: the first describes the
-// client's multi-card reveal and the second gates high-level card pools.
+// of a percent (0.2 in the table is 2 here), the eight card ids in display
+// order and the minimum player level that unlocks the pool (level_limit, 0 =
+// none).
+// extract_mode describes the client's multi-card reveal and has no server
+// consumer.
 type ScratchGroup struct {
-	ID     int64
-	Weight int64
-	Cards  [ScratchPositions]int64
+	ID         int64
+	Weight     int64
+	LevelLimit int64
+	Cards      [ScratchPositions]int64
 }
 
 // ScratchGroups is activity_scratch.lua in row order.
@@ -95,14 +97,14 @@ var ScratchGroups = []ScratchGroup{
 	{ID: 5, Weight: 40, Cards: [ScratchPositions]int64{10008, 10006, 10011, 10086, 10012, 10083, 10013, 10011}},
 	{ID: 6, Weight: 40, Cards: [ScratchPositions]int64{10003, 10001, 10004, 10002, 10015, 10016, 10086, 10017}},
 	{ID: 7, Weight: 40, Cards: [ScratchPositions]int64{10007, 10009, 10018, 10019, 10083, 10020, 10084, 10021}},
-	{ID: 8, Weight: 20, Cards: [ScratchPositions]int64{10022, 10081, 10023, 10024, 10086, 10023, 10033, 10026}},
-	{ID: 9, Weight: 40, Cards: [ScratchPositions]int64{10027, 10084, 10028, 10022, 10083, 10082, 10029, 10030}},
-	{ID: 10, Weight: 30, Cards: [ScratchPositions]int64{10031, 10083, 10022, 10032, 10085, 10029, 10034, 10035}},
-	{ID: 11, Weight: 20, Cards: [ScratchPositions]int64{10082, 10032, 10026, 10036, 10084, 10037, 10038, 10029}},
+	{ID: 8, Weight: 20, LevelLimit: 80, Cards: [ScratchPositions]int64{10022, 10081, 10023, 10024, 10086, 10023, 10033, 10026}},
+	{ID: 9, Weight: 40, LevelLimit: 80, Cards: [ScratchPositions]int64{10027, 10084, 10028, 10022, 10083, 10082, 10029, 10030}},
+	{ID: 10, Weight: 30, LevelLimit: 80, Cards: [ScratchPositions]int64{10031, 10083, 10022, 10032, 10085, 10029, 10034, 10035}},
+	{ID: 11, Weight: 20, LevelLimit: 80, Cards: [ScratchPositions]int64{10082, 10032, 10026, 10036, 10084, 10037, 10038, 10029}},
 	{ID: 12, Weight: 40, Cards: [ScratchPositions]int64{10032, 10008, 10007, 10039, 10082, 10010, 10083, 10072}},
-	{ID: 13, Weight: 40, Cards: [ScratchPositions]int64{10082, 10032, 10037, 10036, 10029, 10026, 10084, 10038}},
-	{ID: 14, Weight: 10, Cards: [ScratchPositions]int64{10041, 10042, 10043, 10081, 10083, 10044, 10045, 10046}},
-	{ID: 15, Weight: 40, Cards: [ScratchPositions]int64{10047, 10048, 10083, 10049, 10050, 10081, 10045, 10046}},
+	{ID: 13, Weight: 40, LevelLimit: 80, Cards: [ScratchPositions]int64{10082, 10032, 10037, 10036, 10029, 10026, 10084, 10038}},
+	{ID: 14, Weight: 10, LevelLimit: 60, Cards: [ScratchPositions]int64{10041, 10042, 10043, 10081, 10083, 10044, 10045, 10046}},
+	{ID: 15, Weight: 40, LevelLimit: 60, Cards: [ScratchPositions]int64{10047, 10048, 10083, 10049, 10050, 10081, 10045, 10046}},
 	{ID: 16, Weight: 40, Cards: [ScratchPositions]int64{10042, 10067, 10083, 10082, 10053, 10054, 10055, 10056}},
 	{ID: 17, Weight: 30, Cards: [ScratchPositions]int64{10048, 10083, 10057, 10065, 10084, 10058, 10081, 10059}},
 	{ID: 18, Weight: 20, Cards: [ScratchPositions]int64{10041, 10053, 10048, 10054, 10061, 10085, 10064, 10068}},

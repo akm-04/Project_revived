@@ -12,6 +12,7 @@ import (
 	"time"
 
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
+	"gxb.local/backend/v2/internal/adapters/postgres/commerceprivilegestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/eventstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
@@ -49,6 +50,7 @@ func waveE11FServices(t *testing.T, p *pg.Pool) waveE11FFixture {
 		return &appwavee11f.Child{
 			ActivityID: activityID, Claims: eventstore.Store{},
 			Costs:        appi5.MaterialCostDebiter{Store: i5store.Store{Queryer: p}, Content: content},
+			Charges:      commerceprivilegestore.Store{},
 			Occurrences:  eventstore.Store{},
 			Clock:        pg.AuthoritativeTime{Queryer: p},
 			Reads:        tx.Runner{DB: p},
@@ -213,6 +215,23 @@ func TestEventWaveE11FNative(t *testing.T) {
 		infos := waveE11FGiftInfos(t, details["gift_infos"])
 		if len(infos) != 2 || infos[90003016] == 0 || infos[90003017] == 0 {
 			t.Fatalf("details gift_infos = %#v", infos)
+		}
+
+		// A purchase of the pushed product during the offer window removes that
+		// offer from a reconnect details projection, exactly as the client's
+		// recharge handler removes it locally (GiftPush.lua:311-319).
+		exec(t, p, "INSERT INTO commerce_charge_events(event_id,player_id,logical_server_id,charge_id,qualifying_diamonds,at,operation_id)VALUES(gen_random_uuid(),$1,$2,90003016,1999,$3,gen_random_uuid())",
+			int64(a.PlayerID), int64(a.LogicalServerID), time.Now().UTC())
+		details, err = f.giftPush.DetailsTx(ctx, p, a.PlayerID, events.Occurrence{ID: occurrenceID, ActivityID: d.ActivityGiftPushID}, time.Now().UTC())
+		if err != nil {
+			t.Fatal(err)
+		}
+		infos = waveE11FGiftInfos(t, details["gift_infos"])
+		if _, ok := infos[90003016]; ok {
+			t.Fatalf("purchased offer reappeared in gift_infos: %#v", infos)
+		}
+		if _, ok := infos[90003017]; !ok {
+			t.Fatalf("unpurchased offer disappeared from gift_infos: %#v", infos)
 		}
 	})
 

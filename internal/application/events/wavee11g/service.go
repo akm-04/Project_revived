@@ -9,6 +9,7 @@ package wavee11g
 
 import (
 	"context"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -83,11 +84,12 @@ type Directory interface {
 	ProfilesTx(context.Context, tx.Queryer, []identity.PlayerID) (map[identity.PlayerID]playerdirectory.Profile, error)
 }
 
-// Charges reads the player's paid diamonds over one occurrence window. The
-// recharge-tier decomposition is derived from it, so no positive stock fact is
-// written for recharge. Nil keeps a fixture that seeds its own stock working.
+// Charges reads the player's qualifying paid diamonds per distinct charge row
+// value over one occurrence window. Each separate row is decomposed on its own,
+// so no positive stock fact is written for recharge. Nil keeps a fixture that
+// seeds its own stock working.
 type Charges interface {
-	PlayerChargeTx(context.Context, tx.Queryer, identity.PlayerID, time.Time, time.Time) (int64, error)
+	PlayerChargeTiersTx(context.Context, tx.Queryer, identity.PlayerID, time.Time, time.Time) (map[int64]int64, error)
 }
 
 // Occurrences reads the running occurrence of one compiled activity.
@@ -178,6 +180,27 @@ func (c *Child) sendBody(ctx context.Context, scope appevents.MutationScope, req
 	if stock < request.Number {
 		return nil, refused("there are not enough packets left to send")
 	}
+	if c.ActivityID == d.ActivitySakuraPacketID {
+		sent, err := c.Claims.PlayerPacketLastOrdinalsTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, d.PacketPeriod)
+		if err != nil {
+			return nil, err
+		}
+		if sent[int(tier.ID)] > 0 {
+			return nil, refused("this packet tier was already sent")
+		}
+	}
+	var awards []map[string]any
+	// 1036 pays reward_sticker of the sticker item for every envelope sent
+	// (activity_redpackets.lua:8-49; RED_ENVELOPE_RULE_TEXT notice 3). The
+	// grant closes its own locks before the first stock or claim write.
+	if c.ActivityID == d.ActivityRedEnvelopeID && tier.RewardSticker > 0 {
+		lines := []events.RewardLine{{Kind: events.RewardKindItem, ItemID: d.StickerItemID, Amount: tier.RewardSticker * request.Number}}
+		businessKey := fmt.Sprintf("events:e11g:%d:%d:send:%d:%s", scope.Occurrence.ID, int64(scope.Actor.PlayerID), tier.ID, scope.TimedOperation.Operation().ID.String())
+		awards, err = c.Entitlements.Grant.GrantLines(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence, lines, scope.ContentRevision, businessKey)
+		if err != nil {
+			return nil, err
+		}
+	}
 	debit := appevents.PlayerFactRow{
 		PlayerID: scope.Actor.PlayerID,
 		FactKey:  fmt.Sprintf("events.wavee11g:%d:%d:debit:%d:%s", scope.Occurrence.ID, c.ActivityID, tier.ID, scope.TimedOperation.Operation().ID.String()),
@@ -219,7 +242,11 @@ func (c *Child) sendBody(ctx context.Context, scope appevents.MutationScope, req
 	} else if !inserted {
 		return nil, refused("the packet send is already recorded")
 	}
-	return json.Marshal(map[string]any{"packet_id": packetID})
+	reply := map[string]any{"packet_id": packetID}
+	if awards != nil {
+		reply["awards"] = awards
+	}
+	return json.Marshal(reply)
 }
 
 // Grab serves MID 236 or 250. An already-grabbed, exhausted or expired packet
@@ -246,7 +273,11 @@ func (c *Child) Grab(ctx context.Context, actor identity.ActorContext, packetID 
 
 func (c *Child) grabBody(ctx context.Context, scope appevents.MutationScope, packetID int64) (json.RawMessage, error) {
 	at := scope.TimedOperation.DecisionAt()
-	if !scope.Occurrence.Active(at) || scope.Occurrence.ActivityID != c.ActivityID {
+	// A live, unexpired packet stays grabbable after the occurrence ends: the
+	// stock windows open an envelope until its age passes two hours
+	// (RedEnvelopeWindow.lua:141-142, LuckyPacketWindow.lua:129). Sends stay
+	// RUNNING-only.
+	if scope.Occurrence.ActivityID != c.ActivityID {
 		return nil, refused("the activity is not running")
 	}
 	senderID, ordinal, ok := d.SplitPacketID(packetID)
@@ -308,6 +339,15 @@ func (c *Child) grabBody(ctx context.Context, scope appevents.MutationScope, pac
 		return marshalNoAward(c.ActivityID, info), nil
 	}
 	lines := []events.RewardLine{{Kind: events.RewardKindCurrency, ResourceKey: d.RewardResourceCrystal, Amount: share}}
+	if c.ActivityID == d.ActivityRedEnvelopeID {
+		sticker, err := c.grabSticker(ctx, scope, at)
+		if err != nil {
+			return nil, err
+		}
+		if sticker {
+			lines = append(lines, events.RewardLine{Kind: events.RewardKindItem, ItemID: d.StickerItemID, Amount: 1})
+		}
+	}
 	businessKey := fmt.Sprintf("events:e11g:%d:%d:grab:%d:%d", scope.Occurrence.ID, int64(scope.Actor.PlayerID), packetID, grabOrdinal)
 	awards, err := c.Entitlements.Grant.GrantLines(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence, lines, scope.ContentRevision, businessKey)
 	if err != nil {
@@ -600,9 +640,11 @@ func (c *Child) selfState(ctx context.Context, q tx.Queryer, playerID identity.P
 	return selfInfo, lastPackets, nil
 }
 
+// stock sums the [occurrence start, decision time) window only: a charge
+// appended after the decision instant never counts for an earlier send.
 func (c *Child) stock(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, tier int64, at time.Time) (int64, error) {
 	from := occurrence.StartsAt.UTC()
-	to := at.Add(time.Second).UTC()
+	to := at.UTC()
 	if !to.After(from) {
 		return 0, nil
 	}
@@ -616,11 +658,11 @@ func (c *Child) stock(ctx context.Context, q tx.Queryer, playerID identity.Playe
 			chargeTo = occurrence.EndsAt.UTC()
 		}
 		if chargeTo.After(from) {
-			charge, err := c.Charges.PlayerChargeTx(ctx, q, playerID, from, chargeTo)
+			tiers, err := c.Charges.PlayerChargeTiersTx(ctx, q, playerID, from, chargeTo)
 			if err != nil {
 				return 0, err
 			}
-			stock += d.RechargePackets(charge)[tier]
+			stock += d.RechargePacketTiers(tiers)[tier]
 		}
 	}
 	if stock < 0 {
@@ -644,6 +686,36 @@ func (c *Child) grabbedToday(ctx context.Context, q tx.Queryer, playerID identit
 	day := modes.Day(at)
 	return c.Claims.CountPlayerPeriodClaimsBetweenTx(ctx, q, int64(playerID), occurrence.ID, d.GrabPeriod,
 		modes.DayBegins(day), modes.DayBegins(day+1))
+}
+
+// grabSticker applies misc.lua activity_redpacket_sticker_rate: one roll per
+// grab, capped at activity_redpacket_sticker_limit a day. The cap is a separate
+// daily limit, so it never consumes the redpackets_get_limit grab allowance.
+func (c *Child) grabSticker(ctx context.Context, scope appevents.MutationScope, at time.Time) (bool, error) {
+	day := modes.Day(at)
+	granted, err := c.Claims.CountPlayerPeriodClaimsBetweenTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, d.StickerPeriod,
+		modes.DayBegins(day), modes.DayBegins(day+1))
+	if err != nil {
+		return false, err
+	}
+	if granted >= d.StickerGrabDailyLimit {
+		return false, nil
+	}
+	derived := scope.GrantOperation.Derive("events.wavee11g.sticker/v1", 0)
+	if !d.StickerRoll(binary.BigEndian.Uint64(derived[:8])) {
+		return false, nil
+	}
+	claim := appevents.Claim{
+		PlayerID: int64(scope.Actor.PlayerID), OccurrenceID: scope.Occurrence.ID, Tier: granted + 1,
+		Period: d.StickerPeriod, Choice: 1, ClaimedAt: at.UTC(),
+		GrantReceipt: fmt.Sprintf("events:e11g:%d:%d:sticker:%d", scope.Occurrence.ID, int64(scope.Actor.PlayerID), granted+1),
+	}
+	if _, inserted, err := c.Claims.InsertClaimTx(ctx, scope.Tx, claim); err != nil {
+		return false, err
+	} else if !inserted {
+		return false, refused("the sticker reward is already recorded")
+	}
+	return true, nil
 }
 
 func (c *Child) run(ctx context.Context, actor identity.ActorContext, op operation.Context, request appevents.MutationRequest, body appevents.MutationBody) (map[string]any, error) {

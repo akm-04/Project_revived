@@ -85,6 +85,7 @@ type Child struct {
 	Spends       appevents.SpendReads
 	Gains        appevents.GainReads
 	Content      DecodeContent
+	Levels       appevents.LevelReader
 	Entitlements appevents.Entitlements
 	Mutations    *appevents.MutationRunner
 }
@@ -97,7 +98,7 @@ func (c *Child) detailsReady() bool {
 	case d.Activity1171ID:
 		return c.Stacks != nil && c.Facts != nil && c.Spends != nil && c.Gains != nil && c.Content != nil
 	case d.Activity1055ID:
-		return true
+		return c.Levels != nil
 	default:
 		return false
 	}
@@ -124,12 +125,16 @@ func (c *Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.P
 	case d.Activity1171ID:
 		return c.decodeDetails(ctx, q, playerID, occurrence, "", at)
 	case d.Activity1055ID:
-		state, _, found, err := c.loadScratchState(ctx, q, playerID, occurrence.ID)
+		level, err := c.scratchPlayerLevel(ctx, q, playerID)
+		if err != nil {
+			return nil, err
+		}
+		state, _, found, err := c.loadScratchState(ctx, q, playerID, occurrence.ID, level)
 		if err != nil {
 			return nil, err
 		}
 		if !found {
-			state = d.NewScratchState(scratchSeed(occurrence.ID, playerID))
+			state = d.NewScratchState(scratchSeed(occurrence.ID, playerID), level)
 		}
 		freeCoin, err := c.freeCoinAvailable(ctx, q, playerID, occurrence.ID, at)
 		if err != nil {
@@ -426,12 +431,16 @@ func (c *Child) Shuffle(ctx context.Context, actor identity.ActorContext, op ope
 		if err := c.active(scope); err != nil {
 			return nil, err
 		}
-		state, stored, found, err := c.loadScratchState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
+		level, err := c.scratchPlayerLevel(ctx, scope.Tx, scope.Actor.PlayerID)
+		if err != nil {
+			return nil, err
+		}
+		state, stored, found, err := c.loadScratchState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, level)
 		if err != nil {
 			return nil, err
 		}
 		if !found {
-			state = d.NewScratchState(scratchSeed(scope.Occurrence.ID, scope.Actor.PlayerID))
+			state = d.NewScratchState(scratchSeed(scope.Occurrence.ID, scope.Actor.PlayerID), level)
 		}
 		next := d.ScratchWashed(state)
 		if err := c.saveState(ctx, scope, next, stored, found); err != nil {
@@ -455,12 +464,16 @@ func (c *Child) ChangeGroup(ctx context.Context, actor identity.ActorContext, op
 		if err := c.active(scope); err != nil {
 			return nil, err
 		}
-		state, stored, found, err := c.loadScratchState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
+		level, err := c.scratchPlayerLevel(ctx, scope.Tx, scope.Actor.PlayerID)
+		if err != nil {
+			return nil, err
+		}
+		state, stored, found, err := c.loadScratchState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, level)
 		if err != nil {
 			return nil, err
 		}
 		if !found {
-			state = d.NewScratchState(scratchSeed(scope.Occurrence.ID, scope.Actor.PlayerID))
+			state = d.NewScratchState(scratchSeed(scope.Occurrence.ID, scope.Actor.PlayerID), level)
 		}
 		// free_times has no server source (the client never earns it in the
 		// stock tables), so every group change is paid.
@@ -468,7 +481,7 @@ func (c *Child) ChangeGroup(ctx context.Context, actor identity.ActorContext, op
 		if _, err := c.Costs.DebitMaterialCostTx(ctx, scope.Tx, scope.Actor.PlayerID, cost, scope.GrantOperation); err != nil {
 			return nil, err
 		}
-		next := d.ScratchChangeGroup(state, drawValue(scope.GrantOperation, "events.wavee11d.scratch.group/v1", uint64(state.Serial)))
+		next := d.ScratchChangeGroup(state, drawValue(scope.GrantOperation, "events.wavee11d.scratch.group/v1", uint64(state.Serial)), level)
 		if err := c.saveState(ctx, scope, next, stored, found); err != nil {
 			return nil, err
 		}
@@ -540,12 +553,16 @@ func (c *Child) ChangeAuto(ctx context.Context, actor identity.ActorContext, op 
 		if err := c.active(scope); err != nil {
 			return nil, err
 		}
-		state, stored, found, err := c.loadScratchState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
+		level, err := c.scratchPlayerLevel(ctx, scope.Tx, scope.Actor.PlayerID)
+		if err != nil {
+			return nil, err
+		}
+		state, stored, found, err := c.loadScratchState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, level)
 		if err != nil {
 			return nil, err
 		}
 		if !found {
-			state = d.NewScratchState(scratchSeed(scope.Occurrence.ID, scope.Actor.PlayerID))
+			state = d.NewScratchState(scratchSeed(scope.Occurrence.ID, scope.Actor.PlayerID), level)
 		}
 		next := state.Normalize()
 		next.AutoSwitch = 1 - next.AutoSwitch
@@ -630,7 +647,11 @@ func (c *Child) claimScratch(ctx context.Context, scope appevents.MutationScope,
 	if position < 1 || position > d.ScratchPositions {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
-	state, stored, found, err := c.loadScratchState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
+	level, err := c.scratchPlayerLevel(ctx, scope.Tx, scope.Actor.PlayerID)
+	if err != nil {
+		return appevents.ClaimResult{}, err
+	}
+	state, stored, found, err := c.loadScratchState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, level)
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
@@ -784,13 +805,26 @@ func (c *Child) loadDecodeState(ctx context.Context, q tx.Queryer, playerID iden
 	return state.Normalize(), stored, true, nil
 }
 
-func (c *Child) loadScratchState(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64) (d.ScratchState, appevents.Claim, bool, error) {
+// scratchPlayerLevel reads the authoritative level that gates the scratch
+// groups; an absent directory row counts as level 0 (ungated groups only).
+func (c *Child) scratchPlayerLevel(ctx context.Context, q tx.Queryer, playerID identity.PlayerID) (int64, error) {
+	level, found, err := c.Levels.PlayerLevelTx(ctx, q, playerID)
+	if err != nil {
+		return 0, err
+	}
+	if !found {
+		return 0, nil
+	}
+	return level, nil
+}
+
+func (c *Child) loadScratchState(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID, playerLevel int64) (d.ScratchState, appevents.Claim, bool, error) {
 	stored, body, found, err := c.loadState(ctx, q, playerID, occurrenceID)
 	if err != nil {
 		return d.ScratchState{}, appevents.Claim{}, false, err
 	}
 	if !found || len(body) == 0 {
-		return d.NewScratchState(scratchSeed(occurrenceID, playerID)), stored, false, nil
+		return d.NewScratchState(scratchSeed(occurrenceID, playerID), playerLevel), stored, false, nil
 	}
 	var state d.ScratchState
 	if err := json.Unmarshal(body, &state); err != nil {

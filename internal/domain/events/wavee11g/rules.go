@@ -104,17 +104,24 @@ func GrabShare(pool, slots, ordinal int64) (int64, bool) {
 }
 
 // PacketFinished reports whether the packet has used every slot or outlived
-// its two-hour grab window.
+// its two-hour grab window. The window is open through the exact boundary, as
+// the client checks age > 7200 (RedEnvelopeWindow.lua:141, LuckyPacketWindow.lua:129).
 func PacketFinished(sentAt, now time.Time, grabbed int64, slots int64) bool {
 	if slots <= 0 || grabbed >= slots {
 		return true
 	}
-	return now.Sub(sentAt) >= time.Duration(ExpireSeconds)*time.Second
+	return now.Sub(sentAt) > time.Duration(ExpireSeconds)*time.Second
 }
 
 // PacketExpired reports whether the grab window has closed.
 func PacketExpired(sentAt, now time.Time) bool {
-	return now.Sub(sentAt) >= time.Duration(ExpireSeconds)*time.Second
+	return now.Sub(sentAt) > time.Duration(ExpireSeconds)*time.Second
+}
+
+// StickerRoll reports whether one grab's entropy draws the configured sticker
+// reward (misc.lua activity_redpacket_sticker_rate / StickerRateScale).
+func StickerRoll(value uint64) bool {
+	return int64(value%uint64(StickerRateScale)) < StickerGrabRate
 }
 
 // RedPacketSelfState is the 1036 self_info entry: the packets left to send.

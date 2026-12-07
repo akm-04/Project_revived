@@ -166,9 +166,10 @@ type ScratchState struct {
 	AutoSwitch   int64   `json:"auto_switch"`
 }
 
-// NewScratchState is the first, unwashed card group of a player.
-func NewScratchState(seed uint64) ScratchState {
-	group := pickScratchGroup(seed)
+// NewScratchState is the first, unwashed card group of a player. Only groups
+// whose activity_scratch.lua level_limit the player meets are eligible.
+func NewScratchState(seed uint64, playerLevel int64) ScratchState {
+	group := pickScratchGroup(seed, playerLevel)
 	return ScratchState{
 		Serial: 1, GroupID: group.ID, Cards: append([]int64(nil), group.Cards[:]...),
 		Revealed: make([]int64, ScratchPositions), Steps: make([]int64, ScratchPositions),
@@ -185,7 +186,7 @@ func (s ScratchState) Normalize() ScratchState {
 		next.Serial = 1
 	}
 	if next.GroupID <= 0 {
-		group := pickScratchGroup(uint64(next.Serial))
+		group := pickScratchGroup(uint64(next.Serial), 0)
 		next.GroupID = group.ID
 		if len(next.Cards) == 0 {
 			next.Cards = append([]int64(nil), group.Cards[:]...)
@@ -239,24 +240,34 @@ func LuckyCoinOptionOf(id int64) (LuckyCoinOption, bool) {
 	return LuckyCoinOption{}, false
 }
 
-// pickScratchGroup picks a card group by its table weight.
-func pickScratchGroup(seed uint64) ScratchGroup {
-	weights := make([]int64, len(ScratchGroups))
-	for index, group := range ScratchGroups {
+// pickScratchGroup picks an eligible card group by its table weight. A group
+// whose level_limit is above the player's authoritative level is never rolled.
+func pickScratchGroup(seed uint64, playerLevel int64) ScratchGroup {
+	eligible := make([]ScratchGroup, 0, len(ScratchGroups))
+	for _, group := range ScratchGroups {
+		if group.LevelLimit <= playerLevel {
+			eligible = append(eligible, group)
+		}
+	}
+	if len(eligible) == 0 {
+		return ScratchGroups[0]
+	}
+	weights := make([]int64, len(eligible))
+	for index, group := range eligible {
 		weights[index] = group.Weight
 	}
 	index, err := WeightedIndex(weights, seed)
 	if err != nil {
-		return ScratchGroups[0]
+		return eligible[0]
 	}
-	return ScratchGroups[index]
+	return eligible[index]
 }
 
 // ScratchChangeGroup opens the next card group. It never touches the previous
 // group's scratch claims because their period carries its serial.
-func ScratchChangeGroup(state ScratchState, seed uint64) ScratchState {
+func ScratchChangeGroup(state ScratchState, seed uint64, playerLevel int64) ScratchState {
 	next := state.Normalize()
-	group := pickScratchGroup(seed)
+	group := pickScratchGroup(seed, playerLevel)
 	next.Serial++
 	next.GroupID = group.ID
 	next.Cards = append([]int64(nil), group.Cards[:]...)

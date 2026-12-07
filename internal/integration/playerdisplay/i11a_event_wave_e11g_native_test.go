@@ -147,6 +147,22 @@ func waveE11GHasAward(t *testing.T, body map[string]any) bool {
 	return ok
 }
 
+// waveE11GGrabAwards checks the crystal share award and, when the configured
+// sticker roll drops, its one-sticker award. The roll is entropy-driven, so the
+// sticker row is optional; the crystal row never is.
+func waveE11GGrabAwards(t *testing.T, awards []map[string]any, money int64) {
+	t.Helper()
+	if len(awards) < 1 || len(awards) > 2 {
+		t.Fatalf("grab awards = %#v", awards)
+	}
+	if waveE10CNumber(t, awards[0]["table_id"]) != int64(-1) || waveE10CNumber(t, awards[0]["item_num"]) != money {
+		t.Fatalf("grab crystal award = %#v", awards[0])
+	}
+	if len(awards) == 2 && (waveE10CNumber(t, awards[1]["table_id"]) != d.StickerItemID || waveE10CNumber(t, awards[1]["item_num"]) != 1) {
+		t.Fatalf("grab sticker award = %#v", awards[1])
+	}
+}
+
 // TestEventWaveE11GNative deploys and schedules 1036 New Year Red Envelope and
 // 1051 Sakura Lucky Packet through the operator commands production uses, then
 // drives MIDs 235/236/237/238/249/250/251/252/1795 and MID 229. It proves the
@@ -190,6 +206,14 @@ func TestEventWaveE11GNative(t *testing.T) {
 	if claims := waveE10HClaimCount(t, p, int64(a.PlayerID), redOccurrence, d.PacketPeriod); claims != 1 {
 		t.Fatalf("red packet rows after send = %d, want 1", claims)
 	}
+	// reward_sticker of the tier (30 for tier 4) is granted for the sent
+	// envelope (activity_redpackets.lua:8-49; RED_ENVELOPE_RULE_TEXT notice 3).
+	if sticker := waveE10HItem(t, p, int64(a.PlayerID), d.StickerItemID); sticker != 30 {
+		t.Fatalf("red send sticker = %d, want 30", sticker)
+	}
+	if awards := waveE1BAwards(t, sent["awards"]); len(awards) != 1 || waveE10CNumber(t, awards[0]["table_id"]) != d.StickerItemID || waveE10CNumber(t, awards[0]["item_num"]) != 30 {
+		t.Fatalf("red send awards = %#v", sent["awards"])
+	}
 	if replay := waveE11GReply(t, fa.write.Dispatch(ctx, playtestRequestOp(a, stockruntime.SendRedEnvelopeMID,
 		map[string]any{"id": int64(4), "num": int64(1), "content": "happy new year"}, sendOp)), stockruntime.SendRedEnvelopeMID); !sameWaveE10HReply(t, sent, replay) {
 		t.Fatalf("red send replay = %#v, want the first reply", replay)
@@ -208,9 +232,7 @@ func TestEventWaveE11GNative(t *testing.T) {
 	if money := waveE10CNumber(t, grabbed["award_money"]); money != 54 {
 		t.Fatalf("red grab money = %d, want 54", money)
 	}
-	if awards := waveE1BAwards(t, grabbed["awards"]); len(awards) != 1 {
-		t.Fatalf("red grab awards = %#v, want one", awards)
-	}
+	waveE11GGrabAwards(t, waveE1BAwards(t, grabbed["awards"]), 54)
 	info := waveE11GObject(t, grabbed, "packet_info")
 	if id := waveE10CNumber(t, info["packet_id"]); id != packetID {
 		t.Fatalf("red grab packet_info.packet_id = %d, want %d", id, packetID)
@@ -311,6 +333,9 @@ func TestEventWaveE11GNative(t *testing.T) {
 	}
 
 	// 1051 sends exactly one envelope; B grabs it for 12 crystal of the 60 pool.
+	if balance := waveE10HItem(t, p, int64(a.PlayerID), d.StickerItemID); balance != 30 {
+		t.Fatalf("red send replay sticker = %d, want 30", balance)
+	}
 	sakuraSent := waveE11GReply(t, fa.write.Dispatch(ctx, playtestRequestOp(a, stockruntime.SendGiftPacketsMID,
 		map[string]any{"id": int64(1), "content": "sakura"}, op())), stockruntime.SendGiftPacketsMID)
 	sakuraPacketID := waveE10CNumber(t, sakuraSent["packet_id"])
@@ -319,6 +344,15 @@ func TestEventWaveE11GNative(t *testing.T) {
 	}
 	if claims := waveE10HClaimCount(t, p, int64(a.PlayerID), sakuraOccurrence, d.PacketPeriod); claims != 1 {
 		t.Fatalf("sakura packet rows = %d, want 1", claims)
+	}
+	// 1051 allows one send per tier: a second send of the same tier is refused
+	// even though a second packet of stock is left.
+	if response := fa.write.Dispatch(ctx, playtestRequestOp(a, stockruntime.SendGiftPacketsMID,
+		map[string]any{"id": int64(1), "content": "sakura again"}, op())); response.HTTPStatus != http.StatusConflict {
+		t.Fatalf("second sakura send = %d %#v, want 409", response.HTTPStatus, response.Body)
+	}
+	if stock := waveE11GStock(t, p, int64(a.PlayerID), d.ActivitySakuraPacketID, 1); stock != 1 {
+		t.Fatalf("sakura stock after refused resend = %d, want 1", stock)
 	}
 	sakuraGrabbed := waveE11GReply(t, fb.write.Dispatch(ctx, playtestRequestOp(b, stockruntime.GrabGiftPacketsMID,
 		map[string]any{"packet_id": sakuraPacketID}, op())), stockruntime.GrabGiftPacketsMID)

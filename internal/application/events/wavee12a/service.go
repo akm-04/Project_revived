@@ -63,9 +63,18 @@ type Directory interface {
 	ServerTx(context.Context, tx.Queryer, identity.PlayerID) (identity.LogicalServerID, bool, error)
 }
 
-// SettlementMail delivers the recipient's paired gift item by system mail.
+// SettlementMail delivers the recipient's paired gift item by system mail and
+// reserves the recipient's rank-610 mail namespace before the sender's debit.
 type SettlementMail interface {
+	LockRecipientsTx(context.Context, tx.Tx, []identity.PlayerID) error
 	DeliverTx(context.Context, tx.Tx, appi5.SettlementMailRequest) (mail.Record, bool, error)
+}
+
+// Costs is the I5 prepare/apply debit seam: the caller closes every debit lock
+// and effect before its first mutation, then applies the prepared debit.
+type Costs interface {
+	PrepareMaterialDebitTx(context.Context, tx.Tx, identity.PlayerID, appi5.MaterialCost, operation.Context) (*appi5.PreparedMaterialDebit, error)
+	ApplyMaterialDebitTx(context.Context, tx.Tx, *appi5.PreparedMaterialDebit) (appi5.MaterialDebitResult, error)
 }
 
 // Occurrences reads the running occurrence of one compiled activity.
@@ -83,7 +92,7 @@ type Clock interface {
 type Child struct {
 	ActivityID  int64
 	Claims      Claims
-	Costs       appi5.TxMaterialCostDebiter
+	Costs       Costs
 	Catalogue   Catalogue
 	Directory   Directory
 	Mail        SettlementMail
@@ -213,9 +222,17 @@ func (c *Child) giveGiftBody(ctx context.Context, scope appevents.MutationScope,
 	if err := d.CheckReceiveLimit(received, request.ItemNum); err != nil {
 		return nil, ruleError(err)
 	}
-	// Claim-ledger rows first, then Mail rank 610, then the stack lock rank 722:
-	// the transaction acquires locks in ascending canonical order
-	// (I7A1_TRANSACTION_LOCK_EFFECT_CONTRACT global_order).
+	cost := appi5.MaterialCost{Stacks: []appi5.StackMaterialCost{{ItemID: request.ItemID, Amount: request.ItemNum}}}
+	// D01 prepare-before-mutation: reserve the recipient's rank-610 mail
+	// namespace and close the sender's rank-700+ debit plan before the first
+	// claim or state write (I7A1_TRANSACTION_LOCK_EFFECT_CONTRACT global_order).
+	if err := c.Mail.LockRecipientsTx(ctx, scope.Tx, []identity.PlayerID{target}); err != nil {
+		return nil, err
+	}
+	prepared, err := c.Costs.PrepareMaterialDebitTx(ctx, scope.Tx, scope.Actor.PlayerID, cost, scope.GrantOperation)
+	if err != nil {
+		return nil, err
+	}
 	for index := int64(0); index < request.ItemNum; index++ {
 		tier := received + index + 1
 		receiverClaim := appevents.Claim{
@@ -250,8 +267,7 @@ func (c *Child) giveGiftBody(ctx context.Context, scope appevents.MutationScope,
 	}); err != nil {
 		return nil, err
 	}
-	cost := appi5.MaterialCost{Stacks: []appi5.StackMaterialCost{{ItemID: request.ItemID, Amount: request.ItemNum}}}
-	if _, err := c.Costs.DebitMaterialCostTx(ctx, scope.Tx, scope.Actor.PlayerID, cost, scope.GrantOperation); err != nil {
+	if _, err := c.Costs.ApplyMaterialDebitTx(ctx, scope.Tx, prepared); err != nil {
 		return nil, err
 	}
 	reply, err := json.Marshal(d.Details(state))
