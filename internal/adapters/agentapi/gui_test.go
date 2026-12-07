@@ -1712,3 +1712,27 @@ func TestPlayersInventoryPanelWiresTheM5Command(t *testing.T) {
 		t.Fatal("rewards.js does not export the grant prefill")
 	}
 }
+
+// TestGUITuningResetAllCardKeepsTheConfirmation pins F3 ruling 5: the tuning
+// tab offers Reset all to factory behind the typed phrase, with a reason, and
+// renders the per-overlay revision table the reply carries.
+func TestGUITuningResetAllCardKeepsTheConfirmation(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/advanced.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := string(contents)
+	for _, fragment := range []string{
+		`const tuningResetAllCommand = "tuning.reset_all";`,
+		`const tuningResetAllConfirmation = "RESET ALL TUNINGS";`,
+		`confirmText: tuningResetAllConfirmation`,
+		`"Reset all to factory"`,
+		`payload: { confirm: confirmation.inputValue }`,
+		`Array.isArray(result.overlays)`,
+		`buildTable(overlays)`,
+	} {
+		if !strings.Contains(script, fragment) {
+			t.Fatalf("advanced.js lost the tuning reset-all binding %q", fragment)
+		}
+	}
+}

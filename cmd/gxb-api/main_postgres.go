@@ -1743,40 +1743,62 @@ func main() {
 			tuningHandlers[name] = handler
 		}
 	}
+	tuningReads := map[string]operator.ReadHandler{
+		appcombat.ReadRouteStatus:               operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures, Bench: benchRuns}),
+		appcombat.ReadRouteRevisions:            operatorapi.CombatRouteRevisions(appcombat.RouteRevisionsService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}}),
+		commerceprivilege.ReadRechargeGet:       operatorapi.RechargeTuningCurrent(rechargeTuningReads),
+		commerceprivilege.ReadRechargeStatus:    operatorapi.RechargeTuningCurrent(rechargeTuningReads),
+		commerceprivilege.ReadRechargeRevisions: operatorapi.RechargeTuningRevisions(rechargeTuningReads),
+		appshop.ReadTuningGet:                   operatorapi.ShopTuningCurrent(shopTuningReads),
+		appshop.ReadTuningStatus:                operatorapi.ShopTuningCurrent(shopTuningReads),
+		appshop.ReadTuningRevisions:             operatorapi.ShopTuningRevisions(shopTuningReads),
+		appsummon.ReadTuningGet:                 operatorapi.SummonTuningCurrent(summonTuningReads),
+		appsummon.ReadTuningStatus:              operatorapi.SummonTuningCurrent(summonTuningReads),
+		appsummon.ReadTuningRevisions:           operatorapi.SummonTuningRevisions(summonTuningReads),
+		appmemoir.ReadTuningGet:                 operatorapi.MemoirTuningCurrent(memoirTuningReads),
+		appmemoir.ReadTuningStatus:              operatorapi.MemoirTuningCurrent(memoirTuningReads),
+		appmemoir.ReadTuningRevisions:           operatorapi.MemoirTuningRevisions(memoirTuningReads),
+		appitemsenergy.ReadTuningGet:            operatorapi.ItemsEnergyTuningCurrent(itemsenergyTuningReads),
+		appitemsenergy.ReadTuningStatus:         operatorapi.ItemsEnergyTuningCurrent(itemsenergyTuningReads),
+		appitemsenergy.ReadTuningRevisions:      operatorapi.ItemsEnergyTuningRevisions(itemsenergyTuningReads),
+		appmailtuning.ReadTuningGet:             operatorapi.MailTuningCurrent(mailTuningReads),
+		appmailtuning.ReadTuningStatus:          operatorapi.MailTuningCurrent(mailTuningReads),
+		appmailtuning.ReadTuningRevisions:       operatorapi.MailTuningRevisions(mailTuningReads),
+		socialexchange.ReadTuningGet:            operatorapi.SocialExchangeTuningCurrent(socialexchangeTuningReads),
+		socialexchange.ReadTuningStatus:         operatorapi.SocialExchangeTuningCurrent(socialexchangeTuningReads),
+		socialexchange.ReadTuningRevisions:      operatorapi.SocialExchangeTuningRevisions(socialexchangeTuningReads),
+		socialinvite.ReadTuningGet:              operatorapi.SocialInviteTuningCurrent(socialinviteTuningReads),
+		socialinvite.ReadTuningStatus:           operatorapi.SocialInviteTuningCurrent(socialinviteTuningReads),
+		socialinvite.ReadTuningRevisions:        operatorapi.SocialInviteTuningRevisions(socialinviteTuningReads),
+		apptopfloortuning.ReadTuningGet:         operatorapi.TopFloorTuningCurrent(topfloorTuningReads),
+		apptopfloortuning.ReadTuningStatus:      operatorapi.TopFloorTuningCurrent(topfloorTuningReads),
+		apptopfloortuning.ReadTuningRevisions:   operatorapi.TopFloorTuningRevisions(topfloorTuningReads),
+	}
+	tuningRevisionReaders := map[string]operator.TuningRevisionReader{
+		"combat_route":   tuningRevisionReader(combatstore.Store{}.RouteTuningCurrentTx, func(current appcombat.RouteTuningRevision) int64 { return current.Revision }),
+		"recharge":       tuningRevisionReader(commerceprivilegestore.Store{}.RechargeTuningCurrentTx, func(current commerceprivilege.RechargeTuningRevision) int64 { return current.Revision }),
+		"shop":           tuningRevisionReader(shopstore.Store{}.TuningRevisionCurrentTx, func(current appshop.TuningRevision) int64 { return current.Revision }),
+		"summon":         tuningRevisionReader(summonstore.Store{}.TuningRevisionCurrentTx, func(current appsummon.TuningRevision) int64 { return current.Revision }),
+		"memoir":         tuningRevisionReader(memoirstore.Store{}.TuningRevisionCurrentTx, func(current appmemoir.TuningRevision) int64 { return current.Revision }),
+		"itemsenergy":    tuningRevisionReader(itemsenergystore.Store{}.TuningRevisionCurrentTx, func(current appitemsenergy.TuningRevision) int64 { return current.Revision }),
+		"mail":           tuningRevisionReader(i5store.Store{}.MailTuningRevisionCurrentTx, func(current appmailtuning.TuningRevision) int64 { return current.Revision }),
+		"socialexchange": tuningRevisionReader(socialexchangestore.Store{}.TuningRevisionCurrentTx, func(current socialexchange.TuningRevision) int64 { return current.Revision }),
+		"socialinvite":   tuningRevisionReader(socialinvitestore.Store{}.TuningRevisionCurrentTx, func(current socialinvite.TuningRevision) int64 { return current.Revision }),
+		"topfloor":       tuningRevisionReader(topfloorstore.Store{}.TuningRevisionCurrentTx, func(current apptopfloortuning.TuningRevision) int64 { return current.Revision }),
+	}
+	// Each per-overlay reset keeps its own post-commit effects; no overlay
+	// registers one today, so the composed hook list stays empty.
+	tuningResetAll, err := operator.NewTuningResetAll(tuningHandlers, tuningRevisionReaders, nil)
+	if err != nil {
+		log.Fatalf("operator tuning reset all: %v", err)
+	}
+	for name, handler := range tuningResetAll.Handlers() {
+		tuningHandlers[name] = handler
+	}
 	tuningModule := bindModule(
-		operator.MergeModules([]operator.Module{tuningCommands.Module()}, []operator.Module{rechargeTuningCommands.Module(), shopTuningCommands.Module(), summonTuningCommands.Module(), memoirTuningCommands.Module(), itemsenergyTuningCommands.Module(), mailTuningCommands.Module(), socialexchangeTuningCommands.Module(), socialinviteTuningCommands.Module(), topfloorTuningCommands.Module()})[0],
+		operator.MergeModules([]operator.Module{tuningResetAll.Module()}, []operator.Module{tuningCommands.Module(), rechargeTuningCommands.Module(), shopTuningCommands.Module(), summonTuningCommands.Module(), memoirTuningCommands.Module(), itemsenergyTuningCommands.Module(), mailTuningCommands.Module(), socialexchangeTuningCommands.Module(), socialinviteTuningCommands.Module(), topfloorTuningCommands.Module()})[0],
 		tuningHandlers,
-		map[string]operator.ReadHandler{
-			appcombat.ReadRouteStatus:               operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures, Bench: benchRuns}),
-			appcombat.ReadRouteRevisions:            operatorapi.CombatRouteRevisions(appcombat.RouteRevisionsService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}}),
-			commerceprivilege.ReadRechargeGet:       operatorapi.RechargeTuningCurrent(rechargeTuningReads),
-			commerceprivilege.ReadRechargeStatus:    operatorapi.RechargeTuningCurrent(rechargeTuningReads),
-			commerceprivilege.ReadRechargeRevisions: operatorapi.RechargeTuningRevisions(rechargeTuningReads),
-			appshop.ReadTuningGet:                   operatorapi.ShopTuningCurrent(shopTuningReads),
-			appshop.ReadTuningStatus:                operatorapi.ShopTuningCurrent(shopTuningReads),
-			appshop.ReadTuningRevisions:             operatorapi.ShopTuningRevisions(shopTuningReads),
-			appsummon.ReadTuningGet:                 operatorapi.SummonTuningCurrent(summonTuningReads),
-			appsummon.ReadTuningStatus:              operatorapi.SummonTuningCurrent(summonTuningReads),
-			appsummon.ReadTuningRevisions:           operatorapi.SummonTuningRevisions(summonTuningReads),
-			appmemoir.ReadTuningGet:                 operatorapi.MemoirTuningCurrent(memoirTuningReads),
-			appmemoir.ReadTuningStatus:              operatorapi.MemoirTuningCurrent(memoirTuningReads),
-			appmemoir.ReadTuningRevisions:           operatorapi.MemoirTuningRevisions(memoirTuningReads),
-			appitemsenergy.ReadTuningGet:            operatorapi.ItemsEnergyTuningCurrent(itemsenergyTuningReads),
-			appitemsenergy.ReadTuningStatus:         operatorapi.ItemsEnergyTuningCurrent(itemsenergyTuningReads),
-			appitemsenergy.ReadTuningRevisions:      operatorapi.ItemsEnergyTuningRevisions(itemsenergyTuningReads),
-			appmailtuning.ReadTuningGet:             operatorapi.MailTuningCurrent(mailTuningReads),
-			appmailtuning.ReadTuningStatus:          operatorapi.MailTuningCurrent(mailTuningReads),
-			appmailtuning.ReadTuningRevisions:       operatorapi.MailTuningRevisions(mailTuningReads),
-			socialexchange.ReadTuningGet:            operatorapi.SocialExchangeTuningCurrent(socialexchangeTuningReads),
-			socialexchange.ReadTuningStatus:         operatorapi.SocialExchangeTuningCurrent(socialexchangeTuningReads),
-			socialexchange.ReadTuningRevisions:      operatorapi.SocialExchangeTuningRevisions(socialexchangeTuningReads),
-			socialinvite.ReadTuningGet:              operatorapi.SocialInviteTuningCurrent(socialinviteTuningReads),
-			socialinvite.ReadTuningStatus:           operatorapi.SocialInviteTuningCurrent(socialinviteTuningReads),
-			socialinvite.ReadTuningRevisions:        operatorapi.SocialInviteTuningRevisions(socialinviteTuningReads),
-			apptopfloortuning.ReadTuningGet:         operatorapi.TopFloorTuningCurrent(topfloorTuningReads),
-			apptopfloortuning.ReadTuningStatus:      operatorapi.TopFloorTuningCurrent(topfloorTuningReads),
-			apptopfloortuning.ReadTuningRevisions:   operatorapi.TopFloorTuningRevisions(topfloorTuningReads),
-		})
+		tuningReads)
 	// The L2 phase-timing harness: the run store is process-local (lost on
 	// restart), the reference engine is the shared corpus, and delivery goes to
 	// the realtime process's loopback bench channel (MID 9902). Absent
@@ -1900,7 +1922,7 @@ func main() {
 		log.Printf("publication automatic notices at boot: %v", err)
 	}
 	startEventsJobs(ctx, pool, eventJobs)
-	startOperator(ctx, runner, registry.Handlers(), registry.Reads(), registry.Modules(), operatorVersionReply, otaAfterCommit{Root: cfg.OTARoot, RecordSettings: otaState.SettingsSync.Record, Serving: otaServing}, removeItemsAfterCommit{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Logout: appidentity.LogoutCommands{Store: identitystore.Store{}, DefaultHoldSeconds: 0}})
+	startOperator(ctx, runner, registry.Handlers(), registry.Reads(), registry.Modules(), operatorVersionReply, otaAfterCommit{Root: cfg.OTARoot, RecordSettings: otaState.SettingsSync.Record, Serving: otaServing}, removeItemsAfterCommit{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Logout: appidentity.LogoutCommands{Store: identitystore.Store{}, DefaultHoldSeconds: 0}}, tuningResetAll)
 	dailyCounterReset := dailyconsume.Service{Store: dailyconsumestore.Store{}, Runner: runner, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}
 	campaignCounterReset := appcampaign.Mode{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}, Store: campaignstore.Store{}, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}
 	resetTimed := appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}
@@ -2775,5 +2797,20 @@ func registerOTARoutes(mux *http.ServeMux, serving *appotarelease.Serving) {
 func requireGirlsLogObserver(name string, observer any) {
 	if observer == nil {
 		log.Fatalf("Girls Log battle-count observer is not wired for %s", name)
+	}
+}
+
+// tuningRevisionReader reads one overlay's current revision through the owner's
+// existing current read, inside the caller's transaction.
+func tuningRevisionReader[Revision any](read func(context.Context, tx.Queryer, bool) (Revision, bool, error), revision func(Revision) int64) operator.TuningRevisionReader {
+	return func(ctx context.Context, queryer tx.Queryer) (int64, error) {
+		current, found, readErr := read(ctx, queryer, false)
+		if readErr != nil {
+			return 0, readErr
+		}
+		if !found {
+			return 0, operator.ErrUnavailable
+		}
+		return revision(current), nil
 	}
 }

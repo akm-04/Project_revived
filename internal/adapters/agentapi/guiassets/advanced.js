@@ -1,11 +1,14 @@
 "use strict";
 
 import { describeReply, request } from "./transport.js";
+import { confirmAction } from "./components/confirm_action.js";
 import { pageHeader } from "./components/format.js";
 import { openPathPicker } from "./components/path_picker.js";
 import { pictureElement } from "./pictures.js";
 
 const operationPollMilliseconds = 1000;
+const tuningResetAllCommand = "tuning.reset_all";
+const tuningResetAllConfirmation = "RESET ALL TUNINGS";
 
 // BR5: a command that replaces a settings document prefills the values the
 // owner currently holds, read through its existing get/status read, so running
@@ -92,6 +95,10 @@ function renderModuleForms(container, module) {
     container.append(paragraph("module-help", "This module declares no commands or reads."));
   }
   for (const command of commands) {
+    if (command.name === tuningResetAllCommand) {
+      container.append(renderTuningResetAll(command));
+      continue;
+    }
     container.append(renderCommand(command));
   }
   for (const read of reads) {
@@ -175,6 +182,70 @@ function setControlValue(control, value) {
     return;
   }
   control.element.value = String(value);
+}
+
+
+// renderTuningResetAll keeps the F3 bulk reset behind the typed confirmation
+// phrase and prints the per-overlay revision table the reply carries.
+function renderTuningResetAll(command) {
+  const card = section("card");
+  const heading = document.createElement("h3");
+  heading.textContent = "Reset all to factory";
+  card.append(heading);
+  if (command.help) {
+    card.append(paragraph("module-help", command.help));
+  }
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "btn btn-danger";
+  button.id = "tuning-reset-all";
+  button.textContent = "Reset all to factory";
+  card.append(button);
+  const output = section("result");
+  card.append(output);
+  button.addEventListener("click", () => {
+    void runTuningResetAll(command, output, button);
+  });
+  return card;
+}
+
+async function runTuningResetAll(command, output, button) {
+  output.replaceChildren();
+  const confirmation = await confirmAction({
+    title: "Reset all tunings to factory",
+    summary: "Write the factory default of every tuning overlay in one transaction. A refusal leaves every overlay unchanged.",
+    confirmLabel: "Reset all to factory",
+    confirmText: tuningResetAllConfirmation,
+  });
+  if (confirmation === null) {
+    return;
+  }
+  button.disabled = true;
+  const reply = await request("/agent/v1/commands/" + encodeURIComponent(command.name), {
+    method: "POST",
+    body: { reason: confirmation.reason, semantic_key: confirmation.semantic_key, payload: { confirm: confirmation.inputValue } },
+  });
+  button.disabled = false;
+  showTuningResetAllReply(output, reply, confirmation.semantic_key);
+}
+
+function showTuningResetAllReply(output, reply, semanticKey) {
+  output.replaceChildren();
+  if (reply.unauthorized) {
+    return;
+  }
+  output.append(paragraph("hint", "HTTP " + reply.status + " | semantic_key " + semanticKey));
+  if (!reply.ok) {
+    output.append(paragraph("status text-danger", describeReply(reply)));
+    return;
+  }
+  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+  const result = body.result && typeof body.result === "object" ? body.result : body;
+  const overlays = Array.isArray(result.overlays) ? result.overlays : [];
+  output.append(paragraph("status text-success", "Reset " + overlays.length + " tuning overlay" + (overlays.length === 1 ? "" : "s") + " to factory."));
+  if (overlays.length > 0) {
+    output.append(buildTable(overlays));
+  }
 }
 
 function renderRead(read) {

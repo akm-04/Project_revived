@@ -139,6 +139,7 @@
    "player_reads_test.go",
    "server_commands_test.go",
    "server_lifecycle_test.go",
+   "tuning_reset_all_test.go",
    "world_commands_test.go"
   ]
  }
