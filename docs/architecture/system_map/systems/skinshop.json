@@ -192,6 +192,8 @@
    "playerdisplay"
   ],
   "scenarios_naming": [],
-  "unit": []
+  "unit": [
+   "tuning_catalog_test.go"
+  ]
  }
 }

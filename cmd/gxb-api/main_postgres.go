@@ -1761,6 +1761,7 @@ func main() {
 		appskinshop.ReadTuningGet:               operatorapi.SkinShopTuningCurrent(skinShopTuningReads),
 		appskinshop.ReadTuningStatus:            operatorapi.SkinShopTuningCurrent(skinShopTuningReads),
 		appskinshop.ReadTuningRevisions:         operatorapi.SkinShopTuningRevisions(skinShopTuningReads),
+		appskinshop.ReadTuningCatalog:           operatorapi.SkinShopTuningCatalog(skinShopTuningReads),
 		appsummon.ReadTuningGet:                 operatorapi.SummonTuningCurrent(summonTuningReads),
 		appsummon.ReadTuningStatus:              operatorapi.SummonTuningCurrent(summonTuningReads),
 		appsummon.ReadTuningRevisions:           operatorapi.SummonTuningRevisions(summonTuningReads),

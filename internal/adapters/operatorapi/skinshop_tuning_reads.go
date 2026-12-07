@@ -43,3 +43,15 @@ func SkinShopTuningRevisions(service SkinShopTuningRevisionsService) Read {
 		return service.Revisions(ctx, limit)
 	}
 }
+
+// SkinShopTuningCatalogService is the tuning.skinshop.catalog read.
+type SkinShopTuningCatalogService interface {
+	Catalog(context.Context) (appskinshop.TuningCatalogResult, error)
+}
+
+// SkinShopTuningCatalog adapts the resolved catalogue for the GUI table.
+func SkinShopTuningCatalog(service SkinShopTuningCatalogService) Read {
+	return func(ctx context.Context, _ url.Values) (any, error) {
+		return service.Catalog(ctx)
+	}
+}

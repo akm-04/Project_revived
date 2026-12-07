@@ -10,6 +10,7 @@ const (
 	ReadTuningGet       = "tuning.skinshop.get"
 	ReadTuningStatus    = "tuning.skinshop.status"
 	ReadTuningRevisions = "tuning.skinshop.revisions"
+	ReadTuningCatalog   = "tuning.skinshop.catalog"
 )
 
 // TuningDocumentFields is the set payload and the GUI form. The writer replaces
@@ -51,6 +52,7 @@ func (commands TuningCommands) Module() operator.Module {
 			{Name: ReadTuningRevisions, Help: "Append-only skin-shop history, newest first, for the GUI restore list.", Fields: []operator.Field{
 				operator.NewField("limit", operator.FieldInt, false, "history revisions to read").Bounded(1, MaxTuningRevisionLimit).WithDefault(DefaultTuningRevisionLimit),
 			}},
+			{Name: ReadTuningCatalog, Help: "Every compiled skin-shop row with its stock price, the overlay in force at the read instant and the auto-rotate window."},
 		},
 	}
 }

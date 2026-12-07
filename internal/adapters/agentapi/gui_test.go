@@ -623,6 +623,7 @@ func TestGUIPagesAreEmbeddedAndServed(t *testing.T) {
 		"guiassets/pages/players.js",
 		"guiassets/pages/rewards.js",
 		"guiassets/pages/server.js",
+		"guiassets/pages/skinshop.js",
 		"guiassets/pages/settings.js",
 		"guiassets/pages/world.js",
 	}
@@ -1094,6 +1095,52 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 	}
 	if !strings.Contains(string(shell), `{ id: "battle_simulation", label: "Battle simulation engine", group: "Game" }`) {
 		t.Fatal("shell.js no longer registers the Battle simulation engine page")
+	}
+}
+
+// TestGUISkinShopPageKeepsTheOverlayWiring pins the Skin Shop page: it reads
+// the overlay, the resolved catalogue and the history, writes the whole
+// document at the revision it was read at, and restores or resets through the
+// existing tuning commands.
+func TestGUISkinShopPageKeepsTheOverlayWiring(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/pages/skinshop.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(contents)
+	for _, fragment := range []string{
+		`const currentRead = "/agent/v1/reads/tuning.skinshop.get";`,
+		`const catalogueRead = "/agent/v1/reads/tuning.skinshop.catalog";`,
+		`const revisionsRead = "/agent/v1/reads/tuning.skinshop.revisions";`,
+		`const setCommand = "/agent/v1/commands/tuning.skinshop.set";`,
+		`const restoreCommand = "/agent/v1/commands/tuning.skinshop.restore";`,
+		`const resetCommand = "/agent/v1/commands/tuning.skinshop.reset";`,
+		`const staleRevisionCode = "OPERATOR_REVISION_STALE";`,
+		`const modes = ["stock_only", "all_skins", "manual", "auto_rotate"];`,
+		`const stockOnlyCurrencies = [9, 10];`,
+		`rotationGroup.hidden = !automatic;`,
+		`expected_revision: revision,`,
+		`payload: payload,`,
+		`"skinshop-mode"`,
+		`"skinshop-global-discount"`,
+		`"skinshop-only-visible"`,
+		`"skinshop-only-overridden"`,
+		`"skinshop-apply"`,
+		`"skinshop-reset"`,
+		`"skinshop-revisions"`,
+		`title: "Reset the skin shop to factory"`,
+		`title: "Restore skin shop revision "`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("skinshop.js lost %q", fragment)
+		}
+	}
+	shell, err := guiAssets.ReadFile("guiassets/shell.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(shell), `{ id: "skinshop", label: "Skin Shop", group: "Game" }`) {
+		t.Fatal("shell.js no longer registers the Skin Shop page")
 	}
 }
 
