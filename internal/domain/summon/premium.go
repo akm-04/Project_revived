@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 )
 
 // SXPolicy is V1 sx_private_v2: the dynamic sixth slot of a type 4 pull.
@@ -231,7 +232,11 @@ func (c *Catalog) DrawMagic(b Button, r Random) ([]Slot, int64) {
 	if b.Pulls == 10 {
 		rows := make([][3]int64, 0, len(c.MagicRates))
 		for _, rate := range c.MagicRates {
-			rows = append(rows, [3]int64{rate[0], 1, rate[1]})
+			weight := rate[1]
+			if c.tuning.MagicFragmentWeights != nil {
+				weight = c.tuning.MagicFragmentWeights[strconv.FormatInt(rate[0], 10)]
+			}
+			rows = append(rows, [3]int64{rate[0], 1, weight})
 		}
 		rolls, fragments = m.TenRolls, pick(Pool{Rows: rows}, r).ItemID
 	}
