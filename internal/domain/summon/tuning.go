@@ -3,6 +3,8 @@ package summon
 import (
 	"errors"
 	"fmt"
+	"strconv"
+	"time"
 )
 
 // Tuning is the operator overlay (summon_tuning, written by the I11 operator
@@ -35,6 +37,19 @@ type Tuning struct {
 	SXClassWeights                 map[string]int64 `json:"sx_class_weights"`
 	SXHotspotShare                 int64            `json:"sx_hotspot_share_per_10000"`
 	SXHotspotPity                  int64            `json:"sx_hotspot_pity"`
+	// D3 (CPO-15): the Medium featured sequence. Empty order is today's hash calendar.
+	MediumFeaturedOrder         string  `json:"medium_featured_order"`
+	MediumFeaturedSchedule      []int64 `json:"medium_featured_schedule"`
+	MediumFeaturedScheduleStart string  `json:"medium_featured_schedule_start"`
+	// D4 (CPO-15): tiered rates by pull size. Zero chance keeps the single value.
+	SmallTenSuperChance     int64            `json:"small_ten_super_chance_per_10000"`
+	MediumTenSuperChance    int64            `json:"medium_ten_super_chance_per_10000"`
+	MediumTenFeaturedChance int64            `json:"medium_ten_featured_chance_per_10000"`
+	HeroStarWeights         map[string]int64 `json:"hero_star_weights"`
+	TenHeroStarWeights      map[string]int64 `json:"ten_hero_star_weights"`
+	SmallTenGuarantee       string           `json:"small_ten_guarantee"`
+	MediumTenGuarantee      string           `json:"medium_ten_guarantee"`
+	MagicFragmentWeights    map[string]int64 `json:"magic_fragment_weights"`
 }
 
 var errTuning = errors.New("summon: operator tuning")
@@ -58,10 +73,44 @@ func ValidateTuningDocument(t Tuning) error {
 // validateTuningValues is shared by Tune and the operator writer, so a stored
 // document never carries a value the gameplay read would reject.
 func validateTuningValues(t Tuning) error {
-	for _, chance := range []int64{t.SmallSuperChance, t.MediumSuperChance, t.FeaturedChance, t.SXHotspotShare} {
+	for _, chance := range []int64{t.SmallSuperChance, t.MediumSuperChance, t.FeaturedChance, t.SXHotspotShare, t.SmallTenSuperChance, t.MediumTenSuperChance, t.MediumTenFeaturedChance} {
 		if chance < 0 || chance > 10000 {
 			return errTuning
 		}
+	}
+	if !validFeaturedOrder(t.MediumFeaturedOrder) {
+		return errTuning
+	}
+	if len(t.MediumFeaturedSchedule) > maxFeaturedSchedule {
+		return errTuning
+	}
+	for _, id := range t.MediumFeaturedSchedule {
+		if id <= 0 {
+			return errTuning
+		}
+	}
+	if t.MediumFeaturedOrder == "manual" && len(t.MediumFeaturedSchedule) == 0 {
+		return errTuning
+	}
+	if t.MediumFeaturedScheduleStart != "" {
+		if _, err := time.Parse(scheduleDateLayout, t.MediumFeaturedScheduleStart); err != nil {
+			return errTuning
+		}
+	}
+	if (t.MediumFeaturedOrder == "manual" || t.MediumFeaturedOrder == "shuffle") && t.MediumFeaturedScheduleStart == "" {
+		return errTuning
+	}
+	if !validTenGuarantee(t.SmallTenGuarantee) || !validTenGuarantee(t.MediumTenGuarantee) {
+		return errTuning
+	}
+	if t.HeroStarWeights != nil && validStarWeights(t.HeroStarWeights) != nil {
+		return errTuning
+	}
+	if t.TenHeroStarWeights != nil && validStarWeights(t.TenHeroStarWeights) != nil {
+		return errTuning
+	}
+	if t.MagicFragmentWeights != nil && validMagicWeights(t.MagicFragmentWeights) != nil {
+		return errTuning
 	}
 	if t.FeaturedPity < 0 || t.ExtensionWeight < 0 || t.SXHotspotPity < 0 || (t.JuicePerPull != nil && (*t.JuicePerPull < 0 || *t.JuicePerPull > MaxJuicePerPull)) {
 		return errTuning
@@ -116,6 +165,12 @@ func (c Catalog) Tune(t Tuning) (Catalog, error) {
 		return c, err
 	}
 	if err := c.summonableStrict(p.Cohorts.SX, true); err != nil {
+		return c, err
+	}
+	if err := c.validateFeaturedSchedule(t.MediumFeaturedSchedule, p.Cohorts.MediumFeatured); err != nil {
+		return c, err
+	}
+	if err := c.validateMagicFragmentWeights(t.MagicFragmentWeights); err != nil {
 		return c, err
 	}
 	if distinctIDs(p.Cohorts.SX) < 5 || distinctIDs(p.Cohorts.MediumFeatured) < 2 {
@@ -202,4 +257,96 @@ func overrideIDs(source, tuned []int64) []int64 {
 		return source
 	}
 	return tuned
+}
+
+const (
+	maxFeaturedSchedule = 60
+	scheduleDateLayout  = "2006-01-02"
+)
+
+func validFeaturedOrder(order string) bool {
+	switch order {
+	case "", "hash", "manual", "shuffle":
+		return true
+	}
+	return false
+}
+
+func validTenGuarantee(value string) bool {
+	switch value {
+	case "", HeroKind, ItemKind, "none":
+		return true
+	}
+	return false
+}
+
+func validStarWeights(weights map[string]int64) error {
+	if len(weights) != 3 {
+		return fmt.Errorf("%w: star weight keys", errTuning)
+	}
+	total := int64(0)
+	for _, key := range []string{"1", "2", "3"} {
+		weight, ok := weights[key]
+		if !ok || weight < 0 || weight > 10000 {
+			return fmt.Errorf("%w: star weight %s", errTuning, key)
+		}
+		total += weight
+	}
+	if total != 10000 {
+		return fmt.Errorf("%w: star weight sum", errTuning)
+	}
+	return nil
+}
+
+func validMagicWeights(weights map[string]int64) error {
+	if len(weights) == 0 {
+		return fmt.Errorf("%w: magic weights", errTuning)
+	}
+	total := int64(0)
+	for key, weight := range weights {
+		count, err := strconv.ParseInt(key, 10, 64)
+		if err != nil || count <= 0 || weight < 0 || weight > 10000 {
+			return fmt.Errorf("%w: magic weight %s", errTuning, key)
+		}
+		total += weight
+	}
+	if total != 10000 {
+		return fmt.Errorf("%w: magic weight sum", errTuning)
+	}
+	return nil
+}
+
+func (c *Catalog) validateFeaturedSchedule(schedule, cohort []int64) error {
+	if len(schedule) == 0 {
+		return nil
+	}
+	members := make(map[int64]struct{}, len(cohort))
+	for _, id := range cohort {
+		members[id] = struct{}{}
+	}
+	for _, id := range schedule {
+		if _, ok := members[id]; !ok {
+			return fmt.Errorf("%w: featured schedule hero %d", errTuning, id)
+		}
+	}
+	return nil
+}
+
+func (c *Catalog) validateMagicFragmentWeights(weights map[string]int64) error {
+	if weights == nil {
+		return nil
+	}
+	source := make(map[string]struct{}, len(c.MagicRates))
+	for _, rate := range c.MagicRates {
+		source[strconv.FormatInt(rate[0], 10)] = struct{}{}
+	}
+	if len(source) != len(weights) {
+		return fmt.Errorf("%w: magic weight keys", errTuning)
+	}
+	for key := range weights {
+		if _, ok := source[key]; !ok {
+			return fmt.Errorf("%w: magic weight key %s", errTuning, key)
+		}
+	}
+	return nil
 }

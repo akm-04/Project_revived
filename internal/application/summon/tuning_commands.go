@@ -185,7 +185,7 @@ func (commands TuningCommands) validateTuningCatalog(ctx context.Context, scope 
 		return err
 	}
 	if _, err = catalog.Tune(document); err != nil {
-		return operator.Refuse(CodeTuningPayloadInvalid, "an unknown hero, cohort or value in the summon overlay", nil)
+		return operator.Refuse(CodeTuningPayloadInvalid, "an unknown hero, cohort, sequence, star weight, guarantee or value in the summon overlay", nil)
 	}
 	return nil
 }
@@ -238,7 +238,7 @@ func decodeTuningDocument(raw json.RawMessage) (d.Tuning, error) {
 		return d.Tuning{}, errors.New("the payload must be one summon tuning document")
 	}
 	if err := d.ValidateTuningDocument(document); err != nil {
-		return d.Tuning{}, errors.New("version, chances, pity, juice and class weights are invalid")
+		return d.Tuning{}, errors.New("version, chances, sequence, star weights, guarantees or Magic weights are invalid")
 	}
 	return document, nil
 }

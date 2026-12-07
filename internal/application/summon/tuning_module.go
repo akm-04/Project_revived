@@ -58,6 +58,17 @@ func TuningDocumentFields() []operator.Field {
 		operator.NewField("sx_class_weights", operator.FieldObject, false, "per SX class weight; every class key is required when set"),
 		operator.NewField("sx_hotspot_share_per_10000", operator.FieldInt, false, "SX hotspot share in ten-thousandths; 0 keeps the source").Bounded(0, 10000),
 		operator.NewField("sx_hotspot_pity", operator.FieldInt, false, "SX hotspot pity; 0 keeps the source").Bounded(0, maxTuningValue),
+		operator.NewField("medium_featured_order", operator.FieldString, false, "Medium featured order: hash (default), manual or shuffle").WithEnum("hash", "manual", "shuffle"),
+		operator.NewField("medium_featured_schedule", operator.FieldArray, false, "manual featured hero ids in day order, 1 to 60 ids from the effective Medium featured cohort"),
+		operator.NewField("medium_featured_schedule_start", operator.FieldString, false, "game date YYYY-MM-DD when the manual schedule or shuffle cycle starts; required for manual and shuffle"),
+		operator.NewField("small_ten_super_chance_per_10000", operator.FieldInt, false, "Small girl chance in ten-pulls out of 10000; 0 keeps the single value").Bounded(0, 10000),
+		operator.NewField("medium_ten_super_chance_per_10000", operator.FieldInt, false, "Medium girl chance in ten-pulls out of 10000; 0 keeps the single value").Bounded(0, 10000),
+		operator.NewField("medium_ten_featured_chance_per_10000", operator.FieldInt, false, "Medium featured chance in ten-pulls out of 10000; 0 keeps the single value").Bounded(0, 10000),
+		operator.NewField("hero_star_weights", operator.FieldObject, false, "per-star hero weight out of 10000 with keys 1, 2 and 3; every key is required"),
+		operator.NewField("ten_hero_star_weights", operator.FieldObject, false, "per-star hero weight out of 10000 for ten-pulls; absent keeps hero_star_weights"),
+		operator.NewField("small_ten_guarantee", operator.FieldString, false, "Small ten-block guarantee: source (default), hero, item or none").WithEnum("hero", "item", "none"),
+		operator.NewField("medium_ten_guarantee", operator.FieldString, false, "Medium ten-block guarantee: source (default), hero, item or none").WithEnum("hero", "item", "none"),
+		operator.NewField("magic_fragment_weights", operator.FieldObject, false, "Magic ten-pull fragment weights out of 10000 keyed by the source fragment counts; every source key is required"),
 	}
 }
 

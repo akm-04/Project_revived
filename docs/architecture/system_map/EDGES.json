@@ -2110,7 +2110,8 @@
     "NewField",
     "Refuse",
     "StaleRevision",
-    "WithDefault"
+    "WithDefault",
+    "WithEnum"
    ],
    "topfloortuning": [
     "Bounded",
@@ -7243,7 +7244,8 @@
     "NewField",
     "Refuse",
     "StaleRevision",
-    "WithDefault"
+    "WithDefault",
+    "WithEnum"
    ],
    "store:contentstore": [
     "*ActiveRevision",

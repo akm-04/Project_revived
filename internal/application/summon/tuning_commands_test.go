@@ -101,15 +101,23 @@ func TestSummonTuningSetRefusesInvalidDocumentAndKeepsLastGood(t *testing.T) {
 	scope := tuningScope()
 
 	cases := map[string]string{
-		"unknown field":         `{"version":1,"partner_id":10001001,"extra":true}`,
-		"zero version":          `{"version":0}`,
-		"unsupported version":   `{"version":2}`,
-		"chance above 10000":    `{"version":1,"small_super_chance_per_10000":10001}`,
-		"negative pity":         `{"version":1,"medium_featured_pity_slots":-1}`,
-		"juice above cap":       `{"version":1,"juice_per_pull":101}`,
-		"partial class weights": `{"version":1,"sx_class_weights":{"S":1}}`,
-		"not an object":         `[]`,
-		"unknown hero":          `{"version":1,"partner_id":99999999}`,
+		"unknown field":           `{"version":1,"partner_id":10001001,"extra":true}`,
+		"zero version":            `{"version":0}`,
+		"unsupported version":     `{"version":2}`,
+		"chance above 10000":      `{"version":1,"small_super_chance_per_10000":10001}`,
+		"negative pity":           `{"version":1,"medium_featured_pity_slots":-1}`,
+		"juice above cap":         `{"version":1,"juice_per_pull":101}`,
+		"partial class weights":   `{"version":1,"sx_class_weights":{"S":1}}`,
+		"not an object":           `[]`,
+		"unknown hero":            `{"version":1,"partner_id":99999999}`,
+		"unknown featured order":  `{"version":1,"medium_featured_order":"sequence"}`,
+		"manual without start":    `{"version":1,"medium_featured_order":"manual","medium_featured_schedule":[10001034]}`,
+		"manual without schedule": `{"version":1,"medium_featured_order":"manual","medium_featured_schedule_start":"2026-12-01"}`,
+		"schedule outside cohort": `{"version":1,"medium_featured_order":"manual","medium_featured_schedule":[10001001],"medium_featured_schedule_start":"2026-12-01"}`,
+		"bad schedule date":       `{"version":1,"medium_featured_order":"shuffle","medium_featured_schedule_start":"2026-13-01"}`,
+		"bad star weights":        `{"version":1,"hero_star_weights":{"1":5000,"2":5000}}`,
+		"unknown guarantee":       `{"version":1,"small_ten_guarantee":"fragment"}`,
+		"magic keys missing":      `{"version":1,"magic_fragment_weights":{"5":10000}}`,
 	}
 	for name, payload := range cases {
 		_, err := handler(context.Background(), scope, tuningCommand(CommandTuningSet, "global", tuningRevision(4), payload))
@@ -225,6 +233,9 @@ func TestSummonTuningResetWritesFactoryDocument(t *testing.T) {
 	if applied.Document.Version != 1 || applied.Document.Partner != 0 {
 		t.Fatalf("reset document = %+v", applied.Document)
 	}
+	if applied.Document.MediumFeaturedOrder != "" || applied.Document.MediumFeaturedSchedule != nil || applied.Document.MediumFeaturedScheduleStart != "" || applied.Document.HeroStarWeights != nil || applied.Document.TenHeroStarWeights != nil || applied.Document.MagicFragmentWeights != nil || applied.Document.SmallTenGuarantee != "" || applied.Document.MediumTenGuarantee != "" {
+		t.Fatalf("reset kept a day-sequence or tier field: %+v", applied.Document)
+	}
 	if len(store.inserted) != 1 || store.inserted[0].Command != CommandTuningReset {
 		t.Fatalf("inserted = %+v", store.inserted)
 	}
@@ -232,6 +243,47 @@ func TestSummonTuningResetWritesFactoryDocument(t *testing.T) {
 	_, err = handler(context.Background(), scope, tuningCommand(CommandTuningReset, "global", tuningRevision(9), `{"revision":3}`))
 	if code := tuningRefusalCode(t, err); code != CodeTuningPayloadInvalid {
 		t.Fatalf("reset payload refusal = %q, want %q", code, CodeTuningPayloadInvalid)
+	}
+}
+
+func TestSummonTuningSetRoundTripsDaySequenceAndTiers(t *testing.T) {
+	store := &fakeTuningStore{found: true, current: TuningRevision{Revision: 3, Document: FactoryTuning()}}
+	handler := TuningCommands{Store: store, Content: tuningTestContent(t)}.Handlers()[CommandTuningSet]
+	payload := `{"version":1,
+		"medium_featured_order":"manual",
+		"medium_featured_schedule":[10001034,10001041,10001034],
+		"medium_featured_schedule_start":"2026-12-01",
+		"small_ten_super_chance_per_10000":100,
+		"medium_ten_super_chance_per_10000":2000,
+		"medium_ten_featured_chance_per_10000":700,
+		"hero_star_weights":{"1":1000,"2":3000,"3":6000},
+		"ten_hero_star_weights":{"1":0,"2":0,"3":10000},
+		"small_ten_guarantee":"none",
+		"medium_ten_guarantee":"item",
+		"magic_fragment_weights":{"5":5000,"10":3000,"25":1500,"50":500}}`
+	result, err := handler(context.Background(), tuningScope(), tuningCommand(CommandTuningSet, "global", tuningRevision(3), payload))
+	if err != nil {
+		t.Fatal(err)
+	}
+	applied, ok := result.(TuningResult)
+	if !ok || applied.Revision != 4 {
+		t.Fatalf("set result = %#v", result)
+	}
+	document := applied.Document
+	if document.MediumFeaturedOrder != "manual" || len(document.MediumFeaturedSchedule) != 3 || document.MediumFeaturedSchedule[1] != 10001041 || document.MediumFeaturedScheduleStart != "2026-12-01" {
+		t.Fatalf("day sequence = %+v", document)
+	}
+	if document.SmallTenSuperChance != 100 || document.MediumTenSuperChance != 2000 || document.MediumTenFeaturedChance != 700 {
+		t.Fatalf("ten chances = %+v", document)
+	}
+	if document.HeroStarWeights["3"] != 6000 || document.TenHeroStarWeights["3"] != 10000 || document.SmallTenGuarantee != "none" || document.MediumTenGuarantee != "item" {
+		t.Fatalf("tiers = %+v", document)
+	}
+	if document.MagicFragmentWeights["50"] != 500 || len(document.MagicFragmentWeights) != 4 {
+		t.Fatalf("magic weights = %+v", document.MagicFragmentWeights)
+	}
+	if len(store.inserted) != 1 || store.inserted[0].Document.MediumFeaturedOrder != "manual" {
+		t.Fatalf("inserted = %+v", store.inserted)
 	}
 }
 

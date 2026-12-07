@@ -330,3 +330,54 @@ func TestSummonTuningRevisionsReadNewestFirstWithTheStoredDigest(t *testing.T) {
 		t.Fatalf("limit 101: %d %s", badLimit.Code, badLimit.Body)
 	}
 }
+
+func TestSummonTuningSetDaySequenceAndTiersRoundTrip(t *testing.T) {
+	pool := summonTuningPool(t)
+	handler := summonTuningHandler(t, pool)
+	t.Cleanup(func() { resetSummonTuning(t, handler) })
+	status := resetSummonTuning(t, handler)
+	revision := status.Revision
+	payload := map[string]any{
+		"version":                              1,
+		"medium_featured_order":                "manual",
+		"medium_featured_schedule":             []int64{10001034, 10001041, 10001034},
+		"medium_featured_schedule_start":       "2026-12-01",
+		"small_ten_super_chance_per_10000":     int64(100),
+		"medium_ten_super_chance_per_10000":    int64(2000),
+		"medium_ten_featured_chance_per_10000": int64(700),
+		"hero_star_weights":                    map[string]int64{"1": 1000, "2": 3000, "3": 6000},
+		"ten_hero_star_weights":                map[string]int64{"1": 0, "2": 0, "3": 10000},
+		"small_ten_guarantee":                  "none",
+		"medium_ten_guarantee":                 "item",
+		"magic_fragment_weights":               map[string]int64{"5": 5000, "10": 3000, "25": 1500, "50": 500},
+	}
+	envelope := nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "native day sequence and tiers", SemanticKey: newKey(t), ExpectedRevision: &revision}
+	set := nativePost(t, handler, appsummon.CommandTuningSet, nativeBody(t, envelope, payload))
+	if set.Code != http.StatusOK {
+		t.Fatalf("set: %d %s", set.Code, set.Body)
+	}
+	got := summonTuningStatus(t, handler)
+	document := got.Document
+	if got.Revision != revision+1 || document.MediumFeaturedOrder != "manual" || len(document.MediumFeaturedSchedule) != 3 || document.MediumFeaturedSchedule[1] != 10001041 || document.MediumFeaturedScheduleStart != "2026-12-01" {
+		t.Fatalf("day sequence status=%+v", got)
+	}
+	if document.SmallTenSuperChance != 100 || document.MediumTenSuperChance != 2000 || document.MediumTenFeaturedChance != 700 {
+		t.Fatalf("ten chances=%+v", document)
+	}
+	if document.HeroStarWeights["2"] != 3000 || document.TenHeroStarWeights["3"] != 10000 || document.SmallTenGuarantee != "none" || document.MediumTenGuarantee != "item" {
+		t.Fatalf("tiers=%+v", document)
+	}
+	if document.MagicFragmentWeights["5"] != 5000 || len(document.MagicFragmentWeights) != 4 {
+		t.Fatalf("magic weights=%+v", document.MagicFragmentWeights)
+	}
+
+	badRevision := got.Revision
+	bad := map[string]any{"version": 1, "medium_featured_order": "manual", "medium_featured_schedule": []int64{99999999}, "medium_featured_schedule_start": "2026-12-01"}
+	refused := nativePost(t, handler, appsummon.CommandTuningSet, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "outside cohort", SemanticKey: newKey(t), ExpectedRevision: &badRevision}, bad))
+	if refused.Code != http.StatusConflict || routeCode(t, refused.Body.Bytes()) != appsummon.CodeTuningPayloadInvalid {
+		t.Fatalf("outside cohort: %d %s", refused.Code, refused.Body)
+	}
+	if after := summonTuningStatus(t, handler); after.Revision != got.Revision {
+		t.Fatalf("a refused schedule wrote revision %d", after.Revision)
+	}
+}

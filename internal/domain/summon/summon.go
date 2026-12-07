@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 )
 
 const (
@@ -31,6 +32,9 @@ const (
 	HeroKind = "hero"
 	ItemKind = "item"
 )
+
+// secondsPerDay maps a civil date's UTC midnight to the game day number (a game day's date is its number).
+const secondsPerDay int64 = 86400
 
 var (
 	ErrUnavailable = errors.New("summon: unavailable")
@@ -351,14 +355,45 @@ func (c *Catalog) family(b Button) (Family, bool) {
 	return c.Policy.Classic.Medium, b.Family == MediumPaid || b.Family == Ticket
 }
 
-func (c *Catalog) ordinary(f Family, legacy bool, r Random) Slot {
+func (c *Catalog) tenSuperChance(family string, single int64) int64 {
+	if family == Small {
+		return override(single, c.tuning.SmallTenSuperChance)
+	}
+	return override(single, c.tuning.MediumTenSuperChance)
+}
+
+func (c *Catalog) tenFeaturedChance(single int64, ten bool) int64 {
+	if !ten {
+		return single
+	}
+	return override(single, c.tuning.MediumTenFeaturedChance)
+}
+
+func (c *Catalog) tenGuarantee(family string, source Family) (string, bool) {
+	mode := c.tuning.MediumTenGuarantee
+	if family == Small {
+		mode = c.tuning.SmallTenGuarantee
+	}
+	switch mode {
+	case "none":
+		return "", false
+	case HeroKind, ItemKind:
+		return mode, true
+	}
+	if source.TenGuarantee == ItemKind {
+		return ItemKind, true
+	}
+	return HeroKind, true
+}
+
+func (c *Catalog) ordinary(f Family, legacy, ten bool, r Random) Slot {
 	if int64(r.Uniform(10000)) >= f.SuperChance {
 		return pick(c.pools[f.BasePool], r)
 	}
-	return c.guaranteed(f, HeroKind, legacy, r)
+	return c.guaranteed(f, HeroKind, legacy, ten, r)
 }
 
-func (c *Catalog) guaranteed(f Family, kind string, legacy bool, r Random) Slot {
+func (c *Catalog) guaranteed(f Family, kind string, legacy, ten bool, r Random) Slot {
 	if kind == ItemKind {
 		return pick(c.pools[f.BasePool], r)
 	}
@@ -366,7 +401,54 @@ func (c *Catalog) guaranteed(f Family, kind string, legacy bool, r Random) Slot 
 	if legacy {
 		pool = c.extended(pool)
 	}
+	if weights := c.heroStarWeights(ten); weights != nil {
+		return c.pickHeroStar(pool, weights, r)
+	}
 	return pick(pool, r)
+}
+
+// heroStarWeights is the D4 star tier in force: a ten pull prefers its own map, then the shared map.
+func (c *Catalog) heroStarWeights(ten bool) map[string]int64 {
+	if ten && c.tuning.TenHeroStarWeights != nil {
+		return c.tuning.TenHeroStarWeights
+	}
+	return c.tuning.HeroStarWeights
+}
+
+// pickHeroStar picks a star by the tuned weights over the stars present, then a row of that star by source weight.
+func (c *Catalog) pickHeroStar(pool Pool, weights map[string]int64, r Random) Slot {
+	total := int64(0)
+	present := make([]int64, 0, 3)
+	seen := make(map[int64]bool, 3)
+	for _, row := range pool.Rows {
+		hero, ok := c.heroes[row[0]]
+		if !ok || seen[hero.InitialStar] {
+			continue
+		}
+		seen[hero.InitialStar] = true
+		present = append(present, hero.InitialStar)
+		total += weights[strconv.FormatInt(hero.InitialStar, 10)]
+	}
+	if total <= 0 {
+		return pick(pool, r)
+	}
+	roll := int64(r.Uniform(uint64(total)))
+	star := int64(0)
+	for _, candidate := range present {
+		weight := weights[strconv.FormatInt(candidate, 10)]
+		if roll < weight {
+			star = candidate
+			break
+		}
+		roll -= weight
+	}
+	rows := make([][3]int64, 0, len(pool.Rows))
+	for _, row := range pool.Rows {
+		if hero, ok := c.heroes[row[0]]; ok && hero.InitialStar == star {
+			rows = append(rows, row)
+		}
+	}
+	return pick(Pool{ID: pool.ID, Kind: pool.Kind, Rows: rows}, r)
 }
 
 // Draw selects the slots of one classic button (D141): a milestone special
@@ -377,6 +459,10 @@ func (c *Catalog) Draw(b Button, s State, featured int64, r Random) ([]Slot, Sta
 		return nil, s, ErrInvalid
 	}
 	f, legacy := c.family(b)
+	ten := b.Pulls == 10
+	if ten {
+		f.SuperChance = c.tenSuperChance(b.Family, f.SuperChance)
+	}
 	counters := make(map[string]int64, len(s.Counters)+1)
 	for k, v := range s.Counters {
 		counters[k] = v
@@ -386,6 +472,7 @@ func (c *Catalog) Draw(b Button, s State, featured int64, r Random) ([]Slot, Sta
 	}
 	counter, counted := c.Counters[b.Family]
 	overlay := c.Policy.Classic.MediumFeatured
+	featuredChance := c.tenFeaturedChance(overlay.Chance, ten)
 	slots := make([]Slot, 0, b.Pulls)
 	for i := int64(0); i < b.Pulls; i++ {
 		if counted {
@@ -398,7 +485,7 @@ func (c *Catalog) Draw(b Button, s State, featured int64, r Random) ([]Slot, Sta
 			}
 		}
 		if legacy {
-			hit := s.FeaturedPity+1 >= overlay.Pity || int64(r.Uniform(10000)) < overlay.Chance
+			hit := s.FeaturedPity+1 >= overlay.Pity || int64(r.Uniform(10000)) < featuredChance
 			if hit {
 				s.FeaturedPity = 0
 				slots = append(slots, Slot{Kind: HeroKind, ItemID: featured, ItemNum: 1})
@@ -406,15 +493,14 @@ func (c *Catalog) Draw(b Button, s State, featured int64, r Random) ([]Slot, Sta
 			}
 			s.FeaturedPity++
 		}
-		slots = append(slots, c.ordinary(f, legacy, r))
+		slots = append(slots, c.ordinary(f, legacy, ten, r))
 	}
 	if b.Pulls%10 == 0 {
-		want := HeroKind
-		if f.TenGuarantee == ItemKind {
-			want = ItemKind
-		}
-		for start := 0; start < len(slots); start += 10 {
-			guaranteeBlock(slots[start:start+10], want, func() Slot { return c.guaranteed(f, want, legacy, r) })
+		want, enforced := c.tenGuarantee(b.Family, f)
+		if enforced {
+			for start := 0; start < len(slots); start += 10 {
+				guaranteeBlock(slots[start:start+10], want, func() Slot { return c.guaranteed(f, want, legacy, ten, r) })
+			}
 		}
 	}
 	s.Counters = counters
@@ -457,7 +543,7 @@ func (c *Catalog) Rotation(day int64) Rotation {
 	block := day / c.Policy.Rotation.SXMainDays
 	main := c.choose("sx-main", block, c.Policy.Cohorts.SX, 2, nil)
 	r := Rotation{
-		Partner: c.choose("medium-featured", day, c.Policy.Cohorts.MediumFeatured, 1, nil)[0],
+		Partner: c.mediumFeaturedPartner(day),
 		Main:    main,
 		Second:  c.choose("sx-second", day, c.Policy.Cohorts.SX, 3, main),
 	}
@@ -472,6 +558,70 @@ func (c *Catalog) Rotation(day int64) Rotation {
 		r.Pet = c.choose("medium-showcase", day, c.Policy.Cohorts.MediumFeatured, 1, []int64{r.Partner})[0]
 	}
 	return r
+}
+
+// mediumFeaturedPartner applies the D3 order: a pin wins outside this method, then manual, then shuffle, then the hash calendar.
+func (c *Catalog) mediumFeaturedPartner(day int64) int64 {
+	start, scheduled := c.mediumFeaturedStart()
+	if scheduled && day >= start {
+		switch c.tuning.MediumFeaturedOrder {
+		case "manual":
+			schedule := c.tuning.MediumFeaturedSchedule
+			if len(schedule) > 0 {
+				return schedule[(day-start)%int64(len(schedule))]
+			}
+		case "shuffle":
+			cohort := c.Policy.Cohorts.MediumFeatured
+			if len(cohort) > 0 {
+				cycle := (day - start) / int64(len(cohort))
+				return c.shuffledPartner(cycle, (day-start)%int64(len(cohort)), cohort)
+			}
+		}
+	}
+	return c.choose("medium-featured", day, c.Policy.Cohorts.MediumFeatured, 1, nil)[0]
+}
+
+func (c *Catalog) mediumFeaturedStart() (int64, bool) {
+	if c.tuning.MediumFeaturedScheduleStart == "" {
+		return 0, false
+	}
+	parsed, err := time.Parse(scheduleDateLayout, c.tuning.MediumFeaturedScheduleStart)
+	if err != nil {
+		return 0, false
+	}
+	return parsed.Unix() / secondsPerDay, true
+}
+
+// shuffledPartner is the day's place in cycle's permutation; a cycle change never repeats the previous day's girl.
+func (c *Catalog) shuffledPartner(cycle, index int64, cohort []int64) int64 {
+	permutation := c.featuredPermutation(cycle, cohort)
+	if cycle > 0 && len(cohort) > 1 && permutation[0] == c.previousCycleLast(cycle-1, cohort) {
+		permutation[0], permutation[1] = permutation[1], permutation[0]
+	}
+	return permutation[index]
+}
+
+// previousCycleLast is the girl the prior cycle ends on after its own cycle-start swap.
+// A two-girl cycle alternates its two days, so its last girl stays the one cycle zero ends on.
+func (c *Catalog) previousCycleLast(cycle int64, cohort []int64) int64 {
+	if len(cohort) == 2 {
+		return c.featuredPermutation(0, cohort)[1]
+	}
+	return c.featuredPermutation(cycle, cohort)[len(cohort)-1]
+}
+
+// featuredPermutation is a Fisher-Yates shuffle seeded like choose, with no shared random state.
+func (c *Catalog) featuredPermutation(cycle int64, cohort []int64) []int64 {
+	permutation := append([]int64(nil), cohort...)
+	for i := len(permutation) - 1; i > 0; i-- {
+		var b [16]byte
+		binary.BigEndian.PutUint64(b[:8], uint64(cycle))
+		binary.BigEndian.PutUint64(b[8:], uint64(i))
+		sum := sha256.Sum256(append([]byte(c.Policy.Rotation.Seed+"/medium-featured-shuffle/"), b[:]...))
+		j := int(binary.BigEndian.Uint64(sum[:8]) % uint64(i+1))
+		permutation[i], permutation[j] = permutation[j], permutation[i]
+	}
+	return permutation
 }
 
 // Juice is the summon_reward a purchase of b pays (D155): per_pull per pulled slot, one per SX purchase.
