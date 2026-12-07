@@ -1230,9 +1230,13 @@ def compile_dialog_relationship(
 
 # Gift rows the Wave E1 activities (I11A_EVENTS_WAVE_E1_V1) grant. Their
 # definitions are MINIGAME and carry no tiers, so the definition scan below
-# cannot see these ids. Source: activity.lua:29 (1001), activity_levelup.lua:11-31
+# cannot see these ids. Source: activity.lua:29 (1001 no award_id),
+# activity_first_charge.lua:1-24 (1001 award_id 1..3), activity_levelup.lua:11-31
 # (1020), misc.lua:3934-3935 (1096), activity_greenhand_gift.lua:11-25 (1099).
-WAVE_E1_CLIENT_ACTIVITY_GIFT_IDS = (90001001, 90001019, 90001020, 90001021, 90001620, 90001626, 90001627, 90001628)
+WAVE_E1_CLIENT_ACTIVITY_GIFT_IDS = (
+    90001001, 90001736, 90001737, 90001738,
+    90001019, 90001020, 90001021, 90001620, 90001626, 90001627, 90001628,
+)
 
 # Gift rows the Wave E2 activities (I11A_EVENTS_WAVE_E2_V1) grant. Their
 # definitions are MINIGAME and carry no tiers, so the definition scan below
@@ -1786,6 +1790,14 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
     if "top_coin" not in economy_names or "top_coin" in asset_by_name:
         raise CompileError("1 on 1 top_coin named scalar identity drift")
     resources.append({"catalog_status":"QUALIFIED","class":"SCALAR_CURRENCY","definition_key":"scalar_currency:top_coin","resource_key":"top_coin","settlement_activation":"ENABLED_R4"})
+    # I9_ILLUSION_V1 C9/C11: the 22:00 Fantasy settlement pays paradise_coin
+    # (eco_type.lua:151-155 row 21 "Fantasy Coin"; SelfPlayer.lua:149
+    # illusionCoin) and shop type 12 spends it. No asset.lua row exists.
+    if "paradise_coin" not in economy_names or "paradise_coin" in asset_by_name:
+        raise CompileError("Illusion paradise_coin named scalar identity drift")
+    resources.append({"catalog_status":"QUALIFIED","class":"SCALAR_CURRENCY",
+        "definition_key":"scalar_currency:paradise_coin","resource_key":"paradise_coin",
+        "settlement_activation":"ENABLED_R4","source_asset_id":-21})
     # I7C-5D Arena is the income owner of the named region_coin and king_coin scalars (no numeric asset IDs).
     for key in ("region_coin", "king_coin"):
         if key not in economy_names or key in asset_by_name:

@@ -40,15 +40,17 @@ func (g ChoiceGrant) ready() bool {
 
 // Grant resolves the chosen choice and awards it, returning the stock award
 // entries in definition order. A hero the player already owns becomes its stone
-// instead (the item-box rule, 1071 tiers 2-5).
+// instead (the item-box rule, 1071 tiers 2-5). An earned reward over a full
+// stack waits in overflow mail instead of refusing the claim
+// (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 4).
 func (g ChoiceGrant) Grant(ctx context.Context, transaction tx.Tx, actor identity.ActorContext, op operation.Context, occurrence *events.Occurrence, tier events.Tier, choiceIndex int, revision string) ([]map[string]any, error) {
-	return g.GrantWithOptions(ctx, transaction, actor, op, occurrence, tier, choiceIndex, revision, appi5.GrantTxOptions{})
+	return g.GrantWithOptions(ctx, transaction, actor, op, occurrence, tier, choiceIndex, revision, appi5.GrantTxOptions{AllowOverflowMail: true})
 }
 
 // GrantWithOptions is Grant with the caller's grant orchestration options. An
 // ENDED settlement passes AllowOverflowMail so an earned fragment over a full
 // stack waits in overflow mail instead of refusing the tier
-// (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 4); MID 231 keeps the zero options.
+// (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 4); MID 231 free claims pass it too.
 func (g ChoiceGrant) GrantWithOptions(ctx context.Context, transaction tx.Tx, actor identity.ActorContext, op operation.Context, occurrence *events.Occurrence, tier events.Tier, choiceIndex int, revision string, opts appi5.GrantTxOptions) ([]map[string]any, error) {
 	choice := tier.Choices[choiceIndex-1]
 	if len(choice.Lines) == 0 {
@@ -62,9 +64,11 @@ func (g ChoiceGrant) GrantWithOptions(ctx context.Context, transaction tx.Tx, ac
 
 // GrantLines awards explicit reward lines under the caller's supplied business
 // identity. Daily callers pass their persisted claim receipt (period included),
-// so one day's fungible grant can never collide with another's.
+// so one day's fungible grant can never collide with another's. A free claim
+// routes a full-stack excess to overflow mail (EVENTS_SETTLEMENT_OVERFLOW_V1
+// ruling 4), like every other earned-grant path.
 func (g ChoiceGrant) GrantLines(ctx context.Context, transaction tx.Tx, actor identity.ActorContext, op operation.Context, occurrence *events.Occurrence, lines []events.RewardLine, revision string, businessKey string) ([]map[string]any, error) {
-	return g.grantLines(ctx, transaction, actor, op, occurrence, lines, revision, businessKey, appi5.GrantTxOptions{})
+	return g.grantLines(ctx, transaction, actor, op, occurrence, lines, revision, businessKey, appi5.GrantTxOptions{AllowOverflowMail: true})
 }
 
 func (g ChoiceGrant) grantLines(ctx context.Context, transaction tx.Tx, actor identity.ActorContext, op operation.Context, occurrence *events.Occurrence, lines []events.RewardLine, revision string, businessKey string, opts appi5.GrantTxOptions) ([]map[string]any, error) {
@@ -96,11 +100,12 @@ func (g ChoiceGrant) grantLines(ctx context.Context, transaction tx.Tx, actor id
 
 // SettlePurchaseTx settles one priced choice inside the caller's transaction.
 // The i5 union closes the debit and grant locks before Apply writes either side,
-// so a debit never precedes a lower-ranked grant lock (722 -> 610). Free costs
-// keep the existing GrantLines path and its five required seams.
+// so a debit never precedes a lower-ranked grant lock (722 -> 610). A free
+// choice keeps the GrantLines path with overflow mail allowed; a priced choice
+// keeps the caller's explicit flag.
 func (g ChoiceGrant) SettlePurchaseTx(ctx context.Context, transaction tx.Tx, actor identity.ActorContext, op operation.Context, occurrence *events.Occurrence, lines []events.RewardLine, cost appi5.MaterialCost, revision string, businessKey string, allowOverflowMail bool) ([]map[string]any, error) {
 	if len(cost.Scalars) == 0 && len(cost.Stacks) == 0 {
-		return g.grantLines(ctx, transaction, actor, op, occurrence, lines, revision, businessKey, appi5.GrantTxOptions{AllowOverflowMail: allowOverflowMail})
+		return g.grantLines(ctx, transaction, actor, op, occurrence, lines, revision, businessKey, appi5.GrantTxOptions{AllowOverflowMail: true})
 	}
 	if g.Exchange == nil {
 		return nil, ErrUnavailable

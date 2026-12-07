@@ -206,7 +206,8 @@ func tournamentRewardLines(reward d.TournamentReward) []grant.Line {
 		lines = append(lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: "crystal", Amount: reward.Crystal})
 	}
 	if reward.Mana > 0 {
-		lines = append(lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: "gold", Amount: reward.Mana})
+		// The client's Coin is mana (asset.lua row -2), not a "gold" resource.
+		lines = append(lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: "mana", Amount: reward.Mana})
 	}
 	return lines
 }
@@ -227,7 +228,7 @@ func (service Service) awardTournamentTx(requestContext context.Context, scope g
 		}
 		amount := supporter.EarnedMana + current
 		if amount > 0 {
-			players[supporter.Player] = append(players[supporter.Player], grant.Line{Kind: grant.ScalarCurrency, ResourceKey: "gold", Amount: amount})
+			players[supporter.Player] = append(players[supporter.Player], grant.Line{Kind: grant.ScalarCurrency, ResourceKey: "mana", Amount: amount})
 		}
 	}
 	ordered := make([]identity.PlayerID, 0, len(players))

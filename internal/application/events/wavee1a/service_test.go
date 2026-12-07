@@ -75,9 +75,13 @@ func (f fakeClaims) ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64,
 type fakeGifts struct {
 	lines []events.RewardLine
 	found bool
+	seen  *int64
 }
 
-func (f fakeGifts) GiftTxAtRevision(context.Context, tx.Queryer, string, int64) ([]events.RewardLine, bool, error) {
+func (f fakeGifts) GiftTxAtRevision(_ context.Context, _ tx.Queryer, _ string, giftID int64) ([]events.RewardLine, bool, error) {
+	if f.seen != nil {
+		*f.seen = giftID
+	}
 	return f.lines, f.found, nil
 }
 
@@ -201,7 +205,9 @@ func TestClaimRefusalsAndGiftSelection(t *testing.T) {
 		{name: "1001 recharged", activityID: FirstRechargeActivityID, levels: fakeLevels{level: 1, found: true},
 			charges: fakeCharges{lifetime: 980}, request: appevents.RewardRequest{ActivityID: FirstRechargeActivityID}, wantGift: true},
 		{name: "1001 with award", activityID: FirstRechargeActivityID, levels: fakeLevels{level: 1, found: true},
-			charges: fakeCharges{lifetime: 980}, request: appevents.RewardRequest{ActivityID: FirstRechargeActivityID, AwardID: 1, HasAward: true}, wantErr: true},
+			charges: fakeCharges{lifetime: 980}, request: appevents.RewardRequest{ActivityID: FirstRechargeActivityID, AwardID: 2, HasAward: true}, wantGift: true},
+		{name: "1001 unknown award", activityID: FirstRechargeActivityID, levels: fakeLevels{level: 1, found: true},
+			charges: fakeCharges{lifetime: 980}, request: appevents.RewardRequest{ActivityID: FirstRechargeActivityID, AwardID: 4, HasAward: true}, wantErr: true},
 		{name: "1020 low level", activityID: SevenDayGoalActivityID, levels: fakeLevels{level: 36, found: true},
 			request: appevents.RewardRequest{ActivityID: SevenDayGoalActivityID}, wantErr: true},
 		{name: "1020 level 40", activityID: SevenDayGoalActivityID, levels: fakeLevels{level: 40, found: true},
@@ -234,6 +240,29 @@ func TestClaimRefusalsAndGiftSelection(t *testing.T) {
 			}
 			if !test.wantGift || len(result.Awards) != 1 || result.Awards[0]["table_id"] != int64(50001002) {
 				t.Fatalf("claim awards = %#v", result.Awards)
+			}
+		})
+	}
+}
+
+func TestFirstRechargeAwardSelectsItsGift(t *testing.T) {
+	line := []events.RewardLine{{Kind: events.RewardKindItem, ItemID: 50001002, Amount: 10}}
+	for _, test := range []struct {
+		name    string
+		request appevents.RewardRequest
+		want    int64
+	}{
+		{name: "legacy no award", request: appevents.RewardRequest{ActivityID: FirstRechargeActivityID}, want: firstRechargeGiftID},
+		{name: "award two", request: appevents.RewardRequest{ActivityID: FirstRechargeActivityID, AwardID: 2, HasAward: true}, want: 90001737},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			seen := int64(0)
+			child := testChild(FirstRechargeActivityID, fakeLevels{level: 1, found: true}, fakeCharges{lifetime: 980}, fakeClaims{}, fakeGifts{lines: line, found: true, seen: &seen})
+			if _, err := child.ClaimRewardTx(context.Background(), testScope(t, testOccurrence(FirstRechargeActivityID)), test.request); err != nil {
+				t.Fatal(err)
+			}
+			if seen != test.want {
+				t.Fatalf("gift = %d, want %d", seen, test.want)
 			}
 		})
 	}
