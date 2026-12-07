@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 403,
-  "window_sender_mid_count": 67,
-  "non_window_sender_mid_count": 336,
+  "count": 388,
+  "window_sender_mid_count": 63,
+  "non_window_sender_mid_count": 325,
   "registration_status_counts": {
-   "inactive_fallback": 371,
+   "inactive_fallback": 356,
    "no_registration": 1,
    "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
@@ -4344,201 +4344,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2880,
-    "name": "POLAR_NIGHT_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/AllNight.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/AllNight.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2881,
-    "name": "POLAR_NIGHT_CAMPAIGH_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/AllNight.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/AllNight.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2882,
-    "name": "POLAR_NIGHT_START_FIGHT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/SelectTeamNewWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/SelectTeamNewWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2883,
-    "name": "POLAR_NIGHT_FIGHT_RESULT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/scenes/BattleCreate.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/scenes/BattleCreate.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2885,
-    "name": "POLAR_NIGHT_STAR_AWARDS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/AllNight.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/AllNight.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2886,
-    "name": "POLAR_NIGHT_FIRST_ENTER",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/AllNight.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/AllNight.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2887,
-    "name": "POLAR_NIGHT_LIGHT_GACHA_DRAW",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/AllNight.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/AllNight.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2888,
-    "name": "POLAR_NIGHT_LIGHT_GACHA_NEXT_POOL",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/AllNight.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/AllNight.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2889,
-    "name": "POLAR_NIGHT_DARK_GACHA_BUY",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/AllNight.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/AllNight.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2890,
-    "name": "POLAR_NIGHT_DARK_GACHA_DRAW",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/AllNight.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/AllNight.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2891,
-    "name": "POLAR_NIGHT_DARK_GACHA_GET_EXTRA",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/AllNight.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/AllNight.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2892,
-    "name": "POLAR_NIGHT_BOSS_RANK",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/AllNightBossWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/AllNightBossWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2893,
-    "name": "POLAR_NIGHT_BOSS_START_FIGHT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/SelectTeamNewWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/SelectTeamNewWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2894,
-    "name": "POLAR_NIGHT_BOSS_FIGHT_RESULT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/scenes/BattleCreate.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/scenes/BattleCreate.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2896,
-    "name": "POLAR_NIGHT_BOSS_GET_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/AllNightBossWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/AllNightBossWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2912,
     "name": "FLAPPY_BIRD_GET_INFO",
     "registration_status": "inactive_fallback",
@@ -5649,7 +5454,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 443,
+  "count": 427,
   "mids": [
    6,
    17,
@@ -5998,22 +5803,6 @@
    2844,
    2845,
    2846,
-   2880,
-   2881,
-   2882,
-   2883,
-   2884,
-   2885,
-   2886,
-   2887,
-   2888,
-   2889,
-   2890,
-   2891,
-   2892,
-   2893,
-   2894,
-   2896,
    2912,
    2913,
    2914,
