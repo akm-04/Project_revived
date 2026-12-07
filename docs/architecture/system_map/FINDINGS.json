@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 388,
+  "count": 375,
   "window_sender_mid_count": 63,
-  "non_window_sender_mid_count": 325,
+  "non_window_sender_mid_count": 312,
   "registration_status_counts": {
-   "inactive_fallback": 356,
+   "inactive_fallback": 343,
    "no_registration": 1,
    "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
@@ -2584,175 +2584,6 @@
     "window_sender_files": [],
     "non_window_sender_files": [
      "app/model/WarCamp.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2529,
-    "name": "SNOW_GACHA",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2530,
-    "name": "SNOW_ACTIVITY_ADD_EXP",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2531,
-    "name": "SNOW_ACTIVITY_ADD_ATTR",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2532,
-    "name": "SNOW_GACHA_EXTRA",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2533,
-    "name": "SNOW_ACTIVITY_EDIT_DEFENSE",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2534,
-    "name": "SNOW_ACTIVITY_MATCH_ENEMY",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2535,
-    "name": "SNOW_ACTIVITY_GET_ENEMY_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2536,
-    "name": "SNOW_ACTIVITY_FIGHT_RESULT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2537,
-    "name": "SNOW_ACTIVITY_EQUIP_EFFECT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2538,
-    "name": "SNOW_ACTIVITY_RANK_LIST",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2539,
-    "name": "SNOW_ACTIVITY_BATTLE_RECORDS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2540,
-    "name": "SNOW_ACTIVITY_GET_REPORT",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2541,
-    "name": "SNOW_GACHA_BUY",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/SnowActivity.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/SnowActivity.lua"
     ],
     "runtime_reachability": "unknown"
    },
@@ -5454,7 +5285,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 427,
+  "count": 414,
   "mids": [
    6,
    17,
@@ -5680,19 +5511,6 @@
    2461,
    2463,
    2527,
-   2529,
-   2530,
-   2531,
-   2532,
-   2533,
-   2534,
-   2535,
-   2536,
-   2537,
-   2538,
-   2539,
-   2540,
-   2541,
    2560,
    2568,
    2570,
