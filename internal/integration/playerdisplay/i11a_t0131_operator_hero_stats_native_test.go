@@ -104,7 +104,8 @@ func TestI11A_T0131OperatorHeroStatsNative(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if len(logs) != 2 || logs[0] != 20001 || logs[1] != 40005 {
+	// 10001 is the acquisition row bornHero writes; the edit adds color 1->2 and star 5->6.
+	if len(logs) != 3 || logs[0] != 10001 || logs[1] != 20001 || logs[2] != 40005 {
 		t.Fatalf("Girls Log rows = %v", logs)
 	}
 
