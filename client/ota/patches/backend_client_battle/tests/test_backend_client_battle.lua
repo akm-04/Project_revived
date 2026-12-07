@@ -467,6 +467,13 @@ local function sendBattle(backend, callback, parameters)
 	return lastRequest()
 end
 
+-- A client-routed battle: showLoading false, so the stock request never touches
+-- LoadingProxy and the hook owns the one lock.
+local function sendBattleNoLoading(backend, callback, parameters)
+	backend:request(BATTLE_MID, parameters or { hero_id = 7 }, callback, "battle-userdata", false, false)
+	return lastRequest()
+end
+
 local function findUpload(startIndex)
 	for index = startIndex + 1, #httpRequests do
 		local request = httpRequests[index]
@@ -619,7 +626,7 @@ do
 	ok(#callbacks == 1, "a duplicate terminal completion does not fire the callback twice")
 end
 
--- 3b. One reply with two jobs uploads both, then re-sends once -------------
+-- 3b. One reply with two jobs sends one batched MID 9901, then re-sends once
 do
 	local backend = buildBackend(CAPABLE)
 	local firstJob = makeJob({ attempt_id = "12121212-1212-1212-1212-121212121212" })
@@ -628,18 +635,23 @@ do
 	local start = #httpRequests
 	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
 	held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
-	-- V6 pipelining: Job 2 starts while Job 1's upload is still in flight; the
-	-- wave no longer waits one network round trip between jobs.
-	ok(#STATE.runnerCalls == 2, "both jobs ran without waiting on the first upload")
+	ok(#STATE.runnerCalls == 2, "both jobs ran before the wave upload")
 	local uploads = findUploads(start)
-	ok(#uploads == 2, "both results were uploaded")
-	ok(uploads[1].postValues.payload ~= uploads[2].postValues.payload, "the two uploads carry their own attempt results")
+	ok(#uploads == 1, "T0084: a two-job wave sent exactly one batched MID 9901")
+	local body = requestPayload(uploads[1])
+	ok(body.mid == 9901 and type(body.uploads) == "table" and #body.uploads == 2,
+		"T0084: the batch body carries an uploads array of both jobs")
+	ok(body.attempt_id == nil, "T0084: the batched envelope carries no single attempt_id")
+	ok(body.uploads[1].attempt_id == firstJob.attempt_id and body.uploads[1].result == "UPLOADED",
+		"T0084: the first batch entry is Job 1's uploaded body")
+	ok(body.uploads[2].attempt_id == secondJob.attempt_id and body.uploads[2].result == "UPLOADED",
+		"T0084: the second batch entry is Job 2's uploaded body")
+	ok(body.uploads[1].engine_ms == 456 and body.uploads[2].engine_ms == 456,
+		"T0084: each batch entry keeps its own timing telemetry")
 	local requestsBefore = #httpRequests
 	uploads[1]:complete(cjson.encode({ state = "STORED" }), 200)
-	ok(findResend(requestsBefore, BATTLE_MID) == nil, "the held request waits for every upload in the set")
-	uploads[2]:complete(cjson.encode({ state = "STORED" }), 200)
-	local resend = findResend(#httpRequests - 1, BATTLE_MID)
-	ok(resend ~= nil, "the held request is re-sent once after the last upload")
+	local resend = findResend(requestsBefore, BATTLE_MID)
+	ok(resend ~= nil, "T0084: the held request is re-sent once after the batched upload")
 	ok(STATE.finishWaveCalls == 1, "the wave ran one end-of-wave collection")
 	resend:complete(cjson.encode({ error_code = 0, result = "both" }), 200)
 	ok(callbacks.count == 1, "the two-job set fired its terminal callback once")
@@ -1001,8 +1013,9 @@ do
 	end
 end
 
--- 17. V6: the upload runs under the next job, and an HTTP 409 refusal is
--- terminal: it aborts the in-flight Job 2 at once and hands the request back.
+-- 17. T0084: an HTTP 409 refusal of the batched MID 9901 is terminal: the
+-- wave stops, finishes once, and hands the held request back for the server's
+-- real reply.
 do
 	scheduler.autoZero = false
 	local realTime = os.time
@@ -1020,36 +1033,57 @@ do
 			callbacks[#callbacks + 1] = { code = code, body = body }
 		end)
 		held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
-		ok(#STATE.runnerCalls == 0, "V6: no job runs synchronously when the scheduler queues the frame")
+		ok(#STATE.runnerCalls == 0, "T0084: no job runs synchronously when the scheduler queues the frame")
 		local frames = 0
-		-- Drive Job 1 to its upload and Job 2 into its first slice while Job 1's
-		-- upload is still pending.
-		while #STATE.runnerCalls < 2 and frames < 12 do
+		while #findUploads(start) == 0 and frames < 24 do
 			local tasks = scheduledTasks()
-			ok(#tasks == 1, "V6: exactly one frame slice is outstanding")
+			ok(#tasks == 1, "T0084: exactly one frame slice is outstanding")
 			fireScheduled(tasks[1], clock)
 			frames = frames + 1
 		end
-		ok(#STATE.runnerCalls == 2, "V6: Job 2 started while Job 1's upload was still in flight")
-		local upload = assert(findUpload(start))
-		ok(upload.done == nil, "V6: Job 1's upload is still pending while Job 2 runs")
-		ok(#findUploads(start) == 1, "V6: only Job 1's result was uploaded so far")
+		ok(#STATE.runnerCalls == 2, "T0084: both jobs simulated before the batched upload")
+		local upload = assert(findUploads(start)[1])
+		local body = requestPayload(upload)
+		ok(#body.uploads == 2, "T0084: the refused batch carried both job bodies")
 		local requestsBefore = #httpRequests
 		upload:complete(cjson.encode({ error_code = 35028, error_msg = "invalid" }), 409)
-		ok(#scheduledTasks() == 0, "V6: a 409 refusal cancelled Job 2's pending frame")
-		ok(#STATE.runnerCalls == 2, "V6: the refusal did not start a third job")
-		ok(#findUploads(requestsBefore) == 0, "V6: the refused batch uploaded nothing else")
+		ok(#scheduledTasks() == 0, "T0084: a 409 refusal left no frame behind")
+		ok(#STATE.runnerCalls == 2, "T0084: the refusal did not start a third job")
+		ok(#findUploads(requestsBefore) == 0, "T0084: the refused batch uploaded nothing else")
+		ok(STATE.finishWaveCalls == 1, "T0084: the refused wave ran its end-of-wave collection")
 		local resend = findResend(requestsBefore, BATTLE_MID)
-		ok(resend ~= nil, "V6: the refused batch handed the held request back once")
+		ok(resend ~= nil, "T0084: the refused batch handed the held request back once")
 		resend:complete(cjson.encode({ error_code = 0, result = "server" }), 200)
 		ok(#callbacks == 1 and callbacks[1].code == xyd.error.OK and callbacks[1].body.result == "server",
-			"V6: the terminal callback receives the server's real reply")
+			"T0084: the terminal callback receives the server's real reply")
 	end)
 	scheduler.autoZero = true
 	os.time = realTime
 	if not ran then
 		error(failure, 0)
 	end
+end
+
+-- 17b. T0084: the batched MID 9901 keeps the transport retry budget ----------
+do
+	local backend = buildBackend(CAPABLE)
+	local firstJob = makeJob({ attempt_id = "17171717-1717-4171-8171-171717171719" })
+	local secondJob = makeJob({ attempt_id = "18181818-1818-4181-8181-181818181819" })
+	local callbacks = { count = 0 }
+	local start = #httpRequests
+	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
+	local uploads = findUploads(start)
+	ok(#uploads == 1, "T0084: only one batched upload is in flight")
+	failUploadTimes(uploads[1], 2)
+	ok(countUploads(start) == 3, "T0084: the batch retried twice on transport errors")
+	ok(findResend(#httpRequests - 1, BATTLE_MID) == nil, "T0084: a pending batch retry does not re-send yet")
+	lastRequest():complete(cjson.encode({ state = "STORED" }), 200)
+	local resend = findResend(#httpRequests - 1, BATTLE_MID)
+	ok(resend ~= nil, "T0084: the retried batch settled and re-sent the held request")
+	ok(callbacks.count == 0, "T0084: the batch retries never reached the terminal callback")
+	resend:complete(cjson.encode({ error_code = 0, result = "retried" }), 200)
+	ok(callbacks.count == 1, "T0084: the retried batch ended in one terminal callback")
 end
 
 -- 18. V6: a job past its deadline is never simulated -----------------------
@@ -1211,6 +1245,302 @@ do
 		ok(STATE.finishWaveCalls == 1, "V6: an abandoned warm still ran the end-of-wave collection")
 	end)
 	scheduler.autoZero = true
+	os.time = realTime
+	if not ran then
+		error(failure, 0)
+	end
+end
+
+-- 22. T0084: showLoading=false takes exactly one LoadingProxy lock for the
+-- silent battle and releases it once, right before the terminal callback.
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "1d1d1d1d-1d1d-4d1d-8d1d-1d1d1d1d1d1d" })
+	local callbacks = {}
+	local start = #httpRequests
+	local held = sendBattleNoLoading(backend, function(code, body)
+		callbacks[#callbacks + 1] = { code = code, body = body, remove = STATE.loadingCalls.remove }
+	end)
+	ok(STATE.loadingCalls.add == 0, "T0084: a stock showLoading=false request takes no lock")
+	ok(STATE.loadingCalls.reset == 0, "T0084: showLoading=false used no stock reset")
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	ok(STATE.loadingCalls.add == 1, "T0084: the 39901 hold took exactly one LoadingProxy lock")
+	findUpload(start):complete(cjson.encode({ state = "STORED" }), 200)
+	ok(STATE.loadingCalls.remove == 0, "T0084: the lock stays held until the terminal reply")
+	findResend(#httpRequests - 1, BATTLE_MID):complete(cjson.encode({ error_code = 0, result = "ok" }), 200)
+	ok(STATE.loadingCalls.remove == 1, "T0084: the terminal reply released the one lock")
+	ok(#callbacks == 1 and callbacks[1].remove == 1, "T0084: the release ran before the terminal callback")
+	ok(callbacks[1].code == xyd.error.OK and callbacks[1].body.result == "ok",
+		"T0084: the callback still received the stock reply")
+	fireBackground()
+	ok(STATE.loadingCalls.remove == 1, "T0084: no later path released the lock a second time")
+end
+
+-- 23. T0084: every abandon path releases the one LoadingProxy lock once ------
+do
+	local cases = 0
+	local function abandonedRelease(label, trigger)
+		cases = cases + 1
+		local backend = buildBackend(CAPABLE)
+		local job = makeJob({ attempt_id = string.format("%08d-2323-4323-8323-232323232323", cases) })
+		local start = #httpRequests
+		local held = sendBattleNoLoading(backend, function() end)
+		held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+		trigger(backend, start)
+		ok(STATE.loadingCalls.add == 1, label .. ": took one LoadingProxy lock")
+		ok(STATE.loadingCalls.remove == 1, label .. ": released the lock exactly once")
+		fireBackground()
+		ok(STATE.loadingCalls.remove == 1, label .. ": no path released the lock twice")
+		ok(STATE.loadingCalls.reset == 0, label .. ": showLoading=false used no stock reset")
+	end
+	abandonedRelease("session error", function(_, start)
+		findUpload(start):complete(cjson.encode({ error_code = 20003, error_msg = "Unstable network,try to relogin!" }), 200)
+	end)
+	abandonedRelease("APP_ENTER_BACKGROUND", function()
+		fireBackground()
+	end)
+	abandonedRelease("RETRIEVE_TOKEN", function(backend)
+		backend:request(RETRIEVE_MID, {}, function() end, nil, false, false)
+	end)
+	abandonedRelease("terminal upload refusal", function(_, start)
+		findUpload(start):complete(cjson.encode({ error_code = 35028, error_msg = "invalid" }), 409)
+	end)
+	abandonedRelease("re-send issue failure", function(backend, start)
+		local original = backend.webRequest_
+		backend.webRequest_ = function(self, mid, ...)
+			if mid == BATTLE_MID then
+				error("T0084 re-send issue failure", 0)
+			end
+			return original(self, mid, ...)
+		end
+		findUpload(start):complete(cjson.encode({ state = "STORED" }), 200)
+	end)
+end
+
+-- 24. T0084: showLoading=true keeps its existing stock lock, undoubled --------
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "24242424-2424-4424-8424-242424242424" })
+	local start = #httpRequests
+	local callbacks = {}
+	local held = sendBattle(backend, function(code, body)
+		callbacks[#callbacks + 1] = { code = code, body = body, remove = STATE.loadingCalls.remove }
+	end)
+	ok(STATE.loadingCalls.add == 1, "T0084: showLoading=true keeps the stock addLoading")
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	ok(STATE.loadingCalls.add == 1, "T0084: showLoading=true took no extra hold lock")
+	findUpload(start):complete(cjson.encode({ state = "STORED" }), 200)
+	findResend(#httpRequests - 1, BATTLE_MID):complete(cjson.encode({ error_code = 0 }), 200)
+	ok(STATE.loadingCalls.add == 2 and STATE.loadingCalls.reset == 1 and STATE.loadingCalls.remove == 1,
+		"T0084: showLoading=true kept the stock add/reset/remove cycle, undoubled")
+	ok(#callbacks == 1 and callbacks[1].remove == 1, "T0084: the stock release ran before the callback")
+end
+
+-- 25. T0084: a DECLINED upload carries a bounded, sanitized decline_detail ---
+do
+	local longDetail = string.rep("d", 300)
+	local backend = buildBackend({
+		manifest = CAPABLE.manifest,
+		selftest = CAPABLE.selftest,
+		runner = function()
+			return {
+				result = "DECLINED",
+				decline_reason = "TIMEOUT",
+				engine_ms = 12,
+				detail = string.char(1) .. "bad" .. string.char(2) .. " detail " .. longDetail,
+			}
+		end,
+	})
+	local job = makeJob({ attempt_id = "25252525-2525-4525-8525-252525252525" })
+	local start = #httpRequests
+	local held = sendBattle(backend, function() end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local upload = findUpload(start)
+	local body = requestPayload(upload)
+	ok(body.result == "DECLINED" and body.decline_reason == "TIMEOUT", "T0084: the DECLINED body keeps its reason")
+	ok(type(body.decline_detail) == "string", "T0084: a DECLINED upload carries decline_detail")
+	ok(#body.decline_detail == 256, "T0084: decline_detail is truncated to 256 bytes")
+	ok(string.find(body.decline_detail, "%c") == nil, "T0084: decline_detail carries no control bytes")
+	ok(string.find(body.decline_detail, "bad detail", 1, true) == 1, "T0084: the readable detail survives sanitizing")
+	upload:complete(cjson.encode({ state = "DECLINED" }), 200)
+	findResend(#httpRequests - 1, BATTLE_MID):complete(cjson.encode({ error_code = 0 }), 200)
+end
+
+-- 26. T0084: idle pre-warm runs frame by frame after capability and leaves the
+-- corpus and table environment ready before Battle 1.
+do
+	scheduler.autoZero = false
+	local realTime = os.time
+	local clock = { value = 9000 }
+	scheduler.now = clock.value
+	os.time = function() return clock.value end
+	local warm = { steps = 0, env = 0 }
+	local deviceStub = {
+		now_ms = function() return scheduler.now end,
+		warmStep = function(budget)
+			ok(budget == 8, "T0084: an idle warm slice asks for 8 ms")
+			warm.steps = warm.steps + 1
+			return warm.steps >= 3
+		end,
+		warmTableEnv = function()
+			warm.env = warm.env + 1
+			return true
+		end,
+	}
+	local ran, failure = pcall(function()
+		local backend = buildBackend({ manifest = CAPABLE.manifest, selftest = CAPABLE.selftest,
+			runner = uploadedResult, device = deviceStub })
+		backend:request(xyd.mid.LOBBY_INFO, { a = 1 }, function() end, nil, false, false)
+		ok(#scheduledTasks() == 1, "T0084: the first live capability schedules one idle pre-warm frame")
+		ok(warm.steps == 0, "T0084: no warm slice runs inside the stock request")
+		local frames = 0
+		while warm.env == 0 and frames < 8 do
+			local tasks = scheduledTasks()
+			ok(#tasks == 1, "T0084: one idle pre-warm step is outstanding per frame")
+			fireScheduled(tasks[1], clock)
+			frames = frames + 1
+		end
+		ok(warm.steps == 3, "T0084: the corpus warmed one 8 ms slice per idle frame")
+		ok(warm.env == 1, "T0084: warmTableEnv ran once after the corpus warmed")
+		ok(#scheduledTasks() == 0, "T0084: the pre-warm loop stopped when ready")
+		local job = makeJob({ attempt_id = "26262626-2626-4262-8262-262626262626", deadline_unix = clock.value + 300 })
+		local start = #httpRequests
+		local held = sendBattle(backend, function() end)
+		held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+		local tasks = scheduledTasks()
+		ok(#tasks == 1, "T0084: Battle 1 schedules one frame")
+		fireScheduled(tasks[1], clock)
+		ok(warm.env == 1, "T0084: Battle 1 found the table environment already built")
+		ok(#STATE.runnerCalls == 1, "T0084: Battle 1 started without a table build")
+		local battleFrames = 0
+		while findUpload(start) == nil and battleFrames < 8 do
+			fireScheduled(scheduledTasks()[1], clock)
+			battleFrames = battleFrames + 1
+		end
+		local upload = findUpload(start)
+		ok(upload ~= nil, "T0084: the pre-warmed Battle 1 uploaded its result")
+		upload:complete(cjson.encode({ state = "STORED" }), 200)
+		findResend(#httpRequests - 1, BATTLE_MID):complete(cjson.encode({ error_code = 0 }), 200)
+	end)
+	scheduler.autoZero = true
+	os.time = realTime
+	if not ran then
+		error(failure, 0)
+	end
+end
+
+-- 27. T0084: a real battle hold cancels the idle pre-warm immediately ---------
+do
+	scheduler.autoZero = false
+	local realTime = os.time
+	local clock = { value = 9500 }
+	scheduler.now = clock.value
+	os.time = function() return clock.value end
+	local warm = { steps = 0, env = 0 }
+	local deviceStub = {
+		now_ms = function() return scheduler.now end,
+		warmStep = function()
+			warm.steps = warm.steps + 1
+			return warm.steps > 2
+		end,
+		warmTableEnv = function()
+			warm.env = warm.env + 1
+			return true
+		end,
+	}
+	local ran, failure = pcall(function()
+		local backend = buildBackend({ manifest = CAPABLE.manifest, selftest = CAPABLE.selftest,
+			runner = uploadedResult, device = deviceStub })
+		backend:request(xyd.mid.LOBBY_INFO, {}, function() end, nil, false, false)
+		local tasks = scheduledTasks()
+		ok(#tasks == 1, "T0084: the idle pre-warm is pending")
+		local prewarmID = tasks[1].id
+		local start = #httpRequests
+		local held = sendBattle(backend, function() end)
+		held:complete(cjson.encode({ error_code = 39901, jobs = { makeJob({
+			attempt_id = "27272727-2727-4727-8727-272727272727", deadline_unix = clock.value + 300 }) } }), 200)
+		ok(scheduler.tasks[prewarmID] == nil, "T0084: a real hold cancelled the idle pre-warm frame")
+		ok(warm.env == 0, "T0084: the cancelled idle pre-warm never built the table environment")
+		local frames = 0
+		while findUpload(start) == nil and frames < 16 do
+			fireScheduled(scheduledTasks()[1], clock)
+			frames = frames + 1
+		end
+		ok(findUpload(start) ~= nil, "T0084: the hold's own warm path still ran the job")
+		findUpload(start):complete(cjson.encode({ state = "STORED" }), 200)
+		findResend(#httpRequests - 1, BATTLE_MID):complete(cjson.encode({ error_code = 0 }), 200)
+	end)
+	scheduler.autoZero = true
+	os.time = realTime
+	if not ran then
+		error(failure, 0)
+	end
+end
+
+-- 28. T0084: APP_ENTER_BACKGROUND cancels the idle pre-warm immediately ------
+do
+	scheduler.autoZero = false
+	local realTime = os.time
+	local clock = { value = 9700 }
+	scheduler.now = clock.value
+	os.time = function() return clock.value end
+	local warm = { steps = 0, env = 0 }
+	local deviceStub = {
+		now_ms = function() return scheduler.now end,
+		warmStep = function()
+			warm.steps = warm.steps + 1
+			return false
+		end,
+		warmTableEnv = function()
+			warm.env = warm.env + 1
+			return true
+		end,
+	}
+	local ran, failure = pcall(function()
+		local backend = buildBackend({ manifest = CAPABLE.manifest, selftest = CAPABLE.selftest,
+			runner = uploadedResult, device = deviceStub })
+		backend:request(xyd.mid.LOBBY_INFO, {}, function() end, nil, false, false)
+		local tasks = scheduledTasks()
+		ok(#tasks == 1, "T0084: the idle pre-warm is pending")
+		local prewarmID = tasks[1].id
+		fireBackground()
+		ok(scheduler.tasks[prewarmID] == nil, "T0084: backgrounding cancelled the idle pre-warm frame")
+		ok(#scheduledTasks() == 0, "T0084: backgrounding left no pre-warm frame behind")
+		ok(warm.steps == 0, "T0084: no warm slice ran before backgrounding")
+		ok(warm.env == 0, "T0084: backgrounding never built the table environment")
+	end)
+	scheduler.autoZero = true
+	os.time = realTime
+	if not ran then
+		error(failure, 0)
+	end
+end
+
+-- 29. T0084: a wave that stops early uploads the results it already has ------
+do
+	local realTime = os.time
+	local clock = { value = 10000 }
+	scheduler.now = clock.value
+	os.time = function() return clock.value end
+	local ran, failure = pcall(function()
+		local backend = buildBackend(CAPABLE)
+		local firstJob = makeJob({ attempt_id = "29292929-2929-4929-8929-292929292929", deadline_unix = clock.value + 300 })
+		local secondJob = makeJob({ attempt_id = "30303030-3030-4030-8030-303030303030", deadline_unix = clock.value - 10 })
+		local start = #httpRequests
+		local callbacks = { count = 0 }
+		local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+		held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
+		local uploads = findUploads(start)
+		ok(#uploads == 1, "T0084: the early-stopped wave sent one batched upload")
+		local body = requestPayload(uploads[1])
+		ok(type(body.uploads) == "table" and #body.uploads == 1 and body.uploads[1].attempt_id == firstJob.attempt_id,
+			"T0084: the batch carried only the finished job")
+		uploads[1]:complete(cjson.encode({ state = "STORED" }), 200)
+		local resend = findResend(#httpRequests - 1, BATTLE_MID)
+		ok(resend ~= nil, "T0084: the early-stopped wave handed the held request back")
+		resend:complete(cjson.encode({ error_code = 0, result = "expired" }), 200)
+		ok(callbacks.count == 1, "T0084: the early-stopped wave ended in one terminal callback")
+	end)
 	os.time = realTime
 	if not ran then
 		error(failure, 0)
