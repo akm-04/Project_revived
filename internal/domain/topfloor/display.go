@@ -12,10 +12,12 @@ type Display struct {
 	ConquerLoop  int64
 	GuildID      int64
 	GuildName    string
-	Wins         int64
-	Force        int64
-	Leader       int64
-	Heroes       []map[string]any
-	Pet          map[string]any
-	TitleInfo    map[string]any
+	// SealTableID is the occupant's D515 seal, projected only while the global switch is on.
+	SealTableID int64
+	Wins        int64
+	Force       int64
+	Leader      int64
+	Heroes      []map[string]any
+	Pet         map[string]any
+	TitleInfo   map[string]any
 }

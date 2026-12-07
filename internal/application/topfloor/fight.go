@@ -226,6 +226,9 @@ func (s Service) admit(c context.Context, sc gen.TimedScope, a identity.ActorCon
 			return d.Fight{}, err
 		}
 	}
+	if err = s.refuseChangedSeal(c, sc.Tx, a.PlayerID, r.Formation, enemy); err != nil {
+		return d.Fight{}, err
+	}
 	defenders, pets, err := s.defenders(c, sc.Tx, catalog, enemy, enemyRank)
 	if err != nil {
 		return d.Fight{}, err

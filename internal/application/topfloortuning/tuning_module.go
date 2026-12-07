@@ -34,6 +34,7 @@ func TuningDocumentFields() []operator.Field {
 	return []operator.Field{
 		operator.NewField("version", operator.FieldInt, false, "document version; only 1 is accepted").Bounded(1, 1).WithDefault(defaults.Version),
 		operator.NewField("bans", operator.FieldArray, false, "extra per-rotation bans {mode_id, rotation_number, banned_table_ids}; mode_id 1 to 6, positive table ids, rows add to the source bans").WithDefault(defaults.Bans),
+		operator.NewField("seal_hero_open", operator.FieldBool, false, "open the Top Floor seal-hero list; false keeps is_ban_open 0 and refuses MID 292").WithDefault(defaults.SealHeroOpen),
 	}
 }
 

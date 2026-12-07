@@ -7335,6 +7335,7 @@
    ],
    "store:contentstore": [
     "*ActiveRevision",
+    "*HeroTemplateProgressionsTx",
     "*TopFloorCatalogTx"
    ],
    "store:guildstore": [

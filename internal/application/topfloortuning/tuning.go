@@ -18,6 +18,8 @@ import (
 type TuningDocument struct {
 	Version int            `json:"version"`
 	Bans    []TuningBanRow `json:"bans"`
+	// SealHeroOpen is the global D515 switch; absent means false and closing it never clears a stored seal.
+	SealHeroOpen bool `json:"seal_hero_open,omitempty"`
 }
 
 // TuningBanRow is one (mode, rotation) ban set of the overlay.
