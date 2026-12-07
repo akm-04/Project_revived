@@ -23,18 +23,18 @@ type Tuning struct {
 	// JuicePerPull is a pointer so the operator can set 0 (no juice); nil keeps the source policy.
 	JuicePerPull *int64 `json:"juice_per_pull"`
 	// The trading card rates follow the same rule: nil keeps the source policy and 0 disables the source.
-	TradingCardSmallPerTenPulls  *int64           `json:"trading_card_small_per_10_pulls"`
-	TradingCardMediumPaidPerPull *int64           `json:"trading_card_medium_paid_per_pull"`
-	TradingCardTicketPerPull     *int64           `json:"trading_card_ticket_per_pull"`
-	TradingCardMediumFreePerPull *int64           `json:"trading_card_medium_free_per_pull"`
-	TradingCardSXPerPull         *int64           `json:"trading_card_sx_per_pull"`
-	TradingCardMagicPerPull      *int64           `json:"trading_card_magic_per_pull"`
-	TradingCardGachaponPerPull   *int64           `json:"trading_card_gachapon_per_pull"`
-	Main                         []int64          `json:"main_ids"`
-	Second                       []int64          `json:"second_ids"`
-	SXClassWeights               map[string]int64 `json:"sx_class_weights"`
-	SXHotspotShare               int64            `json:"sx_hotspot_share_per_10000"`
-	SXHotspotPity                int64            `json:"sx_hotspot_pity"`
+	TradingCardSmallPerTwentyPulls *int64           `json:"trading_card_small_per_20_pulls"`
+	TradingCardMediumPaidPerPull   *int64           `json:"trading_card_medium_paid_per_pull"`
+	TradingCardTicketPerPull       *int64           `json:"trading_card_ticket_per_pull"`
+	TradingCardMediumFreePerPull   *int64           `json:"trading_card_medium_free_per_pull"`
+	TradingCardSXPerPull           *int64           `json:"trading_card_sx_per_pull"`
+	TradingCardMagicPerPull        *int64           `json:"trading_card_magic_per_pull"`
+	TradingCardGachaponPerPull     *int64           `json:"trading_card_gachapon_per_pull"`
+	Main                           []int64          `json:"main_ids"`
+	Second                         []int64          `json:"second_ids"`
+	SXClassWeights                 map[string]int64 `json:"sx_class_weights"`
+	SXHotspotShare                 int64            `json:"sx_hotspot_share_per_10000"`
+	SXHotspotPity                  int64            `json:"sx_hotspot_pity"`
 }
 
 var errTuning = errors.New("summon: operator tuning")
@@ -66,7 +66,7 @@ func validateTuningValues(t Tuning) error {
 	if t.FeaturedPity < 0 || t.ExtensionWeight < 0 || t.SXHotspotPity < 0 || (t.JuicePerPull != nil && (*t.JuicePerPull < 0 || *t.JuicePerPull > MaxJuicePerPull)) {
 		return errTuning
 	}
-	for _, rate := range []*int64{t.TradingCardSmallPerTenPulls, t.TradingCardMediumPaidPerPull, t.TradingCardTicketPerPull, t.TradingCardMediumFreePerPull, t.TradingCardSXPerPull, t.TradingCardMagicPerPull, t.TradingCardGachaponPerPull} {
+	for _, rate := range []*int64{t.TradingCardSmallPerTwentyPulls, t.TradingCardMediumPaidPerPull, t.TradingCardTicketPerPull, t.TradingCardMediumFreePerPull, t.TradingCardSXPerPull, t.TradingCardMagicPerPull, t.TradingCardGachaponPerPull} {
 		if rate != nil && (*rate < 0 || *rate > MaxTradingCardPerPull) {
 			return errTuning
 		}
@@ -99,7 +99,7 @@ func (c Catalog) Tune(t Tuning) (Catalog, error) {
 	if t.JuicePerPull != nil {
 		p.Juice.PerPull = *t.JuicePerPull
 	}
-	p.TradingCard.SmallPerTenPulls = overridePointer(p.TradingCard.SmallPerTenPulls, t.TradingCardSmallPerTenPulls)
+	p.TradingCard.SmallPerTwentyPulls = overridePointer(p.TradingCard.SmallPerTwentyPulls, t.TradingCardSmallPerTwentyPulls)
 	p.TradingCard.MediumPaidPerPull = overridePointer(p.TradingCard.MediumPaidPerPull, t.TradingCardMediumPaidPerPull)
 	p.TradingCard.TicketPerPull = overridePointer(p.TradingCard.TicketPerPull, t.TradingCardTicketPerPull)
 	p.TradingCard.MediumFreePerPull = overridePointer(p.TradingCard.MediumFreePerPull, t.TradingCardMediumFreePerPull)

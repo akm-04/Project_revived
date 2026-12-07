@@ -46,7 +46,7 @@ func TuningDocumentFields() []operator.Field {
 		operator.NewField("partner_id", operator.FieldInt, false, "pinned partner hero id; 0 keeps the source").Bounded(0, maxTuningValue),
 		operator.NewField("pet_id", operator.FieldInt, false, "pinned pet id; 0 keeps the source").Bounded(0, maxTuningValue),
 		operator.NewField("juice_per_pull", operator.FieldInt, false, "juice per pull; 0 disables juice, omit to keep the source").Bounded(0, d.MaxJuicePerPull),
-		operator.NewField("trading_card_small_per_10_pulls", operator.FieldInt, false, "trading card tokens per ten Small pulls; 0 disables, omit to keep the source").Bounded(0, d.MaxTradingCardPerPull),
+		operator.NewField("trading_card_small_per_20_pulls", operator.FieldInt, false, "trading card tokens per twenty Small pulls; 0 disables, omit to keep the source").Bounded(0, d.MaxTradingCardPerPull),
 		operator.NewField("trading_card_medium_paid_per_pull", operator.FieldInt, false, "trading card tokens per paid Medium pull; 0 disables, omit to keep the source").Bounded(0, d.MaxTradingCardPerPull),
 		operator.NewField("trading_card_ticket_per_pull", operator.FieldInt, false, "trading card tokens per ticket pull; 0 disables, omit to keep the source").Bounded(0, d.MaxTradingCardPerPull),
 		operator.NewField("trading_card_medium_free_per_pull", operator.FieldInt, false, "trading card tokens per daily free Medium pull; 0 disables, omit to keep the source").Bounded(0, d.MaxTradingCardPerPull),

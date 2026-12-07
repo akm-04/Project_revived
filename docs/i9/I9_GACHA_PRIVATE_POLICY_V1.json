@@ -263,13 +263,13 @@
   "rule": "D155: summon.lua summon_reward of the purchased row (Small 50001002, Medium and tickets 50001004, SX 50001005, Magic 50005182) x per_pull x pulled slots; SX counts one per purchase. Operator overlay juice_per_pull (0 disables)."
  },
  "trading_card": {
-  "small_per_10_pulls": 1,
-  "medium_paid_per_pull": 2,
-  "ticket_per_pull": 2,
+  "small_per_20_pulls": 1,
+  "medium_paid_per_pull": 1,
+  "ticket_per_pull": 1,
   "medium_free_per_pull": 1,
   "sx_per_pull": 5,
   "magic_per_pull": 2,
   "gachapon_per_pull": 1,
-  "rule": "TRADING_CARD_SUMMON_GRANT_V1 (owner 2026-12-06): every vending purchase pays summon_coin (scalar_currency:summon_coin) in the pull transaction; Small pays one per completed ten pulls and carries the remainder in summon_players.counters (key trading_card_small_pulls), every other family pays per pull and SX one per purchase. Operator overlay trading_card_* (0 disables, 0..100). gachapon_per_pull is the rate the events lane reads for the 1068/1187 gachapon pulls (Mode.GachaponTradingCardsTx)."
+  "rule": "TRADING_CARD_SUMMON_GRANT_V1 (owner 2026-12-06, rates owner 2026-12-07): every vending purchase pays summon_coin (scalar_currency:summon_coin) in the pull transaction; Small pays one per completed twenty pulls and carries the remainder in summon_players.counters (key trading_card_small_pulls), every other family pays per pull and SX one per purchase. Operator overlay trading_card_* (0 disables, 0..100). gachapon_per_pull is the rate the events lane reads for the 1068/1187 gachapon pulls (Mode.GachaponTradingCardsTx)."
  }
 }

@@ -105,7 +105,7 @@ type Policy struct {
 		Rule    string `json:"rule"`
 	} `json:"juice"`
 	// TradingCard is the summon_coin trading card rate of each vending family
-	// (TRADING_CARD_SUMMON_GRANT_V1): Small pays per ten pulls, every other
+	// (TRADING_CARD_SUMMON_GRANT_V1): Small pays per twenty pulls, every other
 	// family per pull (SX per purchase).
 	TradingCard TradingCardPolicy `json:"trading_card"`
 	Rotation    struct {
@@ -121,12 +121,12 @@ type Policy struct {
 
 // TradingCardPolicy is the source policy's trading_card block; 0 disables a family.
 type TradingCardPolicy struct {
-	SmallPerTenPulls  int64 `json:"small_per_10_pulls"`
-	MediumPaidPerPull int64 `json:"medium_paid_per_pull"`
-	TicketPerPull     int64 `json:"ticket_per_pull"`
-	MediumFreePerPull int64 `json:"medium_free_per_pull"`
-	SXPerPull         int64 `json:"sx_per_pull"`
-	MagicPerPull      int64 `json:"magic_per_pull"`
+	SmallPerTwentyPulls int64 `json:"small_per_20_pulls"`
+	MediumPaidPerPull   int64 `json:"medium_paid_per_pull"`
+	TicketPerPull       int64 `json:"ticket_per_pull"`
+	MediumFreePerPull   int64 `json:"medium_free_per_pull"`
+	SXPerPull           int64 `json:"sx_per_pull"`
+	MagicPerPull        int64 `json:"magic_per_pull"`
 	// GachaponPerPull is read by the events lane for the 1068/1187 gachapon pulls.
 	GachaponPerPull int64  `json:"gachapon_per_pull"`
 	Rule            string `json:"rule"`
@@ -215,7 +215,7 @@ func (c *Catalog) Validate() error {
 		return errors.New("summon: policy profile")
 	}
 	rates := c.Policy.TradingCard
-	if rates.SmallPerTenPulls < 0 || rates.MediumPaidPerPull < 0 || rates.TicketPerPull < 0 || rates.MediumFreePerPull < 0 || rates.SXPerPull < 0 || rates.MagicPerPull < 0 || rates.GachaponPerPull < 0 {
+	if rates.SmallPerTwentyPulls < 0 || rates.MediumPaidPerPull < 0 || rates.TicketPerPull < 0 || rates.MediumFreePerPull < 0 || rates.SXPerPull < 0 || rates.MagicPerPull < 0 || rates.GachaponPerPull < 0 {
 		return errors.New("summon: trading card rates")
 	}
 	return c.validatePremium()
@@ -486,12 +486,12 @@ func (c *Catalog) Juice(b Button) (itemID, amount int64) {
 // TradingCardResourceKey is the summon_coin scalar currency the vending machines pay.
 const TradingCardResourceKey = "summon_coin"
 
-// smallPullsPerTradingCard is the ruling's Small denominator: one token per ten pulls.
-const smallPullsPerTradingCard int64 = 10
+// smallPullsPerTradingCard is the ruling's Small denominator: one rate unit per twenty pulls (owner 2026-12-07).
+const smallPullsPerTradingCard int64 = 20
 
 // TradingCard is the summon_coin a purchase of family pays and the Small pull
 // carry after it (TRADING_CARD_SUMMON_GRANT_V1): Small pays one rate unit per
-// completed ten pulls, carrying the remainder; other families pay per pull and
+// completed twenty pulls, carrying the remainder; other families pay per pull and
 // SX counts one per purchase, so the caller passes its purchase count.
 func (c *Catalog) TradingCard(family string, pulls, smallPulls int64) (tokens, carry int64) {
 	if pulls < 0 || smallPulls < 0 {
@@ -499,7 +499,7 @@ func (c *Catalog) TradingCard(family string, pulls, smallPulls int64) (tokens, c
 	}
 	if family == Small {
 		total := smallPulls + pulls
-		return total / smallPullsPerTradingCard * c.Policy.TradingCard.SmallPerTenPulls, total % smallPullsPerTradingCard
+		return total / smallPullsPerTradingCard * c.Policy.TradingCard.SmallPerTwentyPulls, total % smallPullsPerTradingCard
 	}
 	return pulls * c.tradingCardRate(family), smallPulls
 }
@@ -507,7 +507,7 @@ func (c *Catalog) TradingCard(family string, pulls, smallPulls int64) (tokens, c
 func (c *Catalog) tradingCardRate(family string) int64 {
 	switch family {
 	case Small:
-		return c.Policy.TradingCard.SmallPerTenPulls
+		return c.Policy.TradingCard.SmallPerTwentyPulls
 	case MediumPaid:
 		return c.Policy.TradingCard.MediumPaidPerPull
 	case Ticket:

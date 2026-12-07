@@ -37,7 +37,7 @@ func TestI9_3ETradingCardNative(t *testing.T) {
 
 	a := companionActor(t, p)
 	i911cScalar(t, p, a, "mana", 200000)
-	for pull := 1; pull <= 9; pull++ {
+	for pull := 1; pull <= 19; pull++ {
 		body, e := s.Summon(request(), a, app.Pull{Type: 1, Index: 2}, op())
 		if e != nil {
 			t.Fatal("Small pull", pull, e)
@@ -47,12 +47,12 @@ func TestI9_3ETradingCardNative(t *testing.T) {
 		}
 	}
 	var carry string
-	if err := p.QueryRow(ctx, `SELECT COALESCE(counters->>'trading_card_small_pulls','') FROM summon_players WHERE player_id=$1`, int64(a.PlayerID)).Scan(&carry); err != nil || carry != "9" {
-		t.Fatalf("stored Small carry %q %v, want 9", carry, err)
+	if err := p.QueryRow(ctx, `SELECT COALESCE(counters->>'trading_card_small_pulls','') FROM summon_players WHERE player_id=$1`, int64(a.PlayerID)).Scan(&carry); err != nil || carry != "19" {
+		t.Fatalf("stored Small carry %q %v, want 19", carry, err)
 	}
 	body, e := s.Summon(request(), a, app.Pull{Type: 1, Index: 2}, op())
 	if e != nil || tradingCardCoin(t, p, a) != 1 {
-		t.Fatalf("the tenth single Small pull paid %d tokens, want 1", tradingCardCoin(t, p, a))
+		t.Fatalf("the twentieth single Small pull paid %d tokens, want 1", tradingCardCoin(t, p, a))
 	}
 	entries, _ := body["stick_items"].([]any)
 	if len(entries) != 1 || fmt.Sprint(entries[0]) != "map[item_id:-1 item_num:1 type:summon_coin]" {
@@ -62,14 +62,14 @@ func TestI9_3ETradingCardNative(t *testing.T) {
 
 	i911cScalar(t, p, a, "crystal", 2590)
 	body, e = s.Summon(request(), a, app.Pull{Type: 2, Index: 2}, op())
-	if e != nil || tradingCardCoin(t, p, a) != 21 {
-		t.Fatalf("a medium ten-pull paid %d tokens in total, want 21", tradingCardCoin(t, p, a))
+	if e != nil || tradingCardCoin(t, p, a) != 11 {
+		t.Fatalf("a medium ten-pull paid %d tokens in total, want 11", tradingCardCoin(t, p, a))
 	}
 	entries, _ = body["stick_items"].([]any)
-	if len(entries) != 1 || fmt.Sprint(entries[0]) != "map[item_id:-1 item_num:20 type:summon_coin]" {
+	if len(entries) != 1 || fmt.Sprint(entries[0]) != "map[item_id:-1 item_num:10 type:summon_coin]" {
 		t.Fatalf("medium stick_items %v", body["stick_items"])
 	}
-	if economy, ok := body["economy_"].(map[string]int64); !ok || economy["summon_coin"] != 21 {
+	if economy, ok := body["economy_"].(map[string]int64); !ok || economy["summon_coin"] != 11 {
 		t.Fatalf("the reply does not report the new summon_coin balance: %v", body["economy_"])
 	}
 	replyconformance.Check(t, 50, body)
@@ -78,7 +78,7 @@ func TestI9_3ETradingCardNative(t *testing.T) {
 	i911cScalar(t, p, a, "crystal", 2590)
 	body, e = s.Summon(request(), a, app.Pull{Type: 2, Index: 2}, op())
 	economy, _ := body["economy_"].(map[string]int64)
-	if _, present := body["stick_items"]; e != nil || present || tradingCardCoin(t, p, a) != 21 {
+	if _, present := body["stick_items"]; e != nil || present || tradingCardCoin(t, p, a) != 11 {
 		t.Fatalf("a zero trading card rate paid %v, balance %d, %v", body["stick_items"], tradingCardCoin(t, p, a), e)
 	}
 	if _, reported := economy["summon_coin"]; reported {
