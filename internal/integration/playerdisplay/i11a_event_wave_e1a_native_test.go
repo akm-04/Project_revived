@@ -215,8 +215,8 @@ func TestEventWaveE1ALeafANative(t *testing.T) {
 	if status, body := waveE1AClaim(t, reward, a, op(), map[string]any{"activity_id": wavee1a.FirstRechargeActivityID}); status != http.StatusConflict {
 		t.Fatalf("1001 without charge: %d %#v, want 409", status, body)
 	}
-	if status, body := waveE1AClaim(t, reward, a, op(), map[string]any{"activity_id": wavee1a.FirstRechargeActivityID, "award_id": 1}); status != http.StatusBadRequest {
-		t.Fatalf("1001 with award_id: %d %#v, want 400", status, body)
+	if status, body := waveE1AClaim(t, reward, a, op(), map[string]any{"activity_id": wavee1a.FirstRechargeActivityID, "award_id": 1}); status != http.StatusConflict {
+		t.Fatalf("1001 award before recharge: %d %#v, want 409", status, body)
 	}
 	if status, body := waveE1AClaim(t, reward, a, op(), map[string]any{"activity_id": wavee1a.BeginnerAssistActivityID}); status != http.StatusBadRequest {
 		t.Fatalf("1099 without award_id: %d %#v, want 400", status, body)

@@ -23,6 +23,19 @@ func TestSevenDayGoalGiftPicksHighestQualifyingRow(t *testing.T) {
 	}
 }
 
+func TestFirstRechargeGiftCensus(t *testing.T) {
+	for tier, want := range map[int64]int64{1: 90001736, 2: 90001737, 3: 90001738} {
+		if got, ok := FirstRechargeGift(tier); !ok || got != want {
+			t.Fatalf("FirstRechargeGift(%d) = %d %v, want %d", tier, got, ok, want)
+		}
+	}
+	for _, tier := range []int64{0, 4, -1} {
+		if _, ok := FirstRechargeGift(tier); ok {
+			t.Fatalf("FirstRechargeGift(%d) accepted an out-of-range tier", tier)
+		}
+	}
+}
+
 func TestBeginnerAssistTierCensus(t *testing.T) {
 	for tier, want := range map[int64]struct {
 		threshold int64
@@ -88,7 +101,7 @@ func TestBeginnerAssistDetailsKeepsClientVectorLength(t *testing.T) {
 
 func TestGiftIDsCoverEveryClientRow(t *testing.T) {
 	for activityID, want := range map[int64]int{
-		FirstRechargeActivityID: 1, SevenDayGoalActivityID: 3, MondayPackActivityID: 1, BeginnerAssistActivityID: 3,
+		FirstRechargeActivityID: 4, SevenDayGoalActivityID: 3, MondayPackActivityID: 1, BeginnerAssistActivityID: 3,
 	} {
 		if got := GiftIDs(activityID); len(got) != want {
 			t.Fatalf("GiftIDs(%d) = %v", activityID, got)

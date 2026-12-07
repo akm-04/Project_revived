@@ -109,7 +109,10 @@ func (c Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope,
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
 	tier := int64(1)
-	if c.ActivityID == BeginnerAssistActivityID {
+	choice := 1
+	awardGiftID := int64(0)
+	switch {
+	case c.ActivityID == BeginnerAssistActivityID:
 		if !request.HasAward {
 			return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 		}
@@ -117,15 +120,25 @@ func (c Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope,
 			return appevents.ClaimResult{}, refused("the award does not exist")
 		}
 		tier = request.AwardID
-	} else if request.HasAward {
-		// 1001/1020/1096 send activity_id only; an award_id this row set cannot
+	case c.ActivityID == FirstRechargeActivityID && request.HasAward:
+		// FirstStoreConfirmAwardWindow.lua:65 sends the 1-based
+		// activity_first_charge row as award_id; it picks that row's gift but
+		// keeps the single claim-ledger row, so one player cannot take two.
+		giftID, ok := FirstRechargeGift(request.AwardID)
+		if !ok {
+			return appevents.ClaimResult{}, appevents.ErrClaimMalformed
+		}
+		awardGiftID = giftID
+		choice = int(request.AwardID)
+	case request.HasAward:
+		// 1020/1096 send activity_id only; an award_id this row set cannot
 		// express is the client's malformed request, not a silent pick.
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
 	result, err := c.Entitlements.ClaimTx(ctx, scope,
-		appevents.Entitlement{RowID: tier, Period: appevents.PermanentPeriod(), Choice: 1},
+		appevents.Entitlement{RowID: tier, Period: appevents.PermanentPeriod(), Choice: choice},
 		func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
-			giftID, err := c.eligibleGift(ctx, read, tier)
+			giftID, err := c.eligibleGift(ctx, read, tier, awardGiftID)
 			if err != nil {
 				return nil, err
 			}
@@ -145,8 +158,9 @@ func (c Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope,
 }
 
 // eligibleGift applies the activity's fresh claim gate inside the winning
-// reservation and names the gift it grants.
-func (c Child) eligibleGift(ctx context.Context, read appevents.RewardReadScope, tier int64) (int64, error) {
+// reservation and names the gift it grants. awardGiftID is the row the request
+// selected; zero keeps the activity's legacy single gift.
+func (c Child) eligibleGift(ctx context.Context, read appevents.RewardReadScope, tier, awardGiftID int64) (int64, error) {
 	level, levelKnown, err := c.Levels.PlayerLevelTx(ctx, read.Query, read.Actor.PlayerID)
 	if err != nil {
 		return 0, err
@@ -163,6 +177,9 @@ func (c Child) eligibleGift(ctx context.Context, read appevents.RewardReadScope,
 		}
 		if charge <= 0 {
 			return 0, refused("the player has not recharged yet")
+		}
+		if awardGiftID > 0 {
+			return awardGiftID, nil
 		}
 		return firstRechargeGiftID, nil
 	case SevenDayGoalActivityID:

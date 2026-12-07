@@ -369,14 +369,16 @@ func TestSettlementHeroTierGrantsWithAllowOverflowMail(t *testing.T) {
 		t.Fatalf("hero tuple order = %v, want %s", order, want)
 	}
 
-	// MID 231 still settles through the zero options.
+	// MID 231 free claims route a full-stack excess to overflow mail too
+	// (owner-requested remake of the zero-options choice; the purchase path
+	// keeps its explicit flag).
 	if _, err := granting.GrantLines(context.Background(), stubTx{}, identity.ActorContext{PlayerID: 7}, operation.Context{}, &domainevents.Occurrence{ID: 9}, []domainevents.RewardLine{
 		{Kind: domainevents.RewardKindItem, ItemID: 50001003, Amount: 1},
 	}, "rev-1", "key"); err != nil {
 		t.Fatal(err)
 	}
-	if recorder.options[len(recorder.options)-1].AllowOverflowMail {
-		t.Fatal("the interactive claim grant must keep the zero options")
+	if !recorder.options[len(recorder.options)-1].AllowOverflowMail {
+		t.Fatal("the interactive free claim must allow overflow mail")
 	}
 }
 

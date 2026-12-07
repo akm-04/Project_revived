@@ -44,6 +44,21 @@ const (
 	beginnerAssistTierCount = 3
 )
 
+// firstRechargeGiftIDs is activity_first_charge.lua:1-24 in row order: the
+// three "top up any amount" choices FirstStoreConfirmAwardWindow sends as
+// award_id 1..3. The activity row's own gift (90001001) stays the no-award
+// claim, so a player who sends no award_id keeps the legacy behaviour.
+var firstRechargeGiftIDs = [...]int64{90001736, 90001737, 90001738}
+
+// FirstRechargeGift resolves one 1-based award_id to its activity_first_charge
+// gift row.
+func FirstRechargeGift(tier int64) (int64, bool) {
+	if tier < 1 || tier > int64(len(firstRechargeGiftIDs)) {
+		return 0, false
+	}
+	return firstRechargeGiftIDs[tier-1], true
+}
+
 // SevenDayGoalAward is one activity_levelup.lua row: the Academy level the
 // client requires and the gift that level grants.
 type SevenDayGoalAward struct {
@@ -85,7 +100,7 @@ func LevelRequirement(activityID int64) (int64, bool) {
 func GiftIDs(activityID int64) []int64 {
 	switch activityID {
 	case FirstRechargeActivityID:
-		return []int64{firstRechargeGiftID}
+		return append([]int64{firstRechargeGiftID}, firstRechargeGiftIDs[:]...)
 	case SevenDayGoalActivityID:
 		ids := make([]int64, 0, len(sevenDayGoalAwards))
 		for _, award := range sevenDayGoalAwards {
