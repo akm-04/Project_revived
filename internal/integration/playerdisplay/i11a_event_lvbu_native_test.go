@@ -371,14 +371,16 @@ func TestEventLvbuL1DetailsAndRules(t *testing.T) {
 		outside := outsideCandidate(candidates)
 		bad := []string{strconv.FormatInt(candidates[0], 10), strconv.FormatInt(candidates[1], 10), strconv.FormatInt(candidates[2], 10), strconv.FormatInt(candidates[3], 10), strconv.FormatInt(outside, 10)}
 		requireLvbuRefused(t, lvbu.Dispatch(ctx, playtestRequest(a, 1425, map[string]any{"team_str": strings.Join(bad, "|")})))
-		// Groups draw their pool with replacement, so a hero can repeat across groups.
-		picked := []string{}
 		seen := map[int64]bool{}
 		for _, id := range candidates {
-			if !seen[id] && len(picked) < 5 {
-				seen[id] = true
-				picked = append(picked, strconv.FormatInt(id, 10))
+			if seen[id] {
+				t.Fatalf("1424 repeated hero %d: %v", id, candidates)
 			}
+			seen[id] = true
+		}
+		picked := []string{}
+		for _, id := range candidates[:5] {
+			picked = append(picked, strconv.FormatInt(id, 10))
 		}
 		team := strings.Join(picked, "|")
 		good := requireLvbuReply(t, 1425, lvbu.Dispatch(ctx, playtestRequest(a, 1425, map[string]any{"team_str": team})))

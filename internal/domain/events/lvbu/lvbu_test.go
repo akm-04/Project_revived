@@ -101,6 +101,44 @@ func TestRandomTeamFreeThenPaid(t *testing.T) {
 	}
 }
 
+// The window offers one group per pick (LvbuSelectHeroWindow.lua:241-312) and
+// the server refuses a repeated hero, so a roll may never repeat a hero.
+func TestRandomTeamRollsDistinctHeroes(t *testing.T) {
+	state := initial(t, 1)
+	for seed := 1; seed <= 400; seed++ {
+		var key [32]byte
+		for index := range key {
+			key[index] = byte(seed + index)
+		}
+		result, err := d.RandomTeam(state, catalog(t), cd.NewStream(key))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(result.State.RandomIDs) != 15 {
+			t.Fatalf("seed %d rolled %d ids: %v", seed, len(result.State.RandomIDs), result.State.RandomIDs)
+		}
+		seen := make(map[int64]struct{}, len(result.State.RandomIDs))
+		for _, id := range result.State.RandomIDs {
+			if _, duplicate := seen[id]; duplicate {
+				t.Fatalf("seed %d repeated hero %d: %v", seed, id, result.State.RandomIDs)
+			}
+			seen[id] = struct{}{}
+		}
+	}
+}
+
+func TestSetCurrentHeroRefusesDuplicateHero(t *testing.T) {
+	state := initial(t, 1)
+	roll, err := d.RandomTeam(state, catalog(t), stream())
+	if err != nil {
+		t.Fatal(err)
+	}
+	duplicate := []int64{roll.State.RandomIDs[0], roll.State.RandomIDs[0]}
+	if _, err := d.SetCurrentHero(roll.State, duplicate); !errors.Is(err, d.ErrRefused) {
+		t.Fatalf("duplicate hero: %v", err)
+	}
+}
+
 func TestSetTeamRefusesOutsideCandidates(t *testing.T) {
 	state := initial(t, 1)
 	roll, err := d.RandomTeam(state, catalog(t), stream())

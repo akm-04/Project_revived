@@ -97688,8 +97688,8 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
-    "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:306",
-    "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:315"
+    "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:320",
+    "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:329"
    ],
    "writes": "state"
   },
@@ -98156,8 +98156,8 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
-    "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:306",
-    "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:315"
+    "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:320",
+    "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:329"
    ],
    "writes": "state"
   },
@@ -98624,8 +98624,8 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
-    "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:306",
-    "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:315"
+    "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:320",
+    "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:329"
    ],
    "writes": "state"
   },
