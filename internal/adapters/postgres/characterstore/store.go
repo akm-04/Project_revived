@@ -237,6 +237,16 @@ func (Store) FindHeroByPartnerIDTx(ctx context.Context, q tx.Queryer, pid identi
 	return h, e == nil, e
 }
 
+// FindHeroByOriginTx distinguishes an absent roster row from a read error for
+// callers that resolve the player's Hero by the skin's origin id.
+func (Store) FindHeroByOriginTx(ctx context.Context, q tx.Queryer, pid identity.PlayerID, originTableID int64) (character.Hero, bool, error) {
+	h, e := (Store{}).ReadHeroByOriginTx(ctx, q, pid, originTableID)
+	if errors.Is(e, kernelstore.ErrNoRows) {
+		return h, false, nil
+	}
+	return h, e == nil, e
+}
+
 func (Store) LockHeroByPartnerIDTx(ctx context.Context, t tx.Tx, pid identity.PlayerID, partnerID int64) (character.Hero, error) {
 	if t == nil || !pid.Valid() || partnerID <= 0 {
 		return character.Hero{}, errors.New("character store: invalid Hero lock")

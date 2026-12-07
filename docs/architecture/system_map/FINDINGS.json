@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 323,
-  "window_sender_mid_count": 56,
-  "non_window_sender_mid_count": 267,
+  "count": 321,
+  "window_sender_mid_count": 55,
+  "non_window_sender_mid_count": 266,
   "registration_status_counts": {
-   "inactive_fallback": 291,
+   "inactive_fallback": 289,
    "no_registration": 1,
    "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
@@ -4279,32 +4279,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 2980,
-    "name": "SKIN_SHOP_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/model/Shop.lua"
-    ],
-    "window_sender_files": [],
-    "non_window_sender_files": [
-     "app/model/Shop.lua"
-    ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2981,
-    "name": "SKIN_SHOP_BUY",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/SkinShopDetailAlertWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/SkinShopDetailAlertWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 2984,
     "name": "BATTLE_PASS_GET_INFO",
     "registration_status": "inactive_fallback",
@@ -4604,7 +4578,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 362,
+  "count": 360,
   "mids": [
    6,
    17,
@@ -4948,8 +4922,6 @@
    2917,
    2918,
    2919,
-   2980,
-   2981,
    2984,
    2985,
    2986,
@@ -5332,6 +5304,7 @@
     "ranking",
     "sharedroom",
     "shop",
+    "skinshop",
     "socialexchange",
     "socialgift",
     "socialinvite",
@@ -5394,6 +5367,7 @@
     "ranking",
     "sharedroom",
     "shop",
+    "skinshop",
     "socialexchange",
     "socialgift",
     "socialinvite",
@@ -5456,6 +5430,7 @@
     "ranking",
     "sharedroom",
     "shop",
+    "skinshop",
     "socialexchange",
     "socialgift",
     "socialinvite",
@@ -5499,10 +5474,19 @@
     "itemsenergy",
     "memoir",
     "shop",
+    "skinshop",
     "socialexchange",
     "socialinvite",
     "summon",
     "topfloortuning"
+   ]
+  },
+  {
+   "table": "player_currency_balances",
+   "systems": [
+    "i5",
+    "inscription",
+    "skinshop"
    ]
   },
   {
@@ -5522,7 +5506,8 @@
     "course",
     "dormhouse",
     "i5",
-    "inscription"
+    "inscription",
+    "skinshop"
    ]
   },
   {
@@ -5589,6 +5574,7 @@
     "roominvite",
     "sharedroom",
     "shop",
+    "skinshop",
     "socialdismiss",
     "socialexchange",
     "socialgift",
@@ -5725,6 +5711,7 @@
     "internal/adapters/postgres/itemsenergystore",
     "internal/adapters/postgres/memoirstore",
     "internal/adapters/postgres/shopstore",
+    "internal/adapters/postgres/skinshopstore",
     "internal/adapters/postgres/socialexchangestore",
     "internal/adapters/postgres/socialinvitestore",
     "internal/adapters/postgres/summonstore",

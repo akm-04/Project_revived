@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/SkinShopDetailWindow.lua",
+  "stock_sha256": "18eeb1c63864c63f93889fad92a8cdefbf830a30146939b2e976737e03a72adb",
+  "kind": "replace_exact",
+  "anchor": "function var_0_0.updateDatas(arg_5_0)\n\targ_5_0.itemID = var_0_9:item(arg_5_0.index)\n\targ_5_0.saleType = var_0_9:saletype(arg_5_0.index)\n\targ_5_0.price = var_0_9:price(arg_5_0.index)\n\targ_5_0.discountPrice = var_0_9:discount(arg_5_0.index)\n\targ_5_0.discount = var_0_9:discount(arg_5_0.index)\n\targ_5_0.discountActivity = var_0_9:discountActivity(arg_5_0.index)",
+  "insert": "overlay.lua",
+  "origin": "T0008: the detail window applies the same server price, discount and forced currency to its positional price array before it hands the confirm window its sale_type/price"
+}

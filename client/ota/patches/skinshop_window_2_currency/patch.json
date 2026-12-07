@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/SkinShopWindow.lua",
+  "stock_sha256": "1eb09f92ad4784bedce911b5dbd2c79bfc67c057d9310746def30f24de289a16",
+  "kind": "replace_exact",
+  "anchor": "\t\t\tlocal var_46_6 = false",
+  "insert": "overlay.lua",
+  "origin": "T0008: a per-row currency override reuses the stock single-button sale types (2 crystal, 3 skin_coin) before the grid filter runs"
+}

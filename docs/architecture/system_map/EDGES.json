@@ -1042,6 +1042,11 @@
     "Operation",
     "Run"
    ],
+   "skinshop": [
+    "DecisionAt",
+    "Operation",
+    "Run"
+   ],
    "socialdismiss": [
     "DecisionAt",
     "Run"
@@ -1719,6 +1724,16 @@
     "*RecordTx",
     "*SnapshotTx"
    ],
+   "skinshop": [
+    "*ApplyMaterialExchangeTx",
+    "*FenceActorTx",
+    "*LockEconomyOwnerTx",
+    "*LockScalarTx",
+    "*PrepareMaterialExchangeGrantTx",
+    "*ReadStackTx",
+    "*SaveScalarTx",
+    "*SettleGrantTx"
+   ],
    "socialexchange": [
     "*ApplyMaterialExchangeTx",
     "*FenceActorTx",
@@ -2058,6 +2073,13 @@
     "WithEnum"
    ],
    "shop": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "skinshop": [
     "Bounded",
     "NewField",
     "Refuse",
@@ -2404,6 +2426,7 @@
    ]
   },
   "shop": {},
+  "skinshop": {},
   "socialdismiss": {},
   "socialexchange": {
    "socialinvite": [
@@ -6699,6 +6722,46 @@
     "*PutTx"
    ]
   },
+  "skinshop": {
+   "generation": [
+    "DecisionAt",
+    "Operation",
+    "Run"
+   ],
+   "i5": [
+    "*ApplyMaterialExchangeTx",
+    "*FenceActorTx",
+    "*LockEconomyOwnerTx",
+    "*LockScalarTx",
+    "*PrepareMaterialExchangeGrantTx",
+    "*ReadStackTx",
+    "*SaveScalarTx",
+    "*SettleGrantTx"
+   ],
+   "interface:skinshop.Heroes": [
+    "*FindHeroByOriginTx",
+    "*ListHeroSkinEntitlementsForPlayerTx",
+    "*LockHeroByPartnerIDTx",
+    "*SaveHeroSkinEntitlementTx"
+   ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "store:contentstore": [
+    "*ActiveRevision"
+   ],
+   "store:i4store": [
+    "*LockPlayerRootsTx"
+   ],
+   "store:kernelstore": [
+    "*FindTx",
+    "*PutTx"
+   ]
+  },
   "socialdismiss": {
    "generation": [
     "DecisionAt",
@@ -7593,6 +7656,9 @@
   "roominvite": [],
   "sharedroom": [],
   "shop": [
+   "cmd/gxb-api/main_postgres.go"
+  ],
+  "skinshop": [
    "cmd/gxb-api/main_postgres.go"
   ],
   "socialdismiss": [],

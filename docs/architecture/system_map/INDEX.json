@@ -435,6 +435,8 @@
    "2977": "events",
    "2979": "characterhero",
    "298": "topfloor",
+   "2980": "skinshop",
+   "2981": "skinshop",
    "2982": "shop",
    "299": "topfloor",
    "2992": "events",
@@ -914,6 +916,7 @@
    "shared_rooms": "sharedroom",
    "shop_players": "shop",
    "shop_tuning": "shop",
+   "skinshop_tuning": "skinshop",
    "social_blocks": "socialrelation",
    "social_exchange_tuning": "socialexchange",
    "social_friend_requests": "socialrelation",
@@ -1257,7 +1260,7 @@
   },
   {
    "callees": 5,
-   "callers": 65,
+   "callers": 66,
    "mids": 0,
    "name": "generation",
    "path": "internal/application/generation",
@@ -1392,7 +1395,7 @@
   },
   {
    "callees": 15,
-   "callers": 65,
+   "callers": 66,
    "mids": 25,
    "name": "i5",
    "path": "internal/application/i5",
@@ -1509,7 +1512,7 @@
   },
   {
    "callees": 10,
-   "callers": 19,
+   "callers": 20,
    "mids": 0,
    "name": "operator",
    "path": "internal/application/operator",
@@ -1722,6 +1725,15 @@
    "path": "internal/application/shop",
    "purpose": "owns the I9-11C core-shop commands",
    "tables": 2
+  },
+  {
+   "callees": 7,
+   "callers": 0,
+   "mids": 2,
+   "name": "skinshop",
+   "path": "internal/application/skinshop",
+   "purpose": "owns the operator-controlled skin shop: MID 2980 info, MID 2981 purchase, and the tuning.skinshop operator writers/reads",
+   "tables": 1
   },
   {
    "callees": 5,
