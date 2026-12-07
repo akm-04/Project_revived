@@ -223,7 +223,7 @@ func (control *DatabaseControl) logPath() string {
 
 func (control *DatabaseControl) ensureLogDirectory() error {
 	if err := os.MkdirAll(filepath.Dir(control.logPath()), 0o700); err != nil {
-		return Temporarily(CodeDatabaseFailed, "the database log folder cannot be created: "+err.Error())
+		return Refuse(CodeDatabaseFailed, "the database log folder cannot be created: "+err.Error())
 	}
 	return nil
 }

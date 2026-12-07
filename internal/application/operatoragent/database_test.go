@@ -176,6 +176,26 @@ func TestDatabaseCommandsRefuseWhenUnmanaged(t *testing.T) {
 	}
 }
 
+// TestDatabaseLogFolderFailureIsAPermanentRefusal keeps the contract rule that
+// 503 is only temporary unavailability: a log folder that cannot be created is
+// a permanent refusal.
+func TestDatabaseLogFolderFailureIsAPermanentRefusal(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, LogsDirectoryName), []byte("not a folder"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	control, _ := newDatabaseControl(t, root, "pg_ctl: server is running (PID: 42)", 0)
+	_, err := control.Start(context.Background())
+	var refusal *Refusal
+	if !errors.As(err, &refusal) || refusal.Code != CodeDatabaseFailed {
+		t.Fatalf("start = %v", err)
+	}
+	var transient *Transient
+	if errors.As(err, &transient) {
+		t.Fatal("a permanent log folder failure was reported as temporary")
+	}
+}
+
 func TestDatabaseStatusReportsAStoppedServer(t *testing.T) {
 	root := t.TempDir()
 	control, _ := newDatabaseControl(t, root, "pg_ctl: no server running", 3)

@@ -517,7 +517,7 @@ func (handler Handler) forwardCommand(writer http.ResponseWriter, request *http.
 // the GUI can name the snapshot the retire left behind.
 func (handler Handler) serveServerRetire(writer http.ResponseWriter, request *http.Request, body commandRequest) {
 	if handler.Backup == nil {
-		writeRefusal(writer, http.StatusServiceUnavailable, operatoragent.CodeBackupToolsMissing, "the backup service is not configured, so the server cannot be retired without a pre-retire snapshot")
+		writeRefusal(writer, http.StatusConflict, operatoragent.CodeBackupToolsMissing, "the backup service is not configured, so the server cannot be retired without a pre-retire snapshot")
 		return
 	}
 	var payload struct {
@@ -620,7 +620,7 @@ func (handler Handler) serveServerRestartAll(writer http.ResponseWriter, request
 // in the agent, so they work while the backend is down.
 func (handler Handler) serveDatabaseCommand(writer http.ResponseWriter, request *http.Request, name string, body commandRequest) {
 	if handler.Database == nil {
-		writeRefusal(writer, http.StatusServiceUnavailable, operatoragent.CodeDatabaseUnmanaged, "the database control is not configured")
+		writeRefusal(writer, http.StatusConflict, operatoragent.CodeDatabaseUnmanaged, "the database control is not configured")
 		return
 	}
 	switch name {

@@ -303,6 +303,17 @@ func TestServerRetireTakesAPinnedSnapshotBeforeForwarding(t *testing.T) {
 	}
 }
 
+func TestServerRetireWithoutTheBackupServiceIsAPermanentRefusal(t *testing.T) {
+	handler, client, session := newForwardingHandler(t)
+	recorder := serveAgent(handler, http.MethodPost, "/agent/v1/commands/server.retire", session, `{"reason":"retire","semantic_key":"retire-0","payload":{"server_id":3,"confirm_name":"S3"}}`)
+	if recorder.Code != http.StatusConflict || refusalCodeOf(t, recorder) != operatoragent.CodeBackupToolsMissing {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body)
+	}
+	if client.bodyBytes != 0 {
+		t.Fatalf("the retire was forwarded without a snapshot service: %s", client.body)
+	}
+}
+
 func TestServerRetireIsRefusedWhenTheSnapshotFails(t *testing.T) {
 	handler, client, _, session := newRetireHandler(t, handlerDatabaseTools{dumpErr: errors.New("pg_dump is broken")})
 	recorder := serveAgent(handler, http.MethodPost, "/agent/v1/commands/server.retire", session, `{"reason":"retire","semantic_key":"retire-2","payload":{"server_id":3,"confirm_name":"S3"}}`)
@@ -366,6 +377,12 @@ func TestDatabaseCommandsAreServedLocally(t *testing.T) {
 	recorder = serveAgent(handler, http.MethodPost, "/agent/v1/commands/database.start", session, `{"reason":"start","semantic_key":"db-2","payload":{}}`)
 	if recorder.Code != http.StatusConflict || refusalCodeOf(t, recorder) != operatoragent.CodeDatabaseUnmanaged {
 		t.Fatalf("unmanaged start = %d %s", recorder.Code, recorder.Body)
+	}
+
+	handler.Database = nil
+	recorder = serveAgent(handler, http.MethodPost, "/agent/v1/commands/database.status", session, `{"reason":"status","semantic_key":"db-3","payload":{}}`)
+	if recorder.Code != http.StatusConflict || refusalCodeOf(t, recorder) != operatoragent.CodeDatabaseUnmanaged {
+		t.Fatalf("unconfigured status = %d %s", recorder.Code, recorder.Body)
 	}
 }
 func paddedCommandRequest(size int) string {
