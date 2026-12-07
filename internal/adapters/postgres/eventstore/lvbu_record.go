@@ -107,6 +107,24 @@ func (Store) SettleLvbuRecordTx(ctx context.Context, t tx.Tx, record d.Record) (
 	return tag.RowsAffected() == 1, nil
 }
 
+// DeletePendingLvbuRecordTx removes one abandoned run so it is no longer the
+// resume point. The update above settles exactly once; this delete only ever
+// matches the still-pending row, so a settled record is never removed.
+func (Store) DeletePendingLvbuRecordTx(ctx context.Context, t tx.Tx, record d.Record) error {
+	if t == nil || record.ID.IsZero() || record.OccurrenceID <= 0 || !record.PlayerID.Valid() {
+		return errInvalid
+	}
+	tag, err := t.Exec(ctx, `DELETE FROM player_event_lvbu_record WHERE record_id=$1 AND occurrence_id=$2 AND player_id=$3 AND `+lvbuPendingRecord,
+		record.ID.String(), record.OccurrenceID, int64(record.PlayerID))
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() != 1 {
+		return d.ErrUnavailable
+	}
+	return nil
+}
+
 // ListPendingLvbuRunsTx lists one bounded page of paid runs whose occurrence
 // already closed at at, oldest first, so the reconciler can complete them on
 // the server. The occurrence join stays inside the events owner.

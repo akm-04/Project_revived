@@ -70,6 +70,7 @@ type Store interface {
 	LvbuSelfRankTx(context.Context, tx.Queryer, int64, identity.PlayerID, int64) (int64, error)
 	InsertLvbuRecordTx(context.Context, tx.Tx, d.Record) error
 	SettleLvbuRecordTx(context.Context, tx.Tx, d.Record) (bool, error)
+	DeletePendingLvbuRecordTx(context.Context, tx.Tx, d.Record) error
 	ReadLvbuRecordsTx(context.Context, tx.Queryer, identity.PlayerID, int64, int) ([]d.Record, error)
 	ReadPendingLvbuRecordTx(context.Context, tx.Queryer, identity.PlayerID, int64) (d.Record, bool, error)
 	ListPendingLvbuRunsTx(context.Context, tx.Queryer, time.Time, int) ([]d.Record, error)
@@ -156,6 +157,7 @@ type CombatPort interface {
 	// (CLIENT_BATTLE_ROUTE_V3 wave 2a); the stock re-send continues its waves.
 	ResolveBatchForClientBattle(context.Context, operation.Context, []ids.UUID, combat.ClientBattleDecision) ([]combat.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error)
+	CloseTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Closed, error)
 	CurrentAttemptTx(context.Context, tx.Queryer, cd.Locator) (combat.CurrentAttempt, bool, error)
 	AttemptTx(context.Context, tx.Queryer, ids.UUID) (cd.Attempt, bool, error)
 	ReplayTx(context.Context, tx.Queryer, ids.UUID, cd.Retention, time.Time) (combat.Resolved, bool, error)
