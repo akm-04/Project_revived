@@ -10,7 +10,7 @@
    "file": "docs/architecture/CUMULATIVE_CONTENT_GENERATION_LOCK.json"
   },
   {
-   "count": 30,
+   "count": 39,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
   },
   {
@@ -18,7 +18,7 @@
    "file": "docs/architecture/popup_catalog/REVIEWED.json"
   },
   {
-   "count": 35,
+   "count": 44,
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
@@ -78,7 +78,7 @@
    "file": "docs/i9/I9_LIBRARY_V1.json"
   },
   {
-   "count": 34,
+   "count": 43,
    "file": "docs/i9/I9_MODE_SURFACE_V1.json"
   },
   {
@@ -100,6 +100,7 @@
   "internal/adapters/stockruntime/wavee11c_dispatcher.go",
   "internal/adapters/stockruntime/wavee11d_dispatcher.go",
   "internal/adapters/stockruntime/wavee11h_dispatcher.go",
+  "internal/adapters/stockruntime/wavee13c_dispatcher.go",
   "internal/adapters/stockruntime/wavee9c_dispatcher.go"
  ],
  "facts": {
@@ -340,6 +341,78 @@
    },
    "mid": 1553,
    "name": "YUANXIAO_FINISH_COOK"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee13c_dispatcher.go",
+    "line": 76
+   },
+   "mid": 2208,
+   "name": "LOTTERY_SELECT_NUM"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee13c_dispatcher.go",
+    "line": 76
+   },
+   "mid": 2209,
+   "name": "LOTTERY_AUTO_SELECT_NUMS"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee13c_dispatcher.go",
+    "line": 128
+   },
+   "mid": 2210,
+   "name": "LOTTERY_GET_AWARD_INFOS"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee13c_dispatcher.go",
+    "line": 128
+   },
+   "mid": 2211,
+   "name": "LOTTERY_GET_PLAYER_INFO_BY_NUM"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee13c_dispatcher.go",
+    "line": 76
+   },
+   "mid": 2224,
+   "name": "LOTTERY_CONSUME_SELECT_NUM"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee13c_dispatcher.go",
+    "line": 76
+   },
+   "mid": 2225,
+   "name": "LOTTERY_CONSUME_AUTO_SELECT_NUMS"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee13c_dispatcher.go",
+    "line": 128
+   },
+   "mid": 2226,
+   "name": "LOTTERY_CONSUME_GET_AWARD_INFOS"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee13c_dispatcher.go",
+    "line": 128
+   },
+   "mid": 2227,
+   "name": "LOTTERY_CONSUME_GET_PLAYER_INFO_BY_NUM"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/wavee13c_dispatcher.go",
+    "line": 76
+   },
+   "mid": 2228,
+   "name": "LOTTERY_CONSUME_BUY_ITEM"
   },
   {
    "handler": {
