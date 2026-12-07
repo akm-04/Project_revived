@@ -1141,7 +1141,7 @@ func TestGrantReceiptPersistsBoundContentPolicyRef(t *testing.T) {
 	}
 }
 
-func TestContentBackedObjectiveClaimUsesPersistedRevisionForDefinitionAndNestedGrant(t *testing.T) {
+func TestContentBackedObjectiveClaimUsesActiveRevisionForGrantAndPersistedRevisionForDefinition(t *testing.T) {
 	actor := testActor(t)
 	completed := time.Unix(1700000000, 0).UTC()
 	store := &testStore{policies: map[grant.LineKind]ResourcePolicy{
@@ -1167,15 +1167,13 @@ func TestContentBackedObjectiveClaimUsesPersistedRevisionForDefinitionAndNestedG
 		t.Fatalf("content objective claim result=%+v scalar=%+v", got, store.scalar)
 	}
 	content.mu.Lock()
-	if content.activeCalls != 0 {
+	if content.activeCalls != 1 {
 		content.mu.Unlock()
-		t.Fatalf("persisted objective revision was replaced by active content: calls=%d", content.activeCalls)
+		t.Fatalf("grant did not resolve the active content revision once: calls=%d", content.activeCalls)
 	}
-	for _, revision := range content.seenRevisions {
-		if revision != testContentRevisionA {
-			content.mu.Unlock()
-			t.Fatalf("objective/nested grant escaped persisted revision: %#v", content.seenRevisions)
-		}
+	if len(content.seenRevisions) != 2 || content.seenRevisions[0] != testContentRevisionA || content.seenRevisions[1] != testContentRevisionB {
+		content.mu.Unlock()
+		t.Fatalf("definition/grant revisions: %#v", content.seenRevisions)
 	}
 	content.mu.Unlock()
 	grantReceipts := 0
@@ -1183,18 +1181,19 @@ func TestContentBackedObjectiveClaimUsesPersistedRevisionForDefinitionAndNestedG
 	rs.mu.Lock()
 	for _, r := range rs.m {
 		ref, ok := r.OperationPolicyRefs.Get(contentPolicyRefName)
+		instance, instanceOK := r.OperationPolicyRefs.Get(missionContentPolicyRefName)
 		if r.Identity.Domain == "grant" {
 			grantReceipts++
-			if !ok || ref != testContentRevisionA {
+			if !ok || ref != testContentRevisionB || !instanceOK || instance != testContentRevisionA {
 				rs.mu.Unlock()
-				t.Fatalf("nested grant content ref=%q,%v", ref, ok)
+				t.Fatalf("nested grant refs content=%q,%v instance=%q,%v", ref, ok, instance, instanceOK)
 			}
 		}
 		if r.Identity.Domain == "objective" {
 			objectiveReceipts++
-			if !ok || ref != testContentRevisionA {
+			if !ok || ref != testContentRevisionB || !instanceOK || instance != testContentRevisionA {
 				rs.mu.Unlock()
-				t.Fatalf("objective receipt content ref=%q,%v", ref, ok)
+				t.Fatalf("objective receipt refs content=%q,%v instance=%q,%v", ref, ok, instance, instanceOK)
 			}
 		}
 	}

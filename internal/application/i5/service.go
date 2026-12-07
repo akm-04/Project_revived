@@ -1255,11 +1255,9 @@ func (s Service) ClaimObjective(ctx context.Context, actor identity.ActorContext
 			}
 			return ErrObjectiveNotFound
 		}
-		if inst.ContentRevision != "" {
-			boundOp, err = bindContentRevision(boundOp, inst.ContentRevision)
-			if err != nil {
-				return err
-			}
+		boundOp, err = s.bindInstanceContentRevisionTx(txctx, scope.Tx, boundOp, inst.ContentRevision)
+		if err != nil {
+			return err
 		}
 		old := inst.StateVersion
 		next, err := objective.Claim(inst, op.StartedAt)
@@ -1352,11 +1350,9 @@ func (s Service) ClaimObjectiveByID(ctx context.Context, actor identity.ActorCon
 		if err != nil {
 			return err
 		}
-		if inst.ContentRevision != "" {
-			boundOp, err = bindContentRevision(boundOp, inst.ContentRevision)
-			if err != nil {
-				return err
-			}
+		boundOp, err = s.bindInstanceContentRevisionTx(txctx, scope.Tx, boundOp, inst.ContentRevision)
+		if err != nil {
+			return err
 		}
 		old := inst.StateVersion
 		next, err := objective.Claim(inst, op.StartedAt)
