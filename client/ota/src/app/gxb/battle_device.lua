@@ -697,6 +697,19 @@ function deviceModule.warmStep(budgetMS)
 	return warmStep(budgetMS)
 end
 
+-- T0084: the idle pre-warm loop builds the parsed table-class environment
+-- once the corpus is warm, so the first battle never pays
+-- buildTableEnvironment() on its setup clock. Idempotent: tableInstances
+-- caches the environment it builds.
+function deviceModule.warmTableEnv()
+	local loaded, engine = pcall(defaultEngine)
+	if not loaded or type(engine) ~= "table" or type(engine.tableInstances) ~= "function" then
+		return false
+	end
+	local called = pcall(engine.tableInstances, engine)
+	return called
+end
+
 local function warmTables(manifest)
 	if type(manifest.tables) ~= "table" then
 		return true

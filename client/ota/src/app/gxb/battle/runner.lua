@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V6 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V7 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- A job runs in a coroutine whose only yield point is the driver frame boundary
 -- (combat_next_frame -> frame_done). The instruction hook checks the wall-time
 -- budget and raises; it never yields. The hook and JIT switch exist only inside
@@ -7,11 +7,14 @@
 -- under the battle hook. The hook also trips only for the job's own coroutine.
 local runnerModule = {}
 
-runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V6"
+runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V7"
 
 local defaultBudgetMS = 10000
-local defaultSliceMS = 8
-local defaultFrameYield = 30
+-- T0084: 25 ms slices (~40 FPS UI responsiveness) and a 200-frame yield bound
+-- cut the inter-frame idle waits of an eight-job wave by more than 3x; the 8 ms
+-- slice paid ~186 yields per job.
+local defaultSliceMS = 25
+local defaultFrameYield = 200
 local defaultMemoryLimitKB = 524288
 local hookInstructions = 10000
 -- V6 Opt E: a single-job release runs one bounded incremental GC step; a full

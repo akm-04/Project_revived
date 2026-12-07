@@ -172,6 +172,89 @@ local function gxbBattleWarmStep()
 	return done == true
 end
 
+-- T0084: once the capability is live on the first stock request, the lobby
+-- warms the corpus one 8 ms idle slice per frame and then builds the parsed
+-- table environment once. The first battle after an OTA relog therefore finds
+-- both ready instead of paying the decode on its own clock. Any real hold, a
+-- session drop or backgrounding cancels the loop at once.
+local gxbBattlePrewarmTimer = nil
+local gxbBattlePrewarmScheduler = nil
+
+local function gxbBattleStopPrewarm()
+	if gxbBattlePrewarmTimer == nil then
+		return
+	end
+	local scheduler = gxbBattlePrewarmScheduler
+	local timer = gxbBattlePrewarmTimer
+	gxbBattlePrewarmTimer = nil
+	gxbBattlePrewarmScheduler = nil
+	if scheduler ~= nil and type(scheduler.unscheduleGlobal) == "function" then
+		pcall(scheduler.unscheduleGlobal, timer)
+	end
+end
+
+local function gxbBattlePrewarmActive()
+	for _ in pairs(gxbBattleHolds) do
+		return true
+	end
+	return false
+end
+
+local gxbBattlePrewarmTableEnv
+
+local function gxbBattleSchedulePrewarm(step)
+	if gxbBattlePrewarmTimer ~= nil or gxbBattlePrewarmActive() then
+		return
+	end
+	local scheduler = gxbBattleScheduler()
+	if scheduler == nil then
+		return
+	end
+	gxbBattlePrewarmScheduler = scheduler
+	gxbBattlePrewarmTimer = scheduler.performWithDelayGlobal(function()
+		gxbBattlePrewarmTimer = nil
+		gxbBattlePrewarmScheduler = nil
+		pcall(step)
+	end, 0)
+end
+
+local function gxbBattlePrewarmFrame()
+	if gxbBattlePrewarmActive() then
+		return
+	end
+	local device = gxbBattleDeviceModule()
+	if device == nil or type(device.warmStep) ~= "function" then
+		return
+	end
+	local called, done = pcall(device.warmStep, 8)
+	if not called then
+		return
+	end
+	if done ~= true then
+		gxbBattleSchedulePrewarm(gxbBattlePrewarmFrame)
+		return
+	end
+	gxbBattleSchedulePrewarm(gxbBattlePrewarmTableEnv)
+end
+
+gxbBattlePrewarmTableEnv = function()
+	if gxbBattlePrewarmActive() then
+		return
+	end
+	local device = gxbBattleDeviceModule()
+	if device == nil or type(device.warmTableEnv) ~= "function" then
+		return
+	end
+	pcall(device.warmTableEnv)
+end
+
+local function gxbBattleStartPrewarm()
+	if gxbBattlePrewarmTimer ~= nil or gxbBattlePrewarmActive() then
+		return
+	end
+	gxbBattleSchedulePrewarm(gxbBattlePrewarmFrame)
+end
+
 -- One bounded wait, measured against the job deadline the server issued. After
 -- the deadline the server falls back to SERVER and answers with the stock reply.
 local function gxbBattleDuplicateWait(deadlineUnix)
@@ -200,6 +283,49 @@ local function gxbBattleRemoveLoading(showLoading)
 	pcall(function()
 		xyd.LoadingProxy.get():removeLoading()
 	end)
+end
+
+-- T0084: a client-routed battle (showLoading false) takes one LoadingProxy
+-- lock for the silent simulation, so touches are swallowed while the engine
+-- runs. Every exit releases the same single lock; the guard makes a second
+-- release a no-op, so no path can unbalance the proxy counter.
+local function gxbBattleAcquireLoadingLock(hold)
+	if hold.ownsLoadingLock or hold.showLoading then
+		return
+	end
+	hold.ownsLoadingLock = true
+	pcall(function()
+		if xyd == nil or xyd.LoadingProxy == nil then
+			return
+		end
+		xyd.LoadingProxy.get():addLoading()
+	end)
+end
+
+local function gxbBattleReleaseLoadingLock(hold)
+	if not hold.ownsLoadingLock then
+		return
+	end
+	hold.ownsLoadingLock = false
+	pcall(function()
+		local proxyModule = xyd ~= nil and xyd.LoadingProxy or nil
+		local proxy = proxyModule ~= nil and proxyModule.get and proxyModule.get() or nil
+		if proxy ~= nil and proxy.removeLoading ~= nil then
+			proxy:removeLoading()
+		end
+	end)
+end
+
+local function gxbBattleSetLoadingPercent(hold, percent)
+	if not hold.ownsLoadingLock then
+		return
+	end
+	local proxyModule = xyd ~= nil and xyd.LoadingProxy or nil
+	local proxy = proxyModule ~= nil and proxyModule.get and proxyModule.get() or nil
+	if proxy == nil or type(proxy.setLoadingPercent) ~= "function" then
+		return
+	end
+	pcall(proxy.setLoadingPercent, proxy, percent)
 end
 
 local function gxbBattleForget(hold)
@@ -240,9 +366,11 @@ local function gxbBattleAbandon(hold)
 	if hold.resetLoading ~= nil then
 		hold.resetLoading()
 	end
+	gxbBattleReleaseLoadingLock(hold)
 end
 
 local function gxbBattleDropAllHolds()
+	gxbBattleStopPrewarm()
 	local holds = gxbBattleHolds
 	gxbBattleHolds = {}
 	for _, hold in pairs(holds) do
@@ -301,6 +429,9 @@ local function gxbBattleCapability()
 		return nil
 	end
 	gxbBattleCapabilityHeader = gxbBattleManifestHeader()
+	if gxbBattleCapabilityHeader ~= nil then
+		gxbBattleStartPrewarm()
+	end
 	return gxbBattleCapabilityHeader
 end
 
@@ -352,8 +483,30 @@ local function gxbBattleValidInteger(value, minimum, maximum)
 	return number
 end
 
-local function gxbBattleDeclined(reason, engineMS, setupMS)
-	return { result = "DECLINED", decline_reason = reason, engine_ms = engineMS, setup_ms = setupMS or 0 }
+-- T0084: the runner's decline text is diagnostic, never protocol identity.
+-- Control bytes are stripped and the body is bounded to 256 bytes.
+local function gxbBattleSanitizeDetail(detail)
+	if type(detail) ~= "string" or detail == "" then
+		return nil
+	end
+	detail = string.gsub(detail, "%c", "")
+	if #detail > 256 then
+		detail = string.sub(detail, 1, 256)
+	end
+	if detail == "" then
+		return nil
+	end
+	return detail
+end
+
+local function gxbBattleDeclined(reason, engineMS, setupMS, detail)
+	return {
+		result = "DECLINED",
+		decline_reason = reason,
+		engine_ms = engineMS,
+		setup_ms = setupMS or 0,
+		detail = gxbBattleSanitizeDetail(detail),
+	}
 end
 
 -- One runner result checked into the ruling-14 body shape. fallbackEngineMS is
@@ -375,10 +528,14 @@ local function gxbBattleAcceptResult(produced, fallbackEngineMS)
 	-- The runner measures bootstrap + transforms + prepare on the same clock.
 	local setupMS = gxbBattleValidInteger(produced.setup_ms, 0, GXB_BATTLE_MAX_ENGINE_MS) or 0
 	if produced.result == "DECLINED" then
-		if produced.decline_reason ~= nil and gxbBattleDeclineReasons[produced.decline_reason] then
-			return gxbBattleDeclined(produced.decline_reason, engineMS, setupMS)
+		local detail = gxbBattleSanitizeDetail(produced.detail)
+		if detail ~= nil then
+			print(string.format("GXB battle declined (%s): %s", tostring(produced.decline_reason), detail))
 		end
-		return gxbBattleDeclined("RUNTIME_ERROR", engineMS, setupMS)
+		if produced.decline_reason ~= nil and gxbBattleDeclineReasons[produced.decline_reason] then
+			return gxbBattleDeclined(produced.decline_reason, engineMS, setupMS, detail)
+		end
+		return gxbBattleDeclined("RUNTIME_ERROR", engineMS, setupMS, detail)
 	end
 	if produced.result ~= "UPLOADED" then
 		return gxbBattleDeclined("RUNTIME_ERROR", engineMS, setupMS)
@@ -473,6 +630,9 @@ local function gxbBattleUploadBody(job, result, timings)
 		body.reseeds = result.reseeds
 	else
 		body.decline_reason = result.decline_reason
+		if type(result.detail) == "string" and result.detail ~= "" then
+			body.decline_detail = result.detail
+		end
 	end
 	return body
 end
@@ -522,7 +682,7 @@ end
 -- One job's upload. Accepted only on a clean success; a non-nil error body is
 -- a terminal refusal of the batch (HTTP 409/400 or an error_code payload), while
 -- a transport error with no body keeps the bounded retry budget.
-local function gxbBattleUpload(hold, job, result, timings)
+local function gxbBattleUpload(hold, body)
 	local attempts = 0
 	hold.uploadsPending = hold.uploadsPending + 1
 	local function settle()
@@ -533,7 +693,6 @@ local function gxbBattleUpload(hold, job, result, timings)
 			settle()
 			return
 		end
-		local body = gxbBattleUploadBody(job, result, timings)
 		local issued = pcall(function()
 			hold.backend:webRequest_(GXB_BATTLE_UPLOAD_MID, body, function(errorCode, response)
 				if hold.abandoned or hold.finished then
@@ -568,16 +727,116 @@ local function gxbBattleUpload(hold, job, result, timings)
 				if inflightHandle ~= nil and type(inflightHandle.abort) == "function" then
 					pcall(inflightHandle.abort, inflightHandle, "UPLOAD_REFUSED")
 				end
+				gxbBattleReleaseLoadingLock(hold)
 				gxbBattleMaybeResend(hold)
 			end, nil, true, false)
 		end)
 		if not issued then
 			settle()
 			hold.stopJobs = true
+			gxbBattleReleaseLoadingLock(hold)
 			gxbBattleMaybeResend(hold)
 		end
 	end
 	send()
+end
+
+-- T0084: an eight-job wave used to pay one MID 9901 round trip per job (~1.5 s
+-- over the tunnel). A multi-job wave buffers each finished job body and sends
+-- batched bodies { uploads = ... } sized under 768 KiB (leaving headroom below
+-- httpedge's 1 MiB HTTP body limit); a single-job wave keeps the exact
+-- single-job body below.
+local GXB_BATTLE_BATCH_UPLOAD_MAX_BYTES = 768 * 1024
+
+local function gxbBattleBatchChunks(uploads)
+	local chunks = {}
+	local current = {}
+	local currentBytes = 64
+	for _, entry in ipairs(uploads) do
+		local entryBytes = (type(entry.report) == "string" and #entry.report or 0) + 1024
+		if #current > 0 and currentBytes + entryBytes > GXB_BATTLE_BATCH_UPLOAD_MAX_BYTES then
+			chunks[#chunks + 1] = current
+			current = {}
+			currentBytes = 64
+		end
+		current[#current + 1] = entry
+		currentBytes = currentBytes + entryBytes
+	end
+	if #current > 0 then
+		chunks[#chunks + 1] = current
+	end
+	return chunks
+end
+
+local function gxbBattleUploadBatch(hold)
+	hold.batchIssued = true
+	hold.batchSettled = false
+	local chunks = gxbBattleBatchChunks(hold.completedUploads)
+	local remaining = #chunks
+	if remaining == 0 then
+		hold.batchSettled = true
+		gxbBattleMaybeResend(hold)
+		return
+	end
+	for _, chunk in ipairs(chunks) do
+		hold.uploadsPending = hold.uploadsPending + 1
+		local attempts = 0
+		local function settle()
+			hold.uploadsPending = hold.uploadsPending - 1
+			remaining = remaining - 1
+			if remaining <= 0 then
+				hold.batchSettled = true
+			end
+		end
+		local function send()
+			if hold.abandoned or hold.finished then
+				settle()
+				return
+			end
+			local body = { uploads = chunk }
+			local issued = pcall(function()
+				hold.backend:webRequest_(GXB_BATTLE_UPLOAD_MID, body, function(errorCode, response)
+					if hold.abandoned or hold.finished then
+						settle()
+						return
+					end
+					if gxbBattleIsSessionError(response) then
+						settle()
+						gxbBattleDropAllHolds()
+						return
+					end
+					if errorCode == xyd.error.OK and gxbBattleIsSuccessBody(response) then
+						settle()
+						gxbBattleMaybeResend(hold)
+						return
+					end
+					if errorCode ~= xyd.error.OK and response == nil and attempts < GXB_BATTLE_UPLOAD_RETRY_LIMIT then
+						attempts = attempts + 1
+						send()
+						return
+					end
+					settle()
+					hold.stopJobs = true
+					gxbBattleCancelFrame(hold)
+					local inflightHandle = hold.handle
+					hold.handle = nil
+					hold.currentJob = nil
+					if inflightHandle ~= nil and type(inflightHandle.abort) == "function" then
+						pcall(inflightHandle.abort, inflightHandle, "UPLOAD_REFUSED")
+					end
+					gxbBattleReleaseLoadingLock(hold)
+					gxbBattleMaybeResend(hold)
+				end, nil, true, false)
+			end)
+			if not issued then
+				settle()
+				hold.stopJobs = true
+				gxbBattleReleaseLoadingLock(hold)
+				gxbBattleMaybeResend(hold)
+			end
+		end
+		send()
+	end
 end
 
 gxbBattleFinishJob = function(hold)
@@ -603,9 +862,14 @@ gxbBattleFinishJob = function(hold)
 	if wallMS > GXB_BATTLE_MAX_ENGINE_MS then
 		wallMS = GXB_BATTLE_MAX_ENGINE_MS
 	end
-	gxbBattleUpload(hold, job, result, { wall_ms = wallMS, setup_ms = result.setup_ms or 0 })
-	-- V6: pipeline the next job under this job's upload, so the wave pays one
-	-- network round trip instead of one per job.
+	local body = gxbBattleUploadBody(job, result, { wall_ms = wallMS, setup_ms = result.setup_ms or 0 })
+	if #hold.jobs > 1 then
+		hold.completedUploads[#hold.completedUploads + 1] = body
+		gxbBattleSetLoadingPercent(hold, math.floor(#hold.completedUploads * 100 / #hold.jobs))
+		gxbBattleAdvance(hold)
+		return
+	end
+	gxbBattleUpload(hold, body)
 	gxbBattleAdvance(hold)
 end
 
@@ -746,6 +1010,22 @@ gxbBattleMaybeResend = function(hold)
 	if hold.uploadsPending > 0 then
 		return
 	end
+	-- T0084: a multi-job wave holds its finished bodies and sends one batch
+	-- when the last job ends (or the wave stops early with results in hand).
+	if #hold.jobs > 1 and not hold.batchIssued then
+		local waveDone = hold.stopJobs
+			or (hold.handle == nil and hold.currentJob == nil and not hold.framePending and hold.nextJob > #hold.jobs)
+		if not waveDone then
+			return
+		end
+		if #hold.completedUploads > 0 then
+			gxbBattleUploadBatch(hold)
+			return
+		end
+	end
+	if hold.batchIssued and not hold.batchSettled then
+		return
+	end
 	-- V6 pipelining: a clean earlier upload can settle while the next job is
 	-- still running or queued on a frame; the wave is not done until it ends.
 	if not hold.stopJobs and (hold.handle ~= nil or hold.currentJob ~= nil or hold.framePending) then
@@ -828,6 +1108,7 @@ local function gxbBattleStartHold(backend, mid, params, callback, userdata, skip
 		gxbBattleRemoveLoading(showLoading)
 		return true
 	end
+	gxbBattleStopPrewarm()
 	local hold = {
 		signature = signature,
 		backend = backend,
@@ -840,6 +1121,10 @@ local function gxbBattleStartHold(backend, mid, params, callback, userdata, skip
 		resetLoading = resetLoading,
 		jobs = {},
 		jobsByAttempt = {},
+		completedUploads = {},
+		batchIssued = false,
+		batchSettled = false,
+		ownsLoadingLock = false,
 		uploadsPending = 0,
 		nextJob = 1,
 		resending = false,
@@ -863,6 +1148,7 @@ local function gxbBattleStartHold(backend, mid, params, callback, userdata, skip
 		end
 		hold.finished = true
 		gxbBattleForget(hold)
+		gxbBattleReleaseLoadingLock(hold)
 		if hold.callback ~= nil then
 			hold.callback(errorCode, response, responseUserdata)
 		end
@@ -874,6 +1160,7 @@ local function gxbBattleStartHold(backend, mid, params, callback, userdata, skip
 		xyd.__gxbBattleHoldCallbacks[hold.terminalCallback] = true
 	end
 	gxbBattleHolds[signature] = hold
+	gxbBattleAcquireLoadingLock(hold)
 	gxbBattleAddJobs(hold, jobs)
 	gxbBattleProcessNext(hold)
 	return true
@@ -922,6 +1209,10 @@ local function gxbBattleIntercept(backend, mid, body, params, callback, userdata
 	hold.duplicateResends = 0
 	hold.stopJobs = false
 	hold.waveFinished = false
+	-- New jobs open a new upload batch; the previous wave's batch is settled.
+	hold.completedUploads = {}
+	hold.batchIssued = false
+	hold.batchSettled = false
 	gxbBattleProcessNext(hold)
 	return true
 end
