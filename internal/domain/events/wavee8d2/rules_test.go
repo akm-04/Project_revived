@@ -139,6 +139,15 @@ func TestSupplyBoxDetailsAndPurchaseGate(t *testing.T) {
 	if err := SupplyBoxPurchaseAllowed(row, 20, map[int64]bool{80004027: true}); !errors.Is(err, ErrRefused) {
 		t.Fatalf("row 2 already bought = %v", err)
 	}
+	if SupplyBoxDiscountExpired(row, row.ChargeID, start, start.Add(24*time.Hour)) {
+		t.Fatal("normal charge is not bound to the discount window")
+	}
+	if SupplyBoxDiscountExpired(row, row.DiscountChargeID, start, start.Add(time.Duration(SupplyBoxDiscountSeconds)*time.Second)) {
+		t.Fatal("discount refused at the exact window edge")
+	}
+	if !SupplyBoxDiscountExpired(row, row.DiscountChargeID, start, start.Add(time.Duration(SupplyBoxDiscountSeconds)*time.Second+time.Second)) {
+		t.Fatal("expired discount still accepted")
+	}
 }
 
 func TestDayAndOccurrenceWindows(t *testing.T) {

@@ -21,9 +21,9 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// Claims reads and reserves the shared claim ledger rows of one occurrence.
+// Claims counts the current week's purchases and reserves one claim row.
 type Claims interface {
-	ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]appevents.Claim, error)
+	ClaimCountsByAwardPeriodPrefixTx(context.Context, tx.Queryer, int64, int64, string) (map[int64]int64, error)
 	InsertClaimTx(context.Context, tx.Tx, appevents.Claim) (appevents.Claim, bool, error)
 }
 
@@ -62,11 +62,11 @@ func (c Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.Pl
 	if !c.ready() || q == nil || !playerID.Valid() || occurrence.ID <= 0 || at.IsZero() || occurrence.ActivityID != d.ActivityID {
 		return nil, d.ErrInvalid
 	}
-	claims, err := c.Claims.ClaimsForPlayerTx(ctx, q, int64(playerID), occurrence.ID, appevents.MaxClaimsLimit)
+	byAward, err := c.Claims.ClaimCountsByAwardPeriodPrefixTx(ctx, q, int64(playerID), occurrence.ID, d.WeekPeriod(at))
 	if err != nil {
 		return nil, err
 	}
-	return d.Details(d.Counts(records(claims), d.WeekPeriod(at)))
+	return d.Details(d.CountsByAward(byAward))
 }
 
 // ClaimRewardTx answers MID 231 with award_id 1..13. The shared MutationRunner
@@ -89,11 +89,11 @@ func (c Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope,
 	if !found {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
-	claims, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
+	byAward, err := c.Claims.ClaimCountsByAwardPeriodPrefixTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, d.WeekPeriod(at))
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	counts := d.Counts(records(claims), d.WeekPeriod(at))
+	counts := d.CountsByAward(byAward)
 	snapshot, err := c.Privileges.SnapshotTx(ctx, scope.Tx, scope.Actor.PlayerID, at)
 	if err != nil {
 		return appevents.ClaimResult{}, err
@@ -174,14 +174,6 @@ func (c Child) PurgeMinigameTx(ctx context.Context, t tx.Tx, settledBefore time.
 		return 0, d.ErrInvalid
 	}
 	return 0, nil
-}
-
-func records(claims []appevents.Claim) []d.Record {
-	out := make([]d.Record, 0, len(claims))
-	for _, claim := range claims {
-		out = append(out, d.Record{Tier: claim.Tier, Period: claim.Period})
-	}
-	return out
 }
 
 func claimReceipt(occurrenceID, playerID, rowID int64, period string) string {

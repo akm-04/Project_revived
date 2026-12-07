@@ -283,6 +283,9 @@ func (c Child) ResolveEventPackTx(ctx context.Context, transaction tx.Tx, actor 
 	if occurrence == nil || occurrence.State(at) != events.PhaseRunning {
 		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
 	}
+	if d.SupplyBoxDiscountExpired(row, chargeID, occurrence.StartsAt, at) {
+		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
+	}
 	level, known, err := c.Levels.PlayerLevelTx(ctx, transaction, actor.PlayerID)
 	if err != nil {
 		return dp.ChargeProduct{}, nil, err

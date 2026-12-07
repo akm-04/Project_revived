@@ -766,7 +766,8 @@ func main() {
 		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
 	}
 	eventIAPPackResolver := appeventsiappacks.Resolver{
-		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Gifts: eventstore.ContentGifts{}, Definitions: eventstore.Store{}, Grant: eventChoiceGrant,
+		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Claims: eventstore.Store{},
+		Gifts: eventstore.ContentGifts{}, Definitions: eventstore.Store{}, Grant: eventChoiceGrant,
 	}
 	eventIAPPackChild := func(activityID int64) appeventsiappacks.Child {
 		return appeventsiappacks.Child{ActivityID: activityID, Resolver: eventIAPPackResolver}

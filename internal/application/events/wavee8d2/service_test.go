@@ -14,6 +14,7 @@ import (
 	d "gxb.local/backend/v2/internal/domain/events/wavee8d2"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
+	dp "gxb.local/backend/v2/internal/domain/privilege"
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/payload"
@@ -415,6 +416,23 @@ func TestSupplyBoxPurchase(t *testing.T) {
 	}
 	if !child.OwnsCharge(80004029) || child.OwnsCharge(80004031) {
 		t.Fatal("charge ownership is wrong")
+	}
+}
+
+func TestSupplyBoxDiscountExpiresAfterTwelveHours(t *testing.T) {
+	start := testAt().Add(-time.Hour)
+	occurrence := testOccurrence(d.SupplyBoxActivityID, start)
+	child, _, _ := testChild(d.SupplyBoxActivityID, fakeCharges{}, fakeLevels{level: 20, known: true}, fakeClaims{}, &fakeGifts{lines: itemLines(), found: true})
+	child.Occurrences = fakeOccurrences{occurrence: occurrence, found: true}
+	child.Purchases = fakePurchases{}
+	actor := identity.ActorContext{PlayerID: 5, LogicalServerID: 1}
+
+	expired := start.Add(time.Duration(d.SupplyBoxDiscountSeconds)*time.Second + time.Second)
+	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeTx{}, actor, 80004026, "revision", expired, operation.Context{}); !errors.Is(err, dp.ErrChargeRefused) {
+		t.Fatalf("expired discount err = %v", err)
+	}
+	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeTx{}, actor, 80004021, "revision", expired, operation.Context{}); err != nil {
+		t.Fatalf("normal charge after the discount err = %v", err)
 	}
 }
 

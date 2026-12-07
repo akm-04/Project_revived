@@ -1214,7 +1214,7 @@
     },
     {
      "file": "internal/application/characterhero/fumo_service.go",
-     "line": 267,
+     "line": 268,
      "value": "serializable"
     },
     {
@@ -1232,7 +1232,7 @@
     },
     {
      "file": "internal/application/characterhero/fumo_service.go",
-     "line": 267,
+     "line": 268,
      "value": "false"
     },
     {
@@ -1256,7 +1256,7 @@
     },
     {
      "file": "internal/application/characterhero/fumo_service.go",
-     "line": 267,
+     "line": 268,
      "value": "3"
     },
     {
@@ -1312,7 +1312,7 @@
      "file": "internal/application/characterhero/fumo_service.go",
      "function": "Service.QuickFumo",
      "isolation": "serializable",
-     "line": 267,
+     "line": 268,
      "read_only": "false",
      "retry": "3"
     },
@@ -1580,7 +1580,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/fumo_service.go:271",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/fumo_service.go:272",
     "UNRESOLVED apply at internal/application/campaign/sweep.go:288",
     "UNRESOLVED body at internal/application/itemsenergy/service.go:228",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
@@ -2869,8 +2869,8 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/facts.go:46",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -4631,7 +4631,7 @@
    "isolation": [
     {
      "file": "internal/application/characterhero/fumo_service.go",
-     "line": 401,
+     "line": 414,
      "value": "serializable"
     },
     {
@@ -4644,7 +4644,7 @@
    "read_only": [
     {
      "file": "internal/application/characterhero/fumo_service.go",
-     "line": 401,
+     "line": 414,
      "value": "false"
     },
     {
@@ -4661,7 +4661,7 @@
    "retry": [
     {
      "file": "internal/application/characterhero/fumo_service.go",
-     "line": 401,
+     "line": 414,
      "value": "3"
     },
     {
@@ -4691,7 +4691,7 @@
      "file": "internal/application/characterhero/fumo_service.go",
      "function": "Service.FeedFumo",
      "isolation": "serializable",
-     "line": 401,
+     "line": 414,
      "read_only": "false",
      "retry": "3"
     },
@@ -4892,7 +4892,7 @@
     }
    ],
    "unknown": [
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/fumo_service.go:419",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/fumo_service.go:432",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -6146,8 +6146,8 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/facts.go:46",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -10623,8 +10623,8 @@
     "internal/adapters/postgres/combatstore/store.go:27",
     "internal/adapters/postgres/combatstore/store.go:311",
     "internal/adapters/postgres/eventstore/facts.go:46",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/awakening.go:18",
     "internal/adapters/postgres/i5store/awakening.go:61",
@@ -11215,8 +11215,8 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/facts.go:46",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -29603,17 +29603,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 974,
+     "line": 1002,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1030,
+     "line": 1086,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -30001,8 +30001,8 @@
     "internal/adapters/postgres/eventstore/lvbu_state.go:55",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:32",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:57",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/eventstore/zhuge_state.go:31",
     "internal/adapters/postgres/eventstore/zhuge_state.go:56",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -30228,7 +30228,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -30579,17 +30579,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 974,
+     "line": 1002,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1030,
+     "line": 1086,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -30644,7 +30644,7 @@
    ],
    "state_writes": [
     "internal/adapters/postgres/eventstore/facts.go:46",
-    "internal/adapters/postgres/eventstore/store.go:844"
+    "internal/adapters/postgres/eventstore/store.go:865"
    ],
    "transactions": [
     {
@@ -30669,7 +30669,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 939,
+     "line": 960,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -30735,7 +30735,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -31531,7 +31531,7 @@
    ],
    "state_writes": [
     "internal/adapters/postgres/eventstore/facts.go:46",
-    "internal/adapters/postgres/eventstore/store.go:844"
+    "internal/adapters/postgres/eventstore/store.go:865"
    ],
    "transactions": [
     {
@@ -31556,7 +31556,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 939,
+     "line": 960,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -31622,7 +31622,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -52310,8 +52310,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:284",
     "internal/adapters/postgres/i5store/store.go:347",
@@ -52475,8 +52475,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881"
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902"
    ],
    "system": "events/wavee13a",
    "transactions": [
@@ -52568,8 +52568,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -52836,8 +52836,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -53101,7 +53101,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:284",
     "internal/adapters/postgres/i5store/store.go:347",
@@ -70911,8 +70911,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -71157,8 +71157,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -71403,8 +71403,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -71649,8 +71649,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -87416,17 +87416,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 974,
+     "line": 1002,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1030,
+     "line": 1086,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -87480,7 +87480,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844"
+    "internal/adapters/postgres/eventstore/store.go:865"
    ],
    "system": "events",
    "transactions": [
@@ -87516,7 +87516,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -87629,17 +87629,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 974,
+     "line": 1002,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1030,
+     "line": 1086,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -87693,7 +87693,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844"
+    "internal/adapters/postgres/eventstore/store.go:865"
    ],
    "system": "events",
    "transactions": [
@@ -87729,7 +87729,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -89323,8 +89323,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881"
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902"
    ],
    "system": "events/wavee11e",
    "transactions": [
@@ -89411,8 +89411,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -89566,7 +89566,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 939,
+     "line": 960,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -90710,8 +90710,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -90880,12 +90880,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 939,
+     "line": 960,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 974,
+     "line": 1002,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -90971,7 +90971,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844"
+    "internal/adapters/postgres/eventstore/store.go:865"
    ],
    "system": "events",
    "transactions": [
@@ -90997,12 +90997,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 939,
+     "line": 960,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 974,
+     "line": 1002,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -91070,7 +91070,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:284",
     "internal/adapters/postgres/i5store/store.go:347",
@@ -91142,7 +91142,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -101172,8 +101172,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881"
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902"
    ],
    "system": "events",
    "transactions": [
@@ -101199,7 +101199,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 939,
+     "line": 960,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -101265,8 +101265,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -110304,8 +110304,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -110459,12 +110459,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 939,
+     "line": 960,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -122832,8 +122832,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
@@ -122982,8 +122982,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
@@ -123300,8 +123300,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
@@ -123450,8 +123450,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
@@ -123768,8 +123768,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
@@ -135512,8 +135512,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
@@ -142117,7 +142117,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/flipgift.go:30",
     "internal/adapters/postgres/eventstore/flipgift.go:52",
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -142355,7 +142355,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/flipgift.go:30",
     "internal/adapters/postgres/eventstore/flipgift.go:52",
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -154092,8 +154092,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -154328,8 +154328,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881"
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902"
    ],
    "system": "events/wavee11e",
    "transactions": [
@@ -154503,8 +154503,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -154673,7 +154673,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 939,
+     "line": 960,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -154755,8 +154755,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
@@ -154997,8 +154997,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
@@ -155646,7 +155646,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:284",
     "internal/adapters/postgres/i5store/store.go:347",
@@ -156325,8 +156325,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/eventstore/wavee8g1.go:134",
     "internal/adapters/postgres/eventstore/wavee8g1.go:161",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -156577,7 +156577,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -156839,8 +156839,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -157009,7 +157009,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -158800,8 +158800,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -158970,12 +158970,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 993,
+     "line": 1021,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -159061,8 +159061,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/eventstore/wavee8g1.go:250",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
@@ -159462,8 +159462,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -159708,8 +159708,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -159954,8 +159954,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -161667,7 +161667,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -162132,7 +162132,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -163727,8 +163727,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881"
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902"
    ],
    "transactions": [
     {
@@ -163811,8 +163811,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881"
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902"
    ],
    "transactions": [
     {
@@ -163898,8 +163898,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/eventstore/wave_e5_shops.go:37",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
@@ -172153,7 +172153,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -176094,8 +176094,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -176349,8 +176349,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -177127,8 +177127,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -177379,8 +177379,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881"
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902"
    ],
    "transactions": [
     {
@@ -177463,8 +177463,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881"
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902"
    ],
    "transactions": [
     {
@@ -177625,8 +177625,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881"
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902"
    ],
    "transactions": [
     {
@@ -177727,7 +177727,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -177962,8 +177962,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -178217,8 +178217,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -178700,8 +178700,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -178935,8 +178935,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881"
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902"
    ],
    "system": "events/wavee13b",
    "transactions": [
@@ -179020,8 +179020,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881"
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902"
    ],
    "system": "events/wavee13b",
    "transactions": [
@@ -179105,8 +179105,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881"
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902"
    ],
    "system": "events/wavee13b",
    "transactions": [
@@ -179193,8 +179193,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -179577,8 +179577,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -180378,7 +180378,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -180532,7 +180532,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -180632,7 +180632,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:865",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -183822,8 +183822,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -183992,7 +183992,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 939,
+     "line": 960,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -184077,8 +184077,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -184247,7 +184247,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -184415,8 +184415,8 @@
     "internal/adapters/postgres/eventstore/lvbu_state.go:55",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:32",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:57",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/eventstore/zhuge_state.go:31",
     "internal/adapters/postgres/eventstore/zhuge_state.go:56",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -184642,7 +184642,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -184969,8 +184969,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -185139,7 +185139,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 939,
+     "line": 960,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -185224,8 +185224,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:844",
-    "internal/adapters/postgres/eventstore/store.go:881",
+    "internal/adapters/postgres/eventstore/store.go:865",
+    "internal/adapters/postgres/eventstore/store.go:902",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -185394,7 +185394,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 906,
+     "line": 927,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {

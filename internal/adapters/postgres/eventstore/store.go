@@ -757,6 +757,10 @@ const occurrenceAwardClaimExists = `SELECT EXISTS(
 	SELECT 1 FROM player_event_claims WHERE occurrence_id=$1 AND player_id=$2 AND period=$3
 )`
 
+const periodClaimOutsideOccurrence = `SELECT EXISTS(
+	SELECT 1 FROM player_event_claims WHERE player_id=$1 AND tier=$2 AND period=$3 AND occurrence_id<>$4
+)`
+
 // OccurrenceAwardClaimTx reports whether one player holds the occurrence-scoped
 // award marker stored under awardKey, whatever its tier.
 func (Store) OccurrenceAwardClaimTx(ctx context.Context, query tx.Queryer, occurrenceID, playerID int64, awardKey string) (bool, error) {
@@ -765,6 +769,23 @@ func (Store) OccurrenceAwardClaimTx(ctx context.Context, query tx.Queryer, occur
 	}
 	var claimed bool
 	if err := query.QueryRow(ctx, occurrenceAwardClaimExists, occurrenceID, playerID, awardKey).Scan(&claimed); err != nil {
+		return false, err
+	}
+	return claimed, nil
+}
+
+// PeriodClaimOutsideOccurrenceTx reports whether one player holds a claim of
+// this tier and period in a different occurrence. A family whose claim window
+// spans occurrences (month card 1173) uses it so the occurrence cannot make a
+// window claim look unclaimed. The shared player root lock serializes the
+// caller's check and insert.
+func (Store) PeriodClaimOutsideOccurrenceTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID, tier int64, period string) (bool, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 || tier <= 0 ||
+		!utf8.ValidString(period) || utf8.RuneCountInString(period) < 1 || utf8.RuneCountInString(period) > 32 {
+		return false, errInvalid
+	}
+	var claimed bool
+	if err := query.QueryRow(ctx, periodClaimOutsideOccurrence, playerID, tier, period, occurrenceID).Scan(&claimed); err != nil {
 		return false, err
 	}
 	return claimed, nil
@@ -967,6 +988,13 @@ FROM (
 	GROUP BY tier
 ) grouped`
 
+const selectPlayerAwardPeriodPrefixCounts = `SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text
+FROM (
+	SELECT tier,COUNT(*) AS count FROM player_event_claims
+	WHERE player_id=$1 AND occurrence_id=$2 AND left(period,length($3))=$3
+	GROUP BY tier
+) grouped`
+
 // ClaimCountsByAwardTx counts one player's claims per award (the ledger's tier)
 // of one occurrence. It is one bounded aggregate over the shared claim ledger,
 // never a truncated page, so an unlimited row's purchase ordinal never collides
@@ -1001,6 +1029,34 @@ func (Store) ClaimCountsByAwardPrefixTx(ctx context.Context, query tx.Queryer, p
 func claimAwardCounts(ctx context.Context, query tx.Queryer, statement string, arguments ...any) (map[int64]int64, error) {
 	var raw string
 	if err := query.QueryRow(ctx, statement, arguments...).Scan(&raw); err != nil {
+		return nil, err
+	}
+	grouped := make(map[string]int64)
+	if err := json.Unmarshal([]byte(raw), &grouped); err != nil {
+		return nil, err
+	}
+	out := make(map[int64]int64, len(grouped))
+	for key, count := range grouped {
+		awardID, err := strconv.ParseInt(key, 10, 64)
+		if err != nil {
+			return nil, err
+		}
+		out[awardID] = count
+	}
+	return out, nil
+}
+
+// ClaimCountsByAwardPeriodPrefixTx counts one player's claims per award (the
+// ledger's tier) of one occurrence whose period starts with prefix. A permanent
+// occurrence's weekly family reads only the current week, so its lifetime rows
+// never push the count past a page limit.
+func (Store) ClaimCountsByAwardPeriodPrefixTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID int64, prefix string) (map[int64]int64, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 ||
+		!utf8.ValidString(prefix) || utf8.RuneCountInString(prefix) < 1 || utf8.RuneCountInString(prefix) > 32 {
+		return nil, errInvalid
+	}
+	var raw string
+	if err := query.QueryRow(ctx, selectPlayerAwardPeriodPrefixCounts, playerID, occurrenceID, prefix).Scan(&raw); err != nil {
 		return nil, err
 	}
 	grouped := make(map[string]int64)

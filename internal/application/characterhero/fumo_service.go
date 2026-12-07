@@ -263,6 +263,7 @@ func (s Service) QuickFumo(ctx context.Context, actor identity.ActorContext, par
 	if err != nil {
 		return QuickFumoResult{}, err
 	}
+	factsReady := s.objectiveFactsReady()
 	var result QuickFumoResult
 	_, _, err = s.Timed.Run(ctx, bound, profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(txctx context.Context, scope appgeneration.TimedScope) error {
 		if err := s.Fencer.FenceActorTx(txctx, scope.Tx, actor, scope.Operation.DecisionAt()); err != nil {
@@ -302,6 +303,13 @@ func (s Service) QuickFumo(ctx context.Context, actor identity.ActorContext, par
 		if err != nil {
 			return ErrHeroFumoUnavailable
 		}
+		factContext := txctx
+		if factsReady {
+			factContext, err = s.Facts.PrepareTx(txctx, scope.Tx, actor.PlayerID, scope.Operation)
+			if err != nil {
+				return err
+			}
+		}
 		locked, _, err := s.DailyConsume.LockBuyTx(txctx, scope.Tx, actor.PlayerID, modes.Day(scope.Operation.DecisionAt()), scope.Operation.DecisionAt())
 		if err != nil {
 			return err
@@ -335,6 +343,11 @@ func (s Service) QuickFumo(ctx context.Context, actor identity.ActorContext, par
 		}
 		if err := s.ProgressionStore.SaveHeroStateTx(txctx, scope.Tx, hero, oldVersion); err != nil {
 			return err
+		}
+		if factsReady {
+			if err := s.Facts.RecordTx(factContext, scope.Tx, bound, objective.Fact{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: "EQUIPMENT_ENCHANTED", Delta: 1}); err != nil {
+				return err
+			}
 		}
 		result = QuickFumoResult{Fumo: hero.Fumo[equipIndex-1], Cost: rule.CrystalCost}
 		return nil

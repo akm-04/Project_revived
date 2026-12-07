@@ -87,6 +87,28 @@ func TestFeedFumoEmitsEquipmentEnchantedMissionFactOnce(t *testing.T) {
 	}
 }
 
+func TestQuickFumoEmitsEquipmentEnchantedMissionFactOnce(t *testing.T) {
+	svc, _, _ := equippedFumoHero(t, 0)
+	recorder := attachFumoMissionFacts(&svc)
+	svc.Timed.Runner = tx.Runner{DB: fakeDB{}}
+	svc.DailyConsume = &quickFumoCounters{}
+	svc.MaterialCosts = quickFumoDebit{}
+	op := testOp(t, "6b6b6b6b-6b6b-4b6b-8b6b-6b6b6b6b6b6b")
+	if _, err := svc.QuickFumo(context.Background(), testActor(t), 11, 5, op); err != nil {
+		t.Fatal(err)
+	}
+	if len(recorder.facts) != 1 {
+		t.Fatalf("quick fumo facts %#v", recorder.facts)
+	}
+	fact := recorder.facts[0]
+	if fact.Kind != "EQUIPMENT_ENCHANTED" || fact.Delta != 1 || fact.SourceDomain != "character-hero" || fact.SourceBusinessKey != op.ID.String() || fact.PlayerID != testActor(t).PlayerID {
+		t.Fatalf("quick fumo fact shape %#v", fact)
+	}
+	if recorder.txs[0] == nil {
+		t.Fatal("quick fumo fact was recorded outside a transaction")
+	}
+}
+
 func TestFeedFumoDoesNotEmitWhenTheOwnerWriteFails(t *testing.T) {
 	svc, ps, _ := equippedFumoHero(t, 0)
 	recorder := attachFumoMissionFacts(&svc)

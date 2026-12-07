@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
 
 	"gxb.local/backend/v2/internal/domain/modes"
@@ -85,13 +84,6 @@ var (
 	ErrInsufficientCrystal = errors.New("vip weekly insufficient crystal")
 )
 
-// Record is the claim-ledger view one purchase row contributes: its client
-// row id and its stored period.
-type Record struct {
-	Tier   int64
-	Period string
-}
-
 // WeekPeriod is the claim-ledger period prefix of the GMT+8 game week
 // containing at (Monday 05:00 boundary, D84). Every purchase of that week
 // shares it and appends its ordinal.
@@ -105,18 +97,15 @@ func PurchasePeriod(at time.Time, ordinal int64) string {
 	return WeekPeriod(at) + ":" + strconv.FormatInt(ordinal, 10)
 }
 
-func inWeek(period, week string) bool {
-	return strings.HasPrefix(period, week+":")
-}
-
-// Counts returns the purchases per row id (index 0 is row 1) of one week.
-func Counts(records []Record, week string) []int64 {
+// CountsByAward returns the purchases per row id (index 0 is row 1) from the
+// current week's per-award counts.
+func CountsByAward(byAward map[int64]int64) []int64 {
 	counts := make([]int64, RowCount)
-	for _, record := range records {
-		if record.Tier < 1 || record.Tier > RowCount || !inWeek(record.Period, week) {
+	for rowID, count := range byAward {
+		if rowID < 1 || rowID > RowCount || count < 0 {
 			continue
 		}
-		counts[record.Tier-1]++
+		counts[rowID-1] = count
 	}
 	return counts
 }
