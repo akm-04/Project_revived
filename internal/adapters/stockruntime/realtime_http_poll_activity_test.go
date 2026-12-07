@@ -214,8 +214,8 @@ func TestHTTPPollExpiredSessionDoesNotTouchActivity(t *testing.T) {
 
 	before := recorder.touches.Load()
 	status, _ := pollFailureBody(t, handler, pollRequest{SessionID: sessionID, Ack: sequence})
-	if status != http.StatusUnauthorized {
-		t.Fatalf("expired poll status=%d, want 401", status)
+	if status != http.StatusGone {
+		t.Fatalf("expired poll status=%d, want 410", status)
 	}
 	if got := recorder.touches.Load(); got != before {
 		t.Fatalf("expired poll touched activity %d times, want none", got-before)

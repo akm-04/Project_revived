@@ -529,9 +529,9 @@ ok(restartCalls == 1 and exitProgramCalls == 0, "relogin alert callback restarte
 scheduler.advance(10)
 ok(totalHeldPolls() == pollsAfterReloginSetup, "relogin stopped polling without a retry")
 
--- Server restarted: the in-memory poll session is gone, so the held poll and a
--- concurrent chat send both get the 401 + 20003 relogin signal. The player sees
--- one alert, no request retries, and a stock reconnect cannot open a new session.
+-- Account session revoked: the held poll and a concurrent chat send both get the
+-- 401 + 20003 relogin signal. The player sees one alert, no request retries, and a
+-- stock reconnect cannot open a new session.
 local restartedSession = cjson.encode({ error_code = 20003, error_msg = "Unstable network,try to relogin!" })
 local restartAlertsBefore = #alertCalls
 local restartPoll, restartBackend = freshPollingBackend()
@@ -563,6 +563,30 @@ ok(#alertCalls == closeAlertsBefore + 1, "an unknown session on a close opened o
 local requestsBeforeCloseReply = #httpRequests
 scheduler.advance(10)
 ok(#httpRequests == requestsBeforeCloseReply, "the close relogin cancelled its retry")
+
+-- The poll session expired while the app sat in the background (or the process
+-- restarted) but the account session is live: 410 reopens the sockets on a new
+-- poll session without an alert.
+local goneBody = cjson.encode({ error_code = 410 })
+for _, goneCase in ipairs({ "poll", "send", "close" }) do
+	local goneAlertsBefore = #alertCalls
+	local gonePoll, goneBackend = freshPollingBackend()
+	local goneRequest = gonePoll
+	if goneCase == "send" then
+		goneBackend:sendChatMessage("after background")
+		goneRequest = lastRequest()
+	elseif goneCase == "close" then
+		goneBackend:closeChatRoom()
+		goneRequest = lastRequest()
+	end
+	local sessionsBeforeGone = createdSessionCount()
+	goneRequest:complete(goneBody, 410)
+	scheduler.advance(6)
+	ok(#alertCalls == goneAlertsBefore, "410 on a " .. goneCase .. " did not alert")
+	if goneCase ~= "close" then
+		ok(createdSessionCount() == sessionsBeforeGone + 1, "410 on a " .. goneCase .. " reopened on a new poll session")
+	end
+end
 
 local refusedAlertsBefore = #alertCalls
 local refusedPoll = freshPollingBackend()
