@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/activities/Activity1212.lua",
+  "stock_sha256": "a3b326eebe3d31dcb34ead0132c1ac4a133e36579cdb5e4da63c10766fbbf0ae",
+  "kind": "replace_exact",
+  "anchor": "\t\t\t\t\t\tlocal var_5_0 = xyd.WindowManager.get():getWindow(\"walfare_activities\")\n\n\t\t\t\t\t\tif var_5_0 and not tolua.isnull(var_5_0) then\n\t\t\t\t\t\t\tvar_5_0:updateActivitiesShow()\n\t\t\t\t\t\tend\n",
+  "insert": "overlay.lua",
+  "origin": "wavee9b P2 (Luna sweep): Activity1212.lua:34-55 leaves state CAN_GET after a successful claim, so every further tap calls getActivityReward again and handleRewards re-applies the reply's awards to the local inventory. Mark the window claimed and disable the button inside xyd.error.OK only."
+}

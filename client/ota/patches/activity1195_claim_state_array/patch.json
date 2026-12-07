@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/activities/Activity1195.lua",
+  "stock_sha256": "268fd003e2ec817a4652b3876564fe69c1e8d64f65f3106b955a62b75071a772",
+  "kind": "replace_exact",
+  "anchor": "\t\t\t\t\t\targ_9_0.activities[arg_9_3].details.is_awarded = 1\n",
+  "insert": "overlay.lua",
+  "origin": "wavee8i1b P2 (Luna sweep): Activity1195.lua:184-186 overwrites details.is_awarded (a per-row array the server sends) with scalar 1, while the renderer indexes it by row at :156. Claiming row 2 then breaks row 1's state. Update only the claimed row's entry."
+}
