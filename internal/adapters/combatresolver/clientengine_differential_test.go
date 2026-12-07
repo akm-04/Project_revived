@@ -118,6 +118,8 @@ type clientResult struct {
 	Reseeds       uint64         `json:"reseeds"`
 	EngineMS      uint64         `json:"engine_ms"`
 	MemoryKB      uint64         `json:"memory_kb"`
+	WallMS        uint64         `json:"wall_ms"`
+	HeapKB        uint64         `json:"heap_kb"`
 	CancelReason  string         `json:"cancel_reason"`
 }
 
@@ -137,7 +139,13 @@ type clientSentinel struct {
 	StringAliasIsolated    bool   `json:"string_alias_isolated"`
 	LiveAliasAbsent        bool   `json:"live_alias_absent"`
 	JobStringCopiesPrivate bool   `json:"job_string_copies_private"`
-	Mode                   string `json:"mode"`
+	WaveMemoryKBBefore     uint64 `json:"wave_memory_kb_before"`
+	WaveMemoryKBAfter      uint64 `json:"wave_memory_kb_after"`
+	// V6 T0081: job 1's battle sandbox is not retained by the parsed table
+	// cache, so it is collectable after release() + finishWave().
+	Job1EnvironmentCaptured  bool   `json:"job1_environment_captured"`
+	Job1EnvironmentCollected bool   `json:"job1_environment_collected"`
+	Mode                     string `json:"mode"`
 }
 
 type clientHarnessOutput struct {
@@ -450,6 +458,12 @@ func TestClientEngineDifferentialLuaJIT(t *testing.T) {
 			}
 			if !sentinel.JobStringCopiesPrivate {
 				t.Fatalf("job string tables are not private copies: %+v", sentinel)
+			}
+			if !sentinel.Job1EnvironmentCaptured {
+				t.Fatalf("harness captured no job 1 environment: %+v", sentinel)
+			}
+			if !sentinel.Job1EnvironmentCollected {
+				t.Fatalf("job 1's battle environment is still reachable after release: %+v", sentinel)
 			}
 			if sentinel.Mode != mode {
 				t.Fatalf("harness mode = %q", sentinel.Mode)

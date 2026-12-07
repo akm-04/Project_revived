@@ -81,6 +81,19 @@ cc = {
 
 package.path = engineRoot .. "/?.lua;" .. package.path
 
+-- V6 Opt A: this mode proves the device prefers a host cjson decoder. The
+-- shim answers one marker payload, so the facade's decode path is observed; the
+-- mode exits before any job runs.
+if stockMode == "cjson" then
+	package.preload["cjson"] = function()
+		return {
+			decode = function()
+				return { kind = "NAMED", keys = {}, rows = { { id = "1", marker = "cjson" } } }
+			end,
+		}
+	end
+end
+
 local function jsonShape(value)
 	if type(value) ~= "table" then
 		return value
@@ -215,9 +228,41 @@ local wire = {
 
 local capability = selftest.capability == true
 local capabilityTableLoads = tableLoads
-local called, result = pcall(runner.run, wire)
-if not called then
-	writeFile(outputPath, encodeJSON({ capability = capability, capability_table_loads = capabilityTableLoads, thrown = tostring(result) }))
+local metrics = type(device.probeMetrics) == "function" and device.probeMetrics() or {}
+if stockMode == "cjson" then
+	local decoded = device.tables("attr")
+	local cjsonUsed = type(decoded) == "table" and decoded.kind == "NAMED" and
+		type(decoded.rows) == "table" and decoded.rows[1] ~= nil and decoded.rows[1].marker == "cjson"
+	writeFile(outputPath, encodeJSON({ cjson_used = cjsonUsed, capability = capability,
+		probe_ms = metrics.ms or 0, probe_files = metrics.files or 0 }))
 	os.exit(0)
 end
-writeFile(outputPath, encodeJSON({ capability = capability, capability_table_loads = capabilityTableLoads, result = result }))
+-- V6: warmStep decodes the corpus a frame slice at a time (at least one table
+-- per call) before the first job, so the overlay can keep the UI responsive.
+local warmCalls, warmDone, warmMinLoads = 0, false, math.huge
+while warmCalls < 200 do
+	local before = tableLoads
+	warmCalls = warmCalls + 1
+	warmDone = device.warmStep(8) == true
+	local loads = tableLoads - before
+	if loads < warmMinLoads then
+		warmMinLoads = loads
+	end
+	if warmDone then
+		break
+	end
+end
+local warm = {
+	calls = warmCalls,
+	done = warmDone,
+	min_table_loads = warmDone and warmMinLoads or 0,
+}
+
+local called, result = pcall(runner.run, wire)
+if not called then
+	writeFile(outputPath, encodeJSON({ capability = capability, capability_table_loads = capabilityTableLoads,
+		probe_ms = metrics.ms or 0, probe_files = metrics.files or 0, warm = warm, thrown = tostring(result) }))
+	os.exit(0)
+end
+writeFile(outputPath, encodeJSON({ capability = capability, capability_table_loads = capabilityTableLoads,
+	probe_ms = metrics.ms or 0, probe_files = metrics.files or 0, warm = warm, result = result }))

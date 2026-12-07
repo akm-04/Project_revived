@@ -271,6 +271,27 @@ func TestDecodeClientUploadAcceptsTheOverlayEncodedBody(t *testing.T) {
 	}
 }
 
+func TestDecodeClientUploadValidatesOptionalTimingTelemetry(t *testing.T) {
+	accepted := clientBattleUploadedPayload(t, func(fields map[string]any) {
+		fields["wall_ms"] = 500
+		fields["setup_ms"] = 120
+	})
+	if _, err := decodeClientUpload(accepted); err != nil {
+		t.Fatalf("overlay timing telemetry refused: %v", err)
+	}
+	for name, value := range map[string]json.RawMessage{
+		"wall_ms":  json.RawMessage("500.5"),
+		"setup_ms": json.RawMessage("-1"),
+	} {
+		rejected := clientBattleUploadedPayload(t, func(fields map[string]any) {
+			fields[name] = value
+		})
+		if _, err := decodeClientUpload(rejected); err == nil {
+			t.Fatalf("%s accepted an invalid value %s", name, value)
+		}
+	}
+}
+
 func TestDecodeClientUploadNamesTheRejectedCheck(t *testing.T) {
 	payload := clientBattleUploadedPayload(t, func(fields map[string]any) {
 		fields["outcome"].(map[string]any)["frames"] = json.RawMessage("900.0")

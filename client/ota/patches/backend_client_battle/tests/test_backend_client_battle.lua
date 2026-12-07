@@ -100,8 +100,16 @@ ok(string.find(PATCHED_SOURCE, "GXB_HTTP_POLL", 1, true) ~= nil, "backend_http_p
 ok(string.find(PATCHED_SOURCE, "arg_10_1.error_code ~= 35033", 1, true) ~= nil, "league retry patch is composed")
 
 -- Host -----------------------------------------------------------------------
-local scheduler = { now = 0, nextId = 1, tasks = {} }
+local scheduler = { now = 0, nextId = 1, tasks = {}, autoZero = true }
 function scheduler.performWithDelayGlobal(callback, delay)
+	-- A headless host has no frame loop: a next-frame (0 delay) slice runs at
+	-- once, so the existing synchronous assertions still hold. The cooperative
+	-- section clears autoZero to drive the slices by hand, one frame each.
+	if scheduler.autoZero and delay == 0 then
+		scheduler.now = scheduler.now + delay
+		callback()
+		return 0
+	end
 	local id = scheduler.nextId
 	scheduler.nextId = id + 1
 	scheduler.tasks[id] = { at = scheduler.now + delay, callback = callback }
@@ -363,16 +371,53 @@ local function uploadedResult(job)
 end
 
 local function installModules(options)
-	for _, name in ipairs({ "app.gxb.battle.runner", "app.gxb.battle.manifest", "app.gxb.battle.selftest" }) do
+	for _, name in ipairs({ "app.gxb.battle.runner", "app.gxb.battle.manifest", "app.gxb.battle.selftest",
+		"app.gxb.battle_device" }) do
 		package.loaded[name] = nil
 		package.preload[name] = nil
 	end
 	if options.runner ~= nil then
 		package.preload["app.gxb.battle.runner"] = function()
-			return { run = function(job)
-				STATE.runnerCalls[#STATE.runnerCalls + 1] = job
-				return options.runner(job)
-			end }
+			local runner = {
+				run = function(job)
+					STATE.runnerCalls[#STATE.runnerCalls + 1] = job
+					return options.runner(job)
+				end,
+				-- V6 cooperative path: a handle that yields options.steps slices
+				-- before it completes, so a frame-sliced host can be observed.
+				start = function(job)
+					STATE.runnerCalls[#STATE.runnerCalls + 1] = job
+					local remaining = options.steps or 0
+					local produced
+					local function settle()
+						if produced == nil then
+							produced = options.runner(job)
+						end
+						return produced
+					end
+					return {
+						step = function()
+							if remaining > 0 then
+								remaining = remaining - 1
+								STATE.yieldedSlices = (STATE.yieldedSlices or 0) + 1
+								return true
+							end
+							settle()
+							return false
+						end,
+						result_value = function() return settle() end,
+						status = function() return remaining > 0 and "RUNNING" or "DONE" end,
+						abort = function()
+							remaining = 0
+							return settle()
+						end,
+					}
+				end,
+				finishWave = function()
+					STATE.finishWaveCalls = (STATE.finishWaveCalls or 0) + 1
+				end,
+			}
+			return runner
 		end
 	end
 	if options.manifest ~= nil then
@@ -385,6 +430,11 @@ local function installModules(options)
 			return options.selftest
 		end
 	end
+	if options.device ~= nil then
+		package.preload["app.gxb.battle_device"] = function()
+			return options.device
+		end
+	end
 end
 
 local function buildBackend(options)
@@ -392,6 +442,8 @@ local function buildBackend(options)
 	STATE.runnerCalls = {}
 	STATE.loadingCalls = { add = 0, remove = 0, reset = 0 }
 	STATE.alertCalls = {}
+	STATE.yieldedSlices = 0
+	STATE.finishWaveCalls = 0
 	installModules(options)
 	local chunk, loadError = loadstring(PATCHED_SOURCE, "@patched-Backend.lua")
 	assert(chunk, tostring(loadError))
@@ -539,6 +591,10 @@ do
 	ok(body.attempt_id == job.attempt_id, "the upload carries the common attempt_id")
 	ok(body.engine_abi == job.engine_abi and body.corpus_id == job.corpus_id, "the upload carries the common engine_abi and corpus_id")
 	ok(body.engine_ms == 456, "the upload carries the runner engine_ms")
+	ok(type(body.wall_ms) == "number" and body.wall_ms >= 0 and body.wall_ms <= 600000,
+		"the upload carries the job wall_ms telemetry")
+	ok(type(body.setup_ms) == "number" and body.setup_ms >= 0 and body.setup_ms <= 600000,
+		"the upload carries the job setup_ms telemetry")
 	ok(body.outcome.star == 2 and body.outcome.timed_out == false and body.outcome.frames == 321 and body.outcome.report_error == false,
 		"the upload carries the full domain outcome")
 	ok(body.report == '{"winner":1,"log":[]}' and body.draws == 17 and body.reseeds == 3, "the upload carries report, draws and reseeds")
@@ -572,16 +628,22 @@ do
 	local start = #httpRequests
 	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
 	held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
-	ok(#STATE.runnerCalls == 2, "both jobs in one 39901 reply ran once")
+	-- V6 frame scheduling: one job at a time. The second job starts only after
+	-- the first upload is accepted, on the next frame tick.
+	ok(#STATE.runnerCalls == 1, "the first job of the batch ran; the second waited for its upload")
 	local uploads = findUploads(start)
-	ok(#uploads == 2, "both results were uploaded")
-	ok(uploads[1].postValues.payload ~= uploads[2].postValues.payload, "the two uploads carry their own attempt results")
+	ok(#uploads == 1, "the first result was uploaded before the second job started")
 	local requestsBefore = #httpRequests
 	uploads[1]:complete(cjson.encode({ state = "STORED" }), 200)
+	ok(#STATE.runnerCalls == 2, "the second job started on the next frame after the first upload was accepted")
+	uploads = findUploads(start)
+	ok(#uploads == 2, "both results were uploaded")
+	ok(uploads[1].postValues.payload ~= uploads[2].postValues.payload, "the two uploads carry their own attempt results")
 	ok(findResend(requestsBefore, BATTLE_MID) == nil, "the held request waits for every upload in the set")
 	uploads[2]:complete(cjson.encode({ state = "STORED" }), 200)
-	local resend = findResend(requestsBefore, BATTLE_MID)
+	local resend = findResend(#httpRequests - 1, BATTLE_MID)
 	ok(resend ~= nil, "the held request is re-sent once after the last upload")
+	ok(STATE.finishWaveCalls == 1, "the wave ran one end-of-wave collection")
 	resend:complete(cjson.encode({ error_code = 0, result = "both" }), 200)
 	ok(callbacks.count == 1, "the two-job set fired its terminal callback once")
 end
@@ -869,7 +931,9 @@ do
 	os.time = function() return clock.value end
 	local ran, failure = pcall(function()
 		local backend = buildBackend(CAPABLE)
-		local job = makeJob({ attempt_id = "fefefefe-fefe-4efe-afef-fefefefefefe", deadline_unix = clock.value - 10 })
+		-- V6 checks the deadline before a job starts, so this budget test keeps a
+		-- live deadline; the bounded wait still ends at it.
+		local job = makeJob({ attempt_id = "fefefefe-fefe-4efe-afef-fefefefefefe", deadline_unix = clock.value + 30 })
 		local callbacks = { count = 0 }
 		local start = #httpRequests
 		local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
@@ -897,6 +961,233 @@ do
 		ok(countUploads(start) == 3, "A247: the bounded duplicate path keeps the upload cap")
 		ok(#scheduledTasks() == 0, "A247: an exhausted hold leaves no wait behind")
 	end)
+	os.time = realTime
+	if not ran then
+		error(failure, 0)
+	end
+end
+
+-- 16. V6: the wave is frame-sliced, never one blocking run ---------------
+do
+	scheduler.autoZero = false
+	local realTime = os.time
+	local clock = { value = 4000 }
+	scheduler.now = clock.value
+	os.time = function() return clock.value end
+	local ran, failure = pcall(function()
+		local backend = buildBackend({ manifest = CAPABLE.manifest, selftest = CAPABLE.selftest,
+			runner = uploadedResult, steps = 3 })
+		local job = makeJob({ attempt_id = "16161616-1616-4161-8161-161616161616", deadline_unix = clock.value + 300 })
+		local start = #httpRequests
+		local held = sendBattle(backend, function() end)
+		held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+		ok(#STATE.runnerCalls == 0, "V6: no job runs synchronously when the scheduler queues the frame")
+		local frames = 0
+		while findUpload(start) == nil and frames < 16 do
+			local tasks = scheduledTasks()
+			ok(#tasks == 1, "V6: exactly one frame slice is outstanding")
+			fireScheduled(tasks[1], clock)
+			frames = frames + 1
+		end
+		ok(frames >= 3, "V6: the job yielded across frames instead of blocking (" .. frames .. " frames)")
+		ok((STATE.yieldedSlices or 0) >= 3, "V6: the runner handle was stepped in separate slices")
+		local upload = findUpload(start)
+		ok(upload ~= nil, "V6: the sliced job still produced its upload")
+		upload:complete(cjson.encode({ state = "STORED" }), 200)
+		ok(findResend(#httpRequests - 1, BATTLE_MID) ~= nil, "V6: the sliced wave re-sent the held request")
+		lastRequest():complete(cjson.encode({ error_code = 0 }), 200)
+	end)
+	scheduler.autoZero = true
+	os.time = realTime
+	if not ran then
+		error(failure, 0)
+	end
+end
+
+-- 17. V6: an HTTP 409 refusal body is terminal, not success ----------------
+do
+	local backend = buildBackend(CAPABLE)
+	local firstJob = makeJob({ attempt_id = "17171717-1717-4171-8171-171717171717" })
+	local secondJob = makeJob({ attempt_id = "18181818-1818-4181-8181-181818181818" })
+	local callbacks = {}
+	local start = #httpRequests
+	local held = sendBattle(backend, function(code, body)
+		callbacks[#callbacks + 1] = { code = code, body = body }
+	end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
+	ok(#STATE.runnerCalls == 1, "V6: one job ran before the upload refusal")
+	local upload = findUpload(start)
+	ok(upload ~= nil, "V6: the first job uploaded")
+	local requestsBefore = #httpRequests
+	upload:complete(cjson.encode({ error_code = 35028, error_msg = "invalid" }), 409)
+	ok(#STATE.runnerCalls == 1, "V6: a 409 refusal stopped the rest of the batch")
+	ok(findUpload(requestsBefore) == nil, "V6: the refused batch uploaded nothing else")
+	local resend = findResend(requestsBefore, BATTLE_MID)
+	ok(resend ~= nil, "V6: the refused batch handed the held request back once")
+	resend:complete(cjson.encode({ error_code = 0, result = "server" }), 200)
+	ok(#callbacks == 1 and callbacks[1].code == xyd.error.OK and callbacks[1].body.result == "server",
+		"V6: the terminal callback receives the server's real reply")
+end
+
+-- 18. V6: a job past its deadline is never simulated -----------------------
+do
+	local realTime = os.time
+	local clock = { value = 5000 }
+	scheduler.now = clock.value
+	os.time = function() return clock.value end
+	local ran, failure = pcall(function()
+		local backend = buildBackend(CAPABLE)
+		local job = makeJob({ attempt_id = "19191919-1919-4191-8191-191919191919", deadline_unix = clock.value - 10 })
+		local callbacks = {}
+		local start = #httpRequests
+		local held = sendBattle(backend, function(code, body)
+			callbacks[#callbacks + 1] = { code = code, body = body }
+		end)
+		held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+		ok(#STATE.runnerCalls == 0, "V6: an already-expired job was not simulated")
+		ok(findUpload(start) == nil, "V6: an expired job uploaded nothing")
+		local resend = findResend(#httpRequests - 1, BATTLE_MID)
+		ok(resend ~= nil, "V6: the expired wave handed the held request back once")
+		resend:complete(cjson.encode({ error_code = 0, result = "expired" }), 200)
+		ok(#callbacks == 1 and callbacks[1].body.result == "expired", "V6: the expired wave ended in the server's reply")
+		ok(STATE.finishWaveCalls == 1, "V6: an expired wave still ran its end-of-wave collection")
+	end)
+	os.time = realTime
+	if not ran then
+		error(failure, 0)
+	end
+end
+
+-- 19. V6: the corpus warms across frames before Job 1 starts --------------
+do
+	scheduler.autoZero = false
+	local realTime = os.time
+	local clock = { value = 6000 }
+	local monotonic = { value = 1000 }
+	scheduler.now = clock.value
+	os.time = function() return clock.value end
+	local warmCalls = 0
+	local deviceStub = {
+		now_ms = function() return monotonic.value end,
+		warmStep = function(budget)
+			warmCalls = warmCalls + 1
+			ok(budget == 8, "V6: a warm slice asks the device for 8 ms")
+			ok(#STATE.runnerCalls == 0, "V6: warming runs before the engine starts")
+			return warmCalls >= 3
+		end,
+	}
+	local ran, failure = pcall(function()
+		local backend = buildBackend({ manifest = CAPABLE.manifest, selftest = CAPABLE.selftest,
+			runner = function(job)
+				monotonic.value = 1500
+				local produced = uploadedResult(job)
+				produced.setup_ms = 120
+				return produced
+			end, steps = 1, device = deviceStub })
+		local job = makeJob({ attempt_id = "1a1a1a1a-1a1a-4a1a-8a1a-1a1a1a1a1a1a", deadline_unix = clock.value + 300 })
+		local start = #httpRequests
+		local held = sendBattle(backend, function() end)
+		held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+		ok(warmCalls == 0, "V6: the reply callback does not warm the corpus inline")
+		ok(#STATE.runnerCalls == 0, "V6: the job waits for the warm slices")
+		local frames = 0
+		while #STATE.runnerCalls == 0 and frames < 8 do
+			local tasks = scheduledTasks()
+			ok(#tasks == 1, "V6: one warm slice is outstanding per frame")
+			fireScheduled(tasks[1], clock)
+			frames = frames + 1
+		end
+		ok(frames >= 3, "V6: warming yielded across frames (" .. frames .. " frames)")
+		ok(#STATE.runnerCalls == 1, "V6: the job started only after warming completed")
+		while findUpload(start) == nil and frames < 16 do
+			local tasks = scheduledTasks()
+			ok(#tasks == 1, "V6: one job slice is outstanding per frame")
+			fireScheduled(tasks[1], clock)
+			frames = frames + 1
+		end
+		local upload = assert(findUpload(start))
+		local body = requestPayload(upload)
+		ok(body.wall_ms == 500, "V6: wall_ms spans warming and stepping on the device clock (" .. tostring(body.wall_ms) .. ")")
+		ok(body.setup_ms == 120, "V6: setup_ms is the runner's measured setup")
+		upload:complete(cjson.encode({ state = "STORED" }), 200)
+		lastRequest():complete(cjson.encode({ error_code = 0 }), 200)
+	end)
+	scheduler.autoZero = true
+	os.time = realTime
+	if not ran then
+		error(failure, 0)
+	end
+end
+
+-- 20. V6: a deadline that passes while warming stops Job 1 ------------------
+do
+	scheduler.autoZero = false
+	local realTime = os.time
+	local clock = { value = 7000 }
+	scheduler.now = clock.value
+	os.time = function() return clock.value end
+	local ran, failure = pcall(function()
+		local backend = buildBackend({ manifest = CAPABLE.manifest, selftest = CAPABLE.selftest,
+			runner = uploadedResult, device = {
+				now_ms = function() return scheduler.now end,
+				warmStep = function() return false end,
+			} })
+		local job = makeJob({ attempt_id = "1b1b1b1b-1b1b-4b1b-8b1b-1b1b1b1b1b1b", deadline_unix = clock.value + 30 })
+		local start = #httpRequests
+		local held = sendBattle(backend, function() end)
+		held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+		local task = scheduledTasks()[1]
+		ok(task ~= nil, "V6: the first warm slice is scheduled")
+		scheduler.tasks[task.id] = nil
+		task.callback()
+		ok(#STATE.runnerCalls == 0, "V6: no engine starts while the corpus is warming")
+		-- The job deadline passes between two warm slices.
+		clock.value = clock.value + 60
+		scheduler.now = clock.value
+		task = scheduledTasks()[1]
+		ok(task ~= nil, "V6: another warm slice is scheduled before the deadline")
+		scheduler.tasks[task.id] = nil
+		task.callback()
+		ok(#STATE.runnerCalls == 0, "V6: a job that expired while warming never starts")
+		ok(findUpload(start) == nil, "V6: the expired job uploaded nothing")
+		local resend = findResend(#httpRequests - 1, BATTLE_MID)
+		ok(resend ~= nil, "V6: the expired warm handed the held request back once")
+		resend:complete(cjson.encode({ error_code = 0, result = "expired" }), 200)
+	end)
+	scheduler.autoZero = true
+	os.time = realTime
+	if not ran then
+		error(failure, 0)
+	end
+end
+
+-- 21. V6: an abandoned hold stops warming before any engine start -----------
+do
+	scheduler.autoZero = false
+	local realTime = os.time
+	local clock = { value = 8000 }
+	scheduler.now = clock.value
+	os.time = function() return clock.value end
+	local ran, failure = pcall(function()
+		local backend = buildBackend({ manifest = CAPABLE.manifest, selftest = CAPABLE.selftest,
+			runner = uploadedResult, device = {
+				now_ms = function() return scheduler.now end,
+				warmStep = function() return false end,
+			} })
+		local job = makeJob({ attempt_id = "1c1c1c1c-1c1c-4c1c-8c1c-1c1c1c1c1c1c", deadline_unix = clock.value + 300 })
+		local held = sendBattle(backend, function() end)
+		held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+		local task = scheduledTasks()[1]
+		ok(task ~= nil, "V6: the warm slice is scheduled before abandonment")
+		scheduler.tasks[task.id] = nil
+		task.callback()
+		ok(#STATE.runnerCalls == 0, "V6: the job has not started while warming")
+		fireBackground()
+		ok(#scheduledTasks() == 0, "V6: abandoning the hold cancels the warm frame")
+		ok(#STATE.runnerCalls == 0, "V6: an abandoned hold never starts the engine")
+		ok(STATE.finishWaveCalls == 1, "V6: an abandoned warm still ran the end-of-wave collection")
+	end)
+	scheduler.autoZero = true
 	os.time = realTime
 	if not ran then
 		error(failure, 0)

@@ -67,8 +67,13 @@ CLIENT_BATTLE_ROUTE_V3 ruling 8 hook and composes with every other Backend.lua p
 `backend_client_battle` sorts before `backend_http_poll`, so the poll overlay is inserted after the hook, and the
 two `league_room_stop_*` patches replace functions the hook does not touch. The hook reads the engine capability
 from `app/gxb/battle/selftest.lua` (`capability == true`), the header value from `app/gxb/battle/manifest.lua`
-(`engine_abi` and `corpus_id`), and runs each job through `app/gxb/battle/runner.lua` `run(job)`; an absent or
-false capability leaves the header off, and an absent runner declines `LOAD_ERROR`. The device facade
+(`engine_abi` and `corpus_id`), and runs each job through `app/gxb/battle/runner.lua`: the V6 hook calls
+`start(job)` and steps its handle once per scheduler frame, so the UI keeps rendering and an upload refusal is
+seen between slices, then re-sends the held request and calls `finishWave()` once per batch (a release without
+`start` still runs `run(job)` blocking). Before the first job it warms the corpus through
+`battle_device.warmStep(8)` one frame slice at a time, so the 45-table decode never blocks a frame, and it stops
+warming as soon as the job deadline passes or the hold is abandoned. An absent or false capability leaves the
+header off, and an absent runner declines `LOAD_ERROR`. The device facade
 `app/gxb/battle_device.lua` installs `runner.run` and `selftest.capability`: the capability is true only when the
 default engine, reading the decompiled corpus the OTA build ships under `app/gxb/battle_corpus/` (module sources
 and canonical table payloads from `internal/content/combatcorpus`), passes the MRG32K3A self-test. A tree that serves

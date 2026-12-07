@@ -228,6 +228,11 @@ local hookBefore, maskBefore, countBefore = debug.gethook()
 local jitBefore = jit and jit.status()
 
 local results = {}
+-- V6 T0081: job 1's sandbox must be collectable once the job is released. A
+-- weak-value slot keeps no reference of its own; the table classes live in the
+-- runner's dedicated table-init environment, not in a battle job.
+local weakJobEnvironments = setmetatable({}, { __mode = "v" })
+local job1EnvironmentCaptured = false
 for index, job in ipairs(plan.jobs) do
 	current_job = job
 	if job.json_input then
@@ -254,7 +259,15 @@ for index, job in ipairs(plan.jobs) do
 		active = failEngine
 	end
 	local result
-	if job.cancel_after then
+	local jobStarted = os.clock()
+	if index == 1 then
+		local handle = active:start(job)
+		job1EnvironmentCaptured = type(handle.environment) == "table"
+		weakJobEnvironments[1] = handle.environment
+		while handle:step() do
+		end
+		result = handle:result_value()
+	elseif job.cancel_after then
 		local handle = active:start(job)
 		local steps = 0
 		while steps < job.cancel_after and handle:step() do
@@ -282,8 +295,25 @@ for index, job in ipairs(plan.jobs) do
 	end
 	result.name = job.name
 	result.index = index
+	result.wall_ms = math.floor((os.clock() - jobStarted) * 1000)
+	if result.wall_ms < 0 then
+		result.wall_ms = 0
+	end
+	result.heap_kb = math.floor(collectgarbage("count"))
 	results[#results + 1] = result
 end
+
+-- V6 Opt E: one full collection at the end of the wave, with the live heap
+-- sampled before and after, so the release test proves the deferred GC both
+-- keeps the peak bounded and returns the memory.
+local waveMemoryBefore = math.floor(collectgarbage("count"))
+if type(engine.finishWave) == "function" then
+	engine:finishWave()
+end
+local waveMemoryAfter = math.floor(collectgarbage("count"))
+collectgarbage("collect")
+collectgarbage("collect")
+local job1EnvironmentCollected = weakJobEnvironments[1] == nil
 
 local globalsSame = true
 local globalsAdded, globalsRemoved = {}, {}
@@ -377,6 +407,10 @@ local sentinel = {
 	string_alias_isolated = stringAliasObserved == nil,
 	live_alias_absent = liveAliasObserved == nil,
 	job_string_copies_private = metatableA.string ~= string and metatableA.string ~= metatableB.string,
+	wave_memory_kb_before = waveMemoryBefore,
+	wave_memory_kb_after = waveMemoryAfter,
+	job1_environment_captured = job1EnvironmentCaptured,
+	job1_environment_collected = job1EnvironmentCollected,
 	mode = mode,
 }
 write(outputPath, encodeJSON({ results = results, sentinel = sentinel }))

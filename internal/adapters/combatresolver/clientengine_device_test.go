@@ -1,6 +1,7 @@
 package combatresolver
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/json"
 	"os"
@@ -22,9 +23,21 @@ type deviceHarnessResult struct {
 	// CapabilityTableLoads counts the corpus tables the capability probe loaded.
 	// T0080: the probe runs on the UI thread for the first stock request, so it
 	// must not decode tables there; the first job warms them instead.
-	CapabilityTableLoads int           `json:"capability_table_loads"`
-	Thrown               string        `json:"thrown"`
-	Result               *clientResult `json:"result"`
+	CapabilityTableLoads int `json:"capability_table_loads"`
+	// V6 T0081: the one-time corpus hash probe cost and the file count.
+	ProbeMS    int64 `json:"probe_ms"`
+	ProbeFiles int   `json:"probe_files"`
+	// CjsonUsed is the Opt A decode-path probe (stockMode "cjson").
+	CjsonUsed bool `json:"cjson_used"`
+	// Warm is the V6 frame-sliced corpus warm: call count, completion and the
+	// fewest tables any one slice decoded.
+	Warm struct {
+		Calls         int  `json:"calls"`
+		Done          bool `json:"done"`
+		MinTableLoads int  `json:"min_table_loads"`
+	} `json:"warm"`
+	Thrown string        `json:"thrown"`
+	Result *clientResult `json:"result"`
 }
 
 func deviceRoot(t *testing.T) string {
@@ -120,6 +133,22 @@ func TestClientDeviceFacadeLuaJIT(t *testing.T) {
 		if output.CapabilityTableLoads != 0 {
 			t.Fatalf("capability probe decoded %d corpus tables on the request path", output.CapabilityTableLoads)
 		}
+		if output.ProbeFiles == 0 {
+			t.Fatal("the capability probe verified no corpus file hash")
+		}
+		if output.ProbeMS > 5000 {
+			t.Fatalf("the one-time corpus hash probe took %d ms", output.ProbeMS)
+		}
+		t.Logf("corpus probe: %d files in %d ms", output.ProbeFiles, output.ProbeMS)
+		if !output.Warm.Done {
+			t.Fatalf("warmStep never finished the corpus in %d calls", output.Warm.Calls)
+		}
+		if output.Warm.Calls < 2 {
+			t.Fatalf("warmStep decoded the whole corpus in %d call(s), not frame-sliced", output.Warm.Calls)
+		}
+		if output.Warm.MinTableLoads < 1 {
+			t.Fatalf("a warm slice decoded no table: %+v", output.Warm)
+		}
 		if output.Result == nil {
 			t.Fatal("no result")
 		}
@@ -204,6 +233,45 @@ func TestClientDeviceFacadeLuaJIT(t *testing.T) {
 		}
 		if output.Result == nil || output.Result.Result != "DECLINED" || output.Result.DeclineReason != "LOAD_ERROR" {
 			t.Fatalf("missing corpus table result = %+v", output.Result)
+		}
+	})
+
+	t.Run("tampered corpus table fails the hash probe", func(t *testing.T) {
+		root := cloneTree(t, base)
+		tablePath := filepath.Join(root, "app", "gxb", "battle_corpus", "tables", "attr.json")
+		content := readFile(t, tablePath)
+		tampered := bytes.Clone(content)
+		// Flip one byte inside a value, not the JSON punctuation, so only the
+		// manifest hash can catch it.
+		for index := range tampered {
+			if tampered[index] >= 'a' && tampered[index] <= 'y' {
+				tampered[index] = tampered[index] + 1
+				break
+			}
+		}
+		if bytes.Equal(tampered, content) {
+			t.Fatal("no byte to flip in attr.json")
+		}
+		writeFile(t, tablePath, tampered)
+		output := runDeviceHarness(t, luajit, root, planPath, "source")
+		if output.Capability {
+			t.Fatal("capability true with a tampered corpus table")
+		}
+		if output.Result == nil || output.Result.Result != "DECLINED" || output.Result.DeclineReason != "LOAD_ERROR" {
+			t.Fatalf("tampered corpus table result = %+v", output.Result)
+		}
+		if !strings.Contains(output.Result.Detail, "corpus_hash_mismatch") {
+			t.Fatalf("tampered corpus detail = %q", output.Result.Detail)
+		}
+	})
+
+	t.Run("host cjson decode path", func(t *testing.T) {
+		output := runDeviceHarness(t, luajit, base, planPath, "cjson")
+		if output.Thrown != "" {
+			t.Fatalf("cjson harness threw: %s", output.Thrown)
+		}
+		if !output.CjsonUsed {
+			t.Fatal("the device did not decode the corpus table through cjson")
 		}
 	})
 }

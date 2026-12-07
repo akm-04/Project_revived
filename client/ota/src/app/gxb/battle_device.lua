@@ -46,6 +46,115 @@ local capabilityState
 local corpusReady
 local lastClock
 local tableCache = {}
+local probeStats = { ms = 0, files = 0 }
+
+-- V6 Opt A: the phone ships C cjson, so the canonical corpus payload decodes
+-- there instead of in the pure-Lua parser. A host without cjson (the
+-- luajit-gc64 tests, a stripped build) keeps the pure decoder.
+local cjsonModule
+do
+	local loaded, module = pcall(require, "cjson")
+	if not loaded then
+		loaded, module = pcall(require, "cjson.safe")
+	end
+	if loaded and type(module) == "table" and type(module.decode) == "function" then
+		cjsonModule = module
+	end
+end
+
+local cjsonNull = cjsonModule and cjsonModule.null or nil
+
+local function sanitizeCjsonNulls(value)
+	local kind = type(value)
+	if kind ~= "table" then
+		if cjsonNull ~= nil and value == cjsonNull then
+			return nil
+		end
+		return value
+	end
+	for key, item in pairs(value) do
+		local itemKind = type(item)
+		if itemKind == "table" then
+			sanitizeCjsonNulls(item)
+		elseif cjsonNull ~= nil and item == cjsonNull then
+			value[key] = nil
+		end
+	end
+	return value
+end
+
+-- V6 T0081: the manifest pins one SHA-256 per shipped file. LuaJIT always
+-- carries bit; if it is missing the corpus cannot be verified and the facade
+-- stays off instead of trusting unverified bytes.
+local okBit, bitLibrary = pcall(require, "bit")
+local sha256Hex
+if okBit and type(bitLibrary) == "table" and type(bitLibrary.bxor) == "function" then
+	local band, bor, bxor, bnot = bitLibrary.band, bitLibrary.bor, bitLibrary.bxor, bitLibrary.bnot
+	local rshift, lshift, tobit = bitLibrary.rshift, bitLibrary.lshift, bitLibrary.tobit
+	local function rotr(value, places)
+		return bor(rshift(value, places), lshift(value, 32 - places))
+	end
+	local constants = {
+		0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+		0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+		0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+		0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+		0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+		0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+		0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+		0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+	}
+	sha256Hex = function(message)
+		local length = #message
+		local h0, h1, h2, h3 = 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a
+		local h4, h5, h6, h7 = 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+		local schedule = {}
+		local padding = 64 - ((length + 1) % 64)
+		if padding < 8 then
+			padding = padding + 64
+		end
+		local total = length + 1 + padding
+		local bitLength = length * 8
+		local high = math.floor(bitLength / 4294967296)
+		local low = bitLength % 4294967296
+		local padded = message .. string.char(0x80) .. string.rep(string.char(0), padding - 8)
+			.. string.char(math.floor(high / 16777216) % 256, math.floor(high / 65536) % 256,
+				math.floor(high / 256) % 256, high % 256, math.floor(low / 16777216) % 256,
+				math.floor(low / 65536) % 256, math.floor(low / 256) % 256, low % 256)
+		for chunkStart = 1, total, 64 do
+			for index = 0, 15 do
+				local offset = chunkStart + index * 4
+				schedule[index] = bor(lshift(string.byte(padded, offset), 24),
+					lshift(string.byte(padded, offset + 1), 16),
+					lshift(string.byte(padded, offset + 2), 8),
+					string.byte(padded, offset + 3))
+			end
+			for index = 16, 63 do
+				local previous, recent = schedule[index - 15], schedule[index - 2]
+				local first = bxor(rotr(previous, 7), rotr(previous, 18), rshift(previous, 3))
+				local second = bxor(rotr(recent, 17), rotr(recent, 19), rshift(recent, 10))
+				schedule[index] = tobit(schedule[index - 16] + first + schedule[index - 7] + second)
+			end
+			local a, b, c, d, e, f, g, h = h0, h1, h2, h3, h4, h5, h6, h7
+			for index = 0, 63 do
+				local sum1 = bxor(rotr(e, 6), rotr(e, 11), rotr(e, 25))
+				local choose = bxor(band(e, f), band(bnot(e), g))
+				local temp1 = tobit(h + sum1 + choose + constants[index + 1] + schedule[index])
+				local sum0 = bxor(rotr(a, 2), rotr(a, 13), rotr(a, 22))
+				local majority = bxor(band(a, b), band(a, c), band(b, c))
+				local temp2 = tobit(sum0 + majority)
+				h, g, f, e, d, c, b, a = g, f, e, tobit(d + temp1), c, b, a, tobit(temp1 + temp2)
+			end
+			h0, h1, h2, h3 = tobit(h0 + a), tobit(h1 + b), tobit(h2 + c), tobit(h3 + d)
+			h4, h5, h6, h7 = tobit(h4 + e), tobit(h5 + f), tobit(h6 + g), tobit(h7 + h)
+		end
+		local out = {}
+		for index, word in ipairs({ h0, h1, h2, h3, h4, h5, h6, h7 }) do
+			out[index] = string.format("%08x", word < 0 and word + 4294967296 or word)
+		end
+		return table.concat(out)
+	end
+end
 
 local function declined(reason, detail)
 	return { result = "DECLINED", decline_reason = reason, detail = detail }
@@ -348,6 +457,18 @@ local function decodeTableJSON(text)
 	return parseValue(0)
 end
 
+-- V6 Opt A: prefer the C decoder when the host has one; the pure decoder is
+-- the fallback (and still the authority on the payload's shape below).
+local function decodeTablePayload(text)
+	if cjsonModule ~= nil then
+		local loaded, decoded = pcall(cjsonModule.decode, text)
+		if loaded and type(decoded) == "table" then
+			return sanitizeCjsonNulls(decoded)
+		end
+	end
+	return decodeTableJSON(text)
+end
+
 -- The corpus payload already carries the decoded rows: {kind, keys, rows}.
 -- NAMED rows are field->string maps; INDEXED rows are string arrays.
 local function decodeTable(name)
@@ -359,7 +480,7 @@ local function decodeTable(name)
 	if isCompiledChunk(stripBom(source)) then
 		error("GXB_BATTLE_LOAD_ERROR compiled table " .. path, 0)
 	end
-	local decoded = decodeTableJSON(source)
+	local decoded = decodeTablePayload(source)
 	if type(decoded) ~= "table" or type(decoded.rows) ~= "table" then
 		error("GXB_BATTLE_LOAD_ERROR table " .. name .. " shape", 0)
 	end
@@ -432,10 +553,48 @@ local function defaultEngine()
 	return cachedEngine
 end
 
+-- V6 T0081: every corpus file the manifest pins is hashed once, on the probe
+-- (cached for the process). The corpus is the only pinned input the device
+-- reads: the runner's own files are covered by the build digest and the
+-- self-test vectors, and a verifier living in those files could not vouch for
+-- them anyway.
+local function verifyCorpusHashes(manifest)
+	if sha256Hex == nil then
+		return false, "corpus_hash_unavailable"
+	end
+	if type(manifest.files) ~= "table" then
+		return false, "manifest files"
+	end
+	local verified = 0
+	for _, entry in ipairs(manifest.files) do
+		if type(entry) == "table" and type(entry.path) == "string" and type(entry.sha256) == "string" then
+			local path = entry.path
+			if string.sub(path, 1, #corpusRoot) == corpusRoot then
+				local source = readReleaseFile(path)
+				if source == nil then
+					return false, "missing " .. path
+				end
+				if isCompiledChunk(stripBom(source)) then
+					return false, "compiled " .. path
+				end
+				if sha256Hex(source) ~= entry.sha256 then
+					return false, "corpus_hash_mismatch " .. path
+				end
+				verified = verified + 1
+			end
+		end
+	end
+	if verified == 0 then
+		return false, "manifest corpus files"
+	end
+	return true, verified
+end
+
 local function probeCorpus(manifest)
 	if corpusReady then
 		return true
 	end
+	local started = os.clock()
 	for _, name in ipairs(readinessModules) do
 		local path = moduleRoot .. modulePath(name)
 		local source = readReleaseFile(path)
@@ -462,8 +621,20 @@ local function probeCorpus(manifest)
 			return false, "compiled " .. path
 		end
 	end
+	local verified, detail = verifyCorpusHashes(manifest)
+	if not verified then
+		return false, detail
+	end
+	probeStats.ms = math.floor((os.clock() - started) * 1000)
+	probeStats.files = detail
 	corpusReady = true
 	return true
+end
+
+-- The one-time probe cost (T0081): the capability probe hashes the whole
+-- pinned corpus, so its measured duration must stay inside the release budget.
+function deviceModule.probeMetrics()
+	return { ms = probeStats.ms, files = probeStats.files }
 end
 
 -- warmTables parses every data table the corpus manifest lists, with host JIT
@@ -471,17 +642,57 @@ end
 -- paying the 22 MB monster decode inside the job budget. It runs only when a
 -- job arrives: the same decode on the capability probe blocked the UI thread for
 -- seconds on the first stock request (T0080, the login -> server-select freeze).
+--
+-- V6: the overlay warms the corpus a frame slice at a time before the first job,
+-- so the 45-table decode never blocks one frame. warmStep decodes pending tables
+-- within budgetMS (at least one per call) and reports completion; warmTables
+-- keeps the blocking contract for callers that drive the facade directly.
+local warmState = { manifest = nil, next = 1, failure = nil }
+
+local function warmStep(budgetMS)
+	local loaded, engine = pcall(defaultEngine)
+	local manifest = loaded and type(engine.manifest) == "table" and engine.manifest or nil
+	local tables = type(manifest) == "table" and manifest.tables or nil
+	if type(tables) ~= "table" then
+		return true
+	end
+	if warmState.manifest ~= manifest then
+		warmState.manifest = manifest
+		warmState.next = 1
+		warmState.failure = nil
+	end
+	local budget = tonumber(budgetMS) or 0
+	if budget < 0 then
+		budget = 0
+	end
+	local started = monotonicNow() * 1000
+	while warmState.next <= #tables do
+		local name = tables[warmState.next]
+		if type(name) == "string" and warmState.failure == nil then
+			if not pcall(deviceModule.tables, name) then
+				warmState.failure = "table " .. name
+			end
+		end
+		warmState.next = warmState.next + 1
+		if monotonicNow() * 1000 - started >= budget then
+			break
+		end
+	end
+	return warmState.next > #tables
+end
+
+function deviceModule.warmStep(budgetMS)
+	return warmStep(budgetMS)
+end
+
 local function warmTables(manifest)
 	if type(manifest.tables) ~= "table" then
 		return true
 	end
-	for _, name in ipairs(manifest.tables) do
-		if type(name) == "string" then
-			local loaded = pcall(deviceModule.tables, name)
-			if not loaded then
-				return false, "table " .. name
-			end
-		end
+	while not warmStep(nil) do
+	end
+	if warmState.failure ~= nil then
+		return false, warmState.failure
 	end
 	return true
 end
@@ -512,28 +723,11 @@ function deviceModule.capability()
 	return capabilityState
 end
 
--- run is the module-level entry the Backend hook calls. The wire job carries
--- prepared_input; the runner reads job.input, so only this wrapper is new and
--- the caller's table is never copied (the job environment deep-copies).
-function deviceModule.run(job)
-	if type(job) ~= "table" then
-		return declined("LOAD_ERROR", "job")
-	end
-	local loaded, engine = pcall(defaultEngine)
-	if not loaded then
-		return declined("LOAD_ERROR", tostring(engine))
-	end
-	-- A tree that cannot serve the corpus must never run a job, even when the
-	-- caller skipped the capability probe.
-	local ready, readinessDetail = probeCorpus(engine.manifest)
-	if not ready then
-		return declined("LOAD_ERROR", tostring(readinessDetail))
-	end
-	local warmed, warmDetail = warmTables(engine.manifest)
-	if not warmed then
-		return declined("LOAD_ERROR", tostring(warmDetail))
-	end
-	local prepared = {
+-- The wire job carries prepared_input; the runner reads job.input, so only
+-- this wrapper is new and the caller's table is never copied (the job
+-- environment deep-copies).
+local function prepareWireJob(job)
+	return {
 		attempt_id = job.attempt_id,
 		mode = job.mode,
 		engine_abi = job.engine_abi,
@@ -545,14 +739,90 @@ function deviceModule.run(job)
 		stream = job.stream,
 		input = job.prepared_input,
 	}
-	local called, result = pcall(engine.run, engine, prepared)
-	if not called then
-		return declined("RUNTIME_ERROR", tostring(result))
+end
+
+local function declinedHandle(result)
+	return {
+		step = function() return false end,
+		result_value = function() return result end,
+		status = function() return "DONE" end,
+		abort = function() return result end,
+	}
+end
+
+local function prepareEngine(engine)
+	-- A tree that cannot serve the corpus must never run a job, even when the
+	-- caller skipped the capability probe.
+	local ready, readinessDetail = probeCorpus(engine.manifest)
+	if not ready then
+		return false, tostring(readinessDetail)
 	end
+	local warmed, warmDetail = warmTables(engine.manifest)
+	if not warmed then
+		return false, tostring(warmDetail)
+	end
+	return true
+end
+
+-- start is the cooperative entry: it returns the runner handle the overlay
+-- steps one frame at a time. Every refusal is a finished handle so the caller
+-- keeps one code path.
+function deviceModule.start(job)
+	if type(job) ~= "table" then
+		return declinedHandle(declined("LOAD_ERROR", "job"))
+	end
+	local loaded, engine = pcall(defaultEngine)
+	if not loaded then
+		return declinedHandle(declined("LOAD_ERROR", tostring(engine)))
+	end
+	local ready, readinessDetail = prepareEngine(engine)
+	if not ready then
+		return declinedHandle(declined("LOAD_ERROR", readinessDetail))
+	end
+	local called, handle = pcall(engine.start, engine, prepareWireJob(job))
+	if not called then
+		return declinedHandle(declined("RUNTIME_ERROR", tostring(handle)))
+	end
+	if type(handle) ~= "table" or type(handle.step) ~= "function" then
+		return declinedHandle(declined("RUNTIME_ERROR", "engine returned no handle"))
+	end
+	return handle
+end
+
+-- run is the blocking entry: kept for callers that do not drive a handle.
+function deviceModule.run(job)
+	local handle = deviceModule.start(job)
+	while handle:step() do
+	end
+	local result = handle:result_value()
 	if type(result) ~= "table" then
 		return declined("RUNTIME_ERROR", "engine returned no result")
 	end
 	return result
+end
+
+-- finishWave runs the one full collection of a batch wave (V6 Opt E); the
+-- overlay calls it when every job is uploaded or the hold aborts.
+function deviceModule.finishWave()
+	if cachedEngine == nil or type(cachedEngine.finishWave) ~= "function" then
+		return false
+	end
+	return pcall(cachedEngine.finishWave, cachedEngine)
+end
+
+-- clearTableCache drops the decoded corpus rows and the runners' parsed table
+-- instances; a test or a corpus switch uses it instead of restarting.
+function deviceModule.clearTableCache()
+	tableCache = {}
+	corpusReady = nil
+	probeStats = { ms = 0, files = 0 }
+	warmState.manifest = nil
+	warmState.next = 1
+	warmState.failure = nil
+	local loaded, runner = pcall(require, "app.gxb.battle.runner")
+	if loaded and type(runner) == "table" and type(runner.clearTableCache) == "function" then
+		pcall(runner.clearTableCache)
+	end
 end
 
 local function capabilityIndex(_, key)
@@ -565,8 +835,16 @@ end
 -- install attaches the facade to the modules the hook loaded. A module that
 -- already answers run/capability (a test host) keeps its own definition.
 function deviceModule.install(runner, selftest)
-	if type(runner) == "table" and rawget(runner, "run") == nil then
-		runner.run = deviceModule.run
+	if type(runner) == "table" then
+		if rawget(runner, "run") == nil then
+			runner.run = deviceModule.run
+		end
+		if rawget(runner, "start") == nil then
+			runner.start = deviceModule.start
+		end
+		if rawget(runner, "finishWave") == nil then
+			runner.finishWave = deviceModule.finishWave
+		end
 	end
 	if type(selftest) == "table" and rawget(selftest, "capability") == nil then
 		setmetatable(selftest, { __index = capabilityIndex })
