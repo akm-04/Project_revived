@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V3 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V6 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- A job runs in a coroutine whose only yield point is the driver frame boundary
 -- (combat_next_frame -> frame_done). The instruction hook checks the wall-time
 -- budget and raises; it never yields. The hook and JIT switch exist only inside

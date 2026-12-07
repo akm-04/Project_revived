@@ -628,17 +628,14 @@ do
 	local start = #httpRequests
 	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
 	held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
-	-- V6 frame scheduling: one job at a time. The second job starts only after
-	-- the first upload is accepted, on the next frame tick.
-	ok(#STATE.runnerCalls == 1, "the first job of the batch ran; the second waited for its upload")
+	-- V6 pipelining: Job 2 starts while Job 1's upload is still in flight; the
+	-- wave no longer waits one network round trip between jobs.
+	ok(#STATE.runnerCalls == 2, "both jobs ran without waiting on the first upload")
 	local uploads = findUploads(start)
-	ok(#uploads == 1, "the first result was uploaded before the second job started")
-	local requestsBefore = #httpRequests
-	uploads[1]:complete(cjson.encode({ state = "STORED" }), 200)
-	ok(#STATE.runnerCalls == 2, "the second job started on the next frame after the first upload was accepted")
-	uploads = findUploads(start)
 	ok(#uploads == 2, "both results were uploaded")
 	ok(uploads[1].postValues.payload ~= uploads[2].postValues.payload, "the two uploads carry their own attempt results")
+	local requestsBefore = #httpRequests
+	uploads[1]:complete(cjson.encode({ state = "STORED" }), 200)
 	ok(findResend(requestsBefore, BATTLE_MID) == nil, "the held request waits for every upload in the set")
 	uploads[2]:complete(cjson.encode({ state = "STORED" }), 200)
 	local resend = findResend(#httpRequests - 1, BATTLE_MID)
@@ -1004,29 +1001,55 @@ do
 	end
 end
 
--- 17. V6: an HTTP 409 refusal body is terminal, not success ----------------
+-- 17. V6: the upload runs under the next job, and an HTTP 409 refusal is
+-- terminal: it aborts the in-flight Job 2 at once and hands the request back.
 do
-	local backend = buildBackend(CAPABLE)
-	local firstJob = makeJob({ attempt_id = "17171717-1717-4171-8171-171717171717" })
-	local secondJob = makeJob({ attempt_id = "18181818-1818-4181-8181-181818181818" })
-	local callbacks = {}
-	local start = #httpRequests
-	local held = sendBattle(backend, function(code, body)
-		callbacks[#callbacks + 1] = { code = code, body = body }
+	scheduler.autoZero = false
+	local realTime = os.time
+	local clock = { value = 4500 }
+	scheduler.now = clock.value
+	os.time = function() return clock.value end
+	local ran, failure = pcall(function()
+		local backend = buildBackend({ manifest = CAPABLE.manifest, selftest = CAPABLE.selftest,
+			runner = uploadedResult, steps = 1 })
+		local firstJob = makeJob({ attempt_id = "17171717-1717-4171-8171-171717171717", deadline_unix = clock.value + 300 })
+		local secondJob = makeJob({ attempt_id = "18181818-1818-4181-8181-181818181818", deadline_unix = clock.value + 300 })
+		local callbacks = {}
+		local start = #httpRequests
+		local held = sendBattle(backend, function(code, body)
+			callbacks[#callbacks + 1] = { code = code, body = body }
+		end)
+		held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
+		ok(#STATE.runnerCalls == 0, "V6: no job runs synchronously when the scheduler queues the frame")
+		local frames = 0
+		-- Drive Job 1 to its upload and Job 2 into its first slice while Job 1's
+		-- upload is still pending.
+		while #STATE.runnerCalls < 2 and frames < 12 do
+			local tasks = scheduledTasks()
+			ok(#tasks == 1, "V6: exactly one frame slice is outstanding")
+			fireScheduled(tasks[1], clock)
+			frames = frames + 1
+		end
+		ok(#STATE.runnerCalls == 2, "V6: Job 2 started while Job 1's upload was still in flight")
+		local upload = assert(findUpload(start))
+		ok(upload.done == nil, "V6: Job 1's upload is still pending while Job 2 runs")
+		ok(#findUploads(start) == 1, "V6: only Job 1's result was uploaded so far")
+		local requestsBefore = #httpRequests
+		upload:complete(cjson.encode({ error_code = 35028, error_msg = "invalid" }), 409)
+		ok(#scheduledTasks() == 0, "V6: a 409 refusal cancelled Job 2's pending frame")
+		ok(#STATE.runnerCalls == 2, "V6: the refusal did not start a third job")
+		ok(#findUploads(requestsBefore) == 0, "V6: the refused batch uploaded nothing else")
+		local resend = findResend(requestsBefore, BATTLE_MID)
+		ok(resend ~= nil, "V6: the refused batch handed the held request back once")
+		resend:complete(cjson.encode({ error_code = 0, result = "server" }), 200)
+		ok(#callbacks == 1 and callbacks[1].code == xyd.error.OK and callbacks[1].body.result == "server",
+			"V6: the terminal callback receives the server's real reply")
 	end)
-	held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
-	ok(#STATE.runnerCalls == 1, "V6: one job ran before the upload refusal")
-	local upload = findUpload(start)
-	ok(upload ~= nil, "V6: the first job uploaded")
-	local requestsBefore = #httpRequests
-	upload:complete(cjson.encode({ error_code = 35028, error_msg = "invalid" }), 409)
-	ok(#STATE.runnerCalls == 1, "V6: a 409 refusal stopped the rest of the batch")
-	ok(findUpload(requestsBefore) == nil, "V6: the refused batch uploaded nothing else")
-	local resend = findResend(requestsBefore, BATTLE_MID)
-	ok(resend ~= nil, "V6: the refused batch handed the held request back once")
-	resend:complete(cjson.encode({ error_code = 0, result = "server" }), 200)
-	ok(#callbacks == 1 and callbacks[1].code == xyd.error.OK and callbacks[1].body.result == "server",
-		"V6: the terminal callback receives the server's real reply")
+	scheduler.autoZero = true
+	os.time = realTime
+	if not ran then
+		error(failure, 0)
+	end
 end
 
 -- 18. V6: a job past its deadline is never simulated -----------------------

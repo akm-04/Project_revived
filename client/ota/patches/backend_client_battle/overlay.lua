@@ -546,8 +546,10 @@ local function gxbBattleUpload(hold, job, result, timings)
 					return
 				end
 				if errorCode == xyd.error.OK and gxbBattleIsSuccessBody(response) then
+					-- V6: the next job is already scheduled; only the final
+					-- upload of the wave needs to trigger the re-send.
 					settle()
-					gxbBattleAdvance(hold)
+					gxbBattleMaybeResend(hold)
 					return
 				end
 				if errorCode ~= xyd.error.OK and response == nil and attempts < GXB_BATTLE_UPLOAD_RETRY_LIMIT then
@@ -555,8 +557,17 @@ local function gxbBattleUpload(hold, job, result, timings)
 					send()
 					return
 				end
+				-- V6: a terminal refusal drops the in-flight next job at once so
+				-- no further work is simulated for a batch the server refused.
 				settle()
 				hold.stopJobs = true
+				gxbBattleCancelFrame(hold)
+				local inflightHandle = hold.handle
+				hold.handle = nil
+				hold.currentJob = nil
+				if inflightHandle ~= nil and type(inflightHandle.abort) == "function" then
+					pcall(inflightHandle.abort, inflightHandle, "UPLOAD_REFUSED")
+				end
 				gxbBattleMaybeResend(hold)
 			end, nil, true, false)
 		end)
@@ -593,6 +604,9 @@ gxbBattleFinishJob = function(hold)
 		wallMS = GXB_BATTLE_MAX_ENGINE_MS
 	end
 	gxbBattleUpload(hold, job, result, { wall_ms = wallMS, setup_ms = result.setup_ms or 0 })
+	-- V6: pipeline the next job under this job's upload, so the wave pays one
+	-- network round trip instead of one per job.
+	gxbBattleAdvance(hold)
 end
 
 local function gxbBattleExpireJob(hold)
@@ -730,6 +744,11 @@ gxbBattleMaybeResend = function(hold)
 		return
 	end
 	if hold.uploadsPending > 0 then
+		return
+	end
+	-- V6 pipelining: a clean earlier upload can settle while the next job is
+	-- still running or queued on a frame; the wave is not done until it ends.
+	if not hold.stopJobs and (hold.handle ~= nil or hold.currentJob ~= nil or hold.framePending) then
 		return
 	end
 	if not hold.stopJobs and hold.nextJob <= #hold.jobs then

@@ -262,16 +262,49 @@ function deviceModule.now_ms()
 	return monotonicNow() * 1000
 end
 
-function deviceModule.read(path)
+-- V6: the manifest pins one hash per shipped file. The probe indexes them
+-- once (a table lookup, never a hash) and each file is verified on its first
+-- read, so the 55 MB corpus is never hashed on the login UI thread.
+local expectedHashByPath
+local verifiedPaths = {}
+
+-- V6: every read verifies its pinned hash the first time. A corpus path with no
+-- entry or a mismatched byte fails the read, which the loader or warmStep turns
+-- into a clean LOAD_ERROR decline.
+local function readVerifiedReleaseFile(path)
 	local source = readReleaseFile(path)
+	if source == nil then
+		return nil
+	end
+	if isCompiledChunk(stripBom(source)) then
+		error("GXB_BATTLE_LOAD_ERROR compiled " .. path, 0)
+	end
+	local expected = expectedHashByPath ~= nil and expectedHashByPath[path] or nil
+	if expected == nil then
+		if string.sub(path, 1, #corpusRoot) == corpusRoot then
+			error("GXB_BATTLE_LOAD_ERROR corpus_hash_mismatch " .. path, 0)
+		end
+		return source
+	end
+	if verifiedPaths[path] then
+		return source
+	end
+	if sha256Hex(source) ~= expected then
+		error("GXB_BATTLE_LOAD_ERROR corpus_hash_mismatch " .. path, 0)
+	end
+	verifiedPaths[path] = true
 	return source
+end
+
+function deviceModule.read(path)
+	return readVerifiedReleaseFile(path)
 end
 
 -- read_stock answers the allowlisted corpus module source; the loader compiles
 -- it once per process and loads the bytecode into each job's environment.
 function deviceModule.read_stock(name)
 	local path = moduleRoot .. modulePath(name)
-	return readReleaseFile(path)
+	return readVerifiedReleaseFile(path)
 end
 
 local jsonEscapes = {
@@ -473,12 +506,9 @@ end
 -- NAMED rows are field->string maps; INDEXED rows are string arrays.
 local function decodeTable(name)
 	local path = tableRoot .. name .. ".json"
-	local source = readReleaseFile(path)
+	local source = readVerifiedReleaseFile(path)
 	if source == nil then
 		error("GXB_BATTLE_LOAD_ERROR missing " .. path, 0)
-	end
-	if isCompiledChunk(stripBom(source)) then
-		error("GXB_BATTLE_LOAD_ERROR compiled table " .. path, 0)
 	end
 	local decoded = decodeTablePayload(source)
 	if type(decoded) ~= "table" or type(decoded.rows) ~= "table" then
@@ -553,46 +583,31 @@ local function defaultEngine()
 	return cachedEngine
 end
 
--- V6 T0081: every corpus file the manifest pins is hashed once, on the probe
--- (cached for the process). The corpus is the only pinned input the device
--- reads: the runner's own files are covered by the build digest and the
--- self-test vectors, and a verifier living in those files could not vouch for
--- them anyway.
-local function verifyCorpusHashes(manifest)
+-- The corpus is the only pinned input the device reads: the runner's own files
+-- are covered by the build digest and the self-test vectors.
+local function probeCorpus(manifest)
+	if corpusReady then
+		return true
+	end
 	if sha256Hex == nil then
 		return false, "corpus_hash_unavailable"
 	end
 	if type(manifest.files) ~= "table" then
 		return false, "manifest files"
 	end
-	local verified = 0
+	expectedHashByPath = {}
+	verifiedPaths = {}
+	local corpusFiles = 0
 	for _, entry in ipairs(manifest.files) do
 		if type(entry) == "table" and type(entry.path) == "string" and type(entry.sha256) == "string" then
-			local path = entry.path
-			if string.sub(path, 1, #corpusRoot) == corpusRoot then
-				local source = readReleaseFile(path)
-				if source == nil then
-					return false, "missing " .. path
-				end
-				if isCompiledChunk(stripBom(source)) then
-					return false, "compiled " .. path
-				end
-				if sha256Hex(source) ~= entry.sha256 then
-					return false, "corpus_hash_mismatch " .. path
-				end
-				verified = verified + 1
+			expectedHashByPath[entry.path] = entry.sha256
+			if string.sub(entry.path, 1, #corpusRoot) == corpusRoot then
+				corpusFiles = corpusFiles + 1
 			end
 		end
 	end
-	if verified == 0 then
+	if corpusFiles == 0 then
 		return false, "manifest corpus files"
-	end
-	return true, verified
-end
-
-local function probeCorpus(manifest)
-	if corpusReady then
-		return true
 	end
 	local started = os.clock()
 	for _, name in ipairs(readinessModules) do
@@ -621,18 +636,14 @@ local function probeCorpus(manifest)
 			return false, "compiled " .. path
 		end
 	end
-	local verified, detail = verifyCorpusHashes(manifest)
-	if not verified then
-		return false, detail
-	end
 	probeStats.ms = math.floor((os.clock() - started) * 1000)
-	probeStats.files = detail
+	probeStats.files = 0
 	corpusReady = true
 	return true
 end
 
--- The one-time probe cost (T0081): the capability probe hashes the whole
--- pinned corpus, so its measured duration must stay inside the release budget.
+-- The login probe cost: the probe checks presence and headers only, so the
+-- hashed file count stays zero and the duration must stay inside the budget.
 function deviceModule.probeMetrics()
 	return { ms = probeStats.ms, files = probeStats.files }
 end
@@ -669,8 +680,9 @@ local function warmStep(budgetMS)
 	while warmState.next <= #tables do
 		local name = tables[warmState.next]
 		if type(name) == "string" and warmState.failure == nil then
-			if not pcall(deviceModule.tables, name) then
-				warmState.failure = "table " .. name
+			local decoded, failure = pcall(deviceModule.tables, name)
+			if not decoded then
+				warmState.failure = tostring(failure)
 			end
 		end
 		warmState.next = warmState.next + 1
@@ -815,6 +827,8 @@ end
 function deviceModule.clearTableCache()
 	tableCache = {}
 	corpusReady = nil
+	expectedHashByPath = nil
+	verifiedPaths = {}
 	probeStats = { ms = 0, files = 0 }
 	warmState.manifest = nil
 	warmState.next = 1
