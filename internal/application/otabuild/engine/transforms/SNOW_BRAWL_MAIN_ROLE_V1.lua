@@ -2,13 +2,11 @@
 -- both sides' Snowman main-role fighters with isMainRole=true, applying
 -- promote_attrs and each side's selected activity_snow_effect buff, and
 -- setting isActivity=true so BaseFighter writes is_main_role=1 in the report.
-local NormalHero = require("app.model.NormalHero")
-
 local function buildMainRole(spec)
 	if not spec or not spec.hero then
 		return nil
 	end
-	local hero = NormalHero.new()
+	local hero = require("app.model.NormalHero").new()
 	hero:populate(spec.hero)
 	hero.promoteAttrs_ = spec.hero.promote_attrs or {}
 	-- Snowman (table_id 70001002) is an ActivityHero with no equip table entry;

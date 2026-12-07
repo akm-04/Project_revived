@@ -14,8 +14,17 @@ import (
 	"testing"
 
 	"gxb.local/backend/v2/internal/content/combatcorpus"
+	"gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/otarelease"
 )
+
+// A client release whose engine id the server does not accept would route
+// every client battle to SERVER (E14B shipped V5 with the server still on V4).
+func TestEngineABIMatchesServerAcceptedClientEngine(t *testing.T) {
+	if EngineABI != combat.ClientEngineABI {
+		t.Fatalf("otabuild.EngineABI %q != combat.ClientEngineABI %q: bump both together", EngineABI, combat.ClientEngineABI)
+	}
+}
 
 // repoRoot is the backend tree the test's client/ota tree lives in.
 func repoClientTree(t *testing.T) string {

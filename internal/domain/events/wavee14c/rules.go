@@ -32,19 +32,19 @@ type State struct {
 
 // SingleState is the player's current single-boss encounter.
 type SingleState struct {
-	Started       bool     `json:"started"`
-	Finished      bool     `json:"finished"`
-	Passed        bool     `json:"passed"`
-	Awarded       bool     `json:"awarded"`
-	StartTime     int64    `json:"start_time"`
-	Heroes        []int64  `json:"heroes"`
-	DeadHeroes    []int64  `json:"dead_heroes"`
+	Started        bool     `json:"started"`
+	Finished       bool     `json:"finished"`
+	Passed         bool     `json:"passed"`
+	Awarded        bool     `json:"awarded"`
+	StartTime      int64    `json:"start_time"`
+	Heroes         []int64  `json:"heroes"`
+	DeadHeroes     []int64  `json:"dead_heroes"`
 	Position       int64    `json:"position"`
 	ActivePosition int64    `json:"active_position,omitempty"`
 	Damage         int64    `json:"damage"`
-	MonsterDamage []int64  `json:"monster_damage"`
-	MonsterDead   []bool   `json:"monster_dead"`
-	HeroStatus    []string `json:"hero_status"`
+	MonsterDamage  []int64  `json:"monster_damage"`
+	MonsterDead    []bool   `json:"monster_dead"`
+	HeroStatus     []string `json:"hero_status"`
 }
 
 // NewState is an untouched activity state.
