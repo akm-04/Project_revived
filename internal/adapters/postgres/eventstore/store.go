@@ -400,13 +400,15 @@ func (Store) ActiveOccurrencesTx(ctx context.Context, query tx.Queryer, server i
 	return decodeOccurrences(raw)
 }
 
-// selectNoticeWindow is T0080's lobby-notice source: every occurrence that is
-// running or claimable now, or still scheduled, including a global group's
-// occurrence. Cancelled and settled rows stay in the result and publication
-// applies the lifecycle state, keeping this read free of policy.
-const selectNoticeWindow = `SELECT COALESCE(jsonb_agg(` + occurrenceColumns + ` ORDER BY activity_id, (logical_server_id=$1) DESC, starts_at, id),'[]'::jsonb)::text
+// selectNoticeWindow is T0080's lobby-notice source: this server's own
+// occurrences that are running or claimable now, or still scheduled. A global
+// group is copied to every server that could take it, so a local skip or
+// cancellation must not leak another server's copy. Cancelled and settled rows
+// stay in the result and publication applies the lifecycle state, keeping this
+// read free of policy.
+const selectNoticeWindow = `SELECT COALESCE(jsonb_agg(` + occurrenceColumns + ` ORDER BY activity_id, starts_at, id),'[]'::jsonb)::text
 FROM event_occurrences
-WHERE (logical_server_id=$1 OR global_group_id IS NOT NULL)
+WHERE logical_server_id=$1
 AND (starts_at > $2 OR ends_at IS NULL OR ends_at > $2 OR claim_until > $2)`
 
 // NoticeWindowTx reads the lobby-notice window of one server.
@@ -973,8 +975,32 @@ func (Store) ClaimCountsByAwardTx(ctx context.Context, query tx.Queryer, playerI
 	if query == nil || playerID <= 0 || occurrenceID <= 0 {
 		return nil, errInvalid
 	}
+	return claimAwardCounts(ctx, query, selectPlayerAwardCounts, playerID, occurrenceID)
+}
+
+const selectPlayerAwardPrefixCounts = `SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text
+FROM (
+	SELECT tier,COUNT(*) AS count FROM player_event_claims
+	WHERE player_id=$1 AND occurrence_id=$2 AND left(period,length($3))=$3
+	GROUP BY tier
+) grouped`
+
+// ClaimCountsByAwardPrefixTx counts one player's claims per award (the ledger's
+// tier) of one occurrence inside one period family (day:, draw:, ex:, ...).
+// Families share tier ids, so a caller that mixes draws and exchanges must
+// scope its count by the prefix that names its family. It is one bounded
+// aggregate, never a truncated page.
+func (Store) ClaimCountsByAwardPrefixTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID int64, periodPrefix string) (map[int64]int64, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 ||
+		!utf8.ValidString(periodPrefix) || utf8.RuneCountInString(periodPrefix) < 1 || utf8.RuneCountInString(periodPrefix) > 32 {
+		return nil, errInvalid
+	}
+	return claimAwardCounts(ctx, query, selectPlayerAwardPrefixCounts, playerID, occurrenceID, periodPrefix)
+}
+
+func claimAwardCounts(ctx context.Context, query tx.Queryer, statement string, arguments ...any) (map[int64]int64, error) {
 	var raw string
-	if err := query.QueryRow(ctx, selectPlayerAwardCounts, playerID, occurrenceID).Scan(&raw); err != nil {
+	if err := query.QueryRow(ctx, statement, arguments...).Scan(&raw); err != nil {
 		return nil, err
 	}
 	grouped := make(map[string]int64)

@@ -386,6 +386,75 @@ func TestEventWaveE9CNative(t *testing.T) {
 	}
 }
 
+// waveE9CSeedDrawClaims writes count tier-1 paid-draw claims so a test can
+// cross the 1000-row claim page without spending crystals.
+func waveE9CSeedDrawClaims(t *testing.T, p *pg.Pool, player identity.PlayerID, occurrenceID, count int64) {
+	t.Helper()
+	if _, err := p.Raw().Exec(ctx, `INSERT INTO player_event_claims(player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt,award_body,payload_version)
+SELECT $1,$2,1,'draw:'||g,1,clock_timestamp(),'e9c-seed:'||g,'{"awards":[]}'::jsonb,1 FROM generate_series(1,$3) g`, int64(player), occurrenceID, count); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestEventWaveE9CPoolClaimPageNative proves the 1168 draw ordinal is the
+// unbounded claim count: after 1000 seeded draw claims the next two paid draws
+// still settle distinct draw periods and spend their crystals, and the exchange
+// reads its ledger past the claim page.
+func TestEventWaveE9CPoolClaimPageNative(t *testing.T) {
+	p := pool(t)
+	installed(t, p)
+	extensionReset(t, p, wavee9c.ConsumePoolActivityID)
+	a := bornActor(t, p)
+	f := waveE9CServices(t, p, a)
+	waveE8D1DeployAndSchedule(t, p, f.modules, wavee9c.ConsumePoolActivityID, "168h", time.Now().UTC().Add(-time.Hour))
+	occurrenceID := waveE9COccurrenceID(t, p, wavee9c.ConsumePoolActivityID, a.LogicalServerID)
+	waveE9CSeedDrawClaims(t, p, a.PlayerID, occurrenceID, 1000)
+	exec(t, p, `INSERT INTO player_currency_balances(player_id,resource_key,amount,state_version,updated_at)
+		VALUES($1,'crystal',2000,1,clock_timestamp())
+		ON CONFLICT(player_id,resource_key) DO UPDATE SET amount=excluded.amount, updated_at=excluded.updated_at`, int64(a.PlayerID))
+
+	freeStatus, freeReply := waveE2Claim(t, f.reward, a, op(), map[string]any{"activity_id": wavee9c.ConsumePoolActivityID, "award_id": int64(1)})
+	if freeStatus != http.StatusOK {
+		t.Fatalf("1168 free draw: %d %#v", freeStatus, freeReply)
+	}
+	if got := waveE8BNumber(t, waveE9CBaseInfo(t, freeReply)["point"]); got != 10010 {
+		t.Fatalf("point after 1000 seeds and the free draw = %d, want 10010", got)
+	}
+	crystals := waveE8I1ACrystals(t, p, a.PlayerID)
+	for draw := 1; draw <= 2; draw++ {
+		status, reply := waveE2Claim(t, f.reward, a, op(), map[string]any{"activity_id": wavee9c.ConsumePoolActivityID, "award_id": int64(1)})
+		if status != http.StatusOK {
+			t.Fatalf("1168 paid draw %d past the claim page: %d %#v", draw, status, reply)
+		}
+		replyconformance.Check(t, 231, reply)
+	}
+	if got := waveE8I1ACrystals(t, p, a.PlayerID); got != crystals-2*wavee9c.PoolSinglePrice {
+		t.Fatalf("two paid draws spent %d crystals, want %d", crystals-got, 2*wavee9c.PoolSinglePrice)
+	}
+	details := waveE2Details(t, f.activity, a, wavee9c.ConsumePoolActivityID)
+	if got := waveE8BNumber(t, waveE9CBaseInfo(t, details)["point"]); got != 10030 {
+		t.Fatalf("point after 1003 draws = %d, want 10030", got)
+	}
+	var drawClaims int64
+	if err := p.QueryRow(ctx, `SELECT COUNT(*) FROM player_event_claims WHERE player_id=$1 AND occurrence_id=$2 AND period LIKE 'draw:%'`, int64(a.PlayerID), occurrenceID).Scan(&drawClaims); err != nil {
+		t.Fatal(err)
+	}
+	if drawClaims != 1002 {
+		t.Fatalf("draw claim rows = %d, want 1002 distinct ordinals", drawClaims)
+	}
+
+	exchange := waveE9CExchange(t, f, a, 1, op())
+	if exchange.HTTPStatus != http.StatusOK {
+		t.Fatalf("1168 exchange past the claim page: %d %#v", exchange.HTTPStatus, exchange.Body)
+	}
+	replyconformance.Check(t, 2656, exchange.Body)
+	exchangeBase := waveE9CBaseInfo(t, exchange.Body)
+	limits, _ := exchangeBase["buy_limit"].([]any)
+	if waveE8BNumber(t, exchangeBase["point"]) != 10030-549 || len(limits) != wavee9c.ExchangeRowCount() || waveE8BNumber(t, limits[0]) != 1 {
+		t.Fatalf("1168 exchange base_info = %#v", exchangeBase)
+	}
+}
+
 // TestEventWaveE9CCrossDayNative proves the 1168 free draw resets at the 05:00
 // GMT+8 rollover while the earlier day's free draw keeps its points and its
 // rare win. Authoritative time cannot move backwards, so Day 1 is a seeded

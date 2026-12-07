@@ -169,6 +169,22 @@ func TestDetailsReadsTodayAndEarnedPoints(t *testing.T) {
 	}
 }
 
+// TestSweepCountsOnceInTheCampaignMission proves a one-run sweep is one clear:
+// campaign/sweep.go records CAMPAIGN_SWEEP once and the run's win fact once, so
+// summing both would show two clears.
+func TestSweepCountsOnceInTheCampaignMission(t *testing.T) {
+	at := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
+	facts := fakeFacts{facts: map[string]int64{"CAMPAIGN_NORMAL_WIN": 1, objective.CampaignSweepKind: 1}}
+	child, _ := newChild(&fakeClaims{}, facts, fakeGains{})
+	details, err := child.DetailsTx(context.Background(), testTx{}, 100001, runningOccurrence(at), at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if nums := details["mission_nums"].([]int64); nums[1] != 1 {
+		t.Fatalf("campaign clears after one sweep = %d, want 1", nums[1])
+	}
+}
+
 func TestExchangeGrantsGiftAndReservesTheClaim(t *testing.T) {
 	at := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
 	claims := &fakeClaims{}

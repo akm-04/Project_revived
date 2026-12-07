@@ -231,6 +231,78 @@ func TestLevelChargeDetailsAndResolver(t *testing.T) {
 	}
 }
 
+func TestLevelChargeResolverEnforcesLevelAndDiscountWindow(t *testing.T) {
+	starts := time.Date(2026, 12, 5, 5, 0, 0, 0, time.UTC)
+	at := starts.Add(time.Hour)
+	occurrence := occurrenceOf(d.LevelChargeActivityID, starts, starts.Add(30*24*time.Hour))
+	child := &LevelCharge{
+		Occurrences: &fakeOccurrences{occurrence: &occurrence}, Purchases: &fakePurchases{counts: map[int64]int64{}},
+		Levels: fakeLevels{level: 20, found: true}, Gifts: &fakeGifts{found: true, lines: []events.RewardLine{
+			{Kind: events.RewardKindCurrency, ResourceKey: "crystal", Amount: 50},
+			{Kind: events.RewardKindItem, ItemID: 50001015, Amount: 10},
+		}},
+		Grant: appevents.ChoiceGrant{Grants: fakeSettler{}},
+	}
+	actor := identity.ActorContext{PlayerID: 7, LogicalServerID: 1}
+	resolve := func(chargeID int64, when time.Time) error {
+		_, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, actor, chargeID, "rev", when, operation.Context{})
+		return err
+	}
+	// Row 2 normal charge at level 20 is allowed.
+	if err := resolve(80004002, at); err != nil {
+		t.Fatalf("normal row 2 err = %v", err)
+	}
+	// Its discount id is allowed inside the twelve-hour window and at the edge.
+	if err := resolve(80004007, at); err != nil {
+		t.Fatalf("discount row 2 err = %v", err)
+	}
+	if err := resolve(80004007, starts.Add(d.LevelChargeDiscountWindow)); err != nil {
+		t.Fatalf("discount row 2 at the window edge err = %v", err)
+	}
+	// One second later the discounted id is not sold any more.
+	if err := resolve(80004007, starts.Add(d.LevelChargeDiscountWindow+time.Second)); !errors.Is(err, dp.ErrChargeRefused) {
+		t.Fatalf("expired discount err = %v", err)
+	}
+	// Row 3 requires level 30.
+	if err := resolve(80004003, at); !errors.Is(err, dp.ErrChargeRefused) {
+		t.Fatalf("under-level normal row 3 err = %v", err)
+	}
+	if err := resolve(80004008, at); !errors.Is(err, dp.ErrChargeRefused) {
+		t.Fatalf("under-level discount row 3 err = %v", err)
+	}
+}
+
+func TestCultivateResolverRequiresDayPairPrerequisite(t *testing.T) {
+	starts := time.Date(2026, 12, 6, 5, 0, 0, 0, time.UTC)
+	at := starts.Add(time.Hour)
+	occurrence := occurrenceOf(d.CultivateActivityID, starts, starts.Add(30*24*time.Hour))
+	purchases := &fakePurchases{counts: map[int64]int64{}}
+	child := &Cultivate{
+		Occurrences: &fakeOccurrences{occurrence: &occurrence}, Purchases: purchases,
+		Heroes:   fakeHeroes{heroes: []character.Hero{{TableID: 1002, Level: 40, Star: 1, PartnerID: 1}}},
+		Lifetime: fakeLifetime{charge: 500, rooted: true},
+		Stones:   &fakeStones{stones: map[int64]int64{1002: 40001002}},
+		Gifts: &fakeGifts{found: true, lines: []events.RewardLine{
+			{Kind: events.RewardKindCurrency, ResourceKey: "crystal", Amount: 50},
+			{Kind: events.RewardKindItem, ItemID: 50001015, Amount: 10},
+		}},
+		Grant: appevents.ChoiceGrant{Grants: fakeSettler{}},
+	}
+	actor := identity.ActorContext{PlayerID: 7, LogicalServerID: 1}
+	// Row 3 is the second day-2 pack: refused until row 2 is bought.
+	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, actor, 90003903, "revision", at, operation.Context{}); !errors.Is(err, dp.ErrChargeRefused) {
+		t.Fatalf("row 3 before row 2 err = %v", err)
+	}
+	purchases.counts[90003902] = 1
+	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, actor, 90003903, "revision", at, operation.Context{}); err != nil {
+		t.Fatalf("row 3 after row 2 err = %v", err)
+	}
+	// The day-3 pair follows the same rule.
+	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, actor, 90003905, "revision", at, operation.Context{}); !errors.Is(err, dp.ErrChargeRefused) {
+		t.Fatalf("row 5 before row 4 err = %v", err)
+	}
+}
+
 func TestCultivateDetailsAndClaimGates(t *testing.T) {
 	starts := time.Date(2026, 12, 6, 5, 0, 0, 0, time.UTC)
 	at := modes.DayBegins(modes.Day(starts) + 6).Add(time.Hour)
@@ -326,17 +398,21 @@ func TestFundDetailsAndClaimGates(t *testing.T) {
 	}
 
 	scope := timedScope(t, occurrence, at)
-	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.FundNewActivityID, AwardID: 1, Choice: 10, HasAward: true}); !errors.Is(err, appevents.ErrClaimRejected) {
+	// sub_award_id is the 1-based rebate position, not the level.
+	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.FundNewActivityID, AwardID: 1, Choice: 1, HasAward: true}); !errors.Is(err, appevents.ErrClaimRejected) {
 		t.Fatalf("unbought claim err = %v", err)
 	}
-	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.FundNewActivityID, AwardID: 2, Choice: 30, HasAward: true}); !errors.Is(err, appevents.ErrClaimRejected) {
+	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.FundNewActivityID, AwardID: 2, Choice: 3, HasAward: true}); !errors.Is(err, appevents.ErrClaimRejected) {
 		t.Fatalf("low level claim err = %v", err)
 	}
-	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.FundNewActivityID, AwardID: 2, Choice: 10, HasAward: true}); !errors.Is(err, appevents.ErrClaimRejected) {
+	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.FundNewActivityID, AwardID: 2, Choice: 1, HasAward: true}); !errors.Is(err, appevents.ErrClaimRejected) {
 		t.Fatalf("repeat claim err = %v", err)
 	}
 	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.FundNewActivityID, AwardID: 2, HasAward: true}); !errors.Is(err, appevents.ErrClaimMalformed) {
-		t.Fatalf("missing level err = %v", err)
+		t.Fatalf("missing position err = %v", err)
+	}
+	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.FundNewActivityID, AwardID: 2, Choice: int(d.RebateCount) + 1, HasAward: true}); !errors.Is(err, appevents.ErrClaimMalformed) {
+		t.Fatalf("out-of-range position err = %v", err)
 	}
 
 	product, lines, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, identity.ActorContext{PlayerID: 7, LogicalServerID: 1}, 80007018, "rev", at, operation.Context{})
@@ -345,6 +421,35 @@ func TestFundDetailsAndClaimGates(t *testing.T) {
 	}
 	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, identity.ActorContext{PlayerID: 7, LogicalServerID: 1}, 80007019, "rev", at, operation.Context{}); !errors.Is(err, dp.ErrChargeRefused) {
 		t.Fatalf("repeat fund purchase err = %v", err)
+	}
+}
+
+func TestFundClaimUsesOneBasedPosition(t *testing.T) {
+	starts := time.Date(2026, 12, 6, 5, 0, 0, 0, time.UTC)
+	at := starts.Add(time.Hour)
+	occurrence := occurrenceOf(d.FundNewActivityID, starts, starts.Add(30*24*time.Hour))
+	settler := &recordingSettler{}
+	child := &FundNew{
+		Occurrences: &fakeOccurrences{occurrence: &occurrence},
+		Purchases:   &fakePurchases{counts: map[int64]int64{80007019: 1}},
+		Claims:      &fakeClaims{}, Levels: fakeLevels{level: 20, found: true},
+		Entitlements: appevents.Entitlements{Claims: winningEntitlementStore{}, Grant: appevents.ChoiceGrant{Grants: settler}},
+	}
+	scope := timedScope(t, occurrence, at)
+	// Position 2 of tier 2 is the level-20 rebate and pays 200 diamonds.
+	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.FundNewActivityID, AwardID: 2, Choice: 2, HasAward: true}); err != nil {
+		t.Fatalf("position 2 claim err = %v", err)
+	}
+	if !reflect.DeepEqual(settler.lines, []grant.Line{{Kind: grant.ScalarCurrency, ResourceKey: "crystal", Amount: 200}}) {
+		t.Fatalf("position 2 lines = %+v", settler.lines)
+	}
+	// Position 9 is the level-71 rebate: refused at level 20.
+	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.FundNewActivityID, AwardID: 2, Choice: 9, HasAward: true}); !errors.Is(err, appevents.ErrClaimRejected) {
+		t.Fatalf("position 9 claim err = %v", err)
+	}
+	// The raw level 71 is not a position and must not be accepted.
+	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: d.FundNewActivityID, AwardID: 2, Choice: 71, HasAward: true}); !errors.Is(err, appevents.ErrClaimMalformed) {
+		t.Fatalf("level as position err = %v", err)
 	}
 }
 

@@ -193,12 +193,12 @@ func testChild(claims *testClaims) Child {
 		Claims: claims, Gifts: testGifts{lines: testGiftLines()},
 		Entitlements: appevents.Entitlements{Claims: claims, Grant: appevents.ChoiceGrant{Grants: testGrant{}}},
 		Facts: testFacts{values: map[string]int64{
-			objectiveKindStaminaPurchased:    6,
-			objectiveKindVendingSmall:        20,
-			objectiveKindHeroSkillUpgraded:   100,
-			objectiveKindEquipmentEnchanted:  5,
-			objective.PVPFightKind:           10,
-			objective.ChampionStageClearKind: 1,
+			objectiveKindStaminaPurchased:   6,
+			objectiveKindVendingSmall:       20,
+			objectiveKindHeroSkillUpgraded:  100,
+			objectiveKindEquipmentEnchanted: 5,
+			objective.PVPFightKind:          10,
+			objective.MarchFinishedKind:     1,
 		}},
 		Spends: testSpends{amount: 2000}, Gains: testGains{amount: 300}, Levels: testLevels{level: 30},
 		Campaigns: testCampaigns{cleared: map[int64]bool{600020: true}},
@@ -351,6 +351,7 @@ func TestDetailsShape(t *testing.T) {
 		1002: 6,  // stamina purchases
 		1003: 20, // small vending
 		1005: 10, // Top Floor only
+		2005: 1,  // finished March stages
 		2004: 600020,
 		3004: 3,    // Blue girls
 		5003: 2500, // strongest hero force
@@ -390,7 +391,12 @@ func TestTypeProgressUsesProducerReads(t *testing.T) {
 	child := testChild(&testClaims{})
 	child.Logins = testLogins{days: 9}
 	child.Facts = domainCheckingFacts{
-		testFacts:  testFacts{values: map[string]int64{objectiveKindVendingMedium: 12, objective.PVPFightKind: 7}},
+		testFacts: testFacts{values: map[string]int64{
+			objectiveKindVendingMedium:       12,
+			objective.PVPFightKind:           7,
+			objective.MarchFinishedKind:      2,
+			objective.ChampionStageClearKind: 5,
+		}},
 		gotDomains: new([]string),
 	}
 	details, err := child.ExactDetailsTx(context.Background(), testTx{}, identity.PlayerID(7), testOccurrence(start),
@@ -400,6 +406,9 @@ func TestTypeProgressUsesProducerReads(t *testing.T) {
 	}
 	if row := findMission(t, details, 2003); row["count"] != int64(12) {
 		t.Fatalf("medium vending = %#v", row)
+	}
+	if row := findMission(t, details, 2005); row["count"] != int64(2) {
+		t.Fatalf("march finished = %#v", row)
 	}
 	if row := findMission(t, details, 7001); row["count"] != int64(7) {
 		t.Fatalf("login cap = %#v", row)

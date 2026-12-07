@@ -2869,8 +2869,8 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/facts.go:46",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -6146,8 +6146,8 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/facts.go:46",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -10623,8 +10623,8 @@
     "internal/adapters/postgres/combatstore/store.go:27",
     "internal/adapters/postgres/combatstore/store.go:311",
     "internal/adapters/postgres/eventstore/facts.go:46",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/awakening.go:18",
     "internal/adapters/postgres/i5store/awakening.go:61",
@@ -11215,8 +11215,8 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/facts.go:46",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -29603,17 +29603,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 972,
+     "line": 974,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1004,
+     "line": 1030,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -29908,7 +29908,7 @@
     },
     {
      "file": "internal/application/events/recharge/service.go",
-     "line": 245,
+     "line": 244,
      "value": "serializable"
     },
     {
@@ -29941,7 +29941,7 @@
     },
     {
      "file": "internal/application/events/recharge/service.go",
-     "line": 245,
+     "line": 244,
      "value": "false"
     },
     {
@@ -29980,7 +29980,7 @@
     },
     {
      "file": "internal/application/events/recharge/service.go",
-     "line": 245,
+     "line": 244,
      "value": "6"
     },
     {
@@ -30001,8 +30001,8 @@
     "internal/adapters/postgres/eventstore/lvbu_state.go:55",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:32",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:57",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/eventstore/zhuge_state.go:31",
     "internal/adapters/postgres/eventstore/zhuge_state.go:56",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -30054,7 +30054,7 @@
      "file": "internal/application/events/recharge/service.go",
      "function": "Child.ClaimMilestone",
      "isolation": "serializable",
-     "line": 245,
+     "line": 244,
      "read_only": "false",
      "retry": "6"
     },
@@ -30223,12 +30223,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -30461,7 +30461,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -30579,17 +30579,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 972,
+     "line": 974,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1004,
+     "line": 1030,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -30644,7 +30644,7 @@
    ],
    "state_writes": [
     "internal/adapters/postgres/eventstore/facts.go:46",
-    "internal/adapters/postgres/eventstore/store.go:842"
+    "internal/adapters/postgres/eventstore/store.go:844"
    ],
    "transactions": [
     {
@@ -30664,12 +30664,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 937,
+     "line": 939,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -30735,7 +30735,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -30882,7 +30882,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -31531,7 +31531,7 @@
    ],
    "state_writes": [
     "internal/adapters/postgres/eventstore/facts.go:46",
-    "internal/adapters/postgres/eventstore/store.go:842"
+    "internal/adapters/postgres/eventstore/store.go:844"
    ],
    "transactions": [
     {
@@ -31551,12 +31551,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 937,
+     "line": 939,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -31622,7 +31622,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -31769,7 +31769,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -52310,8 +52310,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:284",
     "internal/adapters/postgres/i5store/store.go:347",
@@ -52411,7 +52411,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -52475,8 +52475,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879"
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881"
    ],
    "system": "events/wavee13a",
    "transactions": [
@@ -52497,7 +52497,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -52568,8 +52568,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -52717,7 +52717,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -52836,8 +52836,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -52985,7 +52985,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -53101,7 +53101,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:284",
     "internal/adapters/postgres/i5store/store.go:347",
@@ -53168,7 +53168,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -70911,8 +70911,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -71066,7 +71066,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -71157,8 +71157,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -71312,7 +71312,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -71403,8 +71403,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -71558,7 +71558,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -71649,8 +71649,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -71804,7 +71804,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -87416,17 +87416,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 972,
+     "line": 974,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1004,
+     "line": 1030,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -87480,7 +87480,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842"
+    "internal/adapters/postgres/eventstore/store.go:844"
    ],
    "system": "events",
    "transactions": [
@@ -87511,12 +87511,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -87629,17 +87629,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 972,
+     "line": 974,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 1004,
+     "line": 1030,
      "statement": "SELECT COUNT(*) FROM ("
     },
     {
@@ -87693,7 +87693,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842"
+    "internal/adapters/postgres/eventstore/store.go:844"
    ],
    "system": "events",
    "transactions": [
@@ -87724,12 +87724,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -89323,8 +89323,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879"
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881"
    ],
    "system": "events/wavee11e",
    "transactions": [
@@ -89345,7 +89345,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -89411,8 +89411,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -89561,12 +89561,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 937,
+     "line": 939,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -89668,7 +89668,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -90710,8 +90710,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -90875,17 +90875,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 937,
+     "line": 939,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 972,
+     "line": 974,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -90971,7 +90971,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842"
+    "internal/adapters/postgres/eventstore/store.go:844"
    ],
    "system": "events",
    "transactions": [
@@ -90992,17 +90992,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 937,
+     "line": 939,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 972,
+     "line": 974,
      "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -91070,7 +91070,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:284",
     "internal/adapters/postgres/i5store/store.go:347",
@@ -91137,12 +91137,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -94487,7 +94487,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -97639,7 +97639,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -97874,7 +97874,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -98107,7 +98107,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -98342,7 +98342,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -98575,7 +98575,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -98810,7 +98810,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -99058,7 +99058,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -99657,7 +99657,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -100033,7 +100033,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -100266,7 +100266,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -100570,7 +100570,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -100803,7 +100803,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -101036,7 +101036,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -101172,8 +101172,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879"
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881"
    ],
    "system": "events",
    "transactions": [
@@ -101194,12 +101194,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 937,
+     "line": 939,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -101265,8 +101265,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -101414,7 +101414,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -101648,7 +101648,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -101886,7 +101886,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -109807,7 +109807,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -110304,8 +110304,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -110454,17 +110454,17 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 937,
+     "line": 939,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -110853,7 +110853,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -110994,7 +110994,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -111090,7 +111090,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -117682,7 +117682,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -117937,7 +117937,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -118176,7 +118176,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -118497,7 +118497,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -118730,7 +118730,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -119017,7 +119017,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -119250,7 +119250,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -119488,7 +119488,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -119785,7 +119785,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -120076,7 +120076,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -120309,7 +120309,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -120547,7 +120547,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -120898,7 +120898,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -121131,7 +121131,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -121739,7 +121739,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -121994,7 +121994,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -122286,7 +122286,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -122519,7 +122519,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -122752,7 +122752,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -135512,8 +135512,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
@@ -135583,7 +135583,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -142117,7 +142117,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/flipgift.go:30",
     "internal/adapters/postgres/eventstore/flipgift.go:52",
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -142266,7 +142266,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -142355,7 +142355,7 @@
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/flipgift.go:30",
     "internal/adapters/postgres/eventstore/flipgift.go:52",
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -142504,7 +142504,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -142607,7 +142607,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -153944,7 +153944,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -154026,7 +154026,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -154092,8 +154092,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -154242,7 +154242,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -154328,8 +154328,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879"
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881"
    ],
    "system": "events/wavee11e",
    "transactions": [
@@ -154350,7 +154350,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -154437,7 +154437,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -154503,8 +154503,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -154668,12 +154668,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 937,
+     "line": 939,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -154755,8 +154755,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
@@ -154825,7 +154825,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -154997,8 +154997,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:284",
@@ -155067,7 +155067,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -155646,7 +155646,7 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:284",
     "internal/adapters/postgres/i5store/store.go:347",
@@ -155712,7 +155712,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -156258,7 +156258,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -156325,8 +156325,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/eventstore/wavee8g1.go:134",
     "internal/adapters/postgres/eventstore/wavee8g1.go:161",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -156476,7 +156476,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -156577,7 +156577,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -156725,7 +156725,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -156839,8 +156839,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -157004,12 +157004,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -157473,7 +157473,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -157692,7 +157692,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -158800,8 +158800,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -158965,13 +158965,18 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
+    },
+    {
+     "file": "internal/adapters/postgres/eventstore/store.go",
+     "line": 993,
+     "statement": "SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text FROM ("
     },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
@@ -159056,8 +159061,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/eventstore/wavee8g1.go:250",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
@@ -159221,7 +159226,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -159457,8 +159462,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -159612,7 +159617,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -159703,8 +159708,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -159858,7 +159863,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -159949,8 +159954,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -160104,7 +160109,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -161662,7 +161667,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -161810,7 +161815,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -162042,7 +162047,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -162127,7 +162132,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -162274,7 +162279,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -162386,7 +162391,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -163402,7 +163407,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -163552,7 +163557,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -163722,8 +163727,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879"
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881"
    ],
    "transactions": [
     {
@@ -163743,7 +163748,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -163806,8 +163811,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879"
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881"
    ],
    "transactions": [
     {
@@ -163827,7 +163832,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -163893,8 +163898,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/eventstore/wave_e5_shops.go:37",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
@@ -164059,7 +164064,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -164250,7 +164255,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -164346,7 +164351,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -164577,7 +164582,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -164691,7 +164696,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -172148,7 +172153,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -172296,7 +172301,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -176089,8 +176094,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -176254,7 +176259,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -176344,8 +176349,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -176509,7 +176514,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -177122,8 +177127,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -177287,7 +177292,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -177374,8 +177379,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879"
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881"
    ],
    "transactions": [
     {
@@ -177395,7 +177400,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -177458,8 +177463,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879"
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881"
    ],
    "transactions": [
     {
@@ -177479,7 +177484,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -177620,8 +177625,8 @@
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879"
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881"
    ],
    "transactions": [
     {
@@ -177641,7 +177646,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -177722,7 +177727,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -177871,7 +177876,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -177957,8 +177962,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -178122,7 +178127,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -178212,8 +178217,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -178377,7 +178382,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -179572,8 +179577,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -179722,7 +179727,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -179828,7 +179833,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -179910,7 +179915,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -179992,7 +179997,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -180206,7 +180211,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -180307,7 +180312,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -180373,7 +180378,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -180522,12 +180527,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -180627,7 +180632,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:844",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -180776,7 +180781,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -183817,8 +183822,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -183982,12 +183987,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 937,
+     "line": 939,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -184072,8 +184077,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -184237,12 +184242,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -184317,7 +184322,7 @@
     },
     {
      "file": "internal/application/events/recharge/service.go",
-     "line": 245,
+     "line": 244,
      "value": "serializable"
     },
     {
@@ -184350,7 +184355,7 @@
     },
     {
      "file": "internal/application/events/recharge/service.go",
-     "line": 245,
+     "line": 244,
      "value": "false"
     },
     {
@@ -184389,7 +184394,7 @@
     },
     {
      "file": "internal/application/events/recharge/service.go",
-     "line": 245,
+     "line": 244,
      "value": "6"
     },
     {
@@ -184410,8 +184415,8 @@
     "internal/adapters/postgres/eventstore/lvbu_state.go:55",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:32",
     "internal/adapters/postgres/eventstore/skinconsume_state.go:57",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/eventstore/zhuge_state.go:31",
     "internal/adapters/postgres/eventstore/zhuge_state.go:56",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
@@ -184463,7 +184468,7 @@
      "file": "internal/application/events/recharge/service.go",
      "function": "Child.ClaimMilestone",
      "isolation": "serializable",
-     "line": 245,
+     "line": 244,
      "read_only": "false",
      "retry": "6"
     },
@@ -184632,12 +184637,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -184878,7 +184883,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
@@ -184964,8 +184969,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -185129,12 +185134,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 937,
+     "line": 939,
      "statement": "SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text FROM ("
     },
     {
@@ -185219,8 +185224,8 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
-    "internal/adapters/postgres/eventstore/store.go:842",
-    "internal/adapters/postgres/eventstore/store.go:879",
+    "internal/adapters/postgres/eventstore/store.go:844",
+    "internal/adapters/postgres/eventstore/store.go:881",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/scalar_daily_floor.go:26",
     "internal/adapters/postgres/i5store/store.go:252",
@@ -185384,12 +185389,12 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 904,
+     "line": 906,
      "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object( 'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period, 'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt, 'award_body',COALESCE(award_body::text,''),'payload_version',payload_version) ORDER BY tier,period),'[]'::jsonb)::text FROM ("
     },
     {
@@ -186582,7 +186587,7 @@
     },
     {
      "file": "internal/adapters/postgres/eventstore/store.go",
-     "line": 481,
+     "line": 483,
      "statement": "SELECT jsonb_build_object( 'id',id,'logical_server_id',logical_server_id,'activity_id',activity_id, 'definition_revision',definition_revision,'starts_at',starts_at,'ends_at',ends_at, 'claim_until',claim_until,'source',source,'revision',revision, 'global_group_id',global_group_id, 'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command, 'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at, 'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256) FROM event_occurrences WHERE id=$1 FOR SHARE"
     },
     {

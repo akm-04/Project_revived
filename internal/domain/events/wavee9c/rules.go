@@ -467,7 +467,7 @@ func ExchangeRowCount() int { return len(exchangeRows) }
 
 // IsDrawClaim reports whether a claim row is a free daily draw or a paid draw.
 // Free draws from earlier days of the same occurrence stay draw claims: only
-// FreeAvailable compares against today's period.
+// the application compares the day period against today.
 func IsDrawClaim(period string) bool {
 	return strings.HasPrefix(period, DrawPeriodPrefix) || strings.HasPrefix(period, GameDayPeriodPrefix)
 }
@@ -481,40 +481,21 @@ type PoolLedger struct {
 	Bought      []int64
 }
 
-// PoolLedgerOf derives the pool state from draw and exchange rows only. Every
-// free draw of the occurrence counts, whatever game day it was claimed on.
-func PoolLedgerOf(records []Record) PoolLedger {
+// PoolLedgerOfCounts derives the pool state from the unbounded per-tier counts
+// of each claim family. Draws and exchanges reuse tier ids, so each family's
+// count must be read under its own period prefix (day:, draw:, ex:).
+func PoolLedgerOfCounts(freeDraws, draws, exchanges map[int64]int64) PoolLedger {
 	ledger := PoolLedger{Bought: make([]int64, len(exchangeRows))}
-	for _, record := range records {
-		switch {
-		case strings.HasPrefix(record.Period, GameDayPeriodPrefix):
-			ledger.FreeDraws++
-		case strings.HasPrefix(record.Period, DrawPeriodPrefix):
-			switch record.Tier {
-			case 1:
-				ledger.PaidDraws++
-			case 2:
-				ledger.ElevenDraws++
-			case 3:
-				ledger.TicketDraws++
-			}
-		case strings.HasPrefix(record.Period, ExchangePeriodPrefix):
-			if row, found := ExchangeRowOf(record.Tier); found {
-				ledger.Bought[row.ID-1]++
-			}
-		}
+	for _, count := range freeDraws {
+		ledger.FreeDraws += count
+	}
+	ledger.PaidDraws = draws[1]
+	ledger.ElevenDraws = draws[2]
+	ledger.TicketDraws = draws[3]
+	for index := range exchangeRows {
+		ledger.Bought[index] = exchanges[int64(index+1)]
 	}
 	return ledger
-}
-
-// FreeAvailable reports whether the game day's one free purchase is unspent.
-func FreeAvailable(records []Record, freePeriod string) bool {
-	for _, record := range records {
-		if record.Period == freePeriod {
-			return false
-		}
-	}
-	return true
 }
 
 // EarnedPoints is the points every draw purchase has earned.

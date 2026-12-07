@@ -119,8 +119,10 @@ func TestZeroModulesServesNothing(t *testing.T) {
 
 func TestCoreModulesAreTheBuiltInEvents(t *testing.T) {
 	modules := coreModules(t)
-	if archetype, served := modules.Served(1008); !served || archetype != events.ArchetypeRuleModifier {
-		t.Fatalf("1008 = %s %v", archetype, served)
+	for _, activityID := range []int64{1007, 1008, 1009} {
+		if archetype, served := modules.Served(activityID); !served || archetype != events.ArchetypeRuleModifier {
+			t.Fatalf("%d = %s %v", activityID, archetype, served)
+		}
 	}
 	if archetype, served := modules.Served(1071); !served || archetype != events.ArchetypeTieredClaim {
 		t.Fatalf("1071 = %s %v", archetype, served)

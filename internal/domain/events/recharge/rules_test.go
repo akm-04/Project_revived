@@ -156,7 +156,7 @@ func TestDayWindowsFollowTheGameDayBoundary(t *testing.T) {
 	before := dayBegin.Add(-time.Minute)
 	after := dayBegin.Add(time.Minute)
 
-	windows, err := DayWindows(before, after, MaxPointDays)
+	windows, err := DayWindows(before, after)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestDayWindowsFollowTheGameDayBoundary(t *testing.T) {
 		t.Fatalf("second day range = %#v", windows[1])
 	}
 
-	oneDay, err := DayWindows(dayBegin, dayBegin.Add(24*time.Hour), MaxPointDays)
+	oneDay, err := DayWindows(dayBegin, dayBegin.Add(24*time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,15 +178,15 @@ func TestDayWindowsFollowTheGameDayBoundary(t *testing.T) {
 		t.Fatalf("a window ending exactly on the next boundary = %#v", oneDay)
 	}
 
-	clamped, err := DayWindows(dayBegin.Add(-72*time.Hour), dayBegin, 2)
+	wide, err := DayWindows(dayBegin.Add(-35*24*time.Hour), dayBegin)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(clamped) != 2 {
-		t.Fatalf("a long window must keep at most max day sums, got %d", len(clamped))
+	if len(wide) != 35 {
+		t.Fatalf("a 35-day window must keep every day, got %d", len(wide))
 	}
-	if !clamped[1].To.Equal(dayBegin) {
-		t.Fatalf("the clamped window must end at the window end: %#v", clamped)
+	if !wide[0].From.Equal(dayBegin.Add(-35*24*time.Hour)) || !wide[len(wide)-1].To.Equal(dayBegin) {
+		t.Fatalf("the 35-day window spans %v..%v", wide[0], wide[len(wide)-1])
 	}
 }
 

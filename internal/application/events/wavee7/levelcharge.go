@@ -74,6 +74,18 @@ func (c *LevelCharge) ResolveEventPackTx(ctx context.Context, t tx.Tx, actor ide
 	if !running(occurrence, at) {
 		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
 	}
+	level, foundLevel, err := c.Levels.PlayerLevelTx(ctx, t, actor.PlayerID)
+	if err != nil {
+		return dp.ChargeProduct{}, nil, err
+	}
+	if !foundLevel || level < row.Level {
+		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
+	}
+	// The discount id is only sold inside the twelve hours MID 229 counts from
+	// open_time (Activity1136.lua:94-95).
+	if chargeID == row.DiscountChargeID && at.After(occurrence.StartsAt.Add(d.LevelChargeDiscountWindow)) {
+		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
+	}
 	counts, err := paidCountsTx(ctx, t, c.Purchases, actor.PlayerID, *occurrence, at, []int64{row.ChargeID, row.DiscountChargeID})
 	if err != nil {
 		return dp.ChargeProduct{}, nil, err

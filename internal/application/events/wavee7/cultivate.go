@@ -248,11 +248,19 @@ func (c *Cultivate) ResolveEventPackTx(ctx context.Context, t tx.Tx, actor ident
 	if !running(occurrence, at) {
 		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
 	}
-	counts, err := paidCountsTx(ctx, t, c.Purchases, actor.PlayerID, *occurrence, at, []int64{row.ChargeID})
+	pair, paired := d.CultivatePairOf(row)
+	chargeIDs := []int64{row.ChargeID}
+	if paired {
+		chargeIDs = append(chargeIDs, pair.ChargeID)
+	}
+	counts, err := paidCountsTx(ctx, t, c.Purchases, actor.PlayerID, *occurrence, at, chargeIDs)
 	if err != nil {
 		return dp.ChargeProduct{}, nil, err
 	}
 	if counts[row.ChargeID] > 0 {
+		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
+	}
+	if paired && counts[pair.ChargeID] == 0 {
 		return dp.ChargeProduct{}, nil, dp.ErrChargeRefused
 	}
 	crystal, lines, err := packGrantTx(ctx, c.Gifts, c.Grant, t, actor, op, revision, row.GiftID)

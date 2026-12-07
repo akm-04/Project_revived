@@ -180,6 +180,9 @@ func (c *Child) Buy(ctx context.Context, actor identity.ActorContext, op operati
 
 func (c *Child) buy(ctx context.Context, scope appevents.MutationScope) (json.RawMessage, error) {
 	at := scope.TimedOperation.DecisionAt()
+	if scope.Occurrence.State(at) != events.PhaseRunning {
+		return nil, refused("the activity is not open for purchases")
+	}
 	if scope.Definition.Body.Archetype != events.ArchetypeMinigame {
 		return nil, refused("this event archetype has no purchase")
 	}

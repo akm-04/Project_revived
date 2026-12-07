@@ -216,6 +216,40 @@ func TestSummonRejectsWrongIndex(t *testing.T) {
 	}
 }
 
+func TestMutationsRejectEndedOccurrence(t *testing.T) {
+	child := applicationChild()
+	scope := applicationScope(t)
+	ends := scope.TimedOperation.DecisionAt().Add(-time.Minute)
+	scope.Occurrence.EndsAt = &ends
+	if _, err := child.ClaimRewardTx(context.Background(), scope, appevents.RewardRequest{ActivityID: eventmoonwheel.ActivityID, AwardID: 1, HasAward: true}); !errors.Is(err, appevents.ErrClaimRejected) {
+		t.Fatalf("ended claim err = %v", err)
+	}
+	if _, err := child.summon(context.Background(), scope, SummonRequest{SummonType: SummonType, SummonIndex: 2}); !errors.Is(err, appevents.ErrClaimRejected) {
+		t.Fatalf("ended summon err = %v", err)
+	}
+	if _, found := child.Store.(*fakeStore).state[scope.Actor.PlayerID]; found {
+		t.Fatal("ended mutation wrote state")
+	}
+}
+
+func TestExactDetailsUsesDefinitionDefaultDays(t *testing.T) {
+	child := applicationChild()
+	scope := applicationScope(t)
+	at := scope.TimedOperation.DecisionAt()
+	occurrence := scope.Occurrence
+	occurrence.StartsAt = at.Add(-10 * 24 * time.Hour)
+	definition := appevents.DefinitionRecord{
+		Body: events.Definition{ActivityID: eventmoonwheel.ActivityID, Revision: 1, DefaultDays: 2}, ContentRevision: "revision",
+	}
+	details, err := child.ExactDetailsTx(context.Background(), testTx{}, scope.Actor.PlayerID, occurrence, definition, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if details["free_summon_times"] != int64(2) {
+		t.Fatalf("definition default days not applied: %+v", details)
+	}
+}
+
 func TestClaimRewardIncrementsExchangeCount(t *testing.T) {
 	child := applicationChild()
 	scope := applicationScope(t)
