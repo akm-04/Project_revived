@@ -19,10 +19,10 @@
  },
  "counts": {
   "by_disposition": {
-   "DELIVERED": 403,
+   "DELIVERED": 425,
    "ACTIVE": 375,
    "INACTIVE_SUPERSEDED": 101,
-   "LATER": 292,
+   "LATER": 270,
    "INACTIVE_D79": 21
   },
   "active_by_stage": {
@@ -10485,199 +10485,199 @@
    "mid": 3040,
    "name": "FIFTH_ANNI_GET_INFO",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3041,
    "name": "FIFTH_ANNI_GACHA_LOCK_POOL",
    "family": "SUMMON_GACHA",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3042,
    "name": "FIFTH_ANNI_GACHA_DRAW_POOL",
    "family": "SUMMON_GACHA",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3043,
    "name": "FIFTH_ANNI_GACHA_REFRESH_POOL",
    "family": "SUMMON_GACHA",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3044,
    "name": "FIFTH_ANNI_GACHA_BUY_DRAW_ITEM",
    "family": "SUMMON_GACHA",
-   "disposition": "LATER",
-   "target": "I10",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3045,
    "name": "FIFTH_ANNI_MONOPOLY_MOVE",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3046,
    "name": "FIFTH_ANNI_BOSS_START_FIGHT",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3047,
    "name": "FIFTH_ANNI_BOSS_FIGHT_RESULT",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3048,
    "name": "FIFTH_ANNI_BOSS_BUY_CHALLENGE_TIME",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3049,
    "name": "FIFTH_ANNI_BOSS_GET_AWARD",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3050,
    "name": "FIFTH_ANNI_BOSS_GET_ALL_AWARD",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3051,
    "name": "FIFTH_ANNI_BOSS_GET_RANK",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3052,
    "name": "FIFTH_ANNI_BOSS_GET_INFO",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3053,
    "name": "FIFTH_ANNI_PARTY_SEND_GIFT",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3054,
    "name": "FIFTH_ANNI_PARTY_GET_AWARD",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3072,
    "name": "FIFTH_ANNI_PARTY_GET_ALL_AWARDS",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3073,
    "name": "FIFTH_ANNI_PARTY_GET_LOGS",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3074,
    "name": "FIFTH_ANNI_PARTY_GET_SEND_RANK_LIST",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3075,
    "name": "FIFTH_ANNI_PARTY_GET_PLAYER_INFO",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3076,
    "name": "FIFTH_ANNI_PARTY_GET_COLLECTION_INFO",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3077,
    "name": "FIFTH_ANNI_PARTY_GET_COLLECTION_AWARD",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3078,
    "name": "FIFTH_ANNI_PARTY_GET_RANDOM_PLAYERS",
    "family": "FIFTH_ANNIVERSARY",
-   "disposition": "LATER",
-   "target": "I10/I10.5",
-   "v2": "unimplemented",
-   "v1": null
+   "disposition": "DELIVERED",
+   "target": null,
+   "v2": "implemented",
+   "v1": "STATE_BACKED"
   },
   {
    "mid": 3088,

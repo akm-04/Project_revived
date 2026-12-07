@@ -119,6 +119,14 @@
   {"mid": 2535, "function": "Child.EnemyInfo", "file": "internal/application/events/wavee14b/arena.go"},
   {"mid": 2538, "function": "Child.RankList", "file": "internal/application/events/wavee14b/arena.go"},
   {"mid": 2539, "function": "Child.BattleRecords", "file": "internal/application/events/wavee14b/arena.go"},
-  {"mid": 2540, "function": "Child.ReplayReport", "file": "internal/application/events/wavee14b/arena.go"}
+  {"mid": 2540, "function": "Child.ReplayReport", "file": "internal/application/events/wavee14b/arena.go"},
+  {"mid": 3040, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3051, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3052, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3073, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3074, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3075, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3076, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3078, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"}
  ]
 }
