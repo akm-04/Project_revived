@@ -15,6 +15,7 @@ import (
 	d "gxb.local/backend/v2/internal/domain/events/anniversarygacha"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
+	domainsummon "gxb.local/backend/v2/internal/domain/summon"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -165,6 +166,88 @@ func newChild() (*Child, *fakeStore, *fakeExchange) {
 		Grant: appevents.ChoiceGrant{Grants: &fakeGrant{}, Exchange: exchange, HeroContent: fakeHeroContent{},
 			Heroes: fakeHeroes{}, Fragments: fakeFragments{}, HeroWire: fakeHeroWire},
 	}, store, exchange
+}
+
+type tradingCardRateFake struct {
+	rate int64
+	err  error
+}
+
+func (f tradingCardRateFake) GachaponTradingCardsTx(context.Context, tx.Queryer, string) (int64, error) {
+	return f.rate, f.err
+}
+
+func summonCoinAwards(awards []map[string]any) []map[string]any {
+	var out []map[string]any
+	for _, award := range awards {
+		if award["table_id"] == int64(-1) {
+			out = append(out, award)
+		}
+	}
+	return out
+}
+
+// TestPullPaysTradingCardsInThePullTransaction proves the 1187 pull settles
+// rate*pulls summon_coin with its drops and appends the client's award entry.
+func TestPullPaysTradingCardsInThePullTransaction(t *testing.T) {
+	at := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	child, _, _ := newChild()
+	child.TradingCards = tradingCardRateFake{rate: 1}
+	result, err := child.ClaimRewardTx(context.Background(), scopeAt(t, at), appevents.RewardRequest{ActivityID: d.ActivityID, SubAwardID: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	coins := summonCoinAwards(result.Awards)
+	if len(result.Awards) != 2 || len(coins) != 1 || coins[0]["item_num"] != int64(1) || coins[0]["type"] != domainsummon.TradingCardResourceKey {
+		t.Fatalf("one pull awards = %#v", result.Awards)
+	}
+	settled := child.Grant.Grants.(*fakeGrant)
+	if amount := summonCoinLines(settled.lines); amount != 1 {
+		t.Fatalf("one pull settled %d summon_coin, want 1", amount)
+	}
+
+	child, store, _ := newChild()
+	child.Logins = fakeLogins{days: 10}
+	child.Facts = fakeFacts{}
+	child.ChargeCoins = fakeChargeCoins{}
+	child.TradingCards = tradingCardRateFake{rate: 1}
+	result, err = child.ClaimRewardTx(context.Background(), scopeAt(t, at), appevents.RewardRequest{ActivityID: d.ActivityID, SubAwardID: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	coins = summonCoinAwards(result.Awards)
+	if len(result.Awards) != 11 || len(coins) != 1 || coins[0]["item_num"] != int64(10) || store.saved.Draws != 10 {
+		t.Fatalf("ten pull awards = %#v draws = %d", result.Awards, store.saved.Draws)
+	}
+	if amount := summonCoinLines(child.Grant.Grants.(*fakeGrant).lines); amount != 10 {
+		t.Fatalf("ten pull settled %d summon_coin, want 10", amount)
+	}
+
+	child, _, _ = newChild()
+	child.TradingCards = tradingCardRateFake{}
+	result, err = child.ClaimRewardTx(context.Background(), scopeAt(t, at), appevents.RewardRequest{ActivityID: d.ActivityID, SubAwardID: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Awards) != 1 || len(summonCoinAwards(result.Awards)) != 0 || summonCoinLines(child.Grant.Grants.(*fakeGrant).lines) != 0 {
+		t.Fatalf("a zero rate paid %#v", result.Awards)
+	}
+
+	child, _, _ = newChild()
+	child.TradingCards = tradingCardRateFake{err: errors.New("summon content unavailable")}
+	if _, err = child.ClaimRewardTx(context.Background(), scopeAt(t, at), appevents.RewardRequest{ActivityID: d.ActivityID, SubAwardID: 1}); err == nil {
+		t.Fatal("an unavailable summon rate did not refuse the pull")
+	}
+}
+
+func summonCoinLines(lines []grant.Line) int64 {
+	var amount int64
+	for _, line := range lines {
+		if line.Kind == grant.ScalarCurrency && line.ResourceKey == domainsummon.TradingCardResourceKey {
+			amount += line.Amount
+		}
+	}
+	return amount
 }
 
 func TestDetailsSumCoinsAndShowThePity(t *testing.T) {

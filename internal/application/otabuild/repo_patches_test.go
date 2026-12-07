@@ -103,6 +103,32 @@ func TestOptInRepositoryPatchesApplyToStock(t *testing.T) {
 	if got := strings.Count(giftRow, "\""); got != 50 {
 		t.Fatalf("zhuge_shop_row30_gift gift 90009206 has %d quoted values, want 25", got/2)
 	}
+
+	// T0076: MID 231 awards carry a summon_coin entry (table_id -1) that must
+	// not reach Backpack:addItemsByID, and the guard chains with the two other
+	// SelfPlayer patches in directory-name order.
+	selfPlayer := map[string][]byte{}
+	var patchedSelfPlayer []byte
+	for _, name := range []string{"gachapon_currency_award_guard", "selfplayer_prefetch", "x01_voice_on_demand"} {
+		target, content, err := applyPatchDirectory(filepath.Join(patchesRoot, name), stockSource{root: stockRoot}, selfPlayer)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		selfPlayer[target] = content
+		patchedSelfPlayer = content
+	}
+	if !strings.Contains(string(patchedSelfPlayer), "\n\t\tif tonumber(iter_229_3.table_id) > 0 then\n\t\t\targ_229_0:getBackpack():addItemsByID(tonumber(iter_229_3.table_id), tonumber(iter_229_3.item_num))\n\t\tend\n") {
+		t.Fatalf("gachapon_currency_award_guard must guard the non-item award")
+	}
+	if strings.Count(string(patchedSelfPlayer), "addItemsByID(tonumber(iter_229_3.table_id)") != 1 {
+		t.Fatalf("gachapon_currency_award_guard must keep exactly one backpack call")
+	}
+	if !strings.Contains(string(patchedSelfPlayer), "arg_9_0:getAbtestGroupByKey") {
+		t.Fatalf("selfplayer_prefetch overlay missing from the composed output")
+	}
+	if !strings.Contains(string(patchedSelfPlayer), "GXB_LEGACY_VOICE_ROOT") {
+		t.Fatalf("x01_voice_on_demand overlay missing from the composed output")
+	}
 }
 
 // patchedTableRow returns one generated Lua table row as its source text.

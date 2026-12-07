@@ -517,8 +517,10 @@ func (content foundationHeroContent) HeroNormalSummonTx(context.Context, tx.Quer
 }
 
 type foundationHeroOwner struct {
-	owned bool
-	err   error
+	owned     bool
+	duplicate bool
+	origin    int64
+	err       error
 }
 
 func (owner foundationHeroOwner) LockStoryRosterTx(context.Context, tx.Tx, identity.PlayerID) error {
@@ -530,6 +532,9 @@ func (owner foundationHeroOwner) OwnsOriginTx(context.Context, tx.Tx, identity.P
 }
 
 func (owner foundationHeroOwner) AwardStoryPartnerTx(context.Context, tx.Tx, identity.PlayerID, int64, string, operation.Context) (character.Hero, *character.CollectionAdmissionProof, error) {
+	if owner.duplicate {
+		return character.Hero{TableID: 4001, OriginTableID: owner.origin}, nil, owner.err
+	}
 	return character.Hero{TableID: 4001}, &character.CollectionAdmissionProof{}, owner.err
 }
 

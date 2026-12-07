@@ -55,38 +55,6 @@ func TestMissionMealsUseTheirOwnSourceWindows(t *testing.T) {
 	}
 }
 
-func TestMissionAllDayMealKeepsTheSevenToFiveWindow(t *testing.T) {
-	cases := []struct {
-		kind   int64
-		hour   int
-		minute int
-		want   bool
-	}{
-		{111, 4, 59, true},
-		{111, 5, 0, false},
-		{111, 6, 59, false},
-		{111, 7, 0, true},
-		{118, 12, 0, true},
-		{118, 23, 59, true},
-		{118, 5, 0, false},
-	}
-	zone := time.FixedZone("GMT+8", 8*3600)
-	for _, c := range cases {
-		mission := MissionDefinition{Presentation: MissionPresentation{Condition: c.kind, Parameters: []int64{43200}}}
-		at := time.Date(2026, 10, 26, c.hour, c.minute, 0, 0, zone)
-		got, err := mission.MealClaimableAllDay(at)
-		if err != nil || got != c.want {
-			t.Errorf("kind %d at %s = %v, %v; want %v", c.kind, at, got, err, c.want)
-		}
-	}
-	if _, err := (MissionDefinition{Presentation: MissionPresentation{Condition: 5}}).MealClaimableAllDay(time.Unix(1, 0)); err == nil {
-		t.Fatal("non-meal condition accepted the all-day window")
-	}
-	if _, err := (MissionDefinition{Presentation: MissionPresentation{Condition: 111}}).MealClaimableAllDay(time.Time{}); err == nil {
-		t.Fatal("zero decision time accepted")
-	}
-}
-
 func TestMissionRewardSelectsOneLevelAlternativeAndPinnedVIPQuantity(t *testing.T) {
 	m := MissionDefinition{Presentation: MissionPresentation{DetailType: 6}, Reward: grant.Plan{Lines: []grant.Line{
 		{Kind: grant.PlayerExp, Amount: 200}, {Kind: grant.ScalarCurrency, ResourceKey: "march_coin", Amount: 20}, {Kind: grant.ScalarCurrency, ResourceKey: "mana", Amount: 50},

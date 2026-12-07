@@ -19,6 +19,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/domain/objective"
+	domainsummon "gxb.local/backend/v2/internal/domain/summon"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -52,6 +53,12 @@ type ChargeCoins interface {
 	PlayerChargeCoinCountTx(context.Context, tx.Queryer, identity.PlayerID, time.Time, time.Time, int64) (int64, error)
 }
 
+// TradingCardRateReader reads the summon owner's event gachapon summon_coin
+// rate (TRADING_CARD_SUMMON_GRANT_V1); a nil reader pays nothing.
+type TradingCardRateReader interface {
+	GachaponTradingCardsTx(context.Context, tx.Queryer, string) (int64, error)
+}
+
 // GiftRequest is the parsed MID 3107 request.
 type GiftRequest struct {
 	ActivityID int64 `json:"activity_id"`
@@ -61,12 +68,13 @@ type GiftRequest struct {
 // Child is event 1187's module. Mutations is a pointer so composition can
 // attach the shared runner after the module list exists.
 type Child struct {
-	Store       Store
-	Logins      Logins
-	Facts       Facts
-	ChargeCoins ChargeCoins
-	Grant       appevents.ChoiceGrant
-	Mutations   *appevents.MutationRunner
+	Store        Store
+	Logins       Logins
+	Facts        Facts
+	ChargeCoins  ChargeCoins
+	TradingCards TradingCardRateReader
+	Grant        appevents.ChoiceGrant
+	Mutations    *appevents.MutationRunner
 }
 
 func (c *Child) detailsReady() bool {
@@ -153,6 +161,14 @@ func (c *Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope
 	result, err := d.Pull(state, count, drawFrom(scope.TimedOperation.Operation()))
 	if err != nil {
 		return appevents.ClaimResult{}, ruleError(err)
+	}
+	tokens, err := c.tradingCardTokens(ctx, scope.Tx, scope.ContentRevision, count)
+	if err != nil {
+		return appevents.ClaimResult{}, err
+	}
+	if tokens > 0 {
+		// The summon_coin settles with the pull's drops in the same transaction.
+		result.Awards = append(result.Awards, events.RewardLine{Kind: events.RewardKindCurrency, ResourceKey: domainsummon.TradingCardResourceKey, Amount: tokens})
 	}
 	businessKey := fmt.Sprintf("event:%d:%d:anniversarygacha-pull:%s", scope.Occurrence.ID, int64(scope.Actor.PlayerID), scope.TimedOperation.Operation().ID.String())
 	awards, err := c.Grant.SettlePurchaseTx(ctx, scope.Tx, scope.Actor, scope.GrantOperation, &scope.Occurrence, result.Awards, appi5.MaterialCost{}, scope.ContentRevision, businessKey, false)
@@ -286,6 +302,19 @@ func (c *Child) PurgeMinigameTx(ctx context.Context, t tx.Tx, settledBefore time
 		return 0, d.ErrInvalid
 	}
 	return c.Store.PurgeAnniversaryGachaSettledTx(ctx, t, settledBefore, limit)
+}
+
+// tradingCardTokens is the summon_coin one request of pulls pays; a nil reader
+// and a zero rate both pay nothing.
+func (c *Child) tradingCardTokens(ctx context.Context, q tx.Queryer, revision string, pulls int64) (int64, error) {
+	if c.TradingCards == nil {
+		return 0, nil
+	}
+	rate, err := c.TradingCards.GachaponTradingCardsTx(ctx, q, revision)
+	if err != nil {
+		return 0, err
+	}
+	return rate * pulls, nil
 }
 
 func drawFrom(operationContext operation.Context) d.Draw {
