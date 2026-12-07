@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/SakuraWishesMainWindow.lua",
+  "stock_sha256": "1e8a67756e1bf6df51c03ac43090841a8e5cf9b824d61813aae0ced58e59253a",
+  "kind": "replace_exact",
+  "anchor": "\t\t\t\targ_10_0.sakuraWishesModel:summonOneTicket(function(arg_23_0, arg_23_1)\n\t\t\t\t\targ_10_0.selfPlayer:getBackpack():addItemsByID(xyd.tables.misc.activityChestUSTicket, -1)\n\n\t\t\t\t\tif arg_10_0.selfPlayer:getBackpack():getItemNumByID(xyd.tables.misc.activityChestUSTicket) <= 0 then\n\t\t\t\t\t\tlocal var_23_0 = {}\n\n\t\t\t\t\t\tvar_23_0.itemNum = 0\n\t\t\t\t\t\tvar_23_0.itemID = xyd.tables.misc.activityChestUSTicket\n\n\t\t\t\t\t\targ_10_0.selfPlayer:getBackpack():removeItem(var_23_0)\n\t\t\t\t\tend\n\n\t\t\t\t\targ_10_0:updateBtnShow()\n\t\t\t\t\targ_10_0:summonCallBack(arg_23_0, arg_23_1)\n\t\t\t\tend)\n",
+  "insert": "overlay.lua",
+  "origin": "wavee11h MEDIUM (Luna sweep): SakuraWishesMainWindow.lua:177-190 decrements the displayed ticket count and removes the item before it knows the pull succeeded, so a refusal costs a ticket the server never took. Guard the whole callback on xyd.error.OK, as SakuraWishes2MainWindow (1198) does at :190."
+}

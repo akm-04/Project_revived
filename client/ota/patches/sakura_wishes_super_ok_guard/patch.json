@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/SakuraWishesMainWindow.lua",
+  "stock_sha256": "1e8a67756e1bf6df51c03ac43090841a8e5cf9b824d61813aae0ced58e59253a",
+  "kind": "replace_exact",
+  "anchor": "\t\t\t\t\targ_27_0.sakuraWishesModel:summonSuperRare(function(arg_29_0, arg_29_1)\n\t\t\t\t\t\tif arg_27_0.boxV9Effect then\n\t\t\t\t\t\t\targ_27_0.boxV9Effect:stop()\n\t\t\t\t\t\t\targ_27_0.boxV9Effect:removeFromParent()\n\n\t\t\t\t\t\t\targ_27_0.boxV9Effect = nil\n\t\t\t\t\t\tend\n\n\t\t\t\t\t\targ_27_0.tempResponse = arg_29_1\n\n\t\t\t\t\t\tlocal var_29_0 = arg_29_1.awards[1]\n\n\t\t\t\t\t\tif var_29_0.is_partner then\n\t\t\t\t\t\t\targ_27_0.newCard = arg_27_0:getCard(var_29_0.table_id)\n\t\t\t\t\t\telseif var_29_0.to_stone then\n\t\t\t\t\t\t\targ_27_0.newCard = arg_27_0:getCard(xyd.tables.item:heroID(var_29_0.table_id))\n\t\t\t\t\t\telse\n\t\t\t\t\t\t\targ_27_0.newCard = arg_27_0:getCard(xyd.tables.item:skinPartner(var_29_0.table_id), xyd.tables.item:skinModel(var_29_0.table_id))\n\t\t\t\t\t\tend\n\n\t\t\t\t\t\targ_27_0:playSuperEffect(arg_29_1)\n\t\t\t\t\tend)\n",
+  "insert": "overlay.lua",
+  "origin": "wavee11h MEDIUM (Luna sweep): SakuraWishesMainWindow.lua:316-337 reads awards[1] from the super-chest reply without checking the status, so a refusal indexes nil. Guard it on xyd.error.OK, as SakuraWishes2MainWindow (1198) does at :348."
+}

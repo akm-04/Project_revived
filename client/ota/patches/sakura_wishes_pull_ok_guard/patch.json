@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/SakuraWishesMainWindow.lua",
+  "stock_sha256": "1e8a67756e1bf6df51c03ac43090841a8e5cf9b824d61813aae0ced58e59253a",
+  "kind": "replace_exact",
+  "anchor": "\t\t\t\t\targ_10_0.sakuraWishesModel:summonTen(function(arg_16_0, arg_16_1)\n\t\t\t\t\t\targ_10_0:summonCallBack(arg_16_0, arg_16_1)\n\t\t\t\t\tend)\n",
+  "insert": "overlay.lua",
+  "origin": "wavee11h MEDIUM (Luna sweep): SakuraWishesMainWindow.lua:141-166 runs the summonTen/summonOne callbacks without checking the status, and summonCallBack (:229-235) reads awards from a refusal body that has none. Guard both on xyd.error.OK, as SakuraWishes2MainWindow (1198) does at :150/:175."
+}

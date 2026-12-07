@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/activities/Activity1234.lua",
+  "stock_sha256": "4b7c27c12c7871fc83beff42e5c889c09933a6f21ddec45777e9f0dbff0d3cef",
+  "kind": "replace_exact",
+  "anchor": "\tif var_0_6:reqNum(var_9_5) <= arg_9_0.details.whole_charge_count then\n\t\tvar_9_4:getChildByName(\"bg_redpoint\"):setVisible(true)\n\telse\n\t\tvar_9_4:getChildByName(\"bg_redpoint\"):setVisible(false)\n\tend\n",
+  "insert": "overlay.lua",
+  "origin": "wavee8i1b P2 (Luna sweep): Activity1234.lua:284-298 leaves the next-reward index 0 when all six rewards are claimed and reqNum(0) returns 0 (ActivityChenshouTravelBonusTable.lua:21-23), so the redpoint stays lit. Show it only for an unclaimed index above 0."
+}

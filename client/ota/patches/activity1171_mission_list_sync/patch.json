@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/activities/Activity1171.lua",
+  "stock_sha256": "1672674576031478a499c102f16a00db33ff6ffbc01612d3a74d20e30a157655",
+  "kind": "replace_exact",
+  "anchor": "\tif arg_8_1.num_map then\n\t\targ_8_0.details.num_map = arg_8_1.num_map\n\tend\n",
+  "insert": "overlay.lua",
+  "origin": "wavee11d P2 (Luna sweep): Activity1171.lua:90-116 updates score, energy, num_map and awards from each response but drops mission_list, which the server sends (service.go:334-338). ActivityDecodeTaskWindow.lua:10-12 caches details.mission_list, so task progress stays stale until the activity reloads. Copy the field when present."
+}
