@@ -78,13 +78,17 @@ func Select(state State, activity eventnewdate.Activity, heroID int64) (State, e
 }
 
 // Change clears the partner for the paid rechoose. It preserves the counted
-// dating day and the last claim day.
+// dating day and the last claim day. Once day seven is claimed no reward is
+// left, so a rechoose would only cost the player crystals.
 func Change(state State) (State, error) {
 	if err := state.Validate(); err != nil {
 		return State{}, err
 	}
 	if state.HeroID == 0 {
 		return State{}, fmt.Errorf("%w: no partner is selected", ErrRefused)
+	}
+	if state.DatingDay >= MaxDays {
+		return State{}, fmt.Errorf("%w: every dating gift is already claimed", ErrRefused)
 	}
 	next := state
 	next.HeroID = 0

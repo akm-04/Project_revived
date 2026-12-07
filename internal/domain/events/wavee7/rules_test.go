@@ -150,6 +150,35 @@ func TestFundRowsAndRebates(t *testing.T) {
 	}
 }
 
+func TestFundRebateAtUsesClientPosition(t *testing.T) {
+	if rebate, found := FundRebateAt(2, 1); !found || rebate.Level != 10 || rebate.Diamonds != 150 {
+		t.Fatalf("position 1 = %+v found=%v", rebate, found)
+	}
+	if rebate, found := FundRebateAt(2, 9); !found || rebate.Level != 71 || rebate.Diamonds != 900 {
+		t.Fatalf("position 9 = %+v found=%v", rebate, found)
+	}
+	for _, position := range []int64{-1, 0, 10} {
+		if _, found := FundRebateAt(2, position); found {
+			t.Fatalf("position %d accepted", position)
+		}
+	}
+}
+
+func TestCultivatePairOfMatchesClientDayPairs(t *testing.T) {
+	second, _ := CultivateRowOf(3)
+	if pair, found := CultivatePairOf(second); !found || pair.ID != 2 {
+		t.Fatalf("row 3 pair = %+v found=%v", pair, found)
+	}
+	dayThreeSecond, _ := CultivateRowOf(5)
+	if pair, found := CultivatePairOf(dayThreeSecond); !found || pair.ID != 4 {
+		t.Fatalf("row 5 pair = %+v found=%v", pair, found)
+	}
+	first, _ := CultivateRowOf(1)
+	if _, found := CultivatePairOf(first); found {
+		t.Fatal("row 1 has a pair")
+	}
+}
+
 func TestFundRowIDRoundTrip(t *testing.T) {
 	rowID := FundRowID(2, 56)
 	if rowID != 256 {

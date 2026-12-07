@@ -339,7 +339,8 @@ func TestEventWaveE7Native(t *testing.T) {
 		t.Fatalf("1156 after claims = %#v", det)
 	}
 
-	// 4. 1166: buying tier 1 unlocks the level-10 rebate; a higher one refuses.
+	// 4. 1166: buying tier 1 unlocks the level-10 rebate (sub_award_id 1 is
+	// the first listed rebate); a higher position refuses.
 	if asInt64(detailsOf(1166)["is_buy"].([]any)[0]) != 0 {
 		t.Fatalf("1166 bought before tap")
 	}
@@ -351,19 +352,19 @@ func TestEventWaveE7Native(t *testing.T) {
 		t.Fatalf("1166 is_buy = %#v", det["is_buy"])
 	}
 	claim1166 := op()
-	first1166 := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1166, "award_id": 1, "sub_award_id": 10}, claim1166))
+	first1166 := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1166, "award_id": 1, "sub_award_id": 1}, claim1166))
 	if first1166.HTTPStatus != http.StatusOK {
-		t.Fatalf("1166 claim level 10 failed: %d %#v", first1166.HTTPStatus, first1166.Body)
+		t.Fatalf("1166 claim position 1 failed: %d %#v", first1166.HTTPStatus, first1166.Body)
 	}
-	replay1166 := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1166, "award_id": 1, "sub_award_id": 10}, claim1166))
+	replay1166 := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1166, "award_id": 1, "sub_award_id": 1}, claim1166))
 	if replay1166.HTTPStatus != http.StatusOK || !reflect.DeepEqual(replay1166.Body, first1166.Body) {
 		t.Fatalf("1166 replay status=%d body=%#v first=%#v", replay1166.HTTPStatus, replay1166.Body, first1166.Body)
 	}
-	if resp := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1166, "award_id": 1, "sub_award_id": 10}, op())); resp.HTTPStatus == http.StatusOK {
+	if resp := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1166, "award_id": 1, "sub_award_id": 1}, op())); resp.HTTPStatus == http.StatusOK {
 		t.Fatalf("1166 repeat claim should be refused: %#v", resp.Body)
 	}
-	if resp := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1166, "award_id": 1, "sub_award_id": 30}, op())); resp.HTTPStatus == http.StatusOK {
-		t.Fatalf("1166 level-30 claim at level 20 should be refused: %#v", resp.Body)
+	if resp := f.reward.Dispatch(ctx, playtestRequestOp(a, 231, map[string]any{"activity_id": 1166, "award_id": 1, "sub_award_id": 3}, op())); resp.HTTPStatus == http.StatusOK {
+		t.Fatalf("1166 position 3 at level 20 should be refused: %#v", resp.Body)
 	}
 	det = detailsOf(1166)
 	if asInt64(det["is_awards_1"].([]any)[0]) != 1 {

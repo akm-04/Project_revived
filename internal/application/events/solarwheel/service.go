@@ -170,11 +170,14 @@ func (c *Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope
 	if len(request.ChoiceIDs) > 0 {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
+	at := scope.TimedOperation.DecisionAt()
+	if at.IsZero() || scope.Occurrence.State(at) != events.PhaseRunning {
+		return appevents.ClaimResult{}, fmt.Errorf("%w: the activity is not running", appevents.ErrClaimRejected)
+	}
 	catalog, err := c.loadCatalog(ctx, scope.Tx, scope.ContentRevision)
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	at := scope.TimedOperation.DecisionAt()
 	state, err := c.Store.LockSolarWheelStateTx(ctx, scope.Tx, scope.Occurrence.ID, scope.Actor.PlayerID, d.NewState(), at)
 	if err != nil {
 		return appevents.ClaimResult{}, err
@@ -237,11 +240,14 @@ func (c *Child) Summon(ctx context.Context, actor identity.ActorContext, request
 }
 
 func (c *Child) summon(ctx context.Context, scope appevents.MutationScope, request SummonRequest) (json.RawMessage, error) {
+	at := scope.TimedOperation.DecisionAt()
+	if at.IsZero() || scope.Occurrence.State(at) != events.PhaseRunning {
+		return nil, fmt.Errorf("%w: the activity is not running", appevents.ErrClaimRejected)
+	}
 	catalog, err := c.loadCatalog(ctx, scope.Tx, scope.ContentRevision)
 	if err != nil {
 		return nil, err
 	}
-	at := scope.TimedOperation.DecisionAt()
 	state, err := c.Store.LockSolarWheelStateTx(ctx, scope.Tx, scope.Occurrence.ID, scope.Actor.PlayerID, d.NewState(), at)
 	if err != nil {
 		return nil, err

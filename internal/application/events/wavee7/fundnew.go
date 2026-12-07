@@ -80,8 +80,8 @@ func (c *FundNew) detailsTx(ctx context.Context, q tx.Queryer, playerID identity
 	return d.FundDetails(bought, flags)
 }
 
-// ClaimRewardTx serves MID 231: award_id is the tier, sub_award_id the rebate
-// level.
+// ClaimRewardTx serves MID 231: award_id is the tier, sub_award_id the 1-based
+// position of the rebate row in that tier's client list.
 func (c *FundNew) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope, request appevents.RewardRequest) (appevents.ClaimResult, error) {
 	if !c.claimReady() || request.ActivityID != d.FundNewActivityID || !request.HasAward {
 		return appevents.ClaimResult{}, appevents.ErrClaimRejected
@@ -97,7 +97,7 @@ func (c *FundNew) ClaimRewardTx(ctx context.Context, scope appevents.MutationSco
 	if !found {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
-	rebate, found := d.RebateOf(tier.ID, int64(request.Choice))
+	rebate, found := d.FundRebateAt(tier.ID, int64(request.Choice))
 	if !found {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}

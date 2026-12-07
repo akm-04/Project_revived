@@ -45,6 +45,13 @@ func TestChangeClearsHeroAndKeepsProgress(t *testing.T) {
 	}
 }
 
+func TestChangeRejectsRechooseAfterDaySeven(t *testing.T) {
+	state := State{HeroID: 10001012, DatingDay: MaxDays, LastClaimDay: 47}
+	if _, err := Change(state); !errors.Is(err, ErrRefused) {
+		t.Fatalf("day 7 rechoose = %v", err)
+	}
+}
+
 func TestClaimRequiresNextDayOncePerGameDay(t *testing.T) {
 	activity := testActivity()
 	state := State{HeroID: 10001012, DatingDay: 1, LastClaimDay: 40}

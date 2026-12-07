@@ -25,6 +25,11 @@ const (
 	CultivatePolicyID = "EVENT_WAVE_E7_CULTIVATE_I11A"
 	// FundNewPolicyID is the claim policy identity of event 1166.
 	FundNewPolicyID = "EVENT_WAVE_E7_FUND_NEW_I11A"
+
+	// LevelChargeDiscountWindow is activity_level_charge_discount_time
+	// (data/tables/misc.lua:43200): the twelve hours after open_time in which
+	// the discount charge id is sold (Activity1136.lua:94-95).
+	LevelChargeDiscountWindow = 12 * time.Hour
 )
 
 var (
@@ -157,6 +162,17 @@ func CultivateRowOfCharge(chargeID int64) (CultivateRow, bool) {
 		}
 	}
 	return CultivateRow{}, false
+}
+
+// CultivatePairOf returns the first pack of the same day a type-1 row pairs
+// with. The client disables the second pack until the first is bought
+// (Activity1156.lua:350).
+func CultivatePairOf(row CultivateRow) (CultivateRow, bool) {
+	previous, found := CultivateRowOf(row.ID - 1)
+	if !found || previous.Type != 1 || previous.Day != row.Day {
+		return CultivateRow{}, false
+	}
+	return previous, true
 }
 
 // CultivateChargeIDs lists every type-1 charge id.
@@ -293,7 +309,7 @@ func FundRebates(tierID int64) []Rebate {
 	return append([]Rebate(nil), fundRebates[tierID]...)
 }
 
-// RebateOf returns the rebate row with the client sub_award_id (the level).
+// RebateOf returns the rebate row with the given unlock level.
 func RebateOf(tierID, level int64) (Rebate, bool) {
 	for _, rebate := range fundRebates[tierID] {
 		if rebate.Level == level {
@@ -301,6 +317,17 @@ func RebateOf(tierID, level int64) (Rebate, bool) {
 		}
 	}
 	return Rebate{}, false
+}
+
+// FundRebateAt returns the rebate row the client's sub_award_id names: a
+// 1-based position in the tier's client-ordered rebate list
+// (Activity1166.lua:251 passes the list index, not the level).
+func FundRebateAt(tierID, position int64) (Rebate, bool) {
+	rows := fundRebates[tierID]
+	if position < 1 || position > int64(len(rows)) {
+		return Rebate{}, false
+	}
+	return rows[position-1], true
 }
 
 // FundDetails is the MID 229 object Activity1166.lua reads: is_buy indexed by

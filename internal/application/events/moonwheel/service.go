@@ -120,6 +120,10 @@ func (c *Child) CheckCatalogueTx(ctx context.Context, q tx.Queryer, activityID i
 
 // DetailsTx builds the MID 229 projection without writing a state row.
 func (c *Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time) (map[string]any, error) {
+	return c.detailsTx(ctx, q, playerID, occurrence, at, eventmoonwheel.DefaultDays)
+}
+
+func (c *Child) detailsTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time, durationDays int64) (map[string]any, error) {
 	if !c.detailsReady() || q == nil || !playerID.Valid() || occurrence.ID <= 0 || at.IsZero() ||
 		occurrence.ActivityID != eventmoonwheel.ActivityID {
 		return nil, d.ErrInvalid
@@ -140,7 +144,7 @@ func (c *Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.P
 		return nil, err
 	}
 	return map[string]any{
-		"free_summon_times": d.FreeSummonTimes(occurrence.StartsAt, at, eventmoonwheel.DefaultDays, recharged, state.SummonTimes),
+		"free_summon_times": d.FreeSummonTimes(occurrence.StartsAt, at, durationDays, recharged, state.SummonTimes),
 		"normal":            state.NormalLuck,
 		"super":             state.SuperCount,
 		"summon_times":      state.SummonTimes,
@@ -160,7 +164,7 @@ func (c *Child) ExactDetailsTx(ctx context.Context, q tx.Queryer, playerID ident
 	if err := c.CheckCatalogueTx(ctx, q, occurrence.ActivityID, definition.ContentRevision); err != nil {
 		return nil, err
 	}
-	return c.DetailsTx(ctx, q, playerID, occurrence, at)
+	return c.detailsTx(ctx, q, playerID, occurrence, at, definition.Body.DefaultDays)
 }
 
 // ClaimRewardTx serves the MID 231 Moon Essence shop.
@@ -175,11 +179,14 @@ func (c *Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope
 	if len(request.ChoiceIDs) > 0 {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
+	at := scope.TimedOperation.DecisionAt()
+	if at.IsZero() || scope.Occurrence.State(at) != events.PhaseRunning {
+		return appevents.ClaimResult{}, fmt.Errorf("%w: the activity is not running", appevents.ErrClaimRejected)
+	}
 	catalog, err := c.loadCatalog(ctx, scope.Tx, scope.ContentRevision)
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	at := scope.TimedOperation.DecisionAt()
 	state, err := c.Store.LockMoonWheelStateTx(ctx, scope.Tx, scope.Occurrence.ID, scope.Actor.PlayerID, d.NewState(), at)
 	if err != nil {
 		return appevents.ClaimResult{}, err
@@ -242,11 +249,14 @@ func (c *Child) Summon(ctx context.Context, actor identity.ActorContext, request
 }
 
 func (c *Child) summon(ctx context.Context, scope appevents.MutationScope, request SummonRequest) (json.RawMessage, error) {
+	at := scope.TimedOperation.DecisionAt()
+	if at.IsZero() || scope.Occurrence.State(at) != events.PhaseRunning {
+		return nil, fmt.Errorf("%w: the activity is not running", appevents.ErrClaimRejected)
+	}
 	catalog, err := c.loadCatalog(ctx, scope.Tx, scope.ContentRevision)
 	if err != nil {
 		return nil, err
 	}
-	at := scope.TimedOperation.DecisionAt()
 	state, err := c.Store.LockMoonWheelStateTx(ctx, scope.Tx, scope.Occurrence.ID, scope.Actor.PlayerID, d.NewState(), at)
 	if err != nil {
 		return nil, err
