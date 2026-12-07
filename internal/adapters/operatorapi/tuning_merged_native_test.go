@@ -22,6 +22,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/socialexchangestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/socialinvitestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/summonstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/topfloorstore"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appcommerce "gxb.local/backend/v2/internal/application/commerceprivilege"
 	appmailtuning "gxb.local/backend/v2/internal/application/i5/mailtuning"
@@ -32,6 +33,7 @@ import (
 	socialexchange "gxb.local/backend/v2/internal/application/socialexchange"
 	socialinvite "gxb.local/backend/v2/internal/application/socialinvite"
 	appsummon "gxb.local/backend/v2/internal/application/summon"
+	apptopfloortuning "gxb.local/backend/v2/internal/application/topfloortuning"
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -51,13 +53,14 @@ func mergedTuningHandler(t *testing.T, pool *pg.Pool) operatorapi.Handler {
 	mailCommands := appmailtuning.TuningCommands{Store: i5store.Store{}}
 	socialexchangeCommands := socialexchange.TuningCommands{Store: socialexchangestore.Store{}, Content: content}
 	socialinviteCommands := socialinvite.TuningCommands{Store: socialinvitestore.Store{}}
+	topfloorCommands := apptopfloortuning.TuningCommands{Store: topfloorstore.Store{}}
 	handlers := combatCommands.Handlers()
-	for _, overlay := range []map[string]operator.Handler{rechargeCommands.Handlers(), shopCommands.Handlers(), summonCommands.Handlers(), memoirCommands.Handlers(), itemsenergyCommands.Handlers(), mailCommands.Handlers(), socialexchangeCommands.Handlers(), socialinviteCommands.Handlers()} {
+	for _, overlay := range []map[string]operator.Handler{rechargeCommands.Handlers(), shopCommands.Handlers(), summonCommands.Handlers(), memoirCommands.Handlers(), itemsenergyCommands.Handlers(), mailCommands.Handlers(), socialexchangeCommands.Handlers(), socialinviteCommands.Handlers(), topfloorCommands.Handlers()} {
 		for name, handler := range overlay {
 			handlers[name] = handler
 		}
 	}
-	module := operator.MergeModules([]operator.Module{combatCommands.Module()}, []operator.Module{rechargeCommands.Module(), shopCommands.Module(), summonCommands.Module(), memoirCommands.Module(), itemsenergyCommands.Module(), mailCommands.Module(), socialexchangeCommands.Module(), socialinviteCommands.Module()})[0]
+	module := operator.MergeModules([]operator.Module{combatCommands.Module()}, []operator.Module{rechargeCommands.Module(), shopCommands.Module(), summonCommands.Module(), memoirCommands.Module(), itemsenergyCommands.Module(), mailCommands.Module(), socialexchangeCommands.Module(), socialinviteCommands.Module(), topfloorCommands.Module()})[0]
 	module, err := module.BindCommands(handlers)
 	if err != nil {
 		t.Fatal(err)
@@ -130,6 +133,7 @@ func TestShopTuningMergedProductionModuleCarriesEveryOverlay(t *testing.T) {
 		appmailtuning.CommandTuningSet, appmailtuning.CommandTuningRestore, appmailtuning.CommandTuningReset,
 		socialexchange.CommandTuningSet, socialexchange.CommandTuningRestore, socialexchange.CommandTuningReset,
 		socialinvite.CommandTuningSet, socialinvite.CommandTuningRestore, socialinvite.CommandTuningReset,
+		apptopfloortuning.CommandTuningSet, apptopfloortuning.CommandTuningRestore, apptopfloortuning.CommandTuningReset,
 	} {
 		if !commands[name] {
 			t.Fatalf("the merged tuning module lost %q", name)

@@ -25,6 +25,7 @@ import (
 	"gxb.local/backend/v2/internal/application/playerdata"
 	"gxb.local/backend/v2/internal/application/playerdisplay"
 	apptopfloor "gxb.local/backend/v2/internal/application/topfloor"
+	apptopfloortuning "gxb.local/backend/v2/internal/application/topfloortuning"
 	"log"
 	"net"
 	"net/http"
@@ -1598,14 +1599,16 @@ func main() {
 	socialexchangeTuningReads := socialexchange.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: socialexchangestore.Store{}}
 	socialinviteTuningCommands := socialinvite.TuningCommands{Store: socialinvitestore.Store{}}
 	socialinviteTuningReads := socialinvite.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: socialinvitestore.Store{}}
+	topfloorTuningCommands := apptopfloortuning.TuningCommands{Store: topfloorstore.Store{}}
+	topfloorTuningReads := apptopfloortuning.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: topfloorstore.Store{}}
 	tuningHandlers := tuningCommands.Handlers()
-	for _, overlay := range []map[string]operator.Handler{rechargeTuningCommands.Handlers(), shopTuningCommands.Handlers(), summonTuningCommands.Handlers(), memoirTuningCommands.Handlers(), itemsenergyTuningCommands.Handlers(), mailTuningCommands.Handlers(), socialexchangeTuningCommands.Handlers(), socialinviteTuningCommands.Handlers()} {
+	for _, overlay := range []map[string]operator.Handler{rechargeTuningCommands.Handlers(), shopTuningCommands.Handlers(), summonTuningCommands.Handlers(), memoirTuningCommands.Handlers(), itemsenergyTuningCommands.Handlers(), mailTuningCommands.Handlers(), socialexchangeTuningCommands.Handlers(), socialinviteTuningCommands.Handlers(), topfloorTuningCommands.Handlers()} {
 		for name, handler := range overlay {
 			tuningHandlers[name] = handler
 		}
 	}
 	tuningModule := bindModule(
-		operator.MergeModules([]operator.Module{tuningCommands.Module()}, []operator.Module{rechargeTuningCommands.Module(), shopTuningCommands.Module(), summonTuningCommands.Module(), memoirTuningCommands.Module(), itemsenergyTuningCommands.Module(), mailTuningCommands.Module(), socialexchangeTuningCommands.Module(), socialinviteTuningCommands.Module()})[0],
+		operator.MergeModules([]operator.Module{tuningCommands.Module()}, []operator.Module{rechargeTuningCommands.Module(), shopTuningCommands.Module(), summonTuningCommands.Module(), memoirTuningCommands.Module(), itemsenergyTuningCommands.Module(), mailTuningCommands.Module(), socialexchangeTuningCommands.Module(), socialinviteTuningCommands.Module(), topfloorTuningCommands.Module()})[0],
 		tuningHandlers,
 		map[string]operator.ReadHandler{
 			appcombat.ReadRouteStatus:               operatorapi.CombatRouteStatus(appcombat.RouteStatusService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: combatstore.Store{}, Samples: routeSamples, Jobs: combatstore.Store{}, Devices: deviceFailures, Bench: benchRuns}),
@@ -1634,6 +1637,9 @@ func main() {
 			socialinvite.ReadTuningGet:              operatorapi.SocialInviteTuningCurrent(socialinviteTuningReads),
 			socialinvite.ReadTuningStatus:           operatorapi.SocialInviteTuningCurrent(socialinviteTuningReads),
 			socialinvite.ReadTuningRevisions:        operatorapi.SocialInviteTuningRevisions(socialinviteTuningReads),
+			apptopfloortuning.ReadTuningGet:         operatorapi.TopFloorTuningCurrent(topfloorTuningReads),
+			apptopfloortuning.ReadTuningStatus:      operatorapi.TopFloorTuningCurrent(topfloorTuningReads),
+			apptopfloortuning.ReadTuningRevisions:   operatorapi.TopFloorTuningRevisions(topfloorTuningReads),
 		})
 	// The L2 phase-timing harness: the run store is process-local (lost on
 	// restart), the reference engine is the shared corpus, and delivery goes to

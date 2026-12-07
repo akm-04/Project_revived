@@ -2077,6 +2077,13 @@
     "Refuse",
     "StaleRevision",
     "WithDefault"
+   ],
+   "topfloortuning": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
    ]
   },
   "operatoragent": {},
@@ -2660,10 +2667,17 @@
    "publicprofile": [
     "*PublicHistoryTx"
    ],
+   "topfloortuning": [
+    "*InsertTuningRevisionTx",
+    "*TuningRevisionCurrentTx",
+    "*TuningRevisionHistoryTx",
+    "*TuningRevisionTx"
+   ],
    "workplace": [
     "*WorkplaceOpponentTx"
    ]
   },
+  "topfloortuning": {},
   "workplace": {
    "activitydirectory": [
     "*Now"
@@ -7227,6 +7241,21 @@
     "*Now"
    ]
   },
+  "topfloortuning": {
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "topfloor": [
+    "*InsertTuningRevisionTx",
+    "*TuningRevisionCurrentTx",
+    "*TuningRevisionHistoryTx",
+    "*TuningRevisionTx"
+   ]
+  },
   "workplace": {
    "campaign": [
     "*ReadTx"
@@ -7581,6 +7610,7 @@
   "topfloor": [
    "cmd/gxb-api/top_floor_postgres.go"
   ],
+  "topfloortuning": [],
   "workplace": [
    "cmd/gxb-api/workplace_postgres.go"
   ],

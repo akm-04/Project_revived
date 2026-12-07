@@ -12,6 +12,7 @@ import (
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/application/socialexchange"
 	"gxb.local/backend/v2/internal/application/socialinvite"
+	"gxb.local/backend/v2/internal/application/topfloortuning"
 )
 
 // MemoirTuningCurrentService is the tuning.memoir.get/status read.
@@ -137,6 +138,32 @@ type SocialInviteTuningRevisionsService interface {
 func SocialInviteTuningRevisions(service SocialInviteTuningRevisionsService) Read {
 	return func(ctx context.Context, values url.Values) (any, error) {
 		limit, err := tuningRevisionLimit(values, socialinvite.MaxTuningRevisionLimit, socialinvite.DefaultTuningRevisionLimit)
+		if err != nil {
+			return nil, err
+		}
+		return service.Revisions(ctx, limit)
+	}
+}
+
+// TopFloorTuningCurrentService is the tuning.topfloor.get/status read.
+type TopFloorTuningCurrentService interface {
+	Current(context.Context) (topfloortuning.TuningResult, error)
+}
+
+// TopFloorTuningCurrent adapts the Top Floor task-ban document in force.
+func TopFloorTuningCurrent(service TopFloorTuningCurrentService) Read {
+	return func(ctx context.Context, _ url.Values) (any, error) { return service.Current(ctx) }
+}
+
+// TopFloorTuningRevisionsService is the tuning.topfloor.revisions read.
+type TopFloorTuningRevisionsService interface {
+	Revisions(context.Context, int) (topfloortuning.TuningRevisionsResult, error)
+}
+
+// TopFloorTuningRevisions adapts the bounded Top Floor history read.
+func TopFloorTuningRevisions(service TopFloorTuningRevisionsService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		limit, err := tuningRevisionLimit(values, topfloortuning.MaxTuningRevisionLimit, topfloortuning.DefaultTuningRevisionLimit)
 		if err != nil {
 			return nil, err
 		}
