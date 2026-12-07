@@ -3,6 +3,7 @@ package combat
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	d "gxb.local/backend/v2/internal/domain/combat"
@@ -74,27 +75,46 @@ type ClientUpload struct {
 // range. The replay report's own schema and budget are checked later, under
 // the attempt lock, because an invalid report falls back instead of vanishing.
 func (u ClientUpload) Validate() error {
-	if u.AttemptID.IsZero() || u.EngineMS < 0 || u.EngineMS > d.MaxClientJobEngineMS ||
-		len(u.CorpusID) != 64 || u.Outcome.Frames < 0 || u.Outcome.Frames > maxClientUploadCounter ||
-		u.Draws > maxClientUploadCounter || u.Reseeds > maxClientUploadCounter {
-		return ErrClientBattleInvalid
+	if u.AttemptID.IsZero() {
+		return clientBattleInvalid("attempt_id is zero")
+	}
+	if u.EngineMS < 0 || u.EngineMS > d.MaxClientJobEngineMS {
+		return clientBattleInvalid("engine_ms is outside the accepted range")
+	}
+	if len(u.CorpusID) != 64 {
+		return clientBattleInvalid("corpus_id is not 64 characters")
+	}
+	if u.Outcome.Frames < 0 || u.Outcome.Frames > maxClientUploadCounter {
+		return clientBattleInvalid("outcome.frames is outside the accepted range")
+	}
+	if u.Draws > maxClientUploadCounter {
+		return clientBattleInvalid("draws is outside the accepted range")
+	}
+	if u.Reseeds > maxClientUploadCounter {
+		return clientBattleInvalid("reseeds is outside the accepted range")
 	}
 	switch u.Result {
 	case ClientUploadUploaded:
-		valid := u.Outcome.Star >= 0 && u.Outcome.Star <= 3 && u.DeclineReason == ""
-		if !valid {
-			return ErrClientBattleInvalid
+		if u.Outcome.Star < 0 || u.Outcome.Star > 3 {
+			return clientBattleInvalid("outcome.star is outside 0..3")
+		}
+		if u.DeclineReason != "" {
+			return clientBattleInvalid("UPLOADED result carries decline_reason")
 		}
 		return nil
 	case ClientUploadDeclined:
 		empty := u.DeclineReason.Valid() && len(u.Report) == 0 && u.Outcome == (d.Outcome{}) && u.Draws == 0 && u.Reseeds == 0
 		if !empty {
-			return ErrClientBattleInvalid
+			return clientBattleInvalid("DECLINED result has an invalid reason or uploaded fields")
 		}
 		return nil
 	default:
-		return ErrClientBattleInvalid
+		return clientBattleInvalid("result is not UPLOADED or DECLINED")
 	}
+}
+
+func clientBattleInvalid(reason string) error {
+	return fmt.Errorf("%w: %s", ErrClientBattleInvalid, reason)
 }
 
 // UploadClientResult decides one client battle result under the attempt's row
@@ -104,7 +124,7 @@ func (u ClientUpload) Validate() error {
 // a recorded decline, and IDEMPOTENT for the same complete identity replayed.
 func (s Service) UploadClientResult(ctx context.Context, actor identity.ActorContext, gameplayContextID ids.UUID, upload ClientUpload) (ClientUploadState, error) {
 	if !actor.PlayerID.Valid() || gameplayContextID.IsZero() {
-		return "", ErrClientBattleForbidden
+		return "", fmt.Errorf("client battle upload actor or gameplay context is invalid: %w", ErrClientBattleForbidden)
 	}
 	if err := upload.Validate(); err != nil {
 		return "", err
@@ -135,18 +155,18 @@ type uploadDecision struct {
 func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorContext, gameplayContextID ids.UUID, upload ClientUpload) (uploadDecision, error) {
 	current, err := s.Store.LockAttemptTx(ctx, t, upload.AttemptID)
 	if errors.Is(err, ErrAttemptNotFound) {
-		return uploadDecision{refusal: ErrClientBattleForbidden}, nil
+		return uploadDecision{refusal: fmt.Errorf("client battle attempt was not found: %w", ErrClientBattleForbidden)}, nil
 	}
 	if err != nil {
 		return uploadDecision{}, err
 	}
 	if current.ActorPlayer != int64(actor.PlayerID) || current.GameplayContextID != gameplayContextID.String() {
 		logClientBattle("refusal", d.ClientJob{AttemptID: current.ID, Mode: string(attemptModeLabel(current))}, d.ProducerClientEngineV1, "forbidden", 0)
-		return uploadDecision{refusal: ErrClientBattleForbidden}, nil
+		return uploadDecision{refusal: fmt.Errorf("client battle actor or gameplay context does not match the attempt: %w", ErrClientBattleForbidden)}, nil
 	}
 	if current.State == d.Terminal && current.ResolutionHash == "" {
 		logClientBattle("refusal", d.ClientJob{AttemptID: current.ID, Mode: string(attemptModeLabel(current))}, d.ProducerClientEngineV1, "terminal", 0)
-		return uploadDecision{refusal: ErrClientBattleConflict}, nil
+		return uploadDecision{refusal: fmt.Errorf("client battle attempt is terminal without a resolution: %w", ErrClientBattleConflict)}, nil
 	}
 	job, jobFound, err := s.Store.LockClientJobTx(ctx, t, current.ID)
 	if err != nil {
@@ -157,19 +177,19 @@ func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorCont
 	}
 	if current.State != d.Staged || !current.Runnable() {
 		logClientBattle("refusal", d.ClientJob{AttemptID: current.ID, Mode: string(attemptModeLabel(current))}, d.ProducerClientEngineV1, "not_runnable", 0)
-		return uploadDecision{refusal: ErrClientBattleConflict}, nil
+		return uploadDecision{refusal: fmt.Errorf("client battle attempt is not staged and runnable: %w", ErrClientBattleConflict)}, nil
 	}
 	if !jobFound {
 		logClientBattle("refusal", d.ClientJob{AttemptID: current.ID, Mode: string(attemptModeLabel(current))}, d.ProducerClientEngineV1, "no_job", 0)
-		return uploadDecision{refusal: ErrClientBattleInvalid}, nil
+		return uploadDecision{refusal: fmt.Errorf("client battle attempt has no job: %w", ErrClientBattleInvalid)}, nil
 	}
 	switch job.State {
 	case d.ClientJobExpired:
 		logClientBattle("refusal", job, d.ProducerClientEngineV1, "expired", 0)
-		return uploadDecision{refusal: ErrClientBattleExpired}, nil
+		return uploadDecision{refusal: fmt.Errorf("client battle job is expired: %w", ErrClientBattleExpired)}, nil
 	case d.ClientJobDeclined, d.ClientJobUploaded:
 		logClientBattle("refusal", job, d.ProducerClientEngineV1, "conflict", 0)
-		return uploadDecision{refusal: ErrClientBattleConflict}, nil
+		return uploadDecision{refusal: fmt.Errorf("client battle job is already declined or uploaded: %w", ErrClientBattleConflict)}, nil
 	case d.ClientJobIssued:
 	default:
 		return uploadDecision{}, d.ErrIntegrity
@@ -178,7 +198,7 @@ func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorCont
 		return uploadDecision{}, d.ErrIntegrity
 	}
 	if upload.EngineABI != job.EngineABI || upload.CorpusID != job.CorpusID {
-		return s.invalidUploadTx(ctx, t, current.ID, job, upload.EngineMS)
+		return s.invalidUploadTx(ctx, t, current.ID, job, upload.EngineMS, "engine_abi or corpus_id does not match the issued job")
 	}
 	now, err := s.Store.NowTx(ctx, t)
 	if err != nil {
@@ -188,7 +208,7 @@ func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorCont
 		if err = s.expireJobTx(ctx, t, current.ID, job, "deadline"); err != nil {
 			return uploadDecision{}, err
 		}
-		return uploadDecision{refusal: ErrClientBattleExpired}, nil
+		return uploadDecision{refusal: fmt.Errorf("client battle job deadline has passed: %w", ErrClientBattleExpired)}, nil
 	}
 	if upload.Result == ClientUploadDeclined {
 		if err = s.declineJobTx(ctx, t, current.ID, job, upload.EngineMS, upload.DeclineReason); err != nil {
@@ -197,7 +217,13 @@ func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorCont
 		return uploadDecision{state: ClientUploadStored}, nil
 	}
 	if err = replayschema.Validate(upload.Report); err != nil {
-		return s.invalidUploadTx(ctx, t, current.ID, job, upload.EngineMS)
+		var schemaError *replayschema.Error
+		if errors.As(err, &schemaError) {
+			err = fmt.Errorf("report schema rejected at %s (rule %s)", schemaError.Path, schemaError.Rule)
+		} else {
+			err = errors.New("report schema rejected")
+		}
+		return s.invalidUploadTx(ctx, t, current.ID, job, upload.EngineMS, err.Error())
 	}
 	resolution := clientResolution(current, job.EngineABI, upload)
 	if err = resolution.Validate(current, upload.Report); err != nil {
@@ -238,11 +264,11 @@ func (s Service) storedResolutionTx(ctx context.Context, t tx.Tx, attempt d.Atte
 	}
 	if stored.Producer == d.ProducerServerWorkerV1 {
 		logClientBattle("refusal", d.ClientJob{AttemptID: attempt.ID, Mode: string(attemptModeLabel(attempt))}, d.ProducerServerWorkerV1, "server_resolution", 0)
-		return uploadDecision{refusal: ErrClientBattleExpired}, nil
+		return uploadDecision{refusal: fmt.Errorf("client battle attempt already has a server resolution: %w", ErrClientBattleExpired)}, nil
 	}
 	if upload.Result != ClientUploadUploaded || !jobFound || upload.EngineABI != job.EngineABI {
 		logClientBattle("refusal", d.ClientJob{AttemptID: attempt.ID, Mode: string(attemptModeLabel(attempt))}, d.ProducerClientEngineV1, "conflict", 0)
-		return uploadDecision{refusal: ErrClientBattleConflict}, nil
+		return uploadDecision{refusal: fmt.Errorf("client battle upload does not match the stored result: %w", ErrClientBattleConflict)}, nil
 	}
 	candidate := clientResolution(attempt, job.EngineABI, upload)
 	candidateHash, _, err := candidate.CanonicalResolution(d.ResolutionEvidenceV2)
@@ -253,7 +279,7 @@ func (s Service) storedResolutionTx(ctx context.Context, t tx.Tx, attempt d.Atte
 		return uploadDecision{state: ClientUploadIdempotent}, nil
 	}
 	logClientBattle("refusal", d.ClientJob{AttemptID: attempt.ID, Mode: string(attemptModeLabel(attempt))}, d.ProducerClientEngineV1, "conflict", 0)
-	return uploadDecision{refusal: ErrClientBattleConflict}, nil
+	return uploadDecision{refusal: fmt.Errorf("client battle upload identity differs from the stored result: %w", ErrClientBattleConflict)}, nil
 }
 
 // invalidUploadDecline is the registered decline reason recorded when the
@@ -261,11 +287,11 @@ func (s Service) storedResolutionTx(ctx context.Context, t tx.Tx, attempt d.Atte
 // produced no usable result. Ruling 11's enum has no server-invalid value.
 const invalidUploadDecline = d.DeclineRuntimeError
 
-func (s Service) invalidUploadTx(ctx context.Context, t tx.Tx, attempt ids.UUID, job d.ClientJob, engineMS int64) (uploadDecision, error) {
+func (s Service) invalidUploadTx(ctx context.Context, t tx.Tx, attempt ids.UUID, job d.ClientJob, engineMS int64, reason string) (uploadDecision, error) {
 	if err := s.declineJobTx(ctx, t, attempt, job, engineMS, invalidUploadDecline); err != nil {
 		return uploadDecision{}, err
 	}
-	return uploadDecision{refusal: ErrClientBattleInvalid}, nil
+	return uploadDecision{refusal: clientBattleInvalid(reason)}, nil
 }
 
 // declineJobTx records a client decline and the irreversible SERVER fallback

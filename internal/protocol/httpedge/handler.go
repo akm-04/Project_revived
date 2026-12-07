@@ -256,6 +256,9 @@ func (h Handler) serve(w http.ResponseWriter, r *http.Request, record *observabi
 	if edgeErr != nil {
 		record.Disposition = observability.RequestUndecodable
 		record.Cause = edgeErr
+		if edgeErr.PublicCode == "CLIENT_BATTLE_INVALID" {
+			log.Printf("combat client battle event=refusal stage=edge cause=%q", edgeErr.Detail)
+		}
 		edgeFailure(w, edgeErr.Class, edgeErr.PublicCode)
 		return
 	}

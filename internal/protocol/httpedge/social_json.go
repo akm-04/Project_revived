@@ -95,8 +95,14 @@ func validateSocialRaw(raw []byte, selected bool, depthBudget, nodeBudget int) e
 		if e != nil {
 			return e
 		}
-		if duplicate || !utf8.Valid(raw) || !finitejson.ValidateUnicodeEscapes(string(raw)) {
-			return errors.New("ambiguous Social JSON")
+		if duplicate {
+			return errors.New("duplicate JSON member name")
+		}
+		if !utf8.Valid(raw) {
+			return errors.New("invalid UTF-8")
+		}
+		if !finitejson.ValidateUnicodeEscapes(string(raw)) {
+			return errors.New("invalid Unicode escape")
 		}
 	}
 	return nil

@@ -105,7 +105,7 @@ func decodeOrdinary(r *http.Request, cfg limits.Config) (*Decoded, *wire.EdgeErr
 	}
 	if err := validateSocialRaw(payload, strictRawMID(mid), cfg.JSONDepth, cfg.JSONNodes); err != nil {
 		if mid == mids.MIDClientBattleUpload {
-			return nil, badClientBattle("invalid client battle JSON payload")
+			return nil, badClientBattle("client battle raw JSON validation failed: " + err.Error())
 		}
 		return nil, bad("invalid Social JSON payload")
 	}

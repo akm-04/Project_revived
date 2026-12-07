@@ -13,10 +13,12 @@ import (
 	"time"
 
 	"gxb.local/backend/v2/internal/adapters/stockruntime"
+	appcombat "gxb.local/backend/v2/internal/application/combat"
 	d "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/ids"
+	"gxb.local/backend/v2/internal/foundation/observability"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
 	"gxb.local/backend/v2/internal/protocol/limits"
@@ -217,4 +219,143 @@ func TestT0070ClientBattleWireNative(t *testing.T) {
 			t.Fatalf("empty token status=%d body=%s", unauthorized.Code, unauthorized.Body)
 		}
 	})
+}
+
+// TestT0115LvbuTournamentOverlayUploadsStored drives the exact body
+// overlay.lua gxbBattleUploadBody builds (report as the JSON text inside a
+// string, stock form encoding) through the production edge handler and
+// dispatcher, then proves a rejected upload names its failing check in the
+// request journal.
+func TestT0115LvbuTournamentOverlayUploadsStored(t *testing.T) {
+	f := newT0089Lvbu(t)
+	t0069SlowClientRoute(t, f.pool)
+	t.Cleanup(func() { t0069ServerRoute(t, f.pool) })
+
+	_, err := f.service.Battle(t0075HeaderContext(t), f.actor, op())
+	jobs := t0069Deferral(t, err).Jobs
+	if len(jobs) < 6 {
+		t.Fatalf("LVBU issue returned %d jobs, want at least six", len(jobs))
+	}
+	journal := &t0115Journal{}
+	handler := t0115Handler(t, f.actor, f.driver, journal)
+	// One real resolver report, reused: six edge transactions must fit the issued-job window.
+	resolved := t0089Upload(t, f.pool, jobs[0], 2)
+	encodedBytes := int64(0)
+	for index, job := range jobs[:6] {
+		upload := resolved
+		upload.AttemptID, upload.EngineABI, upload.CorpusID = job.AttemptID, job.EngineABI, job.CorpusID
+		formBody := t0115OverlayForm(t, f.actor, upload, nil)
+		if int64(len(formBody)) > limits.Default().OrdinaryBodyBytes {
+			t.Fatalf("upload %d body is %d bytes, edge limit is %d", index, len(formBody), limits.Default().OrdinaryBodyBytes)
+		}
+		encodedBytes += int64(len(formBody))
+		response := t0115Post(t, handler, formBody)
+		if body := t0070Body(t, response); response.Code != http.StatusOK || body["state"] != "STORED" {
+			t.Fatalf("upload %d status=%d body=%s", index, response.Code, response.Body)
+		}
+		if stored := t0066Job(t, f.pool, job.AttemptID); stored.State != d.ClientJobUploaded {
+			t.Fatalf("upload %d job state=%s", index, stored.State)
+		}
+	}
+	t.Logf("six LVBU overlay uploads encoded to %d bytes total (edge limit %d)", encodedBytes, limits.Default().OrdinaryBodyBytes)
+
+	rejected := t0115Post(t, handler, t0115OverlayForm(t, f.actor, resolved, func(fields map[string]any) {
+		fields["attempt_id"] = "99999999-9999-4999-8999-999999999999"
+		fields["outcome"].(map[string]any)["frames"] = json.RawMessage("900.0")
+	}))
+	if body := t0070Body(t, rejected); rejected.Code != http.StatusBadRequest || body["error"] != "CLIENT_BATTLE_INVALID" {
+		t.Fatalf("rejected status=%d body=%s", rejected.Code, rejected.Body)
+	}
+	if len(journal.records) != 7 {
+		t.Fatalf("journal has %d records, want seven", len(journal.records))
+	}
+	last := journal.records[len(journal.records)-1]
+	if last.Cause == nil || !strings.Contains(last.Cause.Error(), "outcome.frames must be an exact JSON integer") {
+		t.Fatalf("journal cause=%v does not name the failing check", last.Cause)
+	}
+}
+
+type t0115Journal struct{ records []observability.RequestRecord }
+
+func (j *t0115Journal) Record(record observability.RequestRecord) {
+	j.records = append(j.records, record)
+}
+
+func t0115Handler(t *testing.T, actor identity.ActorContext, driver stockruntime.ClientBattleUploadPort, journal observability.RequestJournal) httpedge.Handler {
+	t.Helper()
+	admission, err := httpedge.NewAdmission(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	router := httpedge.NewRouter()
+	if err = router.Register(9901, stockruntime.ClientBattleUploadDispatcher{Authority: t0070Authority{actor: actor}, Service: driver}); err != nil {
+		t.Fatal(err)
+	}
+	return httpedge.Handler{
+		Limits: limits.Default(), Admission: admission, Operations: operation.Factory{Clock: clock.System{}},
+		Router: router, Journal: journal,
+	}
+}
+
+// t0115OverlayForm is overlay.lua gxbBattleUploadBody followed by the stock
+// Backend.lua json.encode and string.urlencode (Backend.lua:611-628).
+func t0115OverlayForm(t *testing.T, actor identity.ActorContext, upload appcombat.ClientUpload, mutate func(map[string]any)) string {
+	t.Helper()
+	fields := map[string]any{
+		"mid": 9901, "token": "bearer", "region": int64(actor.LogicalServerID), "v_": "1.631.0", "app_v": "1.631.0", "platform": 0,
+		"attempt_id": upload.AttemptID.String(), "engine_abi": upload.EngineABI, "corpus_id": upload.CorpusID,
+		"engine_ms": upload.EngineMS, "result": "UPLOADED",
+		"outcome": map[string]any{"star": upload.Outcome.Star, "timed_out": upload.Outcome.TimedOut, "frames": upload.Outcome.Frames, "report_error": upload.Outcome.ReportError},
+		"report":  string(upload.Report), "draws": upload.Draws, "reseeds": upload.Reseeds,
+	}
+	if mutate != nil {
+		mutate(fields)
+	}
+	raw, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return "payload=" + encodeOverlayFormValue(string(raw))
+}
+
+func t0115Post(t *testing.T, handler httpedge.Handler, formBody string) *httptest.ResponseRecorder {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(formBody))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	return response
+}
+
+// encodeOverlayFormValue is the stock string.urlencode
+// (framework/functions.lua:546-551): newline becomes CRLF, then every byte
+// outside [A-Za-z0-9._- ] is %XX, then a space becomes '+'.
+func encodeOverlayFormValue(value string) string {
+	const hexadecimal = "0123456789ABCDEF"
+	var encoded strings.Builder
+	for index := 0; index < len(value); index++ {
+		character := value[index]
+		if character == '\n' {
+			encoded.WriteString("%0D%0A")
+			continue
+		}
+		if character >= 'a' && character <= 'z' || character >= 'A' && character <= 'Z' || character >= '0' && character <= '9' || character == '.' || character == '-' {
+			encoded.WriteByte(character)
+			continue
+		}
+		if character == ' ' {
+			encoded.WriteByte('+')
+			continue
+		}
+		encoded.WriteByte('%')
+		encoded.WriteByte(hexadecimal[character>>4])
+		encoded.WriteByte(hexadecimal[character&15])
+	}
+	return encoded.String()
+}
+
+func TestT0115OverlayFormEncoding(t *testing.T) {
+	if got, want := encodeOverlayFormValue("a_b ~\n"), "a%5Fb+%7E%0D%0A"; got != want {
+		t.Fatalf("encoded value=%q, want %q", got, want)
+	}
 }

@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"strconv"
 
@@ -46,6 +48,9 @@ type ClientBattleUploadDispatcher struct {
 func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchRequest) httpedge.Response {
 	actor, failure := (HeroDispatcher{Authority: d.Authority}).actor(ctx, req)
 	if failure != nil {
+		if failure.Cause != nil {
+			logClientBattleUploadRefusal("authorization", failure.Cause)
+		}
 		return *failure
 	}
 	if d.Service == nil {
@@ -53,7 +58,10 @@ func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge
 	}
 	upload, err := decodeClientUpload(req.RawPayload)
 	if err != nil {
-		return failureReply(malformed(clientBattleInvalid))
+		logClientBattleUploadRefusal("decode", err)
+		response := failureReply(malformed(clientBattleInvalid))
+		response.Cause = err
+		return response
 	}
 	state, err := d.Service.UploadClientResult(ctx, actor, actor.ContextID.UUID(), upload)
 	if err != nil {
@@ -68,18 +76,26 @@ func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge
 func failClientBattleUpload(err error) httpedge.Response {
 	switch {
 	case errors.Is(err, appcombat.ErrClientBattleForbidden):
+		logClientBattleUploadRefusal("service", err)
 		return clientBattleRefusal(http.StatusForbidden, clientBattleForbidden, err)
 	case errors.Is(err, appcombat.ErrClientBattleConflict):
+		logClientBattleUploadRefusal("service", err)
 		return clientBattleRefusal(http.StatusConflict, clientBattleConflict, err)
 	case errors.Is(err, appcombat.ErrClientBattleExpired):
+		logClientBattleUploadRefusal("service", err)
 		return clientBattleRefusal(http.StatusConflict, clientBattleExpired, err)
 	case errors.Is(err, appcombat.ErrClientBattleInvalid):
+		logClientBattleUploadRefusal("service", err)
 		response := failureReply(malformed(clientBattleInvalid))
 		response.Cause = err
 		return response
 	default:
 		return failureFromRows(nil, err)
 	}
+}
+
+func logClientBattleUploadRefusal(stage string, cause error) {
+	log.Printf("combat client battle event=refusal stage=%s cause=%q", stage, cause)
 }
 
 // clientBattleUploadEnvelope accepts only ruling 14's fields plus the stock
@@ -114,6 +130,10 @@ type clientBattleOutcome struct {
 
 var errClientBattleUploadDecode = errors.New("client battle upload: invalid wire")
 
+func clientBattleDecodeFailure(reason string) error {
+	return fmt.Errorf("%w: %s", errClientBattleUploadDecode, reason)
+}
+
 // decodeClientUpload is MID 9901's strict tagged-union decoder. It rejects
 // duplicate keys, unknown fields, non-integer or out-of-range numbers, a
 // numeric attempt id and a report that is not a JSON object, either directly or
@@ -122,46 +142,55 @@ var errClientBattleUploadDecode = errors.New("client battle upload: invalid wire
 // lock, because an invalid report records a durable fallback.
 func decodeClientUpload(raw []byte) (appcombat.ClientUpload, error) {
 	if len(raw) == 0 || len(raw) > 1<<20 {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("payload size is outside 1..1048576 bytes")
 	}
 	if err := validateClientBattlePayload(raw); err != nil {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, fmt.Errorf("%w: %v", errClientBattleUploadDecode, err)
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
 	decoder.DisallowUnknownFields()
 	var envelope clientBattleUploadEnvelope
 	if err := decoder.Decode(&envelope); err != nil {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, fmt.Errorf("%w: envelope contains an unknown field or invalid field type: %v", errClientBattleUploadDecode, err)
 	}
 	var extra any
 	if err := decoder.Decode(&extra); err != io.EOF {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("trailing JSON after the upload envelope")
 	}
 	upload, err := decodeClientBattleUnion(envelope)
 	if err != nil {
 		return appcombat.ClientUpload{}, err
 	}
 	if err = upload.Validate(); err != nil {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, err
 	}
 	return upload, nil
 }
 
 func decodeClientBattleUnion(envelope clientBattleUploadEnvelope) (appcombat.ClientUpload, error) {
-	if envelope.AttemptID == nil || envelope.EngineABI == nil || envelope.CorpusID == nil || envelope.Result == nil {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+	if envelope.AttemptID == nil {
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("attempt_id is missing or not a string")
+	}
+	if envelope.EngineABI == nil {
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("engine_abi is missing or not a string")
+	}
+	if envelope.CorpusID == nil {
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("corpus_id is missing or not a string")
+	}
+	if envelope.Result == nil {
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("result is missing or not a string")
 	}
 	attemptID, err := ids.ParseUUID(*envelope.AttemptID)
 	if err != nil || attemptID.String() != *envelope.AttemptID {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("attempt_id is not a canonical UUID string")
 	}
 	if !d.ValidEngineABI(*envelope.EngineABI) || !d.ValidCorpusID(*envelope.CorpusID) {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("engine_abi or corpus_id does not match its registered grammar")
 	}
 	engineMS, ok := exactInteger(envelope.EngineMS, 0, d.MaxClientJobEngineMS)
 	if !ok {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("engine_ms must be an exact JSON integer in 0..600000")
 	}
 	upload := appcombat.ClientUpload{AttemptID: attemptID, EngineABI: *envelope.EngineABI, CorpusID: *envelope.CorpusID, EngineMS: engineMS}
 	switch appcombat.ClientUploadResult(*envelope.Result) {
@@ -170,29 +199,29 @@ func decodeClientBattleUnion(envelope clientBattleUploadEnvelope) (appcombat.Cli
 	case appcombat.ClientUploadDeclined:
 		return decodeClientBattleDeclined(upload, envelope)
 	default:
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("result must be UPLOADED or DECLINED")
 	}
 }
 
 func decodeClientBattleUploaded(upload appcombat.ClientUpload, envelope clientBattleUploadEnvelope) (appcombat.ClientUpload, error) {
 	if envelope.DeclineReason != nil || envelope.Outcome == nil || len(envelope.Report) == 0 {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("UPLOADED requires outcome and report and forbids decline_reason")
 	}
-	outcome, ok := decodeClientBattleOutcome(envelope.Outcome)
-	if !ok {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+	outcome, err := decodeClientBattleOutcome(envelope.Outcome)
+	if err != nil {
+		return appcombat.ClientUpload{}, err
 	}
 	draws, ok := exactInteger(envelope.Draws, 0, maxClientBattleCounter)
 	if !ok {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("draws must be an exact JSON integer in 0..2147483647")
 	}
 	reseeds, ok := exactInteger(envelope.Reseeds, 0, maxClientBattleCounter)
 	if !ok {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("reseeds must be an exact JSON integer in 0..2147483647")
 	}
-	report, ok := clientBattleReportBytes(envelope.Report)
-	if !ok {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+	report, err := clientBattleReportBytes(envelope.Report)
+	if err != nil {
+		return appcombat.ClientUpload{}, err
 	}
 	upload.Result = appcombat.ClientUploadUploaded
 	upload.Outcome = outcome
@@ -205,27 +234,33 @@ func decodeClientBattleUploaded(upload appcombat.ClientUpload, envelope clientBa
 func decodeClientBattleDeclined(upload appcombat.ClientUpload, envelope clientBattleUploadEnvelope) (appcombat.ClientUpload, error) {
 	if envelope.DeclineReason == nil || envelope.Outcome != nil || len(envelope.Report) != 0 ||
 		len(envelope.Draws) != 0 || len(envelope.Reseeds) != 0 {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("DECLINED requires decline_reason and forbids outcome, report, draws, and reseeds")
 	}
 	reason := d.DeclineReason(*envelope.DeclineReason)
 	if !reason.Valid() {
-		return appcombat.ClientUpload{}, errClientBattleUploadDecode
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("decline_reason is not a registered value")
 	}
 	upload.Result = appcombat.ClientUploadDeclined
 	upload.DeclineReason = reason
 	return upload, nil
 }
 
-func decodeClientBattleOutcome(outcome *clientBattleOutcome) (d.Outcome, bool) {
+func decodeClientBattleOutcome(outcome *clientBattleOutcome) (d.Outcome, error) {
 	star, ok := exactInteger(outcome.Star, 0, 3)
 	if !ok {
-		return d.Outcome{}, false
+		return d.Outcome{}, clientBattleDecodeFailure("outcome.star must be an exact JSON integer in 0..3")
 	}
 	frames, ok := exactInteger(outcome.Frames, 0, maxClientBattleCounter)
-	if !ok || outcome.TimedOut == nil || outcome.ReportError == nil {
-		return d.Outcome{}, false
+	if !ok {
+		return d.Outcome{}, clientBattleDecodeFailure("outcome.frames must be an exact JSON integer in 0..2147483647")
 	}
-	return d.Outcome{Star: star, TimedOut: *outcome.TimedOut, Frames: frames, ReportError: *outcome.ReportError}, true
+	if outcome.TimedOut == nil {
+		return d.Outcome{}, clientBattleDecodeFailure("outcome.timed_out is missing or not a boolean")
+	}
+	if outcome.ReportError == nil {
+		return d.Outcome{}, clientBattleDecodeFailure("outcome.report_error is missing or not a boolean")
+	}
+	return d.Outcome{Star: star, TimedOut: *outcome.TimedOut, Frames: frames, ReportError: *outcome.ReportError}, nil
 }
 
 // exactInteger accepts only a JSON number token whose text is an exact int64
@@ -248,32 +283,31 @@ func isJSONObject(raw json.RawMessage) bool {
 }
 
 // clientBattleReportBytes returns the report object bytes from either the
-// object form or the JSON-string form the shipped OTA overlay sends. The
-// string's inner document gets the same strict walk as the outer payload,
-// because the outer walk sees only one string token.
-func clientBattleReportBytes(raw json.RawMessage) ([]byte, bool) {
+// object form or the JSON-string form the shipped OTA overlay sends. Only the
+// string form needs the inner walk: the outer walk sees one string token.
+func clientBattleReportBytes(raw json.RawMessage) ([]byte, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 {
-		return nil, false
+		return nil, clientBattleDecodeFailure("report is missing")
 	}
 	if isJSONObject(trimmed) {
-		return append([]byte(nil), trimmed...), true
+		return append([]byte(nil), trimmed...), nil
 	}
 	if trimmed[0] != '"' {
-		return nil, false
+		return nil, clientBattleDecodeFailure("report must be an object or a JSON string containing an object")
 	}
 	var text string
 	if err := json.Unmarshal(trimmed, &text); err != nil {
-		return nil, false
+		return nil, clientBattleDecodeFailure("report JSON string cannot be decoded")
 	}
 	inner := []byte(text)
 	if len(inner) == 0 || len(inner) > 1<<20 || !isJSONObject(inner) {
-		return nil, false
+		return nil, clientBattleDecodeFailure("report string must contain an object within 1048576 bytes")
 	}
 	if err := validateClientBattlePayload(inner); err != nil {
-		return nil, false
+		return nil, fmt.Errorf("%w: report JSON validation failed: %v", errClientBattleUploadDecode, err)
 	}
-	return inner, true
+	return inner, nil
 }
 
 // validateClientBattlePayload refuses duplicate member names at every depth
@@ -287,7 +321,7 @@ func validateClientBattlePayload(raw []byte) error {
 	walk = func(depth int) (bool, error) {
 		nodes++
 		if depth > 64 || nodes > 100000 {
-			return false, errClientBattleUploadDecode
+			return false, errors.New("JSON depth or node budget exceeded")
 		}
 		token, err := decoder.Token()
 		if err != nil {
@@ -307,7 +341,7 @@ func validateClientBattlePayload(raw []byte) error {
 				}
 				key, ok := keyToken.(string)
 				if !ok {
-					return false, errClientBattleUploadDecode
+					return false, errors.New("JSON object member name is not a string")
 				}
 				if seen[key] {
 					return true, nil
@@ -319,7 +353,7 @@ func validateClientBattlePayload(raw []byte) error {
 			}
 			end, err := decoder.Token()
 			if err != nil || end != json.Delim('}') {
-				return false, errClientBattleUploadDecode
+				return false, errors.New("JSON object is not closed")
 			}
 		case '[':
 			for decoder.More() {
@@ -329,19 +363,22 @@ func validateClientBattlePayload(raw []byte) error {
 			}
 			end, err := decoder.Token()
 			if err != nil || end != json.Delim(']') {
-				return false, errClientBattleUploadDecode
+				return false, errors.New("JSON array is not closed")
 			}
 		default:
-			return false, errClientBattleUploadDecode
+			return false, errors.New("JSON contains an unexpected delimiter")
 		}
 		return false, nil
 	}
 	duplicate, err := walk(1)
-	if err != nil || duplicate {
-		return errClientBattleUploadDecode
+	if err != nil {
+		return err
+	}
+	if duplicate {
+		return errors.New("duplicate JSON member name")
 	}
 	if _, err = decoder.Token(); err != io.EOF {
-		return errClientBattleUploadDecode
+		return errors.New("trailing JSON data")
 	}
 	return nil
 }
