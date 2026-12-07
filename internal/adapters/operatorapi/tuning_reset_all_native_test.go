@@ -13,6 +13,7 @@ import (
 
 	"gxb.local/backend/v2/internal/adapters/operatorapi"
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
+	"gxb.local/backend/v2/internal/adapters/postgres/campaigndropstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/commerceprivilegestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
@@ -26,6 +27,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/socialinvitestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/summonstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/topfloorstore"
+	appcampaigndrop "gxb.local/backend/v2/internal/application/campaigndrop"
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appcommerce "gxb.local/backend/v2/internal/application/commerceprivilege"
 	appmailtuning "gxb.local/backend/v2/internal/application/i5/mailtuning"
@@ -56,7 +58,7 @@ func tuningResetAllPool(t *testing.T) *pg.Pool {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	for _, table := range []string{"shop_tuning", "summon_tuning", "mail_tuning", "memoir_tuning", "items_energy_tuning", "social_exchange_tuning", "social_invite_tuning", "commerce_recharge_tuning", "skinshop_tuning"} {
+	for _, table := range []string{"shop_tuning", "summon_tuning", "mail_tuning", "memoir_tuning", "items_energy_tuning", "social_exchange_tuning", "social_invite_tuning", "commerce_recharge_tuning", "skinshop_tuning", "campaign_drop_tuning"} {
 		preserveOverlaySingleton(t, pool, table)
 	}
 	return pool
@@ -78,8 +80,9 @@ func tuningResetAllHandler(t *testing.T, pool *pg.Pool) operatorapi.Handler {
 	socialexchangeCommands := socialexchange.TuningCommands{Store: socialexchangestore.Store{}, Content: content}
 	socialinviteCommands := socialinvite.TuningCommands{Store: socialinvitestore.Store{}}
 	topfloorCommands := apptopfloortuning.TuningCommands{Store: topfloorstore.Store{}}
+	campaignDropCommands := appcampaigndrop.TuningCommands{Store: campaigndropstore.Store{}}
 	handlers := combatCommands.Handlers()
-	for _, overlay := range []map[string]operator.Handler{rechargeCommands.Handlers(), shopCommands.Handlers(), skinshopCommands.Handlers(), summonCommands.Handlers(), memoirCommands.Handlers(), itemsenergyCommands.Handlers(), mailCommands.Handlers(), socialexchangeCommands.Handlers(), socialinviteCommands.Handlers(), topfloorCommands.Handlers()} {
+	for _, overlay := range []map[string]operator.Handler{rechargeCommands.Handlers(), shopCommands.Handlers(), skinshopCommands.Handlers(), summonCommands.Handlers(), memoirCommands.Handlers(), itemsenergyCommands.Handlers(), mailCommands.Handlers(), socialexchangeCommands.Handlers(), socialinviteCommands.Handlers(), topfloorCommands.Handlers(), campaignDropCommands.Handlers()} {
 		for name, handler := range overlay {
 			handlers[name] = handler
 		}
@@ -98,6 +101,7 @@ func tuningResetAllHandler(t *testing.T, pool *pg.Pool) operatorapi.Handler {
 		"socialexchange": tuningNativeRevisionReader(socialexchangestore.Store{}.TuningRevisionCurrentTx, func(current socialexchange.TuningRevision) int64 { return current.Revision }),
 		"socialinvite":   tuningNativeRevisionReader(socialinvitestore.Store{}.TuningRevisionCurrentTx, func(current socialinvite.TuningRevision) int64 { return current.Revision }),
 		"topfloor":       tuningNativeRevisionReader(topfloorstore.Store{}.TuningRevisionCurrentTx, func(current apptopfloortuning.TuningRevision) int64 { return current.Revision }),
+		"campaigndrop":   tuningNativeRevisionReader(campaigndropstore.Store{}.TuningCurrentTx, func(current appcampaigndrop.TuningRevision) int64 { return current.Revision }),
 	}
 	resetAll, err := operator.NewTuningResetAll(handlers, revisionReaders, nil)
 	if err != nil {
@@ -106,7 +110,7 @@ func tuningResetAllHandler(t *testing.T, pool *pg.Pool) operatorapi.Handler {
 	for name, handler := range resetAll.Handlers() {
 		handlers[name] = handler
 	}
-	module := operator.MergeModules([]operator.Module{resetAll.Module()}, []operator.Module{combatCommands.Module(), rechargeCommands.Module(), shopCommands.Module(), skinshopCommands.Module(), summonCommands.Module(), memoirCommands.Module(), itemsenergyCommands.Module(), mailCommands.Module(), socialexchangeCommands.Module(), socialinviteCommands.Module(), topfloorCommands.Module()})[0]
+	module := operator.MergeModules([]operator.Module{resetAll.Module()}, []operator.Module{combatCommands.Module(), rechargeCommands.Module(), shopCommands.Module(), skinshopCommands.Module(), summonCommands.Module(), memoirCommands.Module(), itemsenergyCommands.Module(), mailCommands.Module(), socialexchangeCommands.Module(), socialinviteCommands.Module(), topfloorCommands.Module(), campaignDropCommands.Module()})[0]
 	module, err = module.BindCommands(handlers)
 	if err != nil {
 		t.Fatal(err)
@@ -169,6 +173,11 @@ func TestTuningResetAllResetsEveryOverlayAndLimitsOnly(t *testing.T) {
 	if mailSet.Code != http.StatusOK {
 		t.Fatalf("mail set: %d %s", mailSet.Code, mailSet.Body)
 	}
+	campaignDropHead := tuningHistoryHead(t, pool, "campaigndrop")
+	campaignDropSet := nativePost(t, handler, appcampaigndrop.CommandTuningSet, nativeBody(t, nativeEnvelope{Principal: "root", Role: "root", Scope: "global", Reason: "native campaign drop set", SemanticKey: newKey(t), ExpectedRevision: &campaignDropHead}, map[string]any{"version": 1, "rows": []any{map[string]any{"scope": "normal", "item_kinds": []int64{}, "multiplier": int64(3)}}}))
+	if campaignDropSet.Code != http.StatusOK {
+		t.Fatalf("campaign drop set: %d %s", campaignDropSet.Code, campaignDropSet.Body)
+	}
 
 	shopBefore := tuningHistoryHead(t, pool, "shop")
 	mailBefore := tuningHistoryHead(t, pool, "mail")
@@ -179,7 +188,7 @@ func TestTuningResetAllResetsEveryOverlayAndLimitsOnly(t *testing.T) {
 		t.Fatalf("reset all: %d %s", reset.Code, reset.Body)
 	}
 	result, replayed := tuningResetAllReply(t, reset.Body.Bytes())
-	if replayed || result.OverlaysReset != 11 || len(result.Overlays) != 11 {
+	if replayed || result.OverlaysReset != 12 || len(result.Overlays) != 12 {
 		t.Fatalf("reset all result = %+v replayed=%v", result, replayed)
 	}
 	shopRow := tuningResetAllRow(t, result, "shop")
@@ -197,6 +206,10 @@ func TestTuningResetAllResetsEveryOverlayAndLimitsOnly(t *testing.T) {
 	mailDocument, found, err := (i5store.Store{}).MailTuningTx(ctx, pool)
 	if err != nil || !found || mailDocument != appmailtuning.FactoryTuning() {
 		t.Fatalf("mail overlay found=%v err=%v document=%+v", found, err, mailDocument)
+	}
+	campaignDropDocument, found, err := (campaigndropstore.Store{}).TuningCurrentTx(ctx, pool, false)
+	if err != nil || !found || len(campaignDropDocument.Document.Rows) != 0 {
+		t.Fatalf("campaign drop overlay found=%v err=%v document=%+v", found, err, campaignDropDocument.Document)
 	}
 
 	shopHead = tuningHistoryHead(t, pool, "shop")

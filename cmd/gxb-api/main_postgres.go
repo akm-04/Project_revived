@@ -50,6 +50,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/adventurestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/auditstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/bookstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/campaigndropstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/campaignstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/characterbirth"
 	"gxb.local/backend/v2/internal/adapters/postgres/characterstore"
@@ -118,6 +119,7 @@ import (
 	appbook "gxb.local/backend/v2/internal/application/bookskill"
 	appboot "gxb.local/backend/v2/internal/application/bootstrap"
 	appcampaign "gxb.local/backend/v2/internal/application/campaign"
+	appcampaigndrop "gxb.local/backend/v2/internal/application/campaigndrop"
 	"gxb.local/backend/v2/internal/application/characterasset"
 	apphero "gxb.local/backend/v2/internal/application/characterhero"
 	apppet "gxb.local/backend/v2/internal/application/characterpet"
@@ -1743,8 +1745,10 @@ func main() {
 	socialinviteTuningReads := socialinvite.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: socialinvitestore.Store{}}
 	topfloorTuningCommands := apptopfloortuning.TuningCommands{Store: topfloorstore.Store{}}
 	topfloorTuningReads := apptopfloortuning.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: topfloorstore.Store{}}
+	campaignDropTuningCommands := appcampaigndrop.TuningCommands{Store: campaigndropstore.Store{}}
+	campaignDropTuningReads := appcampaigndrop.TuningReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: campaigndropstore.Store{}}
 	tuningHandlers := tuningCommands.Handlers()
-	for _, overlay := range []map[string]operator.Handler{rechargeTuningCommands.Handlers(), shopTuningCommands.Handlers(), skinShopTuningCommands.Handlers(), summonTuningCommands.Handlers(), memoirTuningCommands.Handlers(), itemsenergyTuningCommands.Handlers(), mailTuningCommands.Handlers(), socialexchangeTuningCommands.Handlers(), socialinviteTuningCommands.Handlers(), topfloorTuningCommands.Handlers()} {
+	for _, overlay := range []map[string]operator.Handler{rechargeTuningCommands.Handlers(), shopTuningCommands.Handlers(), skinShopTuningCommands.Handlers(), summonTuningCommands.Handlers(), memoirTuningCommands.Handlers(), itemsenergyTuningCommands.Handlers(), mailTuningCommands.Handlers(), socialexchangeTuningCommands.Handlers(), socialinviteTuningCommands.Handlers(), topfloorTuningCommands.Handlers(), campaignDropTuningCommands.Handlers()} {
 		for name, handler := range overlay {
 			tuningHandlers[name] = handler
 		}
@@ -1783,6 +1787,9 @@ func main() {
 		apptopfloortuning.ReadTuningGet:         operatorapi.TopFloorTuningCurrent(topfloorTuningReads),
 		apptopfloortuning.ReadTuningStatus:      operatorapi.TopFloorTuningCurrent(topfloorTuningReads),
 		apptopfloortuning.ReadTuningRevisions:   operatorapi.TopFloorTuningRevisions(topfloorTuningReads),
+		appcampaigndrop.ReadTuningGet:           operatorapi.CampaignDropTuningCurrent(campaignDropTuningReads),
+		appcampaigndrop.ReadTuningStatus:        operatorapi.CampaignDropTuningCurrent(campaignDropTuningReads),
+		appcampaigndrop.ReadTuningRevisions:     operatorapi.CampaignDropTuningRevisions(campaignDropTuningReads),
 	}
 	tuningRevisionReaders := map[string]operator.TuningRevisionReader{
 		"combat_route":   tuningRevisionReader(combatstore.Store{}.RouteTuningCurrentTx, func(current appcombat.RouteTuningRevision) int64 { return current.Revision }),
@@ -1796,6 +1803,7 @@ func main() {
 		"socialexchange": tuningRevisionReader(socialexchangestore.Store{}.TuningRevisionCurrentTx, func(current socialexchange.TuningRevision) int64 { return current.Revision }),
 		"socialinvite":   tuningRevisionReader(socialinvitestore.Store{}.TuningRevisionCurrentTx, func(current socialinvite.TuningRevision) int64 { return current.Revision }),
 		"topfloor":       tuningRevisionReader(topfloorstore.Store{}.TuningRevisionCurrentTx, func(current apptopfloortuning.TuningRevision) int64 { return current.Revision }),
+		"campaigndrop":   tuningRevisionReader(campaigndropstore.Store{}.TuningCurrentTx, func(current appcampaigndrop.TuningRevision) int64 { return current.Revision }),
 	}
 	// Each per-overlay reset keeps its own post-commit effects; no overlay
 	// registers one today, so the composed hook list stays empty.
@@ -1807,7 +1815,7 @@ func main() {
 		tuningHandlers[name] = handler
 	}
 	tuningModule := bindModule(
-		operator.MergeModules([]operator.Module{tuningResetAll.Module()}, []operator.Module{tuningCommands.Module(), rechargeTuningCommands.Module(), shopTuningCommands.Module(), skinShopTuningCommands.Module(), summonTuningCommands.Module(), memoirTuningCommands.Module(), itemsenergyTuningCommands.Module(), mailTuningCommands.Module(), socialexchangeTuningCommands.Module(), socialinviteTuningCommands.Module(), topfloorTuningCommands.Module()})[0],
+		operator.MergeModules([]operator.Module{tuningResetAll.Module()}, []operator.Module{tuningCommands.Module(), rechargeTuningCommands.Module(), shopTuningCommands.Module(), skinShopTuningCommands.Module(), summonTuningCommands.Module(), memoirTuningCommands.Module(), itemsenergyTuningCommands.Module(), mailTuningCommands.Module(), socialexchangeTuningCommands.Module(), socialinviteTuningCommands.Module(), topfloorTuningCommands.Module(), campaignDropTuningCommands.Module()})[0],
 		tuningHandlers,
 		tuningReads)
 	// The L2 phase-timing harness: the run store is process-local (lost on
@@ -2197,7 +2205,7 @@ func main() {
 		}
 		go runReconcile(ctx, pool, appleague.Reconciler{Service: league})
 		conquer := canonicalConquer(pool, runner, contentDB, i5db, i5svc, privileges, fight, broadcastEmitter, librarySvc)
-		campaign := canonicalCampaign(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, librarySvc, campaignDropHooks{Hooks: appevents.HookQuery{Registry: eventHooks, Reader: eventstore.Store{}}})
+		campaign := canonicalCampaign(pool, runner, contentDB, i5db, i5svc, heroSvc, fight, librarySvc, campaignDropHooks{Hooks: appevents.HookQuery{Registry: eventHooks, Reader: eventstore.Store{}}, Overlay: campaigndropstore.Store{}})
 		campaign.TrialHooks = campaignTrialHooks{Hooks: eventHookQuery}
 		campaign.StickDrops = eventWaveE11EStick
 		campaign.StarCaps = rentalStarCaps(rentalPolicy.Policy)

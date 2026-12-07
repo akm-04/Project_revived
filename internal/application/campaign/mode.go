@@ -560,7 +560,8 @@ func (s Mode) start(c context.Context, sc gen.TimedScope, a identity.ActorContex
 	// A pending replay returns the frozen numbers, so only a fresh roll reads
 	// the event modifier (EA-8).
 	pendingReplay := record.PendingGeneration == generation(node.Type, node.ID)
-	var multipliers, kinds map[int64]int64
+	var multipliers dropModifiers
+	var kinds map[int64]int64
 	if !pendingReplay {
 		multipliers, err = s.dropMultipliersTx(c, sc.Tx, a, node.Type, record.Progress.State(node.ID).Star == 0, at)
 		if err != nil {

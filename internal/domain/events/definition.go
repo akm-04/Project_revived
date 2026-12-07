@@ -38,8 +38,8 @@ const (
 	HookTrialAllOpen                  = "campaign.trial_all_open"
 )
 
-// maxDropMultiplier keeps the count multiplication far from int64 overflow.
-const maxDropMultiplier = 100
+// MaxDropMultiplier keeps the count multiplication far from int64 overflow.
+const MaxDropMultiplier = 100
 
 // maxClaimWindowHours matches the operator claim window bound (event_cycle_settings).
 const maxClaimWindowHours = 720
@@ -169,8 +169,8 @@ func (hook Hook) validate() error {
 		if hook.Multiplier < 1 {
 			return fmt.Errorf("%w: %s needs a multiplier of at least 1", ErrInvalidDefinition, hook.Kind)
 		}
-		if hook.Multiplier > maxDropMultiplier {
-			return fmt.Errorf("%w: %s multiplier must not exceed %d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
+		if hook.Multiplier > MaxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must not exceed %d", ErrInvalidDefinition, hook.Kind, MaxDropMultiplier)
 		}
 		if len(hook.ItemKinds) == 0 {
 			return fmt.Errorf("%w: %s needs item_kinds", ErrInvalidDefinition, hook.Kind)
@@ -190,32 +190,32 @@ func (hook Hook) validate() error {
 		if hook.Scope != "mana" && hook.Scope != "march_coin" {
 			return fmt.Errorf("%w: %s scope must be mana or march_coin", ErrInvalidDefinition, hook.Kind)
 		}
-		if hook.Multiplier < 2 || hook.Multiplier > maxDropMultiplier {
-			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
+		if hook.Multiplier < 2 || hook.Multiplier > MaxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, MaxDropMultiplier)
 		}
 		return nil
 	case HookTopFloorDailyMultiplier:
 		if hook.Scope != "arena_coin" {
 			return fmt.Errorf("%w: %s scope must be arena_coin", ErrInvalidDefinition, hook.Kind)
 		}
-		if hook.Multiplier < 2 || hook.Multiplier > maxDropMultiplier {
-			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
+		if hook.Multiplier < 2 || hook.Multiplier > MaxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, MaxDropMultiplier)
 		}
 		return nil
 	case HookWorkplaceSalaryMultiplier:
 		if hook.Scope != "normal_award" {
 			return fmt.Errorf("%w: %s scope must be normal_award", ErrInvalidDefinition, hook.Kind)
 		}
-		if hook.Multiplier < 2 || hook.Multiplier > maxDropMultiplier {
-			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
+		if hook.Multiplier < 2 || hook.Multiplier > MaxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, MaxDropMultiplier)
 		}
 		return nil
 	case HookHeroPromotionRefundMultiplier:
 		if hook.Scope != "hero" {
 			return fmt.Errorf("%w: %s scope must be hero", ErrInvalidDefinition, hook.Kind)
 		}
-		if hook.Multiplier < 2 || hook.Multiplier > maxDropMultiplier {
-			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
+		if hook.Multiplier < 2 || hook.Multiplier > MaxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, MaxDropMultiplier)
 		}
 		return nil
 	case HookMissionMealAllDay:
@@ -238,8 +238,8 @@ func (hook Hook) validate() error {
 		if hook.Scope != "prophecy" && hook.Scope != "sky_city" {
 			return fmt.Errorf("%w: %s scope must be prophecy or sky_city", ErrInvalidDefinition, hook.Kind)
 		}
-		if hook.Multiplier < 2 || hook.Multiplier > maxDropMultiplier {
-			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
+		if hook.Multiplier < 2 || hook.Multiplier > MaxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, MaxDropMultiplier)
 		}
 		return nil
 	case HookTrialAllOpen:

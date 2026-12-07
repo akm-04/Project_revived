@@ -297,6 +297,7 @@
  ],
  "tables": {
   "owned": [
+   "campaign_drop_tuning",
    "campaign_nodes",
    "campaign_players"
   ],
@@ -342,6 +343,8 @@
    "awakening_test.go",
    "awards_test.go",
    "balance_test.go",
+   "campaign_drop_tuning_native_test.go",
+   "dropmodifier_test.go",
    "e2_drop_hook_native_test.go",
    "reads_test.go",
    "settle_grant_test.go",
