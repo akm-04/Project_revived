@@ -64,16 +64,23 @@ local function newScheduler()
 		end
 		scheduler.now = target
 	end
-	function scheduler.fireRepeating(interval)
+function scheduler.fireRepeating(interval)
 		for _, task in pairs(scheduler.tasks) do
 			if task.every == interval then
 				task.callback()
 				return true
 			end
 		end
-		return false
+	return false
+end
+function scheduler.taskCount()
+	local count = 0
+	for _ in pairs(scheduler.tasks) do
+		count = count + 1
 	end
-	return scheduler
+	return count
+end
+return scheduler
 end
 
 local scheduler = newScheduler()
@@ -107,7 +114,7 @@ local eventDispatcher = {
 	end,
 }
 
-local midValues = { TCP_LOGIN = 32771, CHAT_ROOM_ENTERED = 32779, SOCKET_HEARTBEAT = 32797,
+local midValues = { LOAD_CHAT_ROOM_INFO = 192, TCP_LOGIN = 32771, CHAT_ROOM_ENTERED = 32779, SOCKET_HEARTBEAT = 32797,
 	CHAT_MESSAGE = 32783, SEND_CHAT_MESSAGE = 32782, CHAT_FROM_PLAYER = 514, CHAT_FROM_FRIEND = 516 }
 local nextMid = 90000
 xyd = {
@@ -127,8 +134,21 @@ xyd = {
 	serverUrl = "https://engine.example/s/0000-000000-abcd/engine",
 	getVersionName = function() return "1.631.0" end,
 	version = function() return "1.631.0" end,
-	isChatRoomMessage = function() return true end,
+	isChatRoomMessage = function(mid) return mid >= 32768 and mid < 36864 end,
+	isGMOperation = function(mid) return mid >= 36864 and mid < 49152 end,
 }
+local loadingProxy = {
+	addLoading = function() end,
+	removeLoading = function() end,
+	reset = function() end,
+}
+xyd.LoadingProxy = { get = function() return loadingProxy end }
+xyd.ModelType = { TASK = "TASK" }
+xyd.ModelManager = { get = function()
+	return { loadModel = function()
+		return { onTaskBackendEvent = function() end }
+	end }
+end }
 local toastCalls = {}
 xyd.tables.translation.translation = function(_, key)
 	if key == "NET_WORK_ERROR_TEXT" then
@@ -147,8 +167,9 @@ xyd.CommonAlertType = { ONE_BTN = 1, TWO_BTN = 2 }
 xyd.CommonAlertWindow = { open = function(alertType, message, callback)
 	alertCalls[#alertCalls + 1] = { alertType = alertType, message = message, callback = callback }
 end }
-local restartCalls = 0
-local exitProgramCalls = 0
+-- Globals, not locals: the cjson runner's VM loses main-chunk upvalue writes in this long chunk.
+restartCalls = 0
+exitProgramCalls = 0
 restart_game = function()
 	restartCalls = restartCalls + 1
 end
@@ -176,6 +197,9 @@ local function newRequest(callback, url, method)
 	end
 	function request:setTimeout(seconds)
 		self.timeout = seconds
+	end
+	function request:setAcceptEncoding(encoding)
+		self.acceptEncoding = encoding
 	end
 	function request:start()
 		self.started = true
@@ -233,6 +257,16 @@ local function buildChunk(httpPollMode)
 	return module
 end
 
+local function trackRoomRequestCalls(BackendClass)
+	local stockRequest = BackendClass.request
+	function BackendClass.request(self, mid, parameters, callback, ...)
+		if mid == xyd.mid.LOAD_CHAT_ROOM_INFO then
+			self.roomRequestCalls = (self.roomRequestCalls or 0) + 1
+		end
+		return stockRequest(self, mid, parameters, callback, ...)
+	end
+end
+
 local function findEvent(name)
 	for _, event in ipairs(calledEvents) do
 		if event.name == name then
@@ -246,6 +280,10 @@ local function requestPayload(request)
 	return cjson.decode(request.postValues.payload)
 end
 
+local function isPollRequest(request)
+	return string.match(request.url, "/realtime/poll$") ~= nil
+end
+
 local function reply(sessionID, frames)
 	return cjson.encode({ session_id = sessionID or "opaque-session", frames = frames or {} })
 end
@@ -254,11 +292,16 @@ local function complete(request, frames)
 	request:complete(reply("opaque-session", frames))
 end
 
+local function completeRoomDiscovery(request)
+	assert(requestPayload(request).mid == xyd.mid.LOAD_CHAT_ROOM_INFO, "expected stock room discovery request")
+	request:complete(cjson.encode({ host = "10.0.0.1", port = 18954, room_id = 7 }))
+end
+
 local function createdSessionCount()
 	local count = 0
 	for _, request in ipairs(httpRequests) do
 		local payload = requestPayload(request)
-		if payload.session_id == nil and payload.frames == nil and payload.hold ~= true then
+		if isPollRequest(request) and payload.session_id == nil and payload.frames == nil and payload.hold ~= true then
 			count = count + 1
 		end
 	end
@@ -269,7 +312,7 @@ local function outstandingPolls()
 	local count = 0
 	for _, request in ipairs(httpRequests) do
 		local payload = requestPayload(request)
-		if payload.hold == true and not request.done then
+		if isPollRequest(request) and payload.hold == true and not request.done then
 			count = count + 1
 		end
 	end
@@ -283,7 +326,7 @@ end
 local function pendingPoll()
 	for index = #httpRequests, 1, -1 do
 		local request = httpRequests[index]
-		if requestPayload(request).hold == true and not request.done then
+		if isPollRequest(request) and requestPayload(request).hold == true and not request.done then
 			return request
 		end
 	end
@@ -293,7 +336,7 @@ end
 local function totalHeldPolls()
 	local count = 0
 	for _, request in ipairs(httpRequests) do
-		if requestPayload(request).hold == true then
+		if isPollRequest(request) and requestPayload(request).hold == true then
 			count = count + 1
 		end
 	end
@@ -301,14 +344,10 @@ local function totalHeldPolls()
 end
 
 local Backend = buildChunk(true)
+trackRoomRequestCalls(Backend)
 local backend = Backend.get()
 backend.token_ = "session-token"
 backend.region_ = 1
-local roomRequests = 0
-function backend:request(mid, parameters, callback)
-	roomRequests = roomRequests + 1
-	callback(xyd.error.OK, { host = "10.0.0.1", port = 18954, room_id = 7 })
-end
 local enterCalls = 0
 local stockEnterRoom = Backend.enterChatRoom
 Backend.enterChatRoom = function(self, ...)
@@ -317,9 +356,12 @@ Backend.enterChatRoom = function(self, ...)
 end
 
 backend:enterChatRoom(7)
-ok(roomRequests == 1, "stock enterChatRoom requested room info")
-ok(#httpRequests == 1, "connect created one session request for the client")
-local createRequest = httpRequests[1]
+ok(backend.roomRequestCalls == 1, "stock enterChatRoom used the real Backend:request path")
+ok(#httpRequests == 1 and requestPayload(lastRequest()).mid == xyd.mid.LOAD_CHAT_ROOM_INFO,
+	"stock room discovery issued its HTTP request")
+completeRoomDiscovery(lastRequest())
+ok(#httpRequests == 2, "room discovery opened one poll session request")
+local createRequest = lastRequest()
 local createPayload = requestPayload(createRequest)
 ok(createRequest.url == "https://engine.example/realtime/poll", "poll URL derived from stock server origin")
 ok(createRequest.method == "POST" and createRequest.started, "session request used a started POST")
@@ -327,8 +369,8 @@ ok(createRequest.timeout == 30, "session request uses the long-poll timeout")
 ok(createPayload.hold == false and createPayload.session_id == nil and createPayload.frames == nil, "session request holds no poll and carries no frames")
 
 complete(createRequest)
-ok(#httpRequests == 3, "session creation sent the stock login and opened the held poll")
-local loginRequest = httpRequests[2]
+ok(#httpRequests == 4, "session creation sent the stock login and opened the held poll")
+local loginRequest = httpRequests[#httpRequests - 1]
 local loginPayload = requestPayload(loginRequest)
 ok(loginPayload.session_id == "opaque-session" and loginPayload.client_sequence == 1, "login send reuses the session and starts the client sequence")
 ok(loginPayload.frames[1].socket == "socket1", "login frame is tagged with its socket")
@@ -336,7 +378,7 @@ ok(loginPayload.frames[1].frame.mid == 32771, "TCP_LOGIN mid")
 ok(loginPayload.frames[1].frame.data.token == "session-token" and loginPayload.frames[1].frame.data.region == 1 and loginPayload.frames[1].frame.data.room_id == 7,
 	"TCP_LOGIN token/region/room_id")
 ok(loginRequest.timeout == 10, "send request keeps the short request timeout")
-local pollRequest = httpRequests[3]
+local pollRequest = lastRequest()
 local pollPayload = requestPayload(pollRequest)
 ok(pollPayload.session_id == "opaque-session" and pollPayload.hold == true and pollPayload.ack == 0, "held poll carries the session and ack")
 ok(pollRequest.timeout == 30, "held poll uses a timeout above the hold")
@@ -409,6 +451,8 @@ end
 ok(countClosed() > 0, "repeated poll failures ran the stock disconnect path")
 ok(enterCalls > reconnectBefore, "stock reconnect re-entered the chat room after disconnect")
 
+local reconnectDiscovery = lastRequest()
+completeRoomDiscovery(reconnectDiscovery)
 local reconnectCreate = lastRequest()
 ok(requestPayload(reconnectCreate).session_id == nil and requestPayload(reconnectCreate).frames == nil, "reconnect created a fresh session")
 complete(reconnectCreate)
@@ -421,6 +465,7 @@ complete(reconnectPoll)
 local sessionsBeforeSockets = createdSessionCount()
 backend:enterLeagueRoom(7)
 ok(createdSessionCount() == sessionsBeforeSockets, "the league socket reused the existing client session")
+completeRoomDiscovery(lastRequest())
 local leagueLogin = lastRequest()
 local leaguePayload = requestPayload(leagueLogin)
 ok(leaguePayload.frames ~= nil and leaguePayload.frames[1].socket ~= "socket1", "league login is tagged with its own socket")
@@ -434,6 +479,7 @@ ok(createdSessionCount() == sessionsBeforeSockets, "league socket logged in with
 
 backend:enterServiceChatRoom(99999)
 ok(createdSessionCount() == sessionsBeforeSockets, "the service socket reused the existing client session")
+completeRoomDiscovery(lastRequest())
 local serviceLogin = lastRequest()
 local servicePayload = requestPayload(serviceLogin)
 ok(servicePayload.frames ~= nil and servicePayload.frames[1].socket ~= "socket1" and servicePayload.frames[1].socket ~= leaguePayload.frames[1].socket,
@@ -509,13 +555,12 @@ ok(#tcpCreated >= 1, "stock TCP socket creator was used in TCP mode")
 -- A fresh backend that has completed its stock login and holds one poll.
 local function freshPollingBackend()
 	local FreshBackend = buildChunk(true)
+	trackRoomRequestCalls(FreshBackend)
 	local fresh = FreshBackend.get()
 	fresh.token_ = "session-token"
 	fresh.region_ = 1
-	function fresh:request(mid, parameters, callback)
-		callback(xyd.error.OK, { host = "10.0.0.1", port = 18954, room_id = 7 })
-	end
 	fresh:enterChatRoom(7)
+	completeRoomDiscovery(lastRequest())
 	complete(lastRequest())
 	local login = httpRequests[#httpRequests - 1]
 	local loginPayload = requestPayload(login)
@@ -547,6 +592,37 @@ ok(totalHeldPolls() == pollsAfterReloginSetup, "relogin stopped polling without 
 -- 401 + 20003 relogin signal. The player sees one alert, no request retries, and a
 -- stock reconnect cannot open a new session.
 local restartedSession = cjson.encode({ error_code = 20003, error_msg = "Unstable network,try to relogin!" })
+
+local pendingRetryPoll, pendingRetryBackend = freshPollingBackend()
+pendingRetryBackend:enterServiceChatRoom(99999)
+completeRoomDiscovery(lastRequest())
+complete(lastRequest())
+pendingRetryBackend.serviceSocket_:fail()
+scheduler.advance(0)
+local pendingRetryCalls = pendingRetryBackend.roomRequestCalls
+local pendingRetryAlerts = #alertCalls
+pendingRetryPoll:complete(restartedSession, 401)
+local pendingRetryHTTPRequests = #httpRequests
+local pendingRetryTasks = scheduler.taskCount()
+scheduler.advance(6)
+ok(pendingRetryBackend.roomRequestCalls == pendingRetryCalls and #httpRequests == pendingRetryHTTPRequests,
+	"a scheduled service-room retry made no request after another role became terminal")
+ok(#alertCalls == pendingRetryAlerts + 1 and scheduler.taskCount() < pendingRetryTasks,
+	"the pending room retry added no timer or second relogin alert")
+
+local inFlightDiscoveryPoll, inFlightDiscoveryBackend = freshPollingBackend()
+inFlightDiscoveryBackend:enterLeagueRoom(7)
+local inFlightDiscovery = lastRequest()
+local inFlightDiscoveryCalls = inFlightDiscoveryBackend.roomRequestCalls
+local inFlightAlerts = #alertCalls
+inFlightDiscoveryPoll:complete(restartedSession, 401)
+local tasksBeforeLateDiscovery = scheduler.taskCount()
+inFlightDiscovery:complete(restartedSession, 401)
+ok(inFlightDiscoveryBackend.leagueSocket_ == nil and inFlightDiscoveryBackend.roomRequestCalls == inFlightDiscoveryCalls,
+	"an in-flight room-discovery callback stayed inert after another role became terminal")
+ok(#alertCalls == inFlightAlerts + 1 and scheduler.taskCount() == tasksBeforeLateDiscovery,
+	"a late discovery refusal showed no second alert and scheduled no retry")
+
 local restartAlertsBefore = #alertCalls
 local restartPoll, restartBackend = freshPollingBackend()
 local restartTransport = restartBackend.socket_.transport
@@ -614,6 +690,30 @@ scheduler.advance(6)
 ok(fallbackBackend.socket_.state == "closed" and #httpRequests == requestsAfterFallback,
 	"alert fallback left the transport terminal without reconnecting")
 
+local throwingAlertPoll, throwingAlertBackend = freshPollingBackend()
+local throwingAlertCallsBefore = #alertCalls
+local throwingAlertRestartsBefore = restartCalls
+local originalAlertOpen = xyd.CommonAlertWindow.open
+xyd.CommonAlertWindow.open = function() error("alert service failed") end
+throwingAlertBackend.socket_.transport:stopForRelogin("Unstable network,try to relogin!")
+xyd.CommonAlertWindow.open = originalAlertOpen
+ok(#alertCalls == throwingAlertCallsBefore and restartCalls == throwingAlertRestartsBefore + 1,
+	string.format("a throwing alert service used the stock restart fallback (alerts %d/%d, restarts %d/%d)",
+		#alertCalls, throwingAlertCallsBefore, restartCalls, throwingAlertRestartsBefore))
+
+local exitFallbackPoll, exitFallbackBackend = freshPollingBackend()
+local exitFallbackAlertsBefore = #alertCalls
+local exitFallbackCallsBefore = exitProgramCalls
+local originalAlertWindow = xyd.CommonAlertWindow
+local originalRestartGame = restart_game
+xyd.CommonAlertWindow = nil
+restart_game = nil
+exitFallbackBackend.socket_.transport:stopForRelogin("Unstable network,try to relogin!")
+xyd.CommonAlertWindow = originalAlertWindow
+restart_game = originalRestartGame
+ok(#alertCalls == exitFallbackAlertsBefore and exitProgramCalls == exitFallbackCallsBefore + 1,
+	"missing alert service and restart_game exited the program")
+
 -- The poll session expired while the app sat in the background (or the process
 -- restarted) but the account session is live: 410 reopens the sockets on a new
 -- poll session without an alert.
@@ -635,54 +735,71 @@ for _, goneCase in ipairs({ "poll", "send", "close" }) do
 	scheduler.advance(6)
 	ok(#alertCalls == goneAlertsBefore, "410 on a " .. goneCase .. " did not alert")
 	if goneCase == "send" then
-		ok(#toastCalls == toastsBeforeGone + 1 and toastCalls[#toastCalls].parameters.message == "Network error!",
-			"410 on a dropped send showed one existing network-error toast")
+		ok(#toastCalls == toastsBeforeGone + 1 and toastCalls[#toastCalls].name == "toast"
+			and toastCalls[#toastCalls].parameters.message == "Network error!",
+			"410 on a dropped send showed one existing network-error toast window")
 	else
 		ok(#toastCalls == toastsBeforeGone, "410 without a dropped send showed no send-failure toast")
 	end
 	if goneCase ~= "close" then
+		completeRoomDiscovery(lastRequest())
 		ok(createdSessionCount() == sessionsBeforeGone + 1, "410 on a " .. goneCase .. " reopened on a new poll session")
 	end
 end
 
-local raceAlertsBefore = #alertCalls
-local racePoll, raceBackend = freshPollingBackend()
-local raceTransport = raceBackend.socket_.transport
-local raceGeneration = raceTransport.generation
-local raceSessionsBefore = createdSessionCount()
-local raceToastsBefore = #toastCalls
-raceBackend:sendChatMessage("in flight")
-local raceSend = lastRequest()
-raceBackend:sendChatMessage("queued")
-ok(#requestPayload(raceSend).frames == 1, "the race has one send in flight and one queued")
-raceBackend.socket_:closeOnServer()
-local raceClose = lastRequest()
-ok(requestPayload(raceClose).closes[1] == raceBackend.socket_.tag, "the race also has a close request in flight")
-local requestsBeforeGoneReplies = #httpRequests
-raceSend:complete(goneBody, 410)
-ok(raceTransport.generation == raceGeneration + 1, "the first concurrent 410 reset the transport once")
-ok(#toastCalls == raceToastsBefore + 1 and toastCalls[#toastCalls].parameters.message == "Network error!",
-	"one dropped in-flight or queued chat message showed one network-error toast")
-ok(#raceTransport.outgoing == 0 and #raceBackend.socket_.pending == 0, "the 410 reset dropped queued and in-flight chat messages")
-local requestsBeforeLateGoneReply = #httpRequests
-racePoll:complete(goneBody, 410)
-raceClose:complete(goneBody, 410)
-ok(raceTransport.generation == raceGeneration + 1 and #toastCalls == raceToastsBefore + 1,
-	"late poll and close 410s did not reset again or repeat the send-failure toast")
-ok(#httpRequests == requestsBeforeLateGoneReply and createdSessionCount() == raceSessionsBefore,
-	"the late old-generation 410 issued no request")
-ok(#alertCalls == raceAlertsBefore, "concurrent 410 replies did not open an alert")
-scheduler.advance(0)
-scheduler.advance(5)
-ok(createdSessionCount() == raceSessionsBefore + 1, "concurrent poll, send and close 410 responses opened exactly one new poll session")
-local raceCreate = lastRequest()
-ok(requestPayload(raceCreate).session_id == nil and requestPayload(raceCreate).hold == false,
-	"the 410 recovery created a session instead of reusing the expired one")
-raceCreate:complete(reply("race-replacement-session"))
-local raceLogin = httpRequests[#httpRequests - 1]
-ok(requestPayload(raceLogin).frames[1].frame.mid == 32771,
-	"the new session sent only socket login, not a replay of dropped chat messages")
-ok(#httpRequests > requestsBeforeGoneReplies, "the stock reconnect began only after the single 410 reset")
+for _, raceWinner in ipairs({ "send", "poll", "close" }) do
+	local raceAlertsBefore = #alertCalls
+	local racePoll, raceBackend = freshPollingBackend()
+	local raceTransport = raceBackend.socket_.transport
+	local raceGeneration = raceTransport.generation
+	local raceSessionsBefore = createdSessionCount()
+	local raceToastsBefore = #toastCalls
+	raceBackend:sendChatMessage("in flight")
+	local raceSend = lastRequest()
+	raceBackend:sendChatMessage("queued")
+	ok(#requestPayload(raceSend).frames == 1, raceWinner .. " race has one send in flight and one queued")
+	raceBackend.socket_:closeOnServer()
+	local raceClose = lastRequest()
+	ok(requestPayload(raceClose).closes[1] == raceBackend.socket_.tag, raceWinner .. " race also has a close request in flight")
+	local requestsBeforeGoneReplies = #httpRequests
+	local winningRequest = raceSend
+	if raceWinner == "poll" then
+		winningRequest = racePoll
+	elseif raceWinner == "close" then
+		winningRequest = raceClose
+	end
+	winningRequest:complete(goneBody, 410)
+	ok(raceTransport.generation == raceGeneration + 1, raceWinner .. " 410 reset the transport once")
+	ok(#toastCalls == raceToastsBefore + 1 and toastCalls[#toastCalls].name == "toast"
+		and toastCalls[#toastCalls].parameters.message == "Network error!",
+		raceWinner .. " 410 showed one network-error toast window for dropped chat")
+	ok(#raceTransport.outgoing == 0 and #raceBackend.socket_.pending == 0,
+		raceWinner .. " 410 dropped queued and in-flight chat messages")
+	local requestsBeforeLateGoneReply = #httpRequests
+	for _, oldRequest in ipairs({ racePoll, raceSend, raceClose }) do
+		if oldRequest ~= winningRequest then
+			oldRequest:complete(goneBody, 410)
+		end
+	end
+	ok(raceTransport.generation == raceGeneration + 1 and #toastCalls == raceToastsBefore + 1,
+		"late " .. raceWinner .. " race 410 replies did not reset or repeat the toast")
+	ok(#httpRequests == requestsBeforeLateGoneReply and createdSessionCount() == raceSessionsBefore,
+		"late " .. raceWinner .. " race replies issued no request")
+	ok(#alertCalls == raceAlertsBefore, raceWinner .. " race 410 replies did not open an alert")
+	scheduler.advance(0)
+	scheduler.advance(5)
+	completeRoomDiscovery(lastRequest())
+	ok(createdSessionCount() == raceSessionsBefore + 1,
+		raceWinner .. " 410 opened exactly one new poll session")
+	local raceCreate = lastRequest()
+	ok(requestPayload(raceCreate).session_id == nil and requestPayload(raceCreate).hold == false,
+		raceWinner .. " recovery created a session instead of reusing the expired one")
+	raceCreate:complete(reply("race-replacement-session"))
+	local raceLogin = httpRequests[#httpRequests - 1]
+	ok(requestPayload(raceLogin).frames[1].frame.mid == 32771,
+		raceWinner .. " recovery logged in without replaying dropped chat")
+	ok(#httpRequests > requestsBeforeGoneReplies, raceWinner .. " reconnect began only after its single 410 reset")
+end
 
 local refusedAlertsBefore = #alertCalls
 local refusedPoll = freshPollingBackend()
@@ -743,6 +860,7 @@ ok(totalHeldPolls() == heldBeforeIdle, "the held poll stopped once every socket 
 scheduler.advance(31)
 local sessionsBeforeReentry = createdSessionCount()
 idleBackend:enterChatRoom(7)
+completeRoomDiscovery(lastRequest())
 local reentryCreate = lastRequest()
 ok(createdSessionCount() == sessionsBeforeReentry + 1 and requestPayload(reentryCreate).session_id == nil,
 	"a room re-entry after the poll stopped opened a new session")

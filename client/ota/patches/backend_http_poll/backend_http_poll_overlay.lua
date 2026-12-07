@@ -825,6 +825,70 @@ local function gxbHTTPPollTransportFor(url)
 	return created
 end
 
+local function gxbTerminalTransportForBackend(backend)
+	if not GXB_HTTP_POLL then
+		return false
+	end
+	local url = gxbRealtimeURL()
+	local transport = url ~= nil and gxbHTTPPollTransports[url] or nil
+	return transport ~= nil and transport.sessionEnded
+end
+
+local function gxbEnterRoomIfActive(backend, stockEntry, ...)
+	if gxbTerminalTransportForBackend(backend) then
+		return
+	end
+	return stockEntry(backend, ...)
+end
+
+local gxbStockEnterChatRoom = var_0_1.enterChatRoom
+function var_0_1.enterChatRoom(self, ...)
+	return gxbEnterRoomIfActive(self, gxbStockEnterChatRoom, ...)
+end
+
+local gxbStockEnterLeagueRoom = var_0_1.enterLeagueRoom
+function var_0_1.enterLeagueRoom(self, ...)
+	return gxbEnterRoomIfActive(self, gxbStockEnterLeagueRoom, ...)
+end
+
+local gxbStockEnterServiceChatRoom = var_0_1.enterServiceChatRoom
+function var_0_1.enterServiceChatRoom(self, ...)
+	return gxbEnterRoomIfActive(self, gxbStockEnterServiceChatRoom, ...)
+end
+
+local gxbStockRoomRequest = var_0_1.request
+function var_0_1.request(self, mid, parameters, callback, ...)
+	if not GXB_HTTP_POLL or mid ~= xyd.mid.LOAD_CHAT_ROOM_INFO then
+		return gxbStockRoomRequest(self, mid, parameters, callback, ...)
+	end
+	if gxbTerminalTransportForBackend(self) then
+		return
+	end
+	local previousDiscoveryRequest = self.gxbRoomDiscoveryRequestActive
+	self.gxbRoomDiscoveryRequestActive = true
+	local result = gxbStockRoomRequest(self, mid, parameters, callback, ...)
+	self.gxbRoomDiscoveryRequestActive = previousDiscoveryRequest
+	return result
+end
+
+local gxbStockCreateRequest = var_0_1.createRequest_
+function var_0_1.createRequest_(self, requestHandle, callback, url, method)
+	if not GXB_HTTP_POLL or not self.gxbRoomDiscoveryRequestActive then
+		return gxbStockCreateRequest(self, requestHandle, callback, url, method)
+	end
+	local guardedCallback = function(event)
+		if type(event) ~= "table" or (event.name ~= "completed" and event.name ~= "failed") then
+			return callback(event)
+		end
+		if gxbTerminalTransportForBackend(self) then
+			self:destoryRequest_(requestHandle)
+			return
+		end
+		return callback(event)
+	end
+	return gxbStockCreateRequest(self, requestHandle, guardedCallback, url, method)
+end
+
 local gxbStockCreateTCPSocket = var_0_1.createTCPSocket
 
 function var_0_1.createTCPSocket(self, host, port)
