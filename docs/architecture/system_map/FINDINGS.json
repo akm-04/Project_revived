@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 431,
-  "window_sender_mid_count": 90,
+  "count": 425,
+  "window_sender_mid_count": 84,
   "non_window_sender_mid_count": 341,
   "registration_status_counts": {
-   "inactive_fallback": 399,
+   "inactive_fallback": 393,
    "no_registration": 1,
    "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
@@ -5399,21 +5399,6 @@
     "runtime_reachability": "unknown"
    },
    {
-    "mid": 3009,
-    "name": "ACTIVITY_FISHING_GET_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/FishGamblingMainWindow.lua",
-     "app/windows/activities/Activity1226.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/FishGamblingMainWindow.lua",
-     "app/windows/activities/Activity1226.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
     "mid": 3010,
     "name": "FISH_FIGHT_BET",
     "registration_status": "inactive_fallback",
@@ -5487,71 +5472,6 @@
     ],
     "window_sender_files": [
      "app/windows/FishGamblingMainWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3016,
-    "name": "ACTIVITY_FISHING_START",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ActivityFishingMainWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivityFishingMainWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3017,
-    "name": "ACTIVITY_FISHING_END",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ActivityFishingMainWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivityFishingMainWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3021,
-    "name": "ACTIVITY_FISHING_BUY_ITEM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ActivityFishingShopDetailWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivityFishingShopDetailWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3022,
-    "name": "ACTIVITY_FISHING_COLLECT_INFO",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ActivityFishingMainWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivityFishingMainWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 3023,
-    "name": "ACTIVITY_FISHING_COLLECT_AWARD",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/ActivityFishingBookWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/ActivityFishingBookWindow.lua"
     ],
     "non_window_sender_files": [],
     "runtime_reachability": "unknown"
@@ -6017,7 +5937,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 474,
+  "count": 465,
   "mids": [
    6,
    17,
@@ -6445,21 +6365,12 @@
    2988,
    3002,
    3005,
-   3009,
    3010,
    3011,
    3012,
    3013,
    3014,
    3015,
-   3016,
-   3017,
-   3018,
-   3019,
-   3020,
-   3021,
-   3022,
-   3023,
    3024,
    3025,
    3026,

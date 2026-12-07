@@ -100,6 +100,8 @@
   {"mid": 1300, "function": "StarTreasure.Record", "file": "internal/application/events/wavee11e/star.go"},
   {"mid": 2550, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
   {"mid": 2552, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
-  {"mid": 2553, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"}
+  {"mid": 2553, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
+  {"mid": 3009, "function": "Fishing.Info", "file": "internal/application/events/wavee13b/service.go"},
+  {"mid": 3022, "function": "Fishing.CollectInfo", "file": "internal/application/events/wavee13b/service.go"}
  ]
 }
