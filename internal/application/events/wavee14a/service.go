@@ -476,7 +476,7 @@ func (c *Child) mapResultBody(ctx context.Context, scope appevents.MutationScope
 		if campaign.Mana > 0 {
 			lines = append(lines, events.RewardLine{Kind: events.RewardKindCurrency, ResourceKey: "mana", Amount: campaign.Mana})
 		}
-		lines = append(lines, c.rollCampaignDrops(campaign, scope)...)
+		lines = append(lines, c.rollCampaignDrops(campaign, scope, 0)...)
 	}
 	if err := c.saveMapState(ctx, scope, next, stored); err != nil {
 		return nil, err
@@ -531,7 +531,7 @@ func (c *Child) Sweep(ctx context.Context, actor identity.ActorContext, request 
 				if campaign.Mana > 0 {
 					lines = append(lines, events.RewardLine{Kind: events.RewardKindCurrency, ResourceKey: "mana", Amount: campaign.Mana})
 				}
-				for _, drop := range c.rollCampaignDrops(campaign, scope) {
+				for _, drop := range c.rollCampaignDrops(campaign, scope, index) {
 					lines = append(lines, drop)
 					row = append(row, map[string]any{"item_id": drop.ItemID, "item_num": drop.Amount})
 				}
@@ -947,7 +947,7 @@ func (c *Child) preNPC(ctx context.Context, q tx.Queryer, occurrenceID int64, vi
 	return PreNPC(profiles[ahead.PlayerID], ahead.Rank, ahead.Score, region), nil
 }
 
-func (c *Child) rollCampaignDrops(campaign d.Campaign, scope appevents.MutationScope) []events.RewardLine {
+func (c *Child) rollCampaignDrops(campaign d.Campaign, scope appevents.MutationScope, batchIndex int64) []events.RewardLine {
 	if campaign.Dropbox == 0 {
 		return nil
 	}
@@ -965,7 +965,7 @@ func (c *Child) rollCampaignDrops(campaign d.Campaign, scope appevents.MutationS
 		if rate <= 0 {
 			continue
 		}
-		value := rollValue(operationContext, "events.wavee14a.campaign.drop/v1", uint64(index)) % 10000
+		value := rollValue(operationContext, "events.wavee14a.campaign.drop/v1", uint64(batchIndex)*1024+uint64(index)) % 10000
 		if int64(value) >= rate {
 			continue
 		}
