@@ -684,6 +684,7 @@
    "auction_bids": "auction",
    "auction_lots": "auction",
    "broadcast_outbox": "broadcast",
+   "campaign_drop_tuning": "campaign",
    "campaign_nodes": "campaign",
    "campaign_players": "campaign",
    "client_log_capabilities": "clientlog",
@@ -1049,7 +1050,16 @@
    "name": "campaign",
    "path": "internal/application/campaign",
    "purpose": "composes the Campaign mode (I9_CAMPAIGN_V1): the world map (112, MID1 detail[\"112\"]), FIGHT (113) and FIGHT_RESULT (114) for Normal and Super nodes",
-   "tables": 2
+   "tables": 3
+  },
+  {
+   "callees": 1,
+   "callers": 0,
+   "mids": 0,
+   "name": "campaigndrop",
+   "path": "internal/application/campaigndrop",
+   "purpose": "owns the operator campaign drop multiplier overlay: tuning.campaigndrop.set/restore/reset and the get/status/revisions reads",
+   "tables": 0
   },
   {
    "callees": 15,
@@ -1512,7 +1522,7 @@
   },
   {
    "callees": 10,
-   "callers": 20,
+   "callers": 21,
    "mids": 0,
    "name": "operator",
    "path": "internal/application/operator",

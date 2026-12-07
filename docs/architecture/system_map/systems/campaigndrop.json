@@ -1,0 +1,59 @@
+{
+ "background": [],
+ "content": [],
+ "contracts": [],
+ "decorated_by": [],
+ "dispatcher_files": [],
+ "facts": {
+  "consumers": {},
+  "emits": [],
+  "reads": []
+ },
+ "locks": {
+  "profiles": [
+   {
+    "lock_timeout_ms": 500,
+    "name": "campaigndrop-tuning"
+   }
+  ],
+  "ranks": [],
+  "row_lock_methods": {
+   "campaign_drop_tuning": [
+    "campaigndropstore.TuningCurrentTx"
+   ],
+   "operator_tuning_history": [
+    "campaigndropstore.TuningCurrentTx"
+   ]
+  },
+  "row_locks": [
+   "campaign_drop_tuning",
+   "operator_tuning_history"
+  ],
+  "unresolved_methods": []
+ },
+ "login": [],
+ "mids": [],
+ "name": "campaigndrop",
+ "pushes": [],
+ "stores": [
+  "internal/adapters/postgres/campaigndropstore"
+ ],
+ "tables": {
+  "owned": [],
+  "read": [
+   "campaign_drop_tuning",
+   "operator_tuning_history"
+  ],
+  "written": [
+   "campaign_drop_tuning",
+   "operator_tuning_history"
+  ]
+ },
+ "tests": {
+  "integration": [],
+  "scenarios_naming": [],
+  "unit": [
+   "tuning_test.go"
+  ]
+ }
+}

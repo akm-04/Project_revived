@@ -103,6 +103,7 @@
     "*ReadTx"
    ]
   },
+  "campaigndrop": {},
   "championsleague": {
    "playerdisplay": [
     "*ReadCatalogDisplayOriginsTx"
@@ -1984,6 +1985,13 @@
     "Refuse",
     "WithDefault"
    ],
+   "campaigndrop": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
    "clientlog": [
     "Refuse"
    ],
@@ -3249,6 +3257,15 @@
    "store:kernelstore": [
     "*FindTx",
     "*PutTx"
+   ]
+  },
+  "campaigndrop": {
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
    ]
   },
   "championsleague": {
@@ -7502,6 +7519,7 @@
   "campaign": [
    "cmd/gxb-api/top_floor_postgres.go"
   ],
+  "campaigndrop": [],
   "championsleague": [
    "cmd/gxb-api/top_floor_postgres.go"
   ],

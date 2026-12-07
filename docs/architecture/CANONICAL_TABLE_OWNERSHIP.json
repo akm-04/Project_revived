@@ -7663,6 +7663,29 @@
         "retention": null
       }
     },
+    "campaign_drop_tuning": {
+      "owner": "Campaign",
+      "migration": "migrations/00242_i11a_campaign_drop_tuning.sql",
+      "allowed_query_owners": [
+        "Campaign"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/campaigndropstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/campaigndropstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
     "daily_consumption_players": {
       "owner": "DailyConsumption",
       "migration": "migrations/00083_i9_3d_trials.sql",

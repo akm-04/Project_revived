@@ -5470,6 +5470,7 @@
   {
    "table": "operator_tuning_history",
    "systems": [
+    "campaigndrop",
     "commerceprivilege",
     "itemsenergy",
     "memoir",
@@ -5706,6 +5707,7 @@
   {
    "table": "operator_tuning_history",
    "packages": [
+    "internal/adapters/postgres/campaigndropstore",
     "internal/adapters/postgres/commerceprivilegestore",
     "internal/adapters/postgres/i5store",
     "internal/adapters/postgres/itemsenergystore",
