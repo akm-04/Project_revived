@@ -1776,6 +1776,28 @@ func TestPlayersInventoryPanelWiresTheM5Command(t *testing.T) {
 	}
 }
 
+// TestPlayersHeroCardWiresTheM5HeroEdit keeps the players page Heroes card on
+// the registered player.heroes read and player.hero.set command.
+func TestPlayersHeroCardWiresTheM5HeroEdit(t *testing.T) {
+	players, err := guiAssets.ReadFile("guiassets/pages/players.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(players)
+	for _, fragment := range []string{
+		`const heroesRead = "/agent/v1/reads/player.heroes";`,
+		`const heroSetCommand = "/agent/v1/commands/player.hero.set";`,
+		`"players-heroes-apply"`,
+		`target: { player_ids: [playerID] },`,
+		"Awakening is not editable here: it follows objective progress.",
+		"The player sees the change after relog.",
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("players.js lost the Heroes card wiring %q", fragment)
+		}
+	}
+}
+
 // TestGUITuningResetAllCardKeepsTheConfirmation pins F3 ruling 5: the tuning
 // tab offers Reset all to factory behind the typed phrase, with a reason, and
 // renders the per-overlay revision table the reply carries.

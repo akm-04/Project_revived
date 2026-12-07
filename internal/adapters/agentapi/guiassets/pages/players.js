@@ -11,6 +11,8 @@ const onlineRead = "/agent/v1/reads/session.online";
 const findRead = "/agent/v1/reads/player.find";
 const summaryRead = "/agent/v1/reads/player.summary";
 const inventoryRead = "/agent/v1/reads/player.inventory";
+const heroesRead = "/agent/v1/reads/player.heroes";
+const heroSetCommand = "/agent/v1/commands/player.hero.set";
 const serverListRead = "/agent/v1/reads/server.list";
 const logoutCommand = "/agent/v1/commands/session.logout";
 const logoutAllCommand = "/agent/v1/commands/session.logout_all";
@@ -100,6 +102,16 @@ export function renderPage(container, context) {
   summarySection.append(summaryTitle, summaryStatus, summaryHost);
 
   const progression = buildProgressionCard();
+  const heroesSection = section("card card-body mt-3");
+  const heroesTitle = document.createElement("h3");
+  heroesTitle.className = "card-title";
+  heroesTitle.textContent = "Heroes";
+  const heroesHelp = paragraph("module-help", "Set one hero's level, star or color for the selected player. Awakening is not editable here: it follows objective progress. The player sees the change after relog.");
+  const heroesStatus = paragraph("module-help", "Click a player row to load its heroes.");
+  heroesStatus.id = "players-heroes-status";
+  const heroesHost = document.createElement("div");
+  heroesHost.id = "players-heroes";
+  heroesSection.append(heroesTitle, heroesHelp, heroesStatus, heroesHost);
 
   const inventorySection = section("card card-body mt-3");
   const inventoryTitle = document.createElement("h3");
@@ -162,7 +174,7 @@ export function renderPage(container, context) {
 
   const resetSection = buildResetCounters();
 
-  container.append(help, refresh, status, renameStatus, overview, filterSection, onlineSection, searchSection, summarySection, progression.section, inventorySection, logoutSection, resetSection);
+  container.append(help, refresh, status, renameStatus, overview, filterSection, onlineSection, searchSection, summarySection, progression.section, heroesSection, inventorySection, logoutSection, resetSection);
 
   const state = {
     serverFilter: { global: true, server_ids: [] },
@@ -184,6 +196,11 @@ export function renderPage(container, context) {
     inventoryGrant,
     inventoryPlayer: null,
     inventoryRequest: 0,
+    heroesPlayer: null,
+    heroesRows: [],
+    heroesRequest: 0,
+    heroesStatus,
+    heroesHost,
     searchRows: [],
     searchTable,
     renameStatus,
@@ -545,6 +562,7 @@ async function loadSummary(playerID, state, selectedPlayer) {
   state.inventoryPlayer = selectedPlayer && Number(selectedPlayer.player_id) === Number(playerID) ? selectedPlayer : { player_id: playerID, name: null };
   state.inventoryGrant.disabled = false;
   void loadInventory(playerID, state);
+  void loadHeroes(playerID, state, selectedPlayer);
   const reply = await request(summaryRead + "?player_id=" + encodeURIComponent(String(playerID)));
   if (ticket !== state.summaryRequest) {
     return;
@@ -834,6 +852,151 @@ function renderInventory(state, inventory) {
   );
 }
 
+
+async function loadHeroes(playerID, state, selectedPlayer) {
+  const ticket = ++state.heroesRequest;
+  state.heroesStatus.textContent = "Loading heroes…";
+  state.heroesHost.replaceChildren();
+  state.heroesPlayer = selectedPlayer && Number(selectedPlayer.player_id) === Number(playerID) ? selectedPlayer : { player_id: playerID, name: null };
+  const reply = await request(heroesRead + "?player_id=" + encodeURIComponent(String(playerID)));
+  if (ticket !== state.heroesRequest) {
+    return;
+  }
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    state.heroesStatus.textContent = "";
+    state.heroesHost.replaceChildren(paragraph("status text-danger", "The heroes could not be read: " + describeReply(reply)));
+    return;
+  }
+  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+  state.heroesRows = Array.isArray(body.heroes) ? body.heroes : [];
+  state.heroesStatus.textContent = state.heroesRows.length === 0 ? "This player owns no heroes." : state.heroesRows.length + " hero(es).";
+  renderHeroes(state);
+}
+
+function renderHeroes(state) {
+  state.heroesHost.replaceChildren();
+  if (state.heroesRows.length === 0) {
+    return;
+  }
+  const pickerLabel = document.createElement("label");
+  pickerLabel.className = "form-label";
+  pickerLabel.htmlFor = "players-heroes-picker";
+  pickerLabel.textContent = "Hero";
+  const picker = document.createElement("select");
+  picker.className = "form-select mb-3";
+  picker.id = "players-heroes-picker";
+  for (const row of state.heroesRows) {
+    const option = document.createElement("option");
+    option.value = String(row.partner_id);
+    option.textContent = "Hero #" + row.partner_id + " (table " + row.table_id + ")";
+    picker.append(option);
+  }
+  const editor = document.createElement("div");
+  editor.id = "players-heroes-editor";
+  picker.addEventListener("change", () => {
+    renderHeroEditor(state, Number(picker.value), editor);
+  });
+  state.heroesHost.append(pickerLabel, picker, editor);
+  renderHeroEditor(state, Number(picker.value), editor);
+}
+
+function renderHeroEditor(state, partnerID, editor) {
+  editor.replaceChildren();
+  const hero = state.heroesRows.find((row) => Number(row.partner_id) === partnerID);
+  if (!hero) {
+    return;
+  }
+  const current = document.createElement("dl");
+  current.className = "row mb-3";
+  for (const [label, value] of [["Level", hero.level], ["Star", hero.star], ["Color", hero.color], ["EXP", hero.exp]]) {
+    const term = document.createElement("dt");
+    term.className = "col-sm-3 text-secondary";
+    term.textContent = label;
+    const valueCell = document.createElement("dd");
+    valueCell.className = "col-sm-9";
+    valueCell.textContent = valueText(value);
+    current.append(term, valueCell);
+  }
+  const fields = document.createElement("div");
+  fields.className = "row g-2 mb-2";
+  const levelInput = heroNumberInput(fields, "players-heroes-level", "Level", hero.level, 1, 100);
+  const starInput = heroNumberInput(fields, "players-heroes-star", "Star", hero.star, 1, 8);
+  const colorInput = heroNumberInput(fields, "players-heroes-color", "Color", hero.color, 1, 7);
+  const apply = actionButton("Apply", true, "players-heroes-apply");
+  apply.addEventListener("click", () => {
+    void applyHeroEdit(state, hero, levelInput, starInput, colorInput);
+  });
+  editor.append(current, fields, apply);
+}
+
+function heroNumberInput(container, identifier, label, value, minimum, maximum) {
+  const column = document.createElement("div");
+  column.className = "col-md-3";
+  const element = document.createElement("label");
+  element.className = "form-label";
+  element.htmlFor = identifier;
+  element.textContent = label;
+  const input = document.createElement("input");
+  input.type = "number";
+  input.className = "form-control";
+  input.id = identifier;
+  input.min = String(minimum);
+  input.max = String(maximum);
+  input.value = String(value);
+  column.append(element, input);
+  container.append(column);
+  return input;
+}
+
+async function applyHeroEdit(state, hero, levelInput, starInput, colorInput) {
+  const level = Number(levelInput.value);
+  const star = Number(starInput.value);
+  const color = Number(colorInput.value);
+  if (!Number.isInteger(level) || level < 1 || level > 100 || !Number.isInteger(star) || star < 1 || star > 8 || !Number.isInteger(color) || color < 1 || color > 7) {
+    setStatus(state.heroesStatus, "Level must be 1 to 100, star 1 to 8 and color 1 to 7 (the current color policy cap).", "error");
+    return;
+  }
+  const playerID = Number(state.heroesPlayer ? state.heroesPlayer.player_id : 0);
+  if (playerID <= 0) {
+    setStatus(state.heroesStatus, "Select a player first.", "error");
+    return;
+  }
+  const confirmation = await confirmAction({
+    title: "Edit hero #" + hero.partner_id,
+    summary: "Set hero #" + hero.partner_id + " of " + valueText(state.heroesPlayer.name) + " (#" + playerID + ") to level " + level + ", star " + star + ", color " + color + ". The game's Hero level cap and color policy apply, and the player sees the change after relog.",
+    confirmLabel: "Apply",
+  });
+  if (confirmation === null) {
+    return;
+  }
+  state.heroesStatus.textContent = "Applying…";
+  const reply = await request(heroSetCommand, {
+    method: "POST",
+    body: {
+      reason: confirmation.reason,
+      semantic_key: confirmation.semantic_key,
+      payload: {
+        target: { player_ids: [playerID] },
+        hero: Number(hero.partner_id),
+        level,
+        star,
+        color,
+      },
+    },
+  });
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(state.heroesStatus, describeReply(reply), "error");
+    return;
+  }
+  await loadHeroes(playerID, state, state.heroesPlayer);
+  setStatus(state.heroesStatus, "Hero #" + hero.partner_id + " set to level " + level + ", star " + star + ", color " + color + ". The player sees the change after relog.", "success");
+}
 function inventoryTable(title, state, rows, truncated) {
   const block = document.createElement("section");
   block.className = "mb-3";

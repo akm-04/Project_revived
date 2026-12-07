@@ -1092,7 +1092,7 @@
   },
   {
    "callees": 28,
-   "callers": 18,
+   "callers": 20,
    "mids": 24,
    "name": "characterhero",
    "path": "internal/application/characterhero",
@@ -1523,7 +1523,7 @@
    "tables": 8
   },
   {
-   "callees": 10,
+   "callees": 11,
    "callers": 21,
    "mids": 0,
    "name": "operator",
@@ -1550,7 +1550,7 @@
    "tables": 0
   },
   {
-   "callees": 16,
+   "callees": 17,
    "callers": 0,
    "mids": 0,
    "name": "operatorgrant",
