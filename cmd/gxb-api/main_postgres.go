@@ -1874,8 +1874,13 @@ func main() {
 		map[string]operator.ReadHandler{"guild.list": operatorapi.GuildList(guildListReads)})
 	adventureModule := bindModule(operator.AdventureModule(),
 		map[string]operator.Handler{"adventure.trigger": operator.AdventureTriggerHandler(adventurestore.Store{}, adventureWakeup{})}, nil)
+	worldBossCycleReads := appworldboss.CycleReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Store: worldbossstore.Store{}}
 	worldBossModule := bindModule(operator.WorldBossModule(),
-		map[string]operator.Handler{"worldboss.set_cycle": operator.WorldBossSetCycleHandler(appworldboss.Mode{Store: worldbossstore.Store{}}, i4store.ServerDirectoryReader{})}, nil)
+		map[string]operator.Handler{
+			operator.CommandWorldBossSetCycle:     operator.WorldBossSetCycleHandler(appworldboss.Mode{Store: worldbossstore.Store{}}, i4store.ServerDirectoryReader{}, worldbossstore.Store{}),
+			operator.CommandWorldBossCycleRestore: operator.WorldBossCycleRestoreHandler(appworldboss.Mode{Store: worldbossstore.Store{}}, i4store.ServerDirectoryReader{}, worldbossstore.Store{}),
+		},
+		map[string]operator.ReadHandler{operator.ReadWorldBossCycleHistory: operatorapi.WorldBossCycleHistory(worldBossCycleReads)})
 	logoutModule := bindModule(logoutCommands.Module(), nil,
 		map[string]operator.ReadHandler{"session.online": operatorapi.SessionOnline(sessionReads)})
 	publicationModule := bindModule(publicationCommands.Module(), publicationCommands.Handlers(),

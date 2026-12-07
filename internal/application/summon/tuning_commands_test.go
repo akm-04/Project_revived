@@ -118,6 +118,8 @@ func TestSummonTuningSetRefusesInvalidDocumentAndKeepsLastGood(t *testing.T) {
 		"bad star weights":        `{"version":1,"hero_star_weights":{"1":5000,"2":5000}}`,
 		"unknown guarantee":       `{"version":1,"small_ten_guarantee":"fragment"}`,
 		"magic keys missing":      `{"version":1,"magic_fragment_weights":{"5":10000}}`,
+		"negative cost":           `{"version":1,"small_single_cost":-1}`,
+		"cost above cap":          `{"version":1,"magic_ten_cost":1000001}`,
 	}
 	for name, payload := range cases {
 		_, err := handler(context.Background(), scope, tuningCommand(CommandTuningSet, "global", tuningRevision(4), payload))
@@ -260,7 +262,14 @@ func TestSummonTuningSetRoundTripsDaySequenceAndTiers(t *testing.T) {
 		"ten_hero_star_weights":{"1":0,"2":0,"3":10000},
 		"small_ten_guarantee":"none",
 		"medium_ten_guarantee":"item",
-		"magic_fragment_weights":{"5":5000,"10":3000,"25":1500,"50":500}}`
+		"magic_fragment_weights":{"5":5000,"10":3000,"25":1500,"50":500},
+		"small_single_cost":12345,
+		"small_ten_cost":111111,
+		"medium_single_cost":300,
+		"medium_ten_cost":2600,
+		"sx_single_cost":400,
+		"magic_single_cost":600,
+		"magic_ten_cost":6000}`
 	result, err := handler(context.Background(), tuningScope(), tuningCommand(CommandTuningSet, "global", tuningRevision(3), payload))
 	if err != nil {
 		t.Fatal(err)
@@ -281,6 +290,9 @@ func TestSummonTuningSetRoundTripsDaySequenceAndTiers(t *testing.T) {
 	}
 	if document.MagicFragmentWeights["50"] != 500 || len(document.MagicFragmentWeights) != 4 {
 		t.Fatalf("magic weights = %+v", document.MagicFragmentWeights)
+	}
+	if document.SmallSingleCost != 12345 || document.SmallTenCost != 111111 || document.MediumSingleCost != 300 || document.MediumTenCost != 2600 || document.SXSingleCost != 400 || document.MagicSingleCost != 600 || document.MagicTenCost != 6000 {
+		t.Fatalf("pull costs = %+v", document)
 	}
 	if len(store.inserted) != 1 || store.inserted[0].Document.MediumFeaturedOrder != "manual" {
 		t.Fatalf("inserted = %+v", store.inserted)

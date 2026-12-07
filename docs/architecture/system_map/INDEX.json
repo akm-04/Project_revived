@@ -956,6 +956,8 @@
    "workplace_players": "workplace",
    "worldboss_attempt_settlements": "worldboss",
    "worldboss_attempts": "worldboss",
+   "worldboss_cycle_history": "worldboss",
+   "worldboss_cycle_tuning": "worldboss",
    "worldboss_occurrences": "worldboss",
    "worldboss_player_totals": "worldboss",
    "worldboss_players": "worldboss"
@@ -1905,7 +1907,7 @@
    "name": "worldboss",
    "path": "internal/application/worldboss",
    "purpose": "",
-   "tables": 5
+   "tables": 7
   }
  ]
 }

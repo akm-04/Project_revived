@@ -8912,6 +8912,53 @@
         "review": "immutable combat history (combat_append_only / combat_attempt_guard triggers): restore keeps it, like other ledgers (U7; audit A-076)"
       }
     },
+    "worldboss_cycle_history": {
+      "owner": "worldboss",
+      "allowed_query_owners": [
+        "worldboss"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/worldbossstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/worldbossstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00246_i11a_worldboss_cycle_history.sql",
+      "data": {
+        "scope": "infrastructure",
+        "owner": [],
+        "via": null,
+        "kind": "ledger",
+        "backup": true,
+        "references": [],
+        "retention": null,
+        "review": "I11A F4 operator cycle history, not a player table; append-only trigger, restore keeps it"
+      }
+    },
+    "worldboss_cycle_tuning": {
+      "owner": "worldboss",
+      "allowed_query_owners": [
+        "worldboss"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/worldbossstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/worldbossstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00246_i11a_worldboss_cycle_history.sql",
+      "data": {
+        "scope": "infrastructure",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "sdk_devices": {
       "owner": "identity/logicalserver/bootstrap",
       "allowed_query_owners": [

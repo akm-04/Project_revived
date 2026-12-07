@@ -217,6 +217,35 @@ func TestRankOrderAndTies(t *testing.T) {
 	}
 }
 
+func TestCycleDocumentValidation(t *testing.T) {
+	valid := []CycleDocument{
+		{All: true, Mode: CycleDefault},
+		{Server: 1, Mode: CycleDefault},
+		{Server: 1, Mode: CycleCurrentBoss, BossIDs: []int64{10012}},
+		{All: true, Mode: FixedCycleMode, BossIDs: []int64{10013, 10014}},
+	}
+	for _, document := range valid {
+		if err := document.Validate(); err != nil {
+			t.Fatalf("valid document refused: %+v", document)
+		}
+	}
+	invalid := []CycleDocument{
+		{Mode: CycleDefault},
+		{All: true, Server: 1, Mode: CycleDefault},
+		{All: true, Mode: "bogus"},
+		{All: true, Mode: CycleDefault, BossIDs: []int64{10011}},
+		{All: true, Mode: CycleCurrentBoss, BossIDs: []int64{10011, 10012}},
+		{All: true, Mode: CycleCurrentBoss, BossIDs: []int64{10016}},
+		{All: true, Mode: FixedCycleMode, BossIDs: []int64{10011, 10011}},
+		{All: true, Mode: FixedCycleMode},
+	}
+	for _, document := range invalid {
+		if err := document.Validate(); err == nil {
+			t.Fatalf("invalid document accepted: %+v", document)
+		}
+	}
+}
+
 func TestStartWindow(t *testing.T) {
 	zone := time.FixedZone("GMT+8", 8*3600)
 	if !StartAllowed(SecondOfDay(time.Date(2026, 10, 31, 21, 57, 59, 0, zone))) {
