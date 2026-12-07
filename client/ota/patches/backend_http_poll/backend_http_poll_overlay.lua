@@ -9,6 +9,9 @@ local GXB_HTTP_POLL_TIMEOUT_SECONDS = 30
 local GXB_HTTP_POLL_BACKOFF_MS = 500
 local GXB_HTTP_POLL_BACKOFF_MAX_MS = 8000
 local GXB_HTTP_POLL_MAX_FAILURES = 6
+-- The server no longer holds this poll session (idle expiry while the app was in the background, or a
+-- restart); the account session may still be live, so the sockets reopen on a new poll session.
+local GXB_HTTP_POLL_SESSION_GONE = 410
 local GXB_HTTP_SEND_MAX_RETRIES = 4
 local GXB_HTTP_MAX_PENDING = 64
 
@@ -510,6 +513,10 @@ function GXBHTTPPollTransport:startPoll()
 				self:stopForRelogin(reloginMessage)
 				return
 			end
+			if status == GXB_HTTP_POLL_SESSION_GONE then
+				self:fail()
+				return
+			end
 			self:retryOrFail("poll")
 			return
 		end
@@ -563,6 +570,10 @@ function GXBHTTPPollTransport:flushCloses()
 			local reloginMessage = gxbReloginMessage(status, body)
 			if reloginMessage ~= nil then
 				self:stopForRelogin(reloginMessage)
+				return
+			end
+			if status == GXB_HTTP_POLL_SESSION_GONE then
+				self:fail()
 				return
 			end
 			-- A transport failure keeps the tags for the next successful poll; a
@@ -636,6 +647,10 @@ function GXBHTTPPollTransport:issueSend(payload, frames, generation)
 			local reloginMessage = gxbReloginMessage(status, body)
 			if reloginMessage ~= nil then
 				self:stopForRelogin(reloginMessage)
+				return
+			end
+			if status == GXB_HTTP_POLL_SESSION_GONE then
+				self:fail()
 				return
 			end
 			self:retrySend(payload, frames, generation)

@@ -322,8 +322,8 @@ func (s *HTTPPollServer) handlePoll(w http.ResponseWriter, request *http.Request
 	}
 	session, status := s.sessionFor(poll.SessionID)
 	if status != 0 {
-		if status == http.StatusUnauthorized {
-			writePollSessionFailure(w)
+		if status == http.StatusGone {
+			writePollSessionGone(w)
 			return
 		}
 		if status == http.StatusConflict {
@@ -450,9 +450,12 @@ func (s *HTTPPollServer) sessionFor(id string) (*httpPollSession, int) {
 	session := s.sessions[id]
 	s.mutex.Unlock()
 	if session == nil || session.ctx.Err() != nil {
-		// A session the process no longer has (server restart, session expiry)
-		// is the proven U6 relogin signal, not a retryable conflict.
-		return nil, http.StatusUnauthorized
+		// A poll session the process no longer has (idle expiry while the app
+		// was in the background, a restart) says nothing about the account
+		// session: the client reopens its sockets on a new poll session, and
+		// their admission answers the relogin signal only for a bearer that is
+		// not live (markSessionFailed).
+		return nil, http.StatusGone
 	}
 	return session, 0
 }
@@ -870,6 +873,14 @@ func writePollConflict(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
 	w.WriteHeader(http.StatusConflict)
+	_, _ = w.Write(body)
+}
+
+func writePollSessionGone(w http.ResponseWriter) {
+	body := []byte(`{"error_code":410}`)
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.WriteHeader(http.StatusGone)
 	_, _ = w.Write(body)
 }
 

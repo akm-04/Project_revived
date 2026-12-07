@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/ShopWindow.lua",
+  "stock_sha256": "a8e0dc4d1256ebf0c09e8f2134bcc81a6ba5ced9a44de5b5b89025cca4ed6027",
+  "kind": "insert_before_final_return",
+  "anchor": "return var_0_0",
+  "insert": "overlay.lua",
+  "origin": "LQ-41 (owner 2026-12-07): the store's top-right balance must show the currency its items cost. getShopCostInfo has no CHAMPIONS_LEAGUE (35) case, so the Academy League tab kept the previous tab's icon and count; its items cost CUBE_NEW (misc cross_arena_magic_cube_new, a backpack item). The tab now shows the cube icon and backpack count the way ChampionsLeagueShopWindow.updateAssetsContainer does; every other shop keeps the stock path."
+}

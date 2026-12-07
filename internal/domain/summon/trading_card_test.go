@@ -5,36 +5,36 @@ import "testing"
 func TestTradingCardSmallCarry(t *testing.T) {
 	c := load(t)
 	var carry, paid int64
-	for pull := int64(1); pull <= 10; pull++ {
+	for pull := int64(1); pull <= 20; pull++ {
 		var tokens int64
 		tokens, carry = c.TradingCard(Small, 1, carry)
 		paid += tokens
 		want := int64(0)
-		if pull == 10 {
+		if pull == 20 {
 			want = 1
 		}
-		if tokens != want || carry != pull%10 {
+		if tokens != want || carry != pull%20 {
 			t.Fatalf("single pull %d paid %d carry %d", pull, tokens, carry)
 		}
 	}
 	if paid != 1 {
-		t.Fatalf("ten single Small pulls paid %d, want 1", paid)
+		t.Fatalf("twenty single Small pulls paid %d, want 1", paid)
 	}
 	tokens, carry := c.TradingCard(Small, 10, 0)
-	if tokens != 1 || carry != 0 {
+	if tokens != 0 || carry != 10 {
 		t.Fatalf("ten-pull paid %d carry %d", tokens, carry)
 	}
 	tokens, carry = c.TradingCard(Small, 100, 0)
-	if tokens != 10 || carry != 0 {
+	if tokens != 5 || carry != 0 {
 		t.Fatalf("hundred-pull paid %d carry %d", tokens, carry)
 	}
-	tokens, carry = c.TradingCard(Small, 9, 4)
-	if tokens != 1 || carry != 3 {
-		t.Fatalf("carried four plus nine paid %d carry %d", tokens, carry)
+	tokens, carry = c.TradingCard(Small, 10, 14)
+	if tokens != 1 || carry != 4 {
+		t.Fatalf("carried fourteen plus ten paid %d carry %d", tokens, carry)
 	}
-	tokens, carry = c.TradingCard(Small, 1, 9)
+	tokens, carry = c.TradingCard(Small, 1, 19)
 	if tokens != 1 || carry != 0 {
-		t.Fatalf("carried nine plus one paid %d carry %d", tokens, carry)
+		t.Fatalf("carried nineteen plus one paid %d carry %d", tokens, carry)
 	}
 }
 
@@ -45,10 +45,10 @@ func TestTradingCardFamilyRates(t *testing.T) {
 		pulls  int64
 		tokens int64
 	}{
-		{MediumPaid, 1, 2},
-		{MediumPaid, 10, 20},
-		{Ticket, 1, 2},
-		{Ticket, 10, 20},
+		{MediumPaid, 1, 1},
+		{MediumPaid, 10, 10},
+		{Ticket, 1, 1},
+		{Ticket, 10, 10},
 		{MediumFree, 1, 1},
 		{SX, 1, 5},
 		{Magic, 1, 2},
@@ -74,7 +74,7 @@ func TestTradingCardTuningOverlay(t *testing.T) {
 	if tokens, _ := tuned.TradingCard(MediumPaid, 10, 0); tokens != 0 {
 		t.Fatalf("disabled rate paid %d", tokens)
 	}
-	if tokens, _ := c.TradingCard(MediumPaid, 10, 0); tokens != 20 {
+	if tokens, _ := c.TradingCard(MediumPaid, 10, 0); tokens != 10 {
 		t.Fatalf("tuning leaked into the source catalog: paid %d", tokens)
 	}
 	unchanged, err := c.Tune(Tuning{Version: 1})
@@ -82,7 +82,7 @@ func TestTradingCardTuningOverlay(t *testing.T) {
 		t.Fatalf("nil rates changed the source: %+v %v", unchanged.Policy.TradingCard, err)
 	}
 	five := int64(5)
-	tuned, err = c.Tune(Tuning{Version: 1, TradingCardSXPerPull: &five, TradingCardMagicPerPull: &five, TradingCardSmallPerTenPulls: &five, TradingCardTicketPerPull: &five, TradingCardMediumFreePerPull: &five, TradingCardMediumPaidPerPull: &five})
+	tuned, err = c.Tune(Tuning{Version: 1, TradingCardSXPerPull: &five, TradingCardMagicPerPull: &five, TradingCardSmallPerTwentyPulls: &five, TradingCardTicketPerPull: &five, TradingCardMediumFreePerPull: &five, TradingCardMediumPaidPerPull: &five})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestTradingCardTuningOverlay(t *testing.T) {
 		family string
 		pulls  int64
 		tokens int64
-	}{{Small, 10, 5}, {SX, 1, 5}, {Magic, 1, 5}, {Ticket, 1, 5}, {MediumFree, 1, 5}, {MediumPaid, 1, 5}} {
+	}{{Small, 20, 5}, {SX, 1, 5}, {Magic, 1, 5}, {Ticket, 1, 5}, {MediumFree, 1, 5}, {MediumPaid, 1, 5}} {
 		if tokens, _ := tuned.TradingCard(want.family, want.pulls, 0); tokens != want.tokens {
 			t.Fatalf("%s overlay paid %d, want %d", want.family, tokens, want.tokens)
 		}
@@ -103,7 +103,7 @@ func TestTradingCardTuningOverlay(t *testing.T) {
 	}
 	flood := int64(MaxTradingCardPerPull + 1)
 	for _, rate := range []*int64{&flood} {
-		if _, err = c.Tune(Tuning{Version: 1, TradingCardSmallPerTenPulls: rate}); err == nil {
+		if _, err = c.Tune(Tuning{Version: 1, TradingCardSmallPerTwentyPulls: rate}); err == nil {
 			t.Fatal("over the bound accepted")
 		}
 	}

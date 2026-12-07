@@ -524,11 +524,11 @@ func pollFailureBody(t *testing.T, handler http.Handler, request pollRequest) (i
 	return response.Code, reply
 }
 
-// A realtime restart drops every in-memory poll session. A later poll, send or
-// close must answer the same 401 + message.lua 20003 relogin signal an OTA
-// publish uses, so the stock client alerts and returns to login instead of
-// retrying against a session that can never come back.
-func TestHTTPPollUnknownSessionAnswersTheReloginSignal(t *testing.T) {
+// A poll session the process no longer has (idle expiry while the app was in
+// the background, a restart) answers 410, not the relogin signal: the account
+// session may still be live, so the client reopens its sockets on a new poll
+// session and the same bearer is admitted again.
+func TestHTTPPollUnknownSessionAnswersGone(t *testing.T) {
 	server, err := NewHTTPPollServer(t.Context(), newRealtimeTestServer(t), 5*time.Second, time.Second)
 	if err != nil {
 		t.Fatal(err)
@@ -543,12 +543,15 @@ func TestHTTPPollUnknownSessionAnswersTheReloginSignal(t *testing.T) {
 	}
 	for name, request := range requests {
 		status, body := pollFailureBody(t, handler, request)
-		if status != http.StatusUnauthorized {
-			t.Fatalf("%s on an unknown session status=%d, want 401", name, status)
+		if status != http.StatusGone {
+			t.Fatalf("%s on an unknown session status=%d, want 410", name, status)
 		}
-		if body["error_code"] != float64(sessionFailureCode) || body["error_msg"] != sessionFailureMessage {
+		if body["error_code"] != float64(http.StatusGone) {
 			t.Fatalf("%s on an unknown session body=%v", name, body)
 		}
+	}
+	if sessionID, _ := loginSocket(t, handler, "alpha", "world", 1); sessionID == "" || sessionID == "not-a-session" {
+		t.Fatalf("a live bearer did not reopen on a new poll session: %q", sessionID)
 	}
 }
 

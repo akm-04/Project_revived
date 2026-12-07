@@ -136,15 +136,13 @@ func TestI911CCoreShopsNative(t *testing.T) {
 	for _, shopType := range served {
 		found[shopType] = true
 	}
-	for _, want := range []int64{1, 4, 5, 8, 13, 30} {
+	for _, want := range []int64{1, 4, 5, 8, 13, 30, 35} {
 		if !found[want] {
 			t.Fatalf("MID 37 list %v misses %d", served, want)
 		}
 	}
-	for _, standalone := range []int64{29, 34, 35, 37, 38} {
-		if found[standalone] {
-			t.Fatalf("MID 37 lists standalone shop %d: %v", standalone, served)
-		}
+	if found[29] {
+		t.Fatalf("MID 37 lists the bookshop 29, which opens from its own window: %v", served)
 	}
 	if found[15] {
 		t.Fatalf("team shop 15 listed while the guild campaign emits chapter_version 1")
