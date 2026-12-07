@@ -39,6 +39,17 @@ func (s Store) CampaignCatalogTx(ctx context.Context, q tx.Queryer, revision str
 	return out, nil
 }
 
+// HeroFactionsTx reads the pinned revision's hero identity to faction map. It
+// is the narrow content read settlement producers use to add faction-scoped
+// event facts.
+func (s Store) HeroFactionsTx(ctx context.Context, q tx.Queryer, revision string) (map[int64]int64, error) {
+	catalog, err := s.CampaignCatalogTx(ctx, q, revision)
+	if err != nil {
+		return nil, err
+	}
+	return catalog.HeroFactions, nil
+}
+
 func (Store) InsertCampaign(ctx context.Context, t tx.Tx, b registry.Bundle) (int64, error) {
 	tag, e := t.Exec(ctx, `INSERT INTO content_campaign_catalogs(revision_id,payload)VALUES($1,$2::jsonb)`, b.RevisionID(), string(b.CampaignJSON()))
 	if e != nil {

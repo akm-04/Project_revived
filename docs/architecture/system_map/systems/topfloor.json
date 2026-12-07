@@ -119,8 +119,7 @@
    }
   },
   "emits": [
-   "PVP_FIGHT",
-   "PVP_WIN"
+   "PVP_FIGHT"
   ],
   "reads": []
  },

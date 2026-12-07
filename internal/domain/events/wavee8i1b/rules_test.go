@@ -196,17 +196,11 @@ func TestVipFreeGiftDetailsAndGate(t *testing.T) {
 		t.Fatalf("row = %+v", row)
 	}
 	gifts := GiftIDs(VipFreeGiftActivityID)
-	if len(gifts) != 9 {
+	if len(gifts) != 10 {
 		t.Fatalf("welfare catalogue gifts = %d", len(gifts))
 	}
-	for _, giftID := range gifts {
-		if !UnexpandableVipFreeGift(giftID) {
-			continue
-		}
-		t.Fatalf("welfare catalogue kept the unexpandable gift %d", giftID)
-	}
-	if !UnexpandableVipFreeGift(99002166) {
-		t.Fatal("the VIP 9 welfare gift must stay outside the catalogue")
+	if gifts[3] != 99002166 {
+		t.Fatalf("welfare catalogue lost the VIP 9 gift: %v", gifts)
 	}
 	details := VipFreeGiftDetails(map[int64]bool{2: true})
 	flags, _ := details["is_awarded"].([]int64)

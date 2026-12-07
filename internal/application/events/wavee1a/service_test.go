@@ -268,6 +268,17 @@ func TestFirstRechargeAwardSelectsItsGift(t *testing.T) {
 	}
 }
 
+func TestSevenDayGoalClaimWaitsForTheEnd(t *testing.T) {
+	line := []events.RewardLine{{Kind: events.RewardKindItem, ItemID: 50001002, Amount: 10}}
+	child := testChild(SevenDayGoalActivityID, fakeLevels{level: 40, found: true}, fakeCharges{}, fakeClaims{}, fakeGifts{lines: line, found: true})
+	occurrence := testOccurrence(SevenDayGoalActivityID)
+	end := testAt().Add(time.Hour)
+	occurrence.EndsAt = &end
+	if _, err := child.ClaimRewardTx(context.Background(), testScope(t, occurrence), appevents.RewardRequest{ActivityID: SevenDayGoalActivityID}); !errors.Is(err, appevents.ErrClaimRejected) {
+		t.Fatalf("1020 claim before end = %v, want refused", err)
+	}
+}
+
 func TestCatalogueGateRequiresEveryGift(t *testing.T) {
 	present := testChild(MondayPackActivityID, fakeLevels{}, fakeCharges{}, fakeClaims{}, fakeGifts{found: true, lines: []events.RewardLine{{Kind: events.RewardKindItem, ItemID: 50001002, Amount: 10}}})
 	if err := present.CheckCatalogueTx(context.Background(), fakeQueryer{}, MondayPackActivityID, "revision"); err != nil {

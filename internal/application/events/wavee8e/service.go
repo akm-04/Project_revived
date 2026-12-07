@@ -16,6 +16,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee8e"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/objective"
 	"gxb.local/backend/v2/internal/foundation/payload"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -47,6 +48,7 @@ type Child struct {
 	ActivityID   int64
 	Claims       Claims
 	Heroes       Heroes
+	Facts        appevents.FactReads
 	Gifts        Gifts
 	Entitlements appevents.Entitlements
 }
@@ -104,11 +106,15 @@ func (c Child) readFacts(ctx context.Context, q tx.Queryer, playerID identity.Pl
 		return facts, nil
 	}
 	if c.ActivityID == d.SkinWarmup2ActivityID {
-		// UNKNOWN: no fact carries the 1146 faction, so the personal battle
-		// rows cannot complete and this count stays 0 until such a fact exists.
 		facts.ServerCount, err = c.Claims.CountOccurrenceTierPlayersTx(ctx, q, occurrence.ID,
 			appevents.PermanentPeriod(), d.PersonalClaimTiers(c.ActivityID))
 		if err != nil {
+			return d.Facts{}, err
+		}
+		if facts.FactionPVPBattles, err = c.countFacts(ctx, q, playerID, objective.ScopedKind(objective.PVPFightFactionKind, d.SkinWarmup2FactionID), occurrence, at); err != nil {
+			return d.Facts{}, err
+		}
+		if facts.FactionCampaignWins, err = c.countFacts(ctx, q, playerID, objective.ScopedKind(objective.CampaignWinFactionKind, d.SkinWarmup2FactionID), occurrence, at); err != nil {
 			return d.Facts{}, err
 		}
 	}
@@ -135,7 +141,35 @@ func (c Child) readFacts(ctx context.Context, q tx.Queryer, playerID identity.Pl
 	if err != nil {
 		return d.Facts{}, err
 	}
+	if facts.PartnerPVPBattles, err = c.countFacts(ctx, q, playerID, objective.ScopedKind(objective.PVPFightPartnerKind, partnerID), occurrence, at); err != nil {
+		return d.Facts{}, err
+	}
+	if facts.PartnerCampaignWins, err = c.countFacts(ctx, q, playerID, objective.ScopedKind(objective.CampaignWinPartnerKind, partnerID), occurrence, at); err != nil {
+		return d.Facts{}, err
+	}
+	if c.ActivityID == d.Training2ActivityID {
+		if facts.PartnerPromotions, err = c.countFacts(ctx, q, playerID, objective.ScopedKind(objective.PromotedPartnerKind, partnerID), occurrence, at); err != nil {
+			return d.Facts{}, err
+		}
+	}
 	return facts, nil
+}
+
+// countFacts reads one occurrence-windowed scoped counter. Without the shared
+// fact bridge the counter stays unknown-zero, exactly as before the producers.
+func (c Child) countFacts(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, kind string, occurrence events.Occurrence, at time.Time) (int64, error) {
+	if c.Facts == nil {
+		return 0, nil
+	}
+	from := occurrence.StartsAt.UTC()
+	to := at.UTC()
+	if occurrence.EndsAt != nil && occurrence.EndsAt.Before(to) {
+		to = occurrence.EndsAt.UTC()
+	}
+	if !to.After(from) {
+		return 0, nil
+	}
+	return c.Facts.CountFactsTx(ctx, q, playerID, kind, from, to)
 }
 
 // ClaimRewardTx serves the MID 231 arm. The client sends award_id for the

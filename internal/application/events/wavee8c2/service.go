@@ -88,6 +88,8 @@ func (c Child) DetailsTx(ctx context.Context, query tx.Queryer, playerID identit
 	case d.ScholarshipActivityID:
 		return d.ScholarshipDetails(occurrence.StartsAt), nil
 	case d.WipeRebateActivityID:
+		// An absent commerce_privilege_roots row is canonical zero qualifying
+		// charge for a freshly born player who has never charged.
 		charge, _, err := c.Charges.LifetimeChargeTx(ctx, query, playerID)
 		if err != nil {
 			return nil, err

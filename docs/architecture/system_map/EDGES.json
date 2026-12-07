@@ -6001,6 +6001,9 @@
     "LockFrameStackOwnershipTx",
     "Validate"
    ],
+   "interface:oneonone.OwnedHeroReader": [
+    "*ListHeroesTx"
+   ],
    "interface:oneonone.Roster": [
     "*OverlayMID1"
    ],
@@ -6009,6 +6012,7 @@
    ],
    "store:contentstore": [
     "*ActiveRevision",
+    "*HeroFactionsTx",
     "*OneOnOneCatalogTx",
     "*ReadPlayerDisplayCatalogTx"
    ],
@@ -7335,6 +7339,7 @@
    ],
    "store:contentstore": [
     "*ActiveRevision",
+    "*HeroFactionsTx",
     "*HeroTemplateProgressionsTx",
     "*TopFloorCatalogTx"
    ],

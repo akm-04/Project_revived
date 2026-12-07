@@ -27,6 +27,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/itemsenergy"
 	"gxb.local/backend/v2/internal/domain/modes"
+	"gxb.local/backend/v2/internal/domain/objective"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -102,6 +103,7 @@ type Child struct {
 	Profiles     Profiles
 	Gifts        Gifts
 	Charges      appevents.ChargeReads
+	Facts        appevents.FactReads
 	Rankings     Rankings
 	BoardPolicy  string
 	Costs        appi5.TxMaterialCostDebiter
@@ -736,11 +738,20 @@ func (c *Child) partyProgress(ctx context.Context, q tx.Queryer, actor identity.
 		// Log in during the party: the active occurrence implies the login.
 		return 1, nil
 	case 3:
-		// UNKNOWN: "campaign battles with her" has no windowed battle count.
-		// library_hero_battle_counts is a lifetime per-partner total without an
-		// occurrence start snapshot, so the server cannot see this stage's
-		// battles. It stays 0 until an owner provides the windowed fact.
-		return 0, nil
+		stage := d.PartyStage(partyDayCount(occurrence, at))
+		if stage < 1 || stage > int64(len(d.PartyStages)) || c.Facts == nil {
+			return 0, nil
+		}
+		from := occurrence.StartsAt.UTC().Add(time.Duration(stage-1) * 48 * time.Hour)
+		to := at.UTC()
+		if stageEnd := from.Add(48 * time.Hour); stageEnd.Before(to) {
+			to = stageEnd
+		}
+		if !to.After(from) {
+			return 0, nil
+		}
+		kind := objective.ScopedKind(objective.CampaignWinPartnerKind, d.PartyStages[stage-1])
+		return c.Facts.CountFactsTx(ctx, q, actor.PlayerID, kind, from, to)
 	case 4:
 		entry, found, err := c.Rankings.MyRankTx(ctx, q, c.BoardPolicy, identity.LogicalServerID(occurrence.LogicalServerID), actor.PlayerID)
 		if err != nil || !found {

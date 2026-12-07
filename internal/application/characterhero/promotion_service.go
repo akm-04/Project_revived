@@ -596,8 +596,11 @@ func (s Service) PowerUpHero(ctx context.Context, actor identity.ActorContext, p
 			}
 		}
 		if factsReady && next.Color > hero.Color {
-			fact := objective.Fact{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: "HERO_PROMOTED", Delta: 1}
-			if err := s.Facts.RecordTx(factContext, scope.Tx, bound, fact); err != nil {
+			facts := []objective.Fact{{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: "HERO_PROMOTED", Delta: 1}}
+			if hero.Color < objective.HeroOrangeColor && next.Color >= objective.HeroOrangeColor {
+				facts = append(facts, objective.Fact{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: objective.ScopedKind(objective.PromotedPartnerKind, next.OriginTableID), Delta: 1})
+			}
+			if err := s.Facts.RecordTx(factContext, scope.Tx, bound, facts...); err != nil {
 				return err
 			}
 		}
@@ -743,8 +746,11 @@ func (s Service) OneClickJinjie(ctx context.Context, actor identity.ActorContext
 			}
 		}
 		if promote && factsReady {
-			fact := objective.Fact{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: "HERO_PROMOTED", Delta: 1}
-			if err := s.Facts.RecordTx(factContext, scope.Tx, bound, fact); err != nil {
+			facts := []objective.Fact{{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: "HERO_PROMOTED", Delta: 1}}
+			if hero.Color < objective.HeroOrangeColor && next.Color >= objective.HeroOrangeColor {
+				facts = append(facts, objective.Fact{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: objective.ScopedKind(objective.PromotedPartnerKind, next.OriginTableID), Delta: 1})
+			}
+			if err := s.Facts.RecordTx(factContext, scope.Tx, bound, facts...); err != nil {
 				return err
 			}
 		}

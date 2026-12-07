@@ -39,6 +39,9 @@ const (
 const (
 	TrainingPartnerID  int64 = 10001277
 	Training2PartnerID int64 = 10001265
+	// SkinWarmup2FactionID is misc.lua activity_skin_warmup_partner "2|2":
+	// distance type 2 (faction), index 2 of DISTANCE_TYPE_NAMES (Rania).
+	SkinWarmup2FactionID int64 = 2
 )
 
 // ShareRowID is 1164's one permanent claim row. Its window sends MID 231 with
@@ -186,6 +189,17 @@ type Facts struct {
 	Claimed []int64
 	// ShareClaimed is 1164's one participation row.
 	ShareClaimed bool
+	// PartnerPVPBattles and PartnerCampaignWins are the occurrence-windowed
+	// settlement facts scoped to the activity partner.
+	PartnerPVPBattles   int64
+	PartnerCampaignWins int64
+	// PartnerPromotions is the in-occurrence count of promotions that brought
+	// the partner to orange from below it.
+	PartnerPromotions int64
+	// FactionPVPBattles and FactionCampaignWins are the same counters for 1146's
+	// faction instead of one partner.
+	FactionPVPBattles   int64
+	FactionCampaignWins int64
 }
 
 // Progress is a mission's current counter. Producers the server does not have
@@ -204,8 +218,10 @@ func Progress(activityID int64, mission Mission, facts Facts) int64 {
 			return 0
 		}
 		switch mission.ReqType {
-		case 1, 2:
-			return 0
+		case 1:
+			return facts.PartnerPVPBattles
+		case 2:
+			return facts.PartnerCampaignWins
 		case 3:
 			return facts.PartnerStar
 		case 4:
@@ -219,7 +235,7 @@ func Progress(activityID int64, mission Mission, facts Facts) int64 {
 			// girl already orange and no promotion history exists, so its row
 			// stays UNKNOWN.
 			if activityID == Training2ActivityID {
-				return 0
+				return facts.PartnerPromotions
 			}
 			return facts.PartnerColor
 		default:
@@ -227,8 +243,10 @@ func Progress(activityID int64, mission Mission, facts Facts) int64 {
 		}
 	case SkinWarmup2ActivityID:
 		switch mission.ReqType {
-		case 1, 2:
-			return 0
+		case 1:
+			return facts.FactionPVPBattles
+		case 2:
+			return facts.FactionCampaignWins
 		case 3:
 			return PersonalCompleteCount(activityID, facts)
 		case 4:

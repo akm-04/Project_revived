@@ -105,6 +105,12 @@ func (c Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope,
 	if at.IsZero() || !scope.Occurrence.Active(at) {
 		return appevents.ClaimResult{}, refused("the activity is not running")
 	}
+	// Activity1020.lua:50-67 shows the claim button only once server_time
+	// reaches end_time. A permanent occurrence has no end, so the gate applies
+	// only to a finite schedule.
+	if c.ActivityID == SevenDayGoalActivityID && scope.Occurrence.EndsAt != nil && at.Before(*scope.Occurrence.EndsAt) {
+		return appevents.ClaimResult{}, refused("the seven-day goals are not complete before the end time")
+	}
 	if request.Choice != 0 || len(request.ChoiceIDs) > 0 {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}

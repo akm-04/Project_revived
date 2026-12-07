@@ -462,15 +462,6 @@ func VipFreeGiftDetails(awarded map[int64]bool) map[string]any {
 	return map[string]any{"is_awarded": flags}
 }
 
-// UnexpandableVipFreeGift reports the welfare row whose gift the deterministic
-// grant path refuses: row 4 (VIP 9, gift 99002166) carries five skin fragments,
-// and skin_fragment has no settled backend scalar owner yet, so it is kept out
-// of the deploy catalogue and refused before a claim reads it.
-//
-// shortcut: row 4 stays unclaimable until skin_fragment is a settled scalar;
-// then drop this predicate and the gift returns to GiftIDs and 1195.json.
-func UnexpandableVipFreeGift(giftID int64) bool { return giftID == 99002166 }
-
 // VipFreeGiftClaimAllowed applies Activity1195.lua:101-107: the player reaches
 // the row's VIP level and the row is unclaimed.
 func VipFreeGiftClaimAllowed(row VipFreeGiftRow, vipLevel int64, awarded bool) error {
@@ -510,9 +501,6 @@ func GiftIDs(activityID int64) []int64 {
 	case VipFreeGiftActivityID:
 		out := make([]int64, 0, len(vipFreeGiftRows))
 		for _, row := range vipFreeGiftRows {
-			if UnexpandableVipFreeGift(row.GiftID) {
-				continue
-			}
 			out = append(out, row.GiftID)
 		}
 		return out

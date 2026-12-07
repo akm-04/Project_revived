@@ -864,7 +864,7 @@ func main() {
 	eventWaveE8EChild := func(activityID int64) appeventswavee8e.Child {
 		return appeventswavee8e.Child{
 			ActivityID: activityID, Claims: eventstore.Store{},
-			Heroes: characterstore.Store{Queryer: pool}, Gifts: eventstore.ContentGifts{},
+			Heroes: characterstore.Store{Queryer: pool}, Facts: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
 			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
 		}
 	}
@@ -962,6 +962,7 @@ func main() {
 			ActivityID: activityID, Claims: eventstore.Store{},
 			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
 			Charges:      commerceprivilegestore.Store{},
+			Scalars:      i5db,
 			Occurrences:  eventstore.Store{},
 			Clock:        postgres.AuthoritativeTime{Queryer: pool},
 			Reads:        runner,
@@ -1032,6 +1033,7 @@ func main() {
 			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
 			Purchases: commerceprivilegestore.Store{}, Campaigns: campaignstore.TutorialMilestones{},
 			Privileges: privileges, Profiles: i4store.PlayerDirectoryReader{}, Occurrences: eventstore.Store{},
+			Scalars:      i5db,
 			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventChoiceGrant},
 		}
 	}
@@ -1120,7 +1122,7 @@ func main() {
 			ActivityID: activityID,
 			Claims:     eventstore.Store{}, Support: eventstore.Store{}, Scores: eventstore.Store{},
 			Profiles: i4store.PlayerDirectoryReader{}, Gifts: eventstore.ContentGifts{},
-			Charges: commerceprivilegestore.Store{}, Rankings: eventstore.RankingBridge{Store: rankingstore.Store{}},
+			Charges: commerceprivilegestore.Store{}, Facts: eventstore.Store{}, Rankings: eventstore.RankingBridge{Store: rankingstore.Store{}},
 			BoardPolicy:  eventranking.TopForceBoard.Policy,
 			Costs:        appi5.MaterialCostDebiter{Store: i5db, Content: contentDB},
 			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: eventExchangeGrant},

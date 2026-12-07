@@ -14,6 +14,7 @@ import (
 	ca "gxb.local/backend/v2/internal/application/characterasset"
 	"gxb.local/backend/v2/internal/application/combat"
 	gen "gxb.local/backend/v2/internal/application/generation"
+	campaign "gxb.local/backend/v2/internal/domain/campaign"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/objective"
@@ -441,12 +442,53 @@ func (s Service) settle(c context.Context, m d.Match, parent operation.Context) 
 
 // recordSettlementFacts reports one finished match, plus a win fact when the
 // attacker won, in the same transaction and lock as the settlement itself.
-func (s Service) recordSettlementFacts(c context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, match string, won bool) error {
+func (s Service) recordSettlementFacts(c context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, match string, won bool, scoped ...objective.Fact) error {
 	facts := []objective.Fact{{PlayerID: player, SourceDomain: "one-on-one", SourceBusinessKey: match, Kind: objective.PVPFightKind, Delta: 1}}
 	if won {
 		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "one-on-one", SourceBusinessKey: match, Kind: objective.PVPWinKind, Delta: 1})
 	}
-	return s.Facts.RecordTx(c, t, op, facts...)
+	return s.Facts.RecordTx(c, t, op, append(facts, scoped...)...)
+}
+
+// scopedBattleFacts names each partner and faction that actually fought. The
+// event windows read these kinds, so a match counts only for the hero or
+// faction that played it.
+func (s Service) scopedBattleFacts(c context.Context, q tx.Queryer, player identity.PlayerID, match string, partners []int64, revision string) ([]objective.Fact, error) {
+	if s.OwnedHeroes == nil || s.Content == nil || len(partners) == 0 || revision == "" {
+		return nil, nil
+	}
+	heroes, err := s.OwnedHeroes.ListHeroesTx(c, q, player)
+	if err != nil {
+		return nil, err
+	}
+	originOf := make(map[int64]int64, len(heroes))
+	for _, hero := range heroes {
+		originOf[hero.PartnerID] = hero.OriginTableID
+	}
+	factions, err := s.Content.HeroFactionsTx(c, q, revision)
+	if err != nil {
+		if errors.Is(err, campaign.ErrUnavailable) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	seenPartner, seenFaction := map[int64]bool{}, map[int64]bool{}
+	facts := make([]objective.Fact, 0, len(partners)*2)
+	for _, partnerID := range partners {
+		origin, known := originOf[partnerID]
+		if !known || seenPartner[origin] {
+			continue
+		}
+		seenPartner[origin] = true
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "one-on-one", SourceBusinessKey: match, Kind: objective.ScopedKind(objective.PVPFightPartnerKind, origin), Delta: 1})
+		faction, mapped := factions[origin]
+		if !mapped || seenFaction[faction] {
+			continue
+		}
+		seenFaction[faction] = true
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "one-on-one", SourceBusinessKey: match, Kind: objective.ScopedKind(objective.PVPFightFactionKind, faction), Delta: 1})
+	}
+	return facts, nil
 }
 
 // settleMatchTx applies a resolved match once: competition root, both players,
@@ -540,7 +582,12 @@ func (s Service) settleMatchTx(c context.Context, sc gen.TimedScope, id ids.UUID
 	if err = s.Achievements.ObserveOneOnOneWinStreakTx(c, sc.Tx, m.Attacker, revision, attacker.WinStreak, at); err != nil {
 		return err
 	}
-	if err = s.recordSettlementFacts(c, sc.Tx, sc.Operation.Operation(), m.Attacker, m.ID.String(), win); err != nil {
+	partners := foughtHeroes(m.AttackTeams, m.Rounds, wins)
+	scoped, err := s.scopedBattleFacts(c, sc.Tx, m.Attacker, m.ID.String(), partners, revision)
+	if err != nil {
+		return err
+	}
+	if err = s.recordSettlementFacts(c, sc.Tx, sc.Operation.Operation(), m.Attacker, m.ID.String(), win, scoped...); err != nil {
 		return err
 	}
 	done2 := m

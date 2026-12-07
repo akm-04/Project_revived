@@ -17,7 +17,7 @@ func (Store) CountOriginOwnersOnServerTx(ctx context.Context, q tx.Queryer, serv
 	}
 	var count int64
 	err := q.QueryRow(ctx, `SELECT COUNT(DISTINCT player_id) FROM player_heroes
-		WHERE origin_table_id=$1 AND player_id > $2::bigint*100000 AND player_id < ($2::bigint+1)*100000`,
+		WHERE origin_table_id=$1 AND player_id >= $2::bigint*100000 AND player_id < ($2::bigint+1)*100000`,
 		originTableID, serverID).Scan(&count)
 	return count, err
 }

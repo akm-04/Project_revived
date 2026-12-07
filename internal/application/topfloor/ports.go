@@ -67,6 +67,7 @@ type Content interface {
 	ActiveRevision(context.Context, tx.Queryer) (string, error)
 	TopFloorCatalogTx(context.Context, tx.Queryer, string) (d.Catalog, error)
 	HeroTemplateProgressionsTx(context.Context, tx.Queryer, string, []int64) (map[int64]character.HeroTemplateProgression, error)
+	HeroFactionsTx(context.Context, tx.Queryer, string) (map[int64]int64, error)
 }
 
 type Fence interface {

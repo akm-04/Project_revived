@@ -73,7 +73,8 @@ func waveE8I1BServices(t *testing.T, p *pg.Pool) waveE8I1BFixture {
 		return &appeventswavee8i1b.Child{
 			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
 			Purchases: commerceprivilegestore.Store{}, Campaigns: campaignstore.TutorialMilestones{},
-			Privileges: privileges, Profiles: i4store.PlayerDirectoryReader{}, Occurrences: eventstore.Store{},
+			Privileges: privileges, Profiles: i4store.PlayerDirectoryReader{}, Scalars: values,
+			Occurrences:  eventstore.Store{},
 			Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: choiceGrant},
 		}
 	}
@@ -192,6 +193,15 @@ func waveE8I1BCrystal(t *testing.T, p *pg.Pool, player identity.PlayerID) int64 
 	var amount int64
 	if err := p.Raw().QueryRow(ctx, `SELECT COALESCE((SELECT amount FROM player_currency_balances WHERE player_id=$1 AND resource_key='crystal'),0)`, int64(player)).Scan(&amount); err != nil {
 		t.Fatalf("crystal balance: %v", err)
+	}
+	return amount
+}
+
+func waveE8I1BScalar(t *testing.T, p *pg.Pool, player identity.PlayerID, key string) int64 {
+	t.Helper()
+	var amount int64
+	if err := p.Raw().QueryRow(ctx, `SELECT COALESCE((SELECT amount FROM player_currency_balances WHERE player_id=$1 AND resource_key=$2),0)`, int64(player), key).Scan(&amount); err != nil {
+		t.Fatalf("%s balance: %v", key, err)
 	}
 	return amount
 }
@@ -481,6 +491,23 @@ func TestEventWaveE8I1BNative(t *testing.T) {
 	details = detailsOf(d.VipFreeGiftActivityID)
 	if waveE8I1BFlag(t, details, "is_awarded", 0) != 1 || waveE8I1BFlag(t, details, "is_awarded", 1) != 1 || waveE8I1BFlag(t, details, "is_awarded", 2) != 0 {
 		t.Fatalf("1195 claimed flags = %#v", details["is_awarded"])
+	}
+	// Row 4 (VIP 9, gift 99002166) carries five skin fragments beside its
+	// stacks, so the clear must credit the scalar once with the claim.
+	exec(t, p, `UPDATE commerce_privilege_roots SET qualifying_charge=20000, vip_level=9, state_version=state_version+1, updated_at=clock_timestamp() WHERE player_id=$1`, int64(a.PlayerID))
+	fragmentsBefore := waveE8I1BScalar(t, p, a.PlayerID, "skin_fragment")
+	reply = waveE1BReply(t, claim(d.VipFreeGiftActivityID, map[string]any{"activity_id": d.VipFreeGiftActivityID, "award_id": 4}, op()))
+	if _, amount := waveE8AAwardItem(t, waveE8AAwards(t, reply["awards"]), 50006011); amount != 1 {
+		t.Fatalf("1195 row 4 awards = %#v", reply["awards"])
+	}
+	if got := waveE8I1BScalar(t, p, a.PlayerID, "skin_fragment"); got != fragmentsBefore+5 {
+		t.Fatalf("1195 row 4 skin_fragment = %d, want %d", got, fragmentsBefore+5)
+	}
+	if resp := claim(d.VipFreeGiftActivityID, map[string]any{"activity_id": d.VipFreeGiftActivityID, "award_id": 4}, op()); resp.HTTPStatus != http.StatusOK {
+		t.Fatalf("1195 row 4 replay status=%d body=%#v", resp.HTTPStatus, resp.Body)
+	}
+	if got := waveE8I1BScalar(t, p, a.PlayerID, "skin_fragment"); got != fragmentsBefore+5 {
+		t.Fatalf("1195 row 4 replay granted fragments again: %d want %d", got, fragmentsBefore+5)
 	}
 
 	// End 1174 and prove the exact operation still replays its frozen reply,

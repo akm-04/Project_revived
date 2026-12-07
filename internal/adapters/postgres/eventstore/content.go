@@ -103,13 +103,42 @@ func expandGift(gift itemsenergy.Gift, catalog itemsenergy.Catalog) ([]events.Re
 // every other item is a stack item, and mana/crystal are the only gift scalars
 // the claim path grants today.
 func expandGiftRolling(gift itemsenergy.Gift, catalog itemsenergy.Catalog, stream itemsenergy.UniformSource) ([]events.RewardLine, bool, error) {
+	if gift.SkinFragment != 0 {
+		return nil, false, nil
+	}
+	return expandGiftWithSkinFragment(gift, catalog, stream, false)
+}
+
+// SkinFragmentGiftLinesTxAtRevision expands a star gift that also carries a
+// skin_fragment scalar. The shared expander refuses that scalar because the
+// event claim path cannot settle it as a stack or currency line; this narrower
+// read returns the remaining deterministic lines and the fragment amount so the
+// caller can credit its own scalar owner. 99002166 is the only stock row used
+// this way.
+func (ContentGifts) SkinFragmentGiftLinesTxAtRevision(ctx context.Context, query tx.Queryer, revision string, giftID int64) ([]events.RewardLine, int64, bool, error) {
+	if query == nil || revision == "" || giftID <= 0 {
+		return nil, 0, false, errInvalid
+	}
+	catalog, err := (contentstore.Store{}).DailyBuyInputsTx(ctx, query, revision)
+	if err != nil {
+		return nil, 0, false, err
+	}
+	gift, found := catalog.Gifts[giftID]
+	if !found {
+		return nil, 0, false, nil
+	}
+	lines, found, err := expandGiftWithSkinFragment(gift, catalog, nil, true)
+	return lines, gift.SkinFragment, found, err
+}
+
+func expandGiftWithSkinFragment(gift itemsenergy.Gift, catalog itemsenergy.Catalog, stream itemsenergy.UniformSource, allowSkinFragment bool) ([]events.RewardLine, bool, error) {
 	if gift.SummonID != 0 || (gift.Equip != "" && gift.Equip != "0") || len(gift.Items) != len(gift.ItemNums) {
 		return nil, false, nil
 	}
 	if len(gift.Drops) != 0 && stream == nil {
 		return nil, false, nil
 	}
-	if !currencyOnlyGift(gift) {
+	if !currencyOnlyGift(gift, allowSkinFragment) {
 		return nil, false, nil
 	}
 	lines := make([]events.RewardLine, 0, len(gift.Items)+2)
@@ -177,10 +206,10 @@ func expandGiftRolling(gift itemsenergy.Gift, catalog itemsenergy.Catalog, strea
 
 // currencyOnlyGift reports that the row carries no gift scalar the claim path
 // cannot grant. Mana and crystal become currency lines above.
-func currencyOnlyGift(gift itemsenergy.Gift) bool {
+func currencyOnlyGift(gift itemsenergy.Gift, allowSkinFragment bool) bool {
 	return gift.Energy == 0 && gift.VipExp == 0 && gift.ArenaCoin == 0 &&
 		gift.MarchCoin == 0 && gift.LuckyCoin == 0 && gift.FriendshipCoin == 0 &&
-		gift.SkinFragment == 0 && gift.Exp == 0 && gift.Badge == 0 && gift.Soul == 0 &&
+		(allowSkinFragment || gift.SkinFragment == 0) && gift.Exp == 0 && gift.Badge == 0 && gift.Soul == 0 &&
 		gift.Vip == 0 && gift.ExBadge == 0 && gift.TutorCoin == 0 && gift.SkinCoin == 0 &&
 		gift.SpiritEnergy == 0
 }

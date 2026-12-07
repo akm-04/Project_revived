@@ -29,6 +29,10 @@
   },
   {
    "count": 1,
+   "file": "docs/i9/I9_GACHA_V1.json"
+  },
+  {
+   "count": 2,
    "file": "docs/i9/I9_HERO_RECOMMEND_PRIVATE_POLICY_V1.json"
   },
   {
@@ -45,21 +49,8 @@
   "internal/adapters/stockruntime/oneonone_dispatcher.go"
  ],
  "facts": {
-  "consumers": {
-   "PVP_FIGHT": {
-    "adventure": "EventBattle",
-    "missions": [
-     106
-    ],
-    "stages": [
-     "I9-4B"
-    ]
-   }
-  },
-  "emits": [
-   "PVP_FIGHT",
-   "PVP_WIN"
-  ],
+  "consumers": {},
+  "emits": [],
   "reads": []
  },
  "locks": {
@@ -221,7 +212,8 @@
    "one_on_one_rounds",
    "one_on_one_settlement_ranks",
    "player_cosmetic_entitlements",
-   "player_directory_profiles"
+   "player_directory_profiles",
+   "player_heroes"
   ],
   "written": [
    "gxb_operation_receipts",
