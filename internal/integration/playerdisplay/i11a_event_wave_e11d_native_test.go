@@ -46,6 +46,7 @@ func waveE11DServices(t *testing.T, p *pg.Pool) waveE11DFixture {
 			ActivityID: activityID, Claims: eventstore.Store{}, Gifts: eventstore.ContentGifts{},
 			Stacks: i5store.Store{Queryer: p}, Facts: eventstore.Store{},
 			Spends: i5store.Store{Queryer: p}, Gains: i5store.Store{Queryer: p}, Content: content,
+			Levels:       i4store.PlayerDirectoryReader{},
 			Costs:        appi5.MaterialCostDebiter{Store: i5store.Store{Queryer: p}, Content: content},
 			Entitlements: extensionEntitlements(p),
 		}

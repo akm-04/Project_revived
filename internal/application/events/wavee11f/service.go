@@ -61,6 +61,12 @@ type Occurrences interface {
 	ActiveOccurrenceTx(context.Context, tx.Queryer, int64, int64, time.Time) (*events.Occurrence, error)
 }
 
+// Charges reads the canonical paid rows of the pushed giftpush2.lua products
+// in one window, so a purchased offer is not projected again after reconnect.
+type Charges interface {
+	PlayerProductCountsTx(context.Context, tx.Queryer, identity.PlayerID, time.Time, time.Time, []int64) (map[int64]int64, error)
+}
+
 // Clock reads authoritative time for the read-only routes.
 type Clock interface {
 	Now(context.Context) (time.Time, error)
@@ -72,6 +78,7 @@ type Child struct {
 	ActivityID   int64
 	Claims       Claims
 	Costs        appi5.TxMaterialCostDebiter
+	Charges      Charges
 	Occurrences  Occurrences
 	Clock        Clock
 	Reads        tx.Runner
@@ -80,8 +87,17 @@ type Child struct {
 }
 
 func (c *Child) detailsReady() bool {
-	return c != nil && c.Claims != nil &&
-		(c.ActivityID == d.ActivityGiftPushID || c.ActivityID == d.ActivityTutorID)
+	if c == nil || c.Claims == nil {
+		return false
+	}
+	switch c.ActivityID {
+	case d.ActivityGiftPushID:
+		return c.Charges != nil
+	case d.ActivityTutorID:
+		return true
+	default:
+		return false
+	}
 }
 
 func (c *Child) mutationReady() bool {
@@ -111,8 +127,15 @@ func (c *Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.P
 		if err != nil {
 			return nil, err
 		}
+		redeemed, err := c.redeemedOffers(ctx, q, playerID, pushes, occurrence, at)
+		if err != nil {
+			return nil, err
+		}
 		records := make([]d.PushRecord, 0, len(pushes))
 		for _, claim := range pushes {
+			if redeemed[claim.Tier] {
+				continue
+			}
 			records = append(records, d.PushRecord{ChargeID: claim.Tier, PushTime: claim.ClaimedAt.Unix()})
 		}
 		return d.GiftPushDetails(pushed, records), nil
@@ -125,6 +148,31 @@ func (c *Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.P
 	default:
 		return nil, appevents.ErrUnavailable
 	}
+}
+
+// redeemedOffers reports the pushed offers whose product was bought after the
+// push: the client drops such an offer on the recharge event
+// (GiftPush.lua:311-319), so a reconnect must not project it again.
+func (c *Child) redeemedOffers(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, pushes []appevents.Claim, occurrence events.Occurrence, at time.Time) (map[int64]bool, error) {
+	out := make(map[int64]bool, len(pushes))
+	to := at.UTC()
+	if occurrence.EndsAt != nil && occurrence.EndsAt.Before(to) {
+		to = occurrence.EndsAt.UTC()
+	}
+	for _, push := range pushes {
+		from := push.ClaimedAt.UTC()
+		if !to.After(from) {
+			continue
+		}
+		counts, err := c.Charges.PlayerProductCountsTx(ctx, q, playerID, from, to, []int64{push.Tier})
+		if err != nil {
+			return nil, err
+		}
+		if counts[push.Tier] > 0 {
+			out[push.Tier] = true
+		}
+	}
+	return out, nil
 }
 
 // ExactDetailsTx pins the details projection to the occurrence's exact

@@ -40,8 +40,11 @@ func (f *stockFacts) InsertPlayerFactTx(_ context.Context, _ tx.Tx, row appevent
 
 type stockCharges struct{ charge int64 }
 
-func (c stockCharges) PlayerChargeTx(context.Context, tx.Queryer, identity.PlayerID, time.Time, time.Time) (int64, error) {
-	return c.charge, nil
+func (c stockCharges) PlayerChargeTiersTx(context.Context, tx.Queryer, identity.PlayerID, time.Time, time.Time) (map[int64]int64, error) {
+	if c.charge <= 0 {
+		return map[int64]int64{}, nil
+	}
+	return map[int64]int64{c.charge: 1}, nil
 }
 
 type stockTimedCharge struct {
@@ -49,11 +52,11 @@ type stockTimedCharge struct {
 	at     time.Time
 }
 
-func (c stockTimedCharge) PlayerChargeTx(_ context.Context, _ tx.Queryer, _ identity.PlayerID, _, to time.Time) (int64, error) {
-	if !to.After(c.at) {
-		return 0, nil
+func (c stockTimedCharge) PlayerChargeTiersTx(_ context.Context, _ tx.Queryer, _ identity.PlayerID, _, to time.Time) (map[int64]int64, error) {
+	if !to.After(c.at) || c.charge <= 0 {
+		return map[int64]int64{}, nil
 	}
-	return c.charge, nil
+	return map[int64]int64{c.charge: 1}, nil
 }
 
 type stockOccurrences struct{ occurrence *events.Occurrence }

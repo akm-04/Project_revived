@@ -69,7 +69,7 @@ func TestDecodeRewardReady(t *testing.T) {
 }
 
 func TestScratchRules(t *testing.T) {
-	state := NewScratchState(1)
+	state := NewScratchState(1, 100)
 	if state.Serial != 1 || state.GroupID <= 0 || len(state.Cards) != ScratchPositions {
 		t.Fatalf("initial scratch state = %+v", state)
 	}
@@ -88,7 +88,7 @@ func TestScratchRules(t *testing.T) {
 	if cost, err := ScratchCost(1); err != nil || cost != 1 {
 		t.Fatalf("second scratch cost = %d %v", cost, err)
 	}
-	changed := ScratchChangeGroup(next, 2)
+	changed := ScratchChangeGroup(next, 2, 100)
 	if changed.Serial != 2 || changed.ScratchTimes != 0 || changed.Revealed[0] != 0 || !changed.Washed {
 		t.Fatalf("changed group = %+v", changed)
 	}
@@ -104,8 +104,39 @@ func TestScratchRules(t *testing.T) {
 	}
 }
 
+func TestScratchGroupsRespectLevelLimit(t *testing.T) {
+	want := map[int64]int64{8: 80, 9: 80, 10: 80, 11: 80, 13: 80, 14: 60, 15: 60}
+	for _, group := range ScratchGroups {
+		if group.LevelLimit != want[group.ID] {
+			t.Fatalf("group %d level_limit = %d, want %d", group.ID, group.LevelLimit, want[group.ID])
+		}
+	}
+	for seed := uint64(0); seed < 512; seed++ {
+		for level := int64(0); level <= 80; level++ {
+			if group := pickScratchGroup(seed, level); group.LevelLimit > level {
+				t.Fatalf("level %d rolled group %d with limit %d", level, group.ID, group.LevelLimit)
+			}
+			if state := NewScratchState(seed, level); groupOf(t, state.GroupID).LevelLimit > level {
+				t.Fatalf("level %d new board rolled gated group %d", level, state.GroupID)
+			}
+			if state := ScratchChangeGroup(NewScratchState(seed, level), seed, level); groupOf(t, state.GroupID).LevelLimit > level {
+				t.Fatalf("level %d group change rolled gated group %d", level, state.GroupID)
+			}
+		}
+	}
+}
+
+func groupOf(t *testing.T, id int64) ScratchGroup {
+	t.Helper()
+	group, found := ScratchGroupOf(id)
+	if !found {
+		t.Fatalf("group %d is not in the table", id)
+	}
+	return group
+}
+
 func TestScratchMultiplier(t *testing.T) {
-	state := ScratchWashed(NewScratchState(1))
+	state := ScratchWashed(NewScratchState(1, 100))
 	state.Cards = []int64{10001, 10081, 10002, 10003, 10004, 10005, 10006, 10007}
 	state, card, payout, err := ScratchReveal(state, 1)
 	if err != nil || payout != 1 || card.ID != 10001 {

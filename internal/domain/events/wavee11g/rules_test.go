@@ -101,8 +101,11 @@ func TestSelfStatesAndWindow(t *testing.T) {
 	if PacketExpired(sentAt, sentAt.Add(time.Duration(ExpireSeconds-1)*time.Second)) {
 		t.Fatal("packet expired too early")
 	}
-	if !PacketExpired(sentAt, sentAt.Add(time.Duration(ExpireSeconds)*time.Second)) {
-		t.Fatal("packet did not expire")
+	if PacketExpired(sentAt, sentAt.Add(time.Duration(ExpireSeconds)*time.Second)) {
+		t.Fatal("packet expired at the exact two-hour boundary")
+	}
+	if !PacketExpired(sentAt, sentAt.Add(time.Duration(ExpireSeconds+1)*time.Second)) {
+		t.Fatal("packet did not expire after the two-hour window")
 	}
 	if PacketFinished(sentAt, sentAt, 5, 5) != true {
 		t.Fatal("finished at the last slot")

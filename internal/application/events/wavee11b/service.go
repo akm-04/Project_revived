@@ -77,8 +77,10 @@ type Clock interface {
 	Now(context.Context) (time.Time, error)
 }
 
-// SettlementMail delivers the receiver's paired gift item by system mail.
+// SettlementMail delivers the receiver's paired gift item by system mail and
+// reserves the receiver's rank-610 mail namespace before the sender's debit.
 type SettlementMail interface {
+	LockRecipientsTx(context.Context, tx.Tx, []identity.PlayerID) error
 	DeliverTx(context.Context, tx.Tx, appi5.SettlementMailRequest) (mail.Record, bool, error)
 }
 
@@ -183,6 +185,15 @@ func (c *Child) giveGiftBody(ctx context.Context, scope appevents.MutationScope,
 	if !ok {
 		return nil, appevents.ErrClaimMalformed
 	}
+	receiverItemID, receiverItemFound := d.ReceiverItem(c.ActivityID, request.GiftIndex)
+	// Reserve the recipient's rank-610 mail namespace before the sender's
+	// rank-700+ item debit, so a concurrent auction bid on the same recipient
+	// cannot take the locks in the opposite order (I7A1 global_order).
+	if receiverItemFound && receiverItemID > 0 {
+		if err := c.Mail.LockRecipientsTx(ctx, scope.Tx, []identity.PlayerID{target}); err != nil {
+			return nil, err
+		}
+	}
 	given, _, err := c.Claims.ClaimChoiceCountsTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, d.GivePeriod)
 	if err != nil {
 		return nil, err
@@ -213,7 +224,7 @@ func (c *Child) giveGiftBody(ctx context.Context, scope appevents.MutationScope,
 	} else if !inserted {
 		return nil, refused("the receive credit is already recorded")
 	}
-	if receiverItemID, ok := d.ReceiverItem(c.ActivityID, request.GiftIndex); ok && receiverItemID > 0 {
+	if receiverItemFound && receiverItemID > 0 {
 		title := "Valentine's Gift"
 		if c.ActivityID == d.Activity1153ID {
 			title = "White Day Gift"
