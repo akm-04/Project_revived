@@ -31,6 +31,16 @@ const (
 
 const maxClientBattleCounter = 1<<31 - 1
 
+// MID 9901 carries one job or a batch envelope of at most ClientBatchMax jobs.
+// Both single and batched bodies stay inside the HTTP edge's 1 MiB body limit
+// (CLIENT_BATTLE_ROUTE_V3.md:319-321); the client chunks dense waves under 1 MiB.
+const (
+	clientBattleUploadMaxBytes      = 1 << 20
+	clientBattleBatchUploadMaxBytes = clientBattleUploadMaxBytes
+	clientBattleBatchDepth          = 66
+	clientBattleBatchNodeBudget     = 1 << 20
+)
+
 // ClientBattleUploadPort is the combat owner's winner fence the wire calls,
 // plus ruling 7's prompt decline of an upload the wire refused before the
 // fence.
@@ -59,7 +69,7 @@ func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge
 	if d.Service == nil {
 		return failureReply(defect(nil))
 	}
-	upload, err := decodeClientUpload(req.RawPayload)
+	entries, batch, err := decodeClientUploadEntries(req.RawPayload)
 	if err != nil {
 		logClientBattleUploadRefusal("decode", err)
 		d.declineRefusedUpload(ctx, actor, req.RawPayload)
@@ -67,14 +77,49 @@ func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge
 		response.Cause = err
 		return response
 	}
-	state, err := d.Service.UploadClientResult(ctx, actor, actor.ContextID.UUID(), upload)
-	if err != nil {
-		return failClientBattleUpload(err)
+	states := make([]string, 0, len(entries))
+	var firstServiceErr error
+	var firstDecodeErr error
+	var defectErr error
+	for _, entry := range entries {
+		if entry.err != nil {
+			logClientBattleUploadRefusal("decode", entry.err)
+			d.declineRefusedUpload(ctx, actor, entry.raw)
+			if firstDecodeErr == nil {
+				firstDecodeErr = entry.err
+			}
+			continue
+		}
+		state, err := d.Service.UploadClientResult(ctx, actor, actor.ContextID.UUID(), entry.upload)
+		if err != nil {
+			if firstServiceErr == nil {
+				firstServiceErr = err
+			}
+			continue
+		}
+		if state != appcombat.ClientUploadStored && state != appcombat.ClientUploadIdempotent {
+			if defectErr == nil {
+				defectErr = errors.New("client battle upload returned no acknowledgement state")
+			}
+			continue
+		}
+		states = append(states, string(state))
 	}
-	if state != appcombat.ClientUploadStored && state != appcombat.ClientUploadIdempotent {
-		return failureReply(defect(errors.New("client battle upload returned no acknowledgement state")))
+	if defectErr != nil {
+		return failureReply(defect(defectErr))
 	}
-	return httpedge.Response{HTTPStatus: http.StatusOK, Body: map[string]any{"state": string(state)}}
+	if firstServiceErr != nil {
+		return failClientBattleUpload(firstServiceErr)
+	}
+	if firstDecodeErr != nil {
+		response := failureReply(malformed(clientBattleInvalid))
+		response.Cause = firstDecodeErr
+		return response
+	}
+	if batch {
+		return httpedge.Response{HTTPStatus: http.StatusOK, Body: map[string]any{"state": string(appcombat.ClientUploadStored), "states": states}}
+	}
+	return httpedge.Response{HTTPStatus: http.StatusOK, Body: map[string]any{"state": states[0]}}
 }
 
 func failClientBattleUpload(err error) httpedge.Response {
@@ -110,29 +155,52 @@ func (d ClientBattleUploadDispatcher) declineRefusedUpload(ctx context.Context, 
 	if d.Service == nil {
 		return
 	}
-	attemptID, ok := refusedUploadAttemptID(raw)
-	if !ok {
-		return
-	}
-	if err := d.Service.DeclineRefusedUpload(ctx, actor, attemptID); err != nil {
-		log.Printf("combat client battle event=refusal stage=refused_decline cause=%q", err)
+	for _, attemptID := range refusedUploadAttemptIDs(raw) {
+		if err := d.Service.DeclineRefusedUpload(ctx, actor, attemptID); err != nil {
+			log.Printf("combat client battle event=refusal stage=refused_decline cause=%q", err)
+		}
 	}
 }
 
-// refusedUploadAttemptID reads only the attempt id of a payload the strict
-// decoder refused; a canonical UUID is required.
-func refusedUploadAttemptID(raw []byte) (ids.UUID, bool) {
+// refusedUploadAttemptIDs reads the attempt ids of a payload the strict decoder
+// refused, including every nested id of a malformed batch; a canonical UUID is
+// required.
+func refusedUploadAttemptIDs(raw []byte) []ids.UUID {
 	var envelope struct {
-		AttemptID *string `json:"attempt_id"`
+		AttemptID *string         `json:"attempt_id"`
+		Uploads   json.RawMessage `json:"uploads"`
 	}
-	if err := json.Unmarshal(raw, &envelope); err != nil || envelope.AttemptID == nil {
-		return ids.UUID{}, false
+	if err := json.Unmarshal(raw, &envelope); err != nil {
+		return nil
 	}
-	attemptID, err := ids.ParseUUID(*envelope.AttemptID)
-	if err != nil || attemptID.String() != *envelope.AttemptID {
-		return ids.UUID{}, false
+	found := make([]ids.UUID, 0, 1)
+	seen := map[ids.UUID]bool{}
+	add := func(value *string) {
+		if value == nil {
+			return
+		}
+		attemptID, err := ids.ParseUUID(*value)
+		if err != nil || attemptID.String() != *value || seen[attemptID] {
+			return
+		}
+		seen[attemptID] = true
+		found = append(found, attemptID)
 	}
-	return attemptID, true
+	add(envelope.AttemptID)
+	if len(envelope.Uploads) != 0 {
+		var elements []json.RawMessage
+		if json.Unmarshal(envelope.Uploads, &elements) == nil {
+			for _, element := range elements {
+				var nested struct {
+					AttemptID *string `json:"attempt_id"`
+				}
+				if json.Unmarshal(element, &nested) == nil {
+					add(nested.AttemptID)
+				}
+			}
+		}
+	}
+	return found
 }
 
 // clientBattleUploadEnvelope accepts only ruling 14's fields plus the stock
@@ -146,6 +214,8 @@ type clientBattleUploadEnvelope struct {
 	AppVersion json.RawMessage `json:"app_v"`
 	Platform   json.RawMessage `json:"platform"`
 
+	Uploads json.RawMessage `json:"uploads"`
+
 	AttemptID     *string              `json:"attempt_id"`
 	EngineABI     *string              `json:"engine_abi"`
 	CorpusID      *string              `json:"corpus_id"`
@@ -158,6 +228,21 @@ type clientBattleUploadEnvelope struct {
 	Draws         json.RawMessage      `json:"draws"`
 	Reseeds       json.RawMessage      `json:"reseeds"`
 	DeclineReason *string              `json:"decline_reason"`
+	DeclineDetail *string              `json:"decline_detail"`
+}
+
+// jobFieldsPresent reports whether a batch envelope also carries single-job
+// members, which MID 9901 forbids.
+func (e clientBattleUploadEnvelope) jobFieldsPresent() bool {
+	return e.AttemptID != nil || e.EngineABI != nil || e.CorpusID != nil || len(e.EngineMS) != 0 || len(e.WallMS) != 0 ||
+		len(e.SetupMS) != 0 || e.Result != nil || e.Outcome != nil || len(e.Report) != 0 || len(e.Draws) != 0 ||
+		len(e.Reseeds) != 0 || e.DeclineReason != nil || e.DeclineDetail != nil
+}
+
+// uploadsPresent reports a batch envelope; a JSON null is absent.
+func uploadsPresent(raw json.RawMessage) bool {
+	trimmed := bytes.TrimSpace(raw)
+	return len(trimmed) != 0 && !bytes.Equal(trimmed, []byte("null"))
 }
 
 type clientBattleOutcome struct {
@@ -180,22 +265,90 @@ func clientBattleDecodeFailure(reason string) error {
 // REPLAY_REPORT_SCHEMA_V1 validation stays in the service, under the attempt
 // lock, because an invalid report records a durable fallback.
 func decodeClientUpload(raw []byte) (appcombat.ClientUpload, error) {
-	if len(raw) == 0 || len(raw) > 1<<20 {
+	return decodeClientUploadBody(raw)
+}
+
+type decodedClientUploadEntry struct {
+	upload appcombat.ClientUpload
+	raw    json.RawMessage
+	err    error
+}
+
+// decodeClientUploadEntries decodes a single-job body or a batch envelope while
+// keeping per-element decode failures isolated from valid batch siblings.
+func decodeClientUploadEntries(raw []byte) ([]decodedClientUploadEntry, bool, error) {
+	if len(raw) == 0 || len(raw) > clientBattleBatchUploadMaxBytes {
+		return nil, false, clientBattleDecodeFailure("payload size is outside 1..1048576 bytes")
+	}
+	var probe struct {
+		Uploads json.RawMessage `json:"uploads"`
+	}
+	if err := json.Unmarshal(raw, &probe); err != nil || !uploadsPresent(probe.Uploads) {
+		if len(raw) > clientBattleUploadMaxBytes {
+			return nil, false, clientBattleDecodeFailure("payload size is outside 1..1048576 bytes")
+		}
+		upload, err := decodeClientUploadBody(raw)
+		if err != nil {
+			return nil, false, err
+		}
+		return []decodedClientUploadEntry{{upload: upload, raw: raw}}, false, nil
+	}
+	if err := validateClientBattlePayloadWithin(raw, clientBattleBatchDepth, clientBattleBatchNodeBudget); err != nil {
+		return nil, false, fmt.Errorf("%w: %v", errClientBattleUploadDecode, err)
+	}
+	envelope, err := decodeClientBattleEnvelope(raw)
+	if err != nil {
+		return nil, false, err
+	}
+	if envelope.jobFieldsPresent() {
+		return nil, false, clientBattleDecodeFailure("uploads and single-job fields cannot be mixed")
+	}
+	var elements []json.RawMessage
+	if err := json.Unmarshal(envelope.Uploads, &elements); err != nil {
+		return nil, false, clientBattleDecodeFailure("uploads is not an array")
+	}
+	if len(elements) < 1 || len(elements) > d.ClientBatchMax {
+		return nil, false, clientBattleDecodeFailure("uploads must carry 1..8 jobs")
+	}
+	entries := make([]decodedClientUploadEntry, 0, len(elements))
+	for _, element := range elements {
+		upload, err := decodeClientUploadBody(element)
+		entries = append(entries, decodedClientUploadEntry{upload: upload, raw: element, err: err})
+	}
+	return entries, true, nil
+}
+
+// decodeClientUploads decodes MID 9901's single-job body or the optional batch
+// envelope. batch tells the handler which acknowledgement shape to answer.
+func decodeClientUploads(raw []byte) ([]appcombat.ClientUpload, bool, error) {
+	entries, batch, err := decodeClientUploadEntries(raw)
+	if err != nil {
+		return nil, false, err
+	}
+	decoded := make([]appcombat.ClientUpload, 0, len(entries))
+	for _, entry := range entries {
+		if entry.err != nil {
+			return nil, false, entry.err
+		}
+		decoded = append(decoded, entry.upload)
+	}
+	return decoded, batch, nil
+}
+
+// decodeClientUploadBody validates and decodes one job object, never a batch.
+func decodeClientUploadBody(raw []byte) (appcombat.ClientUpload, error) {
+	if len(raw) == 0 || len(raw) > clientBattleUploadMaxBytes {
 		return appcombat.ClientUpload{}, clientBattleDecodeFailure("payload size is outside 1..1048576 bytes")
 	}
 	if err := validateClientBattlePayload(raw); err != nil {
 		return appcombat.ClientUpload{}, fmt.Errorf("%w: %v", errClientBattleUploadDecode, err)
 	}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	decoder.DisallowUnknownFields()
-	var envelope clientBattleUploadEnvelope
-	if err := decoder.Decode(&envelope); err != nil {
-		return appcombat.ClientUpload{}, fmt.Errorf("%w: envelope contains an unknown field or invalid field type: %v", errClientBattleUploadDecode, err)
+	envelope, err := decodeClientBattleEnvelope(raw)
+	if err != nil {
+		return appcombat.ClientUpload{}, err
 	}
-	var extra any
-	if err := decoder.Decode(&extra); err != io.EOF {
-		return appcombat.ClientUpload{}, clientBattleDecodeFailure("trailing JSON after the upload envelope")
+	if uploadsPresent(envelope.Uploads) {
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("nested uploads are not accepted")
 	}
 	upload, err := decodeClientBattleUnion(envelope)
 	if err != nil {
@@ -205,6 +358,23 @@ func decodeClientUpload(raw []byte) (appcombat.ClientUpload, error) {
 		return appcombat.ClientUpload{}, err
 	}
 	return upload, nil
+}
+
+// decodeClientBattleEnvelope decodes the strict envelope and refuses trailing
+// JSON after it.
+func decodeClientBattleEnvelope(raw []byte) (clientBattleUploadEnvelope, error) {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	decoder.DisallowUnknownFields()
+	var envelope clientBattleUploadEnvelope
+	if err := decoder.Decode(&envelope); err != nil {
+		return envelope, fmt.Errorf("%w: envelope contains an unknown field or invalid field type: %v", errClientBattleUploadDecode, err)
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		return envelope, clientBattleDecodeFailure("trailing JSON after the upload envelope")
+	}
+	return envelope, nil
 }
 
 func decodeClientBattleUnion(envelope clientBattleUploadEnvelope) (appcombat.ClientUpload, error) {
@@ -255,8 +425,8 @@ func decodeClientBattleUnion(envelope clientBattleUploadEnvelope) (appcombat.Cli
 }
 
 func decodeClientBattleUploaded(upload appcombat.ClientUpload, envelope clientBattleUploadEnvelope) (appcombat.ClientUpload, error) {
-	if envelope.DeclineReason != nil || envelope.Outcome == nil || len(envelope.Report) == 0 {
-		return appcombat.ClientUpload{}, clientBattleDecodeFailure("UPLOADED requires outcome and report and forbids decline_reason")
+	if envelope.DeclineReason != nil || envelope.DeclineDetail != nil || envelope.Outcome == nil || len(envelope.Report) == 0 {
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure("UPLOADED requires outcome and report and forbids decline_reason and decline_detail")
 	}
 	outcome, err := decodeClientBattleOutcome(envelope.Outcome)
 	if err != nil {
@@ -293,6 +463,9 @@ func decodeClientBattleDeclined(upload appcombat.ClientUpload, envelope clientBa
 	}
 	upload.Result = appcombat.ClientUploadDeclined
 	upload.DeclineReason = reason
+	if envelope.DeclineDetail != nil {
+		upload.DeclineDetail = *envelope.DeclineDetail
+	}
 	return upload, nil
 }
 
@@ -365,13 +538,19 @@ func clientBattleReportBytes(raw json.RawMessage) ([]byte, error) {
 // and bounds the walk like the edge's structured budgets. encoding/json keeps
 // the last duplicate silently, which a tagged union must never accept.
 func validateClientBattlePayload(raw []byte) error {
+	return validateClientBattlePayloadWithin(raw, 64, 100000)
+}
+
+// validateClientBattlePayloadWithin is the same walk with the caller's budget,
+// used for a batch envelope that holds several independently bounded jobs.
+func validateClientBattlePayloadWithin(raw []byte, maxDepth, maxNodes int) error {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.UseNumber()
 	nodes := 0
 	var walk func(int) (bool, error)
 	walk = func(depth int) (bool, error) {
 		nodes++
-		if depth > 64 || nodes > 100000 {
+		if depth > maxDepth || nodes > maxNodes {
 			return false, errors.New("JSON depth or node budget exceeded")
 		}
 		token, err := decoder.Token()

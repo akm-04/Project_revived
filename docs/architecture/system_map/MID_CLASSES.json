@@ -29102,7 +29102,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -29150,7 +29150,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -29204,7 +29204,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -29290,7 +29290,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -33844,7 +33844,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -33887,7 +33887,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -33933,7 +33933,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -34025,7 +34025,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -35953,7 +35953,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -36001,7 +36001,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -36052,7 +36052,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -36149,7 +36149,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -45141,7 +45141,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -45189,7 +45189,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -45243,7 +45243,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -45329,7 +45329,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -46978,7 +46978,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -47011,7 +47011,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -47047,7 +47047,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -47114,7 +47114,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -55252,7 +55252,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -55295,7 +55295,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -55342,7 +55342,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -55447,7 +55447,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -55801,7 +55801,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -55849,7 +55849,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -55901,7 +55901,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -56022,7 +56022,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -75020,7 +75020,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -75078,7 +75078,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -75139,7 +75139,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -75246,7 +75246,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -75741,7 +75741,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -75799,7 +75799,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -75860,7 +75860,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -75967,7 +75967,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -76462,7 +76462,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -76520,7 +76520,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -76581,7 +76581,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -76688,7 +76688,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -77183,7 +77183,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -77241,7 +77241,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -77302,7 +77302,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -77409,7 +77409,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -77904,7 +77904,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -77962,7 +77962,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -78023,7 +78023,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -78130,7 +78130,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -80057,7 +80057,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -80115,7 +80115,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -80176,7 +80176,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -80283,7 +80283,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -80778,7 +80778,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -80836,7 +80836,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -80897,7 +80897,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -81004,7 +81004,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -81499,7 +81499,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -81557,7 +81557,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -81618,7 +81618,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -81725,7 +81725,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -82220,7 +82220,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -82278,7 +82278,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -82339,7 +82339,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -82446,7 +82446,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -82941,7 +82941,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -82999,7 +82999,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -83060,7 +83060,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -83167,7 +83167,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -83662,7 +83662,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -83720,7 +83720,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -83781,7 +83781,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -83888,7 +83888,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -84383,7 +84383,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -84441,7 +84441,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -84502,7 +84502,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -84609,7 +84609,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -85104,7 +85104,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -85162,7 +85162,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -85223,7 +85223,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -85330,7 +85330,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -85825,7 +85825,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -85883,7 +85883,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -85944,7 +85944,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -86051,7 +86051,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -86546,7 +86546,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -86604,7 +86604,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -86665,7 +86665,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -86772,7 +86772,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -87267,7 +87267,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -87325,7 +87325,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -87386,7 +87386,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -87493,7 +87493,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -94250,7 +94250,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -94278,7 +94278,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -94309,7 +94309,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -94382,7 +94382,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -100117,7 +100117,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -100155,7 +100155,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -100196,7 +100196,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -100283,7 +100283,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -122204,7 +122204,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -122242,7 +122242,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -122283,7 +122283,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -122365,7 +122365,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -124929,7 +124929,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -124957,7 +124957,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -124988,7 +124988,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -125050,7 +125050,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -126785,7 +126785,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -126813,7 +126813,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -126844,7 +126844,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -126917,7 +126917,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -127372,7 +127372,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -127400,7 +127400,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -127431,7 +127431,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -127493,7 +127493,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -130738,7 +130738,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -130766,7 +130766,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -130798,7 +130798,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -130883,7 +130883,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -131904,7 +131904,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -131932,7 +131932,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -131964,7 +131964,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -132049,7 +132049,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -132550,7 +132550,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -132578,7 +132578,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -132610,7 +132610,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -132695,7 +132695,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -133299,7 +133299,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -133327,7 +133327,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -133359,7 +133359,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -133444,7 +133444,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -133945,7 +133945,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -133973,7 +133973,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -134005,7 +134005,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -134090,7 +134090,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -134591,7 +134591,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -134619,7 +134619,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -134651,7 +134651,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -134736,7 +134736,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -135237,7 +135237,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -135265,7 +135265,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -135297,7 +135297,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -135382,7 +135382,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -137056,7 +137056,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -137084,7 +137084,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -137112,7 +137112,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -137177,7 +137177,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -138803,7 +138803,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -138841,7 +138841,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -138881,7 +138881,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -138971,7 +138971,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -144444,7 +144444,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -144492,7 +144492,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -144543,7 +144543,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -144642,7 +144642,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -155695,7 +155695,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -155728,7 +155728,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -155761,7 +155761,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -155823,7 +155823,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -168687,7 +168687,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -168725,7 +168725,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -168768,7 +168768,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -168872,7 +168872,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -169432,7 +169432,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -169470,7 +169470,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -169513,7 +169513,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -169617,7 +169617,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -170177,7 +170177,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -170215,7 +170215,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -170258,7 +170258,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -170362,7 +170362,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -170922,7 +170922,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -170960,7 +170960,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -171003,7 +171003,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -171107,7 +171107,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -171667,7 +171667,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -171705,7 +171705,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -171748,7 +171748,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -171852,7 +171852,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -172412,7 +172412,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -172450,7 +172450,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -172493,7 +172493,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -172597,7 +172597,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -173157,7 +173157,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -173195,7 +173195,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -173238,7 +173238,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -173342,7 +173342,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -173902,7 +173902,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "repeatable_read"
     },
     {
@@ -173940,7 +173940,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "false"
     },
     {
@@ -173983,7 +173983,7 @@
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 396,
+     "line": 426,
      "value": "3"
     },
     {
@@ -174087,7 +174087,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.clientJobDecision",
      "isolation": "repeatable_read",
-     "line": 396,
+     "line": 426,
      "read_only": "false",
      "retry": "3"
     },
@@ -198436,12 +198436,12 @@
    "isolation": [
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 140,
+     "line": 167,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 507,
+     "line": 537,
      "value": "repeatable_read"
     }
    ],
@@ -198449,12 +198449,12 @@
    "read_only": [
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 140,
+     "line": 167,
      "value": "false"
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 507,
+     "line": 537,
      "value": "false"
     }
    ],
@@ -198462,12 +198462,12 @@
    "retry": [
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 140,
+     "line": 167,
      "value": "3"
     },
     {
      "file": "internal/application/combat/clientupload.go",
-     "line": 507,
+     "line": 537,
      "value": "3"
     }
    ],
@@ -198482,7 +198482,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.UploadClientResult",
      "isolation": "repeatable_read",
-     "line": 140,
+     "line": 167,
      "read_only": "false",
      "retry": "3"
     },
@@ -198490,7 +198490,7 @@
      "file": "internal/application/combat/clientupload.go",
      "function": "Service.DeclineRefusedUpload",
      "isolation": "repeatable_read",
-     "line": 507,
+     "line": 537,
      "read_only": "false",
      "retry": "3"
     }

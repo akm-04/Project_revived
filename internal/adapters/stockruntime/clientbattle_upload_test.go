@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -343,20 +344,33 @@ func (a clientBattleFakeAuthority) ResolveGameplayBearer(context.Context, string
 }
 
 type clientBattleFakeService struct {
-	state      appcombat.ClientUploadState
-	err        error
-	got        appcombat.ClientUpload
-	declined   ids.UUID
-	declineErr error
+	state       appcombat.ClientUploadState
+	err         error
+	got         appcombat.ClientUpload
+	uploads     []appcombat.ClientUpload
+	calls       int
+	errAt       int
+	declined    ids.UUID
+	declinedIDs []ids.UUID
+	declineErr  error
 }
 
 func (s *clientBattleFakeService) UploadClientResult(_ context.Context, _ identity.ActorContext, _ ids.UUID, upload appcombat.ClientUpload) (appcombat.ClientUploadState, error) {
+	s.calls++
 	s.got = upload
+	s.uploads = append(s.uploads, upload)
+	if s.errAt > 0 {
+		if s.calls == s.errAt {
+			return "", s.err
+		}
+		return s.state, nil
+	}
 	return s.state, s.err
 }
 
 func (s *clientBattleFakeService) DeclineRefusedUpload(_ context.Context, _ identity.ActorContext, attemptID ids.UUID) error {
 	s.declined = attemptID
+	s.declinedIDs = append(s.declinedIDs, attemptID)
 	return s.declineErr
 }
 
@@ -547,5 +561,195 @@ func TestClientBattleUploadServiceErrorsAreNotRefusals(t *testing.T) {
 	response := clientBattleDispatch(dispatcher, clientBattleUploadedPayload(t, nil), "bearer")
 	if response.HTTPStatus != http.StatusInternalServerError || response.Body["error_code"] != unprovenRefusalCode {
 		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+}
+
+func batchAttemptIDs(count int) []string {
+	attempts := make([]string, count)
+	for index := range attempts {
+		attempts[index] = fmt.Sprintf("12345678-1234-4234-9234-%012d", index+1)
+	}
+	return attempts
+}
+
+func clientBattleBatchFields(t *testing.T, attempts []string, mutate func(int, map[string]any)) map[string]any {
+	t.Helper()
+	uploads := make([]json.RawMessage, 0, len(attempts))
+	for index, attempt := range attempts {
+		fields := clientBattleUploadFields()
+		fields["attempt_id"] = attempt
+		if mutate != nil {
+			mutate(index, fields)
+		}
+		raw, err := json.Marshal(fields)
+		if err != nil {
+			t.Fatal(err)
+		}
+		uploads = append(uploads, raw)
+	}
+	return map[string]any{
+		"mid": 9901, "token": "bearer", "region": 3, "v_": "1.0", "app_v": "1.0", "platform": 2,
+		"uploads": uploads,
+	}
+}
+
+func clientBattleBatchPayload(t *testing.T, attempts []string, mutate func(int, map[string]any)) []byte {
+	t.Helper()
+	raw, err := json.Marshal(clientBattleBatchFields(t, attempts, mutate))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func TestDecodeClientUploadDeclineDetail(t *testing.T) {
+	detail := "RUNTIME_ERROR app/scenes/Battle.lua:412: attempt to index a nil value"
+	accepted := clientBattleDeclinedPayload(t, func(fields map[string]any) { fields["decline_detail"] = detail })
+	upload, err := decodeClientUpload(accepted)
+	if err != nil {
+		t.Fatalf("valid decline detail refused: %v", err)
+	}
+	if upload.Result != appcombat.ClientUploadDeclined || upload.DeclineDetail != detail {
+		t.Fatalf("decoded upload %+v", upload)
+	}
+
+	cases := []struct {
+		name   string
+		mutate func(map[string]any)
+	}{
+		{"overlong", func(fields map[string]any) { fields["decline_detail"] = strings.Repeat("a", 257) }},
+		{"control character", func(fields map[string]any) { fields["decline_detail"] = "line\nbreak" }},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			payload := clientBattleDeclinedPayload(t, testCase.mutate)
+			if _, err := decodeClientUpload(payload); err == nil {
+				t.Fatal("accepted an invalid decline_detail")
+			}
+		})
+	}
+
+	onUploaded := clientBattleUploadedPayload(t, func(fields map[string]any) { fields["decline_detail"] = "x" })
+	if _, err := decodeClientUpload(onUploaded); err == nil {
+		t.Fatal("accepted decline_detail on an UPLOADED result")
+	}
+}
+
+func TestDecodeClientUploadBatchEnvelope(t *testing.T) {
+	attempts := batchAttemptIDs(8)
+	uploads, batch, err := decodeClientUploads(clientBattleBatchPayload(t, attempts, nil))
+	if err != nil || !batch || len(uploads) != 8 {
+		t.Fatalf("batch decoded uploads=%d batch=%v err=%v", len(uploads), batch, err)
+	}
+	for index, upload := range uploads {
+		if upload.AttemptID.String() != attempts[index] {
+			t.Fatalf("upload %d attempt %s", index, upload.AttemptID)
+		}
+	}
+
+	if _, batch, err = decodeClientUploads(clientBattleBatchPayload(t, attempts[:1], nil)); err != nil || !batch {
+		t.Fatalf("single-element batch batch=%v err=%v", batch, err)
+	}
+
+	if _, _, err = decodeClientUploads(clientBattleBatchPayload(t, nil, nil)); err == nil {
+		t.Fatal("accepted an empty batch")
+	}
+	if _, _, err = decodeClientUploads(clientBattleBatchPayload(t, batchAttemptIDs(9), nil)); err == nil {
+		t.Fatal("accepted a nine-job batch")
+	}
+
+	mixed := clientBattleBatchFields(t, attempts[:1], nil)
+	mixed["result"] = "UPLOADED"
+	mixedRaw, err := json.Marshal(mixed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = decodeClientUploads(mixedRaw); err == nil {
+		t.Fatal("accepted a mixed single-job and batch envelope")
+	}
+
+	duplicate := strings.Replace(string(clientBattleUploadedPayload(t, nil)), `"engine_ms":250,`, `"engine_ms":250,"engine_ms":250,`, 1)
+	nested := clientBattleBatchFields(t, nil, nil)
+	nested["uploads"] = []json.RawMessage{json.RawMessage(duplicate)}
+	nestedRaw, err := json.Marshal(nested)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = decodeClientUploads(nestedRaw); err == nil {
+		t.Fatal("accepted a duplicate member inside a batch job")
+	}
+
+	if _, _, err = decodeClientUploads(make([]byte, clientBattleBatchUploadMaxBytes+1)); err == nil {
+		t.Fatal("accepted a body over the 8 MiB batch cap")
+	}
+}
+
+func TestClientBattleUploadDispatcherAcceptsABatch(t *testing.T) {
+	actor := clientBattleTestActor(t)
+	attempts := batchAttemptIDs(3)
+	service := &clientBattleFakeService{state: appcombat.ClientUploadStored}
+	dispatcher := ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}
+
+	response := clientBattleDispatch(dispatcher, clientBattleBatchPayload(t, attempts, nil), "bearer")
+	if response.HTTPStatus != http.StatusOK || response.Body["state"] != "STORED" {
+		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+	states, ok := response.Body["states"].([]string)
+	if !ok || len(states) != 3 {
+		t.Fatalf("states=%#v", response.Body["states"])
+	}
+	for index, state := range states {
+		if state != "STORED" {
+			t.Fatalf("state %d = %q", index, state)
+		}
+	}
+	if len(service.uploads) != 3 {
+		t.Fatalf("service saw %d uploads", len(service.uploads))
+	}
+	for index, upload := range service.uploads {
+		if upload.AttemptID.String() != attempts[index] {
+			t.Fatalf("upload %d attempt %s", index, upload.AttemptID)
+		}
+	}
+}
+
+func TestClientBattleUploadDispatcherBatchProcessesAllSiblingsOnRefusal(t *testing.T) {
+	actor := clientBattleTestActor(t)
+	attempts := batchAttemptIDs(3)
+	service := &clientBattleFakeService{state: appcombat.ClientUploadStored, err: appcombat.ErrClientBattleExpired, errAt: 2}
+	dispatcher := ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}
+
+	response := clientBattleDispatch(dispatcher, clientBattleBatchPayload(t, attempts, nil), "bearer")
+	if response.HTTPStatus != http.StatusConflict || response.Body["error"] != clientBattleExpired {
+		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+	if !errors.Is(response.Cause, appcombat.ErrClientBattleExpired) {
+		t.Fatalf("cause=%v", response.Cause)
+	}
+	if len(service.uploads) != 3 {
+		t.Fatalf("a refused batch must still store valid later siblings: saw %d uploads", len(service.uploads))
+	}
+}
+
+func TestClientBattleUploadDispatcherIsolatesMalformedBatchElementFromValidSibling(t *testing.T) {
+	actor := clientBattleTestActor(t)
+	attempts := batchAttemptIDs(2)
+	service := &clientBattleFakeService{state: appcombat.ClientUploadStored}
+	dispatcher := ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}
+	payload := clientBattleBatchPayload(t, attempts, func(index int, fields map[string]any) {
+		if index == 1 {
+			fields["outcome"].(map[string]any)["frames"] = json.RawMessage("900.0")
+		}
+	})
+
+	response := clientBattleDispatch(dispatcher, payload, "bearer")
+	if response.HTTPStatus != http.StatusBadRequest || response.Body["error"] != clientBattleInvalid {
+		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+	if len(service.uploads) != 1 || service.uploads[0].AttemptID.String() != attempts[0] {
+		t.Fatalf("valid sibling must still upload: got %v", service.uploads)
+	}
+	if len(service.declinedIDs) != 1 || service.declinedIDs[0].String() != attempts[1] {
+		t.Fatalf("only malformed element must be declined: got %v", service.declinedIDs)
 	}
 }
