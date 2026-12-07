@@ -202,6 +202,9 @@ func TestEventWaveE13BNative(t *testing.T) {
 	if !ok || waveE1BNumber(t, stage["round"]) != 0 || waveE1BNumber(t, stage["stage"]) != 0 || waveE1BNumber(t, stage["subDay"]) != 0 {
 		t.Fatalf("stage_info = %#v", fight["stage_info"])
 	}
+	if waveE1BNumber(t, body["start_time"]) <= 0 || waveE1BNumber(t, body["end_time"]) <= waveE1BNumber(t, body["start_time"]) {
+		t.Fatalf("3009 start_time/end_time = %v / %v", body["start_time"], body["end_time"])
+	}
 
 	// 3016 without the equipped bait is refused.
 	status, body = waveE13BCall(t, f.events, a, stockruntime.FishingStartMID, map[string]any{}, op())
@@ -218,6 +221,15 @@ func TestEventWaveE13BNative(t *testing.T) {
 	}
 	if got := waveE10EStack(t, p, a, d.BaitItemIDs[0]); got != 1 {
 		t.Fatalf("bait after start = %d", got)
+	}
+	// A second distinct 3016 while an attempt is already active must be refused
+	// without debiting extra bait.
+	status, body = waveE13BCall(t, f.events, a, stockruntime.FishingStartMID, map[string]any{}, op())
+	if status != http.StatusConflict {
+		t.Fatalf("second active 3016: %d %#v", status, body)
+	}
+	if got := waveE10EStack(t, p, a, d.BaitItemIDs[0]); got != 1 {
+		t.Fatalf("bait after refused active 3016 = %d, want 1", got)
 	}
 	endOp := op()
 	status, body = waveE13BCall(t, f.events, a, stockruntime.FishingEndMID, map[string]any{"is_success": int64(1)}, endOp)

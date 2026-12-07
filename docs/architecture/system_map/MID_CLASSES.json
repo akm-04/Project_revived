@@ -177183,7 +177183,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee13b/service.go",
-     "line": 466,
+     "line": 471,
      "value": "repeatable_read"
     }
    ],
@@ -177191,7 +177191,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee13b/service.go",
-     "line": 466,
+     "line": 471,
      "value": "true"
     }
    ],
@@ -177199,7 +177199,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee13b/service.go",
-     "line": 466,
+     "line": 471,
      "value": "1"
     }
    ],
@@ -177210,7 +177210,7 @@
      "file": "internal/application/events/wavee13b/service.go",
      "function": "Fishing.CollectInfo",
      "isolation": "repeatable_read",
-     "line": 466,
+     "line": 471,
      "read_only": "true",
      "retry": "1"
     }

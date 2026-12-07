@@ -168,6 +168,8 @@ func (f *Fishing) Info(ctx context.Context, actor identity.ActorContext, op oper
 			// shop window indexes buy_times by shop id, so the shop list is a
 			// 1-based array in activity_fish_shop row order, not an object.
 			reply = map[string]any{
+				"start_time": occurrence.StartsAt.Unix(),
+				"end_time":   occurrence.EndsAt.Unix(),
 				"fishing_info": map[string]any{
 					"fishing_rod": state.Rod, "fishhook": state.Hook,
 					"fishing_bait": state.Bait, "fishing_exp": state.Exp,
@@ -202,6 +204,9 @@ func (f *Fishing) startBody(ctx context.Context, scope appevents.MutationScope) 
 	state, err := f.loadState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
 	if err != nil {
 		return nil, err
+	}
+	if state.Active {
+		return nil, refused("a fishing attempt is already active")
 	}
 	baitID, found := d.EquipItemID(d.BaitEquip, state.Bait)
 	if !found {
