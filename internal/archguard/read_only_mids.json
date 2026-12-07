@@ -104,6 +104,14 @@
   {"mid": 2552, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
   {"mid": 2553, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
   {"mid": 3009, "function": "Fishing.Info", "file": "internal/application/events/wavee13b/service.go"},
-  {"mid": 3022, "function": "Fishing.CollectInfo", "file": "internal/application/events/wavee13b/service.go"}
+  {"mid": 3022, "function": "Fishing.CollectInfo", "file": "internal/application/events/wavee13b/service.go"},
+  {"mid": 2210, "function": "Child.AwardInfos", "file": "internal/application/events/wavee13c/service.go"},
+  {"mid": 2210, "function": "Child.PlayerInfoByNum", "file": "internal/application/events/wavee13c/service.go"},
+  {"mid": 2211, "function": "Child.AwardInfos", "file": "internal/application/events/wavee13c/service.go"},
+  {"mid": 2211, "function": "Child.PlayerInfoByNum", "file": "internal/application/events/wavee13c/service.go"},
+  {"mid": 2226, "function": "Child.AwardInfos", "file": "internal/application/events/wavee13c/service.go"},
+  {"mid": 2226, "function": "Child.PlayerInfoByNum", "file": "internal/application/events/wavee13c/service.go"},
+  {"mid": 2227, "function": "Child.AwardInfos", "file": "internal/application/events/wavee13c/service.go"},
+  {"mid": 2227, "function": "Child.PlayerInfoByNum", "file": "internal/application/events/wavee13c/service.go"}
  ]
 }

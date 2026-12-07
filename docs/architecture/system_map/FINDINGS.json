@@ -282,11 +282,11 @@
   }
  ],
  "client_senders_without_live_handler": {
-  "count": 412,
-  "window_sender_mid_count": 76,
+  "count": 403,
+  "window_sender_mid_count": 67,
   "non_window_sender_mid_count": 336,
   "registration_status_counts": {
-   "inactive_fallback": 380,
+   "inactive_fallback": 371,
    "no_registration": 1,
    "unattributed_registration": 31,
    "registration_without_dispatch_handler": 0
@@ -1974,123 +1974,6 @@
     "non_window_sender_files": [
      "app/model/AcademyArena.lua"
     ],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2208,
-    "name": "LOTTERY_SELECT_NUM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/LotteryNumberWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/LotteryNumberWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2209,
-    "name": "LOTTERY_AUTO_SELECT_NUMS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1116.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1116.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2210,
-    "name": "LOTTERY_GET_AWARD_INFOS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1116.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1116.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2211,
-    "name": "LOTTERY_GET_PLAYER_INFO_BY_NUM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/LotteryNumberWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/LotteryNumberWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2224,
-    "name": "LOTTERY_CONSUME_SELECT_NUM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/LotteryNumberConsumeWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/LotteryNumberConsumeWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2225,
-    "name": "LOTTERY_CONSUME_AUTO_SELECT_NUMS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1148.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1148.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2226,
-    "name": "LOTTERY_CONSUME_GET_AWARD_INFOS",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/activities/Activity1148.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/activities/Activity1148.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2227,
-    "name": "LOTTERY_CONSUME_GET_PLAYER_INFO_BY_NUM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/LotteryNumberConsumeWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/LotteryNumberConsumeWindow.lua"
-    ],
-    "non_window_sender_files": [],
-    "runtime_reachability": "unknown"
-   },
-   {
-    "mid": 2228,
-    "name": "LOTTERY_CONSUME_BUY_ITEM",
-    "registration_status": "inactive_fallback",
-    "senders": [
-     "app/windows/LotteryBuyConsumeWindow.lua"
-    ],
-    "window_sender_files": [
-     "app/windows/LotteryBuyConsumeWindow.lua"
-    ],
-    "non_window_sender_files": [],
     "runtime_reachability": "unknown"
    },
    {
@@ -5766,7 +5649,7 @@
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {
-  "count": 452,
+  "count": 443,
   "mids": [
    6,
    17,
@@ -5944,15 +5827,6 @@
    2089,
    2090,
    2091,
-   2208,
-   2209,
-   2210,
-   2211,
-   2224,
-   2225,
-   2226,
-   2227,
-   2228,
    2320,
    2321,
    2322,
