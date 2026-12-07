@@ -114,7 +114,8 @@ func waveE7Services(t *testing.T, p *pg.Pool) waveE7Fixture {
 	runtime := activitydirectory.Runtime{Directory: activitydirectory.Directory{Registry: registry}, Time: pg.AuthoritativeTime{Queryer: p}}
 
 	packResolver := appeventsiappacks.Resolver{
-		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Gifts: eventstore.ContentGifts{}, Definitions: eventstore.Store{}, Grant: choiceGrant,
+		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Claims: eventstore.Store{},
+		Gifts: eventstore.ContentGifts{}, Definitions: eventstore.Store{}, Grant: choiceGrant,
 	}
 	resolver := appeventswavee7.Router{Resolvers: []appeventswavee7.PackResolver{levelCharge, cultivate, fundNew}, Fallback: packResolver}
 	charge := commerceprivilege.Charge{

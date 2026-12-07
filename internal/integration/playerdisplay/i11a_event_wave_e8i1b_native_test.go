@@ -112,7 +112,7 @@ func waveE8I1BServices(t *testing.T, p *pg.Pool) waveE8I1BFixture {
 	}
 	router := appeventswavee8d2.Router{
 		Resolvers: []appeventswavee8d2.PackResolver{packResolver},
-		Fallback: appeventsiappacks.Resolver{Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{},
+		Fallback: appeventsiappacks.Resolver{Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Claims: eventstore.Store{},
 			Gifts: eventstore.ContentGifts{}, Grant: choiceGrant},
 	}
 	charge := commerceprivilege.Charge{

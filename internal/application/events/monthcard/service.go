@@ -18,9 +18,11 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-// Claims reads the shared claim ledger rows of one occurrence.
+// Claims reads the shared claim ledger rows of one occurrence and whether the
+// same three-day window was already claimed in another occurrence.
 type Claims interface {
 	ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]appevents.Claim, error)
+	PeriodClaimOutsideOccurrenceTx(context.Context, tx.Queryer, int64, int64, int64, string) (bool, error)
 }
 
 // Gifts expands one gift row of the caller-pinned content revision.
@@ -67,6 +69,12 @@ func (c Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.Pl
 			break
 		}
 	}
+	if !awarded {
+		awarded, err = c.Claims.PeriodClaimOutsideOccurrenceTx(ctx, q, int64(playerID), occurrence.ID, 1, period)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return d.Details(at, awarded), nil
 }
 
@@ -92,8 +100,16 @@ func (c Child) ClaimRewardTx(ctx context.Context, scope appevents.MutationScope,
 	if !snapshot.MonthCardActive {
 		return appevents.ClaimResult{}, refused("month card is not active")
 	}
+	period := d.WindowPeriod(at)
+	claimedElsewhere, err := c.Claims.PeriodClaimOutsideOccurrenceTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, 1, period)
+	if err != nil {
+		return appevents.ClaimResult{}, err
+	}
+	if claimedElsewhere {
+		return appevents.ClaimResult{}, refused("the monthly gift is already claimed in this window")
+	}
 	result, err := c.Entitlements.ClaimTx(ctx, scope,
-		appevents.Entitlement{RowID: 1, Period: d.WindowPeriod(at), Choice: 1},
+		appevents.Entitlement{RowID: 1, Period: period, Choice: 1},
 		func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
 			lines, found, err := c.Gifts.GiftTxAtRevision(ctx, read.Query, read.ContentRevision, d.GiftID)
 			if err != nil {

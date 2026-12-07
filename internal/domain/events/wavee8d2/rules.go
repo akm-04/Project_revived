@@ -31,6 +31,10 @@ const (
 	// BarleyBankEndSeconds is misc.lua bank_activity_end_time: phase 2 closes
 	// seven days after begin_time (Activity1098.lua:109-110).
 	BarleyBankEndSeconds int64 = 604800
+	// SupplyBoxDiscountSeconds is misc.lua activity_level_charge2_discount_time:
+	// the discounted charge id is offered for twelve hours after open_time
+	// (Activity1213.lua:93-94).
+	SupplyBoxDiscountSeconds int64 = 43200
 )
 
 // ErrRefused is one permanent claim or purchase refusal.
@@ -351,6 +355,16 @@ func SupplyBoxPurchaseAllowed(row SupplyBoxRow, level int64, purchased map[int64
 		return ErrRefused
 	}
 	return nil
+}
+
+// SupplyBoxDiscountExpired reports whether a discounted charge id is past the
+// twelve-hour window that opens with the occurrence (Activity1213.lua:93-94:
+// the client keeps the discount while now-open_time <= 43200).
+func SupplyBoxDiscountExpired(row SupplyBoxRow, chargeID int64, openTime, at time.Time) bool {
+	if chargeID != row.DiscountChargeID {
+		return false
+	}
+	return at.After(openTime.Add(time.Duration(SupplyBoxDiscountSeconds) * time.Second))
 }
 
 // DayWindow is the current game day capped at the occurrence start and the

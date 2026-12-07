@@ -307,6 +307,9 @@ func TestDateReplyCarriesIsAwarded(t *testing.T) {
 	if result.Counters["is_awarded"] != int64(0) {
 		t.Fatalf("1093 step 1 counters = %#v, want is_awarded=0", result.Counters)
 	}
+	if result.Counters["day_count"] != int64(2) {
+		t.Fatalf("1093 step 1 counters = %#v, want day_count=2", result.Counters)
+	}
 	// Step 6 with steps 1..5 claimed completes the event, so is_awarded becomes 1.
 	prevClaims := fakeClaims{rows: []ledgerClaim{
 		{tier: 1, period: appevents.PermanentPeriod()},
@@ -324,7 +327,10 @@ func TestDateReplyCarriesIsAwarded(t *testing.T) {
 	if doneResult.Counters["is_awarded"] != int64(1) {
 		t.Fatalf("1093 step 6 counters = %#v, want is_awarded=1", doneResult.Counters)
 	}
-	if module := Module(child); len(module.RewardCounters) != 1 || module.RewardCounters[0] != "is_awarded" {
+	if doneResult.Counters["day_count"] != int64(0) {
+		t.Fatalf("1093 step 6 counters = %#v, want day_count=0", doneResult.Counters)
+	}
+	if module := Module(child); len(module.RewardCounters) != 2 || module.RewardCounters[0] != "is_awarded" || module.RewardCounters[1] != "day_count" {
 		t.Fatalf("1093 module counters = %#v", module.RewardCounters)
 	}
 }

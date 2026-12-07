@@ -38,8 +38,14 @@ type fakeLedger struct {
 	rows []appevents.Claim
 }
 
-func (f *fakeLedger) ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]appevents.Claim, error) {
-	return append([]appevents.Claim(nil), f.rows...), nil
+func (f *fakeLedger) ClaimsForPlayerTx(_ context.Context, _ tx.Queryer, playerID, occurrenceID int64, _ int) ([]appevents.Claim, error) {
+	out := make([]appevents.Claim, 0, len(f.rows))
+	for _, row := range f.rows {
+		if row.PlayerID == playerID && row.OccurrenceID == occurrenceID {
+			out = append(out, row)
+		}
+	}
+	return out, nil
 }
 
 func (f *fakeLedger) ClaimTx(_ context.Context, _ tx.Queryer, playerID, occurrenceID, tier int64, period string) (*appevents.Claim, error) {
@@ -54,12 +60,22 @@ func (f *fakeLedger) ClaimTx(_ context.Context, _ tx.Queryer, playerID, occurren
 
 func (f *fakeLedger) InsertClaimTx(_ context.Context, _ tx.Tx, claim appevents.Claim) (appevents.Claim, bool, error) {
 	for _, row := range f.rows {
-		if row.Tier == claim.Tier && row.Period == claim.Period {
+		if row.PlayerID == claim.PlayerID && row.OccurrenceID == claim.OccurrenceID &&
+			row.Tier == claim.Tier && row.Period == claim.Period {
 			return row, false, nil
 		}
 	}
 	f.rows = append(f.rows, claim)
 	return claim, true, nil
+}
+
+func (f *fakeLedger) PeriodClaimOutsideOccurrenceTx(_ context.Context, _ tx.Queryer, playerID, occurrenceID, tier int64, period string) (bool, error) {
+	for _, row := range f.rows {
+		if row.PlayerID == playerID && row.OccurrenceID != occurrenceID && row.Tier == tier && row.Period == period {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (f *fakeLedger) UpdateClaimReplyTx(_ context.Context, _ tx.Tx, claim appevents.Claim, body json.RawMessage) error {
@@ -115,6 +131,11 @@ func occurrenceAt(at time.Time) events.Occurrence {
 
 func scopeAt(t *testing.T, at time.Time) appevents.MutationScope {
 	t.Helper()
+	return scopeFor(t, at, occurrenceAt(at))
+}
+
+func scopeFor(t *testing.T, at time.Time, occurrence events.Occurrence) appevents.MutationScope {
+	t.Helper()
 	var id ids.UUID
 	id[15] = 9
 	timed, err := generation.NewTimedOperation(operation.Context{ID: id, StartedAt: at}, at)
@@ -123,7 +144,7 @@ func scopeAt(t *testing.T, at time.Time) appevents.MutationScope {
 	}
 	return appevents.MutationScope{
 		Tx: testTx{}, Actor: identity.ActorContext{PlayerID: 100001, LogicalServerID: 1}, TimedOperation: timed,
-		Occurrence: occurrenceAt(at),
+		Occurrence: occurrence,
 		Definition: appevents.DefinitionRecord{ActivityID: d.ActivityID, ContentRevision: "content",
 			Body: events.Definition{ActivityID: d.ActivityID, Revision: 1, Archetype: events.ArchetypeMinigame}},
 		ContentRevision: "content", GrantOperation: operation.Context{ID: id, StartedAt: at},
@@ -141,8 +162,9 @@ func TestDetailsReadTheCurrentWindow(t *testing.T) {
 	if details["is_awarded"] != int64(0) || details["created_time"] != d.WindowStart(at).Unix() {
 		t.Fatalf("details = %#v", details)
 	}
-	ledger.rows = []appevents.Claim{{Tier: 1, Period: d.WindowPeriod(at)}}
-	details, err = child.DetailsTx(context.Background(), testTx{}, 100001, occurrenceAt(at), at)
+	occurrence := occurrenceAt(at)
+	ledger.rows = []appevents.Claim{{PlayerID: 100001, OccurrenceID: occurrence.ID, Tier: 1, Period: d.WindowPeriod(at)}}
+	details, err = child.DetailsTx(context.Background(), testTx{}, 100001, occurrence, at)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,6 +196,31 @@ func TestClaimGrantsTheGiftOncePerWindow(t *testing.T) {
 	}
 	if len(again.Awards) != 1 || len(grants.plans) != 1 {
 		t.Fatalf("duplicate granted again: %#v %d", again.Awards, len(grants.plans))
+	}
+}
+
+func TestClaimRefusesAcrossAdjacentOccurrencesInOneWindow(t *testing.T) {
+	at := assetTime()
+	ledger := &fakeLedger{}
+	child, grants := newChild(ledger)
+	first := occurrenceAt(at)
+	if _, err := child.ClaimRewardTx(context.Background(), scopeFor(t, at, first), appevents.RewardRequest{ActivityID: d.ActivityID}); err != nil {
+		t.Fatal(err)
+	}
+	second := first
+	second.ID = 56
+	if _, err := child.ClaimRewardTx(context.Background(), scopeFor(t, at, second), appevents.RewardRequest{ActivityID: d.ActivityID}); !errors.Is(err, appevents.ErrClaimRejected) {
+		t.Fatalf("second occurrence err = %v", err)
+	}
+	if len(ledger.rows) != 1 || len(grants.plans) != 1 {
+		t.Fatalf("second occurrence granted again: rows=%d plans=%d", len(ledger.rows), len(grants.plans))
+	}
+	details, err := child.DetailsTx(context.Background(), testTx{}, 100001, second, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if details["is_awarded"] != int64(1) {
+		t.Fatalf("second occurrence details = %#v", details)
 	}
 }
 

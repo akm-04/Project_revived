@@ -32,7 +32,6 @@ func (o *fakeOccurrences) ActiveOccurrenceTx(_ context.Context, _ tx.Queryer, _ 
 
 type fakeCharges struct {
 	counts   map[int64]int64
-	lastBuys map[int64]int64
 	from, to time.Time
 	ids      []int64
 	err      error
@@ -44,7 +43,28 @@ func (c *fakeCharges) PlayerProductCountsTx(_ context.Context, _ tx.Queryer, _ i
 }
 
 func (c *fakeCharges) PlayerProductLastBuysTx(_ context.Context, _ tx.Queryer, _ identity.PlayerID, _ []int64) (map[int64]int64, error) {
-	return c.lastBuys, c.err
+	return nil, c.err
+}
+
+type fakeClaims struct {
+	counts map[int64]map[int64]int64
+}
+
+func (f *fakeClaims) ClaimCountsByAwardTx(_ context.Context, _ tx.Queryer, _ int64, occurrenceID int64) (map[int64]int64, error) {
+	return f.counts[occurrenceID], nil
+}
+
+func (f *fakeClaims) InsertClaimTx(_ context.Context, _ tx.Tx, claim appevents.Claim) (appevents.Claim, bool, error) {
+	if f.counts == nil {
+		f.counts = make(map[int64]map[int64]int64)
+	}
+	byAward := f.counts[claim.OccurrenceID]
+	if byAward == nil {
+		byAward = make(map[int64]int64)
+		f.counts[claim.OccurrenceID] = byAward
+	}
+	byAward[claim.Tier]++
+	return claim, true, nil
 }
 
 type fakeDefinitions struct {
@@ -77,8 +97,8 @@ func TestDetailsSingleAndRows(t *testing.T) {
 	starts := time.Date(2026, 12, 5, 5, 0, 0, 0, time.UTC)
 	at := starts.Add(time.Hour)
 	occurrence := testOccurrence(d.TimeLimit1115ActivityID, starts)
-	charges := &fakeCharges{counts: map[int64]int64{}, lastBuys: map[int64]int64{}}
-	child := Child{ActivityID: d.TimeLimit1115ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{}, Charges: charges, Gifts: &fakeGifts{}, Definitions: testDefinitions("rev")}}
+	charges := &fakeCharges{counts: map[int64]int64{}}
+	child := Child{ActivityID: d.TimeLimit1115ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{}, Charges: charges, Claims: &fakeClaims{}, Gifts: &fakeGifts{}, Definitions: testDefinitions("rev")}}
 	details, err := child.DetailsTx(context.Background(), fakeQueryer{}, identity.PlayerID(7), occurrence, at)
 	if err != nil || !reflect.DeepEqual(details, map[string]any{"is_can_buy": int64(1)}) {
 		t.Fatalf("details = %#v err = %v", details, err)
@@ -97,15 +117,16 @@ func TestDetailsSingleAndRows(t *testing.T) {
 	}
 }
 
-// TestDetailsFallsBackToTheLastPurchase covers 1233: its gift carries no
-// crystal, so the charge ledger stays empty and the purchase row is the only
-// record of the occurrence purchase.
-func TestDetailsFallsBackToTheLastPurchase(t *testing.T) {
+// TestDetailsReadsTheOccurrencePurchase covers 1233: its gift carries no
+// crystal, so the charge ledger stays empty and the occurrence-keyed claim row
+// is the record of the purchase.
+func TestDetailsReadsTheOccurrencePurchase(t *testing.T) {
 	starts := time.Date(2026, 12, 5, 5, 0, 0, 0, time.UTC)
 	at := starts.Add(time.Hour)
 	occurrence := testOccurrence(d.Select1233ActivityID, starts)
-	charges := &fakeCharges{counts: map[int64]int64{}, lastBuys: map[int64]int64{81006002: starts.Add(time.Minute).Unix()}}
-	child := Child{ActivityID: d.Select1233ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{}, Charges: charges, Gifts: &fakeGifts{}, Definitions: testDefinitions("rev")}}
+	charges := &fakeCharges{counts: map[int64]int64{}}
+	claims := &fakeClaims{counts: map[int64]map[int64]int64{occurrence.ID: {81006002: 1}}}
+	child := Child{ActivityID: d.Select1233ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{}, Charges: charges, Claims: claims, Gifts: &fakeGifts{}, Definitions: testDefinitions("rev")}}
 	details, err := child.DetailsTx(context.Background(), fakeQueryer{}, identity.PlayerID(7), occurrence, at)
 	if err != nil || details["buy_id"] != int64(81006002) {
 		t.Fatalf("1233 details = %#v err = %v", details, err)
@@ -113,12 +134,11 @@ func TestDetailsFallsBackToTheLastPurchase(t *testing.T) {
 }
 
 type resolverCase struct {
-	name     string
-	counts   map[int64]int64
-	lastBuys map[int64]int64
-	lines    []events.RewardLine
-	found    bool
-	wantErr  error
+	name    string
+	counts  map[int64]int64
+	lines   []events.RewardLine
+	found   bool
+	wantErr error
 }
 
 func TestResolveEventPackTx(t *testing.T) {
@@ -149,11 +169,8 @@ func TestResolveEventPackTx(t *testing.T) {
 			if test.counts == nil {
 				test.counts = map[int64]int64{}
 			}
-			if test.lastBuys == nil {
-				test.lastBuys = map[int64]int64{}
-			}
 			gifts := &fakeGifts{lines: test.lines, found: test.found}
-			child := Child{ActivityID: d.TimeLimit1115ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{occurrence: occurrencePtr(testOccurrence(d.TimeLimit1115ActivityID, starts))}, Charges: &fakeCharges{counts: test.counts, lastBuys: test.lastBuys}, Gifts: gifts, Definitions: testDefinitions("rev")}}
+			child := Child{ActivityID: d.TimeLimit1115ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{occurrence: occurrencePtr(testOccurrence(d.TimeLimit1115ActivityID, starts))}, Charges: &fakeCharges{counts: test.counts}, Claims: &fakeClaims{}, Gifts: gifts, Definitions: testDefinitions("rev")}}
 			a := identity.ActorContext{PlayerID: identity.PlayerID(7), LogicalServerID: identity.LogicalServerID(3)}
 			product, lines, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 80003001, "rev", at, operation.Context{})
 			if !errors.Is(err, test.wantErr) {
@@ -186,7 +203,8 @@ func TestResolveEventPackTxUsesTheOccurrencePinnedRevision(t *testing.T) {
 	gifts := &fakeGifts{lines: []events.RewardLine{{Kind: events.RewardKindCurrency, ResourceKey: "crystal", Amount: 500}, {Kind: events.RewardKindItem, ItemID: 50001517, Amount: 1}}, found: true}
 	child := Child{ActivityID: d.TimeLimit1115ActivityID, Resolver: Resolver{
 		Occurrences: &fakeOccurrences{occurrence: occurrencePtr(occurrence)},
-		Charges:     &fakeCharges{counts: map[int64]int64{}, lastBuys: map[int64]int64{}},
+		Charges:     &fakeCharges{counts: map[int64]int64{}},
+		Claims:      &fakeClaims{},
 		Gifts:       gifts,
 		Definitions: testDefinitions("pinned-rev"),
 	}}
@@ -213,7 +231,8 @@ func TestResolveEventPackTx1163CarriesVIPExp(t *testing.T) {
 		gifts := &fakeGifts{lines: []events.RewardLine{{Kind: events.RewardKindItem, ItemID: 50001014, Amount: 5}}, found: true}
 		child := Child{ActivityID: d.GoogleAd1163ActivityID, Resolver: Resolver{
 			Occurrences: &fakeOccurrences{occurrence: occurrencePtr(occurrence)},
-			Charges:     &fakeCharges{counts: map[int64]int64{}, lastBuys: map[int64]int64{}},
+			Charges:     &fakeCharges{counts: map[int64]int64{}},
+			Claims:      &fakeClaims{},
 			Gifts:       gifts,
 			Definitions: testDefinitions("rev"),
 		}}
@@ -227,37 +246,76 @@ func TestResolveEventPackTx1163CarriesVIPExp(t *testing.T) {
 
 func TestResolveEventPackTxRefusesAnInactiveOccurrence(t *testing.T) {
 	starts := time.Date(2026, 12, 5, 5, 0, 0, 0, time.UTC)
-	child := Child{ActivityID: d.TimeLimit1115ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{}, Charges: &fakeCharges{counts: map[int64]int64{}, lastBuys: map[int64]int64{}}, Gifts: &fakeGifts{found: true}, Definitions: testDefinitions("rev")}}
+	child := Child{ActivityID: d.TimeLimit1115ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{}, Charges: &fakeCharges{counts: map[int64]int64{}}, Claims: &fakeClaims{}, Gifts: &fakeGifts{found: true}, Definitions: testDefinitions("rev")}}
 	a := identity.ActorContext{PlayerID: identity.PlayerID(7), LogicalServerID: identity.LogicalServerID(3)}
 	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 80003001, "rev", starts, operation.Context{}); !errors.Is(err, dp.ErrChargeRefused) {
 		t.Fatalf("err = %v, want ErrChargeRefused", err)
 	}
 }
 
-func TestResolveEventPackTx1233RefusesSameSecondAndOtherChoice(t *testing.T) {
+func TestResolveEventPackTx1233RefusesASecondChoice(t *testing.T) {
 	starts := time.Date(2026, 12, 5, 5, 0, 0, 0, time.UTC)
 	at := starts.Add(time.Hour)
+	occurrence := testOccurrence(d.Select1233ActivityID, starts)
 	gifts := &fakeGifts{lines: []events.RewardLine{{Kind: events.RewardKindItem, ItemID: 50001015, Amount: 1}}, found: true}
+	claims := &fakeClaims{counts: map[int64]map[int64]int64{occurrence.ID: {81006001: 1}}}
 	child := Child{
 		ActivityID: d.Select1233ActivityID,
 		Resolver: Resolver{
-			Occurrences: &fakeOccurrences{occurrence: occurrencePtr(testOccurrence(d.Select1233ActivityID, starts))},
-			Charges:     &fakeCharges{counts: map[int64]int64{}, lastBuys: map[int64]int64{81006001: at.Unix()}},
+			Occurrences: &fakeOccurrences{occurrence: occurrencePtr(occurrence)},
+			Charges:     &fakeCharges{counts: map[int64]int64{}},
+			Claims:      claims,
 			Gifts:       gifts,
 			Definitions: testDefinitions("rev"),
 		},
 	}
 	a := identity.ActorContext{PlayerID: identity.PlayerID(7), LogicalServerID: identity.LogicalServerID(3)}
 	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 81006001, "rev", at, operation.Context{}); !errors.Is(err, dp.ErrChargeRefused) {
-		t.Fatalf("same-second repeat err = %v, want ErrChargeRefused", err)
+		t.Fatalf("repeat err = %v, want ErrChargeRefused", err)
 	}
 	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 81006002, "rev", at, operation.Context{}); !errors.Is(err, dp.ErrChargeRefused) {
 		t.Fatalf("other choice err = %v, want ErrChargeRefused", err)
 	}
 }
 
+// TestResolveEventPackTx1233CountsByOccurrenceNotBySecond covers two adjacent
+// zero-diamond occurrences inside one whole second: the first occurrence's
+// purchase must not block the second.
+func TestResolveEventPackTx1233CountsByOccurrenceNotBySecond(t *testing.T) {
+	starts := time.Date(2026, 12, 5, 5, 0, 0, 0, time.UTC)
+	at := starts.Add(time.Hour)
+	occurrence := testOccurrence(d.Select1233ActivityID, starts)
+	occurrence.ID = 603
+	gifts := &fakeGifts{lines: []events.RewardLine{{Kind: events.RewardKindItem, ItemID: 50001015, Amount: 1}}, found: true}
+	claims := &fakeClaims{}
+	child := Child{
+		ActivityID: d.Select1233ActivityID,
+		Resolver: Resolver{
+			Occurrences: &fakeOccurrences{occurrence: occurrencePtr(occurrence)},
+			Charges:     &fakeCharges{counts: map[int64]int64{}, from: at, to: at},
+			Claims:      claims,
+			Gifts:       gifts,
+			Definitions: testDefinitions("rev"),
+		},
+	}
+	a := identity.ActorContext{PlayerID: identity.PlayerID(7), LogicalServerID: identity.LogicalServerID(3)}
+	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 81006001, "rev", at, operation.Context{}); err != nil {
+		t.Fatalf("first occurrence err = %v", err)
+	}
+	next := occurrence
+	next.ID = 604
+	next.StartsAt = at.Add(200 * time.Millisecond)
+	child.Occurrences = &fakeOccurrences{occurrence: occurrencePtr(next)}
+	if _, _, err := child.ResolveEventPackTx(context.Background(), fakeQueryer{}, a, 81006001, "rev", next.StartsAt, operation.Context{}); err != nil {
+		t.Fatalf("same-second next occurrence err = %v, want a new purchase", err)
+	}
+	if claims.counts[603][81006001] != 1 || claims.counts[604][81006001] != 1 {
+		t.Fatalf("occurrence purchase counts = %#v", claims.counts)
+	}
+}
+
 func TestModuleRegisters(t *testing.T) {
-	child := Child{ActivityID: d.TimeLimit1115ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{}, Charges: &fakeCharges{}, Gifts: &fakeGifts{}, Definitions: testDefinitions("rev")}}
+	child := Child{ActivityID: d.TimeLimit1115ActivityID, Resolver: Resolver{Occurrences: &fakeOccurrences{}, Charges: &fakeCharges{}, Claims: &fakeClaims{}, Gifts: &fakeGifts{}, Definitions: testDefinitions("rev")}}
 	if _, err := appevents.NewModules(append(appevents.CoreModules(), Module(child))...); err != nil {
 		t.Fatal(err)
 	}

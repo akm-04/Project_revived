@@ -3,6 +3,7 @@ package vipweekly
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -37,10 +38,18 @@ func (tag testTag) RowsAffected() int64 { return int64(tag) }
 type fakeClaims struct {
 	rows            []appevents.Claim
 	loseReservation bool
+	prefixes        []string
 }
 
-func (f *fakeClaims) ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]appevents.Claim, error) {
-	return append([]appevents.Claim(nil), f.rows...), nil
+func (f *fakeClaims) ClaimCountsByAwardPeriodPrefixTx(_ context.Context, _ tx.Queryer, _ int64, occurrenceID int64, prefix string) (map[int64]int64, error) {
+	f.prefixes = append(f.prefixes, prefix)
+	counts := make(map[int64]int64)
+	for _, row := range f.rows {
+		if row.OccurrenceID == occurrenceID && strings.HasPrefix(row.Period, prefix+":") {
+			counts[row.Tier]++
+		}
+	}
+	return counts, nil
 }
 
 func (f *fakeClaims) InsertClaimTx(_ context.Context, _ tx.Tx, claim appevents.Claim) (appevents.Claim, bool, error) {
@@ -130,9 +139,9 @@ func TestDetailsReadsTheCurrentWeek(t *testing.T) {
 	at := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
 	week := d.WeekPeriod(at)
 	claims := &fakeClaims{rows: []appevents.Claim{
-		{Tier: 1, Period: d.PurchasePeriod(at, 1)},
-		{Tier: 5, Period: d.PurchasePeriod(at, 2)},
-		{Tier: 7, Period: week + ":1"},
+		{OccurrenceID: runningOccurrence(at).ID, Tier: 1, Period: d.PurchasePeriod(at, 1)},
+		{OccurrenceID: runningOccurrence(at).ID, Tier: 5, Period: d.PurchasePeriod(at, 2)},
+		{OccurrenceID: runningOccurrence(at).ID, Tier: 7, Period: week + ":1"},
 	}}
 	child, _ := newChild(claims, 0, 0)
 	details, err := child.DetailsTx(context.Background(), testTx{}, 100001, runningOccurrence(at), at)
@@ -142,6 +151,30 @@ func TestDetailsReadsTheCurrentWeek(t *testing.T) {
 	nums := details["buy_nums"].([]int64)
 	if nums[0] != 1 || nums[4] != 1 || nums[6] != 1 {
 		t.Fatalf("buy_nums = %v", nums)
+	}
+}
+
+func TestDetailsCountsOnlyTheCurrentWeekBeyondTheLifetimePage(t *testing.T) {
+	at := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
+	week := d.WeekPeriod(at)
+	rows := make([]appevents.Claim, 0, 1001)
+	for index := 0; index < 1000; index++ {
+		rows = append(rows, appevents.Claim{OccurrenceID: runningOccurrence(at).ID, Tier: int64(index%13) + 1, Period: "week:1:1"})
+	}
+	rows = append(rows, appevents.Claim{OccurrenceID: runningOccurrence(at).ID, Tier: 7, Period: week + ":1"},
+		appevents.Claim{OccurrenceID: runningOccurrence(at).ID, Tier: 7, Period: week + ":2"})
+	claims := &fakeClaims{rows: rows}
+	child, _ := newChild(claims, 0, 0)
+	details, err := child.DetailsTx(context.Background(), testTx{}, 100001, runningOccurrence(at), at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nums := details["buy_nums"].([]int64)
+	if nums[6] != 2 {
+		t.Fatalf("buy_nums = %v, want row 7 count 2 despite the lifetime rows", nums)
+	}
+	if len(claims.prefixes) != 1 || claims.prefixes[0] != week {
+		t.Fatalf("count prefixes = %v, want %q", claims.prefixes, week)
 	}
 }
 
@@ -181,7 +214,7 @@ func TestPurchaseRefusals(t *testing.T) {
 		t.Fatalf("vip = %v", err)
 	}
 
-	limited, _ := newChild(&fakeClaims{rows: []appevents.Claim{{Tier: 1, Period: d.PurchasePeriod(at, 1)}}}, 7, 5000)
+	limited, _ := newChild(&fakeClaims{rows: []appevents.Claim{{OccurrenceID: runningOccurrence(at).ID, Tier: 1, Period: d.PurchasePeriod(at, 1)}}}, 7, 5000)
 	if _, err := limited.ClaimRewardTx(context.Background(), scopeAt(t, at, occurrence), request); !errors.Is(err, appevents.ErrClaimRejected) {
 		t.Fatalf("limit = %v", err)
 	}
@@ -191,7 +224,7 @@ func TestPurchaseRefusals(t *testing.T) {
 		t.Fatalf("crystal = %v", err)
 	}
 
-	secondPurchase, _ := newChild(&fakeClaims{rows: []appevents.Claim{{Tier: 1, Period: d.PurchasePeriod(at, 1)}}}, 7, 5000)
+	secondPurchase, _ := newChild(&fakeClaims{rows: []appevents.Claim{{OccurrenceID: runningOccurrence(at).ID, Tier: 1, Period: d.PurchasePeriod(at, 1)}}}, 7, 5000)
 	if _, err := secondPurchase.ClaimRewardTx(context.Background(), scopeAt(t, at, occurrence), request); !errors.Is(err, appevents.ErrClaimRejected) {
 		t.Fatalf("second purchase = %v", err)
 	}

@@ -252,11 +252,12 @@ func (c Child) claimDate(ctx context.Context, scope appevents.MutationScope, req
 		return appevents.ClaimResult{}, err
 	}
 	claimed := append(permanentTiers(claims), row.ID)
+	dayCount := d.FirstUnclaimedDateStep(claimed)
 	isAwarded := int64(0)
-	if d.FirstUnclaimedDateStep(claimed) == 0 {
+	if dayCount == 0 {
 		isAwarded = 1
 	}
-	return appevents.ClaimResult{Awards: result.Awards, Counters: map[string]int64{"is_awarded": isAwarded}}, nil
+	return appevents.ClaimResult{Awards: result.Awards, Counters: map[string]int64{"is_awarded": isAwarded, "day_count": dayCount}}, nil
 }
 
 func (c Child) giftLines(ctx context.Context, read appevents.RewardReadScope, giftID int64) ([]events.RewardLine, error) {
@@ -328,8 +329,8 @@ func (Child) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, err
 func (c Child) AllowsNoAwardClaim() bool { return c.ActivityID == d.DailyRechargeActivityID }
 
 // Module is one activity's EA-17 registration. Event 1093's client reads the
-// refreshed is_awarded from the claim reply (Activity1093.lua:206), so its
-// module declares that transport counter.
+// refreshed is_awarded and day_count from the claim reply (Activity1093.lua:206,
+// :211-222), so its module declares those transport counters.
 func Module(child Child) appevents.Module {
 	module := appevents.Module{
 		ActivityID:          child.ActivityID,
@@ -340,7 +341,7 @@ func Module(child Child) appevents.Module {
 		Catalogue:           child,
 	}
 	if child.ActivityID == d.IndonesianDateActivityID {
-		module.RewardCounters = []string{"is_awarded"}
+		module.RewardCounters = []string{"is_awarded", "day_count"}
 	}
 	return module
 }

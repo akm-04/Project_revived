@@ -60,15 +60,8 @@ func TestWeekPeriodIsTheMondayGameWeek(t *testing.T) {
 	}
 }
 
-func TestCountsStayInsideTheirWeek(t *testing.T) {
-	at := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
-	week := WeekPeriod(at)
-	records := []Record{
-		{Tier: 5, Period: PurchasePeriod(at, 1)},
-		{Tier: 5, Period: PurchasePeriod(at, 2)},
-		{Tier: 7, Period: WeekPeriod(at.AddDate(0, 0, -7)) + ":1"},
-	}
-	counts := Counts(records, week)
+func TestCountsByAwardFillTheirRow(t *testing.T) {
+	counts := CountsByAward(map[int64]int64{5: 2, 99: 4})
 	if counts[4] != 2 || counts[6] != 0 {
 		t.Fatalf("counts = %v", counts)
 	}

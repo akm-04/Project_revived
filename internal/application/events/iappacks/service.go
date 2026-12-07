@@ -7,6 +7,7 @@ package iappacks
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	appevents "gxb.local/backend/v2/internal/application/events"
@@ -28,6 +29,13 @@ type Occurrences interface {
 // this package's name (I11A_EVENTS_SHARED_SEAMS_V1 S1).
 type ProductCharges = appevents.ProductChargeReads
 
+// Claims records and counts a zero-diamond pack purchase in the shared claim
+// ledger by occurrence, which the whole-second product last-buy row cannot.
+type Claims interface {
+	ClaimCountsByAwardTx(context.Context, tx.Queryer, int64, int64) (map[int64]int64, error)
+	InsertClaimTx(context.Context, tx.Tx, appevents.Claim) (appevents.Claim, bool, error)
+}
+
 // Gifts expands one gift row of the caller-pinned content revision.
 type Gifts interface {
 	GiftTxAtRevision(context.Context, tx.Queryer, string, int64) ([]events.RewardLine, bool, error)
@@ -45,13 +53,14 @@ type Definitions interface {
 type Resolver struct {
 	Occurrences Occurrences
 	Charges     ProductCharges
+	Claims      Claims
 	Gifts       Gifts
 	Definitions Definitions
 	Grant       appevents.ChoiceGrant
 }
 
 func (r Resolver) ready() bool {
-	return r.Occurrences != nil && r.Charges != nil && r.Gifts != nil && r.Definitions != nil
+	return r.Occurrences != nil && r.Charges != nil && r.Claims != nil && r.Gifts != nil && r.Definitions != nil
 }
 
 // Child is one Wave E4 IAP pack activity: the shared resolver plus the activity
@@ -117,6 +126,11 @@ func (r Resolver) ResolveEventPackTx(ctx context.Context, t tx.Tx, a identity.Ac
 	nonCrystal, crystal, hasHero, err := splitPackLines(rewardLines)
 	if err != nil || crystal != pack.Diamond || len(nonCrystal) == 0 {
 		return dp.ChargeProduct{}, nil, appevents.ErrUnavailable
+	}
+	if pack.Diamond == 0 {
+		if err := r.recordPackPurchase(ctx, t, a, *occurrence, chargeID, at); err != nil {
+			return dp.ChargeProduct{}, nil, err
+		}
 	}
 	if hasHero {
 		_, fungible, err := r.Grant.ResolveLinesTx(ctx, t, a, op, nonCrystal, pinned)
@@ -190,51 +204,60 @@ func fungiblePackLines(rewards []events.RewardLine) ([]grant.Line, error) {
 	return lines, nil
 }
 
-// countsTx reads the per-charge purchase counts of one occurrence read window.
-// A zero-diamond pack leaves no charge-ledger row, so a last purchase inside the
-// window raises that pack's count from 0 to 1: one purchase per occurrence is
-// the smallest limit the family ships, and the purchase row is the only durable
-// record such a pack can leave.
+// countsTx reads the per-charge purchase counts of one occurrence. A paid pack
+// counts its charge-ledger rows in the occurrence window. A zero-diamond pack
+// leaves no charge-ledger row and its product last-buy row is only whole
+// seconds, so it counts its occurrence-keyed claim rows instead.
 func (r Resolver) countsTx(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, rule d.Rule, occurrence events.Occurrence, at time.Time) (map[int64]int64, error) {
 	counts := make(map[int64]int64, len(rule.Packs))
 	from := occurrence.StartsAt
-	ended := occurrence.EndsAt != nil && !at.Before(*occurrence.EndsAt)
 	to := at
 	if occurrence.EndsAt != nil && occurrence.EndsAt.Before(to) {
 		to = *occurrence.EndsAt
-	}
-	if !to.After(from) {
-		return counts, nil
 	}
 	chargeIDs := make([]int64, len(rule.Packs))
 	for index, pack := range rule.Packs {
 		chargeIDs[index] = pack.ChargeID
 	}
-	ledger, err := r.Charges.PlayerProductCountsTx(ctx, q, playerID, from, to, chargeIDs)
-	if err != nil {
-		return nil, err
-	}
-	lastBuys, err := r.Charges.PlayerProductLastBuysTx(ctx, q, playerID, chargeIDs)
-	if err != nil {
-		return nil, err
-	}
-	lower := from.Unix()
-	upper := at.Unix()
-	for _, chargeID := range chargeIDs {
-		count := ledger[chargeID]
-		lastBuy := lastBuys[chargeID]
-		if count == 0 && lastBuy >= lower {
-			if ended {
-				if lastBuy < occurrence.EndsAt.Unix() {
-					count = 1
-				}
-			} else if lastBuy <= upper && (occurrence.EndsAt == nil || lastBuy < occurrence.EndsAt.Unix()) {
-				count = 1
-			}
+	var ledger map[int64]int64
+	if to.After(from) {
+		var err error
+		ledger, err = r.Charges.PlayerProductCountsTx(ctx, q, playerID, from, to, chargeIDs)
+		if err != nil {
+			return nil, err
 		}
-		counts[chargeID] = count
+	}
+	claims, err := r.Claims.ClaimCountsByAwardTx(ctx, q, int64(playerID), occurrence.ID)
+	if err != nil {
+		return nil, err
+	}
+	for _, pack := range rule.Packs {
+		if pack.Diamond == 0 {
+			counts[pack.ChargeID] = claims[pack.ChargeID]
+			continue
+		}
+		counts[pack.ChargeID] = ledger[pack.ChargeID]
 	}
 	return counts, nil
+}
+
+// recordPackPurchase writes the occurrence-keyed purchase row of one
+// zero-diamond pack. The claim unique key makes a concurrent second purchase
+// lose, so the pack keeps its one-per-occurrence rule without a migration.
+func (r Resolver) recordPackPurchase(ctx context.Context, t tx.Tx, a identity.ActorContext, occurrence events.Occurrence, chargeID int64, at time.Time) error {
+	_, inserted, err := r.Claims.InsertClaimTx(ctx, t, appevents.Claim{
+		PlayerID: int64(a.PlayerID), OccurrenceID: occurrence.ID, Tier: chargeID,
+		Period: appevents.PermanentPeriod(), Choice: 1, ClaimedAt: at.UTC(),
+		GrantReceipt: "events:iappacks:" + strconv.FormatInt(occurrence.ID, 10) + ":" +
+			strconv.FormatInt(int64(a.PlayerID), 10) + ":" + strconv.FormatInt(chargeID, 10),
+	})
+	if err != nil {
+		return err
+	}
+	if !inserted {
+		return dp.ErrChargeRefused
+	}
+	return nil
 }
 
 // CheckCatalogueTx is the pinned-readiness gate: every gift a pack grants must

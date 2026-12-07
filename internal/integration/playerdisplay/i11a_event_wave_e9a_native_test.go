@@ -80,7 +80,7 @@ func waveE9AServices(t *testing.T, p *pg.Pool) waveE9AFixture {
 		}
 	}
 	iapResolver := appeventsiappacks.Resolver{
-		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{},
+		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Claims: eventstore.Store{},
 		Gifts: eventstore.ContentGifts{}, Definitions: eventstore.Store{}, Grant: choiceGrant,
 	}
 	googleAd := appeventsiappacks.Child{ActivityID: eventiappacks.GoogleAd1163ActivityID, Resolver: iapResolver}

@@ -86,7 +86,8 @@ func waveE4Services(t *testing.T, p *pg.Pool) waveE4Fixture {
 		Entitlements: appevents.Entitlements{Claims: eventstore.Store{}, Grant: choiceGrant},
 	}
 	resolver := appeventsiappacks.Resolver{
-		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Gifts: eventstore.ContentGifts{}, Definitions: eventstore.Store{}, Grant: choiceGrant,
+		Occurrences: eventstore.Store{}, Charges: commerceprivilegestore.Store{}, Claims: eventstore.Store{},
+		Gifts: eventstore.ContentGifts{}, Definitions: eventstore.Store{}, Grant: choiceGrant,
 	}
 	iapChild := func(id int64) appeventsiappacks.Child {
 		return appeventsiappacks.Child{ActivityID: id, Resolver: resolver}
