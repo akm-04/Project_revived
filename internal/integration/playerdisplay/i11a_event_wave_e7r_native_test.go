@@ -24,10 +24,11 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-var waveE7RActivityIDs = []int64{1199, 1226}
+// 1199 left this DISPLAY wave when Wave E14A gave it a MINIGAME child.
+var waveE7RActivityIDs = []int64{1226}
 
-// waveE7RDays is data/tables/activity.lua:1199 14 days, 1226 7 days.
-var waveE7RDays = map[int64]int64{1199: 14, 1226: 7}
+// waveE7RDays is data/tables/activity.lua:1226 7 days.
+var waveE7RDays = map[int64]int64{1226: 7}
 
 func TestEventWaveE7RNative(t *testing.T) {
 	p := pool(t)
@@ -178,10 +179,9 @@ func TestEventWaveE7RNative(t *testing.T) {
 		}
 	}
 
-	// Nothing produces a Polar Night damage or fish-gambling score yet, so both
-	// entry MIDs (2880/3009) and rank MIDs (2892/3011) must stay unserved until
-	// the I10 minigame wave lands a source.
-	for _, mid := range []uint16{2880, 2892, 3009, 3011} {
+	// Nothing produces a fish-gambling score yet, so its entry (3009) and rank
+	// (3011) MIDs must stay unserved; Wave E14A delivers the Polar Night pair.
+	for _, mid := range []uint16{3009, 3011} {
 		served := false
 		for _, inactive := range stockruntime.InactiveModeMIDs {
 			if inactive == mid {
