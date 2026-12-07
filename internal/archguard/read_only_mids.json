@@ -102,6 +102,14 @@
   {"mid": 1300, "function": "StarTreasure.Record", "file": "internal/application/events/wavee11e/star.go"},
   {"mid": 2550, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
   {"mid": 2552, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
-  {"mid": 2553, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"}
+  {"mid": 2553, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
+  {"mid": 3040, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3051, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3052, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3073, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3074, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3075, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3076, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"},
+  {"mid": 3078, "function": "Child.readRun", "file": "internal/application/events/wavee14d/service.go"}
  ]
 }
