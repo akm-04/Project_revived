@@ -18,10 +18,12 @@ import (
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/playerdirectory"
+	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee8i1b"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/domain/mail"
 	dp "gxb.local/backend/v2/internal/domain/privilege"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -40,6 +42,18 @@ type Claims interface {
 type Gifts interface {
 	GiftTxAtRevision(context.Context, tx.Queryer, string, int64) ([]events.RewardLine, bool, error)
 	PurchaseGiftTxAtRevision(context.Context, tx.Queryer, string, int64) ([]events.RewardLine, bool, error)
+	SkinFragmentGiftLinesTxAtRevision(context.Context, tx.Queryer, string, int64) ([]events.RewardLine, int64, bool, error)
+}
+
+// Scalars credits the welfare gift's skin_fragment scalar inside the claim
+// transaction, using the I5 owner's canonical lock order (mail namespace 610
+// before economy owner 700 before scalar 720, so the subsequent overflow-capable
+// GrantLines never inverts 700 -> 610).
+type Scalars interface {
+	LockMailNamespaceCounterTx(context.Context, tx.Tx, identity.PlayerID, mail.Namespace) error
+	LockEconomyOwnerTx(context.Context, tx.Tx, identity.PlayerID) error
+	LockScalarTx(context.Context, tx.Tx, identity.PlayerID, string, time.Time) (economy.ScalarBalance, bool, error)
+	SaveScalarTx(context.Context, tx.Tx, economy.ScalarBalance, bool) error
 }
 
 // Purchases reads the per-product commerce purchase counter for the souvenir
@@ -71,6 +85,8 @@ type Occurrences interface {
 }
 
 // Child is one Wave E8I1B activity.
+const skinFragmentKey = "skin_fragment"
+
 type Child struct {
 	ActivityID   int64
 	Claims       Claims
@@ -79,6 +95,7 @@ type Child struct {
 	Campaigns    Campaigns
 	Privileges   Privileges
 	Profiles     Profiles
+	Scalars      Scalars
 	Occurrences  Occurrences
 	Entitlements appevents.Entitlements
 }
@@ -102,7 +119,13 @@ func (c *Child) detailsReady() bool {
 }
 
 func (c *Child) claimReady() bool {
-	return c.detailsReady() && c.Gifts != nil && c.Entitlements.Claims != nil && c.Entitlements.Grant.Grants != nil
+	if !c.detailsReady() || c.Gifts == nil || c.Entitlements.Claims == nil || c.Entitlements.Grant.Grants == nil {
+		return false
+	}
+	if c.ActivityID == d.VipFreeGiftActivityID {
+		return c.Scalars != nil
+	}
+	return true
 }
 
 // DetailsTx builds the MID 229 details object from indexed reads only.
@@ -149,7 +172,7 @@ func (c *Child) CheckCatalogueTx(ctx context.Context, q tx.Queryer, activityID i
 		return appevents.ErrCatalogueMissing
 	}
 	for _, giftID := range giftIDs {
-		lines, found, err := c.Gifts.GiftTxAtRevision(ctx, q, revision, giftID)
+		lines, _, found, err := c.Gifts.SkinFragmentGiftLinesTxAtRevision(ctx, q, revision, giftID)
 		if err != nil {
 			return err
 		}
@@ -158,6 +181,35 @@ func (c *Child) CheckCatalogueTx(ctx context.Context, q tx.Queryer, activityID i
 		}
 	}
 	return nil
+}
+
+// creditSkinFragments adds the welfare row's fragment scalar. The normal mail
+// namespace (610) precedes economy owner (700) and scalar (720) so the
+// subsequent overflow-capable GrantLines (610 -> 700 -> 722) stays strictly
+// monotonic; an absent scalar row is canonical zero.
+func (c *Child) creditSkinFragments(ctx context.Context, t tx.Tx, playerID identity.PlayerID, fragments int64, at time.Time) error {
+	if fragments <= 0 {
+		return nil
+	}
+	if err := c.Scalars.LockMailNamespaceCounterTx(ctx, t, playerID, mail.Normal); err != nil {
+		return err
+	}
+	if err := c.Scalars.LockEconomyOwnerTx(ctx, t, playerID); err != nil {
+		return err
+	}
+	balance, exists, err := c.Scalars.LockScalarTx(ctx, t, playerID, skinFragmentKey, at.UTC())
+	if err != nil {
+		return err
+	}
+	if exists {
+		balance, err = balance.Credit(fragments, at.UTC())
+		if err != nil {
+			return err
+		}
+	} else {
+		balance = economy.ScalarBalance{PlayerID: playerID, ResourceKey: skinFragmentKey, Amount: fragments, StateVersion: 1, UpdatedAt: at.UTC()}
+	}
+	return c.Scalars.SaveScalarTx(ctx, t, balance, exists)
 }
 
 func (c *Child) souvenirDetails(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrence events.Occurrence, at time.Time) (map[string]any, error) {
@@ -410,9 +462,6 @@ func (c *Child) claimVipFreeGift(ctx context.Context, scope appevents.MutationSc
 	if !found {
 		return appevents.ClaimResult{}, appevents.ErrClaimMalformed
 	}
-	if d.UnexpandableVipFreeGift(row.GiftID) {
-		return appevents.ClaimResult{}, refused("the welfare gift has no settled reward yet")
-	}
 	result, err := c.Entitlements.ClaimTx(ctx, scope,
 		appevents.Entitlement{RowID: row.ID, Period: appevents.PermanentPeriod(), Choice: 1},
 		func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
@@ -426,7 +475,17 @@ func (c *Child) claimVipFreeGift(ctx context.Context, scope appevents.MutationSc
 			if err := d.VipFreeGiftClaimAllowed(row, snapshot.VIPLevel, false); err != nil {
 				return nil, refused("the VIP level is not reached")
 			}
-			return c.giftLines(ctx, read, row.GiftID)
+			lines, skinFragments, found, err := c.Gifts.SkinFragmentGiftLinesTxAtRevision(ctx, read.Query, read.ContentRevision, row.GiftID)
+			if err != nil {
+				return nil, err
+			}
+			if !found || len(lines) == 0 {
+				return nil, appevents.ErrUnavailable
+			}
+			if err := c.creditSkinFragments(ctx, scope.Tx, read.Actor.PlayerID, skinFragments, read.DecisionAt); err != nil {
+				return nil, err
+			}
+			return lines, nil
 		})
 	if err != nil {
 		return appevents.ClaimResult{}, err

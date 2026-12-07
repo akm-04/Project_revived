@@ -4275,7 +4275,7 @@
    "isolation": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 639,
+     "line": 642,
      "value": "serializable"
     }
    ],
@@ -4283,7 +4283,7 @@
    "read_only": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 639,
+     "line": 642,
      "value": "false"
     }
    ],
@@ -4296,7 +4296,7 @@
    "retry": [
     {
      "file": "internal/application/characterhero/promotion_service.go",
-     "line": 639,
+     "line": 642,
      "value": "3"
     }
    ],
@@ -4336,7 +4336,7 @@
      "file": "internal/application/characterhero/promotion_service.go",
      "function": "Service.OneClickJinjie",
      "isolation": "serializable",
-     "line": 639,
+     "line": 642,
      "read_only": "false",
      "retry": "3"
     }
@@ -4621,7 +4621,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/promotion_service.go:659",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/promotion_service.go:662",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -33859,17 +33859,17 @@
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 127,
+     "line": 128,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 397,
+     "line": 398,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 564,
+     "line": 610,
      "value": "repeatable_read"
     },
     {
@@ -33902,17 +33902,17 @@
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 127,
+     "line": 128,
      "value": "false"
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 397,
+     "line": 398,
      "value": "false"
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 564,
+     "line": 610,
      "value": "false"
     },
     {
@@ -33948,17 +33948,17 @@
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 127,
+     "line": 128,
      "value": "6"
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 397,
+     "line": 398,
      "value": "6"
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 564,
+     "line": 610,
      "value": "6"
     },
     {
@@ -34049,7 +34049,7 @@
      "file": "internal/application/topfloor/fight.go",
      "function": "Service.Start",
      "isolation": "repeatable_read",
-     "line": 127,
+     "line": 128,
      "read_only": "false",
      "retry": "6"
     },
@@ -34057,7 +34057,7 @@
      "file": "internal/application/topfloor/fight.go",
      "function": "Service.settle",
      "isolation": "repeatable_read",
-     "line": 397,
+     "line": 398,
      "read_only": "false",
      "retry": "6"
     },
@@ -34065,7 +34065,7 @@
      "file": "internal/application/topfloor/fight.go",
      "function": "Service.close",
      "isolation": "repeatable_read",
-     "line": 564,
+     "line": 610,
      "read_only": "false",
      "retry": "6"
     },
@@ -143842,7 +143842,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11c/service.go",
-     "line": 243,
+     "line": 245,
      "value": "repeatable_read"
     }
    ],
@@ -143850,7 +143850,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11c/service.go",
-     "line": 243,
+     "line": 245,
      "value": "true"
     }
    ],
@@ -143858,7 +143858,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11c/service.go",
-     "line": 243,
+     "line": 245,
      "value": "1"
     }
    ],
@@ -143869,7 +143869,7 @@
      "file": "internal/application/events/wavee11c/service.go",
      "function": "Child.SnowBallRank",
      "isolation": "repeatable_read",
-     "line": 243,
+     "line": 245,
      "read_only": "true",
      "retry": "1"
     }
@@ -144391,17 +144391,17 @@
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 115,
+     "line": 116,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 430,
+     "line": 431,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 578,
+     "line": 625,
      "value": "repeatable_read"
     }
    ],
@@ -144439,17 +144439,17 @@
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 115,
+     "line": 116,
      "value": "false"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 430,
+     "line": 431,
      "value": "false"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 578,
+     "line": 625,
      "value": "false"
     }
    ],
@@ -144490,17 +144490,17 @@
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 115,
+     "line": 116,
      "value": "6"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 430,
+     "line": 431,
      "value": "6"
     },
     {
      "file": "internal/application/oneonone/match.go",
-     "line": 578,
+     "line": 625,
      "value": "6"
     }
    ],
@@ -144601,7 +144601,7 @@
      "file": "internal/application/oneonone/match.go",
      "function": "Service.Start",
      "isolation": "repeatable_read",
-     "line": 115,
+     "line": 116,
      "read_only": "false",
      "retry": "6"
     },
@@ -144609,7 +144609,7 @@
      "file": "internal/application/oneonone/match.go",
      "function": "Service.settle",
      "isolation": "repeatable_read",
-     "line": 430,
+     "line": 431,
      "read_only": "false",
      "retry": "6"
     },
@@ -144617,7 +144617,7 @@
      "file": "internal/application/oneonone/match.go",
      "function": "Service.close",
      "isolation": "repeatable_read",
-     "line": 578,
+     "line": 625,
      "read_only": "false",
      "retry": "6"
     }
@@ -166323,12 +166323,12 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11f/service.go",
-     "line": 328,
+     "line": 345,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/events/wavee11f/service.go",
-     "line": 361,
+     "line": 378,
      "value": "repeatable_read"
     }
    ],
@@ -166336,12 +166336,12 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11f/service.go",
-     "line": 328,
+     "line": 345,
      "value": "true"
     },
     {
      "file": "internal/application/events/wavee11f/service.go",
-     "line": 361,
+     "line": 378,
      "value": "true"
     }
    ],
@@ -166349,12 +166349,12 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11f/service.go",
-     "line": 328,
+     "line": 345,
      "value": "1"
     },
     {
      "file": "internal/application/events/wavee11f/service.go",
-     "line": 361,
+     "line": 378,
      "value": "1"
     }
    ],
@@ -166364,7 +166364,7 @@
      "file": "internal/application/events/wavee11f/service.go",
      "function": "Child.GiftPushInfo",
      "isolation": "repeatable_read",
-     "line": 328,
+     "line": 345,
      "read_only": "true",
      "retry": "1"
     },
@@ -166372,7 +166372,7 @@
      "file": "internal/application/events/wavee11f/service.go",
      "function": "Child.TutorInfo",
      "isolation": "repeatable_read",
-     "line": 361,
+     "line": 378,
      "read_only": "true",
      "retry": "1"
     }
@@ -166425,7 +166425,10 @@
    ],
    "state_writes": [
     "internal/adapters/postgres/eventstore/store.go:865",
-    "internal/adapters/postgres/eventstore/store.go:902"
+    "internal/adapters/postgres/eventstore/store.go:902",
+    "internal/adapters/postgres/i5store/store.go:284",
+    "internal/adapters/postgres/i5store/store.go:347",
+    "internal/adapters/postgres/i5store/store.go:402"
    ],
    "transactions": [
     {
@@ -166509,7 +166512,10 @@
    ],
    "state_writes": [
     "internal/adapters/postgres/eventstore/store.go:865",
-    "internal/adapters/postgres/eventstore/store.go:902"
+    "internal/adapters/postgres/eventstore/store.go:902",
+    "internal/adapters/postgres/i5store/store.go:284",
+    "internal/adapters/postgres/i5store/store.go:347",
+    "internal/adapters/postgres/i5store/store.go:402"
    ],
    "transactions": [
     {
@@ -186093,7 +186099,10 @@
    ],
    "state_writes": [
     "internal/adapters/postgres/eventstore/store.go:865",
-    "internal/adapters/postgres/eventstore/store.go:902"
+    "internal/adapters/postgres/eventstore/store.go:902",
+    "internal/adapters/postgres/i5store/store.go:284",
+    "internal/adapters/postgres/i5store/store.go:347",
+    "internal/adapters/postgres/i5store/store.go:402"
    ],
    "transactions": [
     {
@@ -186177,7 +186186,10 @@
    ],
    "state_writes": [
     "internal/adapters/postgres/eventstore/store.go:865",
-    "internal/adapters/postgres/eventstore/store.go:902"
+    "internal/adapters/postgres/eventstore/store.go:902",
+    "internal/adapters/postgres/i5store/store.go:284",
+    "internal/adapters/postgres/i5store/store.go:347",
+    "internal/adapters/postgres/i5store/store.go:402"
    ],
    "transactions": [
     {
@@ -186237,12 +186249,12 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11f/service.go",
-     "line": 328,
+     "line": 345,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/events/wavee11f/service.go",
-     "line": 361,
+     "line": 378,
      "value": "repeatable_read"
     }
    ],
@@ -186250,12 +186262,12 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11f/service.go",
-     "line": 328,
+     "line": 345,
      "value": "true"
     },
     {
      "file": "internal/application/events/wavee11f/service.go",
-     "line": 361,
+     "line": 378,
      "value": "true"
     }
    ],
@@ -186263,12 +186275,12 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11f/service.go",
-     "line": 328,
+     "line": 345,
      "value": "1"
     },
     {
      "file": "internal/application/events/wavee11f/service.go",
-     "line": 361,
+     "line": 378,
      "value": "1"
     }
    ],
@@ -186278,7 +186290,7 @@
      "file": "internal/application/events/wavee11f/service.go",
      "function": "Child.GiftPushInfo",
      "isolation": "repeatable_read",
-     "line": 328,
+     "line": 345,
      "read_only": "true",
      "retry": "1"
     },
@@ -186286,7 +186298,7 @@
      "file": "internal/application/events/wavee11f/service.go",
      "function": "Child.TutorInfo",
      "isolation": "repeatable_read",
-     "line": 361,
+     "line": 378,
      "read_only": "true",
      "retry": "1"
     }
@@ -186339,7 +186351,10 @@
    ],
    "state_writes": [
     "internal/adapters/postgres/eventstore/store.go:865",
-    "internal/adapters/postgres/eventstore/store.go:902"
+    "internal/adapters/postgres/eventstore/store.go:902",
+    "internal/adapters/postgres/i5store/store.go:284",
+    "internal/adapters/postgres/i5store/store.go:347",
+    "internal/adapters/postgres/i5store/store.go:402"
    ],
    "transactions": [
     {

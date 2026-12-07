@@ -80,6 +80,23 @@ const ShopPurchaseKind = "SHOP_PURCHASE"
 // mission 10030 (fact 125, I9-MISSION-PRODUCERS).
 const VoyageFinishedKind = "VOYAGE_FINISHED"
 
+// Partner- and faction-scoped settlement facts. The event fact read port
+// filters by kind only, so the scope is part of the kind instead of the value
+// column. Every producer emits one per participating hero or faction.
+const (
+	PVPFightPartnerKind          = "PVP_FIGHT_PARTNER"
+	PVPFightFactionKind          = "PVP_FIGHT_FACTION"
+	CampaignWinPartnerKind       = "CAMPAIGN_WIN_PARTNER"
+	CampaignWinFactionKind       = "CAMPAIGN_WIN_FACTION"
+	PromotedPartnerKind          = "HERO_PROMOTED_PARTNER"
+	HeroOrangeColor        int64 = 12
+)
+
+// ScopedKind names one partner or faction scope of a settlement fact.
+func ScopedKind(base string, scope int64) string {
+	return base + ":" + strconv.FormatInt(scope, 10)
+}
+
 func (f Fact) Validate() error {
 	if !f.PlayerID.Valid() || strings.TrimSpace(f.SourceDomain) == "" || strings.TrimSpace(f.SourceBusinessKey) == "" || strings.TrimSpace(f.Kind) == "" {
 		return errors.New("invalid objective fact")

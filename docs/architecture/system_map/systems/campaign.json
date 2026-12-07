@@ -152,7 +152,6 @@
    }
   },
   "emits": [
-   "CAMPAIGN_CHALLENGE_WIN",
    "CAMPAIGN_NORMAL_WIN",
    "CAMPAIGN_SUPER_WIN",
    "CAMPAIGN_SWEEP",

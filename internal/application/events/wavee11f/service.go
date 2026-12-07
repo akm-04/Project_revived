@@ -16,6 +16,7 @@ import (
 
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
+	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee11f"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -35,6 +36,8 @@ const (
 	tutorEndSchema   = "gxb.events.wavee11f.tutor_end.v1"
 	tutorResetAction = "tutor-reset"
 	tutorResetSchema = "gxb.events.wavee11f.tutor_reset.v1"
+
+	tutorCoinKey = "tutor_coin"
 )
 
 // TutorEndRequest is the stock TUTOR_END_CAMPAIGN body (BattleCreate.lua:
@@ -72,6 +75,14 @@ type Clock interface {
 	Now(context.Context) (time.Time, error)
 }
 
+// Scalars credits the tutor_coin reward inside the clear transaction. It is the
+// I5 owner's lock order: economy owner, then the scalar row.
+type Scalars interface {
+	LockEconomyOwnerTx(context.Context, tx.Tx, identity.PlayerID) error
+	LockScalarTx(context.Context, tx.Tx, identity.PlayerID, string, time.Time) (economy.ScalarBalance, bool, error)
+	SaveScalarTx(context.Context, tx.Tx, economy.ScalarBalance, bool) error
+}
+
 // Child is one Wave E11F activity. Mutations is a pointer so composition can
 // attach the shared runner after the module list exists.
 type Child struct {
@@ -79,6 +90,7 @@ type Child struct {
 	Claims       Claims
 	Costs        appi5.TxMaterialCostDebiter
 	Charges      Charges
+	Scalars      Scalars
 	Occurrences  Occurrences
 	Clock        Clock
 	Reads        tx.Runner
@@ -104,7 +116,14 @@ func (c *Child) mutationReady() bool {
 	if c == nil || !c.detailsReady() || c.Entitlements.Claims == nil || c.Mutations == nil {
 		return false
 	}
-	return c.ActivityID == d.ActivityGiftPushID || c.Costs != nil
+	switch c.ActivityID {
+	case d.ActivityGiftPushID:
+		return true
+	case d.ActivityTutorID:
+		return c.Costs != nil && c.Scalars != nil
+	default:
+		return false
+	}
 }
 
 func (c *Child) readReady() bool {
@@ -187,12 +206,10 @@ func (c *Child) ExactDetailsTx(ctx context.Context, q tx.Queryer, playerID ident
 	return c.DetailsTx(ctx, q, playerID, occurrence, at)
 }
 
-// CheckCatalogueTx is the pinned-catalogue gate. Both activities grant from
-// compiled tables only, so a non-empty exact revision is the whole gate: 1222
-// pushes charge offers with no grant, and 1184's tutor coin is reported to the
-// client but cannot be credited (tutor_coin is absent from the pinned resource
-// catalogue and the gift path refuses a tutor-coin row). UNKNOWN: where that
-// wallet credit lands; no legal grant path exists in the pinned content.
+// CheckCatalogueTx is the pinned-catalogue gate. Both activities grant only
+// from compiled tables, so a non-empty exact revision is the whole gate: 1222
+// pushes charge offers with no grant, and 1184 credits its fixed tutor_coin
+// through the I5 scalar owner.
 func (c *Child) CheckCatalogueTx(ctx context.Context, q tx.Queryer, activityID int64, revision string) error {
 	if c == nil || q == nil || activityID != c.ActivityID || revision == "" {
 		return appevents.ErrCatalogueMissing
@@ -380,9 +397,8 @@ func (c *Child) TutorInfo(ctx context.Context, actor identity.ActorContext, op o
 	return out, nil
 }
 
-// TutorEnd serves MID 2757 TUTOR_END_CAMPAIGN: record one attempt and report
-// the campaign. The pinned gift row's tutor coin is reported for the battle
-// result, but is not credited; see CheckCatalogueTx.
+// TutorEnd serves MID 2757 TUTOR_END_CAMPAIGN: record one attempt, credit the
+// failed-clear tutor coin and report the campaign.
 func (c *Child) TutorEnd(ctx context.Context, actor identity.ActorContext, request TutorEndRequest, op operation.Context) (map[string]any, error) {
 	if c == nil || c.ActivityID != d.ActivityTutorID || !c.mutationReady() {
 		return nil, appevents.ErrUnavailable
@@ -435,20 +451,47 @@ func (c *Child) tutorEndBody(ctx context.Context, scope appevents.MutationScope,
 	if !inserted {
 		return nil, refused("the clear is already recorded")
 	}
-	if _, err := d.TutorCoinAward(campaign, request.Mode); err != nil {
+	coin, err := d.TutorCoinAward(campaign, request.Mode)
+	if err != nil {
 		return nil, ruleError(err)
+	}
+	if err := c.creditTutorCoin(ctx, scope.Tx, scope.Actor.PlayerID, coin, at); err != nil {
+		return nil, err
 	}
 	resets, err := c.resetTimes(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, campaign.ID, at)
 	if err != nil {
 		return nil, err
 	}
-	// Do not report uncredited tutor_coin in awards until tutor_coin has an
-	// authorized catalog resource and grant path (Luna XHigh review).
-	reply := tutorReply(campaign, used+1, d.TutorBestStar(bestStar(choices), request.Star), resets, 0)
+	reply := tutorReply(campaign, used+1, d.TutorBestStar(bestStar(choices), request.Star), resets, coin)
 	if err := c.finishClaim(ctx, scope, stored, reply); err != nil {
 		return nil, err
 	}
 	return json.Marshal(reply)
+}
+
+// creditTutorCoin adds the clear's tutor coin to the canonical scalar. The
+// economy owner lock must precede the scalar row lock; a missing row is a
+// canonical zero and is created by the same save.
+func (c *Child) creditTutorCoin(ctx context.Context, t tx.Tx, playerID identity.PlayerID, coin int64, at time.Time) error {
+	if coin <= 0 {
+		return nil
+	}
+	if err := c.Scalars.LockEconomyOwnerTx(ctx, t, playerID); err != nil {
+		return err
+	}
+	balance, exists, err := c.Scalars.LockScalarTx(ctx, t, playerID, tutorCoinKey, at.UTC())
+	if err != nil {
+		return err
+	}
+	if exists {
+		balance, err = balance.Credit(coin, at.UTC())
+		if err != nil {
+			return err
+		}
+	} else {
+		balance = economy.ScalarBalance{PlayerID: playerID, ResourceKey: tutorCoinKey, Amount: coin, StateVersion: 1, UpdatedAt: at.UTC()}
+	}
+	return c.Scalars.SaveScalarTx(ctx, t, balance, exists)
 }
 
 // TutorReset serves MID 2758 TUTOR_RESET_HERO: debit the daily reset price and

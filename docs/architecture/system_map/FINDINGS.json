@@ -4519,12 +4519,6 @@
  },
  "facts_without_consumer": [
   {
-   "fact": "CAMPAIGN_CHALLENGE_WIN",
-   "systems": [
-    "campaign"
-   ]
-  },
-  {
    "fact": "CHAMPION_STAGE_CLEAR",
    "systems": [
     "championsleague"
@@ -4533,9 +4527,7 @@
   {
    "fact": "PVP_WIN",
    "systems": [
-    "arena",
-    "oneonone",
-    "topfloor"
+    "arena"
    ]
   },
   {
@@ -4575,6 +4567,10 @@
   }
  ],
  "gaps": [
+  "internal/application/characterhero/promotion_service.go:601: fact kind is not a constant",
+  "internal/application/characterhero/promotion_service.go:601: fact kind is not a constant",
+  "internal/application/characterhero/promotion_service.go:751: fact kind is not a constant",
+  "internal/application/characterhero/promotion_service.go:751: fact kind is not a constant",
   "internal/application/occult/settlement.go:111: fact kind is not a constant"
  ],
  "inactive_mids": {

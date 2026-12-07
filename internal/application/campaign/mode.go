@@ -837,7 +837,11 @@ func (s Mode) settle(c context.Context, sc gen.TimedScope, a identity.ActorConte
 		if node.Type == d.Super {
 			kind = SuperWinKind
 		}
-		if err = s.Facts.RecordTx(c, sc.Tx, current, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "campaign", SourceBusinessKey: attested.Attempt.ID.String(), Kind: kind, Delta: 1}); err != nil {
+		scoped, e := s.scopedCampaignFacts(c, sc.Tx, a.PlayerID, attested.Attempt.ID.String(), heroes, v.catalog.HeroFactions)
+		if e != nil {
+			return Settled{}, false, e
+		}
+		if err = s.Facts.RecordTx(c, sc.Tx, current, append([]objective.Fact{{PlayerID: a.PlayerID, SourceDomain: "campaign", SourceBusinessKey: attested.Attempt.ID.String(), Kind: kind, Delta: 1}}, scoped...)...); err != nil {
 			return Settled{}, false, err
 		}
 		if group, trial := v.catalog.Group(node.Type); trial {
@@ -908,6 +912,40 @@ func (s Mode) debit(c context.Context, sc gen.TimedScope, pid identity.PlayerID,
 // settleWin spends the win's energy and settles its grant under one canonical
 // 610 -> 700+ union, so the reward's overflow-mail lock never follows the energy
 // debit (D-07). A zero energy cost leaves only the grant to settle.
+// scopedCampaignFacts names the partners and factions that cleared the node.
+// The 1140/1146/1152/1197 windows read these kinds, so a clear counts only for
+// the hero or faction that actually fought it.
+func (s Mode) scopedCampaignFacts(c context.Context, q tx.Queryer, player identity.PlayerID, attempt string, formation []int64, factions map[int64]int64) ([]objective.Fact, error) {
+	if s.Heroes == nil || len(formation) == 0 {
+		return nil, nil
+	}
+	heroes, err := s.Heroes.ListHeroesTx(c, q, player)
+	if err != nil {
+		return nil, err
+	}
+	originOf := make(map[int64]int64, len(heroes))
+	for _, hero := range heroes {
+		originOf[hero.PartnerID] = hero.OriginTableID
+	}
+	seenPartner, seenFaction := map[int64]bool{}, map[int64]bool{}
+	facts := make([]objective.Fact, 0, len(formation)*2)
+	for _, partnerID := range formation {
+		origin, known := originOf[partnerID]
+		if !known || seenPartner[origin] {
+			continue
+		}
+		seenPartner[origin] = true
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "campaign", SourceBusinessKey: attempt, Kind: objective.ScopedKind(objective.CampaignWinPartnerKind, origin), Delta: 1})
+		faction, mapped := factions[origin]
+		if !mapped || seenFaction[faction] {
+			continue
+		}
+		seenFaction[faction] = true
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "campaign", SourceBusinessKey: attempt, Kind: objective.ScopedKind(objective.CampaignWinFactionKind, faction), Delta: 1})
+	}
+	return facts, nil
+}
+
 func (s Mode) settleWin(c context.Context, sc gen.TimedScope, a identity.ActorContext, energy int64, plan grant.Plan, current operation.Context, options i5.GrantTxOptions) (i5.GrantResult, error) {
 	if energy <= 0 {
 		return s.Grants.SettleGrantTx(c, sc.Tx, a, plan, current, options)

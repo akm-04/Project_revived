@@ -14,6 +14,7 @@ import (
 	"gxb.local/backend/v2/internal/application/combat"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	"gxb.local/backend/v2/internal/application/i5"
+	campaign "gxb.local/backend/v2/internal/domain/campaign"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -408,12 +409,53 @@ func (s Service) settle(c context.Context, f d.Fight, parent operation.Context) 
 
 // recordSettlementFacts reports one finished fight, plus a win fact when the
 // challenger won, in the same transaction and lock as the settlement itself.
-func (s Service) recordSettlementFacts(c context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, attempt string, won bool) error {
+func (s Service) recordSettlementFacts(c context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, attempt string, won bool, scoped ...objective.Fact) error {
 	facts := []objective.Fact{{PlayerID: player, SourceDomain: "top-floor", SourceBusinessKey: attempt, Kind: objective.PVPFightKind, Delta: 1}}
 	if won {
 		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "top-floor", SourceBusinessKey: attempt, Kind: objective.PVPWinKind, Delta: 1})
 	}
-	return s.Facts.RecordTx(c, t, op, facts...)
+	return s.Facts.RecordTx(c, t, op, append(facts, scoped...)...)
+}
+
+// scopedBattleFacts names the partner and faction of every hero the challenger
+// fielded. The event windows read these kinds, so a battle counts only for the
+// hero (or faction) that actually fought it.
+func (s Service) scopedBattleFacts(c context.Context, q tx.Queryer, player identity.PlayerID, attempt string, formation []int64, revision string) ([]objective.Fact, error) {
+	if s.OwnedHeroes == nil || s.Content == nil || len(formation) == 0 || revision == "" {
+		return nil, nil
+	}
+	heroes, err := s.OwnedHeroes.ListHeroesTx(c, q, player)
+	if err != nil {
+		return nil, err
+	}
+	originOf := make(map[int64]int64, len(heroes))
+	for _, hero := range heroes {
+		originOf[hero.PartnerID] = hero.OriginTableID
+	}
+	factions, err := s.Content.HeroFactionsTx(c, q, revision)
+	if err != nil {
+		if errors.Is(err, campaign.ErrUnavailable) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	seenPartner, seenFaction := map[int64]bool{}, map[int64]bool{}
+	facts := make([]objective.Fact, 0, len(formation)*2)
+	for _, partnerID := range formation {
+		origin, known := originOf[partnerID]
+		if !known || seenPartner[origin] {
+			continue
+		}
+		seenPartner[origin] = true
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "top-floor", SourceBusinessKey: attempt, Kind: objective.ScopedKind(objective.PVPFightPartnerKind, origin), Delta: 1})
+		faction, mapped := factions[origin]
+		if !mapped || seenFaction[faction] {
+			continue
+		}
+		seenFaction[faction] = true
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "top-floor", SourceBusinessKey: attempt, Kind: objective.ScopedKind(objective.PVPFightFactionKind, faction), Delta: 1})
+	}
+	return facts, nil
 }
 
 func (s Service) settleTx(c context.Context, sc gen.TimedScope, id ids.UUID) error {
@@ -426,7 +468,7 @@ func (s Service) settleTx(c context.Context, sc gen.TimedScope, id ids.UUID) err
 	if err != nil || !found {
 		return errors.Join(err, d.ErrConflict)
 	}
-	_, catalog, err := s.catalogTx(c, sc.Tx)
+	revision, catalog, err := s.catalogTx(c, sc.Tx)
 	if err != nil {
 		return err
 	}
@@ -521,7 +563,11 @@ func (s Service) settleTx(c context.Context, sc gen.TimedScope, id ids.UUID) err
 			return err
 		}
 	}
-	if err = s.recordSettlementFacts(c, sc.Tx, sc.Operation.Operation(), f.Challenger, f.AttemptID.String(), outcome.Win); err != nil {
+	scoped, err := s.scopedBattleFacts(c, sc.Tx, f.Challenger, f.AttemptID.String(), f.Formation, revision)
+	if err != nil {
+		return err
+	}
+	if err = s.recordSettlementFacts(c, sc.Tx, sc.Operation.Operation(), f.Challenger, f.AttemptID.String(), outcome.Win, scoped...); err != nil {
 		return err
 	}
 	done := f

@@ -51,6 +51,7 @@ func waveE11FServices(t *testing.T, p *pg.Pool) waveE11FFixture {
 			ActivityID: activityID, Claims: eventstore.Store{},
 			Costs:        appi5.MaterialCostDebiter{Store: i5store.Store{Queryer: p}, Content: content},
 			Charges:      commerceprivilegestore.Store{},
+			Scalars:      i5store.Store{Queryer: p},
 			Occurrences:  eventstore.Store{},
 			Clock:        pg.AuthoritativeTime{Queryer: p},
 			Reads:        tx.Runner{DB: p},
@@ -119,6 +120,16 @@ func waveE11FGiftInfos(t *testing.T, value any) map[int64]int64 {
 		out[waveE10CNumber(t, info["gift_id"])] = waveE10CNumber(t, info["push_time"])
 	}
 	return out
+}
+
+// waveE11FTutorCoin reads the canonical tutor_coin scalar; an absent row is 0.
+func waveE11FTutorCoin(t *testing.T, p *pg.Pool, player identity.PlayerID) int64 {
+	t.Helper()
+	var amount int64
+	if err := p.QueryRow(context.Background(), `SELECT COALESCE((SELECT amount FROM player_currency_balances WHERE player_id=$1 AND resource_key='tutor_coin'),0)`, int64(player)).Scan(&amount); err != nil {
+		t.Fatalf("tutor_coin balance: %v", err)
+	}
+	return amount
 }
 
 func waveE11FCampaign(t *testing.T, body map[string]any, campaignID int64) map[string]any {
@@ -270,8 +281,14 @@ func TestEventWaveE11FNative(t *testing.T) {
 			t.Fatalf("first clear campaign_info = %#v", first["campaign_info"])
 		}
 		awards, ok := first["awards"].([]any)
-		if !ok || len(awards) != 0 {
-			t.Fatalf("first clear awards = %#v, want empty until tutor_coin is cataloged", first["awards"])
+		if !ok || len(awards) != 1 {
+			t.Fatalf("first clear awards = %#v", first["awards"])
+		}
+		if award, _ := awards[0].(map[string]any); waveE10CNumber(t, award["tutor_coin"]) != 200 {
+			t.Fatalf("first clear tutor_coin = %#v, want 200", awards[0])
+		}
+		if got := waveE11FTutorCoin(t, p, a.PlayerID); got != 200 {
+			t.Fatalf("tutor_coin balance after first clear = %d, want 200", got)
 		}
 		replay := end(1001, 2, d.TutorModeNormal, firstOp)
 		firstRaw, _ := json.Marshal(first)
@@ -287,6 +304,9 @@ func TestEventWaveE11FNative(t *testing.T) {
 		if got := waveE10HClaimCount(t, p, int64(a.PlayerID), occurrenceID, d.TutorChallengePeriod(1001)); got != 3 {
 			t.Fatalf("challenge rows = %d, want 3", got)
 		}
+		if got := waveE11FTutorCoin(t, p, a.PlayerID); got != 640 {
+			t.Fatalf("tutor_coin after three clears = %d, want 640", got)
+		}
 		if response := waveE11FSend(t, f.write, a, stockruntime.TutorEndCampaignMID, map[string]any{
 			"campaign_id": int64(1001), "star": int64(3), "mode": d.TutorModeNormal,
 		}, op()); response.HTTPStatus != http.StatusConflict {
@@ -294,6 +314,9 @@ func TestEventWaveE11FNative(t *testing.T) {
 		}
 		if got := waveE10HClaimCount(t, p, int64(a.PlayerID), occurrenceID, d.TutorChallengePeriod(1001)); got != 3 {
 			t.Fatalf("challenge rows after refusal = %d, want 3", got)
+		}
+		if got := waveE11FTutorCoin(t, p, a.PlayerID); got != 640 {
+			t.Fatalf("tutor_coin after refusal = %d, want 640", got)
 		}
 
 		resetPeriod := d.TutorResetPeriod(1001, modes.Day(time.Now().UTC()))
