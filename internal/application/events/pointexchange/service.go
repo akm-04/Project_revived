@@ -24,14 +24,15 @@ import (
 // when the occurrence has no end (I11A_EVENTS_V1 permanent-end rule).
 const permanentEndTime int64 = math.MaxInt32
 
-// campaignClearKinds are the win and sweep facts campaign/mode.go and
-// campaign/sweep.go record for one cleared stage, trial or sweep action.
+// campaignClearKinds are the per-run win facts campaign/mode.go and
+// campaign/sweep.go record for one cleared stage or trial. A sweep also records
+// CAMPAIGN_SWEEP once for the whole action, so counting it here would count one
+// swept run twice.
 var campaignClearKinds = []string{
 	"CAMPAIGN_NORMAL_WIN",
 	"CAMPAIGN_SUPER_WIN",
 	"CAMPAIGN_TRIAL_WIN",
 	"CAMPAIGN_CHALLENGE_WIN",
-	objective.CampaignSweepKind,
 }
 
 // arenaWinDomains is the ranked Arena fact source ("Dominate in Arena").

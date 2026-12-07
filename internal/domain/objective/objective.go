@@ -52,6 +52,10 @@ const PVPWinKind = "PVP_WIN"
 // cleared stage number (Match.Intent).
 const ChampionStageClearKind = "CHAMPION_STAGE_CLEAR"
 
+// MarchFinishedKind is one finished March stage, the producer fact event 1167's
+// day-2 mission 2005 counts (NewOpenServiceWindow.lua:425-440).
+const MarchFinishedKind = "MARCH_FINISHED"
+
 // DailyQuestMedalKind is the daily quest activity/medal points granted by a
 // daily mission claim; Delta is the granted amount.
 const DailyQuestMedalKind = "DAILY_QUEST_MEDAL"

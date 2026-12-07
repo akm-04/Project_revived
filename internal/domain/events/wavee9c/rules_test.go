@@ -146,17 +146,12 @@ func TestDrawCountsAndPoints(t *testing.T) {
 	}
 }
 
-func TestPoolLedger(t *testing.T) {
-	free := "day:42"
-	records := []Record{
-		{Tier: 1, Period: free},
-		{Tier: 1, Period: DrawPeriod(1)},
-		{Tier: 2, Period: DrawPeriod(1)},
-		{Tier: 3, Period: DrawPeriod(1)},
-		{Tier: 4, Period: ExchangePeriod(1)},
-		{Tier: 1, Period: ExchangePeriod(1)},
-	}
-	ledger := PoolLedgerOf(records)
+func TestPoolLedgerOfCounts(t *testing.T) {
+	ledger := PoolLedgerOfCounts(
+		map[int64]int64{1: 1},
+		map[int64]int64{1: 1, 2: 1, 3: 1},
+		map[int64]int64{1: 1, 4: 1},
+	)
 	if ledger.FreeDraws != 1 || ledger.PaidDraws != 1 || ledger.ElevenDraws != 1 || ledger.TicketDraws != 1 {
 		t.Fatalf("ledger = %+v", ledger)
 	}
@@ -176,36 +171,22 @@ func TestPoolLedger(t *testing.T) {
 	if got := ledger.Balance(); got != 0 {
 		t.Fatalf("balance = %d", got)
 	}
-	if FreeAvailable(records, free) {
-		t.Fatal("free draw is marked available after use")
-	}
-	if !FreeAvailable(records, "day:43") {
-		t.Fatal("next game day has no free draw")
-	}
 }
 
-func TestFreeDrawsAcrossGameDayRollover(t *testing.T) {
+func TestFreeDrawCountsAcrossGameDayRollover(t *testing.T) {
 	dayOne := "day:42"
 	dayTwo := "day:43"
-	records := []Record{{Tier: 1, Period: dayOne}}
 	if !IsDrawClaim(dayOne) || !IsDrawClaim(dayTwo) || !IsDrawClaim(DrawPeriod(1)) {
 		t.Fatal("a draw claim was not recognized")
 	}
 	if IsDrawClaim(ExchangePeriod(1)) {
 		t.Fatal("an exchange claim was recognized as a draw")
 	}
-	ledger := PoolLedgerOf(records)
+	ledger := PoolLedgerOfCounts(map[int64]int64{1: 1}, nil, nil)
 	if ledger.FreeDraws != 1 || ledger.EarnedPoints() != 10 {
 		t.Fatalf("day 1 ledger = %+v points=%d", ledger, ledger.EarnedPoints())
 	}
-	if !FreeAvailable(records, dayTwo) {
-		t.Fatal("day 2 has no free draw after day 1 used one")
-	}
-	if FreeAvailable(records, dayOne) {
-		t.Fatal("day 1 free draw is marked available after use")
-	}
-	records = append(records, Record{Tier: 1, Period: dayTwo})
-	ledger = PoolLedgerOf(records)
+	ledger = PoolLedgerOfCounts(map[int64]int64{1: 2}, nil, nil)
 	if ledger.FreeDraws != 2 || ledger.EarnedPoints() != 20 {
 		t.Fatalf("rollover ledger = %+v points=%d", ledger, ledger.EarnedPoints())
 	}

@@ -12,7 +12,7 @@
   "tables": {
     "auction_bids": {
       "owner": "Auction",
-      "migration": "migrations/00232_i10b_auction.sql",
+      "migration": "migrations/00235_i10b_auction.sql",
       "allowed_query_owners": [
         "Auction"
       ],
@@ -37,7 +37,7 @@
     },
     "auction_lots": {
       "owner": "Auction",
-      "migration": "migrations/00232_i10b_auction.sql",
+      "migration": "migrations/00235_i10b_auction.sql",
       "allowed_query_owners": [
         "Auction"
       ],

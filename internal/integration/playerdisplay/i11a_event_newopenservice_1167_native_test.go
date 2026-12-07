@@ -350,7 +350,7 @@ func seedNewOpenServiceFacts(t *testing.T, p *pg.Pool, a identity.ActorContext, 
 		newOpenServiceFact(t, a, "summon", "small-vending", "VENDING_SMALL_PURCHASED", 10, occurredAt),
 		newOpenServiceFact(t, a, "top-floor", "top-floor-fight", objective.PVPFightKind, 5, occurredAt),
 		newOpenServiceFact(t, a, "character-hero", "skill", "HERO_SKILL_UPGRADED", 50, occurredAt),
-		newOpenServiceFact(t, a, "championsleague", "champion", objective.ChampionStageClearKind, 1, occurredAt),
+		newOpenServiceFact(t, a, "march", "march-finished", objective.MarchFinishedKind, 1, occurredAt),
 		newOpenServiceFact(t, a, "character-hero", "enchant", "EQUIPMENT_ENCHANTED", 5, occurredAt),
 	}
 	transaction, err := p.Begin(ctx, tx.Options{Isolation: tx.Serializable})

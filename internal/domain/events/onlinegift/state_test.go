@@ -73,6 +73,23 @@ func TestClaimRequiresNextTierAndElapsedTime(t *testing.T) {
 	}
 }
 
+// TestClaimComparesWholeUnixSeconds pins the client's integer comparison: the
+// server floors both times to Unix seconds (Activity1029.lua:97), so a stored
+// award time with a sub-second part still frees the row on the exact second.
+func TestClaimComparesWholeUnixSeconds(t *testing.T) {
+	base := time.Date(2026, 12, 5, 5, 0, 0, 0, time.UTC)
+	state := State{GiftTimes: 0, AwardTime: base.Add(900 * time.Millisecond)}
+	if _, _, err := Claim(state, 90001063, base.Add(300*time.Second)); err != nil {
+		t.Fatalf("claim on the exact second = %v", err)
+	}
+	if _, _, err := Claim(state, 90001063, base.Add(299*time.Second+999*time.Millisecond)); !errors.Is(err, ErrRefused) {
+		t.Fatalf("claim one millisecond early = %v", err)
+	}
+	if _, _, err := Claim(state, 90001063, base.Add(299*time.Second)); !errors.Is(err, ErrRefused) {
+		t.Fatalf("claim one second early = %v", err)
+	}
+}
+
 func TestStateValidateRefusesOutOfRange(t *testing.T) {
 	at := time.Date(2026, 12, 5, 5, 0, 0, 0, time.UTC)
 	if err := Initial(at).Validate(); err != nil {

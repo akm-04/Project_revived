@@ -29,8 +29,13 @@ const (
 	poolSchema   = "gxb.events.wavee9c.pool_exchange.v1"
 )
 
-// Claims reads the shared claim ledger rows of one occurrence.
+// Claims reads the shared claim ledger of one occurrence: the unbounded
+// per-award counts that fix the draw and exchange ordinals, the per-family
+// counts that rebuild the pool ledger, and the bounded page that only the rare
+// draw bodies need.
 type Claims interface {
+	ClaimCountsByAwardTx(context.Context, tx.Queryer, int64, int64) (map[int64]int64, error)
+	ClaimCountsByAwardPrefixTx(context.Context, tx.Queryer, int64, int64, string) (map[int64]int64, error)
 	ClaimsForPlayerTx(context.Context, tx.Queryer, int64, int64, int) ([]appevents.Claim, error)
 }
 
@@ -78,11 +83,18 @@ func (c *Child) DetailsTx(ctx context.Context, q tx.Queryer, playerID identity.P
 	if !c.detailsReady() || q == nil || !playerID.Valid() || occurrence.ID <= 0 || at.IsZero() || occurrence.ActivityID != c.ActivityID {
 		return nil, appevents.ErrUnavailable
 	}
-	claims, err := c.Claims.ClaimsForPlayerTx(ctx, q, int64(playerID), occurrence.ID, appevents.MaxClaimsLimit)
+	if c.ActivityID == d.ElementFusionActivityID {
+		claims, err := c.Claims.ClaimsForPlayerTx(ctx, q, int64(playerID), occurrence.ID, appevents.MaxClaimsLimit)
+		if err != nil {
+			return nil, err
+		}
+		return d.FusionDetails(d.FusionProgressOf(recordsOf(claims))), nil
+	}
+	baseInfo, err := c.poolBaseInfo(ctx, q, playerID, occurrence.ID, at)
 	if err != nil {
 		return nil, err
 	}
-	return c.details(claims, at), nil
+	return d.PoolDetails(baseInfo), nil
 }
 
 // ExactDetailsTx pins the details projection to the occurrence's exact
@@ -95,13 +107,6 @@ func (c *Child) ExactDetailsTx(ctx context.Context, q tx.Queryer, playerID ident
 		return nil, err
 	}
 	return c.DetailsTx(ctx, q, playerID, occurrence, at)
-}
-
-func (c *Child) details(claims []appevents.Claim, at time.Time) map[string]any {
-	if c.ActivityID == d.ElementFusionActivityID {
-		return d.FusionDetails(d.FusionProgressOf(recordsOf(claims)))
-	}
-	return d.PoolDetails(c.poolBaseInfo(claims, at))
 }
 
 // ClaimRewardTx serves MID 231: 1076 claims the next fusion award, 1168 buys
@@ -180,13 +185,16 @@ func (c *Child) claimPoolDraw(ctx context.Context, scope appevents.MutationScope
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	claims, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
+	counts, err := c.Claims.ClaimCountsByAwardTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID)
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	records := recordsOf(claims)
 	freePeriod := appevents.GameDayPeriod(at)
-	ordinal := int64(len(records)) + 1
+	freeUsed, err := c.freeDrawUsed(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, freePeriod)
+	if err != nil {
+		return appevents.ClaimResult{}, err
+	}
+	ordinal := claimTotal(counts) + 1
 	stream := combat.NewStream(scope.GrantOperation.Derive("events.wavee9c.pool/v1", uint64(ordinal)))
 	draw := func(ctx context.Context, read appevents.RewardReadScope) ([]events.RewardLine, error) {
 		if read.Occurrence.State(read.DecisionAt) != events.PhaseRunning {
@@ -196,7 +204,7 @@ func (c *Child) claimPoolDraw(ctx context.Context, scope appevents.MutationScope
 	}
 	entitlement := appevents.Entitlement{RowID: request.AwardID, Period: d.DrawPeriod(ordinal), Choice: 1}
 	var result appevents.EntitlementResult
-	if request.AwardID == 1 && d.FreeAvailable(records, freePeriod) {
+	if request.AwardID == 1 && !freeUsed {
 		entitlement.Period = freePeriod
 		result, err = c.Entitlements.ClaimTx(ctx, scope, entitlement, draw)
 	} else {
@@ -205,11 +213,11 @@ func (c *Child) claimPoolDraw(ctx context.Context, scope appevents.MutationScope
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	refreshed, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
+	baseInfo, err := c.poolBaseInfo(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, at)
 	if err != nil {
 		return appevents.ClaimResult{}, err
 	}
-	return appevents.ClaimResult{Awards: result.Awards, BaseInfo: c.poolBaseInfo(refreshed, at)}, nil
+	return appevents.ClaimResult{Awards: result.Awards, BaseInfo: baseInfo}, nil
 }
 
 // rollPoolDraws rolls the award's draws and appends every drawn gift's lines.
@@ -333,11 +341,14 @@ func (c *Child) ExchangeConsume(ctx context.Context, actor identity.ActorContext
 		if !found {
 			return nil, appevents.ErrClaimMalformed
 		}
+		ledger, err := c.poolLedger(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID)
+		if err != nil {
+			return nil, err
+		}
 		claims, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
 		if err != nil {
 			return nil, err
 		}
-		ledger := d.PoolLedgerOf(recordsOf(claims))
 		if err := d.CheckExchange(row, ledger.Bought[row.ID-1], ledger.Balance(), rareWins(claims)); err != nil {
 			return nil, refused(err.Error())
 		}
@@ -361,11 +372,11 @@ func (c *Child) ExchangeConsume(ctx context.Context, actor identity.ActorContext
 		if err != nil {
 			return nil, err
 		}
-		refreshed, err := c.Claims.ClaimsForPlayerTx(ctx, scope.Tx, int64(scope.Actor.PlayerID), scope.Occurrence.ID, appevents.MaxClaimsLimit)
+		baseInfo, err := c.poolBaseInfo(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, at)
 		if err != nil {
 			return nil, err
 		}
-		return json.Marshal(map[string]any{"awards": result.Awards, "base_info": c.poolBaseInfo(refreshed, at)})
+		return json.Marshal(map[string]any{"awards": result.Awards, "base_info": baseInfo})
 	})
 	if err != nil {
 		return nil, err
@@ -420,15 +431,65 @@ func Module(child *Child) appevents.Module {
 	}
 }
 
-func (c *Child) poolBaseInfo(claims []appevents.Claim, at time.Time) map[string]any {
-	freePeriod := appevents.GameDayPeriod(at)
-	records := recordsOf(claims)
-	ledger := d.PoolLedgerOf(records)
-	freeTimes := int64(0)
-	if d.FreeAvailable(records, freePeriod) {
-		freeTimes = 1
+// poolBaseInfo rebuilds the MID 229/2656 counters from unbounded per-family
+// claim counts, so a player past the 1000-row page still sees every draw and
+// exchange. Only the rare award bodies come from the bounded page.
+func (c *Child) poolBaseInfo(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64, at time.Time) (map[string]any, error) {
+	ledger, err := c.poolLedger(ctx, q, playerID, occurrenceID)
+	if err != nil {
+		return nil, err
 	}
-	return d.BaseInfo(freeTimes, ledger.Balance(), ledger.Bought, rareWins(claims))
+	freeUsed, err := c.freeDrawUsed(ctx, q, playerID, occurrenceID, appevents.GameDayPeriod(at))
+	if err != nil {
+		return nil, err
+	}
+	claims, err := c.Claims.ClaimsForPlayerTx(ctx, q, int64(playerID), occurrenceID, appevents.MaxClaimsLimit)
+	if err != nil {
+		return nil, err
+	}
+	freeTimes := int64(1)
+	if freeUsed {
+		freeTimes = 0
+	}
+	return d.BaseInfo(freeTimes, ledger.Balance(), ledger.Bought, rareWins(claims)), nil
+}
+
+// poolLedger reads the pool's three claim families under their own period
+// prefixes; draw and exchange rows reuse tier ids, so one mixed count would
+// inflate both.
+func (c *Child) poolLedger(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64) (d.PoolLedger, error) {
+	freeDraws, err := c.Claims.ClaimCountsByAwardPrefixTx(ctx, q, int64(playerID), occurrenceID, d.GameDayPeriodPrefix)
+	if err != nil {
+		return d.PoolLedger{}, err
+	}
+	draws, err := c.Claims.ClaimCountsByAwardPrefixTx(ctx, q, int64(playerID), occurrenceID, d.DrawPeriodPrefix)
+	if err != nil {
+		return d.PoolLedger{}, err
+	}
+	exchanges, err := c.Claims.ClaimCountsByAwardPrefixTx(ctx, q, int64(playerID), occurrenceID, d.ExchangePeriodPrefix)
+	if err != nil {
+		return d.PoolLedger{}, err
+	}
+	return d.PoolLedgerOfCounts(freeDraws, draws, exchanges), nil
+}
+
+// freeDrawUsed reports whether the game day's one free purchase is spent. The
+// claim's period is the day itself, so a period-prefixed count at that exact
+// value is a point read of the (tier, period) key.
+func (c *Child) freeDrawUsed(ctx context.Context, q tx.Queryer, playerID identity.PlayerID, occurrenceID int64, freePeriod string) (bool, error) {
+	counts, err := c.Claims.ClaimCountsByAwardPrefixTx(ctx, q, int64(playerID), occurrenceID, freePeriod)
+	if err != nil {
+		return false, err
+	}
+	return len(counts) > 0, nil
+}
+
+func claimTotal(counts map[int64]int64) int64 {
+	total := int64(0)
+	for _, count := range counts {
+		total += count
+	}
+	return total
 }
 
 // rareWins counts the draw claims whose stored award body carries the pool's

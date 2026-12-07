@@ -362,7 +362,7 @@ func (c Child) singleTypeProgress(s readScope, kind int64) (int64, error) {
 	case 16:
 		return c.factSumByDomains(s, objective.PVPFightKind, topFloorDomains)
 	case 17:
-		return c.factSum(s, objective.ChampionStageClearKind)
+		return c.factSum(s, objective.MarchFinishedKind)
 	case 18:
 		return c.factSum(s, objectiveKindEquipmentEnchanted)
 	case 19:

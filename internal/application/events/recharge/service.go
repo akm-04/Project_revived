@@ -169,9 +169,8 @@ type boardPoints struct {
 }
 
 // goddessFacts reads event 1103's daily charge (the current game day
-// intersected with the occurrence) and the point total. The day sums are
-// bounded by d.MaxPointDays, so a long occurrence never turns one read into an
-// unbounded scan.
+// intersected with the occurrence) and the point total. Every game day of the
+// occurrence contributes, so a long occurrence keeps its early points.
 func (c Child) goddessFacts(ctx context.Context, q tx.Queryer, activity eventrecharge.Activity, playerID identity.PlayerID, from, to, at time.Time) (boardPoints, error) {
 	var out boardPoints
 	dayFrom, dayTo := CurrentDayWindow(at)
@@ -183,7 +182,7 @@ func (c Child) goddessFacts(ctx context.Context, q tx.Queryer, activity eventrec
 		}
 		out.daily = daily
 	}
-	windows, err := d.DayWindows(from, to, d.MaxPointDays)
+	windows, err := d.DayWindows(from, to)
 	if err != nil {
 		return out, err
 	}

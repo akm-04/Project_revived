@@ -126,7 +126,9 @@ func Claim(state State, giftID int64, at time.Time) (Row, State, error) {
 	if state.AwardTime.IsZero() {
 		return Row{}, State{}, fmt.Errorf("%w: the timer has not started", ErrRefused)
 	}
-	if at.Sub(state.AwardTime) < time.Duration(row.Seconds)*time.Second {
+	// The client compares whole Unix seconds (Activity1029.lua:97), so a
+	// sub-second remainder must not hold a claim back.
+	if at.Unix()-state.AwardTime.Unix() < row.Seconds {
 		return Row{}, State{}, fmt.Errorf("%w: gift %d is not ready", ErrRefused, giftID)
 	}
 	return row, State{GiftTimes: row.Index, AwardTime: at}, nil

@@ -357,11 +357,14 @@ func NewClaimService(service ClaimService) (ClaimService, error) {
 	return service, nil
 }
 
-// CoreModules are the events owner's built-in events: 1008 lives in this
-// package and 1071 in the campaign hook (EA-17).
+// CoreModules are the events owner's built-in events: the 1007/1008/1009
+// double-drop banners are RULE_MODIFIERs and 1071 lives in the campaign hook
+// (EA-17). Every one must be registered so MID 229 serves its occurrence.
 func CoreModules() []Module {
 	return []Module{
+		{ActivityID: 1007, Archetype: events.ArchetypeRuleModifier},
 		{ActivityID: 1008, Archetype: events.ArchetypeRuleModifier},
+		{ActivityID: 1009, Archetype: events.ArchetypeRuleModifier},
 		{ActivityID: 1071, Archetype: events.ArchetypeTieredClaim},
 	}
 }
