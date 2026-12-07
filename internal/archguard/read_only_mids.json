@@ -102,6 +102,13 @@
   {"mid": 1300, "function": "StarTreasure.Record", "file": "internal/application/events/wavee11e/star.go"},
   {"mid": 2550, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
   {"mid": 2552, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
-  {"mid": 2553, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"}
+  {"mid": 2553, "function": "StickBless.Rank", "file": "internal/application/events/wavee11e/stick.go"},
+  {"mid": 2928, "function": "Child.Info", "file": "internal/application/events/wavee14c/service.go"},
+  {"mid": 2929, "function": "Child.CampInfo", "file": "internal/application/events/wavee14c/service.go"},
+  {"mid": 2933, "function": "Child.MissionInfo", "file": "internal/application/events/wavee14c/service.go"},
+  {"mid": 2937, "function": "Child.RoomList", "file": "internal/application/events/wavee14c/service.go"},
+  {"mid": 2939, "function": "Child.ShopInfo", "file": "internal/application/events/wavee14c/service.go"},
+  {"mid": 2944, "function": "Child.BossInfo", "file": "internal/application/events/wavee14c/service.go"},
+  {"mid": 2945, "function": "Child.RankList", "file": "internal/application/events/wavee14c/service.go"}
  ]
 }
