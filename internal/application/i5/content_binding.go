@@ -27,6 +27,12 @@ func validateContentRevision(revision string) error {
 	return nil
 }
 
+// BindContentRevision pins an operation to one immutable content revision so
+// owner transactions outside I5's own methods settle against the same content.
+func BindContentRevision(op operation.Context, revision string) (operation.Context, error) {
+	return bindContentRevision(op, revision)
+}
+
 func bindContentRevision(op operation.Context, revision string) (operation.Context, error) {
 	if err := validateContentRevision(revision); err != nil {
 		return operation.Context{}, err

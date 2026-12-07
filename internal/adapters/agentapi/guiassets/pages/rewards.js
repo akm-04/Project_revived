@@ -13,6 +13,14 @@ const commandRedeemCreate = "redeem.create";
 const commandRedeemDisable = "redeem.disable";
 const redeemListLimit = 200;
 
+let grantPrefill = null;
+
+// prefillGrantPlayers lets the players page open this page with the selected
+// player already in the grant form.
+export function prefillGrantPlayers(players) {
+  grantPrefill = Array.isArray(players) ? players : [];
+}
+
 // Rewards and Redeem (M8, M4): a grant to selected players (grant.items) and
 // the redeem codes the redeem module declares (internal/application/operatorgrant/redeem.go).
 export function renderPage(container, context) {
@@ -44,6 +52,11 @@ export function renderPage(container, context) {
   const pickGrantLines = actionButton("Choose resources", false, "grant-pick-resources");
   const grantLinesSummary = paragraph("hint", "No resource lines.");
   grantLinesSummary.id = "grant-lines-selected";
+  if (grantPrefill !== null) {
+    state.grantPlayers = grantPrefill;
+    grantPlayersSummary.textContent = grantPrefill.length + " player(s) selected.";
+    grantPrefill = null;
+  }
   const grantButton = actionButton("Grant resources", true, "grant-submit");
   const grantResult = errorParagraph();
   grantResult.id = "grant-result";

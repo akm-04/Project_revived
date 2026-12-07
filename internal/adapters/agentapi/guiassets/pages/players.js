@@ -10,11 +10,14 @@ import { stateText } from "../state_text.js";
 const onlineRead = "/agent/v1/reads/session.online";
 const findRead = "/agent/v1/reads/player.find";
 const summaryRead = "/agent/v1/reads/player.summary";
+const inventoryRead = "/agent/v1/reads/player.inventory";
 const serverListRead = "/agent/v1/reads/server.list";
 const logoutCommand = "/agent/v1/commands/session.logout";
 const logoutAllCommand = "/agent/v1/commands/session.logout_all";
 const renameCommand = "/agent/v1/commands/player.rename";
+const removeItemsCommand = "/agent/v1/commands/player.remove_items";
 const pageSize = 50;
+const removeItemsMaximum = 1000000;
 
 // renderPage is the online-players view (G8): paged session.online, a server
 // filter, player.find search, player.summary on a row click, and the three
@@ -94,6 +97,33 @@ export function renderPage(container, context) {
   summaryHost.id = "players-summary";
   summarySection.append(summaryTitle, summaryStatus, summaryHost);
 
+  const inventorySection = section("card card-body mt-3");
+  const inventoryTitle = document.createElement("h3");
+  inventoryTitle.className = "card-title";
+  inventoryTitle.textContent = "Inventory";
+  const inventoryHelp = paragraph("module-help", "Bag stacks, currencies and regenerating resources of the selected player. A removal settles every line in one transaction; a line above the held amount refuses the whole removal.");
+  const inventoryActions = document.createElement("div");
+  inventoryActions.className = "btn-list mb-2";
+  const inventoryGrant = actionButton("Grant resources", false, "players-inventory-grant");
+  inventoryGrant.disabled = true;
+  const inventoryLogoutLabel = document.createElement("label");
+  inventoryLogoutLabel.className = "form-check form-check-inline";
+  const inventoryLogout = document.createElement("input");
+  inventoryLogout.type = "checkbox";
+  inventoryLogout.className = "form-check-input";
+  inventoryLogout.id = "players-inventory-logout";
+  inventoryLogout.checked = true;
+  const inventoryLogoutText = document.createElement("span");
+  inventoryLogoutText.className = "form-check-label";
+  inventoryLogoutText.textContent = "Log the player out after removal so the client shows the new values";
+  inventoryLogoutLabel.append(inventoryLogout, inventoryLogoutText);
+  inventoryActions.append(inventoryGrant, inventoryLogoutLabel);
+  const inventoryStatus = paragraph("module-help", "Click a player row to load its inventory.");
+  inventoryStatus.id = "players-inventory-status";
+  const inventoryHost = document.createElement("div");
+  inventoryHost.id = "players-inventory";
+  inventorySection.append(inventoryTitle, inventoryHelp, inventoryActions, inventoryStatus, inventoryHost);
+
   const logoutSection = section("card card-body mt-3");
   const logoutTitle = document.createElement("h3");
   logoutTitle.className = "card-title";
@@ -128,7 +158,7 @@ export function renderPage(container, context) {
 
   const resetSection = buildResetCounters();
 
-  container.append(help, refresh, status, renameStatus, overview, filterSection, onlineSection, searchSection, summarySection, logoutSection, resetSection);
+  container.append(help, refresh, status, renameStatus, overview, filterSection, onlineSection, searchSection, summarySection, inventorySection, logoutSection, resetSection);
 
   const state = {
     serverFilter: { global: true, server_ids: [] },
@@ -144,6 +174,12 @@ export function renderPage(container, context) {
     summaryStatus,
     summaryHost,
     summaryRequest: 0,
+    inventoryStatus,
+    inventoryHost,
+    inventoryLogout,
+    inventoryGrant,
+    inventoryPlayer: null,
+    inventoryRequest: 0,
     searchRows: [],
     searchTable,
     renameStatus,
@@ -187,6 +223,9 @@ export function renderPage(container, context) {
   });
   logoutButton.addEventListener("click", () => {
     void logoutTargetValue(logoutTarget, holdInput, logoutResult);
+  });
+  inventoryGrant.addEventListener("click", () => {
+    void openGrantForPlayer(state);
   });
   void loadOverview(onlineCard.value, serverCard.value, status);
   void loadOnline(state, onlineStatus, onlineTable, loadMore, true);
@@ -389,7 +428,7 @@ function createRowTable(state, rows, columns, selectAllIdentifier, onRename) {
     box.addEventListener("change", () => {
       if (box.checked) {
         state.selected.set(key, { player_id: row.player_id, name: row.name, server_id: row.server_id });
-        void loadSummary(row.player_id, state);
+        void loadSummary(row.player_id, state, row);
       } else {
         state.selected.delete(key);
       }
@@ -426,7 +465,7 @@ function createRowTable(state, rows, columns, selectAllIdentifier, onRename) {
       if (event.target === box) {
         return;
       }
-      void loadSummary(row.player_id, state);
+      void loadSummary(row.player_id, state, row);
     });
     body.append(tableRow);
     visible.push({ row, box });
@@ -492,10 +531,13 @@ async function renamePlayer(row, afterRename, statusElement) {
   await afterRename();
 }
 
-async function loadSummary(playerID, state) {
+async function loadSummary(playerID, state, selectedPlayer) {
   const ticket = ++state.summaryRequest;
   state.summaryStatus.textContent = "Loading player summary…";
   state.summaryHost.replaceChildren();
+  state.inventoryPlayer = selectedPlayer && Number(selectedPlayer.player_id) === Number(playerID) ? selectedPlayer : { player_id: playerID, name: null };
+  state.inventoryGrant.disabled = false;
+  void loadInventory(playerID, state);
   const reply = await request(summaryRead + "?player_id=" + encodeURIComponent(String(playerID)));
   if (ticket !== state.summaryRequest) {
     return;
@@ -542,6 +584,172 @@ async function loadSummary(playerID, state) {
     list.append(term, valueCell);
   }
   state.summaryHost.append(list);
+}
+
+async function loadInventory(playerID, state) {
+  const ticket = ++state.inventoryRequest;
+  state.inventoryStatus.textContent = "Loading inventory…";
+  state.inventoryHost.replaceChildren();
+  const reply = await request(inventoryRead + "?player_id=" + encodeURIComponent(String(playerID)));
+  if (ticket !== state.inventoryRequest) {
+    return;
+  }
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(state.inventoryStatus, "The inventory could not be read: " + describeReply(reply), "error");
+    return;
+  }
+  const inventory = reply.body && typeof reply.body === "object" ? reply.body : {};
+  const failures = [];
+  for (const [label, key] of [["bag stacks", "stacks_error"], ["currencies", "scalars_error"], ["temporal resources", "temporals_error"]]) {
+    if (typeof inventory[key] === "string" && inventory[key] !== "") {
+      failures.push(label + ": " + inventory[key]);
+    }
+  }
+  setStatus(state.inventoryStatus, failures.join(" "), failures.length === 0 ? "" : "error");
+  renderInventory(state, inventory);
+}
+
+function renderInventory(state, inventory) {
+  state.inventoryHost.replaceChildren();
+  state.inventoryHost.append(
+    inventoryTable("Bag stacks", state, inventory.stacks, inventory.stacks_truncated === true),
+    inventoryTable("Currencies", state, inventory.scalars, false),
+    inventoryTable("Temporal resources", state, inventory.temporals, false),
+  );
+}
+
+function inventoryTable(title, state, rows, truncated) {
+  const block = document.createElement("section");
+  block.className = "mb-3";
+  const heading = document.createElement("h4");
+  heading.className = "card-title";
+  heading.textContent = title;
+  block.append(heading);
+  if (truncated) {
+    block.append(paragraph("hint", "Showing the first 2000 stacks."));
+  }
+  if (!Array.isArray(rows) || rows.length === 0) {
+    block.append(paragraph("hint", "None."));
+    return block;
+  }
+  const table = document.createElement("table");
+  table.className = "table table-sm table-vcenter card-table mb-0";
+  const head = document.createElement("thead");
+  const headRow = document.createElement("tr");
+  for (const label of ["Resource", "Held", "Remove quantity", ""]) {
+    const cell = document.createElement("th");
+    cell.textContent = label;
+    headRow.append(cell);
+  }
+  head.append(headRow);
+  const body = document.createElement("tbody");
+  for (const row of rows) {
+    const tableRow = document.createElement("tr");
+    const resource = document.createElement("td");
+    resource.textContent = inventoryRowLabel(row);
+    const held = document.createElement("td");
+    const heldValue = row && row.count !== undefined ? row.count : row ? row.balance : null;
+    held.textContent = valueText(heldValue);
+    const quantityCell = document.createElement("td");
+    const quantityInput = document.createElement("input");
+    quantityInput.type = "number";
+    quantityInput.className = "form-control form-control-sm";
+    quantityInput.min = "1";
+    quantityInput.max = String(Math.min(Number(heldValue) || 0, removeItemsMaximum));
+    quantityInput.value = "1";
+    quantityCell.append(quantityInput);
+    const actionCell = document.createElement("td");
+    const remove = actionButton("Remove", true, "");
+    remove.disabled = !Number.isInteger(Number(heldValue)) || Number(heldValue) <= 0;
+    remove.addEventListener("click", () => {
+      void removeInventoryLine(state, row, Number(heldValue), quantityInput);
+    });
+    actionCell.append(remove);
+    tableRow.append(resource, held, quantityCell, actionCell);
+    body.append(tableRow);
+  }
+  table.append(head, body);
+  block.append(table);
+  return block;
+}
+
+function inventoryRowLabel(row) {
+  if (row && row.item_id !== undefined) {
+    const name = typeof row.name === "string" && row.name !== "" ? row.name : "item " + row.item_id;
+    return name + " (#" + row.item_id + ")";
+  }
+  if (row && typeof row.key === "string") {
+    const name = typeof row.name === "string" && row.name !== "" ? row.name : row.key;
+    return name + " (" + row.key + ")";
+  }
+  return "resource";
+}
+
+async function removeInventoryLine(state, row, held, quantityInput) {
+  const player = state.inventoryPlayer;
+  if (!player || !row || typeof row.catalogue_id !== "string") {
+    return;
+  }
+  const maximum = Math.min(held, removeItemsMaximum);
+  const quantity = Number(quantityInput.value);
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > maximum) {
+    setStatus(state.inventoryStatus, "Enter a quantity between 1 and " + maximum + ".", "error");
+    return;
+  }
+  const label = inventoryRowLabel(row);
+  const confirmation = await confirmAction({
+    title: "Remove resources",
+    summary: "Remove " + quantity + " x " + label + " from " + valueText(player.name) + " (#" + valueText(player.player_id) + "). Every line settles or the whole removal is refused.",
+    confirmLabel: "Remove",
+  });
+  if (confirmation === null) {
+    return;
+  }
+  state.inventoryStatus.textContent = "Removing…";
+  const reply = await request(removeItemsCommand, {
+    method: "POST",
+    body: {
+      reason: confirmation.reason,
+      semantic_key: confirmation.semantic_key,
+      payload: {
+        player_id: Number(player.player_id),
+        lines: [{ resource_key: row.catalogue_id, quantity }],
+        logout: state.inventoryLogout.checked,
+      },
+    },
+  });
+  if (reply.unauthorized) {
+    return;
+  }
+  if (!reply.ok) {
+    setStatus(state.inventoryStatus, describeReply(reply), "error");
+    return;
+  }
+  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+  const result = body.result && typeof body.result === "object" ? body.result : {};
+  let message = "Removed " + quantity + " x " + label + ".";
+  if (typeof result.session_revoke_error === "string" && result.session_revoke_error !== "") {
+    message += " The logout failed: " + result.session_revoke_error + ".";
+  } else if (state.inventoryLogout.checked) {
+    message += " Session revoked: " + (result.session_revoked === true ? "yes" : "no") + ".";
+  } else {
+    message += " The client shows the change after the next relog.";
+  }
+  await loadSummary(Number(player.player_id), state, player);
+  setStatus(state.inventoryStatus, message, "success");
+}
+
+async function openGrantForPlayer(state) {
+  const player = state.inventoryPlayer;
+  if (!player) {
+    return;
+  }
+  const rewards = await import("./rewards.js");
+  rewards.prefillGrantPlayers([{ player_id: Number(player.player_id), name: player.name }]);
+  document.dispatchEvent(new CustomEvent("gxb:navigate", { detail: "rewards" }));
 }
 
 async function logoutTargetValue(picker, holdInput, result) {
@@ -1003,7 +1211,7 @@ async function awaitBulkProgress(semanticKey) {
       ", processed " + presentCounter(body.processed) + " of " + presentCounter(body.player_count) +
       ", applied " + presentCounter(body.applied) +
       ", refused " + presentCounter(body.refused);
-    if (state === "DONE" || state === "FAILED") {
+    if (body.state === "DONE" || body.state === "FAILED") {
       return typeof body.last_error === "string" && body.last_error !== "" ? text + " (" + body.last_error + ")" : text;
     }
     await new Promise((resolve) => setTimeout(resolve, resetBulkPollMilliseconds));

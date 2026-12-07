@@ -11,9 +11,15 @@ import (
 	"testing"
 	"time"
 
+	appidentity "gxb.local/backend/v2/internal/application/identitylifecycle"
 	"gxb.local/backend/v2/internal/application/operator"
 	appotarelease "gxb.local/backend/v2/internal/application/otarelease"
+	"gxb.local/backend/v2/internal/domain/identity"
 	domain "gxb.local/backend/v2/internal/domain/otarelease"
+	"gxb.local/backend/v2/internal/foundation/clock"
+	"gxb.local/backend/v2/internal/foundation/ids"
+	"gxb.local/backend/v2/internal/foundation/operation"
+	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
 type fixedExecutor struct {
@@ -161,5 +167,101 @@ func TestMirrorActivationWritesTheHistoryFile(t *testing.T) {
 	}
 	if err := mirrorActivation("", "command-key", result); err != nil {
 		t.Fatalf("unset root must be a no-op: %v", err)
+	}
+}
+
+type logoutTestStore struct {
+	sessions []identity.SessionID
+	revoked  []identity.SessionID
+	fail     error
+}
+
+func (store *logoutTestStore) FindLiveSessionIDsForPlayersTx(context.Context, tx.Queryer, []identity.PlayerID) ([]identity.SessionID, error) {
+	if store.fail != nil {
+		return nil, store.fail
+	}
+	return store.sessions, nil
+}
+func (store *logoutTestStore) ListLiveSessionIDsTx(context.Context, tx.Queryer, *identity.LogicalServerID, identity.SessionID, int) ([]identity.SessionID, error) {
+	return nil, nil
+}
+func (store *logoutTestStore) RevokeSessionsTx(_ context.Context, _ tx.Tx, ids []identity.SessionID, _ time.Time, _ string) (int64, error) {
+	store.revoked = append(store.revoked, ids...)
+	return int64(len(ids)), nil
+}
+func (store *logoutTestStore) PlayerIDsForSessionIDsTx(context.Context, tx.Queryer, []identity.SessionID) ([]identity.PlayerID, error) {
+	return nil, nil
+}
+func (store *logoutTestStore) InsertSessionHoldTx(context.Context, tx.Tx, appidentity.SessionHold) error {
+	return nil
+}
+
+type logoutTestDB struct{}
+
+func (logoutTestDB) Begin(context.Context, tx.Options) (tx.Tx, error) { return logoutTestTx{}, nil }
+
+type logoutTestTx struct{}
+
+func (logoutTestTx) QueryRow(context.Context, string, ...any) tx.Row { return logoutTestRow{} }
+func (logoutTestTx) Exec(context.Context, string, ...any) (tx.CommandTag, error) {
+	return logoutTestTag(1), nil
+}
+func (logoutTestTx) Commit(context.Context) error   { return nil }
+func (logoutTestTx) Rollback(context.Context) error { return nil }
+
+type logoutTestRow struct{}
+
+func (logoutTestRow) Scan(...any) error { return errors.New("unexpected read") }
+
+type logoutTestTag int64
+
+func (tag logoutTestTag) RowsAffected() int64 { return int64(tag) }
+
+func TestPostCommitRemoveItemsRevokesTheSessionAndReportsIt(t *testing.T) {
+	raw, err := ids.NewUUID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, err := identity.SessionIDFrom(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &logoutTestStore{sessions: []identity.SessionID{session}}
+	after := removeItemsAfterCommit{Runner: tx.Runner{DB: logoutTestDB{}}, Operations: operation.Factory{Clock: clock.System{}}, Logout: appidentity.LogoutCommands{Store: store}}
+	command := operator.Command{ModuleCommand: "player.remove_items", Envelope: operator.Envelope{SemanticKey: "remove-items-logout"}, Payload: json.RawMessage(`{"player_id":1,"logout":true}`)}
+	outcome := after.Apply(context.Background(), command, operator.Outcome{State: operator.StateApplied, Result: json.RawMessage(`{"player_id":1,"logout":true,"session_revoked":false}`)})
+	var result map[string]any
+	if err := json.Unmarshal(outcome.Result, &result); err != nil {
+		t.Fatal(err)
+	}
+	if result["session_revoked"] != true || len(store.revoked) != 1 || store.revoked[0] != session {
+		t.Fatalf("result = %v revoked = %v", result, store.revoked)
+	}
+}
+
+func TestPostCommitRemoveItemsSkipsLogoutWhenTheOperatorDeclinedIt(t *testing.T) {
+	store := &logoutTestStore{}
+	after := removeItemsAfterCommit{Runner: tx.Runner{DB: logoutTestDB{}}, Operations: operation.Factory{Clock: clock.System{}}, Logout: appidentity.LogoutCommands{Store: store}}
+	command := operator.Command{ModuleCommand: "player.remove_items", Envelope: operator.Envelope{SemanticKey: "remove-items-no-logout"}, Payload: json.RawMessage(`{"player_id":1,"logout":false}`)}
+	outcome := after.Apply(context.Background(), command, operator.Outcome{State: operator.StateApplied, Result: json.RawMessage(`{"player_id":1,"logout":false}`)})
+	if len(store.revoked) != 0 {
+		t.Fatalf("declined logout revoked %v", store.revoked)
+	}
+	if string(outcome.Result) != `{"player_id":1,"logout":false}` {
+		t.Fatalf("result = %s", outcome.Result)
+	}
+}
+
+func TestPostCommitRemoveItemsReportsALogoutFailureInTheReply(t *testing.T) {
+	store := &logoutTestStore{fail: errors.New("database restored")}
+	after := removeItemsAfterCommit{Runner: tx.Runner{DB: logoutTestDB{}}, Operations: operation.Factory{Clock: clock.System{}}, Logout: appidentity.LogoutCommands{Store: store}}
+	command := operator.Command{ModuleCommand: "player.remove_items", Envelope: operator.Envelope{SemanticKey: "remove-items-logout-fail"}, Payload: json.RawMessage(`{"player_id":1,"logout":true}`)}
+	outcome := after.Apply(context.Background(), command, operator.Outcome{State: operator.StateApplied, Result: json.RawMessage(`{"player_id":1,"logout":true,"session_revoked":false}`)})
+	var result map[string]any
+	if err := json.Unmarshal(outcome.Result, &result); err != nil {
+		t.Fatal(err)
+	}
+	if result["session_revoked"] != false || result["session_revoke_error"] != "database restored" {
+		t.Fatalf("result = %v", result)
 	}
 }

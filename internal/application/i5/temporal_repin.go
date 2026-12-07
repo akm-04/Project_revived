@@ -68,7 +68,13 @@ func (s Service) RepinTemporalTx(ctx context.Context, t tx.Tx, pid identity.Play
 }
 
 func (s Service) temporalPolicyAtTx(ctx context.Context, q tx.Queryer, pid identity.PlayerID, key, revision string, level int64, now time.Time) (economy.TemporalPolicy, error) {
-	resource, err := s.Content.ResolveResourceTx(ctx, q, revision, grant.Line{Kind: grant.Temporal, ResourceKey: key, Amount: 1})
+	return temporalPolicyAtTx(ctx, q, s.Content, s.Privileges, pid, key, revision, level, now)
+}
+
+// temporalPolicyAtTx resolves one temporal row's policy at a content revision.
+// It is package-level so read-only callers outside Service reuse the same rule.
+func temporalPolicyAtTx(ctx context.Context, q tx.Queryer, content ContentRuntime, privileges PrivilegeSnapshotProvider, pid identity.PlayerID, key, revision string, level int64, now time.Time) (economy.TemporalPolicy, error) {
+	resource, err := content.ResolveResourceTx(ctx, q, revision, grant.Line{Kind: grant.Temporal, ResourceKey: key, Amount: 1})
 	if err != nil {
 		return economy.TemporalPolicy{}, err
 	}
@@ -77,11 +83,11 @@ func (s Service) temporalPolicyAtTx(ctx context.Context, q tx.Queryer, pid ident
 	}
 	var progression player.ProgressionPolicy
 	if resource.Descriptor.CapRule == "PLAYER_LEVEL_ENERGY" {
-		if progression, err = s.Content.ResolveProgressionPolicyTx(ctx, q, revision); err != nil {
+		if progression, err = content.ResolveProgressionPolicyTx(ctx, q, revision); err != nil {
 			return economy.TemporalPolicy{}, err
 		}
 	}
-	policy, _, err := s.resolveTemporalPolicyTx(ctx, q, pid, *resource.Descriptor, progression, level, now)
+	policy, _, err := ResolveTemporalPolicyTx(ctx, q, pid, *resource.Descriptor, progression, level, now, privileges)
 	return policy, err
 }
 

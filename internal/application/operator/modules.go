@@ -25,6 +25,9 @@ func PlayerModule() Module {
 			{Name: "player.summary", Help: "Identity and wallet facts of one player.", Fields: []Field{
 				NewField("player_id", FieldInt, true, "player id"),
 			}},
+			{Name: "player.inventory", Help: "Bag stacks, scalar currencies and temporal resources of one player; stacks are capped at 2000.", Fields: []Field{
+				NewField("player_id", FieldInt, true, "player id"),
+			}},
 		},
 	}
 }

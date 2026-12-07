@@ -135,6 +135,7 @@
    "inventory_reads_test.go",
    "module_test.go",
    "player_commands_test.go",
+   "player_inventory_reads_test.go",
    "player_reads_test.go",
    "server_commands_test.go",
    "server_lifecycle_test.go",
