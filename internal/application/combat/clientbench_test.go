@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +12,8 @@ import (
 	d "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/tx"
+	"gxb.local/backend/v2/internal/protocol/limits"
+	"gxb.local/backend/v2/internal/protocol/realtime"
 )
 
 const benchTestAccount = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"
@@ -399,7 +402,7 @@ func TestClientBenchPushSendsBatchesOfAtMostEight(t *testing.T) {
 func TestClientBenchPushStopsAtTheFirstRefusal(t *testing.T) {
 	delivery := &benchTestDelivery{failAt: 2}
 	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
-	run := &BenchRun{ID: benchTestID(t), Target: BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3}}
+	run := &BenchRun{ID: benchTestID(t), Target: BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3}, State: d.BenchReady}
 	runs.Create(run)
 	service := ClientBenchService{Delivery: delivery, Runs: runs}
 
@@ -411,6 +414,68 @@ func TestClientBenchPushStopsAtTheFirstRefusal(t *testing.T) {
 	if stored.Sent != d.BenchBatchSize || stored.PushFailure == "" {
 		t.Fatalf("sent %d failure %q", stored.Sent, stored.PushFailure)
 	}
+	if stored.State != d.BenchFailed || stored.Failure != stored.PushFailure {
+		t.Fatalf("a refused push left the run in %s failure %q", stored.State, stored.Failure)
+	}
+}
+
+// TestClientBenchSplitsLargeJobsUnderTheFrameLimit proves a 19-job large-payload
+// run is split by the byte budget and every MID 9902 frame the realtime encoder
+// builds stays under limits.NativeFramePayloadMax.
+func TestClientBenchSplitsLargeJobsUnderTheFrameLimit(t *testing.T) {
+	wire := make([]BenchJobWire, 19)
+	for index := range wire {
+		largeInput := json.RawMessage(fmt.Sprintf(`{"canonical":"%02d-%s"}`, index, strings.Repeat("A", 10*1024)))
+		wire[index] = BenchJobWire{BenchID: "0123456789abcdef0123456789abcdef", JobIndex: index, PreparedInput: largeInput}
+	}
+	delivery := &benchTestDelivery{}
+	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
+	run := &BenchRun{ID: benchTestID(t), Target: BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3}, State: d.BenchReady}
+	runs.Create(run)
+	service := ClientBenchService{Delivery: delivery, Runs: runs}
+
+	service.push(context.Background(), run.ID, run.Target, d.BenchJITOn, wire)
+	if len(delivery.batches) < 2 {
+		t.Fatalf("large jobs were not split: %d batches", len(delivery.batches))
+	}
+	delivered, largest := 0, 0
+	for index, batch := range delivery.batches {
+		if len(batch) < 1 || len(batch) > d.BenchBatchSize {
+			t.Fatalf("batch %d carries %d jobs", index, len(batch))
+		}
+		frame, err := realtime.EncodeFrameWithConfig(benchTestPushFrame(t, run.ID, d.BenchJITOn, batch), limits.Default())
+		if err != nil {
+			t.Fatalf("batch %d frame refused: %v", index, err)
+		}
+		if payload := len(frame) - realtime.HeaderBytes; payload > limits.NativeFramePayloadMax {
+			t.Fatalf("batch %d payload %d exceeds %d", index, payload, limits.NativeFramePayloadMax)
+		} else {
+			largest = max(largest, payload)
+		}
+		delivered += len(batch)
+	}
+	t.Logf("%d batches, largest frame payload %d of %d", len(delivery.batches), largest, limits.NativeFramePayloadMax)
+	stored, _ := runs.Get(run.ID)
+	if delivered != 19 || stored.Sent != 19 || stored.PushFailure != "" {
+		t.Fatalf("delivered %d sent %d failure %q", delivered, stored.Sent, stored.PushFailure)
+	}
+}
+
+// benchTestPushFrame builds the adapter's MID 9902 value tree with float64
+// numbers; that is larger than the adapter's exact integers, so a frame that
+// fits here fits in production.
+func benchTestPushFrame(t *testing.T, benchID string, jit d.BenchJIT, jobs []BenchJobWire) realtime.Frame {
+	t.Helper()
+	push := BenchPush{BenchID: benchID, JIT: jit, Jobs: jobs}
+	raw, err := json.Marshal(push)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var params map[string]any
+	if err = json.Unmarshal(raw, &params); err != nil {
+		t.Fatal(err)
+	}
+	return realtime.Frame{MID: 9902, Params: params}
 }
 
 func benchSyntheticRun(t *testing.T) (*ClientBenchRuns, *BenchRun) {

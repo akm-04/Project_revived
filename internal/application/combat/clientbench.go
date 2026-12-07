@@ -636,21 +636,64 @@ func (service ClientBenchService) buildJobs(modes []d.ModeKey, run *BenchRun, sa
 	return jobs, wire, references, truncated, nil
 }
 
+// benchPushPayloadBudget keeps one MID 9902 frame safely below
+// limits.NativeFramePayloadMax after the AMF3 envelope is added. BenchBatchSize
+// stays the hard job-count cap.
+const benchPushPayloadBudget = 56 * 1024
+
 // push delivers the wire jobs in order, one batch per call, and counts only
-// the jobs a successful batch carried.
+// the jobs a successful batch carried. A refused batch fails the run visibly
+// instead of leaving it stalled in READY.
 func (service ClientBenchService) push(ctx context.Context, id string, target BenchTarget, jit d.BenchJIT, wire []BenchJobWire) {
-	for start := 0; start < len(wire); start += d.BenchBatchSize {
-		end := min(start+d.BenchBatchSize, len(wire))
-		batch := BenchPush{BenchID: id, JIT: jit, Jobs: append([]BenchJobWire(nil), wire[start:end]...)}
+	for _, batch := range benchPushBatches(id, jit, wire) {
 		pushContext, cancel := context.WithTimeout(ctx, 10*time.Second)
 		err := service.Delivery.Push(pushContext, target, batch)
 		cancel()
 		if err != nil {
-			service.Runs.Update(id, func(current *BenchRun) { current.PushFailure = err.Error() })
+			service.Runs.Update(id, func(current *BenchRun) {
+				current.PushFailure = err.Error()
+				current.State = d.BenchFailed
+				current.Failure = err.Error()
+			})
 			return
 		}
 		service.Runs.Update(id, func(current *BenchRun) { current.Sent += len(batch.Jobs) })
 	}
+}
+
+// benchPushBatches splits the wire jobs so every push estimates under the
+// payload budget as well as the batch size cap; a single oversized job still
+// travels alone so the channel names the refusal instead of dropping it.
+func benchPushBatches(id string, jit d.BenchJIT, wire []BenchJobWire) []BenchPush {
+	estimated := (len(wire) + d.BenchBatchSize - 1) / d.BenchBatchSize
+	batches := make([]BenchPush, 0, estimated)
+	for start := 0; start < len(wire); {
+		end, payloadBytes := start, 0
+		for end < len(wire) && end-start < d.BenchBatchSize {
+			jobBytes := benchJobWireBytes(wire[end])
+			if end > start && payloadBytes+jobBytes > benchPushPayloadBudget {
+				break
+			}
+			payloadBytes += jobBytes
+			end++
+		}
+		if end == start {
+			end = start + 1
+		}
+		batches = append(batches, BenchPush{BenchID: id, JIT: jit, Jobs: append([]BenchJobWire(nil), wire[start:end]...)})
+		start = end
+	}
+	return batches
+}
+
+// benchJobWireBytes estimates one job's share of the frame from its JSON
+// encoding. The realtime encoder still enforces the hard payload cap.
+func benchJobWireBytes(job BenchJobWire) int {
+	raw, err := json.Marshal(job)
+	if err != nil {
+		return len(job.PreparedInput) + 1024
+	}
+	return len(raw)
 }
 
 // Record stores one MID 9903 upload for this process's run.

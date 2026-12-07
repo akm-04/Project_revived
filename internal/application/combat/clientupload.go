@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	d "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/combat/replayschema"
@@ -69,6 +71,25 @@ type ClientUpload struct {
 	Reseeds uint64
 	// DeclineReason belongs only to DECLINED.
 	DeclineReason d.DeclineReason
+	// DeclineDetail is the optional bounded diagnostic text a DECLINED upload
+	// carries; it never affects the resolution identity.
+	DeclineDetail string
+}
+
+// maxDeclineDetailBytes bounds the operator-visible decline diagnostic.
+const maxDeclineDetailBytes = 256
+
+// validDeclineDetail accepts readable UTF-8 text without C0, DEL, or C1 control characters.
+func validDeclineDetail(value string) bool {
+	if len(value) > maxDeclineDetailBytes || !utf8.ValidString(value) {
+		return false
+	}
+	for _, character := range value {
+		if unicode.IsControl(character) {
+			return false
+		}
+	}
+	return true
 }
 
 // Validate refuses a decoded upload the fenced transaction must not consider:
@@ -94,6 +115,9 @@ func (u ClientUpload) Validate() error {
 	if u.Reseeds > maxClientUploadCounter {
 		return clientBattleInvalid("reseeds is outside the accepted range")
 	}
+	if u.DeclineDetail != "" && !validDeclineDetail(u.DeclineDetail) {
+		return clientBattleInvalid("decline_detail is not bounded readable text")
+	}
 	switch u.Result {
 	case ClientUploadUploaded:
 		if u.Outcome.Star < 0 || u.Outcome.Star > 3 {
@@ -101,6 +125,9 @@ func (u ClientUpload) Validate() error {
 		}
 		if u.DeclineReason != "" {
 			return clientBattleInvalid("UPLOADED result carries decline_reason")
+		}
+		if u.DeclineDetail != "" {
+			return clientBattleInvalid("UPLOADED result carries decline_detail")
 		}
 		return nil
 	case ClientUploadDeclined:
@@ -222,6 +249,9 @@ func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorCont
 		return uploadDecision{refusal: fmt.Errorf("client battle job deadline has passed: %w", ErrClientBattleExpired)}, nil
 	}
 	if upload.Result == ClientUploadDeclined {
+		if upload.DeclineDetail != "" {
+			log.Printf("combat client battle event=decline_detail attempt_id=%s reason=%s detail=%q", current.ID, upload.DeclineReason, upload.DeclineDetail)
+		}
 		if err = s.declineJobTx(ctx, t, current.ID, job, upload.EngineMS, upload.DeclineReason); err != nil {
 			return uploadDecision{}, err
 		}
