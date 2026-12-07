@@ -150,6 +150,17 @@ func (a Attempt) Closable(at time.Time) bool {
 	return a.State == Staged && (a.ResolverStatus == ResolverPermanentFailed || expired || withdrawable) || a.State == ResolutionReady && expired
 }
 
+// CloseSiblingOfFailedRun ends an unresolved round of a run whose required
+// round failed permanently: a Staged or ResolutionReady sibling may close so
+// the mode can retry without waiting out the result deadline. A Terminal
+// attempt is never reopened or re-closed here.
+func (a Attempt) CloseSiblingOfFailedRun(kind, semanticReceiptID string, at time.Time) (Attempt, error) {
+	if a.State != Staged && a.State != ResolutionReady {
+		return a, ErrStale
+	}
+	return a.finish(kind, semanticReceiptID, at)
+}
+
 // Close frees the locator slot under the mode's expiry or supersession rule.
 func (a Attempt) Close(kind, semanticReceiptID string, at time.Time) (Attempt, error) {
 	if !a.Closable(at) {

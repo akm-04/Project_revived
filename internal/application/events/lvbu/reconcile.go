@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"time"
 
+	"gxb.local/backend/v2/internal/application/combat"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	gen "gxb.local/backend/v2/internal/application/generation"
+	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/lvbu"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -70,6 +72,9 @@ func (s Service) completeClosedRun(c context.Context, op operation.Context, reco
 			break
 		}
 		resolved, err := s.Combat.Resolve(c, op, round.attempt)
+		if errors.Is(err, cd.ErrResolverPermanent) {
+			return s.retireClosedFailedRun(c, op, record)
+		}
 		if err != nil {
 			return false, fmt.Errorf("resolve closed run %s round %s: %w", record.ID, round.attempt, err)
 		}
@@ -103,6 +108,45 @@ func (s Service) completeClosedRun(c context.Context, op operation.Context, reco
 		return nil
 	})
 	return settled, err
+}
+
+// retireClosedFailedRun closes a closed occurrence's failed run in one
+// serializable transaction and removes its pending row, so the reconciled run
+// stops error-looping and no longer blocks the event purge.
+func (s Service) retireClosedFailedRun(c context.Context, op operation.Context, record d.Record) (bool, error) {
+	retired := false
+	_, _, err := s.Timed.Run(c, op, modeProfile(), tx.Options{Isolation: tx.Serializable}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
+		if _, err := s.closedTournamentScope(c, sc, record); err != nil {
+			return err
+		}
+		at := sc.Operation.DecisionAt()
+		requests := make([]combat.TerminalRequest, 0, len(record.Rounds))
+		for _, row := range record.Rounds {
+			current, found, err := s.Combat.CurrentAttemptTx(c, sc.Tx, row.Locator)
+			if err != nil {
+				return err
+			}
+			if !found {
+				return fmt.Errorf("%w: closed run %s round %s", d.ErrUnavailable, record.ID, row.Locator.DomainLocator)
+			}
+			if !current.Attempt.Unresolved() {
+				continue
+			}
+			requests = append(requests, combat.TerminalRequest{Locator: current.Attempt.Locator, GenerationRef: current.Attempt.GenerationRef,
+				TerminalKind: tournamentExpiredKind, SemanticReceiptID: "lvbu-tournament-expired:" + current.Attempt.ID.String(), At: at})
+		}
+		if len(requests) > 0 {
+			if _, err := s.Combat.CloseFailedRunTx(c, sc.Tx, requests); err != nil {
+				return err
+			}
+		}
+		if err := s.Store.DeletePendingLvbuRecordTx(c, sc.Tx, record); err != nil {
+			return err
+		}
+		retired = true
+		return nil
+	})
+	return retired, err
 }
 
 // closedTournamentScope reads the settlement side of a run whose occurrence
