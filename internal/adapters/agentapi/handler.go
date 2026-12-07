@@ -40,6 +40,7 @@ const (
 	publishPath        = "/agent/v1/ota/publish"
 	withdrawPath       = "/agent/v1/ota/withdraw"
 	buildPath          = "/agent/v1/ota/build"
+	apkBuildPath       = "/agent/v1/apk/build"
 	operationPrefix    = "/agent/v1/ops/"
 	logTailPath        = "/agent/v1/log/tail"
 	modulesPath        = "/agent/v1/modules"
@@ -68,9 +69,12 @@ type Handler struct {
 	Backup      *operatoragent.BackupService
 	Operations  *operatoragent.Operations
 	Build       operatoragent.OTAOperationStarter
-	Modules     operatoragent.ModuleLister
-	Dashboard   operatoragent.Dashboard
-	ToolLog     *operatoragent.ToolLog
+	// APKBuild starts the S3b apk.build long operation; the folder, the stock
+	// APK and the toolchain are checked before it starts.
+	APKBuild  operatoragent.APKOperationStarter
+	Modules   operatoragent.ModuleLister
+	Dashboard operatoragent.Dashboard
+	ToolLog   *operatoragent.ToolLog
 	// Logs answers the local log sources and the logs.clear command; the client
 	// source is forwarded to the backend read.
 	Logs *operatoragent.LogService
@@ -134,6 +138,14 @@ type buildRequest struct {
 	Reason      string `json:"reason"`
 	SemanticKey string `json:"semantic_key"`
 	RunID       int64  `json:"run_id,omitempty"`
+}
+
+type apkBuildRequest struct {
+	KeystorePath  string `json:"keystore_path"`
+	KeystoreAlias string `json:"keystore_alias"`
+	BuildDir      string `json:"build_dir"`
+	Reason        string `json:"reason"`
+	SemanticKey   string `json:"semantic_key"`
 }
 
 type backupSnapshotRequest struct {
@@ -266,6 +278,8 @@ func (handler Handler) serve(writer http.ResponseWriter, request *http.Request) 
 		handler.serveMaintenance(writer, request, false)
 	case request.URL.Path == buildPath && request.Method == http.MethodPost:
 		handler.serveBuild(writer, request)
+	case request.URL.Path == apkBuildPath && request.Method == http.MethodPost:
+		handler.serveAPKBuild(writer, request)
 	case strings.HasPrefix(request.URL.Path, operationPrefix) && request.Method == http.MethodGet:
 		handler.serveOperation(writer, strings.TrimPrefix(request.URL.Path, operationPrefix))
 	case request.URL.Path == logTailPath && request.Method == http.MethodGet:
@@ -461,6 +475,10 @@ func (handler Handler) serveCommand(writer http.ResponseWriter, request *http.Re
 	}
 	if name == "server.public_urls.set" {
 		handler.servePublicURLsSet(writer, body)
+		return
+	}
+	if name == "apk.build" {
+		handler.serveAPKBuildCommand(writer, request, body)
 		return
 	}
 	probedPayload, err := handler.probeRunPayload(name, body.Payload)
@@ -802,6 +820,51 @@ func (handler Handler) serveBuild(writer http.ResponseWriter, request *http.Requ
 		return
 	}
 	handler.record("ota.build", "start", "ok", map[string]any{"operation_id": operation.ID})
+	writeJSON(writer, http.StatusAccepted, map[string]string{"operation_id": operation.ID})
+}
+
+// serveAPKBuild starts the S3b build long operation in the background and
+// answers 202 with its id, like ota.build.
+func (handler Handler) serveAPKBuild(writer http.ResponseWriter, request *http.Request) {
+	var body apkBuildRequest
+	if err := decodeBody(writer, request, maxBodyBytes, &body); err != nil {
+		handler.writeBodyError(writer, err)
+		return
+	}
+	handler.startAPKBuild(writer, request, body)
+}
+
+// serveAPKBuildCommand reaches the same operation through the generic command
+// path the CLI uses; the payload carries the build fields.
+func (handler Handler) serveAPKBuildCommand(writer http.ResponseWriter, request *http.Request, body commandRequest) {
+	var payload apkBuildRequest
+	if err := decodeCommandPayload(body.Payload, &payload); err != nil {
+		writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, err.Error())
+		return
+	}
+	payload.Reason = body.Reason
+	payload.SemanticKey = body.SemanticKey
+	handler.startAPKBuild(writer, request, payload)
+}
+
+func (handler Handler) startAPKBuild(writer http.ResponseWriter, request *http.Request, body apkBuildRequest) {
+	if handler.APKBuild == nil {
+		handler.writeAgentError(writer, "apk.build", operatoragent.Refuse(operatoragent.CodeFailed, "the agent APK build is not configured"))
+		return
+	}
+	// The operation outlives the HTTP request that started it.
+	operation, err := handler.APKBuild.Start(context.WithoutCancel(request.Context()), operatoragent.APKBuildRequest{
+		KeystorePath:  body.KeystorePath,
+		KeystoreAlias: body.KeystoreAlias,
+		BuildDir:      body.BuildDir,
+		Reason:        body.Reason,
+		SemanticKey:   body.SemanticKey,
+	})
+	if err != nil {
+		handler.writeAgentError(writer, "apk.build", err)
+		return
+	}
+	handler.record("apk.build", "start", "ok", map[string]any{"operation_id": operation.ID})
 	writeJSON(writer, http.StatusAccepted, map[string]string{"operation_id": operation.ID})
 }
 
@@ -1389,6 +1452,7 @@ var exchangeRoutes = []exchangeRoute{
 	{Name: "ota.publish", Method: http.MethodPost, Sample: publishPath, Match: exactPath(publishPath)},
 	{Name: "ota.withdraw", Method: http.MethodPost, Sample: withdrawPath, Match: exactPath(withdrawPath)},
 	{Name: "ota.build", Method: http.MethodPost, Sample: buildPath, Match: exactPath(buildPath)},
+	{Name: "apk.build", Method: http.MethodPost, Sample: apkBuildPath, Match: exactPath(apkBuildPath)},
 	{Name: "operation", Method: http.MethodGet, Sample: operationPrefix + "0123456789abcdef0123456789abcdef", Match: prefixPath(operationPrefix)},
 	{Name: "log.tail", Method: http.MethodGet, Sample: logTailPath, Match: exactPath(logTailPath)},
 	{Name: "modules", Method: http.MethodGet, Sample: modulesPath, Match: exactPath(modulesPath)},

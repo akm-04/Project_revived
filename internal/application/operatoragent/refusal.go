@@ -103,6 +103,10 @@ const (
 	// restore left restore-state.json to be settled (A-222).
 	CodeBackupRecoveryRequired = "AGENT_BACKUP_RECOVERY_REQUIRED"
 
+	// CodeAPKPreflight refuses an APK build before its operation starts; the
+	// message names every failing check (S3b).
+	CodeAPKPreflight = "AGENT_APK_PREFLIGHT"
+
 	// terminal refusals (G42): the shell exists only while the agent listens on
 	// loopback and only for an authenticated session (G42).
 	CodeTerminalDisabled    = "AGENT_TERMINAL_DISABLED"

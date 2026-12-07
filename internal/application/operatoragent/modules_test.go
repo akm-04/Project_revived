@@ -17,6 +17,36 @@ func (source fakeBackendModules) Modules(context.Context) ([]operator.Module, er
 	return source.modules, source.err
 }
 
+func TestAPKModuleIsRegisteredAndNoLongerPlanned(t *testing.T) {
+	module := AgentAPKModule()
+	if module.ID != "apk" || module.Planned != "" || len(module.Commands) != 1 {
+		t.Fatalf("module = %+v", module)
+	}
+	command := module.Commands[0]
+	if command.Name != "apk.build" || command.Class != operator.ClassMaintenance || command.Route != operator.RouteAgent {
+		t.Fatalf("command = %+v", command)
+	}
+	fields := map[string]bool{}
+	for _, field := range command.Fields {
+		fields[field.Name] = true
+	}
+	for _, name := range []string{"keystore_path", "keystore_alias", "build_dir"} {
+		if !fields[name] {
+			t.Fatalf("missing field %q in %+v", name, command.Fields)
+		}
+	}
+	for _, planned := range operator.PlannedModules() {
+		if planned.ID == "apk" {
+			t.Fatal("the backend still declares APK build as a later leaf")
+		}
+	}
+	catalog := ModuleCatalog{Backend: fakeBackendModules{}, Local: []operator.Module{AgentAPKModule()}}
+	list := catalog.List(context.Background())
+	if len(list.Modules) != 1 || list.Modules[0].ID != "apk" || list.Modules[0].Planned != "" {
+		t.Fatalf("merged list = %+v", list.Modules)
+	}
+}
+
 func TestModuleCatalogMergesTheAgentCommandsIntoTheBackendList(t *testing.T) {
 	backend := []operator.Module{
 		{ID: "ota", Title: "OTA", Commands: []operator.CommandSpec{

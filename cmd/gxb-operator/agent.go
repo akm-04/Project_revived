@@ -144,7 +144,7 @@ func runAgent(root string, args []string) error {
 		}
 		return values.ServerURL
 	}}
-	moduleCatalog := operatoragent.ModuleCatalog{Backend: operator, Local: []appoperator.Module{operatoragent.ServerModule(), operatoragent.AgentOTAModule(), operatoragent.AgentSettingsModule(), operatoragent.DashboardModule(), operatoragent.BackupModule(), operatoragent.AgentLogsModule()}}
+	moduleCatalog := operatoragent.ModuleCatalog{Backend: operator, Local: []appoperator.Module{operatoragent.ServerModule(), operatoragent.AgentOTAModule(), operatoragent.AgentSettingsModule(), operatoragent.AgentAPKModule(), operatoragent.DashboardModule(), operatoragent.BackupModule(), operatoragent.AgentLogsModule()}}
 	dashboard := operatoragent.Dashboard{
 		Backend:    backend,
 		Operator:   operator,
@@ -164,6 +164,7 @@ func runAgent(root string, args []string) error {
 		Backup:      backup,
 		Operations:  operations,
 		Build:       buildOperation,
+		APKBuild:    operatoragent.APKBuild{Root: root, Operations: operations},
 		Modules:     moduleCatalog,
 		Dashboard:   dashboard,
 		ToolLog:     toolLog,

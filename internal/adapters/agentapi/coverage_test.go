@@ -81,7 +81,7 @@ func sampleBody(route exchangeRoute) string {
 		return `{"reason":"coverage","semantic_key":"coverage-key","payload":{"token":"payload-secret-token","ordinary":"kept"}}`
 	case "ota.publish", "ota.withdraw":
 		return `{"version":"1.631.2","reason":"coverage","semantic_key":"coverage-key"}`
-	case "ota.build":
+	case "ota.build", "apk.build":
 		return `{}`
 	case "backend.start", "logout":
 		return `{}`
