@@ -4,7 +4,11 @@ package missions_test
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"fmt"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -320,5 +324,217 @@ func TestMissionRuntimeNativeLostCommitReconcilesWithoutSecondGrant(t *testing.T
 	var second int64
 	if err = p.QueryRow(ctx, `SELECT stored_amount FROM player_temporal_resources WHERE player_id=$1 AND resource_key='energy'`, int64(a.PlayerID)).Scan(&second); err != nil || second != first {
 		t.Fatalf("replay temporal grant %d -> %d %v", first, second, err)
+	}
+}
+
+// cloneContentRevisionForClaim copies every immutable content catalog of
+// active to a second revision, so a claim can run after a real activation
+// without a second compiled bundle. The activation and revision rows are not
+// catalogs and are never copied.
+func cloneContentRevisionForClaim(t *testing.T, p *pg.Pool, active, revision string) {
+	t.Helper()
+	ctx := context.Background()
+	rows, err := p.Raw().Query(ctx, `SELECT c.table_name, string_agg(quote_ident(c.column_name), ',' ORDER BY c.ordinal_position)
+FROM information_schema.columns c
+JOIN (SELECT table_name FROM information_schema.columns
+      WHERE table_schema='public' AND column_name='revision_id' AND table_name NOT IN ('gxb_content_revisions','gxb_content_activation')) pinned
+  ON pinned.table_name=c.table_name
+WHERE c.table_schema='public'
+GROUP BY c.table_name ORDER BY c.table_name`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type contentCatalog struct {
+		table   string
+		columns string
+	}
+	var catalogs []contentCatalog
+	for rows.Next() {
+		var catalog contentCatalog
+		if err = rows.Scan(&catalog.table, &catalog.columns); err != nil {
+			t.Fatal(err)
+		}
+		catalogs = append(catalogs, catalog)
+	}
+	if err = rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	rows.Close()
+	t.Cleanup(func() {
+		transaction, err := p.Begin(ctx, tx.Options{Isolation: tx.ReadCommitted})
+		if err != nil {
+			t.Errorf("cleanup content revision begin: %v", err)
+			return
+		}
+		defer transaction.Rollback(ctx)
+		// Catalogs reference each other, so the fixture clone ignores FK order.
+		if _, err := transaction.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {
+			t.Errorf("cleanup content revision replica role: %v", err)
+			return
+		}
+		for _, catalog := range catalogs {
+			if _, err := transaction.Exec(ctx, "DELETE FROM "+catalog.table+" WHERE revision_id=$1", revision); err != nil {
+				t.Errorf("cleanup content catalog %s: %v", catalog.table, err)
+			}
+		}
+		if _, err := transaction.Exec(ctx, "DELETE FROM gxb_content_revisions WHERE revision_id=$1", revision); err != nil {
+			t.Errorf("cleanup content revision: %v", err)
+		}
+		if err := transaction.Commit(ctx); err != nil {
+			t.Errorf("cleanup content revision commit: %v", err)
+		}
+	})
+	transaction, err := p.Begin(ctx, tx.Options{Isolation: tx.ReadCommitted})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer transaction.Rollback(ctx)
+	// Catalogs reference each other, so the fixture clone ignores FK order.
+	if _, err := transaction.Exec(ctx, "SET LOCAL session_replication_role = replica"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := transaction.Exec(ctx, `INSERT INTO gxb_content_revisions(revision_id,content_sha256,schema_version,compiler_version,parser_version,manifest)
+SELECT $1,decode($1,'hex'),schema_version,compiler_version,parser_version,jsonb_set(manifest,'{revision_id}',to_jsonb($1::text))
+FROM gxb_content_revisions WHERE revision_id=$2`, revision, active); err != nil {
+		t.Fatal(err)
+	}
+	for _, catalog := range catalogs {
+		parts := strings.Split(catalog.columns, ",")
+		for index, part := range parts {
+			if strings.Trim(part, "\"") == "revision_id" {
+				parts[index] = "$2"
+				break
+			}
+		}
+		statement := fmt.Sprintf("INSERT INTO %s (%s) SELECT %s FROM %s WHERE revision_id=$1", catalog.table, catalog.columns, strings.Join(parts, ","), catalog.table)
+		if _, err := transaction.Exec(ctx, statement, active, revision); err != nil {
+			t.Fatalf("clone content catalog %s: %v", catalog.table, err)
+		}
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestMissionRuntimeNativeClaimAfterContentActivationSettlesActiveRevision(t *testing.T) {
+	p := missionPool(t)
+	ctx := context.Background()
+	now, err := (pg.AuthoritativeTime{Queryer: p}).Now(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(now.Year(), now.Month(), now.Day()+1, 5, 0, 0, 0, time.UTC)
+	a := runtimeActor(t, p, at)
+	service := runtimeService(p, &missionClock{at: at})
+	content := contentstore.Store{Queryer: p}
+	activeRevision, err := content.ActiveRevision(ctx, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = service.ReadMissions(ctx, a, objective.Daily, runtimeOperation(t, at)); err != nil {
+		t.Fatal(err)
+	}
+	var instanceRevision string
+	if err = p.QueryRow(ctx, `SELECT content_revision FROM player_mission_instances WHERE player_id=$1 AND objective_id=10011`, int64(a.PlayerID)).Scan(&instanceRevision); err != nil {
+		t.Fatal(err)
+	}
+	if instanceRevision != activeRevision {
+		t.Fatalf("materialized instance revision=%q want active=%q", instanceRevision, activeRevision)
+	}
+	digest := sha256.Sum256([]byte("T0125/mission-claim-active-content/activated-revision"))
+	nextRevision := hex.EncodeToString(digest[:])
+	cloneContentRevisionForClaim(t, p, activeRevision, nextRevision)
+	activation, found, err := content.ReadActivation(ctx, p)
+	if err != nil || !found {
+		t.Fatalf("read activation found=%v err=%v", found, err)
+	}
+	transaction, err := p.Begin(ctx, tx.Options{Isolation: tx.Serializable})
+	if err != nil {
+		t.Fatal(err)
+	}
+	activated, err := content.ActivateCAS(ctx, transaction, nextRevision, at.Add(-time.Minute), "T0125-native", activation)
+	if err != nil {
+		transaction.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if !activated {
+		transaction.Rollback(ctx)
+		t.Fatal("activation CAS lost")
+	}
+	if err = transaction.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		current, ok, err := content.ReadActivation(ctx, p)
+		if err != nil || !ok || current.RevisionID != nextRevision {
+			return
+		}
+		transaction, err := p.Begin(ctx, tx.Options{Isolation: tx.Serializable})
+		if err != nil {
+			t.Errorf("restore activation begin: %v", err)
+			return
+		}
+		restored, err := content.ActivateCAS(ctx, transaction, activeRevision, at, "T0125-native-cleanup", current)
+		if err != nil || !restored {
+			transaction.Rollback(ctx)
+			t.Errorf("restore activation: %v", err)
+			return
+		}
+		if err = transaction.Commit(ctx); err != nil {
+			t.Errorf("restore activation commit: %v", err)
+		}
+	})
+	transaction, err = p.Begin(ctx, tx.Options{Isolation: tx.Serializable})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = service.RepinTemporalTx(ctx, transaction, a.PlayerID, nextRevision, at); err != nil {
+		transaction.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if err = transaction.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var repinned string
+	if err = p.QueryRow(ctx, `SELECT content_revision FROM player_temporal_resources WHERE player_id=$1 AND resource_key='energy'`, int64(a.PlayerID)).Scan(&repinned); err != nil || repinned != nextRevision {
+		t.Fatalf("temporal repin=%q want=%q err=%v", repinned, nextRevision, err)
+	}
+	var energyBefore int64
+	if err = p.QueryRow(ctx, `SELECT stored_amount FROM player_temporal_resources WHERE player_id=$1 AND resource_key='energy'`, int64(a.PlayerID)).Scan(&energyBefore); err != nil {
+		t.Fatal(err)
+	}
+	claimed, err := service.ClaimMission(ctx, a, 10011, "", runtimeOperation(t, at))
+	if err != nil {
+		t.Fatalf("claim after content activation: %v", err)
+	}
+	if claimed.Replayed || claimed.Grant == nil {
+		t.Fatalf("claim was not a fresh settlement: %+v", claimed)
+	}
+	var energyAward int64
+	for _, award := range claimed.Grant.Awards {
+		if award.ResourceKey == "energy" {
+			energyAward += award.ItemNum
+		}
+	}
+	if energyAward <= 0 {
+		t.Fatalf("claim awards=%+v carried no energy", claimed.Grant.Awards)
+	}
+	var energyAfter int64
+	if err = p.QueryRow(ctx, `SELECT stored_amount FROM player_temporal_resources WHERE player_id=$1 AND resource_key='energy'`, int64(a.PlayerID)).Scan(&energyAfter); err != nil {
+		t.Fatal(err)
+	}
+	if energyAfter != energyBefore+energyAward {
+		t.Fatalf("energy %d + award %d != %d", energyBefore, energyAward, energyAfter)
+	}
+	replayed, err := service.ClaimMission(ctx, a, 10011, "", runtimeOperation(t, at))
+	if err != nil {
+		t.Fatalf("replay after content activation: %v", err)
+	}
+	if !replayed.Replayed || replayed.Grant == nil {
+		t.Fatalf("claim replay was not recognised: %+v", replayed)
+	}
+	var energyReplayed int64
+	if err = p.QueryRow(ctx, `SELECT stored_amount FROM player_temporal_resources WHERE player_id=$1 AND resource_key='energy'`, int64(a.PlayerID)).Scan(&energyReplayed); err != nil || energyReplayed != energyAfter {
+		t.Fatalf("replay re-credited energy %d -> %d err=%v", energyAfter, energyReplayed, err)
 	}
 }

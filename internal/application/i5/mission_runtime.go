@@ -277,7 +277,7 @@ func (s Service) ClaimMission(ctx context.Context, actor identity.ActorContext, 
 		}
 	}
 	if selected.ObjectiveID == 0 {
-		return s.ClaimObjectiveByID(ctx, actor, id, hint, op)
+		return s.ClaimObjectiveByID(ctx, actor, id, hint, timed.Operation())
 	}
 	hero := int64(0)
 	if selected.Family == objective.Partner {
@@ -439,15 +439,12 @@ func (s Service) ClaimMission(ctx context.Context, actor identity.ActorContext, 
 	return out, err
 }
 
+// missionRewardOperation settles the reward against the operation's admission
+// content revision and records the instance revision beside it, so a mission
+// materialized under an older revision still grants energy whose temporal row
+// was rebound to the active revision.
 func missionRewardOperation(source operation.Context, revision string) (operation.Context, error) {
-	refs := source.Policies.Refs()
-	old, _ := source.Policies.Get("content")
-	for i := range refs {
-		if refs[i].Name == "content" {
-			refs[i].Version = revision
-		}
-	}
-	refs = append(refs, policy.Ref{Name: "mission-admission-content", Version: old})
+	refs := append(source.Policies.Refs(), policy.Ref{Name: missionContentPolicyRefName, Version: revision})
 	var err error
 	source.Policies, err = policy.NewSet(refs...)
 	return source, err
