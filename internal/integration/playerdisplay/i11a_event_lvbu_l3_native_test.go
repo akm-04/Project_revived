@@ -798,3 +798,171 @@ func TestEventLvbuL3TournamentRewardRows(t *testing.T) {
 		}
 	})
 }
+
+// TestT0126LvbuStaleRunReplacedNative is BUGS #165: a paid tournament run whose
+// client jobs expired under fallback NONE used to be resumed forever, so every
+// 1431 tap answered a permanent failure. The start path must close the stale
+// attempts, keep the paid admission (no second ticket), remove the record and
+// stage a fresh run; a run whose attempts are still live still resumes.
+func TestT0126LvbuStaleRunReplacedNative(t *testing.T) {
+	p := pool(t)
+	installed(t, p)
+	deployEventsDefinition(t, p, 1083)
+	scheduleLvbu(t, p, time.Now().UTC().Add(-time.Hour))
+	services := lvbuL3Services(t, p)
+	occurrence := lvbuOccurrence(t, p, 1)
+	actor := actor(t, p)
+	ticket := int64(50001317)
+	grantLvbuItem(t, p, actor, ticket, 1)
+
+	// The failing harness route: CLIENT with fallback NONE, so an expired job is
+	// a permanent failure instead of a silent server fallback.
+	current, found, err := (combatstore.Store{}).RouteTuningCurrentTx(ctx, p, false)
+	if err != nil || !found {
+		t.Fatalf("route tuning found=%v err=%v", found, err)
+	}
+	t.Cleanup(func() { t0069Route(t, p, func(tuning *cd.RouteTuning) { *tuning = current.Tuning }) })
+	t0069Route(t, p, func(tuning *cd.RouteTuning) {
+		tuning.Default = cd.RouteClient
+		tuning.Fallback = cd.RouteFallbackNone
+		tuning.Modes = map[cd.ModeKey]cd.Route{}
+		tuning.JobDeadlineSeconds = cd.MaxJobDeadlineSeconds
+	})
+	header := t0075HeaderContext(t)
+	driver, ok := services.service.Combat.(combat.Service)
+	if !ok {
+		t.Fatalf("lvbu combat service is %T", services.service.Combat)
+	}
+
+	// 1. The run is admitted: nine rounds stage and the first wave defers. The
+	// ticket is debited at admission.
+	_, err = services.service.Battle(header, actor, op())
+	deferred := t0069Deferral(t, err)
+	if len(deferred.Jobs) != cd.ClientBatchMax {
+		t.Fatalf("the first wave carries %d jobs", len(deferred.Jobs))
+	}
+	pending, found, err := (eventstore.Store{}).ReadPendingLvbuRecordTx(ctx, p, actor.PlayerID, occurrence)
+	if err != nil || !found || len(pending.Rounds) != d.TournamentRounds {
+		t.Fatalf("pending run found=%v rounds=%d err=%v", found, len(pending.Rounds), err)
+	}
+	if got := lvbuItemCount(t, p, actor, ticket); got != 0 {
+		t.Fatalf("ticket after admission %d", got)
+	}
+
+	// 2. Every job expires under fallback NONE. The next re-send issues the
+	// ninth round, and the re-send after it records the permanent failure on
+	// every attempt: the run can no longer resolve and the request fails
+	// (BUGS #165).
+	for _, job := range deferred.Jobs {
+		t0097ExpireDeadline(t, p, job.AttemptID)
+	}
+	_, err = services.service.Battle(header, actor, op())
+	ninth := t0069Deferral(t, err)
+	if len(ninth.Jobs) != 1 {
+		t.Fatalf("the re-send issued %d jobs", len(ninth.Jobs))
+	}
+	t0097ExpireDeadline(t, p, ninth.Jobs[0].AttemptID)
+	if _, err = services.service.Battle(header, actor, op()); err == nil || combat.IsClientBattleRequired(err) {
+		t.Fatalf("the stale run still resolves: %v", err)
+	}
+	stale := t0126Attempts(t, p, actor.PlayerID)
+	if len(stale) != d.TournamentRounds {
+		t.Fatalf("stale run attempts %d", len(stale))
+	}
+	for _, attemptID := range stale {
+		attempt := t0066ReadAttempt(t, p, attemptID)
+		if attempt.State != cd.Staged || attempt.ResolverStatus != cd.ResolverPermanentFailed {
+			t.Fatalf("stale attempt %s state=%s status=%s", attemptID, attempt.State, attempt.ResolverStatus)
+		}
+	}
+
+	// 3. The next tap replaces the dead run: the stale attempts close, the
+	// record stops being the resume point, the fresh run keeps the paid
+	// admission, and its first wave defers.
+	_, err = services.service.Battle(header, actor, op())
+	fresh := t0069Deferral(t, err)
+	if len(fresh.Jobs) != cd.ClientBatchMax {
+		t.Fatalf("the fresh wave carries %d jobs", len(fresh.Jobs))
+	}
+	for _, job := range fresh.Jobs {
+		for _, staleID := range stale {
+			if job.AttemptID == staleID {
+				t.Fatalf("the fresh wave reissued the stale attempt %s", staleID)
+			}
+		}
+	}
+	if _, found, err := (eventstore.Store{}).ReadLvbuRecordTx(ctx, p, actor.PlayerID, pending.ID); err != nil || found {
+		t.Fatalf("the stale record survived: found=%v err=%v", found, err)
+	}
+	replacement, found, err := (eventstore.Store{}).ReadPendingLvbuRecordTx(ctx, p, actor.PlayerID, occurrence)
+	if err != nil || !found || replacement.ID == pending.ID {
+		t.Fatalf("replacement pending ID=%s old=%s found=%v err=%v", replacement.ID, pending.ID, found, err)
+	}
+	for _, attemptID := range stale {
+		attempt := t0066ReadAttempt(t, p, attemptID)
+		if attempt.State != cd.Terminal || attempt.TerminalKind != "LVBU_TOURNAMENT_EXPIRED" {
+			t.Fatalf("stale attempt %s closed as %s/%s", attemptID, attempt.State, attempt.TerminalKind)
+		}
+	}
+	if got := lvbuItemCount(t, p, actor, ticket); got != 0 {
+		t.Fatalf("the replacement debited a second ticket: %d", got)
+	}
+
+	// 4. A re-send with the fresh run still live resumes it: the same jobs and
+	// no new attempts.
+	_, err = services.service.Battle(header, actor, op())
+	again := t0069Deferral(t, err)
+	t0089SameJobSet(t, fresh.Jobs, again.Jobs)
+	if live := t0126Attempts(t, p, actor.PlayerID); len(live) != 2*d.TournamentRounds {
+		t.Fatalf("attempts after the resume %d", len(live))
+	}
+
+	// 5. The fresh run plays out normally and settles once.
+	t0089CannedUploadJobs(t, driver, actor, fresh.Jobs, []int64{0, 2, 2, 2, 2, 2, 2, 2})
+	_, err = services.service.Battle(header, actor, op())
+	last := t0069Deferral(t, err)
+	if len(last.Jobs) != 1 {
+		t.Fatalf("the deciding wave carries %d jobs", len(last.Jobs))
+	}
+	t0089CannedUploadJobs(t, driver, actor, last.Jobs, []int64{2})
+	body, err := services.service.Battle(header, actor, op())
+	if err != nil {
+		t.Fatalf("settled replacement: %v", err)
+	}
+	if wins, _ := body["wins"].(int64); wins != 8 {
+		t.Fatalf("replacement wins=%v body=%#v", body["wins"], body)
+	}
+	records, err := services.service.RecordList(ctx, actor, op())
+	if err != nil || len(records) != 1 {
+		t.Fatalf("record list %d err=%v", len(records), err)
+	}
+	if got := lvbuItemCount(t, p, actor, ticket); got != 0 {
+		t.Fatalf("ticket after the replacement run %d", got)
+	}
+}
+
+// t0126Attempts lists one player's LVBU attempts, oldest first.
+func t0126Attempts(t *testing.T, p *pg.Pool, player identity.PlayerID) []ids.UUID {
+	t.Helper()
+	rows, err := p.Raw().Query(ctx, "SELECT attempt_id::text FROM combat_attempts WHERE domain_kind='LVBU_TOURNAMENT' AND actor_player_id=$1 ORDER BY started_at, attempt_id", int64(player))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	out := []ids.UUID{}
+	for rows.Next() {
+		var raw string
+		if err := rows.Scan(&raw); err != nil {
+			t.Fatal(err)
+		}
+		identifier, err := ids.ParseUUID(raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, identifier)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}

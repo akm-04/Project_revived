@@ -30096,7 +30096,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     },
     {
@@ -30129,7 +30129,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     },
     {
@@ -30154,7 +30154,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/events/mutation.go:179",
     "internal/application/events/skinconsume/service.go:299",
     "internal/application/events/zhuge/service.go:1103",
@@ -30168,7 +30168,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     },
     {
@@ -30236,7 +30236,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     },
@@ -30478,7 +30478,7 @@
     "FANOUT ClaimRewardTx has 49 implementers, not followed: anniversarygacha.Child.ClaimRewardTx, cardmatch.Child.ClaimRewardTx, flipgift.Child.ClaimRewardTx, growthfund.Child.ClaimRewardTx, kitelogin.Child.ClaimRewardTx, monthcard.Child.ClaimRewardTx, moonwheel.Child.ClaimRewardTx, newdate.Child.ClaimRewardTx, newopenservice.Child.ClaimRewardTx, newsevenlogin.Child.ClaimRewardTx, onlinegift.Child.ClaimRewardTx, openservice.Child.ClaimRewardTx, petgift.Child.ClaimRewardTx, pointexchange.Child.ClaimRewardTx, rechargeboard.Child.ClaimRewardTx, sevenlogin.Child.ClaimRewardTx, smallmonthcard.Child.ClaimRewardTx, solarwheel.Child.ClaimRewardTx, vipweekly.Child.ClaimRewardTx, wavee10a.Child.ClaimRewardTx, wavee10b.Child.ClaimRewardTx, wavee10e.Child.ClaimRewardTx, wavee10g.Child.ClaimRewardTx, wavee10h.Child.ClaimRewardTx, wavee11c.Child.ClaimRewardTx, wavee11d.Child.ClaimRewardTx, wavee11e.StarTreasure.ClaimRewardTx, wavee11e.StickBless.ClaimRewardTx, wavee13c.Child.ClaimRewardTx, wavee1a.Child.ClaimRewardTx, wavee2.Child.ClaimRewardTx, wavee7.Cultivate.ClaimRewardTx, wavee7.FundNew.ClaimRewardTx, wavee8a.Child.ClaimRewardTx, wavee8c1.Child.ClaimRewardTx, wavee8c2.Child.ClaimRewardTx, wavee8d1.Child.ClaimRewardTx, wavee8d2.Child.ClaimRewardTx, wavee8e.Child.ClaimRewardTx, wavee8f.Child.ClaimRewardTx, wavee8g1.Child.ClaimRewardTx, wavee8g2.Child.ClaimRewardTx, wavee8h.Child.ClaimRewardTx, wavee8i1a.Child.ClaimRewardTx, wavee8i1b.Child.ClaimRewardTx, wavee8i2.Fund.ClaimRewardTx, wavee9a.Child.ClaimRewardTx, wavee9b.Child.ClaimRewardTx, wavee9c.Child.ClaimRewardTx at internal/application/events/claim.go:476",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED body at internal/application/events/mutation.go:162",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
@@ -98406,7 +98406,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -98414,18 +98414,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -98459,7 +98459,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -98629,7 +98629,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:320",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:329"
@@ -98641,7 +98641,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -98649,18 +98649,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -98694,7 +98694,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -98864,7 +98864,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -98874,7 +98874,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -98882,18 +98882,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -98927,7 +98927,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -99097,7 +99097,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:320",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:329"
@@ -99109,7 +99109,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -99117,18 +99117,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -99162,7 +99162,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -99332,7 +99332,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -99342,7 +99342,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -99350,18 +99350,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -99395,7 +99395,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -99565,7 +99565,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:320",
     "UNRESOLVED weight at internal/domain/events/lvbu/transitions.go:329"
@@ -99577,7 +99577,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -99585,18 +99585,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -99630,7 +99630,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -99800,7 +99800,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -99810,7 +99810,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -99818,18 +99818,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -99863,7 +99863,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -100048,7 +100048,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -100083,12 +100083,12 @@
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 95,
+     "line": 99,
      "value": "serializable"
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 236,
+     "line": 256,
      "value": "serializable"
     }
    ],
@@ -100121,17 +100121,17 @@
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 95,
+     "line": 99,
      "value": "false"
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 236,
+     "line": 256,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/tournament.go:275",
+    "internal/application/events/lvbu/tournament.go:295",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
@@ -100162,12 +100162,12 @@
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 95,
+     "line": 99,
      "value": "6"
     },
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 236,
+     "line": 256,
      "value": "6"
     }
    ],
@@ -100183,6 +100183,7 @@
     "internal/adapters/postgres/combatstore/store.go:336",
     "internal/adapters/postgres/combatstore/store.go:439",
     "internal/adapters/postgres/combatstore/store.go:560",
+    "internal/adapters/postgres/eventstore/lvbu_record.go:113",
     "internal/adapters/postgres/eventstore/lvbu_record.go:28",
     "internal/adapters/postgres/eventstore/lvbu_record.go:91",
     "internal/adapters/postgres/eventstore/lvbu_state.go:30",
@@ -100257,7 +100258,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.Battle",
      "isolation": "serializable",
-     "line": 95,
+     "line": 99,
      "read_only": "false",
      "retry": "6"
     },
@@ -100265,7 +100266,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.Battle",
      "isolation": "serializable",
-     "line": 236,
+     "line": 256,
      "read_only": "false",
      "retry": "6"
     }
@@ -100691,7 +100692,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 602,
+     "line": 664,
      "value": "repeatable_read"
     }
    ],
@@ -100699,7 +100700,7 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 602,
+     "line": 664,
      "value": "true"
     }
    ],
@@ -100707,7 +100708,7 @@
    "retry": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 602,
+     "line": 664,
      "value": "6"
     }
    ],
@@ -100718,7 +100719,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.RecordList",
      "isolation": "repeatable_read",
-     "line": 602,
+     "line": 664,
      "read_only": "true",
      "retry": "6"
     }
@@ -100747,7 +100748,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 643,
+     "line": 705,
      "value": "repeatable_read"
     }
    ],
@@ -100755,7 +100756,7 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 643,
+     "line": 705,
      "value": "true"
     }
    ],
@@ -100763,7 +100764,7 @@
    "retry": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 643,
+     "line": 705,
      "value": "6"
     }
    ],
@@ -100774,7 +100775,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.BattleReport",
      "isolation": "repeatable_read",
-     "line": 643,
+     "line": 705,
      "read_only": "true",
      "retry": "6"
     }
@@ -100818,7 +100819,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -100826,18 +100827,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -100871,7 +100872,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -101041,7 +101042,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -101051,7 +101052,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -101059,18 +101060,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -101104,7 +101105,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -101274,7 +101275,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -101284,7 +101285,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 683,
+     "line": 745,
      "value": "repeatable_read"
     }
    ],
@@ -101292,7 +101293,7 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 683,
+     "line": 745,
      "value": "true"
     }
    ],
@@ -101300,7 +101301,7 @@
    "retry": [
     {
      "file": "internal/application/events/lvbu/tournament.go",
-     "line": 683,
+     "line": 745,
      "value": "6"
     }
    ],
@@ -101311,7 +101312,7 @@
      "file": "internal/application/events/lvbu/tournament.go",
      "function": "Service.RankInfo",
      "isolation": "repeatable_read",
-     "line": 683,
+     "line": 745,
      "read_only": "true",
      "retry": "6"
     }
@@ -101340,7 +101341,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -101348,18 +101349,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -101393,7 +101394,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -101578,7 +101579,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -101588,7 +101589,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -101596,18 +101597,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -101641,7 +101642,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -101811,7 +101812,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -101821,7 +101822,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -101829,18 +101830,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -101874,7 +101875,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -102044,7 +102045,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -195872,7 +195873,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     },
     {
@@ -195905,7 +195906,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     },
     {
@@ -195930,7 +195931,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/events/mutation.go:179",
     "internal/application/events/skinconsume/service.go:299",
     "internal/application/events/zhuge/service.go:1103",
@@ -195944,7 +195945,7 @@
     },
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     },
     {
@@ -196012,7 +196013,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     },
@@ -196254,7 +196255,7 @@
     "FANOUT ClaimRewardTx has 49 implementers, not followed: anniversarygacha.Child.ClaimRewardTx, cardmatch.Child.ClaimRewardTx, flipgift.Child.ClaimRewardTx, growthfund.Child.ClaimRewardTx, kitelogin.Child.ClaimRewardTx, monthcard.Child.ClaimRewardTx, moonwheel.Child.ClaimRewardTx, newdate.Child.ClaimRewardTx, newopenservice.Child.ClaimRewardTx, newsevenlogin.Child.ClaimRewardTx, onlinegift.Child.ClaimRewardTx, openservice.Child.ClaimRewardTx, petgift.Child.ClaimRewardTx, pointexchange.Child.ClaimRewardTx, rechargeboard.Child.ClaimRewardTx, sevenlogin.Child.ClaimRewardTx, smallmonthcard.Child.ClaimRewardTx, solarwheel.Child.ClaimRewardTx, vipweekly.Child.ClaimRewardTx, wavee10a.Child.ClaimRewardTx, wavee10b.Child.ClaimRewardTx, wavee10e.Child.ClaimRewardTx, wavee10g.Child.ClaimRewardTx, wavee10h.Child.ClaimRewardTx, wavee11c.Child.ClaimRewardTx, wavee11d.Child.ClaimRewardTx, wavee11e.StarTreasure.ClaimRewardTx, wavee11e.StickBless.ClaimRewardTx, wavee13c.Child.ClaimRewardTx, wavee1a.Child.ClaimRewardTx, wavee2.Child.ClaimRewardTx, wavee7.Cultivate.ClaimRewardTx, wavee7.FundNew.ClaimRewardTx, wavee8a.Child.ClaimRewardTx, wavee8c1.Child.ClaimRewardTx, wavee8c2.Child.ClaimRewardTx, wavee8d1.Child.ClaimRewardTx, wavee8d2.Child.ClaimRewardTx, wavee8e.Child.ClaimRewardTx, wavee8f.Child.ClaimRewardTx, wavee8g1.Child.ClaimRewardTx, wavee8g2.Child.ClaimRewardTx, wavee8h.Child.ClaimRewardTx, wavee8i1a.Child.ClaimRewardTx, wavee8i1b.Child.ClaimRewardTx, wavee8i2.Fund.ClaimRewardTx, wavee9a.Child.ClaimRewardTx, wavee9b.Child.ClaimRewardTx, wavee9c.Child.ClaimRewardTx at internal/application/events/claim.go:476",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED apply at internal/application/events/zhuge/service.go:1045",
     "UNRESOLVED body at internal/application/events/mutation.go:162",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
@@ -197956,7 +197957,7 @@
    "isolation": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "serializable"
     }
    ],
@@ -197964,18 +197965,18 @@
    "read_only": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/events/lvbu/service.go:549",
+    "internal/application/events/lvbu/service.go:551",
     "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/events/lvbu/service.go",
-     "line": 446,
+     "line": 448,
      "value": "6"
     }
    ],
@@ -198009,7 +198010,7 @@
      "file": "internal/application/events/lvbu/service.go",
      "function": "Service.mutate",
      "isolation": "serializable",
-     "line": 446,
+     "line": 448,
      "read_only": "false",
      "retry": "6"
     }
@@ -198194,7 +198195,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/events/lvbu/service.go:512",
+    "UNRESOLVED apply at internal/application/events/lvbu/service.go:514",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"

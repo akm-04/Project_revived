@@ -30,6 +30,7 @@ import (
 const (
 	tournamentResultWindow = 10 * time.Minute
 	tournamentTerminalKind = "LVBU_TOURNAMENT_SETTLED"
+	tournamentExpiredKind  = "LVBU_TOURNAMENT_EXPIRED"
 	tournamentNearbyRows   = 2 * (d.TournamentOpponents + d.TournamentRounds)
 )
 
@@ -92,7 +93,14 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 	}
 	recordID := op.ID
 	staged := []tournamentRound{}
+	// admissionPaid is true only when this request replaces a run that already
+	// paid: the replacement inherits that admission and must not debit again.
+	admissionPaid := false
 	if _, _, err := s.Timed.Run(c, op, modeProfile(), tx.Options{Isolation: tx.Serializable}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
+		// The run retries this closure; a rolled-back attempt must not carry its
+		// paid admission, or its identity, into the next one.
+		recordID = op.ID
+		admissionPaid = false
 		scope, err := s.tournamentScope(c, sc, a)
 		if err != nil {
 			return err
@@ -105,20 +113,30 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 			return err
 		}
 		if found {
-			recordID = pending.ID
-			staged, err = s.resumeTournamentRounds(c, sc.Tx, pending)
-			return err
+			replaced, err := s.retireStaleTournamentRun(c, sc, pending)
+			if err != nil {
+				return err
+			}
+			if !replaced {
+				recordID = pending.ID
+				staged, err = s.resumeTournamentRounds(c, sc.Tx, pending)
+				return err
+			}
+			admissionPaid = true
 		}
-		ticketID, err := scope.catalog.MiscInt("lvbu_match_ticket")
-		if err != nil {
-			return d.ErrUnavailable
-		}
-		ticket, _, err := s.Stacks.ReadStackTx(c, sc.Tx, a.PlayerID, ticketID)
-		if err != nil {
-			return err
-		}
-		if ticket.Quantity < 1 {
-			return fmt.Errorf("%w: no tournament ticket", d.ErrRefused)
+		ticketID := int64(0)
+		if !admissionPaid {
+			ticketID, err = scope.catalog.MiscInt("lvbu_match_ticket")
+			if err != nil {
+				return d.ErrUnavailable
+			}
+			ticket, _, err := s.Stacks.ReadStackTx(c, sc.Tx, a.PlayerID, ticketID)
+			if err != nil {
+				return err
+			}
+			if ticket.Quantity < 1 {
+				return fmt.Errorf("%w: no tournament ticket", d.ErrRefused)
+			}
 		}
 		profile, found, err := s.Directory.ProfileTx(c, sc.Tx, a.PlayerID)
 		if err != nil {
@@ -206,8 +224,10 @@ func (s Service) Battle(c context.Context, a identity.ActorContext, op operation
 		// a ticket spent elsewhere in between must never strand a pending run.
 		// It follows START, so the transaction keeps I9_MODE_FRAMEWORK_V2 F14's
 		// Combat (609) before I5 (610+) lock rank.
-		if err := s.debit(c, sc, a.PlayerID, d.Cost{Items: []d.ItemCost{{ItemID: ticketID, Amount: 1}}}, map[string]int64{}); err != nil {
-			return err
+		if !admissionPaid {
+			if err := s.debit(c, sc, a.PlayerID, d.Cost{Items: []d.ItemCost{{ItemID: ticketID, Amount: 1}}}, map[string]int64{}); err != nil {
+				return err
+			}
 		}
 		staged = staged[:0]
 		for index, round := range started {
@@ -448,6 +468,48 @@ func (s Service) resolveRoundBatch(c context.Context, op operation.Context, wave
 		stars[index] = resolved[index].Resolution.Outcome.Star
 	}
 	return stars, nil
+}
+
+// retireStaleTournamentRun ends a pending run no open round can finish: every
+// open attempt is closable at the decision time (permanently failed,
+// withdrawable or past its result deadline). It closes them through the mode's
+// expiry close path and removes the record so it is no longer the resume point.
+// A run with a live open attempt stays resumable and reports false; the close
+// path refuses a live attempt, so replacing a partially live run would not be
+// atomic.
+func (s Service) retireStaleTournamentRun(c context.Context, sc gen.TimedScope, record d.Record) (bool, error) {
+	at := sc.Operation.DecisionAt()
+	open := make([]cd.Attempt, 0, len(record.Rounds))
+	for _, row := range record.Rounds {
+		current, found, err := s.Combat.CurrentAttemptTx(c, sc.Tx, row.Locator)
+		if err != nil {
+			return false, err
+		}
+		if !found {
+			return false, fmt.Errorf("%w: pending run %s round %s", d.ErrUnavailable, record.ID, row.Locator.DomainLocator)
+		}
+		if !current.Attempt.Unresolved() {
+			continue
+		}
+		if !current.Attempt.Closable(at) {
+			return false, nil
+		}
+		open = append(open, current.Attempt)
+	}
+	if len(open) == 0 {
+		return false, nil
+	}
+	for _, attempt := range open {
+		request := combat.TerminalRequest{Locator: attempt.Locator, GenerationRef: attempt.GenerationRef,
+			TerminalKind: tournamentExpiredKind, SemanticReceiptID: "lvbu-tournament-expired:" + attempt.ID.String(), At: at}
+		if _, err := s.Combat.CloseTx(c, sc.Tx, request); err != nil {
+			return false, err
+		}
+	}
+	if err := s.Store.DeletePendingLvbuRecordTx(c, sc.Tx, record); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // resumeTournamentRounds rebuilds the staged rounds of a pending run from its
