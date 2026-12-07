@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"log"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -77,6 +78,33 @@ func TestJournalUsesPublicCodeWhenServerErrorHasNoCause(t *testing.T) {
 	}), `{"mid":18}`)
 	if journal.records[0].Cause == nil || journal.records[0].Cause.Error() != "hero_unavailable" {
 		t.Fatalf("cause=%v", journal.records[0].Cause)
+	}
+}
+
+func TestClientBattleRawRefusalCauseIsJournaledAndLogged(t *testing.T) {
+	journal := &capturedJournal{}
+	admission, err := NewAdmission(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := Handler{Limits: limits.Default(), Admission: admission, Operations: operation.Factory{Clock: clock.System{}}, Router: NewRouter(), Journal: journal}
+	var output bytes.Buffer
+	previousWriter := log.Writer()
+	previousFlags := log.Flags()
+	log.SetOutput(&output)
+	log.SetFlags(0)
+	t.Cleanup(func() {
+		log.SetOutput(previousWriter)
+		log.SetFlags(previousFlags)
+	})
+
+	response := post(handler, `{"mid":9901,"mid":9901}`)
+	if response.Code != http.StatusBadRequest || len(journal.records) != 1 {
+		t.Fatalf("status=%d records=%d body=%s", response.Code, len(journal.records), response.Body)
+	}
+	if !strings.Contains(journal.records[0].Cause.Error(), "duplicate JSON member name") ||
+		!strings.Contains(output.String(), "duplicate JSON member name") {
+		t.Fatalf("journal cause=%v log=%q", journal.records[0].Cause, output.String())
 	}
 }
 

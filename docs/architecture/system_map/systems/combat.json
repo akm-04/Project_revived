@@ -60,7 +60,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/clientbattle_upload.go",
-    "line": 46
+    "line": 48
    },
    "mid": 9901,
    "name": ""

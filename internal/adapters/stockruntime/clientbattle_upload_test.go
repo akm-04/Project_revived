@@ -1,9 +1,11 @@
 package stockruntime
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -244,6 +246,40 @@ func TestDecodeClientUploadRejectsStrictWire(t *testing.T) {
 	}
 }
 
+// t0115OverlayBody is one MID 9901 body built by overlay.lua
+// gxbBattleUploadBody and encoded by the repository's cjson runner
+// (client/ota/patches/backend_http_poll/tests/cjson_runner.go) over the overlay
+// test fixtures: the report is the JSON text inside a string, every number the
+// hook writes is an integral token, and the report's own escapes survive the
+// second encoding. The runner encodes through encoding/json, so for this body
+// only member order differs from the device's lua-cjson.
+const t0115OverlayBody = `{"app_v":"1.631.0","attempt_id":"99999999-9999-4999-8999-999999999999","corpus_id":"abababababababababababababababababababababababababababababababab","draws":2147483647,"engine_abi":"GXB_CLIENT_ENGINE_V3","engine_ms":600000,"mid":9901,"outcome":{"frames":2147483647,"report_error":true,"star":3,"timed_out":false},"platform":0,"region":1,"report":"{\"fighter\":{\"A|1\":{\"partner_id\":1,\"star\":5}},\"log\":[160.7,1e+21,-0,0.000001,1234567890123456],\"meta\":\"a\\\"b\\\\c\\u001b\",\"star\":2,\"hero_collect_attr\":{},\"zhuge_book_skill_num\":{}}","reseeds":0,"result":"UPLOADED","token":"token-1","v_":"1.631.0"}`
+
+func TestDecodeClientUploadAcceptsTheOverlayEncodedBody(t *testing.T) {
+	upload, err := decodeClientUpload([]byte(t0115OverlayBody))
+	if err != nil {
+		t.Fatalf("overlay body refused: %v", err)
+	}
+	const report = `{"fighter":{"A|1":{"partner_id":1,"star":5}},"log":[160.7,1e+21,-0,0.000001,1234567890123456],"meta":"a\"b\\c\u001b","star":2,"hero_collect_attr":{},"zhuge_book_skill_num":{}}`
+	if string(upload.Report) != report {
+		t.Fatalf("report bytes %q want %q", upload.Report, report)
+	}
+	if upload.AttemptID.String() != "99999999-9999-4999-8999-999999999999" || upload.EngineABI != "GXB_CLIENT_ENGINE_V3" ||
+		upload.EngineMS != 600000 || upload.Outcome != (d.Outcome{Star: 3, Frames: 2147483647, ReportError: true}) ||
+		upload.Draws != 2147483647 || upload.Reseeds != 0 {
+		t.Fatalf("decoded upload %+v", upload)
+	}
+}
+
+func TestDecodeClientUploadNamesTheRejectedCheck(t *testing.T) {
+	payload := clientBattleUploadedPayload(t, func(fields map[string]any) {
+		fields["outcome"].(map[string]any)["frames"] = json.RawMessage("900.0")
+	})
+	if _, err := decodeClientUpload(payload); err == nil || !strings.Contains(err.Error(), "outcome.frames must be an exact JSON integer") {
+		t.Fatalf("cause=%v", err)
+	}
+}
+
 func TestDecodeClientUploadRejectsUnionConfusion(t *testing.T) {
 	uploaded := string(clientBattleUploadedPayload(t, nil))
 	cases := []struct {
@@ -399,6 +435,41 @@ func TestClientBattleUploadDispatcherRefusals(t *testing.T) {
 				t.Fatalf("refusal cause=%v want %v", response.Cause, testCase.err)
 			}
 		})
+	}
+}
+
+// A wire refusal keeps its failing check in the response cause (the request
+// journal stores it) and in the backend log, so a rejected upload is never
+// silent again.
+func TestClientBattleUploadDecodeRefusalNamesTheCheck(t *testing.T) {
+	actor := clientBattleTestActor(t)
+	service := &clientBattleFakeService{state: appcombat.ClientUploadStored}
+	dispatcher := ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}
+	payload := clientBattleUploadedPayload(t, func(fields map[string]any) {
+		fields["outcome"].(map[string]any)["frames"] = json.RawMessage("900.0")
+	})
+	var output bytes.Buffer
+	previousWriter := log.Writer()
+	previousFlags := log.Flags()
+	log.SetOutput(&output)
+	log.SetFlags(0)
+	t.Cleanup(func() {
+		log.SetOutput(previousWriter)
+		log.SetFlags(previousFlags)
+	})
+
+	response := clientBattleDispatch(dispatcher, payload, "bearer")
+	if response.HTTPStatus != http.StatusBadRequest || response.Body["error"] != clientBattleInvalid {
+		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+	if response.Cause == nil || !strings.Contains(response.Cause.Error(), "outcome.frames must be an exact JSON integer") {
+		t.Fatalf("cause=%v does not name the failing check", response.Cause)
+	}
+	if !strings.Contains(output.String(), "outcome.frames must be an exact JSON integer") {
+		t.Fatalf("log=%q", output.String())
+	}
+	if service.got.AttemptID != (ids.UUID{}) {
+		t.Fatal("the service saw the refused upload")
 	}
 }
 
