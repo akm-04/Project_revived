@@ -16,7 +16,7 @@ T2. Admission: the same trial admission 113 uses (group, schedule, level, last_i
 T3. Debits in one receipt transaction: energy (energy_cost x sweep_num), ticket 50001013 per sweep else crystal per sweep (as Normal sweep), and sweep_num trial uses (TrialWins).
 T4. Awards per sweep, the same as a won trial battle without combat: repeat-dropbox roll, mana, exp (energy_cost x 3). No first-clear box, no partner exp, no star gift. The award rule is inferred (sweep_reward is 0 in source) and logged as PRIVATE_POLICY.
 T5. Reply: the 119 shape plus the group row with 114's key choice (`challenge` when the group has NextID, else `trial`), so SweepWindow and challengeInfos_ update.
-T6. Facts: a trial sweep emits the same objective facts as a won trial battle, once per sweep (PRIVATE_POLICY, recommended: yes).
+T6. Facts: a trial sweep emits the same objective facts as a won trial battle, once per sweep (PRIVATE_POLICY, recommended: yes). Amended by owner ruling 2026-12-07: the Voyage finish fact (mission 10030) counts every swept run, so a sweep of N counts N, the same as N single raids.
 T7. Replay: same receipt identity as Normal sweep; a fingerprint mismatch is 409. Rule refusals 409/35028; never 500. No migration.
 T8. Reply conformance: replace the 117 `UNKNOWN, paths: []` row in reply_consumers.json with the readers above through tools/reply_consumers.py (fix the tool for the indirect xyd.mid.SWEEP_CAMPAIGN reference), so the strict gate checks 117.
 
