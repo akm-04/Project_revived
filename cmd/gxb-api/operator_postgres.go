@@ -17,9 +17,13 @@ import (
 
 	"gxb.local/backend/v2/internal/adapters/operatorapi"
 	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
+	appidentity "gxb.local/backend/v2/internal/application/identitylifecycle"
 	"gxb.local/backend/v2/internal/application/operator"
 	appotarelease "gxb.local/backend/v2/internal/application/otarelease"
+	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/clock"
+	"gxb.local/backend/v2/internal/foundation/operation"
+	"gxb.local/backend/v2/internal/foundation/policy"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -28,7 +32,7 @@ const defaultOperatorAddress = "127.0.0.1:8091"
 // startOperator opens the operator listener (I11A_ARCHITECTURE_V1 ruling 1,
 // I11A_OPERATOR_COMMANDS_V1 ruling 7) when the agent passed its per-start
 // token in GXB_OPERATOR_TOKEN; without a token there is no operator surface.
-func startOperator(ctx context.Context, runner tx.Runner, handlers map[string]operator.Handler, reads map[string]operator.ReadHandler, modules []operator.Module, version func(context.Context) (any, error), committed otaAfterCommit) {
+func startOperator(ctx context.Context, runner tx.Runner, handlers map[string]operator.Handler, reads map[string]operator.ReadHandler, modules []operator.Module, version func(context.Context) (any, error), committed otaAfterCommit, removeItems removeItemsAfterCommit) {
 	token := os.Getenv("GXB_OPERATOR_TOKEN")
 	if token == "" {
 		log.Printf("operator listener disabled: GXB_OPERATOR_TOKEN is not set")
@@ -49,7 +53,7 @@ func startOperator(ctx context.Context, runner tx.Runner, handlers map[string]op
 		log.Fatalf("operator listener must bind a loopback address, got %s", listener.Addr())
 	}
 	bus := operator.Bus{Runner: runner, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: handlers}
-	executor := postCommitExecutor{Next: bus, OTA: committed}
+	executor := postCommitExecutor{Next: bus, OTA: committed, RemoveItems: removeItems}
 	server := &http.Server{Handler: operatorapi.Handler{Bus: executor, Token: token, Reads: reads, Modules: modules, Version: version}, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: time.Minute, WriteTimeout: 5 * time.Minute, IdleTimeout: time.Minute}
 	go func() {
 		<-ctx.Done()
@@ -97,8 +101,76 @@ type otaAfterCommit struct {
 // refresh so MID 2/20480 and /res see the change at once instead of after the
 // refresh interval.
 type postCommitExecutor struct {
-	Next operatorapi.Executor
-	OTA  otaAfterCommit
+	Next        operatorapi.Executor
+	OTA         otaAfterCommit
+	RemoveItems removeItemsAfterCommit
+}
+
+// removeItemsAfterCommit revokes the edited player's live session after the
+// inventory command commits. The reply's session_revoked field is updated with
+// the actual revocation; a failure is reported there and logged, never returned
+// as a command failure because the inventory change already committed.
+type removeItemsAfterCommit struct {
+	Runner     tx.Runner
+	Operations operation.Factory
+	Logout     appidentity.LogoutCommands
+}
+
+func (after removeItemsAfterCommit) Apply(ctx context.Context, command operator.Command, outcome operator.Outcome) operator.Outcome {
+	if after.Runner.DB == nil || after.Logout.Store == nil || command.ModuleCommand != "player.remove_items" {
+		return outcome
+	}
+	var payload struct {
+		PlayerID int64 `json:"player_id"`
+		Logout   *bool `json:"logout"`
+	}
+	if err := json.Unmarshal(command.Payload, &payload); err != nil {
+		return outcome
+	}
+	if payload.Logout != nil && !*payload.Logout || payload.PlayerID <= 0 {
+		return outcome
+	}
+	revoked := int64(0)
+	var revokeErr error
+	current, err := after.Operations.New(policy.Set{})
+	if err != nil {
+		revokeErr = err
+	} else {
+		_, revokeErr = after.Runner.Run(ctx, current, removeItemsLogoutProfile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(ctx context.Context, scope tx.Scope) error {
+			result, logoutErr := after.Logout.Logout(ctx, scope.Tx, []identity.PlayerID{identity.PlayerID(payload.PlayerID)}, nil, scope.Operation.StartedAt, 0, command.Envelope.SemanticKey)
+			if logoutErr != nil {
+				return logoutErr
+			}
+			revoked = result.Revoked
+			return nil
+		})
+	}
+	var result map[string]json.RawMessage
+	if err := json.Unmarshal(outcome.Result, &result); err != nil {
+		return outcome
+	}
+	encodedRevoked, err := json.Marshal(revoked > 0)
+	if err != nil {
+		return outcome
+	}
+	result["session_revoked"] = encodedRevoked
+	if revokeErr != nil {
+		log.Printf("player.remove_items logout: %v", revokeErr)
+		encodedError, encodeErr := json.Marshal(revokeErr.Error())
+		if encodeErr == nil {
+			result["session_revoke_error"] = encodedError
+		}
+	}
+	merged, err := json.Marshal(result)
+	if err != nil {
+		return outcome
+	}
+	outcome.Result = merged
+	return outcome
+}
+
+func removeItemsLogoutProfile() tx.Profile {
+	return tx.Profile{Name: "operator-remove-items-logout", AcquireTimeout: 2 * time.Second, LockTimeout: 5 * time.Second, StatementTimeout: 10 * time.Second, TransactionTimeout: 30 * time.Second, CleanupTimeout: time.Second, ReconcileTimeout: 5 * time.Second, OperationTimeout: 60 * time.Second}
 }
 
 func (executor postCommitExecutor) Execute(ctx context.Context, command operator.Command) (operator.Outcome, error) {
@@ -129,6 +201,11 @@ func (executor postCommitExecutor) Execute(ctx context.Context, command operator
 			return outcome, refreshErr
 		}
 		return outcome, nil
+	case "player.remove_items":
+		if outcome.Replayed {
+			return outcome, nil
+		}
+		return executor.RemoveItems.Apply(detached, command, outcome), nil
 	case "ota.withdraw":
 		if outcome.Replayed {
 			return outcome, nil

@@ -55,8 +55,9 @@ func TestEveryReadWithARequirementRefusesEmptyQuery(t *testing.T) {
 			"catalog.search": CatalogSearch(operatorcatalog.Document{}),
 		}),
 		bindReads(t, operator.PlayerModule(), map[string]operator.ReadHandler{
-			"player.find":    PlayerFind(fakePlayerReads{}),
-			"player.summary": PlayerSummary(fakePlayerReads{}),
+			"player.find":      PlayerFind(fakePlayerReads{}),
+			"player.summary":   PlayerSummary(fakePlayerReads{}),
+			"player.inventory": PlayerInventory(fakePlayerReads{}),
 		}),
 		bindReads(t, operator.OperatorModule(), map[string]operator.ReadHandler{
 			"operator.audit.list": AuditList(&fakeAuditService{}),
@@ -75,7 +76,7 @@ func TestEveryReadWithARequirementRefusesEmptyQuery(t *testing.T) {
 	// The adapter itself refuses these when the declared required input is
 	// missing. player.find validates in the application service; its test
 	// lives with PlayerReadService.
-	enforced := map[string]bool{"ota.release": true, "player.summary": true, "operator.bulk.show": true}
+	enforced := map[string]bool{"ota.release": true, "player.summary": true, "player.inventory": true, "operator.bulk.show": true}
 	for _, module := range modules {
 		for _, read := range module.Reads {
 			_, err := read.Handler(context.Background(), url.Values{})
@@ -134,6 +135,10 @@ func (fakePlayerReads) Find(context.Context, playerdirectory.OperatorFind) (oper
 
 func (fakePlayerReads) Summary(context.Context, int64) (operator.PlayerSummary, error) {
 	return operator.PlayerSummary{}, nil
+}
+
+func (fakePlayerReads) Read(context.Context, int64) (operator.PlayerInventory, error) {
+	return operator.PlayerInventory{}, nil
 }
 
 type fakeEventsList struct{}

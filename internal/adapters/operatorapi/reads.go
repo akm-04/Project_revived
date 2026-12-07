@@ -411,6 +411,22 @@ func PlayerSummary(service PlayerSummaryService) Read {
 	}
 }
 
+// PlayerInventoryService is the player.inventory read.
+type PlayerInventoryService interface {
+	Read(context.Context, int64) (operator.PlayerInventory, error)
+}
+
+// PlayerInventory adapts player.inventory to the read registry.
+func PlayerInventory(service PlayerInventoryService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		playerID, err := strconv.ParseInt(values.Get("player_id"), 10, 64)
+		if err != nil || playerID <= 0 {
+			return nil, operator.Refuse(operator.CodeReadInvalid, "player_id must be a positive id", nil)
+		}
+		return service.Read(ctx, playerID)
+	}
+}
+
 // AccountsLoginsService is the accounts.logins read.
 type AccountsLoginsService interface {
 	Logins(context.Context, appidentity.SDKLoginFilter) (appidentity.SDKLoginPage, error)

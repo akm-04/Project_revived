@@ -1641,6 +1641,12 @@ func main() {
 	}
 	operatorVersion := operator.VersionService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Reader: operatorstore.Store{}, BackendVersion: backendVersion, GitCommit: gitCommit, ContentRevision: &operatorCatalogue.ContentRevision}
 	playerReads := operator.PlayerReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Directory: i4store.PlayerDirectoryReader{}, Wallet: appi5.OperatorWalletService{Store: i5db, Privileges: privileges}}
+	playerInventoryReads := operator.PlayerInventoryService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Directory: i4store.PlayerDirectoryReader{}, Inventory: appi5.OperatorInventoryService{Store: i5db, Content: contentDB, Privileges: privileges}, CatalogueName: func(id string) string {
+		if entry, found := operatorCatalogue.Lookup(id); found {
+			return entry.Name
+		}
+		return ""
+	}}
 	serverReads := operator.ServerReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Servers: i4store.ServerDirectoryReader{}, Online: identitystore.Store{}}
 	sessionReads := operator.SessionReadService{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Sessions: identitystore.Store{}, Players: i4store.PlayerDirectoryReader{}}
 	publicationCommands := apppublication.OperatorCommands{Store: publicationstore.Store{}, Notices: publicationAuto}
@@ -1792,11 +1798,15 @@ func main() {
 	catalogModule := bindModule(operatorcatalog.Module(), nil,
 		map[string]operator.ReadHandler{"catalog.search": operatorapi.CatalogSearch(operatorCatalogue)})
 	resetCommands := operatorgrant.ResetCommands{Store: operatorstore.Store{}, Directory: i4store.PlayerDirectoryReader{}}
+	removeCommands := operatorgrant.RemoveCommands{Catalogue: operatorCatalogue, Directory: i4store.PlayerDirectoryReader{}, Content: contentDB, Stacks: i5svc, Scalars: i5CrossOwner, Temporals: i5svc, Sessions: identitystore.Store{}}
 	playerCommandHandlers := resetCommands.Handlers()
 	playerCommandHandlers["player.rename"] = operator.PlayerRenameHandler(i4store.PlayerDirectoryReader{}, displayService)
-	playerModule := bindModule(operator.MergeModules([]operator.Module{operator.PlayerModule()}, []operator.Module{resetCommands.Module()})[0],
+	for name, handler := range removeCommands.Handlers() {
+		playerCommandHandlers[name] = handler
+	}
+	playerModule := bindModule(operator.MergeModules([]operator.Module{operator.PlayerModule()}, []operator.Module{resetCommands.Module(), removeCommands.Module()})[0],
 		playerCommandHandlers,
-		map[string]operator.ReadHandler{"player.find": operatorapi.PlayerFind(playerReads), "player.summary": operatorapi.PlayerSummary(playerReads)})
+		map[string]operator.ReadHandler{"player.find": operatorapi.PlayerFind(playerReads), "player.summary": operatorapi.PlayerSummary(playerReads), "player.inventory": operatorapi.PlayerInventory(playerInventoryReads)})
 	accountHandlers := setPasswordCommands.Handlers()
 	accountHandlers["accounts.clone"] = operator.CloneAccountHandler(cloneService)
 	accountsModule := bindModule(operator.MergeModules([]operator.Module{setPasswordCommands.Module()}, []operator.Module{operator.AccountsModule()})[0],
@@ -1882,7 +1892,7 @@ func main() {
 		log.Printf("publication automatic notices at boot: %v", err)
 	}
 	startEventsJobs(ctx, pool, eventJobs)
-	startOperator(ctx, runner, registry.Handlers(), registry.Reads(), registry.Modules(), operatorVersionReply, otaAfterCommit{Root: cfg.OTARoot, RecordSettings: otaState.SettingsSync.Record, Serving: otaServing})
+	startOperator(ctx, runner, registry.Handlers(), registry.Reads(), registry.Modules(), operatorVersionReply, otaAfterCommit{Root: cfg.OTARoot, RecordSettings: otaState.SettingsSync.Record, Serving: otaServing}, removeItemsAfterCommit{Runner: runner, Operations: operation.Factory{Clock: clock.System{}}, Logout: appidentity.LogoutCommands{Store: identitystore.Store{}, DefaultHoldSeconds: 0}})
 	dailyCounterReset := dailyconsume.Service{Store: dailyconsumestore.Store{}, Runner: runner, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}
 	campaignCounterReset := appcampaign.Mode{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}, Store: campaignstore.Store{}, Receipts: receipts, ReceiptRead: kernelstore.Reader{Queryer: pool}}
 	resetTimed := appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: pool}}, Runner: runner}

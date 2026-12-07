@@ -1637,17 +1637,22 @@
     "Validate"
    ],
    "operator": [
+    "*OperatorInventoryTx",
     "*OperatorWalletTx"
    ],
    "operatorgrant": [
+    "*AdjustStackTx",
     "*AdminGrant",
     "*AdminGrantTx",
     "*AdminSendMail",
     "*AdminSendMailTx",
+    "*DebitScalarTx",
+    "*DebitTemporalTx",
     "*OperatorCreateRedeemTx",
     "*OperatorDisableRedeemTx",
     "*ResetOperatorOccultTickets",
     "*ResetOperatorSkillPoints",
+    "BindContentRevision",
     "IsPermanentGrantRefusal"
    ],
    "petcampaign": [
@@ -5989,6 +5994,7 @@
     "*SetActivityPointsTx"
    ],
    "i5": [
+    "*OperatorInventoryTx",
     "*OperatorWalletTx"
    ],
    "playerdata": [
@@ -6061,14 +6067,18 @@
     "*ResetOperatorDormGlue"
    ],
    "i5": [
+    "*AdjustStackTx",
     "*AdminGrant",
     "*AdminGrantTx",
     "*AdminSendMail",
     "*AdminSendMailTx",
+    "*DebitScalarTx",
+    "*DebitTemporalTx",
     "*OperatorCreateRedeemTx",
     "*OperatorDisableRedeemTx",
     "*ResetOperatorOccultTickets",
     "*ResetOperatorSkillPoints",
+    "BindContentRevision",
     "IsPermanentGrantRefusal"
    ],
    "illusion": [
@@ -6090,9 +6100,16 @@
    "operatorcatalog": [
     "GrantLine"
    ],
+   "store:contentstore": [
+    "*ActiveRevision"
+   ],
    "store:i4store": [
     "*AllPlayerIDsTx",
+    "*OperatorPlayerTx",
     "*ServerPlayerIDsTx"
+   ],
+   "store:identitystore": [
+    "*FindLiveSessionIDsForPlayersTx"
    ],
    "summon": [
     "*ResetOperatorSummonFree"

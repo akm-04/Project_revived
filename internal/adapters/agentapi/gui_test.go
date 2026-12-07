@@ -1677,3 +1677,38 @@ func TestGUIT0096OperatorLeftoversKeepTheirWiring(t *testing.T) {
 		t.Fatal("ota.js still names the ota.release command on screen")
 	}
 }
+
+// TestPlayersInventoryPanelWiresTheM5Command keeps the players page inventory
+// panel, its logout choice and the grant shortcut from drifting off the
+// registered reads and commands.
+func TestPlayersInventoryPanelWiresTheM5Command(t *testing.T) {
+	players, err := guiAssets.ReadFile("guiassets/pages/players.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(players)
+	for _, fragment := range []string{
+		`const inventoryRead = "/agent/v1/reads/player.inventory";`,
+		`const removeItemsCommand = "/agent/v1/commands/player.remove_items";`,
+		"logout: state.inventoryLogout.checked",
+		"players-inventory-logout",
+		"players-inventory-grant",
+		`body.state === "DONE"`,
+		"rewards.prefillGrantPlayers",
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("players.js lost the inventory panel wiring %q", fragment)
+		}
+	}
+	if strings.Contains(page, `if (state === "DONE" || state === "FAILED")`) {
+		t.Fatal("players.js still tests the undefined state in awaitBulkProgress")
+	}
+
+	rewards, err := guiAssets.ReadFile("guiassets/pages/rewards.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(rewards), "export function prefillGrantPlayers(players)") {
+		t.Fatal("rewards.js does not export the grant prefill")
+	}
+}
