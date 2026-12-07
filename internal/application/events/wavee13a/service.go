@@ -50,6 +50,7 @@ type Board interface {
 	WaveE13AHurtOfTx(context.Context, tx.Queryer, int64, string, identity.PlayerID) (int64, error)
 	WaveE13AHurtTotalTx(context.Context, tx.Queryer, int64, string) (int64, error)
 	WaveE13AHurtRankTx(context.Context, tx.Queryer, int64, string, int) ([]appevents.RankEntry, error)
+	WaveE13APlayerRankTx(context.Context, tx.Queryer, int64, string, identity.PlayerID) (int64, error)
 }
 
 // Occurrences reads the running occurrence of one compiled activity.
@@ -240,11 +241,15 @@ func (c *Child) infoBody(ctx context.Context, q tx.Queryer, occurrence *events.O
 	if err != nil {
 		return nil, err
 	}
+	rank, err := c.playerRank(ctx, q, occurrence.ID, ranks, playerID)
+	if err != nil {
+		return nil, err
+	}
 	bossBrave, fireNum, period := d.BossBrave(campaign, fires, hurtTotal)
 	top := c.topInfo(ctx, q, ranks)
 	return map[string]any{
 		"total_hurt":      state.TotalHurt,
-		"total_rank":      rankOf(ranks, playerID),
+		"total_rank":      rank,
 		"challenge_times": state.ChallengeTimes,
 		"can_sweep":       flag(state.CanSweep),
 		"buy_times":       state.BuyTimes,
@@ -340,6 +345,9 @@ func (c *Child) startBody(ctx context.Context, scope appevents.MutationScope, re
 	if request.CampaignID != campaign.BossID {
 		return nil, refused("the campaign is not the running boss")
 	}
+	if err := c.requireFightPhase(ctx, scope.Tx, scope.Occurrence.ID, campaign); err != nil {
+		return nil, err
+	}
 	state, stored, err := c.loadState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, campaign)
 	if err != nil {
 		return nil, err
@@ -396,6 +404,9 @@ func (c *Child) resultBody(ctx context.Context, scope appevents.MutationScope, r
 	if request.CampaignID != campaign.BossID {
 		return nil, refused("the campaign is not the running boss")
 	}
+	if err := c.requireFightPhase(ctx, scope.Tx, scope.Occurrence.ID, campaign); err != nil {
+		return nil, err
+	}
 	at := scope.TimedOperation.DecisionAt()
 	state, stored, err := c.loadState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, campaign)
 	if err != nil {
@@ -438,15 +449,19 @@ func (c *Child) duplicateReply(ctx context.Context, scope appevents.MutationScop
 	if err != nil {
 		return nil, err
 	}
+	rank, err := c.playerRank(ctx, scope.Tx, scope.Occurrence.ID, ranks, scope.Actor.PlayerID)
+	if err != nil {
+		return nil, err
+	}
 	pre, err := c.preInfo(ctx, scope.Tx, ranks, scope.Actor.PlayerID, scope.Actor.LogicalServerID)
 	if err != nil {
 		return nil, err
 	}
 	return json.Marshal(map[string]any{
 		"error_code": int64(30005),
-		"total_rank": rankOf(ranks, scope.Actor.PlayerID),
+		"total_rank": rank,
 		"boss_info": map[string]any{
-			"total_rank":  rankOf(ranks, scope.Actor.PlayerID),
+			"total_rank":  rank,
 			"damage":      int64(0),
 			"total_hurt":  state.TotalHurt,
 			"incr_damage": int64(0),
@@ -481,6 +496,9 @@ func (c *Child) sweepBody(ctx context.Context, scope appevents.MutationScope, ca
 	}
 	if campaignID != campaign.BossID {
 		return nil, refused("the campaign is not the running boss")
+	}
+	if err := c.requireFightPhase(ctx, scope.Tx, scope.Occurrence.ID, campaign); err != nil {
+		return nil, err
 	}
 	at := scope.TimedOperation.DecisionAt()
 	state, stored, err := c.loadState(ctx, scope.Tx, scope.Actor.PlayerID, scope.Occurrence.ID, campaign)
@@ -521,7 +539,10 @@ func (c *Child) settleReply(ctx context.Context, scope appevents.MutationScope, 
 	if err != nil {
 		return nil, err
 	}
-	rank := rankOf(ranks, scope.Actor.PlayerID)
+	rank, err := c.playerRank(ctx, scope.Tx, scope.Occurrence.ID, ranks, scope.Actor.PlayerID)
+	if err != nil {
+		return nil, err
+	}
 	awards, err := c.grantReward(ctx, scope, campaign, rank, label)
 	if err != nil {
 		return nil, err
@@ -839,6 +860,28 @@ func (c *Child) run(ctx context.Context, actor identity.ActorContext, op operati
 		return nil, err
 	}
 	return reply, nil
+}
+
+func (c *Child) requireFightPhase(ctx context.Context, q tx.Queryer, occurrenceID int64, campaign d.Campaign) error {
+	if !campaign.FireEnabled {
+		return nil
+	}
+	fires, err := c.Board.WaveE13AFireCountTx(ctx, q, occurrenceID, d.FirePeriod)
+	if err != nil {
+		return err
+	}
+	_, _, period := d.FireProgress(campaign, fires)
+	if period < 1 {
+		return refused("the boss fight phase is not open")
+	}
+	return nil
+}
+
+func (c *Child) playerRank(ctx context.Context, q tx.Queryer, occurrenceID int64, ranks []appevents.RankEntry, playerID identity.PlayerID) (int64, error) {
+	if rank := rankOf(ranks, playerID); rank > 0 {
+		return rank, nil
+	}
+	return c.Board.WaveE13APlayerRankTx(ctx, q, occurrenceID, d.HurtPeriod, playerID)
 }
 
 func rankOf(ranks []appevents.RankEntry, playerID identity.PlayerID) int64 {

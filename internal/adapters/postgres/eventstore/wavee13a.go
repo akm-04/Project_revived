@@ -95,3 +95,26 @@ func (Store) WaveE13AHurtRankTx(ctx context.Context, query tx.Queryer, occurrenc
 	}
 	return out, nil
 }
+
+const selectWaveE13APlayerRank = `SELECT COALESCE((
+	SELECT rank FROM (
+		SELECT player_id,ROW_NUMBER() OVER (ORDER BY score DESC,first_hit ASC,player_id ASC) AS rank
+		FROM (
+			SELECT player_id,MAX(tier) AS score,MIN(claimed_at) AS first_hit FROM player_event_claims
+			WHERE occurrence_id=$1 AND period=$2 GROUP BY player_id
+		) latest
+	) ranked WHERE player_id=$3
+),0)`
+
+// WaveE13APlayerRankTx returns one player's exact rank across the entire
+// occurrence damage board, including ranks beyond the top-1000 display page.
+func (Store) WaveE13APlayerRankTx(ctx context.Context, query tx.Queryer, occurrenceID int64, period string, playerID identity.PlayerID) (int64, error) {
+	if query == nil || occurrenceID <= 0 || !validClaimPeriod(period) || !playerID.Valid() {
+		return 0, errInvalid
+	}
+	var rank int64
+	if err := query.QueryRow(ctx, selectWaveE13APlayerRank, occurrenceID, period, int64(playerID)).Scan(&rank); err != nil {
+		return 0, err
+	}
+	return rank, nil
+}

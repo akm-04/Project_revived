@@ -172,8 +172,40 @@ func TestEventWaveE13ANative(t *testing.T) {
 		t.Fatalf("crystal after the refused purchase = %d, want %d", got, crystalBefore-cost)
 	}
 
-	// 631 freezes the attempt; a second start without a result is refused.
+	// Before the fire threshold is reached, 631 start and 632 settlement must be
+	// refused for Activity 1038 (Nian Boss).
 	formation := "111|222|333"
+	if refused := f.dispatcher.Dispatch(ctx, playtestRequestOp(a, stockruntime.NianBossStartFightMID, map[string]any{"campaign_id": int64(10001), "formation": formation}, op())); refused.HTTPStatus == http.StatusOK {
+		t.Fatalf("631 start during fire phase = %#v, want a refusal", refused.Body)
+	}
+	if refused := f.dispatcher.Dispatch(ctx, playtestRequestOp(a, stockruntime.NianBossFightResultMID,
+		map[string]any{"campaign_id": int64(10001), "campaign_type": int64(8), "total_damage": float64(1234), "formation": formation}, op())); refused.HTTPStatus == http.StatusOK {
+		t.Fatalf("632 result during fire phase = %#v, want a refusal", refused.Body)
+	}
+
+	// One firecracker is +1 fire_num and +1 boss_brave. The seeded 9999 fires
+	// mean the next one fills misc.fireTotalNum and opens the fight phase.
+	grantGenuine(t, p, a, revision, "e13a cracker", []grant.Line{{Kind: grant.StackItem, ItemID: d.FireworkItemID, Amount: 2}})
+	fire := waveE13ADispatch(t, f, a, stockruntime.NianBossFireMID, map[string]any{"campaign_id": int64(10001)}, op())
+	if waveE10CNumber(t, fire["boss_id"]) != 10001 || waveE10CNumber(t, fire["boss_brave"]) != 1 ||
+		waveE10CNumber(t, fire["fire_num"]) != 1 || waveE10CNumber(t, fire["period"]) != 0 {
+		t.Fatalf("634 first fire = %#v", fire)
+	}
+	exec(t, p, "INSERT INTO player_event_claims(player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt,award_body,payload_version)SELECT $1,$2,gs,'fire',1,clock_timestamp(),'e13a-fire-'||gs,'{}'::jsonb,1 FROM generate_series(2,$3) gs",
+		int64(a.PlayerID), nianOccurrence, d.FireThreshold(d.Campaigns[0])-1)
+	flipped := waveE13ADispatch(t, f, a, stockruntime.NianBossFireMID, map[string]any{"campaign_id": int64(10001)}, op())
+	if waveE10CNumber(t, flipped["period"]) != 1 || waveE10CNumber(t, flipped["fire_num"]) != 10000 ||
+		waveE10CNumber(t, flipped["boss_brave"]) != 0 {
+		t.Fatalf("634 phase flip = %#v", flipped)
+	}
+	if got := waveE10HItem(t, p, int64(a.PlayerID), d.FireworkItemID); got != 0 {
+		t.Fatalf("firecrackers after two fires = %d, want 0", got)
+	}
+	if refused := f.dispatcher.Dispatch(ctx, playtestRequestOp(a, stockruntime.NianBossFireMID, map[string]any{"campaign_id": int64(10001)}, op())); refused.HTTPStatus == http.StatusOK {
+		t.Fatalf("fire without a cracker = %#v, want a refusal", refused.Body)
+	}
+
+	// 631 freezes the attempt; a second start without a result is refused.
 	waveE13ADispatch(t, f, a, stockruntime.NianBossStartFightMID, map[string]any{"campaign_id": int64(10001), "formation": formation}, op())
 	if refused := f.dispatcher.Dispatch(ctx, playtestRequestOp(a, stockruntime.NianBossStartFightMID, map[string]any{"campaign_id": int64(10001), "formation": formation}, op())); refused.HTTPStatus == http.StatusOK {
 		t.Fatalf("a second open attempt = %#v, want a refusal", refused.Body)
@@ -233,28 +265,6 @@ func TestEventWaveE13ANative(t *testing.T) {
 	}
 	if awards := waveE1BAwards(t, sweep["award"].(map[string]any)["awards"]); len(awards) != 4 {
 		t.Fatalf("633 awards = %#v", awards)
-	}
-
-	// One firecracker is +1 fire_num and +1 boss_brave. The seeded 9999 fires
-	// mean the next one fills misc.fireTotalNum and opens the fight phase.
-	grantGenuine(t, p, a, revision, "e13a cracker", []grant.Line{{Kind: grant.StackItem, ItemID: d.FireworkItemID, Amount: 2}})
-	fire := waveE13ADispatch(t, f, a, stockruntime.NianBossFireMID, map[string]any{"campaign_id": int64(10001)}, op())
-	if waveE10CNumber(t, fire["boss_id"]) != 10001 || waveE10CNumber(t, fire["boss_brave"]) != 1 ||
-		waveE10CNumber(t, fire["fire_num"]) != 1 || waveE10CNumber(t, fire["period"]) != 0 {
-		t.Fatalf("634 first fire = %#v", fire)
-	}
-	exec(t, p, "INSERT INTO player_event_claims(player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt,award_body,payload_version)SELECT $1,$2,gs,'fire',1,clock_timestamp(),'e13a-fire-'||gs,'{}'::jsonb,1 FROM generate_series(2,$3) gs",
-		int64(a.PlayerID), nianOccurrence, d.FireThreshold(d.Campaigns[0])-1)
-	flipped := waveE13ADispatch(t, f, a, stockruntime.NianBossFireMID, map[string]any{"campaign_id": int64(10001)}, op())
-	if waveE10CNumber(t, flipped["period"]) != 1 || waveE10CNumber(t, flipped["fire_num"]) != 10000 ||
-		waveE10CNumber(t, flipped["boss_brave"]) != 2468 {
-		t.Fatalf("634 phase flip = %#v", flipped)
-	}
-	if got := waveE10HItem(t, p, int64(a.PlayerID), d.FireworkItemID); got != 0 {
-		t.Fatalf("firecrackers after two fires = %d, want 0", got)
-	}
-	if refused := f.dispatcher.Dispatch(ctx, playtestRequestOp(a, stockruntime.NianBossFireMID, map[string]any{"campaign_id": int64(10001)}, op())); refused.HTTPStatus == http.StatusOK {
-		t.Fatalf("fire without a cracker = %#v, want a refusal", refused.Body)
 	}
 	afterFlip := waveE13ADispatch(t, f, a, stockruntime.NianBossInfoMID, map[string]any{}, op())
 	phase := waveE13ABoss(t, afterFlip)
