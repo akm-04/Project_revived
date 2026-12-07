@@ -346,6 +346,7 @@
    "reads_test.go",
    "settle_grant_test.go",
    "start_choice_conformance_test.go",
+   "stick_drops_test.go",
    "sweep_facts_test.go",
    "trial_hooks_test.go"
   ]

@@ -9,6 +9,7 @@ import (
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/playerdirectory"
+	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/events"
 	d "gxb.local/backend/v2/internal/domain/events/wavee11e"
 	"gxb.local/backend/v2/internal/domain/grant"
@@ -80,6 +81,12 @@ type stickState struct {
 	ForbitNum int64 `json:"forbit_num"`
 	FreeTimes int64 `json:"free_times"`
 	FreeDay   int64 `json:"free_day"`
+	// The access window counts the 1138 campaign and summon drops against the
+	// misc.lua daily and weekly limits (StickBlessAccessWindow.lua:75-76).
+	CampaignDropCount int64 `json:"campaign_drop_count"`
+	SummonDropCount   int64 `json:"summon_drop_count"`
+	CampaignDropDay   int64 `json:"campaign_drop_day"`
+	SummonDropWeek    int64 `json:"summon_drop_week"`
 }
 
 func (s *StickBless) ready() bool {
@@ -492,9 +499,7 @@ func stickBaseInfo(state stickState) map[string]any {
 	return map[string]any{
 		"point": state.Point, "score": state.Score, "fu_count": state.FuCount,
 		"forbit_num": state.ForbitNum, "free_times": state.FreeTimes,
-		// UNKNOWN: the client shows these two counters in the access window, but
-		// no stock table or reply the server owns defines how they accumulate.
-		"campaign_drop_count": int64(0), "summon_drop_count": int64(0),
+		"campaign_drop_count": state.CampaignDropCount, "summon_drop_count": state.SummonDropCount,
 	}
 }
 
@@ -554,11 +559,11 @@ func (s *StickBless) loadState(ctx context.Context, q tx.Queryer, playerID ident
 			return stickState{}, err
 		}
 	}
-	return normalizeStickState(state, modes.Day(at)), nil
+	return normalizeStickState(state, modes.Day(at), modes.WeekStart(at)), nil
 }
 
 func (s *StickBless) saveState(ctx context.Context, scope appevents.MutationScope, state stickState) error {
-	body, version, err := payload.Encode(normalizeStickState(state, state.FreeDay))
+	body, version, err := payload.Encode(normalizeStickState(state, state.FreeDay, state.SummonDropWeek))
 	if err != nil {
 		return err
 	}
@@ -647,9 +652,99 @@ func (s *StickBless) saveShopCount(ctx context.Context, scope appevents.Mutation
 	return saveClaimBody(ctx, s.Claims, scope, rowID, stickShopPeriod, 1, body, version)
 }
 
+const (
+	CampaignDropLabel = "events.wavee11e.stick.campaign_drop/v1"
+	SummonDropLabel   = "events.wavee11e.stick.summon_drop/v1"
+)
+
+// CampaignStickDropTx rolls the 1138 campaign drop of one settled campaign win
+// (rolls 1) or sweep (rolls is the swept battle count) and records the daily
+// counter. The campaign owner adds the returned item to its own grant plan, so
+// this owner never grants into another owner's tables.
+func (s *StickBless) CampaignStickDropTx(ctx context.Context, t tx.Tx, actor identity.ActorContext, boxID, rolls int64, op operation.Context, at time.Time) (int64, int64, error) {
+	return s.stickDropTx(ctx, t, actor, boxID, rolls, op, at, CampaignDropLabel, true)
+}
+
+// SummonStickDropTx rolls the 1138 summon drop of one pull purchase and records
+// the weekly counter.
+func (s *StickBless) SummonStickDropTx(ctx context.Context, t tx.Tx, actor identity.ActorContext, boxID, rolls int64, op operation.Context, at time.Time) (int64, int64, error) {
+	return s.stickDropTx(ctx, t, actor, boxID, rolls, op, at, SummonDropLabel, false)
+}
+
+func (s *StickBless) stickDropTx(ctx context.Context, t tx.Tx, actor identity.ActorContext, boxID, rolls int64, op operation.Context, at time.Time, label string, daily bool) (int64, int64, error) {
+	if s == nil || s.ActivityID != d.ActivityStickBlessID || s.Claims == nil || s.Events == nil ||
+		t == nil || !actor.PlayerID.Valid() || !actor.LogicalServerID.Valid() || boxID <= 0 || rolls < 1 || at.IsZero() {
+		return 0, 0, nil
+	}
+	rate, known := d.StickDropRate(boxID)
+	if !known {
+		return 0, 0, nil
+	}
+	occurrence, err := s.Events.ActiveOccurrenceTx(ctx, t, int64(actor.LogicalServerID), d.ActivityStickBlessID, at)
+	if err != nil {
+		return 0, 0, err
+	}
+	if occurrence == nil || occurrence.EndsAt != nil && !at.Before(*occurrence.EndsAt) {
+		return 0, 0, nil
+	}
+	state, err := s.loadState(ctx, t, actor.PlayerID, occurrence.ID, at)
+	if err != nil {
+		return 0, 0, err
+	}
+	used, limit := state.SummonDropCount, d.SummonDropWeeklyLimit
+	if daily {
+		used, limit = state.CampaignDropCount, d.CampaignDropDailyLimit
+	}
+	remaining := limit - used
+	if remaining <= 0 {
+		return 0, 0, nil
+	}
+	stream := cd.NewStream(op.Derive(label, uint64(boxID)))
+	count := int64(0)
+	for index := int64(0); index < rolls && count < remaining; index++ {
+		if d.StickDropHits(rate, stream.Uniform(uint64(d.StickDropScale))) {
+			count++
+		}
+	}
+	if count == 0 {
+		return 0, 0, nil
+	}
+	if daily {
+		state.CampaignDropCount += count
+	} else {
+		state.SummonDropCount += count
+	}
+	if err := s.saveDropState(ctx, t, actor.PlayerID, occurrence.ID, at, state); err != nil {
+		return 0, 0, err
+	}
+	return d.StickItemID, count, nil
+}
+
+func (s *StickBless) saveDropState(ctx context.Context, t tx.Tx, playerID identity.PlayerID, occurrenceID int64, at time.Time, state stickState) error {
+	body, version, err := payload.Encode(normalizeStickState(state, state.FreeDay, state.SummonDropWeek))
+	if err != nil {
+		return err
+	}
+	existing, err := s.Claims.ClaimTx(ctx, t, int64(playerID), occurrenceID, stickStateTier, stickStatePeriod)
+	if err != nil {
+		return err
+	}
+	if existing == nil {
+		_, _, err = s.Claims.InsertClaimTx(ctx, t, appevents.Claim{
+			PlayerID: int64(playerID), OccurrenceID: occurrenceID, Tier: stickStateTier, Period: stickStatePeriod,
+			Choice: 1, ClaimedAt: at.UTC(),
+			GrantReceipt: fmt.Sprintf("events:e11e:%d:%d:%s:%d", occurrenceID, int64(playerID), stickStatePeriod, stickStateTier),
+			AwardBody:    body, PayloadVersion: version,
+		})
+		return err
+	}
+	existing.PayloadVersion = version
+	return s.Claims.UpdateClaimReplyTx(ctx, t, *existing, body)
+}
+
 // normalizeStickState hands back one free reset on each game day (the rules
 // text: one free Reward Area reset every day, diamonds from the second on).
-func normalizeStickState(state stickState, day int64) stickState {
+func normalizeStickState(state stickState, day, week int64) stickState {
 	if state.Epoch < 0 {
 		state.Epoch = 0
 	}
@@ -671,6 +766,20 @@ func normalizeStickState(state stickState, day int64) stickState {
 	}
 	if state.FreeTimes < 0 {
 		state.FreeTimes = 0
+	}
+	if day > 0 && state.CampaignDropDay != day {
+		state.CampaignDropDay = day
+		state.CampaignDropCount = 0
+	}
+	if week > 0 && state.SummonDropWeek != week {
+		state.SummonDropWeek = week
+		state.SummonDropCount = 0
+	}
+	if state.CampaignDropCount < 0 {
+		state.CampaignDropCount = 0
+	}
+	if state.SummonDropCount < 0 {
+		state.SummonDropCount = 0
 	}
 	return state
 }

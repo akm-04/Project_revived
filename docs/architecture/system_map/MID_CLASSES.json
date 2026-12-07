@@ -525,7 +525,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/playerdisplay/commands.go:347"
    ],
    "retry": [
@@ -824,7 +824,7 @@
    "isolation": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 806,
+     "line": 817,
      "value": "serializable"
     }
    ],
@@ -832,17 +832,17 @@
    "read_only": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 806,
+     "line": 817,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:847"
+    "internal/application/i5/service.go:858"
    ],
    "retry": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 806,
+     "line": 817,
      "value": "3"
     }
    ],
@@ -857,7 +857,7 @@
      "file": "internal/application/i5/service.go",
      "function": "Service.SaveStory",
      "isolation": "serializable",
-     "line": 806,
+     "line": 817,
      "read_only": "false",
      "retry": "3"
     }
@@ -909,7 +909,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
@@ -1209,7 +1209,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "UNKNOWN"
     },
     {
@@ -1227,7 +1227,7 @@
    "read_only": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "false"
     },
     {
@@ -1242,16 +1242,16 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/sweep.go:295",
+    "internal/application/campaign/sweep.go:307",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "6"
     },
     {
@@ -1304,7 +1304,7 @@
      "file": "internal/application/campaign/sweep.go",
      "function": "Mode.purchase",
      "isolation": "UNKNOWN",
-     "line": 232,
+     "line": 244,
      "read_only": "false",
      "retry": "6"
     },
@@ -1581,11 +1581,11 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/fumo_service.go:271",
-    "UNRESOLVED apply at internal/application/campaign/sweep.go:276",
+    "UNRESOLVED apply at internal/application/campaign/sweep.go:288",
     "UNRESOLVED body at internal/application/itemsenergy/service.go:228",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED validateRestoration at internal/application/i5/material_exchange.go:137",
-    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:232"
+    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:244"
    ],
    "writes": "state"
   },
@@ -1779,8 +1779,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/shop/service.go:225"
    ],
    "retry": [
@@ -2490,7 +2490,7 @@
    "receipt_writes": [
     "internal/application/characterhero/skill_level.go:569",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467"
+    "internal/application/i5/service.go:1478"
    ],
    "retry": [
     {
@@ -2836,7 +2836,7 @@
    "isolation": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 590,
+     "line": 645,
      "value": "serializable"
     }
    ],
@@ -2844,20 +2844,20 @@
    "read_only": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 590,
+     "line": 645,
      "value": "false"
     }
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
-    "internal/application/summon/mode.go:644"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
+    "internal/application/summon/mode.go:699"
    ],
    "retry": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 590,
+     "line": 645,
      "value": "6"
     }
    ],
@@ -2869,6 +2869,8 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/facts.go:46",
+    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:879",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -2901,7 +2903,7 @@
      "file": "internal/application/summon/mode.go",
      "function": "Mode.purchase",
      "isolation": "serializable",
-     "line": 590,
+     "line": 645,
      "read_only": "false",
      "retry": "6"
     }
@@ -3121,7 +3123,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/summon/mode.go:622",
+    "UNRESOLVED apply at internal/application/summon/mode.go:677",
     "UNRESOLVED draw at internal/domain/summon/summon.go:433",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED observe at internal/application/achievement/service.go:332"
@@ -3148,8 +3150,8 @@
    "receipt_writes": [
     "internal/application/characterhero/promotion_service.go:157",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -3654,7 +3656,7 @@
    "receipt_writes": [
     "internal/application/characterhero/skill_level.go:569",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467"
+    "internal/application/i5/service.go:1478"
    ],
    "retry": [
     {
@@ -4187,7 +4189,7 @@
    "isolation": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 193,
+     "line": 203,
      "value": "repeatable_read"
     }
    ],
@@ -4195,7 +4197,7 @@
    "read_only": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 193,
+     "line": 203,
      "value": "true"
     }
    ],
@@ -4203,7 +4205,7 @@
    "retry": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 193,
+     "line": 203,
      "value": "6"
     }
    ],
@@ -4214,7 +4216,7 @@
      "file": "internal/application/summon/mode.go",
      "function": "Mode.Load",
      "isolation": "repeatable_read",
-     "line": 193,
+     "line": 203,
      "read_only": "true",
      "retry": "6"
     }
@@ -4288,8 +4290,8 @@
    "receipt_writes": [
     "internal/application/characterhero/promotion_service.go:157",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -4654,7 +4656,7 @@
    "receipt_writes": [
     "internal/application/characterhero/fumo_service.go:241",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467"
+    "internal/application/i5/service.go:1478"
    ],
    "retry": [
     {
@@ -6114,7 +6116,7 @@
    "isolation": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 590,
+     "line": 645,
      "value": "serializable"
     }
    ],
@@ -6122,20 +6124,20 @@
    "read_only": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 590,
+     "line": 645,
      "value": "false"
     }
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
-    "internal/application/summon/mode.go:644"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
+    "internal/application/summon/mode.go:699"
    ],
    "retry": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 590,
+     "line": 645,
      "value": "6"
     }
    ],
@@ -6144,6 +6146,8 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/facts.go:46",
+    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:879",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -6176,7 +6180,7 @@
      "file": "internal/application/summon/mode.go",
      "function": "Mode.purchase",
      "isolation": "serializable",
-     "line": 590,
+     "line": 645,
      "read_only": "false",
      "retry": "6"
     }
@@ -6386,7 +6390,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/summon/mode.go:622",
+    "UNRESOLVED apply at internal/application/summon/mode.go:677",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -6396,7 +6400,7 @@
    "isolation": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 590,
+     "line": 645,
      "value": "serializable"
     }
    ],
@@ -6404,17 +6408,17 @@
    "read_only": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 590,
+     "line": 645,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/summon/mode.go:644"
+    "internal/application/summon/mode.go:699"
    ],
    "retry": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 590,
+     "line": 645,
      "value": "6"
     }
    ],
@@ -6433,7 +6437,7 @@
      "file": "internal/application/summon/mode.go",
      "function": "Mode.purchase",
      "isolation": "serializable",
-     "line": 590,
+     "line": 645,
      "read_only": "false",
      "retry": "6"
     }
@@ -6541,7 +6545,7 @@
     }
    ],
    "unknown": [
-    "UNRESOLVED apply at internal/application/summon/mode.go:622",
+    "UNRESOLVED apply at internal/application/summon/mode.go:677",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -6605,8 +6609,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -7022,7 +7026,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
@@ -7335,7 +7339,7 @@
    ],
    "receipt_writes": [
     "internal/application/bookskill/service.go:240",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -7732,7 +7736,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
@@ -7964,7 +7968,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
@@ -8367,7 +8371,7 @@
    ],
    "receipt_writes": [
     "internal/application/heroassets/service.go:180",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -8614,8 +8618,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
@@ -8902,8 +8906,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
@@ -9219,7 +9223,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/playerdisplay/commands.go:347"
    ],
    "retry": [
@@ -9532,7 +9536,7 @@
    ],
    "receipt_writes": [
     "internal/application/heroassets/service.go:180",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -9795,7 +9799,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/playerdisplay/commands.go:347"
    ],
    "retry": [
@@ -10094,7 +10098,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/mode.go",
-     "line": 302,
+     "line": 315,
      "value": "repeatable_read"
     }
    ],
@@ -10102,7 +10106,7 @@
    "read_only": [
     {
      "file": "internal/application/campaign/mode.go",
-     "line": 302,
+     "line": 315,
      "value": "true"
     }
    ],
@@ -10110,7 +10114,7 @@
    "retry": [
     {
      "file": "internal/application/campaign/mode.go",
-     "line": 302,
+     "line": 315,
      "value": "6"
     }
    ],
@@ -10121,7 +10125,7 @@
      "file": "internal/application/campaign/mode.go",
      "function": "Mode.Load",
      "isolation": "repeatable_read",
-     "line": 302,
+     "line": 315,
      "read_only": "true",
      "retry": "6"
     }
@@ -10175,7 +10179,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/mode.go",
-     "line": 409,
+     "line": 422,
      "value": "repeatable_read"
     }
    ],
@@ -10183,7 +10187,7 @@
    "read_only": [
     {
      "file": "internal/application/campaign/mode.go",
-     "line": 409,
+     "line": 422,
      "value": "false"
     }
    ],
@@ -10191,7 +10195,7 @@
    "retry": [
     {
      "file": "internal/application/campaign/mode.go",
-     "line": 409,
+     "line": 422,
      "value": "6"
     }
    ],
@@ -10222,7 +10226,7 @@
      "file": "internal/application/campaign/mode.go",
      "function": "Mode.Fight",
      "isolation": "repeatable_read",
-     "line": 409,
+     "line": 422,
      "read_only": "false",
      "retry": "6"
     }
@@ -10565,7 +10569,7 @@
     }
    ],
    "unknown": [
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/campaign/mode.go:318",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/campaign/mode.go:331",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:328",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:375",
     "FANOUT Validate has 136 implementers, not followed: achievement.Event.Validate, achievement.Notice.Validate, activitydirectory.ProjectionContext.Validate, bookskill.Command.Validate, bootstrap.PlayerActivityObservation.Validate, broadcast.Message.Validate, characterasset.ActorOrigin.Validate, characterasset.AppearanceLIVEDefinition.Validate, characterasset.AppearancePetStyleDefinition.Validate, characterasset.AppearanceSkinDefinition.Validate, characterasset.AppearanceSkinItemDefinition.Validate, characterasset.BattleCharacterScopeWitness.Validate, characterasset.BorrowedCapabilityProvenance.Validate, characterasset.BorrowedHeroBattleContribution.Validate, characterasset.BorrowedHeroComposite.Validate, characterasset.BorrowedPetBattleContribution.Validate, characterasset.BorrowedPetComposite.Validate, characterasset.CoherentReadScope.Validate, characterasset.EffectiveHeroAppearance.Validate, characterasset.EffectivePetAppearance.Validate, characterasset.HeroAppearanceContribution.Validate, characterasset.HeroBaseObservation.Validate, characterasset.OwnedHeroBattleContribution.Validate, characterasset.OwnedHeroComposite.Validate, characterasset.OwnedPetBattleContribution.Validate, characterasset.OwnedPetComposite.Validate, characterasset.PetAppearanceContribution.Validate, characterasset.PetBaseObservation.Validate, characterasset.PracticeContribution.Validate, characterasset.ProviderDisposition.Validate, characterasset.QualifiedBorrowedHeroReference.Validate, characterasset.QualifiedBorrowedPetReference.Validate, characterasset.RawEquipmentState.Validate, characterasset.RestorationOwner.Validate, characterasset.SavedPresetReferenceState.Validate, characterasset.SyntheticActorIdentity.Validate, characterasset.SyntheticFeaturePayload.Validate, characterasset.SyntheticHeroBase.Validate, characterasset.SyntheticHeroBattleContribution.Validate, characterasset.SyntheticHeroProjection.Validate, characterasset.SyntheticHeroSourceLineage.Validate, characterasset.SyntheticPetBase.Validate, characterasset.SyntheticPetBattleContribution.Validate, characterasset.SyntheticPetProjection.Validate, characterasset.SyntheticPetSourceLineage.Validate, characterasset.SyntheticProfileProvenance.Validate, characterhero.HeroSkillLevelResult.Validate, characterpet.AcquisitionPolicy.Validate, characterpet.AcquisitionTemplate.Validate, characterpet.PetUniqueEquipmentCommittedFact.Validate, characterpet.ProgressionPolicy.Validate, characterpet.ProgressionTemplate.Validate, characterpet.SkillSlotDefinition.Validate, characterpractice.HeroPracticeSnapshot.Validate, characterpractice.PetPracticeSnapshot.Validate, characterpractice.PolicyFacts.Validate, characterpractice.PracticeDelta.Validate, characterpractice.Proposal.Validate, characterpractice.Root.Validate, combat.ClientUpload.Validate, commerceprivilege.Authority.Validate, commerceprivilege.Import.Validate, course.Command.Validate, directorysync.CanonicalSnapshot.Validate, directorysync.ProjectionSnapshot.Validate, dormhouse.Command.Validate, elementequipment.Command.Validate, eventcentre.Command.Validate, frienddm.Delivery.Validate, frienddm.Manifest.Validate, frienddm.Occurrence.Validate, frienddm.Projection.Validate, generaldm.Intent.Validate, generation.TimedOperation.Validate, guildbroadcast.ContentPolicy.Validate, guildcore.Policy.Validate, guildcore.PolicyBinding.Validate, guildinvite.ContentPolicy.Validate, guildrental.Policy.Validate, guildtea.Policy.Validate, heroevolution.Command.Validate, i5.AdminOperator.Validate, i5.PartnerEntityLineIdentity.Validate, i5.PublicPlayerBasis.Validate, i5.SpiritLineIdentity.Validate, identitylifecycle.BearerDerivationKey.Validate, inscription.Command.Validate, libraryforum.Command.Validate, libraryforum.PageQuery.Validate, librarylocal.Command.Validate, operator.Envelope.Validate, operatoragent.Config.Validate, operatoragent.PublicURLs.Validate, playerdata.Plan.Validate, playerdirectory.Profile.Validate, playerdisplay.Command.Validate, playerdisplay.Origin.Validate, playerdisplay.State.Validate, playerpresentation.Minimal.Validate, playerroot.NameSnapshot.Validate, playerroot.Root.Validate, profilefeedback.PageRequest.Validate, publicprofile.ContentPolicy.Validate, publicprofile.MediaHistory.Validate, publicprofile.MediaReference.Validate, publicprofile.Root.Validate, publicprofile.Selection.Validate, publicprofile.ShowcaseContentPolicy.Validate, realtimewakeup.Envelope.Validate, retentionstore.Policies.Validate, socialgift.Content.Validate, socialgift.Epoch.Validate, socialgift.Transfer.Validate, socialinbox.Notice.Validate, socialinbox.RoomInvite.Validate, socialinbox.SourceKey.Validate, socialinvite.BindingRecord.Validate, socialinvite.ClaimRecord.Validate, socialinvite.InviteeFacts.Validate, socialinvite.Mission.Validate, socialinvite.MissionCatalog.Validate, socialpresence.LeaseRef.Validate, socialpresence.Observation.Validate, socialprojection.SearchQuery.Validate, socialrecall.AwardCatalog.Validate, socialrecall.AwardRecord.Validate, socialrecall.AwardSpec.Validate, socialrecall.ReturningBinding.Validate, socialrelation.Block.Validate, socialrelation.FriendRequest.Validate, socialrelation.Friendship.Validate, socialrelation.RequestEpoch.Validate, socialrelation.Root.Validate, socialreloadref.ReloadReference.Validate, spirit.Command.Validate, topfloor.StartCommand.Validate at internal/adapters/postgres/librarystore/facets.go:32",
@@ -10582,7 +10586,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/mode.go",
-     "line": 631,
+     "line": 644,
      "value": "repeatable_read"
     }
    ],
@@ -10590,20 +10594,20 @@
    "read_only": [
     {
      "file": "internal/application/campaign/mode.go",
-     "line": 631,
+     "line": 644,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/mode.go:646",
+    "internal/application/campaign/mode.go:659",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/campaign/mode.go",
-     "line": 631,
+     "line": 644,
      "value": "6"
     }
    ],
@@ -10619,6 +10623,8 @@
     "internal/adapters/postgres/combatstore/store.go:27",
     "internal/adapters/postgres/combatstore/store.go:311",
     "internal/adapters/postgres/eventstore/facts.go:46",
+    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:879",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/awakening.go:18",
     "internal/adapters/postgres/i5store/awakening.go:61",
@@ -10653,7 +10659,7 @@
      "file": "internal/application/campaign/mode.go",
      "function": "Mode.Result",
      "isolation": "repeatable_read",
-     "line": 631,
+     "line": 644,
      "read_only": "false",
      "retry": "6"
     }
@@ -10898,7 +10904,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/campaign/mode.go:318",
+    "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/campaign/mode.go:331",
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/characterhero/dorm_exp.go:21",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
@@ -10990,7 +10996,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "UNKNOWN"
     }
    ],
@@ -10998,17 +11004,17 @@
    "read_only": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/sweep.go:295"
+    "internal/application/campaign/sweep.go:307"
    ],
    "retry": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "6"
     }
    ],
@@ -11033,7 +11039,7 @@
      "file": "internal/application/campaign/sweep.go",
      "function": "Mode.purchase",
      "isolation": "UNKNOWN",
-     "line": 232,
+     "line": 244,
      "read_only": "false",
      "retry": "6"
     }
@@ -11166,9 +11172,9 @@
     }
    ],
    "unknown": [
-    "UNRESOLVED apply at internal/application/campaign/sweep.go:276",
+    "UNRESOLVED apply at internal/application/campaign/sweep.go:288",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
-    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:232"
+    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:244"
    ],
    "writes": "state"
   },
@@ -11177,7 +11183,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "UNKNOWN"
     }
    ],
@@ -11185,20 +11191,20 @@
    "read_only": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/sweep.go:295",
+    "internal/application/campaign/sweep.go:307",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "6"
     }
    ],
@@ -11209,6 +11215,8 @@
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
     "internal/adapters/postgres/eventstore/facts.go:46",
+    "internal/adapters/postgres/eventstore/store.go:842",
+    "internal/adapters/postgres/eventstore/store.go:879",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -11240,7 +11248,7 @@
      "file": "internal/application/campaign/sweep.go",
      "function": "Mode.purchase",
      "isolation": "UNKNOWN",
-     "line": 232,
+     "line": 244,
      "read_only": "false",
      "retry": "6"
     }
@@ -11450,9 +11458,9 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/campaign/sweep.go:276",
+    "UNRESOLVED apply at internal/application/campaign/sweep.go:288",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
-    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:232"
+    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:244"
    ],
    "writes": "state"
   },
@@ -11461,7 +11469,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "UNKNOWN"
     }
    ],
@@ -11469,18 +11477,18 @@
    "read_only": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/sweep.go:295",
-    "internal/application/i5/service.go:751"
+    "internal/application/campaign/sweep.go:307",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "6"
     }
    ],
@@ -11518,7 +11526,7 @@
      "file": "internal/application/campaign/sweep.go",
      "function": "Mode.purchase",
      "isolation": "UNKNOWN",
-     "line": 232,
+     "line": 244,
      "read_only": "false",
      "retry": "6"
     }
@@ -11703,9 +11711,9 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/campaign/sweep.go:276",
+    "UNRESOLVED apply at internal/application/campaign/sweep.go:288",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
-    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:232"
+    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:244"
    ],
    "writes": "state"
   },
@@ -11757,7 +11765,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/playerdisplay/commands.go:347"
    ],
    "retry": [
@@ -15212,7 +15220,7 @@
    "receipt_writes": [
     "internal/application/characterpet/progression.go:156",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467"
+    "internal/application/i5/service.go:1478"
    ],
    "retry": [
     {
@@ -15716,7 +15724,7 @@
     },
     {
      "file": "internal/application/i5/service.go",
-     "line": 1322,
+     "line": 1333,
      "value": "serializable"
     },
     {
@@ -15739,7 +15747,7 @@
     },
     {
      "file": "internal/application/i5/service.go",
-     "line": 1322,
+     "line": 1333,
      "value": "false"
     },
     {
@@ -15751,8 +15759,8 @@
    "receipt_writes": [
     "internal/application/i5/awakening.go:438",
     "internal/application/i5/mission_runtime.go:417",
-    "internal/application/i5/service.go:1377",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1388",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -15767,7 +15775,7 @@
     },
     {
      "file": "internal/application/i5/service.go",
-     "line": 1322,
+     "line": 1333,
      "value": "3"
     },
     {
@@ -15830,7 +15838,7 @@
      "file": "internal/application/i5/service.go",
      "function": "Service.ClaimObjectiveByID",
      "isolation": "serializable",
-     "line": 1322,
+     "line": 1333,
      "read_only": "false",
      "retry": "3"
     },
@@ -16143,7 +16151,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/awakening.go:438",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -16459,7 +16467,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/awakening.go:438",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -16775,7 +16783,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/awakening.go:438",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -17091,7 +17099,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/awakening.go:438",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -17407,7 +17415,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/awakening.go:438",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -17723,7 +17731,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/awakening.go:438",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -18010,7 +18018,7 @@
     },
     {
      "file": "internal/application/i5/mission_activity.go",
-     "line": 156,
+     "line": 161,
      "value": "repeatable_read"
     },
     {
@@ -18028,7 +18036,7 @@
     },
     {
      "file": "internal/application/i5/mission_activity.go",
-     "line": 156,
+     "line": 161,
      "value": "true"
     },
     {
@@ -18038,8 +18046,8 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/mission_activity.go:139",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/mission_activity.go:144",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -18049,7 +18057,7 @@
     },
     {
      "file": "internal/application/i5/mission_activity.go",
-     "line": 156,
+     "line": 161,
      "value": "2"
     },
     {
@@ -18061,6 +18069,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -18098,7 +18107,7 @@
      "file": "internal/application/i5/mission_activity.go",
      "function": "Service.ClaimActivityChest",
      "isolation": "repeatable_read",
-     "line": 156,
+     "line": 161,
      "read_only": "true",
      "retry": "2"
     },
@@ -18290,7 +18299,7 @@
     },
     {
      "file": "internal/application/i5/mission_activity.go",
-     "line": 156,
+     "line": 161,
      "value": "repeatable_read"
     },
     {
@@ -18308,7 +18317,7 @@
     },
     {
      "file": "internal/application/i5/mission_activity.go",
-     "line": 156,
+     "line": 161,
      "value": "true"
     },
     {
@@ -18318,8 +18327,8 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/mission_activity.go:139",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/mission_activity.go:144",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -18329,7 +18338,7 @@
     },
     {
      "file": "internal/application/i5/mission_activity.go",
-     "line": 156,
+     "line": 161,
      "value": "2"
     },
     {
@@ -18341,6 +18350,7 @@
    "state_writes": [
     "internal/adapters/postgres/characterstore/store.go:109",
     "internal/adapters/postgres/characterstore/store.go:95",
+    "internal/adapters/postgres/eventstore/facts.go:46",
     "internal/adapters/postgres/i4store/directory_level_projection.go:34",
     "internal/adapters/postgres/i5store/missions.go:14",
     "internal/adapters/postgres/i5store/missions.go:45",
@@ -18378,7 +18388,7 @@
      "file": "internal/application/i5/mission_activity.go",
      "function": "Service.ClaimActivityChest",
      "isolation": "repeatable_read",
-     "line": 156,
+     "line": 161,
      "read_only": "true",
      "retry": "2"
     },
@@ -18599,7 +18609,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/awakening.go:438",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -18994,7 +19004,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -19634,7 +19644,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -20274,7 +20284,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -20914,7 +20924,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -21554,7 +21564,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -22194,7 +22204,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -22834,7 +22844,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -23474,7 +23484,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -24114,7 +24124,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -24754,7 +24764,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -25394,7 +25404,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -26034,7 +26044,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -26674,7 +26684,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -27314,7 +27324,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -27954,7 +27964,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -28494,7 +28504,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/socialexchange/service.go:194"
    ],
    "retry": [
@@ -28990,7 +29000,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/mentor/service.go:198",
     "internal/application/socialinvite/claim.go:192",
     "internal/application/socialrecall/claim.go:167",
@@ -29634,7 +29644,7 @@
    "isolation": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 1490,
+     "line": 1501,
      "value": "serializable"
     },
     {
@@ -29647,7 +29657,7 @@
    "read_only": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 1490,
+     "line": 1501,
      "value": "false"
     },
     {
@@ -29657,13 +29667,13 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:1626",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1637",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 1490,
+     "line": 1501,
      "value": "3"
     },
     {
@@ -29701,7 +29711,7 @@
      "file": "internal/application/i5/service.go",
      "function": "Service.Redeem",
      "isolation": "serializable",
-     "line": 1490,
+     "line": 1501,
      "read_only": "false",
      "retry": "3"
     },
@@ -29950,7 +29960,7 @@
     "internal/application/events/mutation.go:179",
     "internal/application/events/skinconsume/service.go:299",
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -30713,7 +30723,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -30935,7 +30945,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "repeatable_read"
     }
    ],
@@ -30943,7 +30953,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "true"
     }
    ],
@@ -30951,7 +30961,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "1"
     }
    ],
@@ -30961,7 +30971,7 @@
      "file": "internal/application/events/wavee11g/service.go",
      "function": "Child.Read",
      "isolation": "repeatable_read",
-     "line": 330,
+     "line": 338,
      "read_only": "true",
      "retry": "1"
     }
@@ -31025,7 +31035,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "repeatable_read"
     }
    ],
@@ -31033,7 +31043,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "true"
     }
    ],
@@ -31041,7 +31051,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "1"
     }
    ],
@@ -31051,7 +31061,7 @@
      "file": "internal/application/events/wavee11g/service.go",
      "function": "Child.Read",
      "isolation": "repeatable_read",
-     "line": 330,
+     "line": 338,
      "read_only": "true",
      "retry": "1"
     }
@@ -31158,7 +31168,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
@@ -31600,7 +31610,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -31822,7 +31832,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "repeatable_read"
     }
    ],
@@ -31830,7 +31840,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "true"
     }
    ],
@@ -31838,7 +31848,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "1"
     }
    ],
@@ -31848,7 +31858,7 @@
      "file": "internal/application/events/wavee11g/service.go",
      "function": "Child.Read",
      "isolation": "repeatable_read",
-     "line": 330,
+     "line": 338,
      "read_only": "true",
      "retry": "1"
     }
@@ -31912,7 +31922,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "repeatable_read"
     }
    ],
@@ -31920,7 +31930,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "true"
     }
    ],
@@ -31928,7 +31938,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "1"
     }
    ],
@@ -31938,7 +31948,7 @@
      "file": "internal/application/events/wavee11g/service.go",
      "function": "Child.Read",
      "isolation": "repeatable_read",
-     "line": 330,
+     "line": 338,
      "read_only": "true",
      "retry": "1"
     }
@@ -33399,7 +33409,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467"
+    "internal/application/i5/service.go:1478"
    ],
    "retry": [
     {
@@ -35500,7 +35510,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467"
+    "internal/application/i5/service.go:1478"
    ],
    "retry": [
     {
@@ -39856,7 +39866,7 @@
    "isolation": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 590,
+     "line": 645,
      "value": "serializable"
     }
    ],
@@ -39864,18 +39874,18 @@
    "read_only": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 590,
+     "line": 645,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
-    "internal/application/summon/mode.go:644"
+    "internal/application/i5/service.go:762",
+    "internal/application/summon/mode.go:699"
    ],
    "retry": [
     {
      "file": "internal/application/summon/mode.go",
-     "line": 590,
+     "line": 645,
      "value": "6"
     }
    ],
@@ -39914,7 +39924,7 @@
      "file": "internal/application/summon/mode.go",
      "function": "Mode.purchase",
      "isolation": "serializable",
-     "line": 590,
+     "line": 645,
      "read_only": "false",
      "retry": "6"
     }
@@ -40099,7 +40109,7 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/summon/mode.go:622",
+    "UNRESOLVED apply at internal/application/summon/mode.go:677",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -40929,7 +40939,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
+    "internal/application/i5/service.go:1478",
     "internal/application/march/mode.go:185"
    ],
    "retry": [
@@ -41414,7 +41424,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/march/mode.go:185"
    ],
    "retry": [
@@ -42439,7 +42449,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/march/mode.go:185"
    ],
    "retry": [
@@ -42957,8 +42967,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/march/mode.go:185"
    ],
    "retry": [
@@ -43579,7 +43589,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/i5/signin.go:240"
    ],
    "retry": [
@@ -43942,7 +43952,7 @@
    "isolation": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 966,
+     "line": 977,
      "value": "serializable"
     },
     {
@@ -43955,7 +43965,7 @@
    "read_only": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 966,
+     "line": 977,
      "value": "false"
     },
     {
@@ -43965,13 +43975,13 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:1038",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1049",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 966,
+     "line": 977,
      "value": "3"
     },
     {
@@ -44008,7 +44018,7 @@
      "file": "internal/application/i5/service.go",
      "function": "Service.ClaimMail",
      "isolation": "serializable",
-     "line": 966,
+     "line": 977,
      "read_only": "false",
      "retry": "3"
     },
@@ -44180,7 +44190,7 @@
    "isolation": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 1096,
+     "line": 1107,
      "value": "serializable"
     },
     {
@@ -44193,7 +44203,7 @@
    "read_only": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 1096,
+     "line": 1107,
      "value": "false"
     },
     {
@@ -44203,13 +44213,13 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:1160",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1171",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 1096,
+     "line": 1107,
      "value": "3"
     },
     {
@@ -44246,7 +44256,7 @@
      "file": "internal/application/i5/service.go",
      "function": "Service.ClaimMailBatch",
      "isolation": "serializable",
-     "line": 1096,
+     "line": 1107,
      "read_only": "false",
      "retry": "3"
     },
@@ -44620,7 +44630,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/mentor/service.go:198",
     "internal/application/socialinvite/claim.go:192",
     "internal/application/socialrecall/claim.go:167",
@@ -45551,7 +45561,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/workplace/mode.go:221"
    ],
    "retry": [
@@ -45913,7 +45923,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
+    "internal/application/i5/service.go:1478",
     "internal/application/workplace/mode.go:221"
    ],
    "retry": [
@@ -46409,7 +46419,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/workplace/mode.go:221"
    ],
    "retry": [
@@ -50317,8 +50327,8 @@
    "receipt_writes": [
     "internal/application/guildcampaign/commands.go:597",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -52319,7 +52329,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/playerdisplay/commands.go:347"
    ],
    "retry": [
@@ -52632,7 +52642,7 @@
    ],
    "receipt_writes": [
     "internal/application/commerceprivilege/vip_award.go:102",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -52852,7 +52862,7 @@
    ],
    "receipt_writes": [
     "internal/application/arena/service.go:501",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -53652,8 +53662,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -54188,8 +54198,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -55093,8 +55103,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -55977,7 +55987,7 @@
    ],
    "receipt_writes": [
     "internal/application/characterpet/promotion_service.go:110",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -56387,7 +56397,7 @@
    "receipt_writes": [
     "internal/application/characterpet/progression.go:156",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467"
+    "internal/application/i5/service.go:1478"
    ],
    "retry": [
     {
@@ -56692,7 +56702,7 @@
    ],
    "receipt_writes": [
     "internal/application/characterpet/promotion_service.go:504",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -57556,8 +57566,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/petcampaign/run.go:179"
    ],
    "retry": [
@@ -58350,8 +58360,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/petcampaign/run.go:179"
    ],
    "retry": [
@@ -58878,8 +58888,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/petcampaign/run.go:179"
    ],
    "retry": [
@@ -59151,8 +59161,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/petcampaign/run.go:179"
    ],
    "retry": [
@@ -60423,8 +60433,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -60837,8 +60847,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -61251,8 +61261,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -61665,8 +61675,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -62079,8 +62089,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -62493,8 +62503,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -62907,8 +62917,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -63321,8 +63331,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -63735,8 +63745,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -64149,8 +64159,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -64563,8 +64573,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -64977,8 +64987,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -65391,8 +65401,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -65955,7 +65965,7 @@
    ],
    "receipt_writes": [
     "internal/application/arena/service.go:501",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -66232,8 +66242,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -66646,8 +66656,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -67060,8 +67070,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -67474,8 +67484,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -67888,8 +67898,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -68302,8 +68312,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -68716,8 +68726,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -69875,7 +69885,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -70121,7 +70131,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -70367,7 +70377,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -70613,7 +70623,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -70948,7 +70958,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/itemsenergy/service.go:241"
    ],
    "retry": [
@@ -71241,7 +71251,7 @@
    ],
    "receipt_writes": [
     "internal/application/bookskill/service.go:240",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -71599,7 +71609,7 @@
    ],
    "receipt_writes": [
     "internal/application/bookskill/service.go:240",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -71957,7 +71967,7 @@
    ],
    "receipt_writes": [
     "internal/application/bookskill/service.go:240",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -72315,7 +72325,7 @@
    ],
    "receipt_writes": [
     "internal/application/bookskill/service.go:240",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -72673,7 +72683,7 @@
    ],
    "receipt_writes": [
     "internal/application/bookskill/service.go:240",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -73031,7 +73041,7 @@
    ],
    "receipt_writes": [
     "internal/application/bookskill/service.go:240",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -73429,7 +73439,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -74132,7 +74142,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -74835,7 +74845,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -75538,7 +75548,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -76241,7 +76251,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -76904,7 +76914,7 @@
    ],
    "receipt_writes": [
     "internal/application/bookskill/service.go:240",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -77262,7 +77272,7 @@
    ],
    "receipt_writes": [
     "internal/application/bookskill/service.go:240",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -77620,7 +77630,7 @@
    ],
    "receipt_writes": [
     "internal/application/bookskill/service.go:240",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -77978,7 +77988,7 @@
    ],
    "receipt_writes": [
     "internal/application/bookskill/service.go:240",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -78376,7 +78386,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -79079,7 +79089,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -79782,7 +79792,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -80485,7 +80495,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -81188,7 +81198,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -81891,7 +81901,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -82594,7 +82604,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -83297,7 +83307,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -84000,7 +84010,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -84703,7 +84713,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -85406,7 +85416,7 @@
    ],
    "receipt_writes": [
     "internal/application/eventcentre/service.go:269",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -88375,7 +88385,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -88995,7 +89005,7 @@
    ],
    "receipt_writes": [
     "internal/application/achievement/catalog.go:449",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -89674,7 +89684,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -90852,7 +90862,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
+    "internal/application/i5/service.go:1478",
     "internal/application/illusion/service.go:106"
    ],
    "retry": [
@@ -92291,7 +92301,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467"
+    "internal/application/i5/service.go:1478"
    ],
    "retry": [
     {
@@ -93616,7 +93626,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/inscription/service.go:259"
    ],
    "retry": [
@@ -93953,7 +93963,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/inscription/service.go:259"
    ],
    "retry": [
@@ -94290,7 +94300,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/inscription/service.go:259"
    ],
    "retry": [
@@ -94627,7 +94637,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/inscription/service.go:259"
    ],
    "retry": [
@@ -94964,7 +94974,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/inscription/service.go:259"
    ],
    "retry": [
@@ -95301,7 +95311,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/inscription/service.go:259"
    ],
    "retry": [
@@ -95638,7 +95648,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/inscription/service.go:259"
    ],
    "retry": [
@@ -95975,7 +95985,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/inscription/service.go:259"
    ],
    "retry": [
@@ -96453,7 +96463,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -96688,7 +96698,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -96921,7 +96931,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -97156,7 +97166,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -97389,7 +97399,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -97624,7 +97634,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -97857,7 +97867,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -98155,7 +98165,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/tournament.go:275",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -98847,7 +98857,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -99080,7 +99090,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -99369,7 +99379,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -99617,7 +99627,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -99850,7 +99860,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -100229,7 +100239,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -100462,7 +100472,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -100700,7 +100710,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -101432,7 +101442,7 @@
    ],
    "receipt_writes": [
     "internal/application/conquerschool/mode.go:407",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -102078,7 +102088,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "repeatable_read"
     }
    ],
@@ -102086,7 +102096,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "true"
     }
    ],
@@ -102094,7 +102104,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11g/service.go",
-     "line": 330,
+     "line": 338,
      "value": "1"
     }
    ],
@@ -102104,7 +102114,7 @@
      "file": "internal/application/events/wavee11g/service.go",
      "function": "Child.Read",
      "isolation": "repeatable_read",
-     "line": 330,
+     "line": 338,
      "read_only": "true",
      "retry": "1"
     }
@@ -102364,8 +102374,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -102674,7 +102684,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -106767,7 +106777,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -107687,7 +107697,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/mentor/service.go:198"
    ],
    "retry": [
@@ -107927,7 +107937,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/mentor/service.go:198"
    ],
    "retry": [
@@ -109268,7 +109278,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -109500,7 +109510,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "UNKNOWN"
     }
    ],
@@ -109508,18 +109518,18 @@
    "read_only": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/sweep.go:295",
-    "internal/application/i5/service.go:751"
+    "internal/application/campaign/sweep.go:307",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "6"
     }
    ],
@@ -109558,7 +109568,7 @@
      "file": "internal/application/campaign/sweep.go",
      "function": "Mode.purchase",
      "isolation": "UNKNOWN",
-     "line": 232,
+     "line": 244,
      "read_only": "false",
      "retry": "6"
     }
@@ -109763,9 +109773,9 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/campaign/sweep.go:276",
+    "UNRESOLVED apply at internal/application/campaign/sweep.go:288",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
-    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:232"
+    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:244"
    ],
    "writes": "state"
   },
@@ -110360,7 +110370,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -110764,7 +110774,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -111168,7 +111178,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -111572,7 +111582,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -111976,7 +111986,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -112380,7 +112390,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -112784,7 +112794,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -113188,7 +113198,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -113592,7 +113602,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -113996,7 +114006,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -114400,7 +114410,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -114804,7 +114814,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -115208,7 +115218,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -115612,7 +115622,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -116016,7 +116026,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -116476,7 +116486,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -116731,7 +116741,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -116985,7 +116995,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -117311,7 +117321,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -117544,7 +117554,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -117831,7 +117841,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -118064,7 +118074,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -118297,7 +118307,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -118594,7 +118604,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -118890,7 +118900,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -119123,7 +119133,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -119356,7 +119366,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -119712,7 +119722,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -119945,7 +119955,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -120228,7 +120238,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -120803,7 +120813,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -121100,7 +121110,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -121333,7 +121343,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -121566,7 +121576,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -121963,7 +121973,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/memoir/run.go:141"
    ],
    "retry": [
@@ -122788,7 +122798,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/memoir/run.go:141"
    ],
    "retry": [
@@ -123520,7 +123530,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/memoir/run.go:141"
    ],
    "retry": [
@@ -123801,7 +123811,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/memoir/run.go:141"
    ],
    "retry": [
@@ -124370,7 +124380,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/memoir/run.go:141"
    ],
    "retry": [
@@ -124686,7 +124696,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/memoir/run.go:141"
    ],
    "retry": [
@@ -127719,8 +127729,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -128317,8 +128327,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -128867,8 +128877,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -129495,8 +129505,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -130226,8 +130236,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -130854,8 +130864,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -131482,8 +131492,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -132110,8 +132120,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -133153,8 +133163,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/occult/service.go:133"
    ],
    "retry": [
@@ -134724,7 +134734,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -135169,7 +135179,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -135634,7 +135644,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -136194,7 +136204,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -137015,7 +137025,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -137280,7 +137290,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -138382,7 +138392,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -138930,7 +138940,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -140128,7 +140138,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -140366,7 +140376,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -141275,7 +141285,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467"
+    "internal/application/i5/service.go:1478"
    ],
    "retry": [
     {
@@ -142418,7 +142428,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/playerdisplay/commands.go:347"
    ],
    "retry": [
@@ -142760,7 +142770,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/playerdisplay/commands.go:347"
    ],
    "retry": [
@@ -143102,7 +143112,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/playerdisplay/commands.go:347"
    ],
    "retry": [
@@ -143444,7 +143454,7 @@
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:762",
     "internal/application/playerdisplay/commands.go:347"
    ],
    "retry": [
@@ -145477,7 +145487,7 @@
    ],
    "receipt_writes": [
     "internal/application/course/service.go:259",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -145871,7 +145881,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -146265,7 +146275,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -146659,7 +146669,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -147053,7 +147063,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -147447,7 +147457,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -147841,7 +147851,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -148235,7 +148245,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -148629,7 +148639,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -149023,7 +149033,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -149417,7 +149427,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -149811,7 +149821,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -150205,7 +150215,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -150599,7 +150609,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -150993,7 +151003,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -151387,7 +151397,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -152105,7 +152115,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -152516,7 +152526,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -152901,7 +152911,7 @@
     },
     {
      "file": "internal/application/events/wavee11e/stick.go",
-     "line": 437,
+     "line": 444,
      "value": "repeatable_read"
     }
    ],
@@ -152914,7 +152924,7 @@
     },
     {
      "file": "internal/application/events/wavee11e/stick.go",
-     "line": 437,
+     "line": 444,
      "value": "true"
     }
    ],
@@ -152927,7 +152937,7 @@
     },
     {
      "file": "internal/application/events/wavee11e/stick.go",
-     "line": 437,
+     "line": 444,
      "value": "1"
     }
    ],
@@ -152945,7 +152955,7 @@
      "file": "internal/application/events/wavee11e/stick.go",
      "function": "StickBless.Rank",
      "isolation": "repeatable_read",
-     "line": 437,
+     "line": 444,
      "read_only": "true",
      "retry": "1"
     }
@@ -153143,7 +153153,7 @@
     },
     {
      "file": "internal/application/events/wavee11e/stick.go",
-     "line": 437,
+     "line": 444,
      "value": "repeatable_read"
     }
    ],
@@ -153156,7 +153166,7 @@
     },
     {
      "file": "internal/application/events/wavee11e/stick.go",
-     "line": 437,
+     "line": 444,
      "value": "true"
     }
    ],
@@ -153169,7 +153179,7 @@
     },
     {
      "file": "internal/application/events/wavee11e/stick.go",
-     "line": 437,
+     "line": 444,
      "value": "1"
     }
    ],
@@ -153187,7 +153197,7 @@
      "file": "internal/application/events/wavee11e/stick.go",
      "function": "StickBless.Rank",
      "isolation": "repeatable_read",
-     "line": 437,
+     "line": 444,
      "read_only": "true",
      "retry": "1"
     }
@@ -153241,7 +153251,7 @@
    "isolation": [
     {
      "file": "internal/application/events/wavee11e/stick.go",
-     "line": 437,
+     "line": 444,
      "value": "repeatable_read"
     }
    ],
@@ -153249,7 +153259,7 @@
    "read_only": [
     {
      "file": "internal/application/events/wavee11e/stick.go",
-     "line": 437,
+     "line": 444,
      "value": "true"
     }
    ],
@@ -153257,7 +153267,7 @@
    "retry": [
     {
      "file": "internal/application/events/wavee11e/stick.go",
-     "line": 437,
+     "line": 444,
      "value": "1"
     }
    ],
@@ -153268,7 +153278,7 @@
      "file": "internal/application/events/wavee11e/stick.go",
      "function": "StickBless.Rank",
      "isolation": "repeatable_read",
-     "line": 437,
+     "line": 444,
      "read_only": "true",
      "retry": "1"
     }
@@ -153366,7 +153376,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/awakening.go:438",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -154338,7 +154348,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -154590,7 +154600,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -154852,7 +154862,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -155124,7 +155134,7 @@
    "isolation": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "UNKNOWN"
     }
    ],
@@ -155132,18 +155142,18 @@
    "read_only": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/campaign/sweep.go:295",
-    "internal/application/i5/service.go:751"
+    "internal/application/campaign/sweep.go:307",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
      "file": "internal/application/campaign/sweep.go",
-     "line": 232,
+     "line": 244,
      "value": "6"
     }
    ],
@@ -155181,7 +155191,7 @@
      "file": "internal/application/campaign/sweep.go",
      "function": "Mode.purchase",
      "isolation": "UNKNOWN",
-     "line": 232,
+     "line": 244,
      "read_only": "false",
      "retry": "6"
     }
@@ -155366,9 +155376,9 @@
    "unknown": [
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/facet_chain.go:39",
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
-    "UNRESOLVED apply at internal/application/campaign/sweep.go:276",
+    "UNRESOLVED apply at internal/application/campaign/sweep.go:288",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
-    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:232"
+    "transaction isolation not statically decidable at internal/application/campaign/sweep.go:244"
    ],
    "writes": "state"
   },
@@ -155555,7 +155565,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -156813,7 +156823,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -157069,7 +157079,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -157470,7 +157480,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -157716,7 +157726,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -157962,7 +157972,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -158273,7 +158283,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -158667,7 +158677,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -159061,7 +159071,7 @@
    ],
    "receipt_writes": [
     "internal/application/dormhouse/service.go:325",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -159675,7 +159685,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -159908,7 +159918,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -160140,7 +160150,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -160653,7 +160663,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/awakening.go:438",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -160969,7 +160979,7 @@
    ],
    "receipt_writes": [
     "internal/application/i5/awakening.go:438",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -161265,7 +161275,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -161906,7 +161916,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -162431,7 +162441,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -162980,8 +162990,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -163394,8 +163404,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/librarylocal/service.go:387"
    ],
    "retry": [
@@ -163976,8 +163986,8 @@
    "receipt_writes": [
     "internal/application/championsleague/service.go:461",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -164703,8 +164713,8 @@
    "receipt_writes": [
     "internal/application/championsleague/service.go:461",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -165430,8 +165440,8 @@
    "receipt_writes": [
     "internal/application/championsleague/service.go:461",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -166157,8 +166167,8 @@
    "receipt_writes": [
     "internal/application/championsleague/service.go:461",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -166884,8 +166894,8 @@
    "receipt_writes": [
     "internal/application/championsleague/service.go:461",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -167611,8 +167621,8 @@
    "receipt_writes": [
     "internal/application/championsleague/service.go:461",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -168338,8 +168348,8 @@
    "receipt_writes": [
     "internal/application/championsleague/service.go:461",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -169065,8 +169075,8 @@
    "receipt_writes": [
     "internal/application/championsleague/service.go:461",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -170161,7 +170171,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -170433,7 +170443,7 @@
    ],
    "receipt_writes": [
     "internal/application/elementequipment/service.go:244",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -170780,7 +170790,7 @@
    ],
    "receipt_writes": [
     "internal/application/elementequipment/service.go:244",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -171127,7 +171137,7 @@
    ],
    "receipt_writes": [
     "internal/application/elementequipment/service.go:244",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -171474,7 +171484,7 @@
    ],
    "receipt_writes": [
     "internal/application/elementequipment/service.go:244",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -171821,7 +171831,7 @@
    ],
    "receipt_writes": [
     "internal/application/elementequipment/service.go:244",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -172127,7 +172137,7 @@
    "isolation": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 879,
+     "line": 890,
      "value": "serializable"
     }
    ],
@@ -172135,17 +172145,17 @@
    "read_only": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 879,
+     "line": 890,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:913"
+    "internal/application/i5/service.go:924"
    ],
    "retry": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 879,
+     "line": 890,
      "value": "3"
     }
    ],
@@ -172158,7 +172168,7 @@
      "file": "internal/application/i5/service.go",
      "function": "Service.saveGuide",
      "isolation": "serializable",
-     "line": 879,
+     "line": 890,
      "read_only": "false",
      "retry": "3"
     }
@@ -172191,7 +172201,7 @@
     }
    ],
    "unknown": [
-    "UNRESOLVED apply at internal/application/i5/service.go:895"
+    "UNRESOLVED apply at internal/application/i5/service.go:906"
    ],
    "writes": "state"
   },
@@ -172200,7 +172210,7 @@
    "isolation": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 879,
+     "line": 890,
      "value": "serializable"
     }
    ],
@@ -172208,17 +172218,17 @@
    "read_only": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 879,
+     "line": 890,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/i5/service.go:913"
+    "internal/application/i5/service.go:924"
    ],
    "retry": [
     {
      "file": "internal/application/i5/service.go",
-     "line": 879,
+     "line": 890,
      "value": "3"
     }
    ],
@@ -172231,7 +172241,7 @@
      "file": "internal/application/i5/service.go",
      "function": "Service.saveGuide",
      "isolation": "serializable",
-     "line": 879,
+     "line": 890,
      "read_only": "false",
      "retry": "3"
     }
@@ -172264,7 +172274,7 @@
     }
    ],
    "unknown": [
-    "UNRESOLVED apply at internal/application/i5/service.go:895"
+    "UNRESOLVED apply at internal/application/i5/service.go:906"
    ],
    "writes": "state"
   },
@@ -173750,7 +173760,7 @@
    ],
    "receipt_writes": [
     "internal/application/dodgeball/run.go:152",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -174102,7 +174112,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -174357,7 +174367,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -174757,8 +174767,8 @@
    ],
    "receipt_writes": [
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751",
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762",
     "internal/application/shop/service.go:225"
    ],
    "retry": [
@@ -175135,7 +175145,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -175735,7 +175745,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -175970,7 +175980,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -176225,7 +176235,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -176705,7 +176715,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -177191,7 +177201,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -177506,7 +177516,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -177760,7 +177770,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -179513,8 +179523,8 @@
    "receipt_writes": [
     "internal/application/godstrial/run.go:170",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -180584,8 +180594,8 @@
    "receipt_writes": [
     "internal/application/godstrial/run.go:170",
     "internal/application/i5/mission_facts.go:129",
-    "internal/application/i5/service.go:1467",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:1478",
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -180950,7 +180960,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -181205,7 +181215,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -181514,7 +181524,7 @@
     "internal/application/events/mutation.go:179",
     "internal/application/events/skinconsume/service.go:299",
     "internal/application/events/zhuge/service.go:1103",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -181861,7 +181871,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -182097,7 +182107,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -182352,7 +182362,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/mutation.go:179",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -183550,7 +183560,7 @@
    ],
    "receipt_writes": [
     "internal/application/events/lvbu/service.go:549",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
@@ -184064,7 +184074,7 @@
    ],
    "receipt_writes": [
     "internal/application/commerceprivilege/tap.go:189",
-    "internal/application/i5/service.go:751"
+    "internal/application/i5/service.go:762"
    ],
    "retry": [
     {
