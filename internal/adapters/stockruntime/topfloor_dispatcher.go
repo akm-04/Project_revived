@@ -23,6 +23,7 @@ type TopFloorPort interface {
 	Load(context.Context, identity.ActorContext, operation.Context) (app.ArenaView, error)
 	Refresh(context.Context, identity.ActorContext, operation.Context) (app.ArenaView, error)
 	SaveDefense(context.Context, identity.ActorContext, []int64, int64, operation.Context) error
+	SealHero(context.Context, identity.ActorContext, int64, operation.Context) error
 	PreFight(context.Context, identity.ActorContext, int64, operation.Context) error
 	Start(context.Context, identity.ActorContext, app.StartCommand, operation.Context) (app.FightView, error)
 	BuyTicket(context.Context, identity.ActorContext, operation.Context) (d.Player, error)
@@ -108,7 +109,7 @@ func (t TopFloorDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchR
 		if req.Envelope.MID == 273 {
 			return okI5(projection.Enemies(v.Enemies))
 		}
-		body := projection.Arena(v.Player, v.Rank, v.Enemies, v.ServerTime)
+		body := projection.Arena(v.Player, v.Rank, v.Enemies, v.ServerTime, v.SealHeroOpen)
 		body["fight_times"] = v.WeeklyChallenges
 		return okI5(body)
 	case 278:
@@ -213,8 +214,14 @@ func (t TopFloorDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchR
 		}
 		return okI5(map[string]any{})
 	case 292:
-		// Private policy: the seal-hero feature is closed (is_ban_open 0).
-		return failTopFloor(d.ErrRefused)
+		table, ok := topFloorInteger(p, "table_id", true)
+		if !onlyStockGameplayParams(p, "table_id") || !ok || table <= 0 {
+			return badHero("invalid_top_floor_parameter")
+		}
+		if err := t.Service.SealHero(ctx, a, table, op); err != nil {
+			return failTopFloor(err)
+		}
+		return okI5(map[string]any{})
 	}
 	return badHero("unsupported_top_floor_mid")
 }
@@ -240,7 +247,12 @@ func (t TopFloorDispatcher) start(ctx context.Context, a identity.ActorContext, 
 // missing saved defense, so that refusal uses the D5 generic code.
 const topFloorRankChangedError = 35026
 
+// 31005 is client-proven: ArenaSelectTeamNewWindow.lua:397 shows
+// CHANGE_SEAL_HERO_TIPS for this error_code; D5 registers it.
+const topFloorSealHeroChangedError = 31005
+
 var topFloorFailureRows = []failureRow{
+	{match: d.ErrSealHeroChanged, class: failureRefusal, code: topFloorSealHeroChangedError},
 	{match: d.ErrOfferStale, class: failureRefusal, code: topFloorRankChangedError},
 	{match: d.ErrDefenseRequired, class: failureRefusal, code: unprovenRefusalCode},
 	{match: d.ErrRefused, class: failureRefusal, code: unprovenRefusalCode},

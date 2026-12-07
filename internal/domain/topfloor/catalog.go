@@ -28,6 +28,8 @@ var (
 	ErrRefused         = errors.New("topfloor: refused by rule")
 	ErrDefenseRequired = errors.New("topfloor: saved defense required")
 	ErrOfferStale      = errors.New("topfloor: offered rank changed")
+	// ErrSealHeroChanged is D515's 31005 refusal: the defender's seal changed after the attacker loaded.
+	ErrSealHeroChanged = errors.New("topfloor: defender seal hero changed")
 )
 
 type Reward struct {

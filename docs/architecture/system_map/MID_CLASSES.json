@@ -32603,10 +32603,10 @@
     "internal/adapters/postgres/i5store/store.go:681",
     "internal/adapters/postgres/i5store/store.go:715",
     "internal/adapters/postgres/topfloorstore/store.go:177",
-    "internal/adapters/postgres/topfloorstore/store.go:300",
-    "internal/adapters/postgres/topfloorstore/store.go:347",
-    "internal/adapters/postgres/topfloorstore/store.go:359",
-    "internal/adapters/postgres/topfloorstore/store.go:611",
+    "internal/adapters/postgres/topfloorstore/store.go:301",
+    "internal/adapters/postgres/topfloorstore/store.go:348",
+    "internal/adapters/postgres/topfloorstore/store.go:360",
+    "internal/adapters/postgres/topfloorstore/store.go:612",
     "internal/adapters/postgres/topfloorstore/store.go:77",
     "internal/adapters/postgres/topfloorstore/store.go:88"
    ],
@@ -32980,12 +32980,12 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 638,
+     "line": 639,
      "statement": "SELECT count(*) FROM top_floor_fights WHERE challenger_id=$1 AND started_at >= $2 AND started_at < $3"
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -33001,8 +33001,8 @@
     "UNRESOLVED liveLookup at internal/application/characterasset/appearance_projection.go:138",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED observe at internal/application/achievement/service.go:332",
-    "UNRESOLVED pick at internal/application/topfloor/arena.go:332",
-    "UNRESOLVED pick at internal/application/topfloor/arena.go:365",
+    "UNRESOLVED pick at internal/application/topfloor/arena.go:336",
+    "UNRESOLVED pick at internal/application/topfloor/arena.go:369",
     "UNRESOLVED run at internal/application/topfloor/arena.go:36",
     "UNRESOLVED skinDef at internal/application/characterasset/appearance_projection.go:165",
     "UNRESOLVED skinLookup at internal/application/characterasset/appearance_projection.go:138"
@@ -33071,10 +33071,10 @@
     "internal/adapters/postgres/i5store/store.go:681",
     "internal/adapters/postgres/i5store/store.go:715",
     "internal/adapters/postgres/topfloorstore/store.go:177",
-    "internal/adapters/postgres/topfloorstore/store.go:300",
-    "internal/adapters/postgres/topfloorstore/store.go:347",
-    "internal/adapters/postgres/topfloorstore/store.go:359",
-    "internal/adapters/postgres/topfloorstore/store.go:611",
+    "internal/adapters/postgres/topfloorstore/store.go:301",
+    "internal/adapters/postgres/topfloorstore/store.go:348",
+    "internal/adapters/postgres/topfloorstore/store.go:360",
+    "internal/adapters/postgres/topfloorstore/store.go:612",
     "internal/adapters/postgres/topfloorstore/store.go:77",
     "internal/adapters/postgres/topfloorstore/store.go:88"
    ],
@@ -33448,12 +33448,12 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 638,
+     "line": 639,
      "statement": "SELECT count(*) FROM top_floor_fights WHERE challenger_id=$1 AND started_at >= $2 AND started_at < $3"
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -33469,8 +33469,8 @@
     "UNRESOLVED liveLookup at internal/application/characterasset/appearance_projection.go:138",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98",
     "UNRESOLVED observe at internal/application/achievement/service.go:332",
-    "UNRESOLVED pick at internal/application/topfloor/arena.go:332",
-    "UNRESOLVED pick at internal/application/topfloor/arena.go:365",
+    "UNRESOLVED pick at internal/application/topfloor/arena.go:336",
+    "UNRESOLVED pick at internal/application/topfloor/arena.go:369",
     "UNRESOLVED run at internal/application/topfloor/arena.go:36",
     "UNRESOLVED skinDef at internal/application/characterasset/appearance_projection.go:165",
     "UNRESOLVED skinLookup at internal/application/characterasset/appearance_projection.go:138"
@@ -33623,7 +33623,7 @@
    "isolation": [
     {
      "file": "internal/application/topfloor/arena.go",
-     "line": 590,
+     "line": 601,
      "value": "repeatable_read"
     }
    ],
@@ -33631,7 +33631,7 @@
    "read_only": [
     {
      "file": "internal/application/topfloor/arena.go",
-     "line": 590,
+     "line": 601,
      "value": "false"
     }
    ],
@@ -33639,12 +33639,12 @@
    "retry": [
     {
      "file": "internal/application/topfloor/arena.go",
-     "line": 590,
+     "line": 601,
      "value": "6"
     }
    ],
    "state_writes": [
-    "internal/adapters/postgres/topfloorstore/store.go:359"
+    "internal/adapters/postgres/topfloorstore/store.go:360"
    ],
    "system": "topfloor",
    "transactions": [
@@ -33652,7 +33652,7 @@
      "file": "internal/application/topfloor/arena.go",
      "function": "Service.SaveDefense",
      "isolation": "repeatable_read",
-     "line": 590,
+     "line": 601,
      "read_only": "false",
      "retry": "6"
     }
@@ -33785,7 +33785,7 @@
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -33864,12 +33864,12 @@
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 397,
+     "line": 400,
      "value": "repeatable_read"
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 564,
+     "line": 567,
      "value": "repeatable_read"
     },
     {
@@ -33907,12 +33907,12 @@
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 397,
+     "line": 400,
      "value": "false"
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 564,
+     "line": 567,
      "value": "false"
     },
     {
@@ -33953,12 +33953,12 @@
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 397,
+     "line": 400,
      "value": "6"
     },
     {
      "file": "internal/application/topfloor/fight.go",
-     "line": 564,
+     "line": 567,
      "value": "6"
     },
     {
@@ -34003,12 +34003,12 @@
     "internal/adapters/postgres/librarystore/logs.go:32",
     "internal/adapters/postgres/librarystore/missions.go:12",
     "internal/adapters/postgres/topfloorstore/store.go:185",
-    "internal/adapters/postgres/topfloorstore/store.go:359",
-    "internal/adapters/postgres/topfloorstore/store.go:483",
-    "internal/adapters/postgres/topfloorstore/store.go:496",
-    "internal/adapters/postgres/topfloorstore/store.go:513",
-    "internal/adapters/postgres/topfloorstore/store.go:581",
-    "internal/adapters/postgres/topfloorstore/store.go:611",
+    "internal/adapters/postgres/topfloorstore/store.go:360",
+    "internal/adapters/postgres/topfloorstore/store.go:484",
+    "internal/adapters/postgres/topfloorstore/store.go:497",
+    "internal/adapters/postgres/topfloorstore/store.go:514",
+    "internal/adapters/postgres/topfloorstore/store.go:582",
+    "internal/adapters/postgres/topfloorstore/store.go:612",
     "internal/adapters/postgres/topfloorstore/store.go:88"
    ],
    "system": "topfloor",
@@ -34057,7 +34057,7 @@
      "file": "internal/application/topfloor/fight.go",
      "function": "Service.settle",
      "isolation": "repeatable_read",
-     "line": 397,
+     "line": 400,
      "read_only": "false",
      "retry": "6"
     },
@@ -34065,7 +34065,7 @@
      "file": "internal/application/topfloor/fight.go",
      "function": "Service.close",
      "isolation": "repeatable_read",
-     "line": 564,
+     "line": 567,
      "read_only": "false",
      "retry": "6"
     },
@@ -34571,14 +34571,14 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 427,
+     "line": 428,
      "statement": "SELECT jsonb_build_object('attempt_id',attempt_id,'server',logical_server_id,'challenger',challenger_id,'defender_robot',COALESCE(defender_robot,0),'defender_player',COALESCE(defender_player,0),'avenge',is_avenge,'fingerprint',start_fingerprint,'pet_id',pet_id,'challenger_rank',challenger_rank,'defender_rank',defender_rank,'started_at',started_at,'status',status,'settled_at',settled_at,'version',state_version)::text,formation::text,COALESCE(outcome,'null')::text,payload_version FROM top_floor_fights WHERE attempt_id=$1 FOR UPDATE"
     }
    ],
    "unknown": [
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:328",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:375",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -34608,7 +34608,7 @@
    "isolation": [
     {
      "file": "internal/application/topfloor/arena.go",
-     "line": 683,
+     "line": 694,
      "value": "repeatable_read"
     }
    ],
@@ -34616,17 +34616,17 @@
    "read_only": [
     {
      "file": "internal/application/topfloor/arena.go",
-     "line": 683,
+     "line": 694,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/topfloor/arena.go:721"
+    "internal/application/topfloor/arena.go:732"
    ],
    "retry": [
     {
      "file": "internal/application/topfloor/arena.go",
-     "line": 683,
+     "line": 694,
      "value": "6"
     }
    ],
@@ -34637,7 +34637,7 @@
     "internal/adapters/postgres/i5store/store.go:402",
     "internal/adapters/postgres/i5store/store.go:512",
     "internal/adapters/postgres/i5store/store.go:562",
-    "internal/adapters/postgres/topfloorstore/store.go:359"
+    "internal/adapters/postgres/topfloorstore/store.go:360"
    ],
    "system": "topfloor",
    "transactions": [
@@ -34645,7 +34645,7 @@
      "file": "internal/application/topfloor/arena.go",
      "function": "Service.purchase",
      "isolation": "repeatable_read",
-     "line": 683,
+     "line": 694,
      "read_only": "false",
      "retry": "6"
     }
@@ -34743,7 +34743,7 @@
     }
    ],
    "unknown": [
-    "UNRESOLVED change at internal/application/topfloor/arena.go:700",
+    "UNRESOLVED change at internal/application/topfloor/arena.go:711",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -34792,7 +34792,7 @@
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:681",
     "internal/adapters/postgres/i5store/store.go:715",
-    "internal/adapters/postgres/topfloorstore/store.go:300",
+    "internal/adapters/postgres/topfloorstore/store.go:301",
     "internal/adapters/postgres/topfloorstore/task_fight.go:171",
     "internal/adapters/postgres/topfloorstore/task_period.go:43",
     "internal/adapters/postgres/topfloorstore/task_period.go:53",
@@ -35042,7 +35042,7 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 638,
+     "line": 639,
      "statement": "SELECT count(*) FROM top_floor_fights WHERE challenger_id=$1 AND started_at >= $2 AND started_at < $3"
     },
     {
@@ -35067,7 +35067,7 @@
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -35131,7 +35131,7 @@
     "internal/adapters/postgres/i5store/store.go:252",
     "internal/adapters/postgres/i5store/store.go:681",
     "internal/adapters/postgres/i5store/store.go:715",
-    "internal/adapters/postgres/topfloorstore/store.go:300",
+    "internal/adapters/postgres/topfloorstore/store.go:301",
     "internal/adapters/postgres/topfloorstore/task_fight.go:171",
     "internal/adapters/postgres/topfloorstore/task_period.go:43",
     "internal/adapters/postgres/topfloorstore/task_period.go:53",
@@ -35381,7 +35381,7 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 638,
+     "line": 639,
      "statement": "SELECT count(*) FROM top_floor_fights WHERE challenger_id=$1 AND started_at >= $2 AND started_at < $3"
     },
     {
@@ -35406,7 +35406,7 @@
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -35640,7 +35640,7 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 638,
+     "line": 639,
      "statement": "SELECT count(*) FROM top_floor_fights WHERE challenger_id=$1 AND started_at >= $2 AND started_at < $3"
     },
     {
@@ -35665,7 +35665,7 @@
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -35908,7 +35908,7 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 638,
+     "line": 639,
      "statement": "SELECT count(*) FROM top_floor_fights WHERE challenger_id=$1 AND started_at >= $2 AND started_at < $3"
     },
     {
@@ -35923,7 +35923,7 @@
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -36693,7 +36693,7 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 638,
+     "line": 639,
      "statement": "SELECT count(*) FROM top_floor_fights WHERE challenger_id=$1 AND started_at >= $2 AND started_at < $3"
     },
     {
@@ -36725,7 +36725,7 @@
    "unknown": [
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:328",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:375",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -37019,7 +37019,7 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 638,
+     "line": 639,
      "statement": "SELECT count(*) FROM top_floor_fights WHERE challenger_id=$1 AND started_at >= $2 AND started_at < $3"
     },
     {
@@ -37044,7 +37044,7 @@
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -37069,7 +37069,7 @@
    "isolation": [
     {
      "file": "internal/application/topfloor/arena.go",
-     "line": 683,
+     "line": 694,
      "value": "repeatable_read"
     }
    ],
@@ -37077,17 +37077,17 @@
    "read_only": [
     {
      "file": "internal/application/topfloor/arena.go",
-     "line": 683,
+     "line": 694,
      "value": "false"
     }
    ],
    "receipt_writes": [
-    "internal/application/topfloor/arena.go:721"
+    "internal/application/topfloor/arena.go:732"
    ],
    "retry": [
     {
      "file": "internal/application/topfloor/arena.go",
-     "line": 683,
+     "line": 694,
      "value": "6"
     }
    ],
@@ -37098,7 +37098,7 @@
     "internal/adapters/postgres/i5store/store.go:402",
     "internal/adapters/postgres/i5store/store.go:512",
     "internal/adapters/postgres/i5store/store.go:562",
-    "internal/adapters/postgres/topfloorstore/store.go:359"
+    "internal/adapters/postgres/topfloorstore/store.go:360"
    ],
    "system": "topfloor",
    "transactions": [
@@ -37106,7 +37106,7 @@
      "file": "internal/application/topfloor/arena.go",
      "function": "Service.purchase",
      "isolation": "repeatable_read",
-     "line": 683,
+     "line": 694,
      "read_only": "false",
      "retry": "6"
     }
@@ -37204,7 +37204,7 @@
     }
    ],
    "unknown": [
-    "UNRESOLVED change at internal/application/topfloor/arena.go:700",
+    "UNRESOLVED change at internal/application/topfloor/arena.go:711",
     "UNRESOLVED load at internal/adapters/postgres/contentstore/mode_catalog.go:98"
    ],
    "writes": "state"
@@ -37547,17 +37547,17 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 555,
+     "line": 556,
      "statement": "SELECT jsonb_build_object('id',record_id,'owner',owner_player_id,'attempt_id',attempt_id,'attack',is_attack,'win',win,'opponent_robot',COALESCE(opponent_robot,0),'opponent_player',COALESCE(opponent_player,0),'at',recorded_at)::text FROM top_floor_records WHERE record_id=$1"
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 562,
+     "line": 563,
      "statement": "SELECT EXISTS(SELECT 1 FROM top_floor_records WHERE attempt_id=$1)"
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -37642,7 +37642,7 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 562,
+     "line": 563,
      "statement": "SELECT EXISTS(SELECT 1 FROM top_floor_records WHERE attempt_id=$1)"
     }
    ],
@@ -38003,7 +38003,7 @@
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -38025,15 +38025,64 @@
   },
   {
    "handler": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-   "isolation": [],
+   "isolation": [
+    {
+     "file": "internal/application/topfloor/seal.go",
+     "line": 25,
+     "value": "repeatable_read"
+    }
+   ],
    "mid": 292,
-   "read_only": [],
+   "read_only": [
+    {
+     "file": "internal/application/topfloor/seal.go",
+     "line": 25,
+     "value": "false"
+    }
+   ],
    "receipt_writes": [],
-   "retry": [],
-   "state_writes": [],
+   "retry": [
+    {
+     "file": "internal/application/topfloor/seal.go",
+     "line": 25,
+     "value": "6"
+    }
+   ],
+   "state_writes": [
+    "internal/adapters/postgres/topfloorstore/store.go:360"
+   ],
    "system": "topfloor",
-   "transactions": [],
+   "transactions": [
+    {
+     "file": "internal/application/topfloor/seal.go",
+     "function": "Service.SealHero",
+     "isolation": "repeatable_read",
+     "line": 25,
+     "read_only": "false",
+     "retry": "6"
+    }
+   ],
    "unbounded_read": [
+    {
+     "file": "internal/adapters/postgres/contentstore/roster_batch.go",
+     "line": 268,
+     "statement": "SELECT COALESCE(jsonb_agg(jsonb_build_object('table_id',table_id,'kind',kind,'origin_table_id',origin_table_id,'fragment_item_id',fragment_item_id,'initial_star',initial_star) ORDER BY table_id),'[]'::jsonb)::text FROM gxb_content_hero_templates WHERE revision_id=$1 AND table_id=ANY($2::bigint[])"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 659,
+     "statement": "SELECT EXISTS(SELECT 1 FROM a) AS exists, COALESCE((SELECT revision_id FROM a),'') AS revision_id, COALESCE((SELECT activation_version FROM a),0)::bigint AS activation_version, COALESCE((SELECT activated_at FROM a),'epoch'::timestamptz) AS activated_at, COALESCE((SELECT activated_by FROM a),'') AS activated_by"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 659,
+     "statement": "SELECT revision_id, activation_version, activated_at, activated_by FROM gxb_content_activation WHERE slot='content' )"
+    },
+    {
+     "file": "internal/adapters/postgres/contentstore/store.go",
+     "line": 659,
+     "statement": "WITH a AS ("
+    },
     {
      "file": "internal/adapters/postgres/i4store/realtime_authority.go",
      "line": 120,
@@ -38050,7 +38099,7 @@
      "statement": "SELECT EXISTS("
     }
    ],
-   "writes": "none"
+   "writes": "state"
   },
   {
    "handler": "internal/adapters/stockruntime/topfloor_dispatcher.go",
@@ -38380,12 +38429,12 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 555,
+     "line": 556,
      "statement": "SELECT jsonb_build_object('id',record_id,'owner',owner_player_id,'attempt_id',attempt_id,'attack',is_attack,'win',win,'opponent_robot',COALESCE(opponent_robot,0),'opponent_player',COALESCE(opponent_player,0),'at',recorded_at)::text FROM top_floor_records WHERE record_id=$1"
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -38410,7 +38459,7 @@
    "isolation": [
     {
      "file": "internal/application/topfloor/arena.go",
-     "line": 618,
+     "line": 629,
      "value": "repeatable_read"
     }
    ],
@@ -38418,7 +38467,7 @@
    "read_only": [
     {
      "file": "internal/application/topfloor/arena.go",
-     "line": 618,
+     "line": 629,
      "value": "true"
     }
    ],
@@ -38426,7 +38475,7 @@
    "retry": [
     {
      "file": "internal/application/topfloor/arena.go",
-     "line": 618,
+     "line": 629,
      "value": "1"
     }
    ],
@@ -38437,7 +38486,7 @@
      "file": "internal/application/topfloor/arena.go",
      "function": "Service.PreFight",
      "isolation": "repeatable_read",
-     "line": 618,
+     "line": 629,
      "read_only": "true",
      "retry": "1"
     }
@@ -38694,7 +38743,7 @@
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -38985,7 +39034,7 @@
     },
     {
      "file": "internal/adapters/postgres/topfloorstore/store.go",
-     "line": 638,
+     "line": 639,
      "statement": "SELECT count(*) FROM top_floor_fights WHERE challenger_id=$1 AND started_at >= $2 AND started_at < $3"
     },
     {
@@ -39010,7 +39059,7 @@
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -39444,7 +39493,7 @@
     }
    ],
    "unknown": [
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -40054,7 +40103,7 @@
    ],
    "unknown": [
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/petcampaign/run.go:119",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -41036,7 +41085,7 @@
    "unknown": [
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/march/mode.go:131",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/march/run.go:32",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -41439,7 +41488,7 @@
    "unknown": [
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/march/mode.go:131",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/march/run.go:32",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -41923,7 +41972,7 @@
    "unknown": [
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/march/mode.go:131",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/march/run.go:32",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -42440,7 +42489,7 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/march/mode.go:131",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/march/run.go:32",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -42947,7 +42996,7 @@
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:328",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/combat/freeze.go:375",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/march/run.go:32",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -43466,7 +43515,7 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/march/mode.go:131",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/march/run.go:32",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -44001,7 +44050,7 @@
     "FANOUT InitFreshHeroTx has 9 implementers, not followed: characterhero.FreshFacetChain.InitFreshHeroTx, characterstore.EvolutionStore.InitFreshHeroTx, characterstore.RawAwakeningStore.InitFreshHeroTx, coursestore.Store.InitFreshHeroTx, dormstore.Store.InitFreshHeroTx, elementstore.Store.InitFreshHeroTx, inscriptionstore.Store.InitFreshHeroTx, librarystore.Store.InitFreshHeroTx, spiritstore.Store.InitFreshHeroTx at internal/application/characterhero/fresh_facets.go:37",
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/march/mode.go:131",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/march/run.go:32",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -125611,7 +125660,7 @@
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/memoir/run.go:101",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/memoir/run.go:155",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/memoir/run.go:175",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",
@@ -126343,7 +126392,7 @@
     "FANOUT LockHeroByPartnerIDTx has 11 implementers, not followed: characterstore.CampaignHeroPort.LockHeroByPartnerIDTx, characterstore.CourseHeroPort.LockHeroByPartnerIDTx, characterstore.ElementHeroPort.LockHeroByPartnerIDTx, characterstore.EvolutionHeroPort.LockHeroByPartnerIDTx, characterstore.GodsTrialHeroPort.LockHeroByPartnerIDTx, characterstore.InscriptionHeroPort.LockHeroByPartnerIDTx, characterstore.LibraryHeroPort.LockHeroByPartnerIDTx, characterstore.MarchHeroPort.LockHeroByPartnerIDTx, characterstore.SpiritHeroPort.LockHeroByPartnerIDTx, characterstore.Store.LockHeroByPartnerIDTx, characterstore.WorkplaceHeroPort.LockHeroByPartnerIDTx at internal/application/memoir/run.go:101",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/memoir/run.go:155",
     "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/memoir/run.go:175",
-    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:555",
+    "FANOUT OverlayMID1 has 29 implementers, not followed: achievementstore.BootstrapProjection.OverlayMID1, activitystore.BootstrapProjection.OverlayMID1, adventure.Mode.OverlayMID1, bookstore.BootstrapProjection.OverlayMID1, campaign.Mode.OverlayMID1, characterstore.HeroBootstrapProjection.OverlayMID1, characterstore.PetBootstrapProjection.OverlayMID1, characterstore.SavedPresetBootstrapProjection.OverlayMID1, commerceprivilege.BootstrapProjection.OverlayMID1, compat.BootstrapProjection.OverlayMID1, conquerstore.BootstrapProjection.OverlayMID1, coursestore.BootstrapProjection.OverlayMID1, dormhouse.GlueBootstrap.OverlayMID1, godstrial.Mode.OverlayMID1, guildprojection.BootstrapProjection.OverlayMID1, guildprojection.TeaProjection.OverlayMID1, heroassets.Bootstrap.OverlayMID1, herorecommendstore.BootstrapProjection.OverlayMID1, i5.AwakeningBootstrap.OverlayMID1, i5.MissionBootstrap.OverlayMID1, i5.SignInBootstrap.OverlayMID1, i5store.BootstrapProjection.OverlayMID1, itemsenergy.Bootstrap.OverlayMID1, librarystore.BootstrapProjection.OverlayMID1, march.Mode.OverlayMID1, mentorstore.BootstrapProjection.OverlayMID1, petcampaign.Mode.OverlayMID1, summon.Mode.OverlayMID1, worldboss.Mode.OverlayMID1 at internal/application/topfloor/arena.go:566",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:149",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:154",
     "FANOUT OverlayRosterTx has 9 implementers, not followed: bookskill.Service.OverlayRosterTx, characterhero.Service.OverlayRosterTx, course.Service.OverlayRosterTx, dormhouse.Service.OverlayRosterTx, elementequipment.Service.OverlayRosterTx, heroevolution.Service.OverlayRosterTx, inscription.Service.OverlayRosterTx, librarylocal.Service.OverlayRosterTx, spirit.Service.OverlayRosterTx at internal/adapters/postgres/characterstore/hero_projection.go:159",

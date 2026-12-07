@@ -70,7 +70,7 @@ func (dispatcher TopFloorTaskDispatcher) Dispatch(requestContext context.Context
 		if request.Envelope.MID == 283 {
 			return okI5(projection.Enemies(view.Enemies))
 		}
-		body := projection.Arena(view.Player, view.Rank, view.Enemies, view.ServerTime)
+		body := projection.Arena(view.Player, view.Rank, view.Enemies, view.ServerTime, false)
 		body["mode"], body["submode"], body["leader"] = view.Rotation.Mode, view.Rotation.Submode, view.Leader
 		heroes := []string{}
 		for _, hero := range view.Player.Defense {

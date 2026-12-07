@@ -52,7 +52,7 @@ func heroes(v d.Display) []map[string]any {
 
 func Enemy(v d.Display) map[string]any {
 	row := map[string]any{"table_id": v.Occupant.TableID(), "player_name": v.Name, "lev": v.Level, "avatar_id": v.AvatarID, "avatar_frame_id": v.FrameID, "win": v.Wins, "rank": v.Rank, "force": v.Force, "is_robot": v.Occupant.IsRobot(),
-		"guild_name": v.GuildName, "ban_hero_id": int64(0), "conquer_lev": v.ConquerLevel, "conquer_loop_id": v.ConquerLoop, "heros": heroes(v), "book_shelf_lev": int64(0)}
+		"guild_name": v.GuildName, "ban_hero_id": v.SealTableID, "conquer_lev": v.ConquerLevel, "conquer_loop_id": v.ConquerLoop, "heros": heroes(v), "book_shelf_lev": int64(0)}
 	if v.Pet != nil {
 		row["pet"] = v.Pet
 	}
@@ -62,13 +62,17 @@ func Enemy(v d.Display) map[string]any {
 	return row
 }
 
-func Arena(p d.Player, rank int64, enemies []d.Display, serverTime time.Time) map[string]any {
+func Arena(p d.Player, rank int64, enemies []d.Display, serverTime time.Time, sealHeroOpen bool) map[string]any {
 	rows := []map[string]any{}
 	for _, e := range enemies {
 		rows = append(rows, Enemy(e))
 	}
+	seal := int64(0)
+	if sealHeroOpen {
+		seal = p.SealTableID
+	}
 	return map[string]any{"rank": rank, "best_rank": p.BestRank, "defense": p.Defense, "left_time": p.TicketsLeft, "buy_num": p.Purchases, "last_match_time": unix(p.LastMatchAt),
-		"update_count": p.RefreshCount, "enemies": rows, "pet_id": p.DefensePet, "server_time": serverTime.Unix(), "ban_hero_id": int64(0), "is_ban_open": int64(0),
+		"update_count": p.RefreshCount, "enemies": rows, "pet_id": p.DefensePet, "server_time": serverTime.Unix(), "ban_hero_id": seal, "is_ban_open": flag(sealHeroOpen),
 		"set_formation_time": unix(p.DefenseSetAt), "fight_times": p.Fights}
 }
 

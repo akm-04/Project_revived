@@ -42,6 +42,7 @@ type Store interface {
 	AppendPlayerTx(context.Context, tx.Tx, identity.LogicalServerID, int64, identity.PlayerID) error
 	SwapTx(context.Context, tx.Tx, identity.LogicalServerID, d.Ranked, d.Ranked) error
 	ReadPlayerTx(context.Context, tx.Queryer, identity.PlayerID, bool) (d.Player, bool, error)
+	SealHeroOpenTx(context.Context, tx.Queryer) (bool, error)
 	ReadOfferSnapshotTx(context.Context, tx.Queryer, identity.PlayerID, int64, bool) (d.OfferSnapshot, bool, error)
 	SaveOfferSnapshotTx(context.Context, tx.Tx, d.OfferSnapshot) error
 	InsertPlayerTx(context.Context, tx.Tx, d.Player) error
@@ -65,6 +66,7 @@ type Store interface {
 type Content interface {
 	ActiveRevision(context.Context, tx.Queryer) (string, error)
 	TopFloorCatalogTx(context.Context, tx.Queryer, string) (d.Catalog, error)
+	HeroTemplateProgressionsTx(context.Context, tx.Queryer, string, []int64) (map[int64]character.HeroTemplateProgression, error)
 }
 
 type Fence interface {
@@ -188,6 +190,7 @@ type ArenaView struct {
 	Rank             int64
 	Enemies          []d.Display
 	ServerTime       time.Time
+	SealHeroOpen     bool
 }
 
 type FightView struct {

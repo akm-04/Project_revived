@@ -140,6 +140,10 @@ func (s Service) loadArena(c context.Context, a identity.ActorContext, op operat
 		if !found {
 			return errEntryRequired
 		}
+		sealHeroOpen, err := s.Store.SealHeroOpenTx(c, sc.Tx)
+		if err != nil {
+			return err
+		}
 		rank, ok, err := s.Store.RankOfTx(c, sc.Tx, a.LogicalServerID, d.Occupant{Player: a.PlayerID})
 		if err != nil || !ok {
 			return errors.Join(err, d.ErrConflict)
@@ -164,7 +168,7 @@ func (s Service) loadArena(c context.Context, a identity.ActorContext, op operat
 		if err != nil {
 			return err
 		}
-		*out = ArenaView{Player: next, Rank: rank, ServerTime: at, WeeklyChallenges: weeklyChallenges}
+		*out = ArenaView{Player: next, Rank: rank, ServerTime: at, WeeklyChallenges: weeklyChallenges, SealHeroOpen: sealHeroOpen}
 		for _, o := range next.Offered {
 			view, err := s.display(c, sc.Tx, catalog, a.LogicalServerID, o, at)
 			if err != nil {
@@ -417,6 +421,13 @@ func (s Service) displayTeam(c context.Context, q tx.Queryer, catalog d.Catalog,
 	p, found, err := s.Store.ReadPlayerTx(c, q, o.Player, false)
 	if err != nil || !found {
 		return view, err
+	}
+	sealHeroOpen, err := s.Store.SealHeroOpenTx(c, q)
+	if err != nil {
+		return d.Display{}, err
+	}
+	if sealHeroOpen {
+		view.SealTableID = p.SealTableID
 	}
 	view.Wins = p.Wins
 	view.Heroes, view.Pet, err = s.team(c, q, o.Player, p.Defense, p.DefensePet, at)
