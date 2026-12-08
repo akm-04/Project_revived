@@ -1,5 +1,6 @@
 "use strict";
 
+import { renderClientBenchSection } from "../components/client_bench_section.js";
 import { confirmAction } from "../components/confirm_action.js";
 import { formatTime, formatTimeText, pageHeader, setStatus } from "../components/format.js";
 import { stateText } from "../state_text.js";
@@ -50,7 +51,7 @@ const revisionActionWords = {
 // server, the player's phone or AUTO runs the battle. The page renders the
 // shared route status read and the append-only revision list, and stages every
 // route click until one Apply writes the document against the revision it was
-// read at. The client bench has its own page.
+// read at. The client bench is the page's bottom section.
 export function renderPage(container, context) {
   container.replaceChildren();
   const heading = pageHeader(context.page.label);
@@ -241,6 +242,14 @@ export function renderPage(container, context) {
   clientCard.append(clientTitle, clientNote);
 
   container.append(heading, help, status, summary, routeCard, tableCard, jobsCard, revisionsCard, clientCard);
+
+  const benchHeading = document.createElement("h2");
+  benchHeading.className = "mt-4 mb-2";
+  benchHeading.textContent = "Client bench";
+  const benchSection = document.createElement("div");
+  benchSection.id = "battle-simulation-client-bench";
+  container.append(benchHeading, benchSection);
+  renderClientBenchSection(benchSection);
 
   const state = { status: null, staged: new Map(), revisions: [] };
 

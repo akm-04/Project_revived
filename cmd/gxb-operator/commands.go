@@ -561,9 +561,8 @@ func backupReasonFlag(args []string) (string, error) {
 	return *reason, nil
 }
 
-// combatReadName maps the contract's `gxb-operator combat route status` and
-// the harness's `combat bench status` to the shared reads (CLIENT_BATTLE_ROUTE_V3
-// ruling 12 and the L2 phase-timing harness).
+// combatReadName maps the contract's `gxb-operator combat route status` to the
+// shared route read (CLIENT_BATTLE_ROUTE_V3 ruling 12).
 func combatReadName(args []string) (string, bool) {
 	if len(args) == 2 && args[0] == "route" && args[1] == "status" {
 		return "tuning.combat_route.status", true
@@ -577,7 +576,7 @@ func runCombat(root string, args []string) error {
 	}
 	name, found := combatReadName(args)
 	if !found {
-		return errors.New("usage: combat route status | combat bench start --account <uuid> --reason <text> | combat bench status <bench_id> | combat bench evidence <bench_id> [job]")
+		return errors.New("usage: combat route status | combat bench start (--account <uuid> | --player <id> --server <id>) [--battles N] [--modes A,B] --reason <text> | combat bench status <bench_id> | combat bench evidence <bench_id> [job]")
 	}
 	return runRead(root, []string{name})
 }
@@ -587,7 +586,7 @@ func runCombat(root string, args []string) error {
 // returns is the status read's only parameter.
 func runCombatBench(root string, args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: combat bench start --account <uuid> --reason <text> | combat bench status <bench_id> | combat bench evidence <bench_id> [job]")
+		return errors.New("usage: combat bench start (--account <uuid> | --player <id> --server <id>) [--battles N] [--modes A,B] --reason <text> | combat bench status <bench_id> | combat bench evidence <bench_id> [job]")
 	}
 	switch args[0] {
 	case "status":
@@ -650,40 +649,58 @@ const (
 	CommandClientBenchCleanupName = "combat.client_bench.cleanup"
 )
 
+const (
+	benchDefaultBattles = 20
+	benchMaxBattles     = 100
+)
+
+// parseBenchStartArguments builds the CLIENT_BENCH_V2 start body: one player
+// (id plus logical server) or an account id, a battle count and the modes to
+// cycle. The old per_mode/kind/jobs shape is gone; the server refuses it.
 func parseBenchStartArguments(args []string) (map[string]any, error) {
 	flags := flag.NewFlagSet("combat bench start", flag.ContinueOnError)
 	flags.SetOutput(os.Stderr)
-	account := flags.String("account", "", "account whose live client receives the bench")
-	perMode := flags.Int("per-mode", 1, "settled samples per mode (1..32)")
-	modes := flags.String("modes", "", "comma-separated mode keys; default is every server-resolved mode except ZHUGE_ENEMY")
-	jit := flags.Bool("jit", false, "run the phone engine with JIT enabled (unsupported: every bench job slice runs interpreted)")
-	kind := flags.String("kind", "timing", "timing or delivery: delivery pushes N real MID 9901 jobs")
-	jobs := flags.Int("jobs", 50, "delivery mode: generated jobs (1..100)")
-	faults := flags.String("faults", "", "delivery mode harness faults as a JSON object: {drop_reply_every, partial_ack_every, retryable_error_every}")
+	account := flags.String("account", "", "account UUID whose live client receives the bench")
+	player := flags.Int64("player", 0, "player id from the shared picker; use --server with it")
+	server := flags.Int64("server", 0, "the player's logical server; required with --player")
+	battles := flags.Int("battles", benchDefaultBattles, "battles to run, 1..100")
+	modes := flags.String("modes", "", "comma-separated mode keys; default is every server-resolved benchable mode")
+	faults := flags.String("faults", "", "harness faults as a JSON object: {drop_reply_every, partial_ack_every, retryable_error_every}")
 	reason := flags.String("reason", "", "why the operator runs the benchmark")
 	semanticKey := flags.String("key", "", "idempotency key; a new one is chosen when omitted")
 	if err := flags.Parse(args); err != nil {
 		return nil, err
 	}
-	if *reason == "" || *account == "" {
-		return nil, errors.New("--account and --reason are required")
+	if *reason == "" {
+		return nil, errors.New("--reason is required")
+	}
+	if *battles < 1 || *battles > benchMaxBattles {
+		return nil, errors.New("--battles must be between 1 and 100")
+	}
+	if *account != "" && (*player != 0 || *server != 0) {
+		return nil, errors.New("--account and --player are alternatives")
+	}
+	if *account == "" {
+		if *player <= 0 || *server <= 0 {
+			return nil, errors.New("--account, or --player with --server, and --reason are required")
+		}
 	}
 	if err := defaultSemanticKey(semanticKey); err != nil {
 		return nil, err
 	}
-	if *jit {
-		return nil, errors.New("the phone bench interprets every job slice with JIT off (timeout-hook safety); --jit=true is not supported")
+	payload := map[string]any{"battles": *battles}
+	if *account != "" {
+		payload["account_id"] = *account
+	} else {
+		payload["player_id"] = *player
+		payload["server_id"] = *server
 	}
-	payload := map[string]any{"account_id": *account, "per_mode": *perMode, "jit": *jit, "kind": *kind}
-	if *kind == "delivery" {
-		payload["jobs"] = *jobs
-		if *faults != "" {
-			var parsed map[string]any
-			if err := json.Unmarshal([]byte(*faults), &parsed); err != nil {
-				return nil, errors.New("--faults must be a JSON object")
-			}
-			payload["faults"] = parsed
+	if *faults != "" {
+		var parsed map[string]any
+		if err := json.Unmarshal([]byte(*faults), &parsed); err != nil {
+			return nil, errors.New("--faults must be a JSON object")
 		}
+		payload["faults"] = parsed
 	}
 	if *modes != "" {
 		selected := []string{}

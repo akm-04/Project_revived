@@ -22,6 +22,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/combatreference"
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
 	"gxb.local/backend/v2/internal/adapters/stockruntime"
 	app "gxb.local/backend/v2/internal/application/combat"
 	"gxb.local/backend/v2/internal/content/combatcorpus"
@@ -100,6 +101,10 @@ func benchServerAndAccount(t *testing.T, ctx context.Context, pool *pg.Pool, ser
 		t.Fatal(err)
 	}
 	_, err = pool.Raw().Exec(ctx, "INSERT INTO players(player_id,account_id,logical_server_id,created_at,bootstrap_profile_version) VALUES($1,$2,$3,clock_timestamp(),'t0138-bench')", player, account.String(), server)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = pool.Raw().Exec(ctx, "INSERT INTO player_directory_profiles(player_id,name,created_at,updated_at) VALUES($1,'Bench Hero',clock_timestamp(),clock_timestamp())", player)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -343,11 +348,11 @@ func TestClientBenchNativeRun(t *testing.T) {
 	runs.History = app.BenchHistoryStore{Root: filepath.Join(root, "bench-runs"), EvidenceRoot: filepath.Join(root, "bench-evidence")}
 	service := app.ClientBenchService{
 		Runner: tx.Runner{DB: pool}, Store: combatstore.Store{}, Prepare: references, Resolver: references,
-		Delivery: delivery, Runs: runs, Evidence: runs.Evidence,
+		Delivery: delivery, Directory: i4store.PlayerDirectoryReader{}, Runs: runs, Evidence: runs.Evidence,
 	}
 
 	started, err := service.Start(ctx, app.BenchStartRequest{
-		PlayerID: player, ServerID: server, PlayerName: "Bench Hero", Battles: 20,
+		PlayerID: player, ServerID: server, Battles: 20,
 		Modes: []d.ModeKey{d.ModeTopFloor, d.ModeOneOnOne}, JIT: d.BenchJITOff,
 	})
 	if err != nil {
@@ -454,6 +459,9 @@ func TestClientBenchNativeRun(t *testing.T) {
 	if status.Delivery.Stored != 20 || status.Delivery.Pending != 0 || !status.Delivery.Complete {
 		t.Fatalf("delivery status %+v", status.Delivery)
 	}
+	if status.State != string(d.BenchDone) || status.FinishedAt.IsZero() {
+		t.Fatalf("the finished run is not DONE: state=%s finished=%v", status.State, status.FinishedAt)
+	}
 	if status.Matches != 19 || status.Mismatches != 1 || len(status.MismatchIndexes) != 1 || status.MismatchIndexes[0] != divergence {
 		t.Fatalf("comparison %+v", status.ClientBenchAggregate)
 	}
@@ -514,11 +522,11 @@ func TestClientBenchNativeRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("persisted status: %v", err)
 	}
-	if persisted.ProcessLocal || persisted.Matches != 19 || persisted.Mismatches != 1 || persisted.PlayerName != "Bench Hero" {
+	if persisted.ProcessLocal || persisted.Matches != 19 || persisted.Mismatches != 1 || persisted.PlayerName != "Bench Hero" || persisted.State != string(d.BenchDone) {
 		t.Fatalf("persisted %+v", persisted)
 	}
 	history, err := restartedService.History()
-	if err != nil || len(history) != 1 || history[0].BenchID != started.BenchID || history[0].Diverged != 1 {
+	if err != nil || len(history) != 1 || history[0].BenchID != started.BenchID || history[0].Diverged != 1 || history[0].State != string(d.BenchDone) {
 		t.Fatalf("history %+v err %v", history, err)
 	}
 	if !runs.CleanupDelivery(started.BenchID) {

@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"gxb.local/backend/v2/internal/application/playerdirectory"
 	d "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/clock"
@@ -310,7 +311,10 @@ type ClientBenchService struct {
 	Prepare  InputPreparer
 	Resolver BenchReferenceFactory
 	Delivery BenchDelivery
-	Runs     *ClientBenchRuns
+	// Directory is I4's operator player read, the same one the GUI picker
+	// uses, so a start by account id still shows the player's name.
+	Directory playerdirectory.OperatorReader
+	Runs      *ClientBenchRuns
 	// Evidence persists each diverged job outside the process so the lead can
 	// replay it after a restart. An empty Root disables persistence.
 	Evidence BenchEvidenceStore
@@ -418,6 +422,9 @@ func (service ClientBenchService) Start(ctx context.Context, request BenchStartR
 	}
 	if request.PlayerName != "" {
 		target.PlayerName = request.PlayerName
+	}
+	if name := service.playerName(ctx, target.PlayerID); name != "" {
+		target.PlayerName = name
 	}
 	id, err := service.newID()
 	if err != nil {
@@ -539,6 +546,34 @@ func (service ClientBenchService) failRun(runID string, cause error) {
 		current.FinishedAt = service.now()
 	})
 	service.Runs.Persist(runID)
+}
+
+// playerName reads the display name from the player directory. A missing
+// directory or a failed read keeps whatever name the caller already sent, so a
+// bench never fails over a label.
+func (service ClientBenchService) playerName(ctx context.Context, playerID int64) string {
+	if service.Directory == nil || service.Runner.DB == nil || playerID <= 0 {
+		return ""
+	}
+	operationContext, err := (operation.Factory{Clock: clock.System{}}).New(policy.Set{})
+	if err != nil {
+		return ""
+	}
+	name := ""
+	_, err = service.Runner.Run(ctx, operationContext, benchReadProfile(), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, tx.RetryPolicy{MaxAttempts: 1}, nil, func(ctx context.Context, transaction tx.Scope) error {
+		player, exists, readErr := service.Directory.OperatorPlayerTx(ctx, transaction.Tx, identity.PlayerID(playerID))
+		if readErr != nil {
+			return readErr
+		}
+		if exists {
+			name = player.Name
+		}
+		return nil
+	})
+	if err != nil {
+		return ""
+	}
+	return name
 }
 
 // readSamples selects the newest settled attempts per requested mode in one

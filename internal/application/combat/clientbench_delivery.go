@@ -344,6 +344,7 @@ func (runs *ClientBenchRuns) finishDeliveryLocked(run *BenchRun, now time.Time) 
 		state.FinishedAt = now.UTC()
 		run.FinishedAt = state.FinishedAt
 	}
+	run.State = d.BenchDone
 	runs.persistLocked(run)
 }
 
@@ -503,7 +504,7 @@ func (runs *ClientBenchRuns) ExpireIfTimedOut(runID string, now time.Time) {
 	if latest == 0 || now.Unix() <= latest {
 		return
 	}
-	run.State = d.BenchFailed
+	run.State = d.BenchTimedOut
 	run.Failure = "timed out waiting for the phone"
 	run.FinishedAt = now.UTC()
 	runs.persistLocked(run)

@@ -1852,7 +1852,7 @@ func main() {
 	benchRuns.History = appcombat.BenchHistoryStore{Root: benchHistoryRoot, EvidenceRoot: benchEvidenceRoot}
 	benchService := appcombat.ClientBenchService{
 		Runner: runner, Store: combatstore.Store{}, Prepare: benchReferences, Resolver: benchReferences,
-		Delivery: benchChannel, Runs: benchRuns, Evidence: benchEvidence,
+		Delivery: benchChannel, Directory: i4store.PlayerDirectoryReader{}, Runs: benchRuns, Evidence: benchEvidence,
 	}
 	benchCommands := appcombat.ClientBenchCommands{Service: benchService}
 	benchModule := bindModule(benchCommands.Module(), benchCommands.Handlers(), benchCommands.Reads())

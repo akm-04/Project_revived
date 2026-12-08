@@ -614,7 +614,6 @@ func TestGUIPagesAreEmbeddedAndServed(t *testing.T) {
 		"guiassets/pages/accounts.js",
 		"guiassets/pages/backups.js",
 		"guiassets/pages/battle_simulation.js",
-		"guiassets/pages/client_bench.js",
 		"guiassets/pages/dashboard.js",
 		"guiassets/pages/events.js",
 		"guiassets/pages/gm.js",
@@ -1091,13 +1090,14 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 	}
 }
 
-// TestGUIClientBenchPageKeepsTheV2PipelineIntact pins the Client bench page:
-// one player picker selection, a battle slider, per-mode checkboxes, live
-// progress, the MATCH/DIVERGED tiles and inline SVG charts, the persisted
-// history read and the evidence links. It also proves the shell registers the
-// page in the nav and that the bench card left the route page.
+// TestGUIClientBenchPageKeepsTheV2PipelineIntact pins the Client bench section
+// at the bottom of the Battle simulation engine page: one player picker
+// selection, a battle slider, per-mode checkboxes, live progress, the
+// MATCH/DIVERGED tiles and inline SVG charts, the persisted history read and
+// the evidence links. It also proves the separate nav entry is gone and the
+// route page renders the one section implementation.
 func TestGUIClientBenchPageKeepsTheV2PipelineIntact(t *testing.T) {
-	contents, err := guiAssets.ReadFile("guiassets/pages/client_bench.js")
+	contents, err := guiAssets.ReadFile("guiassets/components/client_bench_section.js")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1109,7 +1109,15 @@ func TestGUIClientBenchPageKeepsTheV2PipelineIntact(t *testing.T) {
 		`const evidenceRead = "/agent/v1/reads/combat.client_bench.evidence";`,
 		`const defaultBattles = 20;`,
 		`const maxBattles = 100;`,
-		`import { openPlayerPicker } from "../components/player_picker.js";`,
+		`import { openPlayerPicker } from "./player_picker.js";`,
+		`export function renderClientBenchSection(container) {`,
+		`const terminalStates = ["DONE", "FAILED", "TIMED_OUT"];`,
+		`const started = commandResult(reply);`,
+		`state.benchID = typeof started.bench_id === "string" ? started.bench_id : "";`,
+		`const preparing = benchStatus.state === "PREPARING";`,
+		`progressBar.removeAttribute("value");`,
+		`"Preparing " + number(benchStatus.battles) + " battle"`,
+		`playerDisplayText(benchStatus)`,
 		`openPlayerPicker({ title: "Bench player", single: true })`,
 		`battles.type = "range";`,
 		`battles.max = String(maxBattles);`,
@@ -1155,12 +1163,21 @@ func TestGUIClientBenchPageKeepsTheV2PipelineIntact(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(shell), `{ id: "client_bench", label: "Client bench", group: "Game" }`) {
-		t.Fatal("shell.js no longer registers the Client bench page")
+	if strings.Contains(string(shell), `id: "client_bench"`) {
+		t.Fatal("shell.js still registers a separate Client bench page")
 	}
 	routePage, err := guiAssets.ReadFile("guiassets/pages/battle_simulation.js")
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, required := range []string{
+		`import { renderClientBenchSection } from "../components/client_bench_section.js";`,
+		`benchSection.id = "battle-simulation-client-bench";`,
+		`renderClientBenchSection(benchSection);`,
+	} {
+		if !strings.Contains(string(routePage), required) {
+			t.Fatalf("battle_simulation.js lost the embedded bench section %q", required)
+		}
 	}
 	for _, lost := range []string{"battle-simulation-bench-account", "battle-simulation-bench-per-mode", "combat.client_bench.start"} {
 		if strings.Contains(string(routePage), lost) {

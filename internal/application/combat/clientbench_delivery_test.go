@@ -2,6 +2,7 @@ package combat
 
 import (
 	"errors"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -85,6 +86,59 @@ func TestDeliveryRecordStoredThenIdempotent(t *testing.T) {
 	run, found := runs.Get(jobs[0].BenchID)
 	if !found || run.Delivery == nil || run.Delivery.stored != 1 || run.Delivery.duplicates != 1 {
 		t.Fatalf("delivery state %+v", run.Delivery)
+	}
+}
+
+// TestDeliveryCompletionMarksTheRunDone is CLIENT_BENCH_V2: the last stored or
+// declined result moves the run out of READY into DONE and persists that state,
+// so the status read, the history row and the GUI stop showing READY forever.
+func TestDeliveryCompletionMarksTheRunDone(t *testing.T) {
+	root := t.TempDir()
+	runs, runID, jobs := deliveryTestRun(t, 2, d.BenchFaults{})
+	runs.History = BenchHistoryStore{Root: filepath.Join(root, "bench-runs")}
+	account, player, contextID := "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", int64(77), "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb"
+	now := time.Unix(1700000100, 0)
+	if _, _, err := runs.RecordDelivery(account, player, contextID, deliveryTestUpload(jobs[0].AttemptID, 100, "{}"), now); err != nil {
+		t.Fatal(err)
+	}
+	run, _ := runs.Get(runID)
+	if run.State != d.BenchReady {
+		t.Fatalf("the first of two results moved the run to %s", run.State)
+	}
+	if _, _, err := runs.RecordDelivery(account, player, contextID, deliveryTestUpload(jobs[1].AttemptID, 100, "{}"), now.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	run, _ = runs.Get(runID)
+	if run.State != d.BenchDone || run.FinishedAt.IsZero() {
+		t.Fatalf("finished run state=%s finished=%v", run.State, run.FinishedAt)
+	}
+	if !run.State.Terminal() {
+		t.Fatalf("%s is not terminal", run.State)
+	}
+	record, err := runs.History.Read(runID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record.Summary.State != string(d.BenchDone) || record.Status.State != string(d.BenchDone) {
+		t.Fatalf("persisted state summary=%q status=%q", record.Summary.State, record.Status.State)
+	}
+}
+
+// TestDeliveryTimeoutMarksTheRunTimedOut keeps a phone that never answers
+// distinct from an internal failure: the run becomes TIMED_OUT with its reason.
+func TestDeliveryTimeoutMarksTheRunTimedOut(t *testing.T) {
+	runs, runID, _ := deliveryTestRun(t, 1, d.BenchFaults{})
+	deadline := time.Unix(1700000000, 0).Add(time.Duration(BenchJobDeadlineSeconds) * time.Second)
+	runs.Update(runID, func(run *BenchRun) {
+		run.Jobs = []d.BenchJob{{DeadlineUnix: deadline.Unix()}}
+	})
+	runs.ExpireIfTimedOut(runID, deadline.Add(time.Second))
+	run, found := runs.Get(runID)
+	if !found || run.State != d.BenchTimedOut || run.Failure == "" || run.FinishedAt.IsZero() {
+		t.Fatalf("timed-out run %+v", run)
+	}
+	if !run.State.Terminal() {
+		t.Fatalf("%s is not terminal", run.State)
 	}
 }
 
