@@ -5,8 +5,10 @@
 package summon
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -134,6 +136,28 @@ type TradingCardPolicy struct {
 	// GachaponPerPull is read by the events lane for the 1068/1187 gachapon pulls.
 	GachaponPerPull int64  `json:"gachapon_per_pull"`
 	Rule            string `json:"rule"`
+}
+
+// UnmarshalJSON strictly reads the block and takes small_per_10_pulls, the name
+// content revisions installed before 2026-12-07 still store, as the Small rate
+// unit: the denominator is code (smallPullsPerTradingCard), so old pins follow
+// the owner's 1-per-20 ruling instead of failing the catalogue.
+func (p *TradingCardPolicy) UnmarshalJSON(raw []byte) error {
+	type plain TradingCardPolicy
+	var wire struct {
+		plain
+		LegacySmallPerTenPulls *int64 `json:"small_per_10_pulls"`
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if e := decoder.Decode(&wire); e != nil {
+		return e
+	}
+	*p = TradingCardPolicy(wire.plain)
+	if wire.LegacySmallPerTenPulls != nil {
+		p.SmallPerTwentyPulls = *wire.LegacySmallPerTenPulls
+	}
+	return nil
 }
 
 type Catalog struct {
