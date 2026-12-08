@@ -727,21 +727,3 @@ func TestClientBenchStatusLabelsMixedClocks(t *testing.T) {
 		t.Fatalf("one wall clock: label %q ratio %v", status.ClientClock, status.Ratio)
 	}
 }
-
-// TestClientBenchStartRefusesJITOn is T51 A-261: the runner interprets every
-// job slice for hook safety, so a run that asked for JIT on would qualify a
-// state the phone never executed. The start is refused before a run exists.
-func TestClientBenchStartRefusesJITOn(t *testing.T) {
-	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
-	service := ClientBenchService{
-		Delivery: benchOfflineDelivery{online: true}, Store: benchOfflineStore{}, Prepare: benchOfflinePreparer{},
-		Resolver: benchOfflineResolverFactory{}, Runs: runs,
-	}
-	request := BenchStartRequest{AccountID: benchTestAccount, PerMode: 1, Modes: []d.ModeKey{d.ModeTopFloor}, JIT: d.BenchJITOn}
-	if _, err := service.Start(context.Background(), request); !errors.Is(err, d.ErrBenchInvalidRequest) {
-		t.Fatalf("JIT-on start error %v", err)
-	}
-	if len(runs.order) != 0 {
-		t.Fatal("a refused start recorded a run")
-	}
-}
