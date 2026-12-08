@@ -20,10 +20,13 @@ import (
 // stock 9901 dispatcher has, not only the decoder's own table.
 
 type clientBenchFakeService struct {
-	state appcombat.ClientUploadState
-	err   error
-	calls int
-	got   d.BenchUpload
+	state    appcombat.ClientUploadState
+	err      error
+	mismatch bool
+	chunkErr error
+	calls    int
+	got      d.BenchUpload
+	chunks   []d.BenchReportChunk
 }
 
 func (service *clientBenchFakeService) RecordForActor(_ context.Context, _ identity.ActorContext, upload d.BenchUpload) (appcombat.ClientUploadState, error) {
@@ -33,7 +36,16 @@ func (service *clientBenchFakeService) RecordForActor(_ context.Context, _ ident
 }
 
 func (service *clientBenchFakeService) ReportDiffForActor(_ context.Context, _ identity.ActorContext, _ d.BenchUpload) (d.BenchReportDiff, bool) {
-	return d.BenchReportDiff{}, false
+	return d.BenchReportDiff{}, service.mismatch
+}
+
+func (service *clientBenchFakeService) RecordMismatchForActor(_ context.Context, _ identity.ActorContext, _ d.BenchUpload) (bool, error) {
+	return service.mismatch, nil
+}
+
+func (service *clientBenchFakeService) RecordReportChunkForActor(_ context.Context, _ identity.ActorContext, chunk d.BenchReportChunk) error {
+	service.chunks = append(service.chunks, chunk)
+	return service.chunkErr
 }
 
 func clientBenchTestActor(t *testing.T) identity.ActorContext {
@@ -138,5 +150,36 @@ func TestClientBenchUploadServiceErrorsAreNotRefusals(t *testing.T) {
 	response := clientBenchDispatch(dispatcher, clientBenchUploadedPayload(t, nil), "bearer")
 	if response.HTTPStatus != http.StatusInternalServerError || response.Body["error_code"] != unprovenRefusalCode {
 		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+}
+
+func TestClientBenchUploadDispatcherRequestsTheReportOnMismatch(t *testing.T) {
+	service := &clientBenchFakeService{state: appcombat.ClientUploadStored, mismatch: true}
+	dispatcher := ClientBenchUploadDispatcher{Authority: clientBattleFakeAuthority{actor: clientBenchTestActor(t)}, Service: service}
+	response := clientBenchDispatch(dispatcher, clientBenchUploadedPayload(t, nil), "bearer")
+	if response.HTTPStatus != http.StatusOK || response.Body["state"] != "STORED" {
+		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+	requested, ok := response.Body["report_requested"].([]int)
+	if !ok || len(requested) != 1 || requested[0] != 7 {
+		t.Fatalf("report_requested %#v", response.Body["report_requested"])
+	}
+	replyconformance.Check(t, 9903, response.Body)
+}
+
+func TestClientBenchUploadDispatcherStoresAReportChunk(t *testing.T) {
+	service := &clientBenchFakeService{state: appcombat.ClientUploadStored}
+	dispatcher := ClientBenchUploadDispatcher{Authority: clientBattleFakeAuthority{actor: clientBenchTestActor(t)}, Service: service}
+	response := clientBenchDispatch(dispatcher, clientBenchReportPayload(t, nil), "bearer")
+	if response.HTTPStatus != http.StatusOK || response.Body["state"] != "STORED" {
+		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+	if len(service.chunks) != 1 || service.chunks[0].JobIndex != 7 || service.calls != 0 {
+		t.Fatalf("chunks %+v result calls %d", service.chunks, service.calls)
+	}
+	replyconformance.Check(t, 9903, response.Body)
+	malformed := clientBenchDispatch(dispatcher, clientBenchReportPayload(t, func(fields map[string]any) { fields["report_data"] = "" }), "bearer")
+	if malformed.HTTPStatus != http.StatusBadRequest || malformed.Body["error"] != clientBenchInvalid {
+		t.Fatalf("malformed report response=%d %#v", malformed.HTTPStatus, malformed.Body)
 	}
 }

@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"os"
+	"strconv"
 
 	"gxb.local/backend/v2/internal/application/operator"
 	d "gxb.local/backend/v2/internal/domain/combat"
@@ -18,6 +20,7 @@ import (
 const (
 	CommandClientBenchStart = "combat.client_bench.start"
 	ReadClientBenchStatus   = "combat.client_bench.status"
+	ReadClientBenchEvidence = "combat.client_bench.evidence"
 )
 
 // Stable refusal codes of the harness surface.
@@ -54,14 +57,25 @@ func (commands ClientBenchCommands) Module() operator.Module {
 			},
 			Handler: commands.startHandler,
 		}},
-		Reads: []operator.Read{{
-			Name: ReadClientBenchStatus,
-			Help: "Per-mode and overall client/server timings, sequential rates, the ratio and the MATCH/MISMATCH comparison of one process-local run.",
-			Fields: []operator.Field{
-				operator.NewField("bench_id", operator.FieldString, true, "run id the start command returned"),
+		Reads: []operator.Read{
+			{
+				Name: ReadClientBenchStatus,
+				Help: "Per-mode and overall client/server timings, sequential rates, the ratio and the MATCH/MISMATCH comparison of one process-local run.",
+				Fields: []operator.Field{
+					operator.NewField("bench_id", operator.FieldString, true, "run id the start command returned"),
+				},
+				Handler: commands.statusHandler,
 			},
-			Handler: commands.statusHandler,
-		}},
+			{
+				Name: ReadClientBenchEvidence,
+				Help: "The persisted replay evidence of a bench's mismatched jobs: prepared input, seed, server report and the phone's full report (null when an older phone never uploaded one).",
+				Fields: []operator.Field{
+					operator.NewField("bench_id", operator.FieldString, true, "run id the start command returned"),
+					operator.NewField("job", operator.FieldInt, false, "one job index; omit for every stored evidence record of the bench"),
+				},
+				Handler: commands.evidenceHandler,
+			},
+		},
 	}
 }
 
@@ -72,7 +86,10 @@ func (commands ClientBenchCommands) Handlers() map[string]operator.Handler {
 
 // Reads registers the status read.
 func (commands ClientBenchCommands) Reads() map[string]operator.ReadHandler {
-	return map[string]operator.ReadHandler{ReadClientBenchStatus: commands.statusHandler}
+	return map[string]operator.ReadHandler{
+		ReadClientBenchStatus:   commands.statusHandler,
+		ReadClientBenchEvidence: commands.evidenceHandler,
+	}
 }
 
 type benchStartPayload struct {
@@ -119,6 +136,38 @@ func (commands ClientBenchCommands) statusHandler(_ context.Context, values url.
 		return nil, err
 	}
 	return status, nil
+}
+
+// evidenceHandler answers the persisted evidence of one bench, or of one job
+// when a job index is named. Evidence outlives the process-local run store.
+func (commands ClientBenchCommands) evidenceHandler(_ context.Context, values url.Values) (any, error) {
+	if !commands.Service.Evidence.Configured() {
+		return nil, operator.Refuse(CodeBenchUnavailable, "the client bench evidence store is not configured", nil)
+	}
+	benchID := values.Get("bench_id")
+	if !d.ValidBenchID(benchID) {
+		return nil, operator.Refuse(CodeBenchInvalid, "bench_id must be the 32-digit lowercase hex run id", nil)
+	}
+	jobText := values.Get("job")
+	if jobText == "" {
+		evidences, err := commands.Service.Evidence.List(benchID)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"bench_id": benchID, "evidence": evidences}, nil
+	}
+	index, err := strconv.Atoi(jobText)
+	if err != nil || index < 0 || index >= d.BenchMaxJobs {
+		return nil, operator.Refuse(CodeBenchInvalid, "job must be a job index between 0 and 255", nil)
+	}
+	evidence, err := commands.Service.Evidence.Read(benchID, index)
+	switch {
+	case errors.Is(err, os.ErrNotExist):
+		return nil, operator.Refuse(CodeBenchUnknown, "no evidence is stored for that bench and job", map[string]string{"bench_id": benchID, "job": jobText})
+	case err != nil:
+		return nil, err
+	}
+	return evidence, nil
 }
 
 // decodeBenchStart accepts only the declared fields and applies the factory

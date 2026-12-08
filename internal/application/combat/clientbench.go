@@ -1,6 +1,7 @@
 package combat
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -149,11 +150,27 @@ type ClientBenchRuns struct {
 	startedAt time.Time
 	runs      map[string]*BenchRun
 	order     []string
+	reports   map[benchReportKey]*benchReportBuffer
+}
+
+type benchReportKey struct {
+	benchID  string
+	jobIndex int
+}
+
+type benchReportBuffer struct {
+	bytes        int64
+	reportSHA256 string
+	chunks       [][]byte
+	received     []bool
 }
 
 // NewClientBenchRuns starts one process's empty store.
 func NewClientBenchRuns(startedAt time.Time) *ClientBenchRuns {
-	return &ClientBenchRuns{startedAt: startedAt.UTC(), runs: make(map[string]*BenchRun, BenchMaxRuns)}
+	return &ClientBenchRuns{
+		startedAt: startedAt.UTC(), runs: make(map[string]*BenchRun, BenchMaxRuns),
+		reports: make(map[benchReportKey]*benchReportBuffer),
+	}
 }
 
 // StartedAt is the process start the status read calls "reset at restart".
@@ -285,6 +302,76 @@ func (runs *ClientBenchRuns) Record(accountID string, upload d.BenchUpload, now 
 	return ClientUploadStored, nil
 }
 
+// AddReportChunk appends one full-report chunk for a mismatched job and
+// returns the assembled report once the last chunk arrives. It refuses a
+// chunk for a matching job, a foreign account or a run it no longer holds; an
+// identical retry of a received chunk stays idempotent.
+func (runs *ClientBenchRuns) AddReportChunk(accountID string, chunk d.BenchReportChunk) ([]byte, error) {
+	if runs == nil {
+		return nil, d.ErrBenchUnknownRun
+	}
+	runs.mutex.Lock()
+	defer runs.mutex.Unlock()
+	run, ok := runs.runs[chunk.BenchID]
+	if !ok {
+		return nil, d.ErrBenchUnknownRun
+	}
+	if run.Target.AccountID != accountID {
+		return nil, d.ErrBenchForbidden
+	}
+	if chunk.JobIndex < 0 || chunk.JobIndex >= len(run.Jobs) {
+		return nil, d.ErrBenchJobUnknown
+	}
+	upload, found := run.Results[chunk.JobIndex]
+	if !found || upload.Result != d.BenchUploaded {
+		return nil, fmt.Errorf("%w: job %d has no uploaded result", d.ErrBenchInvalidRequest, chunk.JobIndex)
+	}
+	if chunk.JobIndex >= len(run.References) || run.References[chunk.JobIndex].Matches(upload) {
+		return nil, fmt.Errorf("%w: job %d is not a mismatch", d.ErrBenchInvalidRequest, chunk.JobIndex)
+	}
+	if upload.ReportSHA256 != chunk.ReportSHA256 {
+		return nil, fmt.Errorf("%w: job %d report hash", d.ErrBenchInvalidRequest, chunk.JobIndex)
+	}
+	if runs.reports == nil {
+		runs.reports = make(map[benchReportKey]*benchReportBuffer)
+	}
+	key := benchReportKey{benchID: chunk.BenchID, jobIndex: chunk.JobIndex}
+	buffer, exists := runs.reports[key]
+	if !exists {
+		buffer = &benchReportBuffer{
+			bytes: chunk.Bytes, reportSHA256: chunk.ReportSHA256,
+			chunks: make([][]byte, chunk.ChunkCount), received: make([]bool, chunk.ChunkCount),
+		}
+		runs.reports[key] = buffer
+	}
+	if buffer.bytes != chunk.Bytes || buffer.reportSHA256 != chunk.ReportSHA256 {
+		return nil, fmt.Errorf("%w: job %d chunks disagree on the report", d.ErrBenchInvalidRequest, chunk.JobIndex)
+	}
+	position := int(chunk.ChunkIndex)
+	if buffer.received[position] {
+		if !bytes.Equal(buffer.chunks[position], chunk.Data) {
+			return nil, fmt.Errorf("%w: job %d chunk %d changed", d.ErrBenchInvalidRequest, chunk.JobIndex, position)
+		}
+		return nil, nil
+	}
+	buffer.chunks[position] = append([]byte(nil), chunk.Data...)
+	buffer.received[position] = true
+	for _, received := range buffer.received {
+		if !received {
+			return nil, nil
+		}
+	}
+	report := make([]byte, 0, buffer.bytes)
+	for _, part := range buffer.chunks {
+		report = append(report, part...)
+	}
+	delete(runs.reports, key)
+	if d.ReportHash(report) != buffer.reportSHA256 {
+		return nil, fmt.Errorf("%w: the assembled report does not hash to the phone's report hash", d.ErrIntegrity)
+	}
+	return report, nil
+}
+
 // ReportDiff answers one recorded upload's report probe against the run's
 // server reference, so the upload dispatcher logs the same ids and offsets the
 // status read shows. It reports false for a run, job or account it does not
@@ -329,6 +416,9 @@ type ClientBenchService struct {
 	Resolver BenchReferenceFactory
 	Delivery BenchDelivery
 	Runs     *ClientBenchRuns
+	// Evidence persists each mismatched job outside the process so the lead
+	// can replay it after a restart. An empty Root disables persistence.
+	Evidence BenchEvidenceStore
 	Now      func() time.Time
 	NewID    func() (string, error)
 	NewSeed  func() ([6]uint32, error)
@@ -711,6 +801,81 @@ func (service ClientBenchService) ReportDiffForActor(_ context.Context, actor id
 		return d.BenchReportDiff{}, false
 	}
 	return service.Runs.ReportDiff(actor.AccountID.UUID().String(), upload)
+}
+
+// RecordMismatchForActor persists the evidence of a diverged job after its
+// upload is recorded and reports whether the phone must upload its full
+// report. It is idempotent: an evidence file that already holds the phone
+// report is left untouched. A write failure still requests the report so the
+// phone can retry, and the error is returned for the dispatcher log.
+func (service ClientBenchService) RecordMismatchForActor(_ context.Context, actor identity.ActorContext, upload d.BenchUpload) (bool, error) {
+	if actor.AccountID.UUID().IsZero() {
+		return false, d.ErrBenchForbidden
+	}
+	run, found := service.Runs.Get(upload.BenchID)
+	if !found || run.Target.AccountID != actor.AccountID.UUID().String() {
+		return false, nil
+	}
+	if upload.JobIndex < 0 || upload.JobIndex >= len(run.Wire) || upload.JobIndex >= len(run.References) {
+		return false, nil
+	}
+	if run.References[upload.JobIndex].Matches(upload) {
+		return false, nil
+	}
+	if existing, err := service.Evidence.Read(upload.BenchID, upload.JobIndex); err == nil && existing.PhoneReport != nil {
+		return true, nil
+	}
+	if err := service.Evidence.Write(benchEvidenceFrom(run, upload)); err != nil {
+		return true, err
+	}
+	return true, nil
+}
+
+// RecordReportChunkForActor appends one full-report chunk and, when the report
+// completes, fills it into the persisted evidence. A chunk of a matching job or
+// a run this process no longer holds is refused.
+func (service ClientBenchService) RecordReportChunkForActor(_ context.Context, actor identity.ActorContext, chunk d.BenchReportChunk) error {
+	if actor.AccountID.UUID().IsZero() {
+		return d.ErrBenchForbidden
+	}
+	report, err := service.Runs.AddReportChunk(actor.AccountID.UUID().String(), chunk)
+	if err != nil || report == nil || !service.Evidence.Configured() {
+		return err
+	}
+	return service.Evidence.SetPhoneReport(chunk.BenchID, chunk.JobIndex, report, chunk.ReportSHA256)
+}
+
+// evidenceRefs names the persisted evidence files of one run for the status
+// read. A run whose mismatch files never reached disk answers no refs.
+func (service ClientBenchService) evidenceRefs(benchID string) []BenchEvidenceRef {
+	if !service.Evidence.Configured() {
+		return []BenchEvidenceRef{}
+	}
+	evidences, err := service.Evidence.List(benchID)
+	if err != nil {
+		return []BenchEvidenceRef{}
+	}
+	refs := make([]BenchEvidenceRef, 0, len(evidences))
+	for _, evidence := range evidences {
+		refs = append(refs, BenchEvidenceRef{JobIndex: evidence.JobIndex, Path: service.Evidence.Path(benchID, evidence.JobIndex)})
+	}
+	return refs
+}
+
+func benchEvidenceFrom(run BenchRun, upload d.BenchUpload) BenchEvidence {
+	wire := run.Wire[upload.JobIndex]
+	reference := run.References[upload.JobIndex]
+	return BenchEvidence{
+		BenchID: run.ID, JobIndex: upload.JobIndex, AttemptID: wire.AttemptID,
+		Mode: string(wire.Mode), EngineABI: wire.EngineABI, Seed: wire.Stream.Seed,
+		PreparedInput:      append(json.RawMessage(nil), wire.PreparedInput...),
+		ServerReport:       string(reference.Report),
+		ServerReportSHA256: reference.ReportSHA256,
+		PhoneReportSHA256:  upload.ReportSHA256,
+		ClientOutcome:      upload.Outcome, ServerOutcome: reference.Outcome,
+		ClientDraws: upload.Draws, ServerDraws: reference.Draws,
+		ClientReseeds: upload.Reseeds, ServerReseeds: reference.Reseeds,
+	}
 }
 
 // readModeSamples selects one mode's samples on the scope its registration

@@ -677,4 +677,88 @@ do
 	package.preload["socket"] = nil
 end
 
+-- 12. A mismatch request uploads the retained full report, then the run goes on
+do
+	STATE.device = function()
+		return {
+			result = "UPLOADED",
+			outcome = { star = 1, timed_out = false, frames = 10, report_error = false },
+			report = "mismatch-report",
+			draws = 1,
+			reseeds = 0,
+			engine_ms = 12,
+		}
+	end
+	local backend = buildBackend()
+	local before = #httpRequests
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0), benchJob(1) } })
+	scheduler.advance(0)
+	local uploads = findUploads(before, BENCH_ID)
+	ok(#uploads == 1 and uploads[1].body.result == "UPLOADED", "the result upload precedes the evidence request")
+	local resultHash = uploads[1].body.report_sha256
+	uploads[1].request:complete({ state = "STORED", report_requested = { 0 } }, 200)
+	uploads = findUploads(before, BENCH_ID)
+	ok(#uploads == 2, "a named mismatch uploads the full report")
+	local evidence = uploads[2].body
+	ok(evidence.result == "REPORT" and evidence.job_index == 0, "the evidence upload names its job")
+	ok(evidence.report_bytes == #"mismatch-report" and evidence.report_data == "mismatch-report", "the evidence carries the full report")
+	ok(evidence.report_sha256 == resultHash, "the evidence carries the same report hash as the result")
+	ok(evidence.report_chunk_index == 0 and evidence.report_chunk_count == 1, "a short report is one chunk")
+	completeUpload(uploads[2])
+	scheduler.advance(1)
+	ok(#STATE.deviceCalls == 2 and STATE.deviceCalls[2] == 1, "the next job runs after the evidence upload")
+end
+
+-- 13. No named job uploads no evidence and the bench still finishes
+do
+	local backend = buildBackend()
+	local before = #httpRequests
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0), benchJob(1) } })
+	scheduler.advance(0)
+	completeUpload(findUploads(before, BENCH_ID)[1])
+	scheduler.advance(1)
+	ok(#STATE.deviceCalls == 2, "a reply with no report_requested keeps the run going")
+	ok(#findUploads(before, BENCH_ID) == 2, "no evidence upload follows an unrequested result")
+	completeUpload(findUploads(before, BENCH_ID)[2])
+	scheduler.advance(1)
+	ok(#findUploads(before, BENCH_ID) == 2, "the run ends without evidence uploads")
+end
+
+-- 14. A long report is uploaded in fixed chunks in order
+do
+	local report = string.rep("m", 70000)
+	STATE.device = function()
+		return {
+			result = "UPLOADED",
+			outcome = { star = 1, timed_out = false, frames = 10, report_error = false },
+			report = report,
+			draws = 1,
+			reseeds = 0,
+			engine_ms = 12,
+		}
+	end
+	local backend = buildBackend()
+	local before = #httpRequests
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
+	scheduler.advance(0)
+	local uploads = findUploads(before, BENCH_ID)
+	uploads[1].request:complete({ state = "STORED", report_requested = { 0 } }, 200)
+	uploads = findUploads(before, BENCH_ID)
+	ok(#uploads == 2 and uploads[2].body.result == "REPORT", "the first evidence chunk is sent")
+	ok(uploads[2].body.report_chunk_count == 3 and uploads[2].body.report_chunk_index == 0 and #uploads[2].body.report_data == 32768,
+		"a 70000-byte report splits into three 32768-byte chunks")
+	uploads[2].request:complete({ state = "STORED" }, 200)
+	uploads = findUploads(before, BENCH_ID)
+	ok(#uploads == 3 and uploads[3].body.report_chunk_index == 1 and #uploads[3].body.report_data == 32768,
+		"the second chunk follows the first acknowledgement")
+	uploads[3].request:complete({ state = "STORED" }, 200)
+	uploads = findUploads(before, BENCH_ID)
+	ok(#uploads == 4 and uploads[4].body.report_chunk_index == 2 and #uploads[4].body.report_data == 70000 - 2 * 32768,
+		"the final chunk carries the remainder")
+	uploads[4].request:complete({ state = "STORED" }, 200)
+	scheduler.advance(1)
+	ok(#findUploads(before, BENCH_ID) == 4, "no upload follows the last chunk")
+	STATE.device = nil
+end
+
 print(string.format("SIMULATED BACKEND_CLIENT_BENCH PASS: %d assertions", STATE.assertions))

@@ -577,7 +577,7 @@ func runCombat(root string, args []string) error {
 	}
 	name, found := combatReadName(args)
 	if !found {
-		return errors.New("usage: combat route status | combat bench start --account <uuid> --reason <text> | combat bench status <bench_id>")
+		return errors.New("usage: combat route status | combat bench start --account <uuid> --reason <text> | combat bench status <bench_id> | combat bench evidence <bench_id> [job]")
 	}
 	return runRead(root, []string{name})
 }
@@ -587,7 +587,7 @@ func runCombat(root string, args []string) error {
 // returns is the status read's only parameter.
 func runCombatBench(root string, args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: combat bench start --account <uuid> --reason <text> | combat bench status <bench_id>")
+		return errors.New("usage: combat bench start --account <uuid> --reason <text> | combat bench status <bench_id> | combat bench evidence <bench_id> [job]")
 	}
 	switch args[0] {
 	case "status":
@@ -595,6 +595,15 @@ func runCombatBench(root string, args []string) error {
 			return errors.New("usage: combat bench status <bench_id>")
 		}
 		return runRead(root, []string{ReadClientBenchStatusName, "bench_id=" + args[1]})
+	case "evidence":
+		if len(args) < 2 || len(args) > 3 || args[1] == "" {
+			return errors.New("usage: combat bench evidence <bench_id> [job]")
+		}
+		query := []string{ReadClientBenchEvidenceName, "bench_id=" + args[1]}
+		if len(args) == 3 {
+			query = append(query, "job="+args[2])
+		}
+		return runRead(root, query)
 	case "start":
 		request, err := parseBenchStartArguments(args[1:])
 		if err != nil {
@@ -618,6 +627,7 @@ func runCombatBench(root string, args []string) error {
 // surface's ids; the agent forwards them unchanged.
 const (
 	ReadClientBenchStatusName   = "combat.client_bench.status"
+	ReadClientBenchEvidenceName = "combat.client_bench.evidence"
 	CommandClientBenchStartName = "combat.client_bench.start"
 )
 

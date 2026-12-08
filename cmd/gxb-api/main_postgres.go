@@ -31,6 +31,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"syscall"
 	"time"
@@ -1838,7 +1839,16 @@ func main() {
 		}
 	}
 	benchChannel := benchchannel.Client{URL: benchURL, Token: os.Getenv("GXB_REALTIME_BENCH_TOKEN"), HTTP: &http.Client{Timeout: 10 * time.Second}}
-	benchService := appcombat.ClientBenchService{Runner: runner, Store: combatstore.Store{}, Prepare: benchReferences, Resolver: benchReferences, Delivery: benchChannel, Runs: benchRuns}
+	// Mismatch evidence lives under the OTA root, the writable data directory
+	// this process already owns, so it survives a restart without a migration.
+	benchEvidenceRoot := ""
+	if cfg.OTARoot != "" {
+		benchEvidenceRoot = filepath.Join(cfg.OTARoot, "bench-evidence")
+	}
+	benchService := appcombat.ClientBenchService{
+		Runner: runner, Store: combatstore.Store{}, Prepare: benchReferences, Resolver: benchReferences,
+		Delivery: benchChannel, Runs: benchRuns, Evidence: appcombat.BenchEvidenceStore{Root: benchEvidenceRoot},
+	}
 	benchCommands := appcombat.ClientBenchCommands{Service: benchService}
 	benchModule := bindModule(benchCommands.Module(), benchCommands.Handlers(), benchCommands.Reads())
 	otaModule := bindModule(otaCommands.Module(),

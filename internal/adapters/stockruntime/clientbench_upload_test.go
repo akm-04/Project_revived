@@ -352,3 +352,53 @@ func TestDecodeClientBenchUploadReportProbeBounds(t *testing.T) {
 		t.Fatal("a duplicate probe member was accepted")
 	}
 }
+
+func clientBenchReportFields() map[string]any {
+	return map[string]any{
+		"mid": 9903, "token": "bearer", "region": 3, "v_": "1.0", "app_v": "1.0", "platform": 2,
+		"bench_id": clientBenchTestID, "job_index": 7, "result": "REPORT",
+		"report_bytes": 9, "report_chunk_index": 0, "report_chunk_count": 1,
+		"report_data": `{"job":7}`, "report_sha256": clientBenchTestHash,
+	}
+}
+
+func clientBenchReportPayload(t *testing.T, mutate func(map[string]any)) []byte {
+	t.Helper()
+	fields := clientBenchReportFields()
+	if mutate != nil {
+		mutate(fields)
+	}
+	raw, err := json.Marshal(fields)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func TestDecodeClientBenchReportChunk(t *testing.T) {
+	chunk, err := decodeClientBenchReport(clientBenchReportPayload(t, nil))
+	if err != nil {
+		t.Fatalf("valid report chunk refused: %v", err)
+	}
+	if chunk.BenchID != clientBenchTestID || chunk.JobIndex != 7 || chunk.Bytes != 9 || chunk.ChunkIndex != 0 ||
+		chunk.ChunkCount != 1 || string(chunk.Data) != `{"job":7}` || chunk.ReportSHA256 != clientBenchTestHash {
+		t.Fatalf("chunk %+v", chunk)
+	}
+	for name, mutate := range map[string]func(map[string]any){
+		"wrong result":      func(fields map[string]any) { fields["result"] = "UPLOADED" },
+		"missing data":      func(fields map[string]any) { delete(fields, "report_data") },
+		"unknown member":    func(fields map[string]any) { fields["jit"] = "off" },
+		"short chunk":       func(fields map[string]any) { fields["report_data"] = `{"job":` },
+		"wrong chunk count": func(fields map[string]any) { fields["report_chunk_count"] = 2 },
+		"chunk over bytes":  func(fields map[string]any) { fields["report_bytes"] = 3; fields["report_chunk_count"] = 1 },
+		"bad report hash":   func(fields map[string]any) { fields["report_sha256"] = strings.Repeat("z", 64) },
+		"missing job index": func(fields map[string]any) { delete(fields, "job_index") },
+		"fractional count":  func(fields map[string]any) { fields["report_chunk_count"] = 1.5 },
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := decodeClientBenchReport(clientBenchReportPayload(t, mutate)); err == nil {
+				t.Fatal("invalid report chunk accepted")
+			}
+		})
+	}
+}
