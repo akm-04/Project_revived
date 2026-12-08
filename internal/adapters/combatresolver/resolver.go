@@ -750,7 +750,9 @@ func inputTable(l *lua.LState, s combat.Snapshot) (*lua.LTable, error) {
 			if err != nil {
 				return nil, deterministic("exclusive book %q", k)
 			}
-			books.RawSetInt(int(id), lua.LNumber(v))
+			// String keys: gopher-lua fills its array part up to an integer key, so a
+			// book id in the millions cost seconds and hundreds of MB per battle.
+			books.RawSetString(strconv.FormatInt(id, 10), lua.LNumber(v))
 		}
 		row := l.NewTable()
 		row.RawSetString("album", album)

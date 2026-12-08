@@ -45,7 +45,7 @@ package.preload["lib.player.backpack"] = function()
 			if not player then
 				error("COMBAT_ADAPTER_BACKPACK_UNFROZEN_PLAYER " .. tostring(player_id))
 			end
-			return { get_item_num = function(_, item_id) return player.books[tonumber(item_id)] or 0 end }
+			return { get_item_num = function(_, item_id) return player.books[tostring(tonumber(item_id))] or 0 end }
 		end,
 	}
 end
