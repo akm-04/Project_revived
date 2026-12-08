@@ -16,7 +16,7 @@ import (
 // (CLIENT_BATTLE_ROUTE_V3 ruling 8). Changing any engine file under
 // engine/ or client/ota/src/app/gxb/battle/ bumps this id; the pinned digest
 // test in engine_test.go refuses a silent change.
-const EngineABI = "GXB_CLIENT_ENGINE_V9"
+const EngineABI = "GXB_CLIENT_ENGINE_V10"
 
 // engineDir is the client path every engine file ships under, in both stock
 // prefixes.
@@ -28,8 +28,8 @@ const engineDir = "app/gxb/battle"
 const corpusDir = "app/gxb/battle_corpus"
 
 // engineSourceNames are the client engine files the operator's client tree
-// ships unchanged (the OTA hook, sandbox and runner).
-var engineSourceNames = []string{"env.lua", "loader.lua", "runner.lua", "selftest.lua", "bootstrap.lua"}
+// ships unchanged (the OTA hook, sandbox, runner and deterministic math).
+var engineSourceNames = []string{"env.lua", "loader.lua", "runner.lua", "selftest.lua", "bootstrap.lua", "detmath.lua"}
 
 //go:embed engine
 var engineFS embed.FS
