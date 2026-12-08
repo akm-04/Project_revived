@@ -39,18 +39,21 @@ const BenchPushTokenHeader = "X-GXB-Bench-Token"
 // BenchPushRequest is one delivery call: an account, a run and at most eight
 // wire jobs. A probe carries no jobs and only asks whether the account is live.
 type BenchPushRequest struct {
-	AccountID string            `json:"account_id"`
+	AccountID string            `json:"account_id,omitempty"`
+	PlayerID  int64             `json:"player_id,omitempty"`
+	ServerID  int64             `json:"server_id,omitempty"`
 	BenchID   string            `json:"bench_id"`
 	JIT       string            `json:"jit"`
-	Kind      string            `json:"kind"`
 	Total     int               `json:"total_jobs"`
 	Probe     bool              `json:"probe"`
 	Jobs      []json.RawMessage `json:"jobs"`
 }
 
-// BenchPushReply reports the resolved live session and how many jobs went out.
+// BenchPushReply reports the resolved live session, its account (needed to
+// fence the run) and how many jobs went out.
 type BenchPushReply struct {
 	Online          bool   `json:"online"`
+	AccountID       string `json:"account_id,omitempty"`
 	PlayerID        int64  `json:"player_id,omitempty"`
 	LogicalServerID int64  `json:"logical_server_id,omitempty"`
 	ContextID       string `json:"context_id,omitempty"`
@@ -96,25 +99,20 @@ func (handler BenchPushHandler) serve(w http.ResponseWriter, request *http.Reque
 		http.Error(w, "invalid bench push", http.StatusBadRequest)
 		return
 	}
-	account, err := identity.AccountIDFrom(mustParseUUID(call.AccountID))
-	if err != nil {
-		http.Error(w, "invalid account", http.StatusBadRequest)
-		return
-	}
-	accountLabel := account.UUID().String()
-	session, live := newestBenchSession(handler.Registry.ByAccountRole(account, domainrt.World))
+	session, live := handler.benchSession(call)
 	if !live {
-		log.Printf("combat bench push: bench_id=%s account=%s jobs=%d result=offline", call.BenchID, accountLabel, len(call.Jobs))
+		log.Printf("combat bench push: bench_id=%s jobs=%d result=offline", call.BenchID, len(call.Jobs))
 		writeBenchReply(w, BenchPushReply{Online: false})
 		return
 	}
 	metadata, ok := session.Metadata()
 	if !ok {
-		log.Printf("combat bench push: bench_id=%s account=%s jobs=%d result=no_session_metadata", call.BenchID, accountLabel, len(call.Jobs))
+		log.Printf("combat bench push: bench_id=%s jobs=%d result=no_session_metadata", call.BenchID, len(call.Jobs))
 		writeBenchReply(w, BenchPushReply{Online: false})
 		return
 	}
-	reply := BenchPushReply{Online: true, PlayerID: int64(metadata.PlayerID), LogicalServerID: int64(metadata.LogicalServerID), ContextID: metadata.ContextID.UUID().String()}
+	accountLabel := metadata.AccountID.UUID().String()
+	reply := BenchPushReply{Online: true, AccountID: accountLabel, PlayerID: int64(metadata.PlayerID), LogicalServerID: int64(metadata.LogicalServerID), ContextID: metadata.ContextID.UUID().String()}
 	if call.Probe {
 		log.Printf("combat bench push: bench_id=%s account=%s jobs=0 result=probe generation=%d role=%s room=%d", call.BenchID, accountLabel, metadata.RegistryGeneration, metadata.PhysicalRole, metadata.RoomID)
 		writeBenchReply(w, reply)
@@ -140,6 +138,33 @@ func (handler BenchPushHandler) serve(w http.ResponseWriter, request *http.Reque
 	log.Printf("combat bench push: bench_id=%s account=%s jobs=%d result=delivered generation=%d role=%s room=%d", call.BenchID, accountLabel, len(call.Jobs), metadata.RegistryGeneration, metadata.PhysicalRole, metadata.RoomID)
 	reply.Pushed = len(call.Jobs)
 	writeBenchReply(w, reply)
+}
+
+// benchSession resolves the live World session by the account id the old form
+// carried or by the player the shared picker returns.
+func (handler BenchPushHandler) benchSession(call BenchPushRequest) (SessionHandle, bool) {
+	if call.AccountID != "" {
+		account, err := identity.AccountIDFrom(mustParseUUID(call.AccountID))
+		if err != nil {
+			return SessionHandle{}, false
+		}
+		return newestBenchSession(handler.Registry.ByAccountRole(account, domainrt.World))
+	}
+	if call.PlayerID <= 0 || handler.Registry == nil {
+		return SessionHandle{}, false
+	}
+	matched := make([]SessionHandle, 0)
+	for _, handle := range handler.Registry.ByPlayerRole(identity.PlayerID(call.PlayerID), domainrt.World) {
+		metadata, ok := handle.Metadata()
+		if !ok {
+			continue
+		}
+		if call.ServerID > 0 && int64(metadata.LogicalServerID) != call.ServerID {
+			continue
+		}
+		matched = append(matched, handle)
+	}
+	return newestBenchSession(matched)
 }
 
 // newestBenchSession picks the newest admitted generation: the bench belongs
@@ -195,12 +220,16 @@ func decodeBenchPush(raw []byte) (BenchPushRequest, error) {
 	if call.Probe && len(call.Jobs) != 0 {
 		return BenchPushRequest{}, errors.New("probe carries jobs")
 	}
-	if !call.Probe && (!d.ValidBenchID(call.BenchID) || !d.BenchJIT(call.JIT).Valid() || (call.Kind != "" && call.Kind != d.BenchKindDelivery) ||
+	if !call.Probe && (!d.ValidBenchID(call.BenchID) || !d.BenchJIT(call.JIT).Valid() ||
 		len(call.Jobs) < 1 || len(call.Jobs) > d.BenchBatchSize) {
-		return BenchPushRequest{}, errors.New("bench id, jit, kind or batch size")
+		return BenchPushRequest{}, errors.New("bench id, jit or batch size")
 	}
-	if mustParseUUID(call.AccountID).IsZero() {
-		return BenchPushRequest{}, errors.New("account")
+	if call.AccountID != "" {
+		if mustParseUUID(call.AccountID).IsZero() {
+			return BenchPushRequest{}, errors.New("account")
+		}
+	} else if call.PlayerID <= 0 || call.ServerID <= 0 {
+		return BenchPushRequest{}, errors.New("player and server")
 	}
 	return call, nil
 }
@@ -224,9 +253,6 @@ func benchPushFrame(call BenchPushRequest) (map[string]any, error) {
 		jobs = append(jobs, job)
 	}
 	frame := map[string]any{"bench_id": call.BenchID, "jit": call.JIT, "jobs": jobs}
-	if call.Kind != "" {
-		frame["kind"] = call.Kind
-	}
 	if call.Total > 0 {
 		frame["total_jobs"] = int64(call.Total)
 	}
@@ -301,9 +327,6 @@ func validateClientBenchPush(payload any) error {
 	jit, _ := object["jit"].(string)
 	if !d.ValidBenchID(benchID) || !d.BenchJIT(jit).Valid() {
 		return errors.New("bench push run fields")
-	}
-	if kind, present := object["kind"]; present && kind != d.BenchKindDelivery {
-		return errors.New("bench push kind")
 	}
 	if total, present := object["total_jobs"]; present {
 		value, ok := total.(int64)

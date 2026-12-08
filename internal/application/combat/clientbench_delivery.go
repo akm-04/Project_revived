@@ -1,7 +1,6 @@
 package combat
 
 import (
-	"context"
 	"fmt"
 	"time"
 
@@ -9,12 +8,12 @@ import (
 	"gxb.local/backend/v2/internal/foundation/ids"
 )
 
-// The delivery-throughput bench (owner request 2026-12-08). The server issues
-// synthetic MID 9901 jobs to one idle phone and measures the real upload path.
-// A job exists only in this process store: UploadClientResult records its
-// delivery here and never locks, stores or settles a combat row, so a bench run
-// cannot award anything or move player progress. The store is dropped at
-// restart and cleared by CleanupDelivery.
+// The one client bench (CLIENT_BENCH_V2, owner requirement 2026-12-08). The
+// server issues synthetic MID 9901 jobs to one idle phone and measures the real
+// upload path. A job exists only in this process store: UploadClientResult
+// records its delivery here and never locks, stores or settles a combat row, so
+// a bench run cannot award anything or move player progress. Finished runs are
+// persisted as history by the run store.
 
 const (
 	// DeliveryFaultDropReply stores a chunk and answers a retryable failure so
@@ -28,27 +27,33 @@ const (
 
 // BenchDeliveryJob is one job's delivery measurement. ReceivedAt is the first
 // STORED acknowledgement's server time; Duplicates counts later identical
-// resends (IDEMPOTENT).
+// resends (IDEMPOTENT). Matches is the server reference comparison.
 type BenchDeliveryJob struct {
-	Index      int
-	AttemptID  ids.UUID
-	Mode       d.ModeKey
-	EngineABI  string
-	CorpusID   string
-	EngineMS   int64
-	State      ClientUploadState
-	Result     ClientUploadResult
-	ReceivedAt time.Time
-	StoredAt   time.Time
-	Duplicates int
-	report     []byte
+	Index         int
+	AttemptID     ids.UUID
+	Mode          d.ModeKey
+	EngineABI     string
+	CorpusID      string
+	EngineMS      int64
+	State         ClientUploadState
+	Result        ClientUploadResult
+	ReceivedAt    time.Time
+	StoredAt      time.Time
+	Duplicates    int
+	Runs          int
+	Matches       bool
+	Outcome       d.Outcome
+	Draws         uint64
+	Reseeds       uint64
+	ReportSHA256  string
+	DeclineReason d.DeclineReason
+	Reference     d.BenchReference
+	report        []byte
 }
 
 func (job BenchDeliveryJob) reportHash() string { return d.ReportHash(job.report) }
 
 // BenchDeliveryRequest is one MID 9901 request the server served for the run.
-// RawBytes is the inflated JSON envelope, RequestBytes the HTTP body (the
-// journal's request_bytes), LatencyMS the dispatch duration.
 type BenchDeliveryRequest struct {
 	Sequence     int
 	ReceivedAt   time.Time
@@ -62,10 +67,11 @@ type BenchDeliveryRequest struct {
 
 // BenchDeliveryState is one delivery run's process-local evidence.
 type BenchDeliveryState struct {
-	IssuedAt time.Time
-	Faults   d.BenchFaults
-	Jobs     []BenchDeliveryJob
-	Requests []BenchDeliveryRequest
+	IssuedAt   time.Time
+	FinishedAt time.Time
+	Faults     d.BenchFaults
+	Jobs       []BenchDeliveryJob
+	Requests   []BenchDeliveryRequest
 
 	requestIndex   int
 	lastStoredAt   time.Time
@@ -102,8 +108,8 @@ type DeliveryRequestObservation struct {
 	Fault        string
 }
 
-// PlanClientBattleDelivery asks the delivery bench store for this chunk's
-// fault plan. A service without the bench store serves the request normally.
+// PlanClientBattleDelivery asks the bench store for this chunk's fault plan. A
+// service without the bench store serves the request normally.
 func (s Service) PlanClientBattleDelivery(attemptIDs []ids.UUID) (DeliveryRequestPlan, bool) {
 	if s.Bench == nil {
 		return DeliveryRequestPlan{}, false
@@ -119,64 +125,14 @@ func (s Service) RecordClientBattleDelivery(plan DeliveryRequestPlan, observatio
 	s.Bench.RecordDeliveryRequest(plan, observation)
 }
 
-// prepareDelivery is the delivery run's background half: read the settled
-// samples, rebuild each job's prepared input and deliver the real MID 9901
-// jobs. References are never resolved: a delivery run measures transport, not
-// the engine's result.
-func (service ClientBenchService) prepareDelivery(ctx context.Context, run *BenchRun, modes []d.ModeKey, jobs int) {
-	perMode := (jobs + len(modes) - 1) / max(len(modes), 1)
-	if perMode > d.BenchMaxPerMode {
-		perMode = d.BenchMaxPerMode
-	}
-	samples, err := service.readSamples(ctx, run.Target.LogicalServerID, modes, perMode)
-	if err != nil {
-		service.failDeliveryPreparation(run.ID, err)
-		return
-	}
-	snapshots, err := service.readSnapshots(ctx, samples)
-	if err != nil {
-		service.failDeliveryPreparation(run.ID, err)
-		return
-	}
-	built, wire, truncated, failure := service.buildDeliveryJobs(run, modes, jobs, samples, snapshots)
-	if failure != nil {
-		service.failDeliveryPreparation(run.ID, failure)
-		return
-	}
-	if len(built) == 0 {
-		service.failDeliveryPreparation(run.ID, fmt.Errorf("%w: no settled sample serves a delivery job", d.ErrBenchInvalidRequest))
-		return
-	}
-	issuedAt := service.now()
-	if err = service.Runs.RegisterDelivery(run.ID, built, run.Delivery.Faults, issuedAt); err != nil {
-		service.failDeliveryPreparation(run.ID, err)
-		return
-	}
-	service.Runs.Update(run.ID, func(current *BenchRun) {
-		current.Jobs, current.Wire, current.Truncated = built, wire, truncated
-		current.State = d.BenchReady
-		if current.Delivery != nil {
-			current.Delivery.IssuedAt = issuedAt
-		}
-		for index := range current.Modes {
-			current.Modes[index].NoSample = len(current.Modes[index].JobIndexes) == 0
-		}
-	})
-	service.push(ctx, run.ID, run.Target, run.JIT, d.BenchKindDelivery, wire)
-}
-
-func (service ClientBenchService) failDeliveryPreparation(runID string, cause error) {
-	service.Runs.Update(runID, func(current *BenchRun) {
-		current.State, current.Failure = d.BenchFailed, cause.Error()
-	})
-}
-
 // buildDeliveryJobs cycles the requested modes, minting one fresh synthetic
-// attempt per job so no settled attempt is ever re-addressed. The prepared
-// input is the server's canonical bytes, exactly as the timing bench sends it.
-func (service ClientBenchService) buildDeliveryJobs(run *BenchRun, modes []d.ModeKey, wanted int, samples map[d.ModeKey][]BenchSample, snapshots map[string][]byte) ([]d.BenchJob, []BenchJobWire, bool, error) {
+// attempt per job so no settled attempt is ever re-addressed, and resolves the
+// server reference of the same prepared input and seed. A mode with fewer
+// samples than jobs repeats its sample; the attempt id is fresh each time.
+func (service ClientBenchService) buildDeliveryJobs(run *BenchRun, modes []d.ModeKey, wanted int, samples map[d.ModeKey][]BenchSample, snapshots map[string][]byte, resolver BenchReferenceResolver) ([]d.BenchJob, []BenchJobWire, []d.BenchReference, bool, error) {
 	jobs := make([]d.BenchJob, 0, wanted)
 	wire := make([]BenchJobWire, 0, wanted)
+	references := make([]d.BenchReference, 0, wanted)
 	byMode := make(map[d.ModeKey][]int, len(modes))
 	cursors := make(map[d.ModeKey]int, len(modes))
 	for len(jobs) < wanted {
@@ -186,31 +142,31 @@ func (service ClientBenchService) buildDeliveryJobs(run *BenchRun, modes []d.Mod
 				break
 			}
 			modeSamples := samples[mode]
-			cursor := cursors[mode]
-			if cursor >= len(modeSamples) {
+			if len(modeSamples) == 0 {
 				continue
 			}
+			cursor := cursors[mode]
 			cursors[mode] = cursor + 1
-			sample := modeSamples[cursor]
+			sample := modeSamples[cursor%len(modeSamples)]
 			payload, ok := snapshots[sample.SnapshotHash]
 			if !ok {
-				return nil, nil, false, fmt.Errorf("%w: snapshot %s", d.ErrIntegrity, sample.SnapshotHash)
+				return nil, nil, nil, false, fmt.Errorf("%w: snapshot %s", d.ErrIntegrity, sample.SnapshotHash)
 			}
 			snapshot, err := d.DecodeSnapshot(payload, sample.SnapshotHash)
 			if err != nil {
-				return nil, nil, false, err
+				return nil, nil, nil, false, err
 			}
 			prepared, err := service.Prepare.PrepareInput(snapshot)
 			if err != nil {
-				return nil, nil, false, err
+				return nil, nil, nil, false, err
 			}
 			seed, err := service.newSeed()
 			if err != nil {
-				return nil, nil, false, err
+				return nil, nil, nil, false, err
 			}
 			attemptID, err := ids.NewUUID()
 			if err != nil {
-				return nil, nil, false, err
+				return nil, nil, nil, false, err
 			}
 			index := len(jobs)
 			job := d.BenchJob{
@@ -220,9 +176,14 @@ func (service ClientBenchService) buildDeliveryJobs(run *BenchRun, modes []d.Mod
 				BenchID: run.ID, Index: index,
 			}
 			if err = job.Validate(); err != nil {
-				return nil, nil, false, err
+				return nil, nil, nil, false, err
+			}
+			reference, err := resolver.Resolve(prepared.Canonical, seed)
+			if err != nil {
+				return nil, nil, nil, false, fmt.Errorf("%w: reference for %s: %v", d.ErrResolverPermanent, mode, err)
 			}
 			jobs = append(jobs, job)
+			references = append(references, reference)
 			wire = append(wire, benchJobWire(job, prepared.Canonical))
 			byMode[mode] = append(byMode[mode], index)
 			added = true
@@ -236,17 +197,21 @@ func (service ClientBenchService) buildDeliveryJobs(run *BenchRun, modes []d.Mod
 			current.Modes[index].JobIndexes = byMode[current.Modes[index].Mode]
 		}
 	})
-	return jobs, wire, len(jobs) < wanted, nil
+	return jobs, wire, references, len(jobs) < wanted, nil
 }
 
-// RegisterDelivery fills one run's delivery state and its attempt index. It
-// refuses an unknown run or a job repeated across the run.
-func (runs *ClientBenchRuns) RegisterDelivery(runID string, jobs []d.BenchJob, faults d.BenchFaults, issuedAt time.Time) error {
+// RegisterDelivery fills one run's delivery state, its attempt index and each
+// job's server reference. It refuses an unknown run or a job repeated across
+// the run.
+func (runs *ClientBenchRuns) RegisterDelivery(runID string, jobs []d.BenchJob, references []d.BenchReference, faults d.BenchFaults, issuedAt time.Time) error {
 	runs.mutex.Lock()
 	defer runs.mutex.Unlock()
 	run, ok := runs.runs[runID]
 	if !ok {
 		return d.ErrBenchUnknownRun
+	}
+	if len(references) != len(jobs) {
+		return d.ErrInvalid
 	}
 	if run.Delivery == nil {
 		run.Delivery = &BenchDeliveryState{}
@@ -264,6 +229,7 @@ func (runs *ClientBenchRuns) RegisterDelivery(runID string, jobs []d.BenchJob, f
 		}
 		state.Jobs[index] = BenchDeliveryJob{
 			Index: index, AttemptID: job.AttemptID, Mode: job.Mode, EngineABI: job.EngineABI, CorpusID: job.CorpusID,
+			Reference: references[index],
 		}
 		runs.delivery[job.AttemptID] = BenchDeliveryBinding{runID: runID, index: index}
 	}
@@ -277,10 +243,11 @@ func (runs *ClientBenchRuns) deliveryBinding(attemptID ids.UUID) (string, int, b
 }
 
 // RecordDelivery accepts one MID 9901 entry for a registered bench attempt and
-// records its measurement. handled is false for an attempt that is not a
-// delivery-bench job, so the caller takes the normal combat fence. A registered
-// attempt is fenced to the run's target account, player and gameplay context;
-// an identical resend answers IDEMPOTENT and a changed result conflicts.
+// records its measurement. handled is false for an attempt that is not a bench
+// job, so the caller takes the normal combat fence. A registered attempt is
+// fenced to the run's target account, player and gameplay context; an identical
+// resend answers IDEMPOTENT and a changed result conflicts. A diverged result
+// keeps its replay evidence, and the last result persists the run's history.
 func (runs *ClientBenchRuns) RecordDelivery(accountID string, playerID int64, contextID string, upload ClientUpload, now time.Time) (ClientUploadState, bool, error) {
 	if runs == nil {
 		return "", false, nil
@@ -319,20 +286,102 @@ func (runs *ClientBenchRuns) RecordDelivery(accountID string, playerID int64, co
 	job.ReceivedAt = now.UTC()
 	if upload.Result == ClientUploadDeclined {
 		job.State = ClientUploadStateDeclined
+		job.DeclineReason = upload.DeclineReason
 		run.Delivery.refusals++
+		runs.finishDeliveryLocked(run, now)
 		return ClientUploadStateDeclined, true, nil
 	}
 	job.report = append(job.report[:0], upload.Report...)
+	job.ReportSHA256 = d.ReportHash(upload.Report)
+	job.Outcome = upload.Outcome
+	job.Draws = upload.Draws
+	job.Reseeds = upload.Reseeds
 	job.State = ClientUploadStored
 	job.StoredAt = now.UTC()
+	job.Matches = job.Reference.Matches(upload.Outcome, job.ReportSHA256, upload.Draws, upload.Reseeds, true)
 	run.Delivery.stored++
 	run.Delivery.lastStoredAt = now.UTC()
+	if !job.Matches {
+		runs.writeEvidenceLocked(run, index)
+	}
+	runs.finishDeliveryLocked(run, now)
 	return ClientUploadStored, true, nil
 }
 
+// writeEvidenceLocked persists one diverged job's replay inputs and both
+// reports. A write failure is visible to the operator as a missing evidence
+// file, never as a failed delivery (the result itself is stored).
+func (runs *ClientBenchRuns) writeEvidenceLocked(run *BenchRun, index int) {
+	if !runs.Evidence.Configured() || index < 0 || index >= len(run.Wire) {
+		return
+	}
+	job := run.Delivery.Jobs[index]
+	wire := run.Wire[index]
+	phoneReport := string(job.report)
+	_ = runs.Evidence.Write(BenchEvidence{
+		BenchID: run.ID, JobIndex: index, AttemptID: wire.AttemptID, Mode: string(wire.Mode),
+		EngineABI: wire.EngineABI, Seed: wire.Stream.Seed,
+		PreparedInput: append([]byte(nil), wire.PreparedInput...),
+		ServerReport:  string(job.Reference.Report), ServerReportSHA256: job.Reference.ReportSHA256,
+		PhoneReport: &phoneReport, PhoneReportSHA256: job.ReportSHA256,
+		ClientOutcome: job.Outcome, ServerOutcome: job.Reference.Outcome,
+		ClientDraws: job.Draws, ServerDraws: job.Reference.Draws,
+		ClientReseeds: job.Reseeds, ServerReseeds: job.Reference.Reseeds,
+	})
+}
+
+// finishDeliveryLocked marks a run complete once every issued job has a stored
+// or declined result and persists its history record.
+func (runs *ClientBenchRuns) finishDeliveryLocked(run *BenchRun, now time.Time) {
+	state := run.Delivery
+	if state == nil || len(state.Jobs) == 0 {
+		return
+	}
+	if state.stored+state.refusals < len(state.Jobs) {
+		return
+	}
+	if state.FinishedAt.IsZero() {
+		state.FinishedAt = now.UTC()
+		run.FinishedAt = state.FinishedAt
+	}
+	runs.persistLocked(run)
+}
+
+// RecordSummary stores the phone's run counts and outbox depth.
+func (runs *ClientBenchRuns) RecordSummary(accountID string, summary d.BenchSummary) error {
+	if runs == nil {
+		return d.ErrBenchUnknownRun
+	}
+	if err := summary.Validate(); err != nil {
+		return err
+	}
+	runs.mutex.Lock()
+	defer runs.mutex.Unlock()
+	run, ok := runs.runs[summary.BenchID]
+	if !ok || run.Delivery == nil {
+		return d.ErrBenchUnknownRun
+	}
+	if run.Target.AccountID != accountID {
+		return d.ErrBenchForbidden
+	}
+	depth := summary.MaxOutboxDepth
+	run.Delivery.maxOutboxDepth = &depth
+	for _, row := range summary.Runs {
+		runID, index, found := runs.deliveryBinding(row.AttemptID)
+		if !found || runID != run.ID || index < 0 || index >= len(run.Delivery.Jobs) {
+			continue
+		}
+		run.Delivery.Jobs[index].Runs = row.Runs
+	}
+	if !run.FinishedAt.IsZero() {
+		runs.persistLocked(run)
+	}
+	return nil
+}
+
 // PlanDeliveryRequest decides one chunk's fault for the run the attempts
-// belong to. Bench is false when no attempt is a delivery-bench job or the
-// attempts span runs.
+// belong to. Bench is false when no attempt is a bench job or the attempts
+// span runs.
 func (runs *ClientBenchRuns) PlanDeliveryRequest(attemptIDs []ids.UUID) (DeliveryRequestPlan, bool) {
 	if runs == nil || len(attemptIDs) == 0 {
 		return DeliveryRequestPlan{}, false
@@ -394,8 +443,7 @@ func (runs *ClientBenchRuns) RecordDeliveryRequest(plan DeliveryRequestPlan, obs
 	}
 }
 
-// SetDeliveryOutboxDepth records the phone-reported maximum outbox depth, if a
-// future phone reports it.
+// SetDeliveryOutboxDepth records the phone-reported maximum outbox depth.
 func (runs *ClientBenchRuns) SetDeliveryOutboxDepth(runID string, depth int64) bool {
 	if runs == nil || depth < 0 {
 		return false
@@ -430,9 +478,41 @@ func (runs *ClientBenchRuns) CleanupDelivery(runID string) bool {
 	return true
 }
 
+// ExpireIfTimedOut fails a ready run whose last job deadline passed with
+// results still missing, and persists it, so a phone that never answered is a
+// finished history row instead of a forever-pending run.
+func (runs *ClientBenchRuns) ExpireIfTimedOut(runID string, now time.Time) {
+	if runs == nil {
+		return
+	}
+	runs.mutex.Lock()
+	defer runs.mutex.Unlock()
+	run, ok := runs.runs[runID]
+	if !ok || run.Delivery == nil || run.State != d.BenchReady {
+		return
+	}
+	if run.Delivery.stored+run.Delivery.refusals >= len(run.Delivery.Jobs) {
+		return
+	}
+	latest := int64(0)
+	for _, job := range run.Jobs {
+		if job.DeadlineUnix > latest {
+			latest = job.DeadlineUnix
+		}
+	}
+	if latest == 0 || now.Unix() <= latest {
+		return
+	}
+	run.State = d.BenchFailed
+	run.Failure = "timed out waiting for the phone"
+	run.FinishedAt = now.UTC()
+	runs.persistLocked(run)
+}
+
 // BenchDeliveryStatus is the delivery mode's status block.
 type BenchDeliveryStatus struct {
 	IssuedAt              time.Time                    `json:"issued_at"`
+	FinishedAt            time.Time                    `json:"finished_at"`
 	Faults                d.BenchFaults                `json:"faults"`
 	Jobs                  []BenchDeliveryJobStatus     `json:"jobs"`
 	Requests              []BenchDeliveryRequestStatus `json:"requests"`
@@ -448,20 +528,30 @@ type BenchDeliveryStatus struct {
 	ResultsPerSecond      float64                      `json:"results_per_second"`
 	TimeToArrival         d.BenchLatency               `json:"time_to_arrival"`
 	MaxOutboxDepth        *int64                       `json:"max_outbox_depth"`
+	Matches               int                          `json:"matches"`
+	Diverged              int                          `json:"diverged"`
 	Complete              bool                         `json:"complete"`
 }
 
 // BenchDeliveryJobStatus is one job's row.
 type BenchDeliveryJobStatus struct {
-	Index           int       `json:"index"`
-	AttemptID       string    `json:"attempt_id"`
-	Mode            d.ModeKey `json:"mode"`
-	EngineMS        int64     `json:"engine_ms"`
-	State           string    `json:"state"`
-	Result          string    `json:"result"`
-	ReceivedAt      time.Time `json:"received_at"`
-	TimeToArrivalMS int64     `json:"time_to_arrival_ms"`
-	Duplicates      int       `json:"duplicates"`
+	Index           int             `json:"index"`
+	AttemptID       string          `json:"attempt_id"`
+	Mode            d.ModeKey       `json:"mode"`
+	EngineABI       string          `json:"engine_abi"`
+	EngineMS        int64           `json:"engine_ms"`
+	State           string          `json:"state"`
+	Result          string          `json:"result"`
+	ReceivedAt      time.Time       `json:"received_at"`
+	TimeToArrivalMS int64           `json:"time_to_arrival_ms"`
+	Duplicates      int             `json:"duplicates"`
+	Runs            int             `json:"runs"`
+	Matches         bool            `json:"matches"`
+	Outcome         d.Outcome       `json:"outcome"`
+	Draws           uint64          `json:"draws"`
+	Reseeds         uint64          `json:"reseeds"`
+	ReportSHA256    string          `json:"report_sha256"`
+	DeclineReason   d.DeclineReason `json:"decline_reason,omitempty"`
 }
 
 // BenchDeliveryRequestStatus is one 9901 request's row.
@@ -483,7 +573,8 @@ func buildDeliveryStatus(run BenchRun) *BenchDeliveryStatus {
 		return nil
 	}
 	status := &BenchDeliveryStatus{
-		IssuedAt: state.IssuedAt, Faults: state.Faults, JobCount: len(state.Jobs), Stored: state.stored,
+		IssuedAt: state.IssuedAt, FinishedAt: state.FinishedAt, Faults: state.Faults,
+		JobCount: len(state.Jobs), Stored: state.stored,
 		Refusals: state.refusals, Duplicates: state.duplicates, Resends: state.resends,
 		Pending: len(state.Jobs) - state.stored - state.refusals, RequestCount: len(state.Requests),
 		MaxOutboxDepth: state.maxOutboxDepth, Jobs: make([]BenchDeliveryJobStatus, 0, len(state.Jobs)),
@@ -492,8 +583,18 @@ func buildDeliveryStatus(run BenchRun) *BenchDeliveryStatus {
 	arrivals := make([]time.Duration, 0, len(state.Jobs))
 	for index, job := range state.Jobs {
 		row := BenchDeliveryJobStatus{
-			Index: index, AttemptID: job.AttemptID.String(), Mode: job.Mode, EngineMS: job.EngineMS,
-			State: string(job.State), Result: string(job.Result), ReceivedAt: job.ReceivedAt, Duplicates: job.Duplicates,
+			Index: index, AttemptID: job.AttemptID.String(), Mode: job.Mode, EngineABI: job.EngineABI,
+			EngineMS: job.EngineMS, State: string(job.State), Result: string(job.Result), ReceivedAt: job.ReceivedAt,
+			Duplicates: job.Duplicates, Runs: job.Runs, Matches: job.Matches, Outcome: job.Outcome,
+			Draws: job.Draws, Reseeds: job.Reseeds, ReportSHA256: job.ReportSHA256, DeclineReason: job.DeclineReason,
+		}
+		if job.State == ClientUploadStored || job.State == ClientUploadIdempotent {
+			row.Matches = job.Matches
+			if job.Matches {
+				status.Matches++
+			} else {
+				status.Diverged++
+			}
 		}
 		if !job.ReceivedAt.IsZero() && job.ReceivedAt.After(state.IssuedAt) {
 			arrival := job.ReceivedAt.Sub(state.IssuedAt)
@@ -516,8 +617,12 @@ func buildDeliveryStatus(run BenchRun) *BenchDeliveryStatus {
 		status.MeanResultsPerRequest = float64(totalDeliveryResults(state.Requests)) / float64(status.RequestCount)
 	}
 	status.TimeToArrival = d.BenchLatencyOf(arrivals)
-	if !state.IssuedAt.IsZero() && !state.lastStoredAt.IsZero() && state.lastStoredAt.After(state.IssuedAt) {
-		wall := state.lastStoredAt.Sub(state.IssuedAt)
+	end := state.lastStoredAt
+	if !state.FinishedAt.IsZero() {
+		end = state.FinishedAt
+	}
+	if !state.IssuedAt.IsZero() && !end.IsZero() && end.After(state.IssuedAt) {
+		wall := end.Sub(state.IssuedAt)
 		status.TotalWallMS = wall.Milliseconds()
 		if wall > 0 {
 			status.ResultsPerSecond = float64(state.stored) / wall.Seconds()

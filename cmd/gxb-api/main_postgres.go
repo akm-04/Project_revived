@@ -1842,12 +1842,17 @@ func main() {
 	// Mismatch evidence lives under the OTA root, the writable data directory
 	// this process already owns, so it survives a restart without a migration.
 	benchEvidenceRoot := ""
+	benchHistoryRoot := ""
 	if cfg.OTARoot != "" {
 		benchEvidenceRoot = filepath.Join(cfg.OTARoot, "bench-evidence")
+		benchHistoryRoot = filepath.Join(cfg.OTARoot, "bench-runs")
 	}
+	benchEvidence := appcombat.BenchEvidenceStore{Root: benchEvidenceRoot}
+	benchRuns.Evidence = benchEvidence
+	benchRuns.History = appcombat.BenchHistoryStore{Root: benchHistoryRoot, EvidenceRoot: benchEvidenceRoot}
 	benchService := appcombat.ClientBenchService{
 		Runner: runner, Store: combatstore.Store{}, Prepare: benchReferences, Resolver: benchReferences,
-		Delivery: benchChannel, Runs: benchRuns, Evidence: appcombat.BenchEvidenceStore{Root: benchEvidenceRoot},
+		Delivery: benchChannel, Runs: benchRuns, Evidence: benchEvidence,
 	}
 	benchCommands := appcombat.ClientBenchCommands{Service: benchService}
 	benchModule := bindModule(benchCommands.Module(), benchCommands.Handlers(), benchCommands.Reads())

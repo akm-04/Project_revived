@@ -10,68 +10,73 @@ import (
 	"time"
 
 	d "gxb.local/backend/v2/internal/domain/combat"
-	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/ids"
 )
 
-func benchEvidenceActor(t *testing.T) identity.ActorContext {
+const benchTestContext = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb"
+
+// benchDeliveryRun registers one ready run with one pushed job and its server
+// reference, so a MID 9901 upload can be recorded directly.
+func benchDeliveryRun(t *testing.T, reference d.BenchReference, prepared json.RawMessage) (*ClientBenchRuns, *BenchRun, d.BenchJob) {
 	t.Helper()
-	parsed, err := ids.ParseUUID(benchTestAccount)
+	run := &BenchRun{
+		ID: benchTestID(t), Target: BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3, ContextID: benchTestContext},
+		Battles: 1, JIT: d.BenchJITOff, State: d.BenchReady, StartedAt: time.Unix(1700000000, 0).UTC(),
+		Modes: []BenchModeRun{{Mode: d.ModeOneOnOne, JobIndexes: []int{0}}},
+	}
+	attemptID, err := ids.NewUUID()
 	if err != nil {
 		t.Fatal(err)
 	}
-	account, err := identity.AccountIDFrom(parsed)
-	if err != nil {
+	seed := [6]uint32{1, 2, 3, 4, 5, 6}
+	job := d.BenchJob{
+		AttemptID: attemptID, Mode: d.ModeOneOnOne, EngineABI: d.ClientEngineABI, CorpusID: "corpus",
+		TransformID: "transform", SnapshotHash: "snapshot", PreparedInputHash: "prepared",
+		Seed: seed, DeadlineUnix: time.Now().Add(time.Hour).Unix(), BenchID: run.ID, Index: 0,
+	}
+	wire := BenchJobWire{
+		AttemptID: attemptID.String(), Mode: string(d.ModeOneOnOne), EngineABI: d.ClientEngineABI,
+		CorpusID: "corpus", TransformID: "transform", SnapshotHash: "snapshot", PreparedInputHash: "prepared",
+		PreparedInput: prepared, Stream: BenchStreamWire{Policy: d.ClientEntropyPolicyVersion, Seed: seed},
+		DeadlineUnix: job.DeadlineUnix, BenchID: run.ID, JobIndex: 0,
+	}
+	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
+	runs.Create(run)
+	runs.Update(run.ID, func(current *BenchRun) {
+		current.Jobs = []d.BenchJob{job}
+		current.Wire = []BenchJobWire{wire}
+	})
+	if err = runs.RegisterDelivery(run.ID, []d.BenchJob{job}, []d.BenchReference{reference}, d.BenchFaults{}, run.StartedAt); err != nil {
 		t.Fatal(err)
 	}
-	return identity.ActorContext{AccountID: account, PlayerID: 7, LogicalServerID: 3}
+	return runs, run, job
 }
 
-// TestClientBenchMismatchPersistsReplayEvidence is CLIENT_BATTLE_DETERMINISTIC_MATH_V1
-// rule 5: a diverged job writes a replayable evidence file, the operator read
-// returns it, the status names it, and the phone's full report fills it once the
-// requested chunks arrive.
-func TestClientBenchMismatchPersistsReplayEvidence(t *testing.T) {
+// TestClientBenchDivergedUploadPersistsReplayEvidence is CLIENT_BATTLE_DETERMINISTIC_MATH_V1
+// rule 5: a job whose stored result differs from the server reference writes a
+// replayable evidence file from the MID 9901 upload, the operator read returns
+// it and the status names it.
+func TestClientBenchDivergedUploadPersistsReplayEvidence(t *testing.T) {
 	serverReport := `{"frames":900,"star":2}`
 	phoneReport := `{"frames":901,"star":2}`
 	serverOutcome := d.Outcome{Star: 2, Frames: 900}
 	clientOutcome := d.Outcome{Star: 2, Frames: 901}
 	preparedInput := json.RawMessage(`{"os_time":1700000000,"team_a":[]}`)
-	seed := [6]uint32{1, 2, 3, 4, 5, 6}
 	serverHash := d.ReportHash([]byte(serverReport))
 	phoneHash := d.ReportHash([]byte(phoneReport))
+	reference := d.BenchReference{Outcome: serverOutcome, ReportSHA256: serverHash, Report: []byte(serverReport), Draws: 7, Reseeds: 1, WallMS: 20}
 
-	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
-	run := &BenchRun{
-		ID: benchTestID(t), Target: BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3},
-		PerMode: 1, JIT: d.BenchJITOff, State: d.BenchReady, StartedAt: time.Unix(1700000000, 0).UTC(),
-		Modes: []BenchModeRun{{Mode: d.ModeOneOnOne, JobIndexes: []int{0}}},
-		Jobs:  []d.BenchJob{{Mode: d.ModeOneOnOne, EngineABI: d.ClientEngineABI, DeadlineUnix: time.Now().Add(time.Hour).Unix(), BenchID: "0123456789abcdef0123456789abcdef"}},
-		Wire: []BenchJobWire{{
-			AttemptID: "11111111-1111-4111-8111-111111111111", Mode: string(d.ModeOneOnOne), EngineABI: d.ClientEngineABI,
-			PreparedInput: preparedInput, Stream: BenchStreamWire{Policy: d.ClientEntropyPolicyVersion, Seed: seed},
-			BenchID: "0123456789abcdef0123456789abcdef", JobIndex: 0,
-		}},
-		References: []d.BenchReference{{Outcome: serverOutcome, ReportSHA256: serverHash, Report: []byte(serverReport), Draws: 7, Reseeds: 1}},
-		Results:    map[int]d.BenchUpload{},
-		Sent:       1,
-	}
-	run.Jobs[0].BenchID = run.ID
-	run.Wire[0].BenchID = run.ID
-	runs.Create(run)
+	runs, run, job := benchDeliveryRun(t, reference, preparedInput)
+	evidenceRoot := t.TempDir()
+	runs.Evidence = BenchEvidenceStore{Root: evidenceRoot}
+	service := ClientBenchService{Runs: runs, Evidence: runs.Evidence}
 
-	service := ClientBenchService{Runs: runs, Evidence: BenchEvidenceStore{Root: t.TempDir()}}
-	upload := d.BenchUpload{
-		BenchID: run.ID, JobIndex: 0, Result: d.BenchUploaded, Outcome: clientOutcome,
-		ReportSHA256: phoneHash, Draws: 8, Reseeds: 2,
-	}
-	if _, err := service.Record(benchTestAccount, upload); err != nil {
-		t.Fatal(err)
-	}
-	actor := benchEvidenceActor(t)
-	requested, err := service.RecordMismatchForActor(context.Background(), actor, upload)
-	if err != nil || !requested {
-		t.Fatalf("mismatch requested=%t err=%v", requested, err)
+	state, handled, err := runs.RecordDelivery(benchTestAccount, 7, benchTestContext, ClientUpload{
+		AttemptID: job.AttemptID, EngineABI: d.ClientEngineABI, CorpusID: "corpus", EngineMS: 40,
+		Result: ClientUploadUploaded, Outcome: clientOutcome, Report: []byte(phoneReport), Draws: 8, Reseeds: 2,
+	}, time.Unix(1700000001, 0))
+	if err != nil || !handled || state != ClientUploadStored {
+		t.Fatalf("recorded state=%q handled=%t err=%v", state, handled, err)
 	}
 
 	stored, err := service.Evidence.Read(run.ID, 0)
@@ -86,9 +91,10 @@ func TestClientBenchMismatchPersistsReplayEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	if stored.BenchID != run.ID || stored.JobIndex != 0 || stored.Mode != string(d.ModeOneOnOne) ||
-		stored.EngineABI != d.ClientEngineABI || stored.Seed != seed ||
+		stored.EngineABI != d.ClientEngineABI || stored.Seed != job.Seed ||
 		!reflect.DeepEqual(gotInput, wantInput) || stored.ServerReport != serverReport ||
-		stored.ServerReportSHA256 != serverHash || stored.PhoneReportSHA256 != phoneHash || stored.PhoneReport != nil {
+		stored.ServerReportSHA256 != serverHash || stored.PhoneReportSHA256 != phoneHash ||
+		stored.PhoneReport == nil || *stored.PhoneReport != phoneReport {
 		t.Fatalf("evidence %+v", stored)
 	}
 	if stored.ClientDraws != 8 || stored.ServerDraws != 7 || stored.ClientReseeds != 2 || stored.ServerReseeds != 1 ||
@@ -111,19 +117,14 @@ func TestClientBenchMismatchPersistsReplayEvidence(t *testing.T) {
 			t.Fatalf("evidence file is missing %q: %s", key, raw)
 		}
 	}
-	if string(fields["phone_report"]) != "null" {
-		t.Fatalf("missing phone report is not null: %s", fields["phone_report"])
-	}
 
 	status, err := service.Status(run.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(status.Evidence) != 1 || status.Evidence[0].JobIndex != 0 || status.Evidence[0].Path != service.Evidence.Path(run.ID, 0) {
-		t.Fatalf("status evidence %+v", status.Evidence)
-	}
-	if status.EvidenceDir != service.Evidence.Directory(run.ID) {
-		t.Fatalf("status evidence dir %q", status.EvidenceDir)
+	if status.Mismatches != 1 || len(status.Evidence) != 1 || status.Evidence[0].JobIndex != 0 ||
+		status.Evidence[0].Path != service.Evidence.Path(run.ID, 0) || status.EvidenceDir != service.Evidence.Directory(run.ID) {
+		t.Fatalf("status evidence %+v", status)
 	}
 
 	commands := ClientBenchCommands{Service: service}
@@ -132,50 +133,60 @@ func TestClientBenchMismatchPersistsReplayEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	readEvidence, ok := read.(BenchEvidence)
-	if !ok || readEvidence.ServerReport != serverReport || readEvidence.PhoneReport != nil {
+	if !ok || readEvidence.ServerReport != serverReport || readEvidence.PhoneReport == nil || *readEvidence.PhoneReport != phoneReport {
 		t.Fatalf("operator read %#v", read)
-	}
-
-	chunk := d.BenchReportChunk{
-		BenchID: run.ID, JobIndex: 0, Bytes: int64(len(phoneReport)), ChunkIndex: 0, ChunkCount: 1,
-		Data: []byte(phoneReport), ReportSHA256: phoneHash,
-	}
-	if err = service.RecordReportChunkForActor(context.Background(), actor, chunk); err != nil {
-		t.Fatal(err)
-	}
-	stored, err = service.Evidence.Read(run.ID, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if stored.PhoneReport == nil || *stored.PhoneReport != phoneReport || stored.PhoneReportSHA256 != phoneHash {
-		t.Fatalf("phone report not filled: %+v", stored)
 	}
 }
 
-// TestClientBenchMatchingJobRequestsNoEvidence proves a MATCH writes no
-// evidence and asks the phone for nothing.
-func TestClientBenchMatchingJobRequestsNoEvidence(t *testing.T) {
+// TestClientBenchMatchingUploadWritesNoEvidence proves a MATCH writes no
+// evidence file.
+func TestClientBenchMatchingUploadWritesNoEvidence(t *testing.T) {
 	report := []byte(`{"frames":900}`)
 	hash := d.ReportHash(report)
-	run := &BenchRun{
-		ID: benchTestID(t), Target: BenchTarget{AccountID: benchTestAccount, PlayerID: 7, LogicalServerID: 3},
-		Jobs:       []d.BenchJob{{DeadlineUnix: time.Now().Add(time.Hour).Unix()}},
-		Wire:       []BenchJobWire{{}},
-		References: []d.BenchReference{{Outcome: d.Outcome{Star: 1, Frames: 900}, ReportSHA256: hash, Report: report, Draws: 1, Reseeds: 1}},
-		Results:    map[int]d.BenchUpload{},
+	reference := d.BenchReference{Outcome: d.Outcome{Star: 1, Frames: 900}, ReportSHA256: hash, Report: report, Draws: 1, Reseeds: 1}
+	runs, run, job := benchDeliveryRun(t, reference, json.RawMessage(`{}`))
+	evidenceRoot := t.TempDir()
+	runs.Evidence = BenchEvidenceStore{Root: evidenceRoot}
+
+	state, handled, err := runs.RecordDelivery(benchTestAccount, 7, benchTestContext, ClientUpload{
+		AttemptID: job.AttemptID, EngineABI: d.ClientEngineABI, CorpusID: "corpus", EngineMS: 10,
+		Result: ClientUploadUploaded, Outcome: d.Outcome{Star: 1, Frames: 900}, Report: report, Draws: 1, Reseeds: 1,
+	}, time.Unix(1700000001, 0))
+	if err != nil || !handled || state != ClientUploadStored {
+		t.Fatalf("recorded state=%q handled=%t err=%v", state, handled, err)
 	}
-	runs := NewClientBenchRuns(time.Unix(1700000000, 0))
-	runs.Create(run)
-	service := ClientBenchService{Runs: runs, Evidence: BenchEvidenceStore{Root: t.TempDir()}}
-	upload := d.BenchUpload{BenchID: run.ID, JobIndex: 0, Result: d.BenchUploaded, Outcome: d.Outcome{Star: 1, Frames: 900}, ReportSHA256: hash, Draws: 1, Reseeds: 1}
-	if _, err := service.Record(benchTestAccount, upload); err != nil {
+	if _, err = runs.Evidence.Read(run.ID, 0); !os.IsNotExist(err) {
+		t.Fatalf("a matching job wrote evidence: %v", err)
+	}
+}
+
+// TestClientBenchSummaryRecordsPhoneCountsAndOutboxDepth proves the MID 9903
+// summary lands on the run and only its target account may send it.
+func TestClientBenchSummaryRecordsPhoneCountsAndOutboxDepth(t *testing.T) {
+	reference := d.BenchReference{Outcome: d.Outcome{Star: 1, Frames: 900}, ReportSHA256: d.ReportHash([]byte("r")), Report: []byte("r")}
+	runs, run, job := benchDeliveryRun(t, reference, json.RawMessage(`{}`))
+	runs.History = BenchHistoryStore{Root: t.TempDir()}
+	runs.Update(run.ID, func(current *BenchRun) { current.FinishedAt = time.Unix(1700000002, 0).UTC() })
+	summary := d.BenchSummary{BenchID: run.ID, MaxOutboxDepth: 3, Runs: []d.BenchRunCount{{AttemptID: job.AttemptID, Runs: 2}}}
+	if err := runs.RecordSummary(benchTestAccount, summary); err != nil {
 		t.Fatal(err)
 	}
-	requested, err := service.RecordMismatchForActor(context.Background(), benchEvidenceActor(t), upload)
-	if err != nil || requested {
-		t.Fatalf("matching job requested=%t err=%v", requested, err)
+	record, err := runs.History.Read(run.ID)
+	if err != nil {
+		t.Fatalf("the summary did not reach the persisted run: %v", err)
 	}
-	if _, err = service.Evidence.Read(run.ID, 0); !os.IsNotExist(err) {
-		t.Fatalf("a matching job wrote evidence: %v", err)
+	if record.Status.Delivery == nil || record.Status.Delivery.MaxOutboxDepth == nil || *record.Status.Delivery.MaxOutboxDepth != 3 ||
+		len(record.Status.Delivery.Jobs) != 1 || record.Status.Delivery.Jobs[0].Runs != 2 {
+		t.Fatalf("persisted summary %+v", record.Status.Delivery)
+	}
+	stored, _ := runs.Get(run.ID)
+	if stored.Delivery.maxOutboxDepth == nil || *stored.Delivery.maxOutboxDepth != 3 || stored.Delivery.Jobs[0].Runs != 2 {
+		t.Fatalf("summary not recorded: %+v", stored.Delivery)
+	}
+	if err := runs.RecordSummary("cccccccc-3333-4333-8333-cccccccccccc", summary); err != d.ErrBenchForbidden {
+		t.Fatalf("a foreign account recorded the summary: %v", err)
+	}
+	if err := runs.RecordSummary(benchTestAccount, d.BenchSummary{BenchID: run.ID, MaxOutboxDepth: -1}); err == nil {
+		t.Fatal("a negative depth was accepted")
 	}
 }

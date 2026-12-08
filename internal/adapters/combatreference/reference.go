@@ -11,7 +11,6 @@ import (
 	app "gxb.local/backend/v2/internal/application/combat"
 	"gxb.local/backend/v2/internal/content/combatcorpus"
 	d "gxb.local/backend/v2/internal/domain/combat"
-	"gxb.local/backend/v2/internal/foundation/cputime"
 )
 
 // Factory opens one warmed engine per bench run.
@@ -47,14 +46,10 @@ type reference struct {
 // interval, which is the same boundary the phone's engine_ms uses. Nothing here
 // writes an attempt or a resolution.
 func (r *reference) Resolve(prepared json.RawMessage, seed [6]uint32) (d.BenchReference, error) {
-	var wall, processCPU int64
+	var wall int64
 	result, err := r.runner.ResolveObserved(prepared, seed, func() func() {
 		started := time.Now()
-		cpuStarted := cputime.Total()
-		return func() {
-			wall = time.Since(started).Milliseconds()
-			processCPU = (cputime.Total() - cpuStarted).Milliseconds()
-		}
+		return func() { wall = time.Since(started).Milliseconds() }
 	})
 	if err != nil {
 		return d.BenchReference{}, err
@@ -66,7 +61,6 @@ func (r *reference) Resolve(prepared json.RawMessage, seed [6]uint32) (d.BenchRe
 		Draws:        result.EntropyDraws,
 		Reseeds:      result.EntropyReseeds,
 		WallMS:       wall,
-		ProcessCPUS:  processCPU,
 	}, nil
 }
 

@@ -45,13 +45,13 @@ func TestClientProbesAndPushesOverTheBenchChannel(t *testing.T) {
 	token := "bench-token"
 	server := benchChannelServer(t, token, func(request map[string]any) any {
 		if request["probe"] == true {
-			return map[string]any{"online": true, "player_id": 7, "logical_server_id": 3}
+			return map[string]any{"online": true, "account_id": "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", "player_id": 7, "logical_server_id": 3}
 		}
 		jobs, _ := request["jobs"].([]any)
 		return map[string]any{"online": true, "pushed": len(jobs)}
 	})
 	client := Client{URL: server.URL, Token: token}
-	target, online, err := client.Target(context.Background(), "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa")
+	target, online, err := client.Target(context.Background(), app.BenchTargetQuery{AccountID: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"})
 	if err != nil || !online || target.PlayerID != 7 || target.LogicalServerID != 3 {
 		t.Fatalf("target %+v online %v err %v", target, online, err)
 	}
@@ -64,7 +64,7 @@ func TestClientProbesAndPushesOverTheBenchChannel(t *testing.T) {
 func TestClientRefusesAnIncompleteOrRefusedChannelReply(t *testing.T) {
 	server := benchChannelServer(t, "t", func(request map[string]any) any {
 		if request["probe"] == true {
-			return map[string]any{"online": true, "player_id": 7, "logical_server_id": 3}
+			return map[string]any{"online": true, "account_id": "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", "player_id": 7, "logical_server_id": 3}
 		}
 		if request["bench_id"] == "error" {
 			return map[string]any{"online": true, "error": "session gone"}
@@ -79,17 +79,17 @@ func TestClientRefusesAnIncompleteOrRefusedChannelReply(t *testing.T) {
 	if err := client.Push(context.Background(), target, app.BenchPush{BenchID: "short", JIT: d.BenchJITOn, Jobs: []app.BenchJobWire{{JobIndex: 0}, {JobIndex: 1}}}); err == nil || !strings.Contains(err.Error(), "wrote 1 of 2") {
 		t.Fatalf("short push error %v", err)
 	}
-	if _, online, err := client.Target(context.Background(), target.AccountID); err != nil || !online {
+	if _, online, err := client.Target(context.Background(), app.BenchTargetQuery{AccountID: target.AccountID}); err != nil || !online {
 		t.Fatalf("offline-shaped probe online %v err %v", online, err)
 	}
 	server.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "boom", http.StatusInternalServerError) })
-	if _, _, err := client.Target(context.Background(), target.AccountID); err == nil || !strings.Contains(err.Error(), "status 500") {
+	if _, _, err := client.Target(context.Background(), app.BenchTargetQuery{AccountID: target.AccountID}); err == nil || !strings.Contains(err.Error(), "status 500") {
 		t.Fatalf("status error %v", err)
 	}
 }
 
 func TestClientIsUnavailableWithoutConfiguration(t *testing.T) {
-	if _, _, err := (Client{}).Target(context.Background(), "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"); err == nil {
+	if _, _, err := (Client{}).Target(context.Background(), app.BenchTargetQuery{AccountID: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"}); err == nil {
 		t.Fatal("an unconfigured client probed")
 	}
 	target := app.BenchTarget{AccountID: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", PlayerID: 7, LogicalServerID: 3}
@@ -137,7 +137,7 @@ func (transport *auditBenchRedirectTransport) RoundTrip(request *http.Request) (
 func TestClientRefusesANonLoopbackChannelBeforeSending(t *testing.T) {
 	transport := &auditBenchTransport{}
 	client := Client{URL: "http://example.invalid:8765", Token: "synthetic-audit-marker", HTTP: &http.Client{Transport: transport}}
-	if _, _, err := client.Target(context.Background(), "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"); err == nil || transport.calls != 0 || transport.carriedToken {
+	if _, _, err := client.Target(context.Background(), app.BenchTargetQuery{AccountID: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"}); err == nil || transport.calls != 0 || transport.carriedToken {
 		t.Fatalf("non-loopback accepted: calls=%d carried_header=%v err=%v (no network used)", transport.calls, transport.carriedToken, err)
 	}
 }
@@ -145,7 +145,7 @@ func TestClientRefusesANonLoopbackChannelBeforeSending(t *testing.T) {
 func TestClientRefusesAnExternalRedirect(t *testing.T) {
 	transport := &auditBenchRedirectTransport{}
 	client := Client{URL: "http://127.0.0.1:8765", Token: "synthetic-audit-marker", HTTP: &http.Client{Transport: transport}}
-	if _, _, err := client.Target(context.Background(), "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"); err == nil || transport.calls != 1 || transport.escaped {
+	if _, _, err := client.Target(context.Background(), app.BenchTargetQuery{AccountID: "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa"}); err == nil || transport.calls != 1 || transport.escaped {
 		t.Fatalf("external redirect followed: calls=%d escaped=%v err=%v (no network used)", transport.calls, transport.escaped, err)
 	}
 }

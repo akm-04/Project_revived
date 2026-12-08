@@ -9,11 +9,11 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -35,21 +35,23 @@ import (
 	"gxb.local/backend/v2/internal/protocol/limits"
 )
 
-// T0074's native proof: a bench run on a migrated, content-deployed disposable
-// database seeded with settled attempts for TOP_FLOOR and ONE_ON_ONE. The run
-// reads the real sample store, rebuilds prepared inputs, records server
-// references, pushes at most eight jobs per batch and answers the status read
-// with the comparison the operator sees. No attempt, reward or counter changes.
+// CLIENT_BENCH_V2 native proof: one run on a migrated, content-deployed
+// disposable database seeded with settled attempts. The run reads the real
+// sample store, rebuilds prepared inputs, records server references, pushes
+// real client battle jobs and answers the status read with the MATCH/DIVERGED
+// comparison the operator sees. One job is forced to diverge, so the evidence
+// path runs too. No attempt, reward, resolution or route sample is written.
 
 type benchDelivery struct {
 	account string
 	player  int64
 	server  int64
+	context string
 	batches [][]app.BenchJobWire
 }
 
-func (delivery *benchDelivery) Target(context.Context, string) (app.BenchTarget, bool, error) {
-	return app.BenchTarget{AccountID: delivery.account, PlayerID: delivery.player, LogicalServerID: delivery.server}, true, nil
+func (delivery *benchDelivery) Target(context.Context, app.BenchTargetQuery) (app.BenchTarget, bool, error) {
+	return app.BenchTarget{AccountID: delivery.account, PlayerID: delivery.player, LogicalServerID: delivery.server, ContextID: delivery.context}, true, nil
 }
 
 func (delivery *benchDelivery) Push(_ context.Context, _ app.BenchTarget, push app.BenchPush) error {
@@ -65,7 +67,7 @@ func benchPool(t *testing.T) (*pg.Pool, context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 	t.Cleanup(cancel)
-	pool, err := pg.Open(ctx, dsn, pg.PoolSettings{MaxConns: 4, MaxConnLifetime: time.Minute, MaxConnIdleTime: time.Minute, HealthCheckPeriod: time.Second, ApplicationName: "t0074-client-bench"})
+	pool, err := pg.Open(ctx, dsn, pg.PoolSettings{MaxConns: 4, MaxConnLifetime: time.Minute, MaxConnIdleTime: time.Minute, HealthCheckPeriod: time.Second, ApplicationName: "t0138-client-bench"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,15 +91,15 @@ func benchServerAndAccount(t *testing.T, ctx context.Context, pool *pg.Pool, ser
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = pool.Raw().Exec(ctx, "INSERT INTO logical_servers(logical_server_id,name,first_opened_at,directory_visible,existing_login_allowed,new_character_allowed,next_player_id,max_player_id,state_version,created_at) VALUES($1,'T0074 client bench',clock_timestamp(),true,true,true,$2,$3,1,clock_timestamp())", server, player, (server+1)*100000-1)
+	_, err = pool.Raw().Exec(ctx, "INSERT INTO logical_servers(logical_server_id,name,first_opened_at,directory_visible,existing_login_allowed,new_character_allowed,next_player_id,max_player_id,state_version,created_at) VALUES($1,'T0138 client bench',clock_timestamp(),true,true,true,$2,$3,1,clock_timestamp())", server, player, (server+1)*100000-1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = pool.Raw().Exec(ctx, "INSERT INTO accounts(account_id,account_uid,status,created_at) VALUES($1,$2,'ACTIVE',clock_timestamp())", account.String(), "t0074-bench-"+account.String())
+	_, err = pool.Raw().Exec(ctx, "INSERT INTO accounts(account_id,account_uid,status,created_at) VALUES($1,$2,'ACTIVE',clock_timestamp())", account.String(), "t0138-bench-"+account.String())
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = pool.Raw().Exec(ctx, "INSERT INTO players(player_id,account_id,logical_server_id,created_at,bootstrap_profile_version) VALUES($1,$2,$3,clock_timestamp(),'t0074-bench')", player, account.String(), server)
+	_, err = pool.Raw().Exec(ctx, "INSERT INTO players(player_id,account_id,logical_server_id,created_at,bootstrap_profile_version) VALUES($1,$2,$3,clock_timestamp(),'t0138-bench')", player, account.String(), server)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,36 +190,13 @@ func benchInsertSettledAttempt(t *testing.T, ctx context.Context, pool *pg.Pool,
 		t.Fatal(err)
 	}
 	terminal := startedAt.Add(30 * time.Second)
-	_, err := pool.Raw().Exec(ctx, "INSERT INTO combat_attempts(attempt_id,domain_kind,authority_scope,domain_locator,actor_player_id,gameplay_context_id,generation_ref,start_fingerprint,trust_profile_id,trust_profile_version,snapshot_hash,rules_corpus_version,entropy_policy_version,entropy_key_version,resolver_status,state,started_at,result_deadline,state_version,resolution_hash,terminal_kind,terminal_at,semantic_receipt_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'SERVER_REPORT_AUTHORITATIVE_V1',1,$9,$10,'HMAC_SHA256_COUNTER_LUA_RANDOM_COMPAT_V1','t0074-bench-key','READY','TERMINAL',$11,$12,1,$13,'WIN',$14,$15)",
-		attemptID.String(), family, scope, locator, player, benchUUID(t).String(), "t0074-bench-"+locator, benchRandomHex(t, 32),
-		snapshotHash, corpusID, startedAt.UTC(), startedAt.Add(time.Hour).UTC(), resolution, terminal.UTC(), "t0074-receipt-"+locator)
+	_, err := pool.Raw().Exec(ctx, "INSERT INTO combat_attempts(attempt_id,domain_kind,authority_scope,domain_locator,actor_player_id,gameplay_context_id,generation_ref,start_fingerprint,trust_profile_id,trust_profile_version,snapshot_hash,rules_corpus_version,entropy_policy_version,entropy_key_version,resolver_status,state,started_at,result_deadline,state_version,resolution_hash,terminal_kind,terminal_at,semantic_receipt_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'SERVER_REPORT_AUTHORITATIVE_V1',1,$9,$10,'HMAC_SHA256_COUNTER_LUA_RANDOM_COMPAT_V1','t0138-bench-key','READY','TERMINAL',$11,$12,1,$13,'WIN',$14,$15)",
+		attemptID.String(), family, scope, locator, player, benchUUID(t).String(), "t0138-bench-"+locator, benchRandomHex(t, 32),
+		snapshotHash, corpusID, startedAt.UTC(), startedAt.Add(time.Hour).UTC(), resolution, terminal.UTC(), "t0138-receipt-"+locator)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return attemptID
-}
-
-func benchFlipHash(hash string) string {
-	if hash[0] == '0' {
-		return "1" + hash[1:]
-	}
-	return "0" + hash[1:]
-}
-
-// deliveryBenchDelivery is the harness channel in the native test: it records
-// every pushed batch so the fake phone can post them as real MID 9901 bodies.
-type deliveryBenchDelivery struct {
-	target app.BenchTarget
-	pushes []app.BenchPush
-}
-
-func (delivery *deliveryBenchDelivery) Target(context.Context, string) (app.BenchTarget, bool, error) {
-	return delivery.target, true, nil
-}
-
-func (delivery *deliveryBenchDelivery) Push(_ context.Context, _ app.BenchTarget, push app.BenchPush) error {
-	delivery.pushes = append(delivery.pushes, push)
-	return nil
 }
 
 type deliveryBenchAuthority struct{ actor identity.ActorContext }
@@ -274,24 +253,43 @@ func deliveryBenchPost(t *testing.T, handler httpedge.Handler, payload []byte) *
 	return response
 }
 
-func deliveryBenchUploadBody(t *testing.T, attemptID, engineABI, corpusID string) map[string]any {
+// deliveryBenchUploadBody renders the phone's answer to one job from the
+// server reference, so every job matches unless divergent is set.
+func deliveryBenchUploadBody(t *testing.T, wire app.BenchJobWire, reference d.BenchReference, divergent bool) map[string]any {
 	t.Helper()
+	report := reference.Report
+	if divergent || len(report) == 0 {
+		report = []byte(`{"diverged":true}`)
+	}
+	var raw json.RawMessage
+	if json.Valid(report) && len(report) > 1 && report[0] == '{' {
+		raw = json.RawMessage(report)
+	} else {
+		encoded, err := json.Marshal(string(report))
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw = encoded
+	}
 	return map[string]any{
-		"attempt_id": attemptID, "engine_abi": engineABI, "corpus_id": corpusID, "engine_ms": 120,
-		"wall_ms": 140, "setup_ms": 20, "result": "UPLOADED",
-		"outcome": map[string]any{"star": 1, "timed_out": false, "frames": 100, "report_error": false},
-		"report":  json.RawMessage(`{"winner":1}`), "draws": 3, "reseeds": 0,
+		"attempt_id": wire.AttemptID, "engine_abi": wire.EngineABI, "corpus_id": wire.CorpusID,
+		"engine_ms": 120, "wall_ms": 140, "setup_ms": 20, "result": "UPLOADED",
+		"outcome": map[string]any{
+			"star": reference.Outcome.Star, "timed_out": reference.Outcome.TimedOut,
+			"frames": reference.Outcome.Frames, "report_error": reference.Outcome.ReportError,
+		},
+		"report": raw, "draws": reference.Draws, "reseeds": reference.Reseeds,
 	}
 }
 
-func deliveryBenchChunks(t *testing.T, jobs []app.BenchJobWire, region int64) [][]byte {
+func deliveryBenchChunks(t *testing.T, wires []app.BenchJobWire, references []d.BenchReference, divergence int, region int64) [][]byte {
 	t.Helper()
-	chunks := make([][]byte, 0, (len(jobs)+7)/8)
-	for start := 0; start < len(jobs); start += 8 {
-		end := min(start+8, len(jobs))
+	chunks := make([][]byte, 0, (len(wires)+7)/8)
+	for start := 0; start < len(wires); start += 8 {
+		end := min(start+8, len(wires))
 		uploads := make([]any, 0, end-start)
-		for _, job := range jobs[start:end] {
-			uploads = append(uploads, deliveryBenchUploadBody(t, job.AttemptID, job.EngineABI, job.CorpusID))
+		for index := start; index < end; index++ {
+			uploads = append(uploads, deliveryBenchUploadBody(t, wires[index], references[index], index == divergence))
 		}
 		envelope := map[string]any{
 			"mid": 9901, "token": "bearer", "region": region, "v_": "1.0", "app_v": "1.0", "platform": 2,
@@ -306,11 +304,13 @@ func deliveryBenchChunks(t *testing.T, jobs []app.BenchJobWire, region int64) []
 	return chunks
 }
 
-// TestClientBenchDeliveryNative proves the delivery-throughput mode on a fresh
-// database: 50 generated jobs travel as real zlib MID 9901 bodies through the
-// production edge, dispatcher and UploadClientResult, every one is STORED, and
-// no combat attempt, resolution or route sample is written.
-func TestClientBenchDeliveryNative(t *testing.T) {
+// TestClientBenchNativeRun is CLIENT_BENCH_V2 on a fresh database: 20 real
+// client battle jobs travel as real zlib MID 9901 bodies through the production
+// edge, dispatcher and UploadClientResult. Nineteen match the server reference
+// and one diverges, which writes replay evidence. No combat attempt,
+// resolution or route sample is written, and the run answers from history after
+// a restart.
+func TestClientBenchNativeRun(t *testing.T) {
 	pool, ctx := benchPool(t)
 	revision := benchActiveRevision(t, ctx, pool)
 	server := 970000 + time.Now().UnixNano()%1000
@@ -320,7 +320,7 @@ func TestClientBenchDeliveryNative(t *testing.T) {
 	topHash, topCorpus := benchInsertSnapshot(t, ctx, pool, benchSnapshot(t, revision, 10001001), revision)
 	oneHash, oneCorpus := benchInsertSnapshot(t, ctx, pool, benchSnapshot(t, revision, 10001040), revision)
 	now := time.Now().UTC()
-	for index := 0; index < 25; index++ {
+	for index := 0; index < 20; index++ {
 		benchInsertSettledAttempt(t, ctx, pool, "TOP_FLOOR", scope, player, topHash, topCorpus, now.Add(-time.Duration(index+1)*time.Hour))
 		benchInsertSettledAttempt(t, ctx, pool, "ONE_ON_ONE", "GLOBAL", player, oneHash, oneCorpus, now.Add(-time.Duration(index+1)*time.Hour))
 	}
@@ -336,19 +336,27 @@ func TestClientBenchDeliveryNative(t *testing.T) {
 	}
 	references := combatreference.Factory{Corpus: corpus}
 	contextUUID := benchUUID(t)
-	delivery := &deliveryBenchDelivery{target: app.BenchTarget{
-		AccountID: account, PlayerID: player, LogicalServerID: server, ContextID: contextUUID.String(),
-	}}
+	delivery := &benchDelivery{account: account, player: player, server: server, context: contextUUID.String()}
+	root := t.TempDir()
 	runs := app.NewClientBenchRuns(now)
-	service := app.ClientBenchService{Runner: tx.Runner{DB: pool}, Store: combatstore.Store{}, Prepare: references, Resolver: references, Delivery: delivery, Runs: runs}
+	runs.Evidence = app.BenchEvidenceStore{Root: filepath.Join(root, "bench-evidence")}
+	runs.History = app.BenchHistoryStore{Root: filepath.Join(root, "bench-runs"), EvidenceRoot: filepath.Join(root, "bench-evidence")}
+	service := app.ClientBenchService{
+		Runner: tx.Runner{DB: pool}, Store: combatstore.Store{}, Prepare: references, Resolver: references,
+		Delivery: delivery, Runs: runs, Evidence: runs.Evidence,
+	}
 
 	started, err := service.Start(ctx, app.BenchStartRequest{
-		AccountID: account, Kind: d.BenchKindDelivery, Jobs: 50,
+		PlayerID: player, ServerID: server, PlayerName: "Bench Hero", Battles: 20,
 		Modes: []d.ModeKey{d.ModeTopFloor, d.ModeOneOnOne}, JIT: d.BenchJITOff,
 	})
 	if err != nil {
 		t.Fatalf("start: %v", err)
 	}
+	if started.BenchID == "" || !started.ProcessLocal || started.Player != player || started.Battles != 20 || started.PlayerName != "Bench Hero" {
+		t.Fatalf("started %+v", started)
+	}
+
 	deadline := time.Now().Add(3 * time.Minute)
 	var status app.ClientBenchStatus
 	for {
@@ -360,15 +368,39 @@ func TestClientBenchDeliveryNative(t *testing.T) {
 			break
 		}
 		if time.Now().After(deadline) {
-			t.Fatalf("delivery run did not prepare: %+v", status)
+			t.Fatalf("run did not prepare: %+v", status)
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
 	if status.State != string(d.BenchReady) || status.Delivery == nil {
-		t.Fatalf("delivery run %+v", status)
+		t.Fatalf("run %+v", status)
 	}
-	if status.Delivery.JobCount != 50 || status.Sent != 50 {
+	if status.Battles != 20 || status.PlayerName != "Bench Hero" || status.EngineABI != d.ClientEngineABI {
+		t.Fatalf("labels %+v", status)
+	}
+	if status.Delivery.JobCount != 20 || status.Sent != 20 {
 		t.Fatalf("jobs=%d sent=%d", status.Delivery.JobCount, status.Sent)
+	}
+	if len(delivery.batches) != 3 || len(delivery.batches[0]) != 8 || len(delivery.batches[1]) != 8 || len(delivery.batches[2]) != 4 {
+		t.Fatalf("batches %v", len(delivery.batches))
+	}
+
+	run, found := runs.Get(started.BenchID)
+	if !found || len(run.Wire) != 20 || len(run.References) != 20 {
+		t.Fatalf("run %+v", run)
+	}
+	wires := make([]app.BenchJobWire, 0, 20)
+	for _, batch := range delivery.batches {
+		wires = append(wires, batch...)
+	}
+	if len(wires) != 20 {
+		t.Fatalf("pushed %d wire jobs", len(wires))
+	}
+	for index, wire := range wires {
+		if wire.BenchID != started.BenchID || wire.JobIndex != index || wire.Mode == "" || len(wire.PreparedInput) == 0 ||
+			!json.Valid(wire.PreparedInput) || wire.Stream.Policy != d.ClientEntropyPolicyVersion || wire.DeadlineUnix <= 0 {
+			t.Fatalf("wire %d %+v", index, wire)
+		}
 	}
 
 	actorAccount, err := ids.ParseUUID(account)
@@ -389,14 +421,8 @@ func TestClientBenchDeliveryNative(t *testing.T) {
 	samples := app.NewRouteSamples(now)
 	handler := deliveryBenchHandler(t, actor, runs, samples)
 
-	wires := make([]app.BenchJobWire, 0, 50)
-	for _, push := range delivery.pushes {
-		wires = append(wires, push.Jobs...)
-	}
-	if len(wires) != 50 {
-		t.Fatalf("pushed %d wire jobs", len(wires))
-	}
-	chunks := deliveryBenchChunks(t, wires, int64(server))
+	const divergence = 13
+	chunks := deliveryBenchChunks(t, wires, run.References, divergence, int64(server))
 	for _, chunk := range chunks {
 		response := deliveryBenchPost(t, handler, chunk)
 		if response.Code != http.StatusOK {
@@ -425,17 +451,29 @@ func TestClientBenchDeliveryNative(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if status.Delivery.Stored != 50 || status.Delivery.Pending != 0 || !status.Delivery.Complete {
+	if status.Delivery.Stored != 20 || status.Delivery.Pending != 0 || !status.Delivery.Complete {
 		t.Fatalf("delivery status %+v", status.Delivery)
 	}
-	if status.Delivery.RequestCount != len(chunks) || status.Delivery.TimeToArrival.Samples != 50 {
-		t.Fatalf("requests=%d arrival=%+v", status.Delivery.RequestCount, status.Delivery.TimeToArrival)
+	if status.Matches != 19 || status.Mismatches != 1 || len(status.MismatchIndexes) != 1 || status.MismatchIndexes[0] != divergence {
+		t.Fatalf("comparison %+v", status.ClientBenchAggregate)
 	}
-	if status.Delivery.TotalWallMS <= 0 || status.Delivery.ResultsPerSecond <= 0 {
-		t.Fatalf("throughput wall=%d rate=%f", status.Delivery.TotalWallMS, status.Delivery.ResultsPerSecond)
+	if status.Delivery.Matches != 19 || status.Delivery.Diverged != 1 {
+		t.Fatalf("delivery comparison %+v", status.Delivery)
+	}
+	if len(status.Evidence) != 1 || status.Evidence[0].JobIndex != divergence {
+		t.Fatalf("evidence refs %+v", status.Evidence)
+	}
+	if _, err = os.Stat(service.Evidence.Path(started.BenchID, divergence)); err != nil {
+		t.Fatalf("evidence file missing: %v", err)
+	}
+	if status.ClientEngine.Samples != 20 || status.ClientEngine.MeanMS != 120 || status.Server.MedianMS <= 0 {
+		t.Fatalf("engine timings %+v %+v", status.ClientEngine, status.Server)
+	}
+	if status.Delivery.RequestCount != len(chunks) || status.Delivery.TotalWallMS <= 0 || status.Delivery.ResultsPerSecond <= 0 {
+		t.Fatalf("throughput %+v", status.Delivery)
 	}
 
-	// A repeated upload of the same body is IDEMPOTENT and adds no STORED.
+	// A repeated upload of the same body is IDEMPOTENT and changes no count.
 	repeat := deliveryBenchPost(t, handler, chunks[0])
 	if repeat.Code != http.StatusOK {
 		t.Fatalf("repeat status=%d body=%s", repeat.Code, repeat.Body)
@@ -444,12 +482,13 @@ func TestClientBenchDeliveryNative(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if status.Delivery.Stored != 50 || status.Delivery.Duplicates == 0 {
+	if status.Delivery.Stored != 20 || status.Delivery.Duplicates == 0 {
 		t.Fatalf("repeat status %+v", status.Delivery)
 	}
 
-	attemptIDs := make([]string, 0, len(wires))
-	for _, wire := range wires {
+	run, _ = runs.Get(started.BenchID)
+	attemptIDs := make([]string, 0, len(run.Wire))
+	for _, wire := range run.Wire {
 		attemptIDs = append(attemptIDs, wire.AttemptID)
 	}
 	var attempts, resolutionsAfter int64
@@ -465,158 +504,27 @@ func TestClientBenchDeliveryNative(t *testing.T) {
 	if snapshot := samples.Snapshot(time.Now().UTC(), time.Hour); len(snapshot.ResolveDurations) != 0 || len(snapshot.AdmissionRefusals) != 0 {
 		t.Fatalf("bench wrote route samples: %+v", snapshot)
 	}
+
+	// The finished run is history: a restarted process answers its status.
+	restarted := app.NewClientBenchRuns(time.Now().UTC())
+	restarted.History = runs.History
+	restarted.Evidence = runs.Evidence
+	restartedService := app.ClientBenchService{Runs: restarted, Evidence: restarted.Evidence}
+	persisted, err := restartedService.Status(started.BenchID)
+	if err != nil {
+		t.Fatalf("persisted status: %v", err)
+	}
+	if persisted.ProcessLocal || persisted.Matches != 19 || persisted.Mismatches != 1 || persisted.PlayerName != "Bench Hero" {
+		t.Fatalf("persisted %+v", persisted)
+	}
+	history, err := restartedService.History()
+	if err != nil || len(history) != 1 || history[0].BenchID != started.BenchID || history[0].Diverged != 1 {
+		t.Fatalf("history %+v err %v", history, err)
+	}
 	if !runs.CleanupDelivery(started.BenchID) {
 		t.Fatal("delivery cleanup refused the finished run")
 	}
-}
-
-func TestClientBenchNativeRun(t *testing.T) {
-	pool, ctx := benchPool(t)
-	revision := benchActiveRevision(t, ctx, pool)
-	server := 960000 + time.Now().UnixNano()%1000
-	player, account := benchServerAndAccount(t, ctx, pool, server)
-	scope := "server:" + strconv.FormatInt(server, 10)
-
-	topHash, topCorpus := benchInsertSnapshot(t, ctx, pool, benchSnapshot(t, revision, 10001001), revision)
-	oneHash, oneCorpus := benchInsertSnapshot(t, ctx, pool, benchSnapshot(t, revision, 10001040), revision)
-
-	now := time.Now().UTC()
-	benchInsertSettledAttempt(t, ctx, pool, "TOP_FLOOR", scope, player, topHash, topCorpus, now.Add(-3*time.Hour))
-	benchInsertSettledAttempt(t, ctx, pool, "TOP_FLOOR", scope, player, topHash, topCorpus, now.Add(-2*time.Hour))
-	benchInsertSettledAttempt(t, ctx, pool, "ONE_ON_ONE", "GLOBAL", player, oneHash, oneCorpus, now.Add(-3*time.Hour))
-	benchInsertSettledAttempt(t, ctx, pool, "ONE_ON_ONE", "GLOBAL", player, oneHash, oneCorpus, now.Add(-2*time.Hour))
-
-	corpus, err := combatcorpus.Load()
-	if err != nil {
-		t.Fatal(err)
-	}
-	references := combatreference.Factory{Corpus: corpus}
-	delivery := &benchDelivery{account: account, player: player, server: server}
-	runs := app.NewClientBenchRuns(now)
-	service := app.ClientBenchService{Runner: tx.Runner{DB: pool}, Store: combatstore.Store{}, Prepare: references, Resolver: references, Delivery: delivery, Runs: runs}
-
-	started, err := service.Start(ctx, app.BenchStartRequest{AccountID: account, PerMode: 2, Modes: []d.ModeKey{d.ModeTopFloor, d.ModeOneOnOne, d.ModeArena}, JIT: d.BenchJITOff})
-	if err != nil {
-		t.Fatalf("start: %v", err)
-	}
-	if started.BenchID == "" || !started.ProcessLocal || started.Player != int64(player) {
-		t.Fatalf("started %+v", started)
-	}
-
-	deadline := time.Now().Add(3 * time.Minute)
-	var status app.ClientBenchStatus
-	for {
-		status, err = service.Status(started.BenchID)
-		if err != nil {
-			t.Fatalf("status: %v", err)
-		}
-		if status.State == string(d.BenchReady) || status.State == string(d.BenchFailed) {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("run did not finish: %+v", status)
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
-	if status.State != string(d.BenchReady) {
-		t.Fatalf("run failed: %+v", status)
-	}
-	if status.JobCount != 4 || status.Sent != 4 || len(delivery.batches) != 1 || len(delivery.batches[0]) != 4 {
-		t.Fatalf("jobs %d sent %d batches %v", status.JobCount, status.Sent, len(delivery.batches))
-	}
-	run, found := runs.Get(started.BenchID)
-	if !found || len(run.References) != 4 || len(run.Wire) != 4 {
-		t.Fatalf("run %+v", run)
-	}
-	for index, wire := range run.Wire {
-		if wire.BenchID != started.BenchID || wire.JobIndex != index || wire.Mode == "" || len(wire.PreparedInput) == 0 ||
-			!json.Valid(wire.PreparedInput) || wire.Stream.Policy != d.ClientEntropyPolicyVersion || wire.DeadlineUnix <= 0 {
-			t.Fatalf("wire %d %+v", index, wire)
-		}
-	}
-
-	reference := run.References[0]
-	matching := d.BenchUpload{
-		BenchID: started.BenchID, JobIndex: 0, Result: d.BenchUploaded, Outcome: reference.Outcome,
-		ReportSHA256: reference.ReportSHA256, Draws: reference.Draws, Reseeds: reference.Reseeds,
-		EngineMS: 1000, WallMS: 1200, Frames: reference.Outcome.Frames, JIT: d.BenchJITOff, Prefix: d.BenchPrefixSRC64, Device: "native test",
-	}
-	if err = matching.Validate(); err != nil {
-		t.Fatalf("matching upload: %v", err)
-	}
-	if _, err = service.Record(account, matching); err != nil {
-		t.Fatalf("record matching: %v", err)
-	}
-	mismatching := matching
-	mismatching.JobIndex = 1
-	mismatching.ReportSHA256 = benchFlipHash(reference.ReportSHA256)
-	if _, err = service.Record(account, mismatching); err != nil {
-		t.Fatalf("record mismatching: %v", err)
-	}
-	declined := d.BenchUpload{
-		BenchID: started.BenchID, JobIndex: 2, Result: d.BenchDeclined, DeclineReason: d.DeclineLoadError,
-		EngineMS: 0, WallMS: 1500, JIT: d.BenchJITOff, Prefix: d.BenchPrefixSRC32, Device: "native test",
-	}
-	if err = declined.Validate(); err != nil {
-		t.Fatalf("declined upload: %v", err)
-	}
-	if _, err = service.Record(account, declined); err != nil {
-		t.Fatalf("record declined: %v", err)
-	}
-	if _, err = service.Record(account, d.BenchUpload{BenchID: started.BenchID, JobIndex: 9}); err == nil {
-		t.Fatal("a job index outside the run was recorded")
-	}
-	if _, err = service.Record("bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb", matching); err == nil {
-		t.Fatal("a foreign account recorded an upload")
-	}
-	// T51 A-258: a changed repeat of a stored index is refused and the stored
-	// result stands; a result for a job past its deadline is refused.
-	conflicting := matching
-	conflicting.ReportSHA256 = benchFlipHash(matching.ReportSHA256)
-	if _, err = service.Record(account, conflicting); !errors.Is(err, d.ErrBenchInvalidRequest) {
-		t.Fatalf("a conflicting repeat was %v", err)
-	}
-	if _, err = service.Record(account, matching); err != nil {
-		t.Fatalf("an identical retry after the conflict was %v", err)
-	}
-	runs.Update(started.BenchID, func(run *app.BenchRun) { run.Jobs[3].DeadlineUnix = 1 })
-	expired := d.BenchUpload{
-		BenchID: started.BenchID, JobIndex: 3, Result: d.BenchDeclined, DeclineReason: d.DeclineTimeout,
-		JIT: d.BenchJITOff, Prefix: d.BenchPrefixSRC32, Device: "native test",
-	}
-	if err = expired.Validate(); err != nil {
-		t.Fatalf("expired upload: %v", err)
-	}
-	if _, err = service.Record(account, expired); !errors.Is(err, d.ErrBenchInvalidRequest) {
-		t.Fatalf("a result past its deadline was %v", err)
-	}
-
-	status, err = service.Status(started.BenchID)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if status.Done != 3 || status.Declined != 1 || status.Pending != 1 || status.Matches != 1 || status.Mismatches != 1 {
-		t.Fatalf("overall status %+v", status)
-	}
-	if len(status.MismatchIndexes) != 1 || status.MismatchIndexes[0] != 1 {
-		t.Fatalf("mismatch indexes %v", status.MismatchIndexes)
-	}
-	if status.ClientEngine.Samples != 2 || status.ClientEngine.MedianMS != 1000 || status.Server.Samples != 2 {
-		t.Fatalf("latency %+v %+v", status.ClientEngine, status.Server)
-	}
-	if len(status.Modes) != 3 || status.Modes[0].Mode != d.ModeTopFloor || status.Modes[1].Mode != d.ModeOneOnOne || status.Modes[2].Mode != d.ModeArena {
-		t.Fatalf("modes %+v", status.Modes)
-	}
-	if !status.Modes[2].NoSample || status.Modes[2].Jobs != 0 || status.Modes[2].Sent != 0 {
-		t.Fatalf("a mode without a settled attempt %+v", status.Modes[2])
-	}
-	if status.Modes[0].Matches != 1 || status.Modes[0].Mismatches != 1 || status.Modes[0].Declined != 0 {
-		t.Fatalf("top floor %+v", status.Modes[0])
-	}
-	if status.Modes[1].Declined != 1 || status.Modes[1].Pending != 1 || status.Modes[1].DeclinedByReason[string(d.DeclineLoadError)] != 1 {
-		t.Fatalf("one on one %+v", status.Modes[1])
-	}
-	if !strings.EqualFold(status.AccountID, account) || status.PlayerID != int64(player) || status.LogicalServer != server {
+	if !strings.EqualFold(status.AccountID, account) || status.PlayerID != player || status.LogicalServer != server {
 		t.Fatalf("identity %+v", status)
 	}
 }

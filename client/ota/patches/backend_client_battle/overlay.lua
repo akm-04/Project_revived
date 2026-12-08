@@ -21,6 +21,8 @@ local GXB_BATTLE_DUPLICATE_RESEND_LIMIT = 3
 local GXB_BATTLE_DELIVERY_RETRY_MS = 20
 local GXB_BATTLE_DELIVERY_RETRY_LIMIT = 60
 local GXB_BATTLE_DELIVERY_MAX_JOBS = 100
+-- CLIENT_BENCH_V2: the one end-of-run summary the phone sends on MID 9903.
+local GXB_BATTLE_BENCH_SUMMARY_MID = 9903
 
 -- CLIENT_BATTLE_DELIVERY_V1 ruling 1: MID 9901 takes the stock zlib multipart
 -- path, every other MID keeps the stock answer.
@@ -1139,23 +1141,52 @@ local function gxbBattleDeliveryRetry(hold)
 	end, GXB_BATTLE_DELIVERY_RETRY_MS)
 end
 
+-- gxbBattleSendBenchSummary reports the phone's own figures once the outbox is
+-- empty: the deepest it grew and how many times the runner executed each
+-- attempt. A failed summary is diagnostic only and never stalls the run.
+local function gxbBattleSendBenchSummary(hold)
+	if hold.backend == nil or type(hold.backend.webRequest_) ~= "function" then
+		return
+	end
+	local runs = {}
+	for attemptID, count in pairs(hold.deliveryRuns or {}) do
+		if type(attemptID) == "string" and type(count) == "number" then
+			runs[#runs + 1] = { attempt_id = attemptID, runs = count }
+		end
+	end
+	local body = {
+		bench_id = hold.benchID,
+		result = "SUMMARY",
+		max_outbox_depth = hold.deliveryMaxOutbox or 0,
+		runs = runs,
+	}
+	local issued = pcall(function()
+		hold.backend:webRequest_(GXB_BATTLE_BENCH_SUMMARY_MID, body, function(errorCode)
+			if errorCode ~= xyd.error.OK then
+				gxbBattleTimingMark(string.format("delivery_summary_failed bench=%s", tostring(hold.benchID)))
+			end
+		end, nil, true, false)
+	end)
+	if not issued then
+		gxbBattleTimingMark(string.format("delivery_summary_failed bench=%s", tostring(hold.benchID)))
+	end
+end
+
 -- gxbBattleDeliveryDone closes a delivery hold once its outbox is empty. It
--- reports the phone's max outbox depth and the run's job count, then drops the
--- hold without ever re-sending a gameplay request.
+-- reports the phone's max outbox depth and the run's job count, sends the run
+-- summary, then drops the hold without ever re-sending a gameplay request.
 local function gxbBattleDeliveryDone(hold)
 	if hold.finished then
 		return
 	end
 	hold.finished = true
 	gxbBattleTimingMark(string.format("delivery_done bench=%s jobs=%d max_outbox=%d", tostring(hold.benchID), #hold.jobs, hold.deliveryMaxOutbox or 0))
+	gxbBattleSendBenchSummary(hold)
 	gxbBattleForget(hold)
 	if hold.resetLoading ~= nil then
 		hold.resetLoading()
 	end
 	gxbBattleReleaseLoadingLock(hold)
-	if type(hold.deliveryDone) == "function" then
-		pcall(hold.deliveryDone, hold)
-	end
 end
 
 gxbBattleMaybeResend = function(hold)
