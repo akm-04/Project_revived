@@ -242,6 +242,18 @@ RETRIEVE_MID = xyd.mid.RETRIEVE_TOKEN
 json = { encode = cjson.encode, decode = cjson.decode }
 device = { platform = "android" }
 
+-- The stock zlib branch is exercised as the identity transform: the harness
+-- only needs a reversible payload that travels through the multipart field.
+package.preload["zlib"] = function()
+	return {
+		deflate = function()
+			return function(text)
+				return text
+			end
+		end,
+	}
+end
+
 local URL_ENCODE_BYTES = {}
 local URL_DECODE_BYTES = {}
 for byte = 0, 255 do
@@ -278,6 +290,12 @@ local function newRequest(callback, url, method)
 	end
 	function request:addPOSTValue(name, value)
 		self.postValues[name] = value
+	end
+	function request:addFormContents(name, value, length)
+		self.formContents = self.formContents or {}
+		self.formLengths = self.formLengths or {}
+		self.formContents[name] = value
+		self.formLengths[name] = length
 	end
 	function request:addRequestHeader(header)
 		self.headers[#self.headers + 1] = header
@@ -322,6 +340,10 @@ network = {
 }
 
 local function requestPayload(request)
+	local form = request.formContents and request.formContents.payload
+	if type(form) == "string" then
+		return cjson.decode(form)
+	end
 	local encoded = request.postValues.payload
 	assert(type(encoded) == "string", "request has no payload")
 	return cjson.decode(string.urldecode(encoded))
@@ -626,7 +648,8 @@ do
 	ok(#callbacks == 1, "a duplicate terminal completion does not fire the callback twice")
 end
 
--- 3b. One reply with two jobs sends one batched MID 9901, then re-sends once
+-- 3b. CLIENT_BATTLE_DELIVERY_V1 rulings 5/6: one request in flight, per-attempt
+-- acknowledgement, and the next request carries only the unacknowledged result.
 do
 	local backend = buildBackend(CAPABLE)
 	local firstJob = makeJob({ attempt_id = "12121212-1212-1212-1212-121212121212" })
@@ -635,23 +658,28 @@ do
 	local start = #httpRequests
 	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
 	held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
-	ok(#STATE.runnerCalls == 2, "both jobs ran before the wave upload")
+	ok(#STATE.runnerCalls == 2, "both jobs ran")
 	local uploads = findUploads(start)
-	ok(#uploads == 1, "T0084: a two-job wave sent exactly one batched MID 9901")
-	local body = requestPayload(uploads[1])
-	ok(body.mid == 9901 and type(body.uploads) == "table" and #body.uploads == 2,
-		"T0084: the batch body carries an uploads array of both jobs")
-	ok(body.attempt_id == nil, "T0084: the batched envelope carries no single attempt_id")
-	ok(body.uploads[1].attempt_id == firstJob.attempt_id and body.uploads[1].result == "UPLOADED",
-		"T0084: the first batch entry is Job 1's uploaded body")
-	ok(body.uploads[2].attempt_id == secondJob.attempt_id and body.uploads[2].result == "UPLOADED",
-		"T0084: the second batch entry is Job 2's uploaded body")
-	ok(body.uploads[1].engine_ms == 456 and body.uploads[2].engine_ms == 456,
-		"T0084: each batch entry keeps its own timing telemetry")
+	ok(#uploads == 1, "exactly one MID 9901 request is in flight while two results are queued")
+	local firstBody = requestPayload(uploads[1])
+	ok(firstBody.mid == 9901 and firstBody.attempt_id == firstJob.attempt_id,
+		"the in-flight request carries the first finished result")
 	local requestsBefore = #httpRequests
-	uploads[1]:complete(cjson.encode({ state = "STORED" }), 200)
+	uploads[1]:complete(cjson.encode({ results = {
+		{ attempt_id = firstJob.attempt_id, state = "STORED" },
+	} }), 200)
+	local secondUploads = findUploads(requestsBefore)
+	ok(#secondUploads == 1, "the acknowledged attempt released the next request")
+	local secondBody = requestPayload(secondUploads[1])
+	ok(secondBody.attempt_id == secondJob.attempt_id,
+		"the next request carries only the still-unacknowledged second result")
+	ok(findResend(requestsBefore, BATTLE_MID) == nil, "no re-send while a result is unacknowledged")
+	requestsBefore = #httpRequests
+	secondUploads[1]:complete(cjson.encode({ results = {
+		{ attempt_id = secondJob.attempt_id, state = "IDEMPOTENT" },
+	} }), 200)
 	local resend = findResend(requestsBefore, BATTLE_MID)
-	ok(resend ~= nil, "T0084: the held request is re-sent once after the batched upload")
+	ok(resend ~= nil, "the held request is re-sent once every result is acknowledged")
 	ok(STATE.finishWaveCalls == 1, "the wave ran one end-of-wave collection")
 	resend:complete(cjson.encode({ error_code = 0, result = "both" }), 200)
 	ok(callbacks.count == 1, "the two-job set fired its terminal callback once")
@@ -820,7 +848,29 @@ do
 	ok(#httpRequests == requestsBefore, "a MID 9901 reply started no upload")
 end
 
--- 11. Worst-case escaped upload body stays under the 1 MiB edge limit --------
+-- 11. CLIENT_BATTLE_DELIVERY_V1 ruling 1: MID 9901 takes the stock zlib
+-- multipart path; every other MID keeps the stock URL-encoded path.
+do
+	local backend = buildBackend(CAPABLE)
+	backend:request(xyd.mid.LOBBY_INFO, { a = 1 }, function() end, nil, false, false)
+	local stock = lastRequest()
+	ok(stock.formContents == nil and type(stock.postValues.payload) == "string",
+		"another MID keeps the stock URL-encoded form")
+	ok(stock.timeout == 20, "the stock URL-encoded path keeps its 20 s timeout")
+	stock:complete(cjson.encode({ error_code = 0 }), 200)
+	local job = makeJob({ attempt_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" })
+	local held = sendBattle(backend, function() end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local upload = lastRequest()
+	ok(type(upload.formContents) == "table" and type(upload.formContents.payload) == "string",
+		"MID 9901 leaves through the stock multipart payload field")
+	ok(upload.postValues.payload == nil, "MID 9901 no longer URL-encodes its body")
+	ok(upload.timeout == 30, "the zlib multipart path keeps its 30 s timeout")
+	upload:complete(cjson.encode({ state = "STORED" }), 200)
+	lastRequest():complete(cjson.encode({ error_code = 0 }), 200)
+end
+
+-- 11b. A near-limit report stays under the 3 MiB zlib envelope budget --------
 do
 	local backend = buildBackend({
 		manifest = CAPABLE.manifest,
@@ -835,16 +885,14 @@ do
 			return result
 		end,
 	})
-	local job = makeJob({ attempt_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" })
+	local job = makeJob({ attempt_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbc" })
 	local held = sendBattle(backend, function() end)
 	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
 	local upload = lastRequest()
 	ok(upload ~= nil, "the near-limit report was uploaded")
-	local wireBody = "payload=" .. upload.postValues.payload
-	ok(#wireBody < 1024 * 1024, "the worst-case escaped form body is under the 1 MiB edge limit")
-	ok(#wireBody > 900 * 1024, "the near-limit body actually exercised escaping")
-	local rawJSON = string.urldecode(upload.postValues.payload)
-	ok(#rawJSON < 1024 * 1024, "the decoded upload JSON is under the 1 MiB edge limit")
+	local rawJSON = assert(upload.formContents and upload.formContents.payload, "the near-limit upload has a multipart payload")
+	ok(#rawJSON < 3 * 1024 * 1024, "the near-limit envelope is under the 3 MiB request budget")
+	ok(#rawJSON > 240 * 1024, "the near-limit body actually exercised escaping")
 	local body = cjson.decode(rawJSON)
 	ok(body.mid == 9901 and body.result == "UPLOADED", "the large upload kept its MID 9901 envelope")
 	ok(type(body.report) == "string" and #body.report > 240 * 1024, "the large report survived encoding")
@@ -887,8 +935,34 @@ do
 	ok(callbacks.count == 0, "a token retrieval dropped the held request without a terminal callback")
 end
 
--- 14. A247: a repeated outstanding 39901 after the upload retry budget keeps
--- the hold and ends in the server's real reply, never in the control code.
+-- 13b. CLIENT_BATTLE_DELIVERY_V1 ruling 5: a logout/token drop clears the
+-- outbox, so the saved body is not resent and a fresh hold runs the job again.
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "dededede-dede-4ede-8ede-dededededede" })
+	local callbacks = { count = 0 }
+	local start = #httpRequests
+	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local upload = findUpload(start)
+	backend:request(RETRIEVE_MID, {}, function() end, nil, false, false)
+	local requestsBefore = #httpRequests
+	upload:complete(cjson.encode({ results = {
+		{ attempt_id = job.attempt_id, state = "STORED" },
+	} }), 200)
+	ok(#httpRequests == requestsBefore, "a dropped hold never resends the saved body")
+	local fresh = sendBattle(backend, function() end)
+	fresh:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	ok(#STATE.runnerCalls == 2, "the fresh hold ran the job again after logout cleared the outbox")
+	local freshUpload = findUpload(#httpRequests - 1)
+	ok(freshUpload ~= nil, "the fresh hold uploaded its own result")
+	freshUpload:complete(cjson.encode({ state = "STORED" }), 200)
+	lastRequest():complete(cjson.encode({ error_code = 0 }), 200)
+end
+
+-- 14. CLIENT_BATTLE_DELIVERY_V1 ruling 5: a spent retry budget hands the held
+-- request back with the saved body; the redelivered job uploads that same body
+-- instead of running again (the old stranded single-job case).
 do
 	local realTime = os.time
 	local clock = { value = 1000 }
@@ -903,27 +977,35 @@ do
 			callbacks[#callbacks + 1] = { code = code, body = body }
 		end)
 		held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
-		failUploadTimes(findUpload(start), 3)
-		ok(countUploads(start) == 3, "A247: the upload retry budget issued exactly three attempts")
+		local firstUpload = assert(findUpload(start))
+		local savedPayload = firstUpload.formContents.payload
+		local attempts = { firstUpload }
+		for _ = 1, 2 do
+			lastRequest():fail()
+			attempts[#attempts + 1] = lastRequest()
+		end
+		lastRequest():fail()
+		ok(countUploads(start) == 3, "the upload retry budget issued exactly three attempts")
+		for _, attempt in ipairs(attempts) do
+			ok(attempt.formContents.payload == savedPayload, "every retry resends the same saved bytes")
+		end
+		ok(#STATE.runnerCalls == 1, "delivery failures never re-simulate the job")
 		local resend = assert(findResend(#httpRequests - 1, BATTLE_MID))
 		resend:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
-		ok(#callbacks == 0, "A247: a repeated outstanding 39901 never reaches the terminal stock callback")
-		ok(#STATE.runnerCalls == 1, "A247: a repeated outstanding 39901 does not re-run the job")
-		ok(countUploads(start) == 3, "A247: a repeated outstanding 39901 uploads nothing beyond the cap")
-		local tasks = scheduledTasks()
-		ok(#tasks == 1, "A247: the duplicate control reply schedules one bounded wait")
-		local delay = tasks[1].at - clock.value
-		ok(delay >= 1 and delay <= 65, "A247: the wait is bounded and never a spin")
-		ok(delay >= 30, "A247: the wait is deadline aware and reaches the job deadline")
-		fireScheduled(tasks[1], clock)
-		local retry = findResend(#httpRequests - 1, BATTLE_MID)
-		ok(retry ~= nil, "A247: the hold re-sends the stock request after the wait")
-		ok(#scheduledTasks() == 0, "A247: the hold keeps one wait at a time")
-		retry:complete(cjson.encode({ error_code = 0, result = "real" }), 200)
-		ok(#callbacks == 1, "A247: the duplicate path ends in one terminal callback")
+		ok(#STATE.runnerCalls == 1, "the redelivered job with a saved result was not run again")
+		local resumed = findUpload(#httpRequests - 1)
+		ok(resumed ~= nil and resumed.formContents.payload == savedPayload,
+			"the redelivery uploaded the saved body")
+		ok(#scheduledTasks() == 0, "a redelivery with a saved result never enters the duplicate wait")
+		ok(countUploads(start) == 4, "the redelivery issued exactly one saved-body upload")
+		resumed:complete(cjson.encode({ results = {
+			{ attempt_id = job.attempt_id, state = "STORED" },
+		} }), 200)
+		local finalResend = assert(findResend(#httpRequests - 1, BATTLE_MID))
+		finalResend:complete(cjson.encode({ error_code = 0, result = "real" }), 200)
+		ok(#callbacks == 1, "the stranded wave ended in one terminal callback")
 		ok(callbacks[1].code == xyd.error.OK and callbacks[1].body.result == "real",
-			"A247: the terminal callback receives the server's real reply, not 39901")
-		ok(countUploads(start) == 3, "A247: the wait and re-send add no upload")
+			"the terminal callback received the server's real reply")
 	end)
 	os.time = realTime
 	if not ran then
@@ -931,8 +1013,9 @@ do
 	end
 end
 
--- 15. A247: the duplicate wait/re-send budget is bounded. After it the hold is
--- dropped without a terminal control code and without a new request.
+-- 15. A247: a duplicate control reply for a job with no saved result still
+-- waits a bounded time; after the budget the hold is dropped without a
+-- terminal control code and without a new request.
 do
 	local realTime = os.time
 	local clock = { value = 2000 }
@@ -940,14 +1023,15 @@ do
 	os.time = function() return clock.value end
 	local ran, failure = pcall(function()
 		local backend = buildBackend(CAPABLE)
-		-- V6 checks the deadline before a job starts, so this budget test keeps a
-		-- live deadline; the bounded wait still ends at it.
-		local job = makeJob({ attempt_id = "fefefefe-fefe-4efe-afef-fefefefefefe", deadline_unix = clock.value + 30 })
+		-- An expired job is never simulated and uploads nothing, so the
+		-- redelivery has no saved result to send.
+		local job = makeJob({ attempt_id = "fefefefe-fefe-4efe-afef-fefefefefefe", deadline_unix = clock.value - 10 })
 		local callbacks = { count = 0 }
 		local start = #httpRequests
 		local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
 		held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
-		failUploadTimes(findUpload(start), 3)
+		ok(#STATE.runnerCalls == 0, "the expired job was not simulated")
+		ok(countUploads(start) == 0, "the expired job uploaded nothing")
 		local current = assert(findResend(#httpRequests - 1, BATTLE_MID))
 		local cycles = 0
 		while cycles < 6 do
@@ -967,7 +1051,7 @@ do
 		end
 		ok(cycles == 3, "A247: the duplicate re-send budget is bounded to three waits")
 		ok(#callbacks == 0, "A247: the exhausted hold never delivers the control code")
-		ok(countUploads(start) == 3, "A247: the bounded duplicate path keeps the upload cap")
+		ok(countUploads(start) == 0, "A247: the bounded duplicate path uploads nothing")
 		ok(#scheduledTasks() == 0, "A247: an exhausted hold leaves no wait behind")
 	end)
 	os.time = realTime
@@ -1013,9 +1097,9 @@ do
 	end
 end
 
--- 17. T0084: an HTTP 409 refusal of the batched MID 9901 is terminal: the
--- wave stops, finishes once, and hands the held request back for the server's
--- real reply.
+-- 17. CLIENT_BATTLE_DELIVERY_V1 ruling 6: the upload starts while the next job
+-- still runs; a whole-request refusal keeps the body saved and lets the wave
+-- run on, and the next request resends it. Nothing is simulated twice.
 do
 	scheduler.autoZero = false
 	local realTime = os.time
@@ -1033,29 +1117,45 @@ do
 			callbacks[#callbacks + 1] = { code = code, body = body }
 		end)
 		held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
-		ok(#STATE.runnerCalls == 0, "T0084: no job runs synchronously when the scheduler queues the frame")
+		ok(#STATE.runnerCalls == 0, "no job runs synchronously when the scheduler queues the frame")
 		local frames = 0
 		while #findUploads(start) == 0 and frames < 24 do
 			local tasks = scheduledTasks()
-			ok(#tasks == 1, "T0084: exactly one frame slice is outstanding")
+			ok(#tasks == 1, "exactly one frame slice is outstanding")
 			fireScheduled(tasks[1], clock)
 			frames = frames + 1
 		end
-		ok(#STATE.runnerCalls == 2, "T0084: both jobs simulated before the batched upload")
 		local upload = assert(findUploads(start)[1])
-		local body = requestPayload(upload)
-		ok(#body.uploads == 2, "T0084: the refused batch carried both job bodies")
+		ok(#STATE.runnerCalls == 1, "the upload started while the second job was still queued")
+		ok(requestPayload(upload).attempt_id == firstJob.attempt_id,
+			"the in-flight upload carries the finished job's result")
 		local requestsBefore = #httpRequests
 		upload:complete(cjson.encode({ error_code = 35028, error_msg = "invalid" }), 409)
-		ok(#scheduledTasks() == 0, "T0084: a 409 refusal left no frame behind")
-		ok(#STATE.runnerCalls == 2, "T0084: the refusal did not start a third job")
-		ok(#findUploads(requestsBefore) == 0, "T0084: the refused batch uploaded nothing else")
-		ok(STATE.finishWaveCalls == 1, "T0084: the refused wave ran its end-of-wave collection")
-		local resend = findResend(requestsBefore, BATTLE_MID)
-		ok(resend ~= nil, "T0084: the refused batch handed the held request back once")
+		ok(findResend(requestsBefore, BATTLE_MID) == nil, "a refused request does not end a wave that still runs")
+		local moreFrames = 0
+		while #findUploads(requestsBefore) == 0 and moreFrames < 24 do
+			local tasks = scheduledTasks()
+			ok(#tasks == 1, "the wave keeps exactly one frame slice after the refusal")
+			fireScheduled(tasks[1], clock)
+			moreFrames = moreFrames + 1
+		end
+		ok(#STATE.runnerCalls == 2, "the refusal did not stop the second job or rerun the first")
+		local retry = assert(findUploads(requestsBefore)[1])
+		local carried = requestPayload(retry).uploads
+		ok(type(carried) == "table" and #carried == 2 and carried[1].attempt_id == firstJob.attempt_id
+			and carried[2].attempt_id == secondJob.attempt_id,
+			"the next request resends the saved first result with the second")
+		local beforeAck = #httpRequests
+		retry:complete(cjson.encode({ results = {
+			{ attempt_id = firstJob.attempt_id, state = "STORED" },
+			{ attempt_id = secondJob.attempt_id, state = "STORED" },
+		} }), 200)
+		ok(STATE.finishWaveCalls == 1, "the wave ran its end-of-wave collection once")
+		local resend = findResend(beforeAck, BATTLE_MID)
+		ok(resend ~= nil, "the acknowledged wave handed the held request back once")
 		resend:complete(cjson.encode({ error_code = 0, result = "server" }), 200)
 		ok(#callbacks == 1 and callbacks[1].code == xyd.error.OK and callbacks[1].body.result == "server",
-			"T0084: the terminal callback receives the server's real reply")
+			"the terminal callback receives the server's real reply")
 	end)
 	scheduler.autoZero = true
 	os.time = realTime
@@ -1064,7 +1164,9 @@ do
 	end
 end
 
--- 17b. T0084: the batched MID 9901 keeps the transport retry budget ----------
+-- 17b. CLIENT_BATTLE_DELIVERY_V1 ruling 6: the retry budget belongs to the one
+-- request in flight; the queued result goes next, and an older-server reply
+-- without "results" acknowledges the entries it received.
 do
 	local backend = buildBackend(CAPABLE)
 	local firstJob = makeJob({ attempt_id = "17171717-1717-4171-8171-171717171719" })
@@ -1074,16 +1176,26 @@ do
 	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
 	held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
 	local uploads = findUploads(start)
-	ok(#uploads == 1, "T0084: only one batched upload is in flight")
+	ok(#uploads == 1, "only one MID 9901 request is in flight for the wave")
+	ok(requestPayload(uploads[1]).attempt_id == firstJob.attempt_id, "the in-flight request carries Job 1's result")
 	failUploadTimes(uploads[1], 2)
-	ok(countUploads(start) == 3, "T0084: the batch retried twice on transport errors")
-	ok(findResend(#httpRequests - 1, BATTLE_MID) == nil, "T0084: a pending batch retry does not re-send yet")
-	lastRequest():complete(cjson.encode({ state = "STORED" }), 200)
-	local resend = findResend(#httpRequests - 1, BATTLE_MID)
-	ok(resend ~= nil, "T0084: the retried batch settled and re-sent the held request")
-	ok(callbacks.count == 0, "T0084: the batch retries never reached the terminal callback")
+	ok(countUploads(start) == 3, "the transport retried twice before settling")
+	ok(findResend(#httpRequests - 1, BATTLE_MID) == nil, "a pending retry does not re-send yet")
+	local beforeAck = #httpRequests
+	lastRequest():complete(cjson.encode({ results = {
+		{ attempt_id = firstJob.attempt_id, state = "STORED" },
+	} }), 200)
+	local secondUpload = findUpload(beforeAck)
+	ok(secondUpload ~= nil, "the settled request released the queued second result")
+	ok(requestPayload(secondUpload).attempt_id == secondJob.attempt_id,
+		"the next request carries only the queued second result")
+	local beforeSecondAck = #httpRequests
+	secondUpload:complete(cjson.encode({ state = "STORED" }), 200)
+	local resend = findResend(beforeSecondAck, BATTLE_MID)
+	ok(resend ~= nil, "an older-server reply without results acknowledges the request's entries")
+	ok(callbacks.count == 0, "the upload retries never reached the terminal callback")
 	resend:complete(cjson.encode({ error_code = 0, result = "retried" }), 200)
-	ok(callbacks.count == 1, "T0084: the retried batch ended in one terminal callback")
+	ok(callbacks.count == 1, "the retried wave ended in one terminal callback")
 end
 
 -- 18. V6: a job past its deadline is never simulated -----------------------
@@ -1304,6 +1416,7 @@ do
 	end)
 	abandonedRelease("terminal upload refusal", function(_, start)
 		findUpload(start):complete(cjson.encode({ error_code = 35028, error_msg = "invalid" }), 409)
+		findResend(#httpRequests - 1, BATTLE_MID):complete(cjson.encode({ error_code = 0, result = "server" }), 200)
 	end)
 	abandonedRelease("re-send issue failure", function(backend, start)
 		local original = backend.webRequest_
@@ -1531,10 +1644,9 @@ do
 		local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
 		held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
 		local uploads = findUploads(start)
-		ok(#uploads == 1, "T0084: the early-stopped wave sent one batched upload")
+		ok(#uploads == 1, "the early-stopped wave sent its one finished result")
 		local body = requestPayload(uploads[1])
-		ok(type(body.uploads) == "table" and #body.uploads == 1 and body.uploads[1].attempt_id == firstJob.attempt_id,
-			"T0084: the batch carried only the finished job")
+		ok(body.attempt_id == firstJob.attempt_id, "the upload carried only the finished job")
 		uploads[1]:complete(cjson.encode({ state = "STORED" }), 200)
 		local resend = findResend(#httpRequests - 1, BATTLE_MID)
 		ok(resend ~= nil, "T0084: the early-stopped wave handed the held request back")
@@ -1547,53 +1659,90 @@ do
 	end
 end
 
--- 30. Kratos on device (2026-12-08): chunks are sized on the URL-encoded wire
--- body, and a refused chunk's jobs run again when the server redelivers them.
+-- 30. CLIENT_BATTLE_DELIVERY_V1 ruling 1: chunks are sized on the JSON envelope
+-- (under the 1 MiB compressed edge cap, at most eight results); a REFUSED
+-- acknowledgement is terminal for its attempt.
 do
 	local backend = buildBackend(CAPABLE)
-	local denseReport = string.rep('{"a":"b"},', 15000)
-	local jobs = {
-		makeJob({ attempt_id = "31313131-3131-4131-8131-313131313131", __report = denseReport }),
-		makeJob({ attempt_id = "32323232-3232-4232-8232-323232323232", __report = denseReport }),
-		makeJob({ attempt_id = "33333333-3333-4333-8333-333333333333", __report = denseReport }),
-	}
-	ok(3 * #denseReport < 768 * 1024, "the dense wave is under the chunk budget in raw report bytes")
+	local jobs = {}
+	for index = 1, 8 do
+		jobs[index] = makeJob({
+			attempt_id = string.format("%08d-3030-4030-8030-303030303030", index),
+			__report_size = 200 * 1024,
+		})
+	end
 	local start = #httpRequests
 	local callbacks = { count = 0 }
 	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
 	held:complete(cjson.encode({ error_code = 39901, jobs = jobs }), 200)
-	local uploads = findUploads(start)
-	ok(#uploads == 3, "a wave over the budget on the wire splits into one chunk per job")
-	for _, upload in ipairs(uploads) do
-		local wireBytes = #string.urlencode(cjson.encode(requestPayload(upload)))
-		ok(wireBytes < 1024 * 1024, "every chunk stays under the edge's 1 MiB body limit on the wire")
+	local firstUploads = findUploads(start)
+	ok(#firstUploads == 1, "only the first finished result is in flight")
+	ok(requestPayload(firstUploads[1]).attempt_id == jobs[1].attempt_id, "the first request carries Job 1")
+	local beforeFirstAck = #httpRequests
+	firstUploads[1]:complete(cjson.encode({ results = {
+		{ attempt_id = jobs[1].attempt_id, state = "STORED" },
+	} }), 200)
+	local largeUploads = findUploads(beforeFirstAck)
+	ok(#largeUploads == 1, "the settled request released the queued results as one request")
+	local largeBody = requestPayload(largeUploads[1])
+	ok(type(largeBody.uploads) == "table" and #largeBody.uploads == 4,
+		"the seven queued results split into a four-result request under 1 MiB")
+	local largeJSON = largeUploads[1].formContents.payload
+	ok(#largeJSON < 1024 * 1024, "the chunked envelope stays under the 1 MiB compressed cap even uncompressed")
+	local results = {}
+	for _, entry in ipairs(largeBody.uploads) do
+		results[#results + 1] = { attempt_id = entry.attempt_id, state = "STORED" }
 	end
-	local refusedID = requestPayload(uploads[1]).uploads[1].attempt_id
-	uploads[1]:complete(cjson.encode({ error_code = 35028, error_msg = "", error = "request_too_large" }), 413)
-	uploads[2]:complete(cjson.encode({ state = "STORED" }), 200)
-	local requestsBefore = #httpRequests
-	uploads[3]:complete(cjson.encode({ state = "STORED" }), 200)
-	local resend = findResend(requestsBefore, BATTLE_MID)
-	ok(resend ~= nil, "the wave with a refused chunk handed the held request back")
-	local refusedJob
-	for _, job in ipairs(jobs) do
-		if job.attempt_id == refusedID then
-			refusedJob = job
-		end
-	end
-	local runsBefore = #STATE.runnerCalls
-	requestsBefore = #httpRequests
-	resend:complete(cjson.encode({ error_code = 39901, jobs = { refusedJob } }), 200)
-	ok(#STATE.runnerCalls == runsBefore + 1, "the redelivered job of the refused chunk ran again")
-	local rerunUploads = findUploads(requestsBefore)
-	ok(#rerunUploads == 1 and requestPayload(rerunUploads[1]).uploads[1].attempt_id == refusedID,
-		"the rerun uploaded the redelivered job")
-	requestsBefore = #httpRequests
-	rerunUploads[1]:complete(cjson.encode({ state = "STORED" }), 200)
-	local finalResend = findResend(requestsBefore, BATTLE_MID)
-	ok(finalResend ~= nil, "the rerun wave handed the held request back")
-	finalResend:complete(cjson.encode({ error_code = 0, result = "ok" }), 200)
+	results[#results].state = "REFUSED"
+	results[#results].code = "CLIENT_BATTLE_EXPIRED"
+	local refusedID = largeBody.uploads[#largeBody.uploads].attempt_id
+	local beforeLargeAck = #httpRequests
+	largeUploads[1]:complete(cjson.encode({ results = results }), 200)
+	local lastUpload = findUpload(beforeLargeAck)
+	ok(lastUpload ~= nil, "the remaining results went in the next request")
+	local lastBody = requestPayload(lastUpload)
+	ok(type(lastBody.uploads) == "table" and #lastBody.uploads == 3
+		and lastBody.uploads[3].attempt_id == jobs[8].attempt_id, "the last request carries results six to eight")
+	ok(#STATE.runnerCalls == 8, "no result was simulated again")
+	local beforeLastAck = #httpRequests
+	lastUpload:complete(cjson.encode({ results = {
+		{ attempt_id = jobs[6].attempt_id, state = "STORED" },
+		{ attempt_id = jobs[7].attempt_id, state = "STORED" },
+		{ attempt_id = jobs[8].attempt_id, state = "STORED" },
+	} }), 200)
+	local resend = findResend(beforeLastAck, BATTLE_MID)
+	ok(resend ~= nil, "the wave handed the held request back")
+	ok(countUploads(beforeLastAck) == 0, "the REFUSED attempt was not uploaded again")
+	ok(#STATE.runnerCalls == 8, "the REFUSED attempt was not run again")
+	ok(refusedID ~= jobs[8].attempt_id, "the refused attempt was one of the earlier results")
+	resend:complete(cjson.encode({ error_code = 0, result = "ok" }), 200)
 	ok(callbacks.count == 1, "the wave ended in one terminal callback")
+end
+
+-- 31. CLIENT_BATTLE_DELIVERY_V1 ruling 3: a 200 reply without an acknowledgement
+-- for the entry keeps the saved body; the redelivery uploads it again.
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "31313131-3131-4131-8131-313131313131" })
+	local runsBefore = #STATE.runnerCalls
+	local callbacks = { count = 0 }
+	local start = #httpRequests
+	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local upload = assert(findUpload(start))
+	local savedPayload = upload.formContents.payload
+	upload:complete(cjson.encode({}), 200)
+	local resend = assert(findResend(#httpRequests - 1, BATTLE_MID))
+	resend:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local again = findUpload(#httpRequests - 1)
+	ok(again ~= nil and again.formContents.payload == savedPayload,
+		"an unacknowledged result was uploaded again from the outbox")
+	ok(#STATE.runnerCalls == runsBefore + 1, "the unacknowledged result was not simulated again")
+	again:complete(cjson.encode({ results = {
+		{ attempt_id = job.attempt_id, state = "STORED" },
+	} }), 200)
+	lastRequest():complete(cjson.encode({ error_code = 0 }), 200)
+	ok(callbacks.count == 1, "the unacknowledged wave ended in one terminal callback")
 end
 
 print(string.format("SIMULATED BACKEND_CLIENT_BATTLE PASS: %d assertions", STATE.assertions))
