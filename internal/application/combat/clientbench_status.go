@@ -92,6 +92,9 @@ type ClientBenchStatus struct {
 	// process, so a restart does not lose the replay inputs.
 	EvidenceDir string             `json:"evidence_dir,omitempty"`
 	Evidence    []BenchEvidenceRef `json:"evidence"`
+	// Delivery is present for a delivery-throughput run and absent for the
+	// settled timing bench.
+	Delivery *BenchDeliveryStatus `json:"delivery,omitempty"`
 }
 
 // ClientBenchMismatch shows one diverged job side by side, so a divergence can
@@ -184,6 +187,11 @@ func buildClientBenchStatus(run BenchRun, resetAtRestart time.Time) ClientBenchS
 	}
 	status.Done, status.Declined = overall.done, overall.declined
 	status.Pending = max(min(run.Sent, len(run.Jobs))-overall.done, 0)
+	status.Delivery = buildDeliveryStatus(run)
+	if status.Delivery != nil {
+		status.Done, status.Declined = status.Delivery.Stored, status.Delivery.Refusals
+		status.Pending = status.Delivery.Pending
+	}
 	return status
 }
 

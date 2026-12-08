@@ -634,6 +634,22 @@ local function gxbBenchAccept(backend, data)
 	if #benchID ~= 32 or string.match(benchID, "^[0-9a-f]+$") == nil then
 		return false
 	end
+	-- T0137 delivery-throughput bench: the jobs are real MID 9901 jobs run and
+	-- delivered by the backend_client_battle overlay's runner and outbox, not by
+	-- this timing bench's device facade or MID 9903 wire.
+	if data.kind == "delivery" then
+		local hook = type(xyd) == "table" and xyd.__gxbBattleDeliveryBench or nil
+		if type(hook) ~= "function" then
+			gxbBenchReport("delivery push refused bench=" .. benchID .. " error=client_battle_overlay_absent")
+			return false
+		end
+		local called, accepted = pcall(hook, backend, data)
+		if not called or accepted ~= true then
+			gxbBenchReport("delivery push failed bench=" .. benchID .. " error=" .. tostring(accepted))
+			return false
+		end
+		return true
+	end
 	local run = gxbBenchRun
 	if run == nil or run.bench_id ~= benchID then
 		gxbBenchStop()

@@ -18,9 +18,10 @@ import (
 // owner request 2026-12-01). The command is ClassLive: the harness measures a
 // live client, and it is a root-only operator surface.
 const (
-	CommandClientBenchStart = "combat.client_bench.start"
-	ReadClientBenchStatus   = "combat.client_bench.status"
-	ReadClientBenchEvidence = "combat.client_bench.evidence"
+	CommandClientBenchStart   = "combat.client_bench.start"
+	CommandClientBenchCleanup = "combat.client_bench.cleanup"
+	ReadClientBenchStatus     = "combat.client_bench.status"
+	ReadClientBenchEvidence   = "combat.client_bench.evidence"
 )
 
 // Stable refusal codes of the harness surface.
@@ -48,14 +49,25 @@ func (commands ClientBenchCommands) Module() operator.Module {
 		Commands: []operator.CommandSpec{{
 			Name:  CommandClientBenchStart,
 			Class: operator.ClassLive,
-			Help:  "Benchmark one idle phone against the server on settled inputs: push ruling-7 jobs to its realtime poll and compare results.",
+			Help:  "Benchmark one idle phone on settled inputs (kind timing) or drive N generated battles through the real MID 9901 delivery path (kind delivery).",
 			Fields: []operator.Field{
 				operator.NewField("account_id", operator.FieldUUID, true, "account whose live realtime session receives the bench"),
-				operator.NewField("per_mode", operator.FieldInt, false, "settled samples per mode").Bounded(1, d.BenchMaxPerMode).WithDefault(1),
+				operator.NewField("kind", operator.FieldString, false, "timing (default) or delivery: delivery pushes N real MID 9901 jobs and measures the upload path"),
+				operator.NewField("jobs", operator.FieldInt, false, "delivery mode: generated jobs, 1..100 (default 50)").Bounded(1, d.BenchMaxDeliveryJobs).WithDefault(d.BenchDefaultDeliveryJobs),
+				operator.NewField("faults", operator.FieldObject, false, "delivery mode harness faults: {drop_reply_every, partial_ack_every, retryable_error_every}"),
+				operator.NewField("per_mode", operator.FieldInt, false, "timing mode: settled samples per mode").Bounded(1, d.BenchMaxPerMode).WithDefault(1),
 				operator.NewField("modes", operator.FieldArray, false, "mode keys to sample; default is every server-resolved mode whose registration admits the bench"),
 				operator.NewField("jit", operator.FieldBool, false, "run the phone engine with LuaJIT JIT on (experiment: the count hook skips compiled traces; compare MATCH/MISMATCH against the interpreted run)").WithDefault(false),
 			},
 			Handler: commands.startHandler,
+		}, {
+			Name:  CommandClientBenchCleanup,
+			Class: operator.ClassLive,
+			Help:  "Drop a finished delivery bench's process-local jobs so its synthetic attempt ids stop answering MID 9901.",
+			Fields: []operator.Field{
+				operator.NewField("bench_id", operator.FieldString, true, "delivery run id the start command returned"),
+			},
+			Handler: commands.cleanupHandler,
 		}},
 		Reads: []operator.Read{
 			{
@@ -81,7 +93,10 @@ func (commands ClientBenchCommands) Module() operator.Module {
 
 // Handlers registers the start command.
 func (commands ClientBenchCommands) Handlers() map[string]operator.Handler {
-	return map[string]operator.Handler{CommandClientBenchStart: commands.startHandler}
+	return map[string]operator.Handler{
+		CommandClientBenchStart:   commands.startHandler,
+		CommandClientBenchCleanup: commands.cleanupHandler,
+	}
 }
 
 // Reads registers the status read.
@@ -93,10 +108,13 @@ func (commands ClientBenchCommands) Reads() map[string]operator.ReadHandler {
 }
 
 type benchStartPayload struct {
-	AccountID string   `json:"account_id"`
-	PerMode   *int     `json:"per_mode"`
-	Modes     []string `json:"modes"`
-	JIT       *bool    `json:"jit"`
+	AccountID string         `json:"account_id"`
+	PerMode   *int           `json:"per_mode"`
+	Modes     []string       `json:"modes"`
+	JIT       *bool          `json:"jit"`
+	Kind      string         `json:"kind"`
+	Jobs      *int           `json:"jobs"`
+	Faults    *d.BenchFaults `json:"faults"`
 }
 
 // startHandler decodes the request, resolves the target's live realtime session
@@ -120,6 +138,24 @@ func (commands ClientBenchCommands) startHandler(ctx context.Context, _ tx.Scope
 		return nil, err
 	}
 	return started, nil
+}
+
+// cleanupHandler drops a delivery run's process-local jobs. The run and its
+// measurements stay readable; only the attempt-id index goes, so a later upload
+// for those ids can no longer be acknowledged from the bench.
+func (commands ClientBenchCommands) cleanupHandler(_ context.Context, _ tx.Scope, command operator.Command) (any, error) {
+	var payload struct {
+		BenchID string `json:"bench_id"`
+	}
+	decoder := json.NewDecoder(bytes.NewReader(command.Payload))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&payload); err != nil || !d.ValidBenchID(payload.BenchID) {
+		return nil, operator.Refuse(CodeBenchInvalid, "the payload must be {bench_id}", nil)
+	}
+	if !commands.Service.Runs.CleanupDelivery(payload.BenchID) {
+		return nil, operator.Refuse(CodeBenchUnknown, "no delivery bench has that bench_id", map[string]string{"bench_id": payload.BenchID})
+	}
+	return map[string]any{"bench_id": payload.BenchID, "cleaned": true}, nil
 }
 
 // statusHandler answers one run's status.
@@ -177,9 +213,15 @@ func decodeBenchStart(raw json.RawMessage) (BenchStartRequest, error) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&payload); err != nil {
-		return BenchStartRequest{}, errors.New("the payload must be {account_id, per_mode, modes, jit}")
+		return BenchStartRequest{}, errors.New("the payload must be {account_id, per_mode, modes, jit, kind, jobs, faults}")
 	}
-	request := BenchStartRequest{AccountID: payload.AccountID, PerMode: 1, JIT: d.BenchJITOff}
+	request := BenchStartRequest{AccountID: payload.AccountID, PerMode: 1, JIT: d.BenchJITOff, Kind: payload.Kind}
+	if payload.Jobs != nil {
+		request.Jobs = *payload.Jobs
+	}
+	if payload.Faults != nil {
+		request.Faults = *payload.Faults
+	}
 	if payload.PerMode != nil {
 		request.PerMode = *payload.PerMode
 	}
@@ -193,6 +235,21 @@ func decodeBenchStart(raw json.RawMessage) (BenchStartRequest, error) {
 	request.Modes = modes
 	if !validAccountID(request.AccountID) {
 		return BenchStartRequest{}, errors.New("account_id must be the canonical UUID string")
+	}
+	if request.Kind == d.BenchKindDelivery {
+		if request.Jobs == 0 {
+			request.Jobs = d.BenchDefaultDeliveryJobs
+		}
+		if request.Jobs < 1 || request.Jobs > d.BenchMaxDeliveryJobs {
+			return BenchStartRequest{}, errors.New("jobs must be between 1 and 100 in the delivery bench")
+		}
+		if request.Faults.Validate() != nil {
+			return BenchStartRequest{}, errors.New("faults must name a positive period no larger than 256")
+		}
+		return request, nil
+	}
+	if request.Kind != "" && request.Kind != d.BenchKindTiming {
+		return BenchStartRequest{}, errors.New("kind must be timing or delivery")
 	}
 	if request.PerMode < 1 || request.PerMode > d.BenchMaxPerMode {
 		return BenchStartRequest{}, errors.New("per_mode must be between 1 and 32")

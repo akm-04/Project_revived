@@ -388,7 +388,7 @@ func TestClientBenchPushSendsBatchesOfAtMostEight(t *testing.T) {
 	runs.Create(run)
 	service.Runs = runs
 
-	service.push(context.Background(), run.ID, run.Target, d.BenchJITOn, benchTestWire(20))
+	service.push(context.Background(), run.ID, run.Target, d.BenchJITOn, "", benchTestWire(20))
 	if len(delivery.batches) != 3 {
 		t.Fatalf("batches %d", len(delivery.batches))
 	}
@@ -409,7 +409,7 @@ func TestClientBenchPushStopsAtTheFirstRefusal(t *testing.T) {
 	runs.Create(run)
 	service := ClientBenchService{Delivery: delivery, Runs: runs}
 
-	service.push(context.Background(), run.ID, run.Target, d.BenchJITOff, benchTestWire(20))
+	service.push(context.Background(), run.ID, run.Target, d.BenchJITOff, "", benchTestWire(20))
 	if len(delivery.batches) != 2 {
 		t.Fatalf("batches %d", len(delivery.batches))
 	}
@@ -437,7 +437,7 @@ func TestClientBenchSplitsLargeJobsUnderTheFrameLimit(t *testing.T) {
 	runs.Create(run)
 	service := ClientBenchService{Delivery: delivery, Runs: runs}
 
-	service.push(context.Background(), run.ID, run.Target, d.BenchJITOn, wire)
+	service.push(context.Background(), run.ID, run.Target, d.BenchJITOn, "", wire)
 	if len(delivery.batches) < 2 {
 		t.Fatalf("large jobs were not split: %d batches", len(delivery.batches))
 	}

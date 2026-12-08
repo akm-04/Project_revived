@@ -60,7 +60,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/clientbattle_upload.go",
-    "line": 79
+    "line": 90
    },
    "mid": 9901,
    "name": ""
@@ -135,6 +135,7 @@
    "bench_evidence_test.go",
    "clientbatch_test.go",
    "clientbattle_test.go",
+   "clientbench_delivery_test.go",
    "clientbench_probe_test.go",
    "clientbench_test.go",
    "clientdeadline_test.go",

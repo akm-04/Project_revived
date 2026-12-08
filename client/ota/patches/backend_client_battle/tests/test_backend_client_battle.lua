@@ -1745,4 +1745,166 @@ do
 	ok(callbacks.count == 1, "the unacknowledged wave ended in one terminal callback")
 end
 
+-- 32. T0137 delivery-throughput bench: N pushed jobs run through the shipped
+-- runner and MID 9901 outbox with no held gameplay request, and the run ends
+-- when every result is acknowledged.
+do
+	scheduler.tasks = {}
+	local backend = buildBackend(CAPABLE)
+	local jobs = {}
+	for index = 1, 5 do
+		jobs[index] = makeJob({
+			attempt_id = string.format("%08d-0000-4000-8000-000000000000", index),
+			prepared_input = { heroes = { 1, 2, 3 } },
+		})
+	end
+	local start = #httpRequests
+	ok(type(xyd.__gxbBattleDeliveryBench) == "function", "the delivery bench entry point is installed")
+	local accepted = xyd.__gxbBattleDeliveryBench(backend, {
+		bench_id = "abcdefabcdefabcdefabcdefabcdefab", kind = "delivery", total_jobs = 5, jobs = jobs,
+	})
+	ok(accepted == true, "the delivery bench accepted a five-job push")
+	ok(#STATE.runnerCalls == 5, "every delivery job ran once")
+	local acknowledged = 0
+	local searchFrom = start
+	while true do
+		local upload = findUpload(searchFrom)
+		if upload == nil then
+			break
+		end
+		local body = requestPayload(upload)
+		local entries = body.uploads or { body }
+		local results = {}
+		for _, entry in ipairs(entries) do
+			results[#results + 1] = { attempt_id = entry.attempt_id, state = "STORED" }
+			acknowledged = acknowledged + 1
+		end
+		searchFrom = #httpRequests
+		upload:complete(cjson.encode({ results = results }), 200)
+	end
+	ok(acknowledged == 5, "every delivery result was uploaded by MID 9901 and acknowledged")
+	ok(findResend(start, BATTLE_MID) == nil, "a delivery run never re-sends a held gameplay request")
+	ok(#STATE.runnerCalls == 5, "no delivery job was simulated twice")
+	ok(#scheduledTasks() == 0, "an acknowledged delivery run leaves no retry behind")
+end
+
+-- 33. T0137: a failed delivery chunk is retried from the outbox, never
+-- re-simulated, and the run ends once the saved body is acknowledged.
+do
+	scheduler.tasks = {}
+	local backend = buildBackend(CAPABLE)
+	local jobs = {
+		makeJob({ attempt_id = "41414141-4141-4141-8141-414141414141", prepared_input = { heroes = { 1 } } }),
+		makeJob({ attempt_id = "42424242-4242-4242-8242-424242424242", prepared_input = { heroes = { 2 } } }),
+	}
+	local start = #httpRequests
+	ok(xyd.__gxbBattleDeliveryBench(backend, {
+		bench_id = "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc", kind = "delivery", total_jobs = 2, jobs = jobs,
+	}) == true, "the delivery bench accepted a two-job push")
+	local first = findUpload(start)
+	ok(first ~= nil, "the first delivery upload was issued")
+	first:fail()
+	local second = findUpload(start)
+	ok(second ~= nil, "a transport failure retried the same chunk")
+	second:fail()
+	local third = findUpload(start)
+	third:fail()
+	ok(#scheduledTasks() > 0, "the spent transport budget scheduled an outbox retry")
+	local task = scheduledTasks()[1]
+	local beforeRetry = #httpRequests
+	fireScheduled(task, { value = scheduler.now })
+	local retried = findUpload(beforeRetry)
+	ok(retried ~= nil, "the outbox retry uploaded the saved bodies")
+	local retriedBody = requestPayload(retried)
+	ok(retriedBody.attempt_id == jobs[1].attempt_id or #retriedBody.uploads == 2, "the retry re-sent the saved results")
+	local results = {}
+	for _, entry in ipairs(retriedBody.uploads or { retriedBody }) do
+		results[#results + 1] = { attempt_id = entry.attempt_id, state = "IDEMPOTENT" }
+	end
+	retried:complete(cjson.encode({ results = results }), 200)
+	ok(#STATE.runnerCalls == 2, "a delivery retry never simulated a job again")
+	ok(countUploads(start) == 4, "the delivery run stopped after its acknowledgement (uploads=" .. tostring(countUploads(start)) .. ")")
+	ok(#scheduledTasks() == 0, "the finished delivery run left no retry behind")
+end
+
+-- 34. T0137: a 100-job run pushed in eight-job frames drains its outbox under
+-- partial acknowledgements and retryable whole-request failures. Every attempt
+-- runs once and the run leaves no retry or saved result behind.
+do
+	scheduler.tasks = {}
+	scheduler.autoZero = false
+	local backend = buildBackend(CAPABLE)
+	local benchID = string.rep("ef", 16)
+	local jobs = {}
+	for index = 1, 100 do
+		jobs[index] = makeJob({
+			attempt_id = string.format("%08x-0000-4000-8000-000000000000", index),
+			prepared_input = { heroes = { index } },
+		})
+	end
+	local start = #httpRequests
+	for first = 1, 100, 8 do
+		local batch = {}
+		for index = first, math.min(first + 7, 100) do
+			batch[#batch + 1] = jobs[index]
+		end
+		ok(xyd.__gxbBattleDeliveryBench(backend, {
+			bench_id = benchID, kind = "delivery", total_jobs = 100, jobs = batch,
+		}) == true, "an eight-job delivery frame was accepted")
+	end
+	local acknowledged = {}
+	local uploadsSeen = 0
+	local injectedFailures = 0
+	local scanned = start
+	while true do
+		for _ = 1, 5000 do
+			local tasks = scheduledTasks()
+			if #tasks == 0 then
+				break
+			end
+			table.sort(tasks, function(left, right)
+				return left.at < right.at or (left.at == right.at and left.id < right.id)
+			end)
+			fireScheduled(tasks[1], { value = tasks[1].at })
+		end
+		local upload = findUpload(scanned)
+		if upload == nil then
+			break
+		end
+		scanned = #httpRequests
+		uploadsSeen = uploadsSeen + 1
+		local body = requestPayload(upload)
+		local entries = body.uploads or { body }
+		if uploadsSeen % 3 == 0 then
+			injectedFailures = injectedFailures + 1
+			upload:fail()
+		elseif uploadsSeen % 5 == 0 and #entries > 1 then
+			local results = {}
+			for index = 1, math.floor(#entries / 2) do
+				results[#results + 1] = { attempt_id = entries[index].attempt_id, state = "STORED" }
+				acknowledged[entries[index].attempt_id] = true
+			end
+			upload:complete(cjson.encode({ results = results }), 200)
+		else
+			local results = {}
+			for _, entry in ipairs(entries) do
+				results[#results + 1] = { attempt_id = entry.attempt_id, state = "IDEMPOTENT" }
+				acknowledged[entry.attempt_id] = true
+			end
+			upload:complete(cjson.encode({ results = results }), 200)
+		end
+	end
+	local distinct = 0
+	for _ in pairs(acknowledged) do
+		distinct = distinct + 1
+	end
+	ok(distinct == 100, "every one of the 100 delivery results was acknowledged (got " .. tostring(distinct) .. ")")
+	ok(uploadsSeen > 13, "the 100 results travelled in more than one MID 9901 request")
+	ok(injectedFailures > 0, "the run injected a whole-request retryable failure")
+	ok(#STATE.runnerCalls == 100, "every delivery attempt ran exactly once under the faults (runs=" .. tostring(#STATE.runnerCalls) .. ")")
+	ok(#scheduledTasks() == 0, "the drained delivery run left no retry behind")
+	ok(findResend(start, BATTLE_MID) == nil, "the delivery run never re-sent a held gameplay request")
+	scheduler.autoZero = true
+end
+
 print(string.format("SIMULATED BACKEND_CLIENT_BATTLE PASS: %d assertions", STATE.assertions))

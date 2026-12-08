@@ -42,6 +42,8 @@ type BenchPushRequest struct {
 	AccountID string            `json:"account_id"`
 	BenchID   string            `json:"bench_id"`
 	JIT       string            `json:"jit"`
+	Kind      string            `json:"kind"`
+	Total     int               `json:"total_jobs"`
 	Probe     bool              `json:"probe"`
 	Jobs      []json.RawMessage `json:"jobs"`
 }
@@ -51,6 +53,7 @@ type BenchPushReply struct {
 	Online          bool   `json:"online"`
 	PlayerID        int64  `json:"player_id,omitempty"`
 	LogicalServerID int64  `json:"logical_server_id,omitempty"`
+	ContextID       string `json:"context_id,omitempty"`
 	Pushed          int    `json:"pushed,omitempty"`
 	Error           string `json:"error,omitempty"`
 }
@@ -111,7 +114,7 @@ func (handler BenchPushHandler) serve(w http.ResponseWriter, request *http.Reque
 		writeBenchReply(w, BenchPushReply{Online: false})
 		return
 	}
-	reply := BenchPushReply{Online: true, PlayerID: int64(metadata.PlayerID), LogicalServerID: int64(metadata.LogicalServerID)}
+	reply := BenchPushReply{Online: true, PlayerID: int64(metadata.PlayerID), LogicalServerID: int64(metadata.LogicalServerID), ContextID: metadata.ContextID.UUID().String()}
 	if call.Probe {
 		log.Printf("combat bench push: bench_id=%s account=%s jobs=0 result=probe generation=%d role=%s room=%d", call.BenchID, accountLabel, metadata.RegistryGeneration, metadata.PhysicalRole, metadata.RoomID)
 		writeBenchReply(w, reply)
@@ -192,8 +195,9 @@ func decodeBenchPush(raw []byte) (BenchPushRequest, error) {
 	if call.Probe && len(call.Jobs) != 0 {
 		return BenchPushRequest{}, errors.New("probe carries jobs")
 	}
-	if !call.Probe && (!d.ValidBenchID(call.BenchID) || !d.BenchJIT(call.JIT).Valid() || len(call.Jobs) < 1 || len(call.Jobs) > d.BenchBatchSize) {
-		return BenchPushRequest{}, errors.New("bench id, jit or batch size")
+	if !call.Probe && (!d.ValidBenchID(call.BenchID) || !d.BenchJIT(call.JIT).Valid() || (call.Kind != "" && call.Kind != d.BenchKindDelivery) ||
+		len(call.Jobs) < 1 || len(call.Jobs) > d.BenchBatchSize) {
+		return BenchPushRequest{}, errors.New("bench id, jit, kind or batch size")
 	}
 	if mustParseUUID(call.AccountID).IsZero() {
 		return BenchPushRequest{}, errors.New("account")
@@ -219,7 +223,14 @@ func benchPushFrame(call BenchPushRequest) (map[string]any, error) {
 		}
 		jobs = append(jobs, job)
 	}
-	return map[string]any{"bench_id": call.BenchID, "jit": call.JIT, "jobs": jobs}, nil
+	frame := map[string]any{"bench_id": call.BenchID, "jit": call.JIT, "jobs": jobs}
+	if call.Kind != "" {
+		frame["kind"] = call.Kind
+	}
+	if call.Total > 0 {
+		frame["total_jobs"] = int64(call.Total)
+	}
+	return frame, nil
 }
 
 // normalBenchJSON converts one job's JSON into the value tree both the AMF3 and
@@ -290,6 +301,15 @@ func validateClientBenchPush(payload any) error {
 	jit, _ := object["jit"].(string)
 	if !d.ValidBenchID(benchID) || !d.BenchJIT(jit).Valid() {
 		return errors.New("bench push run fields")
+	}
+	if kind, present := object["kind"]; present && kind != d.BenchKindDelivery {
+		return errors.New("bench push kind")
+	}
+	if total, present := object["total_jobs"]; present {
+		value, ok := total.(int64)
+		if !ok || value < 1 || value > d.BenchMaxJobs {
+			return errors.New("bench push total jobs")
+		}
 	}
 	jobs, ok := object["jobs"].([]any)
 	if !ok || len(jobs) < 1 || len(jobs) > d.BenchBatchSize {
