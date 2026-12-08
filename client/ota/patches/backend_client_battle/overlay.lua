@@ -16,6 +16,17 @@ local GXB_BATTLE_DUPLICATE_MAX_WAIT_SECONDS = 65
 local GXB_BATTLE_DUPLICATE_GRACE_SECONDS = 2
 local GXB_BATTLE_DUPLICATE_RESEND_LIMIT = 3
 
+-- CLIENT_BATTLE_DELIVERY_V1 ruling 1: MID 9901 takes the stock zlib multipart
+-- path, every other MID keeps the stock answer.
+local gxbBattleStockSendAsFormData = var_0_1.sendAsFormData_
+
+function var_0_1.sendAsFormData_(backend, mid)
+	if mid == GXB_BATTLE_UPLOAD_MID then
+		return true
+	end
+	return gxbBattleStockSendAsFormData(backend, mid)
+end
+
 local gxbBattleHolds = {}
 local gxbBattleCapabilityHeader = nil
 
@@ -352,6 +363,8 @@ local function gxbBattleForget(hold)
 	end
 	hold.jobs = nil
 	hold.jobsByAttempt = nil
+	hold.outbox = nil
+	hold.outboxOrder = nil
 	hold.params = nil
 end
 
@@ -690,14 +703,153 @@ local function gxbBattleAddJobs(hold, jobs)
 	return added
 end
 
--- One job's upload. Accepted only on a clean success; a non-nil error body is
--- a terminal refusal of the batch (HTTP 409/400 or an error_code payload), while
--- a transport error with no body keeps the bounded retry budget.
-local function gxbBattleUpload(hold, body)
+-- CLIENT_BATTLE_DELIVERY_V1 rulings 1 and 6: chunk on the JSON envelope's own
+-- byte length (zlib multipart) under 3 MiB with at most eight results, and send
+-- one request at a time.
+local GXB_BATTLE_BATCH_UPLOAD_MAX_BYTES = 3 * 1024 * 1024
+
+local function gxbBattleEnvelopeBytes(entry)
+	local encoded, text = pcall(json.encode, entry)
+	if encoded and type(text) == "string" then
+		return #text
+	end
+	local reportBytes = type(entry.report) == "string" and #entry.report or 0
+	return reportBytes * 2 + 1024
+end
+
+local function gxbBattleBatchChunks(uploads)
+	local chunks = {}
+	local current = {}
+	local currentBytes = 1024
+	for _, entry in ipairs(uploads) do
+		local entryBytes = gxbBattleEnvelopeBytes(entry)
+		local overBytes = currentBytes + entryBytes > GXB_BATTLE_BATCH_UPLOAD_MAX_BYTES
+		local overCount = #current >= GXB_BATTLE_MAX_JOBS_PER_REPLY
+		if #current > 0 and (overBytes or overCount) then
+			chunks[#chunks + 1] = current
+			current = {}
+			currentBytes = 1024
+		end
+		current[#current + 1] = entry
+		currentBytes = currentBytes + entryBytes
+	end
+	if #current > 0 then
+		chunks[#chunks + 1] = current
+	end
+	return chunks
+end
+
+local function gxbBattleChunkBody(chunk)
+	if #chunk == 1 then
+		return chunk[1]
+	end
+	return { uploads = chunk }
+end
+
+local function gxbBattleOutboxEntries(hold)
+	local entries = {}
+	for _, attemptID in ipairs(hold.outboxOrder) do
+		local body = hold.outbox[attemptID]
+		if body ~= nil then
+			entries[#entries + 1] = body
+		end
+	end
+	return entries
+end
+
+local function gxbBattleOutboxEmpty(hold)
+	for _ in pairs(hold.outbox) do
+		return false
+	end
+	return true
+end
+
+local function gxbBattleSavedResultsFor(hold, jobs)
+	for _, job in ipairs(jobs) do
+		if type(job) == "table" and type(job.attempt_id) == "string" and hold.outbox[job.attempt_id] ~= nil then
+			return true
+		end
+	end
+	return false
+end
+
+local function gxbBattleAcknowledgedState(entry)
+	if type(entry) ~= "table" then
+		return nil
+	end
+	local attemptID = entry.attempt_id
+	if type(attemptID) ~= "string" or attemptID == "" then
+		return nil
+	end
+	local state = entry.state
+	if state ~= "STORED" and state ~= "IDEMPOTENT" and state ~= "DECLINED" and state ~= "REFUSED" then
+		return nil
+	end
+	return attemptID
+end
+
+local function gxbBattleAcknowledgedStates(response)
+	local results = type(response) == "table" and response.results or nil
+	if type(results) ~= "table" then
+		return nil
+	end
+	local states = {}
+	for _, entry in ipairs(results) do
+		local attemptID = gxbBattleAcknowledgedState(entry)
+		if attemptID ~= nil then
+			states[attemptID] = entry.state
+		end
+	end
+	return states
+end
+
+local function gxbBattleAcknowledge(hold, chunk, response)
+	local states = gxbBattleAcknowledgedStates(response)
+	for _, entry in ipairs(chunk) do
+		local attemptID = entry.attempt_id
+		if type(attemptID) == "string" and (states == nil or states[attemptID] ~= nil) then
+			hold.outbox[attemptID] = nil
+		end
+	end
+	for index = #hold.outboxOrder, 1, -1 do
+		if hold.outbox[hold.outboxOrder[index]] == nil then
+			table.remove(hold.outboxOrder, index)
+		end
+	end
+end
+
+-- A settled request starts the next one with every result still unacknowledged.
+-- A whole-request refusal or a spent retry budget hands the held stock request
+-- back with its bodies saved; the redelivery uploads those bodies, never a
+-- rerun. A REFUSED acknowledgement only drops its own attempt.
+local function gxbBattleUpload(hold)
+	if hold.abandoned or hold.finished or hold.uploadInFlight then
+		return
+	end
+	local entries = gxbBattleOutboxEntries(hold)
+	if #entries == 0 then
+		gxbBattleMaybeResend(hold)
+		return
+	end
+	local chunk = gxbBattleBatchChunks(entries)[1]
+	local body = gxbBattleChunkBody(chunk)
+	hold.uploadInFlight = true
 	local attempts = 0
-	hold.uploadsPending = hold.uploadsPending + 1
 	local function settle()
-		hold.uploadsPending = hold.uploadsPending - 1
+		hold.uploadInFlight = false
+	end
+	local function stopForResend()
+		hold.uploadFailed = true
+		hold.stopJobs = true
+		gxbBattleCancelFrame(hold)
+		local inflightHandle = hold.handle
+		hold.handle = nil
+		hold.currentJob = nil
+		if inflightHandle ~= nil and type(inflightHandle.abort) == "function" then
+			pcall(inflightHandle.abort, inflightHandle, "UPLOAD_REFUSED")
+		end
+		gxbBattleReleaseLoadingLock(hold)
+		gxbBattleMaybeResend(hold)
 	end
 	local function send()
 		if hold.abandoned or hold.finished then
@@ -716,9 +868,8 @@ local function gxbBattleUpload(hold, body)
 					return
 				end
 				if errorCode == xyd.error.OK and gxbBattleIsSuccessBody(response) then
-					-- V6: the next job is already scheduled; only the final
-					-- upload of the wave needs to trigger the re-send.
 					settle()
+					gxbBattleAcknowledge(hold, chunk, response)
 					gxbBattleMaybeResend(hold)
 					return
 				end
@@ -727,159 +878,16 @@ local function gxbBattleUpload(hold, body)
 					send()
 					return
 				end
-				-- V6: a terminal refusal drops the in-flight next job at once so
-				-- no further work is simulated for a batch the server refused.
 				settle()
-				hold.stopJobs = true
-				gxbBattleCancelFrame(hold)
-				local inflightHandle = hold.handle
-				hold.handle = nil
-				hold.currentJob = nil
-				if inflightHandle ~= nil and type(inflightHandle.abort) == "function" then
-					pcall(inflightHandle.abort, inflightHandle, "UPLOAD_REFUSED")
-				end
-				gxbBattleReleaseLoadingLock(hold)
-				gxbBattleMaybeResend(hold)
+				stopForResend()
 			end, nil, true, false)
 		end)
 		if not issued then
 			settle()
-			hold.stopJobs = true
-			gxbBattleReleaseLoadingLock(hold)
-			gxbBattleMaybeResend(hold)
+			stopForResend()
 		end
 	end
 	send()
-end
-
--- T0084: an eight-job wave used to pay one MID 9901 round trip per job (~1.5 s
--- over the tunnel). A multi-job wave buffers each finished job body and sends
--- batched bodies { uploads = ... } sized under 768 KiB (leaving headroom below
--- httpedge's 1 MiB HTTP body limit); a single-job wave keeps the exact
--- single-job body below.
-local GXB_BATTLE_BATCH_UPLOAD_MAX_BYTES = 768 * 1024
-
--- MID 9901 leaves as a URL-encoded form body: json.encode escapes every quote
--- of the report and urlencode expands punctuation to %XX, so a replay costs
--- two to three times its raw length on the wire. A chunk is sized on those
--- wire bytes; sizing on the raw report let a five-job LVBU chunk pass 1 MiB and
--- the edge refused it with 413 before any job reached the server.
-local function gxbBattleWireBytes(entry)
-	local encoded, text = pcall(json.encode, entry)
-	if not encoded or type(text) ~= "string" then
-		local reportBytes = type(entry.report) == "string" and #entry.report or 0
-		return reportBytes * 6 + 1024
-	end
-	-- string.urlencode turns each byte outside [%w.- ] (space aside) into %XX;
-	-- counting them avoids a second full Lua-side encode of every report.
-	local _, escapedBytes = string.gsub(text, "[^%w%.%- ]", "")
-	return #text + 2 * escapedBytes
-end
-
-local function gxbBattleBatchChunks(uploads)
-	local chunks = {}
-	local current = {}
-	local currentBytes = 1024
-	for _, entry in ipairs(uploads) do
-		local entryBytes = gxbBattleWireBytes(entry)
-		if #current > 0 and currentBytes + entryBytes > GXB_BATTLE_BATCH_UPLOAD_MAX_BYTES then
-			chunks[#chunks + 1] = current
-			current = {}
-			currentBytes = 1024
-		end
-		current[#current + 1] = entry
-		currentBytes = currentBytes + entryBytes
-	end
-	if #current > 0 then
-		chunks[#chunks + 1] = current
-	end
-	return chunks
-end
-
--- A refused chunk leaves its jobs ISSUED on the server (an edge 413 never
--- reaches the upload service), so the re-send redelivers them. Each attempt may
--- run once more; before this the hold took the redelivery as a duplicate and
--- waited out the deadline with no battle result.
-local function gxbBattleAllowRerun(hold, chunk)
-	for _, entry in ipairs(chunk) do
-		local attemptID = entry.attempt_id
-		if type(attemptID) == "string" and not hold.rerunAttempts[attemptID] then
-			hold.rerunAttempts[attemptID] = true
-			hold.jobsByAttempt[attemptID] = nil
-		end
-	end
-end
-
-local function gxbBattleUploadBatch(hold)
-	hold.batchIssued = true
-	hold.batchSettled = false
-	local chunks = gxbBattleBatchChunks(hold.completedUploads)
-	local remaining = #chunks
-	if remaining == 0 then
-		hold.batchSettled = true
-		gxbBattleMaybeResend(hold)
-		return
-	end
-	for _, chunk in ipairs(chunks) do
-		hold.uploadsPending = hold.uploadsPending + 1
-		local attempts = 0
-		local function settle()
-			hold.uploadsPending = hold.uploadsPending - 1
-			remaining = remaining - 1
-			if remaining <= 0 then
-				hold.batchSettled = true
-			end
-		end
-		local function send()
-			if hold.abandoned or hold.finished then
-				settle()
-				return
-			end
-			local body = { uploads = chunk }
-			local issued = pcall(function()
-				hold.backend:webRequest_(GXB_BATTLE_UPLOAD_MID, body, function(errorCode, response)
-					if hold.abandoned or hold.finished then
-						settle()
-						return
-					end
-					if gxbBattleIsSessionError(response) then
-						settle()
-						gxbBattleDropAllHolds()
-						return
-					end
-					if errorCode == xyd.error.OK and gxbBattleIsSuccessBody(response) then
-						settle()
-						gxbBattleMaybeResend(hold)
-						return
-					end
-					if errorCode ~= xyd.error.OK and response == nil and attempts < GXB_BATTLE_UPLOAD_RETRY_LIMIT then
-						attempts = attempts + 1
-						send()
-						return
-					end
-					settle()
-					gxbBattleAllowRerun(hold, chunk)
-					hold.stopJobs = true
-					gxbBattleCancelFrame(hold)
-					local inflightHandle = hold.handle
-					hold.handle = nil
-					hold.currentJob = nil
-					if inflightHandle ~= nil and type(inflightHandle.abort) == "function" then
-						pcall(inflightHandle.abort, inflightHandle, "UPLOAD_REFUSED")
-					end
-					gxbBattleReleaseLoadingLock(hold)
-					gxbBattleMaybeResend(hold)
-				end, nil, true, false)
-			end)
-			if not issued then
-				settle()
-				hold.stopJobs = true
-				gxbBattleReleaseLoadingLock(hold)
-				gxbBattleMaybeResend(hold)
-			end
-		end
-		send()
-	end
 end
 
 gxbBattleFinishJob = function(hold)
@@ -907,13 +915,14 @@ gxbBattleFinishJob = function(hold)
 	end
 	gxbBattleTiming("battle_job " .. tostring(type(job) == "table" and job.mode or "unknown"), hold.jobStartedAt)
 	local body = gxbBattleUploadBody(job, result, { wall_ms = wallMS, setup_ms = result.setup_ms or 0 })
-	if #hold.jobs > 1 then
-		hold.completedUploads[#hold.completedUploads + 1] = body
-		gxbBattleSetLoadingPercent(hold, math.floor(#hold.completedUploads * 100 / #hold.jobs))
-		gxbBattleAdvance(hold)
-		return
+	local attemptID = body.attempt_id
+	if type(attemptID) == "string" and hold.outbox[attemptID] == nil then
+		hold.outbox[attemptID] = body
+		hold.outboxOrder[#hold.outboxOrder + 1] = attemptID
 	end
-	gxbBattleUpload(hold, body)
+	hold.finishedJobs = hold.finishedJobs + 1
+	gxbBattleSetLoadingPercent(hold, math.floor(hold.finishedJobs * 100 / #hold.jobs))
+	gxbBattleUpload(hold)
 	gxbBattleAdvance(hold)
 end
 
@@ -1052,27 +1061,16 @@ gxbBattleMaybeResend = function(hold)
 	if hold.abandoned or hold.finished or hold.resending then
 		return
 	end
-	if hold.uploadsPending > 0 then
+	if hold.uploadInFlight then
 		return
 	end
-	-- T0084: a multi-job wave holds its finished bodies and sends one batch
-	-- when the last job ends (or the wave stops early with results in hand).
-	if #hold.jobs > 1 and not hold.batchIssued then
-		local waveDone = hold.stopJobs
-			or (hold.handle == nil and hold.currentJob == nil and not hold.framePending and hold.nextJob > #hold.jobs)
-		if not waveDone then
-			return
-		end
-		if #hold.completedUploads > 0 then
-			gxbBattleUploadBatch(hold)
-			return
-		end
-	end
-	if hold.batchIssued and not hold.batchSettled then
+	-- CLIENT_BATTLE_DELIVERY_V1 ruling 6: pump every finished, unacknowledged
+	-- result while the wave still runs; a failed request waits for the held
+	-- stock request's redelivery before its saved bodies go again.
+	if not gxbBattleOutboxEmpty(hold) and not hold.uploadFailed then
+		gxbBattleUpload(hold)
 		return
 	end
-	-- V6 pipelining: a clean earlier upload can settle while the next job is
-	-- still running or queued on a frame; the wave is not done until it ends.
 	if not hold.stopJobs and (hold.handle ~= nil or hold.currentJob ~= nil or hold.framePending) then
 		return
 	end
@@ -1110,7 +1108,12 @@ gxbBattleHoldDuplicate = function(hold)
 	if hold.abandoned or hold.finished then
 		return
 	end
-	if hold.uploadsPending > 0 or hold.nextJob <= #hold.jobs then
+	if hold.uploadInFlight or hold.nextJob <= #hold.jobs then
+		return
+	end
+	if not gxbBattleOutboxEmpty(hold) then
+		hold.uploadFailed = false
+		gxbBattleUpload(hold)
 		return
 	end
 	gxbBattleCancelWait(hold)
@@ -1167,13 +1170,13 @@ local function gxbBattleStartHold(backend, mid, params, callback, userdata, skip
 		resetLoading = resetLoading,
 		jobs = {},
 		jobsByAttempt = {},
-		rerunAttempts = {},
 		startedAt = gxbBattleClockMs(),
-		completedUploads = {},
-		batchIssued = false,
-		batchSettled = false,
+		outbox = {},
+		outboxOrder = {},
+		finishedJobs = 0,
 		ownsLoadingLock = false,
-		uploadsPending = 0,
+		uploadInFlight = false,
+		uploadFailed = false,
 		nextJob = 1,
 		resending = false,
 		duplicateResends = 0,
@@ -1249,21 +1252,26 @@ local function gxbBattleIntercept(backend, mid, body, params, callback, userdata
 	if hold.abandoned or hold.finished then
 		return true
 	end
+	-- CLIENT_BATTLE_DELIVERY_V1 ruling 5: a redelivery retries the saved bodies.
+	hold.uploadFailed = false
 	local added = gxbBattleAddJobs(hold, jobs)
 	if added == 0 then
+		if gxbBattleSavedResultsFor(hold, jobs) then
+			gxbBattleAcquireLoadingLock(hold)
+			gxbBattleMaybeResend(hold)
+			return true
+		end
 		gxbBattleHoldDuplicate(hold)
 		return true
 	end
 	hold.duplicateResends = 0
 	hold.stopJobs = false
 	hold.waveFinished = false
-	-- New jobs open a new upload batch; the previous wave's batch is settled.
-	hold.completedUploads = {}
-	hold.batchIssued = false
-	hold.batchSettled = false
+	hold.finishedJobs = 0
 	-- an upload refusal released the lock before this resend; the new wave takes it again
 	gxbBattleAcquireLoadingLock(hold)
 	gxbBattleProcessNext(hold)
+	gxbBattleMaybeResend(hold)
 	return true
 end
 
