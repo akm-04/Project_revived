@@ -68,7 +68,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/clientbench_upload.go",
-    "line": 48
+    "line": 54
    },
    "mid": 9903,
    "name": ""
@@ -132,6 +132,7 @@
   ],
   "scenarios_naming": [],
   "unit": [
+   "bench_evidence_test.go",
    "clientbatch_test.go",
    "clientbattle_test.go",
    "clientbench_probe_test.go",

@@ -9,6 +9,9 @@ local GXB_BENCH_PUSH_MID = 9902
 local GXB_BENCH_UPLOAD_MID = 9903
 local GXB_BENCH_MAX_JOBS = 256
 local GXB_BENCH_UPLOAD_RETRIES = 1
+-- Full-report evidence chunks (CLIENT_BATTLE_DETERMINISTIC_MATH_V1 rule 5).
+-- The size matches the server's BenchReportChunkBytes.
+local GXB_BENCH_REPORT_CHUNK = 32768
 local GXB_BENCH_MAX_ENGINE_MS = 600000
 local GXB_BENCH_MAX_COUNT = 2147483647
 -- jit.version and jit.arch are short labels; the bound matches the server's.
@@ -395,6 +398,9 @@ local function gxbBenchExecute(job)
 	return {
 		result = "UPLOADED",
 		jit = executedJIT,
+		-- Kept in the run until the bench ends so a mismatch can upload it; it
+		-- never travels in the normal 9903 body.
+		report = produced.report,
 		outcome = {
 			star = star,
 			timed_out = outcome.timed_out,
@@ -451,6 +457,68 @@ local function gxbBenchUploadBody(run, job, result, wallMS, before, after, engin
 	return body
 end
 
+-- gxbBenchReportRequested reads the 9903 reply's report_requested list and
+-- reports whether this job's full report is wanted.
+local function gxbBenchReportRequested(response, jobIndex)
+	if type(response) ~= "table" or type(response.report_requested) ~= "table" then
+		return false
+	end
+	for _, requested in ipairs(response.report_requested) do
+		if requested == jobIndex then
+			return true
+		end
+	end
+	return false
+end
+
+-- gxbBenchUploadEvidence uploads the job's retained full report in fixed
+-- chunks after the server named it as a mismatch. A failure is reported and the
+-- bench continues: the evidence is diagnostic, never a reason to stall the run.
+local function gxbBenchUploadEvidence(run, job, onDone)
+	local stored = run.reports[job.job_index]
+	local report = type(stored) == "table" and stored.report or nil
+	if type(report) ~= "string" or #report == 0 then
+		onDone()
+		return
+	end
+	local chunks = math.ceil(#report / GXB_BENCH_REPORT_CHUNK)
+	local index = 0
+	local function sendChunk()
+		if gxbBenchRun ~= run or run.stopped then
+			return
+		end
+		local start = index * GXB_BENCH_REPORT_CHUNK + 1
+		local body = {
+			bench_id = run.bench_id,
+			job_index = job.job_index,
+			result = "REPORT",
+			report_bytes = #report,
+			report_chunk_index = index,
+			report_chunk_count = chunks,
+			report_data = string.sub(report, start, start + GXB_BENCH_REPORT_CHUNK - 1),
+			report_sha256 = stored.report_sha256,
+		}
+		run.backend:webRequest_(GXB_BENCH_UPLOAD_MID, body, function(errorCode)
+			if gxbBenchRun ~= run or run.stopped then
+				return
+			end
+			if errorCode ~= xyd.error.OK then
+				gxbBenchReport("evidence upload failed bench=" .. run.bench_id .. " job=" .. tostring(job.job_index) ..
+					" chunk=" .. tostring(index))
+				onDone()
+				return
+			end
+			index = index + 1
+			if index >= chunks then
+				onDone()
+				return
+			end
+			sendChunk()
+		end, nil, true, false)
+	end
+	sendChunk()
+end
+
 local function gxbBenchUpload(run, job, result, wallMS, before, after, engineMS)
 	local attempts = 0
 	local body = gxbBenchUploadBody(run, job, result, wallMS, before, after, engineMS)
@@ -463,6 +531,10 @@ local function gxbBenchUpload(run, job, result, wallMS, before, after, engineMS)
 				return
 			end
 			if errorCode == xyd.error.OK then
+				if gxbBenchReportRequested(response, job.job_index) then
+					gxbBenchUploadEvidence(run, job, gxbBenchScheduleNext)
+					return
+				end
 				gxbBenchScheduleNext()
 				return
 			end
@@ -501,6 +573,9 @@ gxbBenchStep = function()
 	-- upload body) is reported and the next queued job still runs.
 	local completed, failure = pcall(function()
 		local result, wallMS, before, after, engineMS = gxbBenchExecute(job)
+		if result.report ~= nil then
+			run.reports[job.job_index] = result
+		end
 		if result.result == "DECLINED" then
 			gxbBenchReport("job declined bench=" .. run.bench_id .. " job=" .. tostring(job.job_index) ..
 				" reason=" .. tostring(result.decline_reason))
@@ -522,6 +597,7 @@ local function gxbBenchStop()
 	if run ~= nil then
 		run.stopped = true
 		run.queue = {}
+		run.reports = {}
 	end
 	if gxbBenchHandle ~= nil and var_0_0 ~= nil and type(var_0_0.unscheduleGlobal) == "function" then
 		pcall(var_0_0.unscheduleGlobal, gxbBenchHandle)
@@ -556,7 +632,7 @@ local function gxbBenchAccept(backend, data)
 	local run = gxbBenchRun
 	if run == nil or run.bench_id ~= benchID then
 		gxbBenchStop()
-		run = { bench_id = benchID, backend = backend, queue = {}, seen = {}, stopped = false }
+		run = { bench_id = benchID, backend = backend, queue = {}, seen = {}, reports = {}, stopped = false }
 		gxbBenchRun = run
 	end
 	for _, job in ipairs(data.jobs) do

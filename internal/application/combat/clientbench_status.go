@@ -88,6 +88,10 @@ type ClientBenchStatus struct {
 	ClientBenchAggregate
 	MismatchIndexes []int                 `json:"mismatch_indexes"`
 	MismatchDetail  []ClientBenchMismatch `json:"mismatch_detail"`
+	// EvidenceDir and Evidence name the mismatch evidence persisted outside the
+	// process, so a restart does not lose the replay inputs.
+	EvidenceDir string             `json:"evidence_dir,omitempty"`
+	Evidence    []BenchEvidenceRef `json:"evidence"`
 }
 
 // ClientBenchMismatch shows one diverged job side by side, so a divergence can
@@ -120,7 +124,12 @@ func (service ClientBenchService) Status(benchID string) (ClientBenchStatus, err
 	if !found {
 		return ClientBenchStatus{}, d.ErrBenchUnknownRun
 	}
-	return buildClientBenchStatus(run, service.Runs.StartedAt()), nil
+	status := buildClientBenchStatus(run, service.Runs.StartedAt())
+	if service.Evidence.Configured() {
+		status.EvidenceDir = service.Evidence.Directory(benchID)
+	}
+	status.Evidence = service.evidenceRefs(benchID)
+	return status, nil
 }
 
 // buildClientBenchStatus is pure over one copied run, so CLI, GUI and tests

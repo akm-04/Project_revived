@@ -42,6 +42,13 @@ const (
 	// at most 4096 digests (a quarter of the escaped body budget).
 	BenchProbeMaxChunk  = 64 << 10
 	BenchProbeMaxChunks = 4096
+	// BenchReportChunkBytes is the fixed chunk size of the full-report upload a
+	// mismatched job triggers (CLIENT_BATTLE_DETERMINISTIC_MATH_V1 rule 5). 32
+	// KiB keeps one URL-encoded MID 9903 body under the ordinary form cap.
+	BenchReportChunkBytes = 32 << 10
+	// BenchReportMaxChunks bounds the chunks of one BenchProbeMaxReportBytes
+	// report at BenchReportChunkBytes each.
+	BenchReportMaxChunks = (BenchProbeMaxReportBytes + BenchReportChunkBytes - 1) / BenchReportChunkBytes
 )
 
 // BenchProbeSelfTestInput is the fixed vector the phone hashes with the same
@@ -106,7 +113,44 @@ type BenchResultKind string
 const (
 	BenchUploaded BenchResultKind = "UPLOADED"
 	BenchDeclined BenchResultKind = "DECLINED"
+	// BenchReportUpload is the MID 9903 discriminator of one full-report chunk.
+	// It is never a stored job result.
+	BenchReportUpload BenchResultKind = "REPORT"
 )
+
+// BenchReportChunk is one piece of a mismatched job's full report. The server
+// asks for the report after it records the diverge; the phone uploads the
+// chunks in order and the server assembles them before persisting the evidence.
+type BenchReportChunk struct {
+	BenchID      string
+	JobIndex     int
+	Bytes        int64
+	ChunkIndex   int64
+	ChunkCount   int64
+	Data         []byte
+	ReportSHA256 string
+}
+
+// Validate refuses a chunk outside the fixed chunk plan the server expects, so
+// a short or reordered upload cannot pass as the report.
+func (c BenchReportChunk) Validate() error {
+	if !ValidBenchID(c.BenchID) || c.JobIndex < 0 || c.JobIndex >= BenchMaxJobs {
+		return ErrInvalid
+	}
+	if c.Bytes < 1 || c.Bytes > BenchProbeMaxReportBytes || !validHash(c.ReportSHA256) {
+		return ErrInvalid
+	}
+	expected := (c.Bytes + BenchReportChunkBytes - 1) / BenchReportChunkBytes
+	if c.ChunkCount != expected || c.ChunkIndex < 0 || c.ChunkIndex >= expected {
+		return ErrInvalid
+	}
+	start := c.ChunkIndex * BenchReportChunkBytes
+	want := min(BenchReportChunkBytes, c.Bytes-start)
+	if int64(len(c.Data)) != want {
+		return ErrInvalid
+	}
+	return nil
+}
 
 // BenchPrefix names the client source tree that ran the job (ruling 8): each
 // prefix is qualified separately.

@@ -34,6 +34,12 @@ type ClientBenchUploadPort interface {
 	// ReportDiffForActor compares a stored upload with the run's server
 	// reference; the upload dispatcher logs one line when it diverges.
 	ReportDiffForActor(context.Context, identity.ActorContext, d.BenchUpload) (d.BenchReportDiff, bool)
+	// RecordMismatchForActor persists the diverged job's replay evidence and
+	// reports whether the phone must upload its full report.
+	RecordMismatchForActor(context.Context, identity.ActorContext, d.BenchUpload) (bool, error)
+	// RecordReportChunkForActor appends one full-report chunk; the last chunk
+	// fills the persisted evidence.
+	RecordReportChunkForActor(context.Context, identity.ActorContext, d.BenchReportChunk) error
 }
 
 // ClientBenchUploadDispatcher serves MID 9903: one phone job result for the
@@ -58,6 +64,9 @@ func (dispatcher ClientBenchUploadDispatcher) Dispatch(ctx context.Context, req 
 		log.Printf("combat bench upload refused: account=%s reason=not_composed", actor.AccountID.UUID().String())
 		return failureReply(defect(nil))
 	}
+	if clientBenchResultKind(req.RawPayload) == string(d.BenchReportUpload) {
+		return dispatcher.dispatchReport(ctx, actor, req)
+	}
 	upload, err := decodeClientBenchUpload(req.RawPayload)
 	if err != nil {
 		log.Printf("combat bench upload refused: account=%s reason=decode error=%v shape=%s", actor.AccountID.UUID().String(), err, benchWireShape(req.RawPayload, 1))
@@ -73,11 +82,40 @@ func (dispatcher ClientBenchUploadDispatcher) Dispatch(ctx context.Context, req 
 		return failureReply(defect(errors.New("client bench upload returned no acknowledgement state")))
 	}
 	log.Printf("combat bench upload accepted: bench_id=%s job=%d account=%s state=%s result=%s", upload.BenchID, upload.JobIndex, actor.AccountID.UUID().String(), state, upload.Result)
+	body := map[string]any{"state": string(state)}
 	if diff, mismatch := dispatcher.Service.ReportDiffForActor(ctx, actor, upload); mismatch {
 		log.Printf("combat bench upload mismatch: bench_id=%s job=%d account=%s probe=%t client_bytes=%d server_bytes=%d self_test_ok=%t first_diff_chunk=%d first_diff_offset=%d",
 			upload.BenchID, upload.JobIndex, actor.AccountID.UUID().String(), diff.Probe, diff.ClientBytes, diff.ServerBytes, diff.SelfTestOK, diff.FirstDiffChunk, diff.FirstDiffOffset)
+		requested, evidenceErr := dispatcher.Service.RecordMismatchForActor(ctx, actor, upload)
+		if evidenceErr != nil {
+			log.Printf("combat bench evidence write failed: bench_id=%s job=%d account=%s reason=%v", upload.BenchID, upload.JobIndex, actor.AccountID.UUID().String(), evidenceErr)
+		}
+		if requested {
+			body["report_requested"] = []int{upload.JobIndex}
+		}
 	}
-	return httpedge.Response{HTTPStatus: http.StatusOK, Body: map[string]any{"state": string(state)}}
+	return httpedge.Response{HTTPStatus: http.StatusOK, Body: body}
+}
+
+// dispatchReport accepts one chunk of a mismatched job's full report after the
+// 9903 reply named that job. It acknowledges every accepted chunk so the phone
+// sends the next one.
+func (dispatcher ClientBenchUploadDispatcher) dispatchReport(ctx context.Context, actor identity.ActorContext, req httpedge.DispatchRequest) httpedge.Response {
+	if dispatcher.Service == nil {
+		log.Printf("combat bench report refused: account=%s reason=not_composed", actor.AccountID.UUID().String())
+		return failureReply(defect(nil))
+	}
+	chunk, err := decodeClientBenchReport(req.RawPayload)
+	if err != nil {
+		log.Printf("combat bench report refused: account=%s reason=decode error=%v shape=%s", actor.AccountID.UUID().String(), err, benchWireShape(req.RawPayload, 1))
+		return failureReply(malformed(clientBenchInvalid))
+	}
+	if err = dispatcher.Service.RecordReportChunkForActor(ctx, actor, chunk); err != nil {
+		log.Printf("combat bench report refused: bench_id=%s job=%d account=%s chunk=%d reason=%v", chunk.BenchID, chunk.JobIndex, actor.AccountID.UUID().String(), chunk.ChunkIndex, err)
+		return failClientBenchUpload(err)
+	}
+	log.Printf("combat bench report accepted: bench_id=%s job=%d account=%s chunk=%d/%d bytes=%d", chunk.BenchID, chunk.JobIndex, actor.AccountID.UUID().String(), chunk.ChunkIndex+1, chunk.ChunkCount, chunk.Bytes)
+	return httpedge.Response{HTTPStatus: http.StatusOK, Body: map[string]any{"state": string(appcombat.ClientUploadStored)}}
 }
 
 func failClientBenchUpload(err error) httpedge.Response {
@@ -176,6 +214,89 @@ func decodeClientBenchUpload(raw []byte) (d.BenchUpload, error) {
 		return d.BenchUpload{}, errClientBenchDecode
 	}
 	return upload, nil
+}
+
+// clientBenchResultKind reads the union discriminant before the strict decoder
+// picks the arm; the arm's own decoder still validates the whole body.
+func clientBenchResultKind(raw []byte) string {
+	var probe struct {
+		Result string `json:"result"`
+	}
+	if err := json.Unmarshal(raw, &probe); err != nil {
+		return ""
+	}
+	return probe.Result
+}
+
+// clientBenchReportEnvelope is one full-report chunk plus the stock wrapper.
+// report_data carries report bytes only; the server assembles the chunks.
+type clientBenchReportEnvelope struct {
+	MID        json.RawMessage `json:"mid"`
+	Token      json.RawMessage `json:"token"`
+	Region     json.RawMessage `json:"region"`
+	Version    json.RawMessage `json:"v_"`
+	AppVersion json.RawMessage `json:"app_v"`
+	Platform   json.RawMessage `json:"platform"`
+
+	BenchID          *string         `json:"bench_id"`
+	JobIndex         json.RawMessage `json:"job_index"`
+	Result           *string         `json:"result"`
+	ReportBytes      json.RawMessage `json:"report_bytes"`
+	ReportChunkIndex json.RawMessage `json:"report_chunk_index"`
+	ReportChunkCount json.RawMessage `json:"report_chunk_count"`
+	ReportData       *string         `json:"report_data"`
+	ReportSHA256     *string         `json:"report_sha256"`
+}
+
+// decodeClientBenchReport is the 9903 full-report decoder: duplicate keys,
+// unknown fields, out-of-range numbers and a chunk outside the fixed plan are
+// refused before the store sees it.
+func decodeClientBenchReport(raw []byte) (d.BenchReportChunk, error) {
+	if len(raw) == 0 || len(raw) > 1<<20 {
+		return d.BenchReportChunk{}, errClientBenchDecode
+	}
+	if err := validateClientBattlePayload(raw); err != nil {
+		return d.BenchReportChunk{}, errClientBenchDecode
+	}
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	decoder.DisallowUnknownFields()
+	var envelope clientBenchReportEnvelope
+	if err := decoder.Decode(&envelope); err != nil {
+		return d.BenchReportChunk{}, errClientBenchDecode
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		return d.BenchReportChunk{}, errClientBenchDecode
+	}
+	if envelope.BenchID == nil || envelope.Result == nil || *envelope.Result != string(d.BenchReportUpload) ||
+		envelope.ReportData == nil || envelope.ReportSHA256 == nil {
+		return d.BenchReportChunk{}, errClientBenchDecode
+	}
+	jobIndex, ok := exactInteger(envelope.JobIndex, 0, d.BenchMaxJobs-1)
+	if !ok {
+		return d.BenchReportChunk{}, errClientBenchDecode
+	}
+	bytesCount, ok := exactInteger(envelope.ReportBytes, 1, d.BenchProbeMaxReportBytes)
+	if !ok {
+		return d.BenchReportChunk{}, errClientBenchDecode
+	}
+	chunkIndex, ok := exactInteger(envelope.ReportChunkIndex, 0, d.BenchReportMaxChunks-1)
+	if !ok {
+		return d.BenchReportChunk{}, errClientBenchDecode
+	}
+	chunkCount, ok := exactInteger(envelope.ReportChunkCount, 1, d.BenchReportMaxChunks)
+	if !ok {
+		return d.BenchReportChunk{}, errClientBenchDecode
+	}
+	chunk := d.BenchReportChunk{
+		BenchID: *envelope.BenchID, JobIndex: int(jobIndex), Bytes: bytesCount,
+		ChunkIndex: chunkIndex, ChunkCount: chunkCount, Data: []byte(*envelope.ReportData), ReportSHA256: *envelope.ReportSHA256,
+	}
+	if err := chunk.Validate(); err != nil {
+		return d.BenchReportChunk{}, errClientBenchDecode
+	}
+	return chunk, nil
 }
 
 // optionalLabel keeps an absent optional label empty; BenchUpload.Validate
