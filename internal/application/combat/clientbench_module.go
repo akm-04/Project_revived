@@ -50,7 +50,7 @@ func (commands ClientBenchCommands) Module() operator.Module {
 				operator.NewField("account_id", operator.FieldUUID, true, "account whose live realtime session receives the bench"),
 				operator.NewField("per_mode", operator.FieldInt, false, "settled samples per mode").Bounded(1, d.BenchMaxPerMode).WithDefault(1),
 				operator.NewField("modes", operator.FieldArray, false, "mode keys to sample; default is every server-resolved mode whose registration admits the bench"),
-				operator.NewField("jit", operator.FieldBool, false, "run the phone engine with JIT enabled; unsupported: every job slice runs interpreted for hook safety").WithDefault(false),
+				operator.NewField("jit", operator.FieldBool, false, "run the phone engine with LuaJIT JIT on (experiment: the count hook skips compiled traces; compare MATCH/MISMATCH against the interpreted run)").WithDefault(false),
 			},
 			Handler: commands.startHandler,
 		}},

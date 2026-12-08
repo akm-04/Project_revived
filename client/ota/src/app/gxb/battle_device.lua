@@ -649,6 +649,7 @@ local function prepareWireJob(job)
 		prepared_input_hash = job.prepared_input_hash,
 		deadline_unix = job.deadline_unix,
 		stream = job.stream,
+		jit = job.jit,
 		input = job.prepared_input,
 	}
 end

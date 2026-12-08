@@ -563,6 +563,7 @@ local function gxbBenchAccept(backend, data)
 		local index = gxbBenchValidJob(job, benchID)
 		if index ~= nil and not run.seen[index] then
 			run.seen[index] = true
+			job.jit = data.jit
 			run.queue[#run.queue + 1] = job
 		end
 	end

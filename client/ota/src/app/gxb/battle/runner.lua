@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V7 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V8 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- A job runs in a coroutine whose only yield point is the driver frame boundary
 -- (combat_next_frame -> frame_done). The instruction hook checks the wall-time
 -- budget and raises; it never yields. The hook and JIT switch exist only inside
@@ -7,14 +7,14 @@
 -- under the battle hook. The hook also trips only for the job's own coroutine.
 local runnerModule = {}
 
-runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V7"
+runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V8"
 
 local defaultBudgetMS = 10000
--- T0084: 25 ms slices (~40 FPS UI responsiveness) and a 200-frame yield bound
--- cut the inter-frame idle waits of an eight-job wave by more than 3x; the 8 ms
--- slice paid ~186 yields per job.
-local defaultSliceMS = 25
-local defaultFrameYield = 200
+-- Jobs run under the modal loading popup, so latency beats UI frame rate: each
+-- yield costs one host frame of idle time, and 25 ms slices doubled a job's
+-- wall clock (owner 12-08). 100 ms slices keep the popup alive at ~10 FPS.
+local defaultSliceMS = 100
+local defaultFrameYield = 2000
 local defaultMemoryLimitKB = 524288
 local hookInstructions = 10000
 -- V6 Opt E: a single-job release runs one bounded incremental GC step; a full
@@ -129,8 +129,14 @@ function handleMethods:enterSlice()
 		return false, "GXB_BATTLE_LOAD_ERROR instruction hook " .. tostring(failure)
 	end
 	self.slice_hook_installed = true
-	-- Every slice runs interpreted for hook safety, so the job's own label is
-	-- the state it actually executed under, never the host state restored later.
+	-- The job's label is the state it actually executed under, never the host
+	-- state restored later. A JIT job (bench experiment) skips the count hook
+	-- inside compiled traces; frame_done still enforces the budget.
+	if self.jit_requested and jit and jit.on then
+		local enabled = pcall(jit.on)
+		self.jit_state = enabled and "on" or "unknown"
+		return true
+	end
 	self.jit_state = "off"
 	if self.saved_jit_on then
 		local disabled = pcall(jit.off)
@@ -150,8 +156,8 @@ function handleMethods:restoreHost()
 	else
 		pcall(debug.sethook)
 	end
-	if self.saved_jit_on and jit and jit.on then
-		pcall(jit.on)
+	if jit and jit.on and jit.off then
+		pcall(self.saved_jit_on and jit.on or jit.off)
 	end
 	self.saved_hook = nil
 	self.saved_mask = nil
@@ -231,16 +237,16 @@ end
 function handleMethods:collect()
 	local output = self.environment.combat_output
 	if type(output) ~= "table" then
-		return decline("RUNTIME_ERROR")
+		return decline("RUNTIME_ERROR", "combat_output missing")
 	end
 	local report = output.report
 	local star = output.star
 	local frames = output.frames
 	if type(report) ~= "string" or #report == 0 or type(star) ~= "number" or type(frames) ~= "number" then
-		return decline("RUNTIME_ERROR")
+		return decline("RUNTIME_ERROR", string.format("combat_output report=%s star=%s frames=%s", type(report), tostring(star), tostring(frames)))
 	end
 	if type(output.timed_out) ~= "boolean" or type(output.report_error) ~= "boolean" then
-		return decline("RUNTIME_ERROR")
+		return decline("RUNTIME_ERROR", string.format("combat_output timed_out=%s report_error=%s", tostring(output.timed_out), tostring(output.report_error)))
 	end
 	local stream = self.stream
 	return {
@@ -513,6 +519,7 @@ function engineMethods:prepare(job, started)
 		memory_limit_kb = self.memory_limit_kb,
 		frame_yield = self.frame_yield,
 		slice_ms = self.slice_ms,
+		jit_requested = job.jit == "on",
 		state = "READY",
 		coroutine = coroutine.create(coroutine_body),
 	}, handleMethods)

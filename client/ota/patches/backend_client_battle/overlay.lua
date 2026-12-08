@@ -976,7 +976,7 @@ gxbBattleFrame = function(hold)
 	end
 	local stepped, more = pcall(hold.handle.step, hold.handle)
 	if not stepped then
-		hold.handle = gxbBattleFinishedHandle(gxbBattleDeclined("RUNTIME_ERROR", 0))
+		hold.handle = gxbBattleFinishedHandle(gxbBattleDeclined("RUNTIME_ERROR", 0, 0, tostring(more)))
 		more = false
 	end
 	if hold.abandoned or hold.finished then
