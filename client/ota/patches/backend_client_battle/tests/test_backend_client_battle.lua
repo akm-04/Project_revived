@@ -1098,8 +1098,8 @@ do
 end
 
 -- 17. CLIENT_BATTLE_DELIVERY_V1 ruling 6: the upload starts while the next job
--- still runs; a whole-request refusal stops the wave and hands the held request
--- back (the saved body stays for a redelivery). Nothing is simulated twice.
+-- still runs; a whole-request refusal keeps the body saved and lets the wave
+-- run on, and the next request resends it. Nothing is simulated twice.
 do
 	scheduler.autoZero = false
 	local realTime = os.time
@@ -1131,12 +1131,28 @@ do
 			"the in-flight upload carries the finished job's result")
 		local requestsBefore = #httpRequests
 		upload:complete(cjson.encode({ error_code = 35028, error_msg = "invalid" }), 409)
-		ok(#scheduledTasks() == 0, "a 409 refusal left no frame behind")
-		ok(#STATE.runnerCalls == 1, "the refusal did not run a second job")
-		ok(#findUploads(requestsBefore) == 0, "the refused request uploaded nothing else")
-		ok(STATE.finishWaveCalls == 1, "the refused wave ran its end-of-wave collection")
-		local resend = findResend(requestsBefore, BATTLE_MID)
-		ok(resend ~= nil, "the refused request handed the held request back once")
+		ok(findResend(requestsBefore, BATTLE_MID) == nil, "a refused request does not end a wave that still runs")
+		local moreFrames = 0
+		while #findUploads(requestsBefore) == 0 and moreFrames < 24 do
+			local tasks = scheduledTasks()
+			ok(#tasks == 1, "the wave keeps exactly one frame slice after the refusal")
+			fireScheduled(tasks[1], clock)
+			moreFrames = moreFrames + 1
+		end
+		ok(#STATE.runnerCalls == 2, "the refusal did not stop the second job or rerun the first")
+		local retry = assert(findUploads(requestsBefore)[1])
+		local carried = requestPayload(retry).uploads
+		ok(type(carried) == "table" and #carried == 2 and carried[1].attempt_id == firstJob.attempt_id
+			and carried[2].attempt_id == secondJob.attempt_id,
+			"the next request resends the saved first result with the second")
+		local beforeAck = #httpRequests
+		retry:complete(cjson.encode({ results = {
+			{ attempt_id = firstJob.attempt_id, state = "STORED" },
+			{ attempt_id = secondJob.attempt_id, state = "STORED" },
+		} }), 200)
+		ok(STATE.finishWaveCalls == 1, "the wave ran its end-of-wave collection once")
+		local resend = findResend(beforeAck, BATTLE_MID)
+		ok(resend ~= nil, "the acknowledged wave handed the held request back once")
 		resend:complete(cjson.encode({ error_code = 0, result = "server" }), 200)
 		ok(#callbacks == 1 and callbacks[1].code == xyd.error.OK and callbacks[1].body.result == "server",
 			"the terminal callback receives the server's real reply")
@@ -1400,6 +1416,7 @@ do
 	end)
 	abandonedRelease("terminal upload refusal", function(_, start)
 		findUpload(start):complete(cjson.encode({ error_code = 35028, error_msg = "invalid" }), 409)
+		findResend(#httpRequests - 1, BATTLE_MID):complete(cjson.encode({ error_code = 0, result = "server" }), 200)
 	end)
 	abandonedRelease("re-send issue failure", function(backend, start)
 		local original = backend.webRequest_

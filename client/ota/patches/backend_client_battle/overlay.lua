@@ -773,42 +773,13 @@ local function gxbBattleSavedResultsFor(hold, jobs)
 	return false
 end
 
-local function gxbBattleAcknowledgedState(entry)
-	if type(entry) ~= "table" then
-		return nil
-	end
-	local attemptID = entry.attempt_id
-	if type(attemptID) ~= "string" or attemptID == "" then
-		return nil
-	end
-	local state = entry.state
-	if state ~= "STORED" and state ~= "IDEMPOTENT" and state ~= "DECLINED" and state ~= "REFUSED" then
-		return nil
-	end
-	return attemptID
-end
-
-local function gxbBattleAcknowledgedStates(response)
-	local results = type(response) == "table" and response.results or nil
-	if type(results) ~= "table" then
-		return nil
-	end
-	local states = {}
-	for _, entry in ipairs(results) do
-		local attemptID = gxbBattleAcknowledgedState(entry)
-		if attemptID ~= nil then
-			states[attemptID] = entry.state
-		end
-	end
-	return states
-end
-
-local function gxbBattleAcknowledge(hold, chunk, response)
-	local states = gxbBattleAcknowledgedStates(response)
+-- CLIENT_BATTLE_DELIVERY_V1 ruling 3: a 200 reply carries one acknowledgement
+-- per entry sent (STORED, IDEMPOTENT, DECLINED or REFUSED), so a success body
+-- settles the whole chunk; none of those states is retried.
+local function gxbBattleAcknowledge(hold, chunk)
 	for _, entry in ipairs(chunk) do
-		local attemptID = entry.attempt_id
-		if type(attemptID) == "string" and (states == nil or states[attemptID] ~= nil) then
-			hold.outbox[attemptID] = nil
+		if type(entry.attempt_id) == "string" then
+			hold.outbox[entry.attempt_id] = nil
 		end
 	end
 	for index = #hold.outboxOrder, 1, -1 do
@@ -838,17 +809,10 @@ local function gxbBattleUpload(hold)
 	local function settle()
 		hold.uploadInFlight = false
 	end
+	-- A failed request keeps every body saved and lets the wave run on; the
+	-- held stock request's redelivery uploads them again.
 	local function stopForResend()
 		hold.uploadFailed = true
-		hold.stopJobs = true
-		gxbBattleCancelFrame(hold)
-		local inflightHandle = hold.handle
-		hold.handle = nil
-		hold.currentJob = nil
-		if inflightHandle ~= nil and type(inflightHandle.abort) == "function" then
-			pcall(inflightHandle.abort, inflightHandle, "UPLOAD_REFUSED")
-		end
-		gxbBattleReleaseLoadingLock(hold)
 		gxbBattleMaybeResend(hold)
 	end
 	local function send()
@@ -869,7 +833,7 @@ local function gxbBattleUpload(hold)
 				end
 				if errorCode == xyd.error.OK and gxbBattleIsSuccessBody(response) then
 					settle()
-					gxbBattleAcknowledge(hold, chunk, response)
+					gxbBattleAcknowledge(hold, chunk)
 					gxbBattleMaybeResend(hold)
 					return
 				end
