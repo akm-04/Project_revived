@@ -36,12 +36,14 @@ var (
 )
 
 // ClientUploadState is the MID 9901 acknowledgement: a new decision was
-// stored, or the stored decision already matched this upload.
+// stored, the stored decision already matched this upload, or a client decline
+// was recorded (CLIENT_BATTLE_DELIVERY_V1 rule 3).
 type ClientUploadState string
 
 const (
-	ClientUploadStored     ClientUploadState = "STORED"
-	ClientUploadIdempotent ClientUploadState = "IDEMPOTENT"
+	ClientUploadStored        ClientUploadState = "STORED"
+	ClientUploadIdempotent    ClientUploadState = "IDEMPOTENT"
+	ClientUploadStateDeclined ClientUploadState = "DECLINED"
 )
 
 // ClientUploadResult is the wire tagged union's discriminant (ruling 14).
@@ -221,9 +223,17 @@ func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorCont
 	case d.ClientJobExpired:
 		logClientBattle("refusal", job, d.ProducerClientEngineV1, "expired", 0)
 		return uploadDecision{refusal: fmt.Errorf("client battle job is expired: %w", ErrClientBattleExpired)}, nil
-	case d.ClientJobDeclined, d.ClientJobUploaded:
+	case d.ClientJobDeclined:
+		// CLIENT_BATTLE_DELIVERY_V1 rule 4: the same client decline answers
+		// DECLINED again instead of a conflict.
+		if upload.Result == ClientUploadDeclined {
+			return uploadDecision{state: ClientUploadStateDeclined}, nil
+		}
 		logClientBattle("refusal", job, d.ProducerClientEngineV1, "conflict", 0)
-		return uploadDecision{refusal: fmt.Errorf("client battle job is already declined or uploaded: %w", ErrClientBattleConflict)}, nil
+		return uploadDecision{refusal: fmt.Errorf("client battle job is already declined: %w", ErrClientBattleConflict)}, nil
+	case d.ClientJobUploaded:
+		logClientBattle("refusal", job, d.ProducerClientEngineV1, "conflict", 0)
+		return uploadDecision{refusal: fmt.Errorf("client battle job is already uploaded: %w", ErrClientBattleConflict)}, nil
 	case d.ClientJobIssued:
 	default:
 		return uploadDecision{}, d.ErrIntegrity
@@ -255,7 +265,7 @@ func (s Service) uploadTx(ctx context.Context, t tx.Tx, actor identity.ActorCont
 		if err = s.declineJobTx(ctx, t, current.ID, job, upload.EngineMS, upload.DeclineReason); err != nil {
 			return uploadDecision{}, err
 		}
-		return uploadDecision{state: ClientUploadStored}, nil
+		return uploadDecision{state: ClientUploadStateDeclined}, nil
 	}
 	if err = replayschema.Validate(upload.Report); err != nil {
 		var schemaError *replayschema.Error
@@ -542,7 +552,9 @@ func (s Service) DeclineRefusedUpload(ctx context.Context, actor identity.ActorC
 		if err != nil {
 			return err
 		}
-		if current.ActorPlayer != int64(actor.PlayerID) {
+		// CLIENT_BATTLE_DELIVERY_V1 rule 7: the prompt decline uses the same
+		// actor and gameplay-context fence as the normal upload.
+		if current.ActorPlayer != int64(actor.PlayerID) || current.GameplayContextID != actor.ContextID.UUID().String() {
 			return nil
 		}
 		job, found, err := s.Store.LockClientJobTx(ctx, scope.Tx, current.ID)

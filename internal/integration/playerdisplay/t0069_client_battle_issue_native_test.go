@@ -867,7 +867,7 @@ func TestT0069TopFloorClientBattleInterleavingsNative(t *testing.T) {
 
 	t.Run("a decline falls back and a late upload is refused", func(t *testing.T) {
 		job := issueWith(t, f.driver)
-		if state, err := f.driver.UploadClientResult(f.header(), f.actor, f.actor.ContextID.UUID(), t0069DeclinedUpload(job)); err != nil || state != appcombat.ClientUploadStored {
+		if state, err := f.driver.UploadClientResult(f.header(), f.actor, f.actor.ContextID.UUID(), t0069DeclinedUpload(job)); err != nil || state != appcombat.ClientUploadStateDeclined {
 			t.Fatalf("decline state=%q err=%v", state, err)
 		}
 		if saved := t0066Job(t, f.pool, job.AttemptID); saved.State != d.ClientJobDeclined || saved.Fallback != d.ClientBattleFallbackServer {
@@ -925,7 +925,7 @@ func TestT0069TopFloorClientBattleInterleavingsNative(t *testing.T) {
 		decline := func(t *testing.T) {
 			t.Helper()
 			job := issueWith(t, driver)
-			if state, err := driver.UploadClientResult(f.header(), f.actor, f.actor.ContextID.UUID(), t0069DeclinedUpload(job)); err != nil || state != appcombat.ClientUploadStored {
+			if state, err := driver.UploadClientResult(f.header(), f.actor, f.actor.ContextID.UUID(), t0069DeclinedUpload(job)); err != nil || state != appcombat.ClientUploadStateDeclined {
 				t.Fatalf("decline state=%q err=%v", state, err)
 			}
 		}

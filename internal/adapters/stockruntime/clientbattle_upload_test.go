@@ -2,19 +2,23 @@ package stockruntime
 
 import (
 	"bytes"
+	"compress/zlib"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
 
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	d "gxb.local/backend/v2/internal/domain/combat"
+	"gxb.local/backend/v2/internal/domain/combat/replayschema"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
@@ -141,7 +145,7 @@ func TestDecodeClientUploadAcceptsOverlayStringReport(t *testing.T) {
 }
 
 func TestDecodeClientUploadRejectsBadStringReport(t *testing.T) {
-	overBudget := `{"log":[` + strings.Repeat("0,", 100000) + `0]}`
+	overBudget := `{"log":[` + strings.Repeat("0,", replayschema.NodeBudget()) + `0]}`
 	cases := []struct {
 		name   string
 		report string
@@ -454,27 +458,30 @@ func TestClientBattleUploadDispatcherRefusals(t *testing.T) {
 	cases := []struct {
 		name   string
 		err    error
-		status int
 		symbol string
 	}{
-		{"forbidden", appcombat.ErrClientBattleForbidden, http.StatusForbidden, clientBattleForbidden},
-		{"conflict", appcombat.ErrClientBattleConflict, http.StatusConflict, clientBattleConflict},
-		{"expired", appcombat.ErrClientBattleExpired, http.StatusConflict, clientBattleExpired},
-		{"invalid", appcombat.ErrClientBattleInvalid, http.StatusBadRequest, clientBattleInvalid},
+		{"forbidden", appcombat.ErrClientBattleForbidden, clientBattleForbidden},
+		{"conflict", appcombat.ErrClientBattleConflict, clientBattleConflict},
+		{"expired", appcombat.ErrClientBattleExpired, clientBattleExpired},
+		{"invalid", appcombat.ErrClientBattleInvalid, clientBattleInvalid},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
 			service := &clientBattleFakeService{err: testCase.err}
 			dispatcher := ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}
 			response := clientBattleDispatch(dispatcher, clientBattleUploadedPayload(t, nil), "bearer")
-			if response.HTTPStatus != testCase.status {
-				t.Fatalf("status=%d want=%d body=%#v", response.HTTPStatus, testCase.status, response.Body)
+			if response.HTTPStatus != http.StatusOK {
+				t.Fatalf("status=%d want=200 body=%#v", response.HTTPStatus, response.Body)
 			}
-			if response.Body["error"] != testCase.symbol || response.Body["error_code"] != unprovenRefusalCode || response.Body["error_msg"] != "" {
-				t.Fatalf("body=%#v", response.Body)
+			results, ok := response.Body["results"].([]clientBattleResult)
+			if !ok || len(results) != 1 {
+				t.Fatalf("results=%#v", response.Body["results"])
 			}
-			if !errors.Is(response.Cause, testCase.err) {
-				t.Fatalf("refusal cause=%v want %v", response.Cause, testCase.err)
+			if results[0].AttemptID != clientBattleTestAttempt || results[0].State != clientBattleServerRefused || results[0].Code != testCase.symbol {
+				t.Fatalf("result=%+v want REFUSED %s", results[0], testCase.symbol)
+			}
+			if response.Body["state"] != clientBattleServerRefused {
+				t.Fatalf("legacy state=%#v", response.Body["state"])
 			}
 		})
 	}
@@ -720,11 +727,22 @@ func TestClientBattleUploadDispatcherBatchProcessesAllSiblingsOnRefusal(t *testi
 	dispatcher := ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}
 
 	response := clientBattleDispatch(dispatcher, clientBattleBatchPayload(t, attempts, nil), "bearer")
-	if response.HTTPStatus != http.StatusConflict || response.Body["error"] != clientBattleExpired {
+	if response.HTTPStatus != http.StatusOK {
 		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
 	}
-	if !errors.Is(response.Cause, appcombat.ErrClientBattleExpired) {
-		t.Fatalf("cause=%v", response.Cause)
+	results, ok := response.Body["results"].([]clientBattleResult)
+	if !ok || len(results) != 3 {
+		t.Fatalf("results=%#v", response.Body["results"])
+	}
+	if results[1].State != clientBattleServerRefused || results[1].Code != clientBattleExpired || results[1].AttemptID != attempts[1] {
+		t.Fatalf("expired entry=%+v", results[1])
+	}
+	if results[0].State != "STORED" || results[2].State != "STORED" {
+		t.Fatalf("siblings=%+v", results)
+	}
+	states, ok := response.Body["states"].([]string)
+	if !ok || len(states) != 3 || states[1] != clientBattleServerRefused {
+		t.Fatalf("legacy states=%#v", response.Body["states"])
 	}
 	if len(service.uploads) != 3 {
 		t.Fatalf("a refused batch must still store valid later siblings: saw %d uploads", len(service.uploads))
@@ -743,13 +761,175 @@ func TestClientBattleUploadDispatcherIsolatesMalformedBatchElementFromValidSibli
 	})
 
 	response := clientBattleDispatch(dispatcher, payload, "bearer")
-	if response.HTTPStatus != http.StatusBadRequest || response.Body["error"] != clientBattleInvalid {
+	if response.HTTPStatus != http.StatusOK {
 		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+	results, ok := response.Body["results"].([]clientBattleResult)
+	if !ok || len(results) != 2 {
+		t.Fatalf("results=%#v", response.Body["results"])
+	}
+	if results[1].AttemptID != attempts[1] || results[1].State != clientBattleServerRefused || results[1].Code != clientBattleInvalid {
+		t.Fatalf("malformed entry=%+v", results[1])
 	}
 	if len(service.uploads) != 1 || service.uploads[0].AttemptID.String() != attempts[0] {
 		t.Fatalf("valid sibling must still upload: got %v", service.uploads)
 	}
 	if len(service.declinedIDs) != 1 || service.declinedIDs[0].String() != attempts[1] {
 		t.Fatalf("only malformed element must be declined: got %v", service.declinedIDs)
+	}
+}
+
+// clientBattlePseudoRandomHex builds deterministic four-bit-symbol text so a
+// large report stays under the edge's compressed, inflated and ratio caps.
+func clientBattlePseudoRandomHex(size int, seed uint64) string {
+	const digits = "0123456789abcdef"
+	out := make([]byte, size)
+	state := seed
+	for index := range out {
+		state = state*6364136223846793005 + 1442695040888963407
+		out[index] = digits[(state>>33)&15]
+	}
+	return string(out)
+}
+
+func clientBattleLargeReport(size int, seed uint64) json.RawMessage {
+	return json.RawMessage(`{"pad":"` + clientBattlePseudoRandomHex(size, seed) + `"}`)
+}
+
+func clientBattleZlibRequest(t *testing.T, payload []byte) *http.Request {
+	t.Helper()
+	var compressed bytes.Buffer
+	writer := zlib.NewWriter(&compressed)
+	if _, err := writer.Write(payload); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	part, err := form.CreateFormField("payload")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = part.Write(compressed.Bytes()); err != nil {
+		t.Fatal(err)
+	}
+	if err = form.Close(); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/", bytes.NewReader(body.Bytes()))
+	request.Header.Set("Content-Type", form.FormDataContentType())
+	return request
+}
+
+// TestClientBattleUploadZlibMultipartBatchDecodesAndReachesService is
+// CLIENT_BATTLE_DELIVERY_V1 rule 1: a stock zlib multipart batch of eight
+// ~160 KiB results fits the edge caps and reaches the upload service intact.
+func TestClientBattleUploadZlibMultipartBatchDecodesAndReachesService(t *testing.T) {
+	actor := clientBattleTestActor(t)
+	attempts := batchAttemptIDs(8)
+	payload := clientBattleBatchPayload(t, attempts, func(index int, fields map[string]any) {
+		fields["report"] = clientBattleLargeReport(160*1024, uint64(index+1))
+	})
+	if len(payload) < 8*160*1024 {
+		t.Fatalf("batch payload is %d bytes, want at least %d", len(payload), 8*160*1024)
+	}
+	decoded, edgeErr := httpedge.Decode(clientBattleZlibRequest(t, payload), limits.Default())
+	if edgeErr != nil {
+		t.Fatalf("edge refused the zlib batch: %+v", edgeErr)
+	}
+	if decoded.MID != 9901 || decoded.Encoding != wire.EncodingZlibMultipart || !bytes.Equal(decoded.Payload, payload) {
+		t.Fatalf("decoded mid=%d encoding=%s payload=%d", decoded.MID, decoded.Encoding, len(decoded.Payload))
+	}
+	service := &clientBattleFakeService{state: appcombat.ClientUploadStored}
+	dispatcher := ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}
+	response := clientBattleDispatch(dispatcher, decoded.Payload, "bearer")
+	if response.HTTPStatus != http.StatusOK {
+		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+	if len(service.uploads) != 8 {
+		t.Fatalf("service saw %d uploads, want 8", len(service.uploads))
+	}
+	for index, upload := range service.uploads {
+		if upload.AttemptID.String() != attempts[index] {
+			t.Fatalf("upload %d attempt %s", index, upload.AttemptID)
+		}
+	}
+}
+
+// TestClientBattleUploadZlibMultipartKeepsEdgeCaps proves the zlib route keeps
+// the compressed, inflated and ratio budgets.
+func TestClientBattleUploadZlibMultipartKeepsEdgeCaps(t *testing.T) {
+	payload := clientBattleBatchPayload(t, batchAttemptIDs(2), func(_ int, fields map[string]any) {
+		fields["report"] = json.RawMessage(`{"pad":"` + strings.Repeat("A", 4096) + `"}`)
+	})
+	ratioConfig := limits.Default()
+	ratioConfig.MaxInflateRatio = 1
+	_, edgeErr := httpedge.Decode(clientBattleZlibRequest(t, payload), ratioConfig)
+	if edgeErr == nil || edgeErr.Class != wire.ErrTooLarge || edgeErr.PublicCode != "inflate_ratio" {
+		t.Fatalf("ratio cap err=%+v", edgeErr)
+	}
+	inflatedConfig := limits.Default()
+	inflatedConfig.InflatedBytes = 1024
+	_, edgeErr = httpedge.Decode(clientBattleZlibRequest(t, payload), inflatedConfig)
+	if edgeErr == nil || edgeErr.Class != wire.ErrTooLarge || edgeErr.PublicCode != "inflated_too_large" {
+		t.Fatalf("inflated cap err=%+v", edgeErr)
+	}
+	invalidUTF8 := bytes.Replace(payload, []byte(`"pad":"A`), []byte("\"pad\":\"\xffA"), 1)
+	if bytes.Equal(invalidUTF8, payload) {
+		t.Fatal("invalid UTF-8 fixture was not built")
+	}
+	if _, edgeErr = httpedge.Decode(clientBattleZlibRequest(t, invalidUTF8), limits.Default()); edgeErr == nil {
+		t.Fatal("the zlib path accepted invalid UTF-8 the ordinary path refuses")
+	}
+}
+
+// TestClientBattleUploadDispatcherMapsDeclinedState is rule 3: the service's
+// recorded decline is acknowledged as DECLINED, not STORED.
+func TestClientBattleUploadDispatcherMapsDeclinedState(t *testing.T) {
+	actor := clientBattleTestActor(t)
+	service := &clientBattleFakeService{state: appcombat.ClientUploadStateDeclined}
+	dispatcher := ClientBattleUploadDispatcher{Authority: clientBattleFakeAuthority{actor: actor}, Service: service}
+	response := clientBattleDispatch(dispatcher, clientBattleDeclinedPayload(t, nil), "bearer")
+	if response.HTTPStatus != http.StatusOK || response.Body["state"] != "DECLINED" {
+		t.Fatalf("response=%d %#v", response.HTTPStatus, response.Body)
+	}
+	results, ok := response.Body["results"].([]clientBattleResult)
+	if !ok || len(results) != 1 || results[0].State != "DECLINED" || results[0].Code != "" {
+		t.Fatalf("results=%#v", response.Body["results"])
+	}
+}
+
+// TestDecodeClientUploadAcceptsTheSchemaNodeBudget is rule 2: the decoder walks
+// a report under REPLAY_REPORT_SCHEMA_V1's node budget, not a second literal.
+func TestDecodeClientUploadAcceptsTheSchemaNodeBudget(t *testing.T) {
+	base, err := os.ReadFile("../../domain/combat/replayschema/testdata/valid/base.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report map[string]any
+	if err = json.Unmarshal(base, &report); err != nil {
+		t.Fatal(err)
+	}
+	fighter := report["fighter"].(map[string]any)["A|1"].(map[string]any)
+	added := 150000
+	padded := make([]any, 0, added)
+	for range added {
+		padded = append(padded, float64(0))
+	}
+	// A records field carries an unbounded number array, so the report reaches
+	// the schema's node range without breaking a fixed-shape field.
+	fighter["add_bullet"] = padded
+	raw, err := json.Marshal(report)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = replayschema.Validate(raw); err != nil {
+		t.Fatalf("the padded report is not schema valid: %v", err)
+	}
+	payload := clientBattleUploadedPayload(t, func(fields map[string]any) { fields["report"] = string(raw) })
+	if _, err = decodeClientUpload(payload); err != nil {
+		t.Fatalf("decoder refused a schema-valid %d-node report: %v", added, err)
 	}
 }

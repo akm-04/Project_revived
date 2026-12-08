@@ -365,7 +365,7 @@ func TestT0066ClientBattleUploadFenceNative(t *testing.T) {
 	t.Run("decline then upload", func(t *testing.T) {
 		attempt := f.newAttempt(t, false)
 		job := f.issueJob(t, attempt, time.Now().UTC().Add(30*time.Second))
-		if state, err := f.upload(t, f.declined(attempt, job, d.DeclineTimeout)); err != nil || state != combat.ClientUploadStored {
+		if state, err := f.upload(t, f.declined(attempt, job, d.DeclineTimeout)); err != nil || state != combat.ClientUploadStateDeclined {
 			t.Fatalf("decline state=%q err=%v", state, err)
 		}
 		declined := t0066Job(t, f.pool, attempt.ID)

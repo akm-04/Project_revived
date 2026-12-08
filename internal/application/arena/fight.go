@@ -355,8 +355,18 @@ func (s Service) admitFight(c context.Context, a identity.ActorContext, id ids.U
 				return err
 			}
 			m, found, err := s.Store.ReadMatchTx(c, sc.Tx, id, true)
-			if err != nil || !found || m.Status != d.StatusStarted || m.Attacker != a.PlayerID || m.Defender != r.Enemy || m.Practice != r.Practice {
+			if err != nil || !found || m.Attacker != a.PlayerID || m.Defender != r.Enemy || m.Practice != r.Practice {
 				return errors.Join(err, d.ErrRefused)
+			}
+			// A concurrent identical FIGHT already admitted this match: join the
+			// same attempt instead of refusing the loser (CLIENT_BATTLE_ROUTE_V3
+			// ruling 9's duplicate join). Different choices keep the guard.
+			if m.Status == d.StatusFighting && m.Fingerprint == fp && sameChoices(m, r) {
+				out = m
+				return nil
+			}
+			if m.Status != d.StatusStarted {
+				return d.ErrRefused
 			}
 			templates, err := s.Content.ArenaTemplatesTx(c, sc.Tx, revision)
 			if err != nil {
