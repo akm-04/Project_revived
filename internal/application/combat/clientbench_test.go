@@ -171,9 +171,12 @@ func TestDecodeBenchStartAppliesDefaultsAndBounds(t *testing.T) {
 	if request.PerMode != 32 || request.JIT != d.BenchJITOff || len(request.Modes) != 1 {
 		t.Fatalf("explicit %+v", request)
 	}
+	request, err = decodeBenchStart(json.RawMessage("{\"account_id\":\"" + benchTestAccount + "\",\"jit\":true}"))
+	if err != nil || request.JIT != d.BenchJITOn {
+		t.Fatalf("jit=true decoded as %+v, %v", request, err)
+	}
 	refused := []string{
 		"{}",
-		"{\"account_id\":\"" + benchTestAccount + "\",\"jit\":true}",
 		"{\"account_id\":\"" + benchTestAccount + "\",\"per_mode\":0}",
 		"{\"account_id\":\"" + benchTestAccount + "\",\"per_mode\":33}",
 		"{\"account_id\":\"" + benchTestAccount + "\",\"extra\":true}",

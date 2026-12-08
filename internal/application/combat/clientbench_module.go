@@ -135,7 +135,7 @@ func decodeBenchStart(raw json.RawMessage) (BenchStartRequest, error) {
 		request.PerMode = *payload.PerMode
 	}
 	if payload.JIT != nil && *payload.JIT {
-		return BenchStartRequest{}, errors.New("the phone bench interprets every job slice with JIT off (timeout-hook safety), so jit=true is not supported")
+		request.JIT = d.BenchJITOn
 	}
 	modes, err := BenchModeSelection(payload.Modes)
 	if err != nil {
