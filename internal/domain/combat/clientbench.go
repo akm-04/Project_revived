@@ -89,8 +89,16 @@ type BenchRunState string
 const (
 	BenchPreparing BenchRunState = "PREPARING"
 	BenchReady     BenchRunState = "READY"
+	BenchDone      BenchRunState = "DONE"
 	BenchFailed    BenchRunState = "FAILED"
+	BenchTimedOut  BenchRunState = "TIMED_OUT"
 )
+
+// Terminal reports a state no later result can move: the run is finished,
+// failed or the phone never answered before the job deadline.
+func (state BenchRunState) Terminal() bool {
+	return state == BenchDone || state == BenchFailed || state == BenchTimedOut
+}
 
 // BenchMaxEngineMS bounds the phone-reported engine duration.
 const BenchMaxEngineMS = MaxClientJobEngineMS

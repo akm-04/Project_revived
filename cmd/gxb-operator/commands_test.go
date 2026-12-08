@@ -130,25 +130,66 @@ func TestRunBackupRestorePlayerSendsThePlayerAndReason(t *testing.T) {
 	}
 }
 
-// TestParseBenchStartSendsTheInterpretedState is T51 A-261: the bench only
-// runs interpreted job slices, so the CLI sends jit=false by default and
-// refuses the unsupported request locally instead of advertising a state the
-// phone never executes.
-func TestParseBenchStartSendsTheInterpretedState(t *testing.T) {
-	request, err := parseBenchStartArguments([]string{"--account=aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", "--reason=qualification", "--key=bench-key"})
+type benchStartPayload struct {
+	AccountID *string  `json:"account_id"`
+	PlayerID  *int64   `json:"player_id"`
+	ServerID  *int64   `json:"server_id"`
+	Battles   *int     `json:"battles"`
+	Modes     []string `json:"modes"`
+}
+
+// TestParseBenchStartSendsTheV2Shape is CLIENT_BENCH_V2: the CLI sends one
+// player (id and logical server) or an account, the battle count (default 20)
+// and the chosen modes. The superseded per-mode/jobs shape is not accepted.
+func TestParseBenchStartSendsTheV2Shape(t *testing.T) {
+	request, err := parseBenchStartArguments([]string{"--player=42", "--server=3", "--reason=qualification", "--key=bench-key", "--modes=TOP_FLOOR,ONE_ON_ONE"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	var payload struct {
-		JIT *bool `json:"jit"`
-	}
+	var payload benchStartPayload
 	if err := json.Unmarshal(request["payload"].(json.RawMessage), &payload); err != nil {
 		t.Fatal(err)
 	}
-	if payload.JIT == nil || *payload.JIT {
-		t.Fatalf("default payload jit=%v", payload.JIT)
+	if payload.PlayerID == nil || *payload.PlayerID != 42 || payload.ServerID == nil || *payload.ServerID != 3 {
+		t.Fatalf("player payload %+v", payload)
 	}
-	if _, err := parseBenchStartArguments([]string{"--account=aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", "--reason=qualification", "--key=bench-key", "--jit=true"}); err == nil || !strings.Contains(err.Error(), "JIT off") {
-		t.Fatalf("requested JIT was not refused: %v", err)
+	if payload.Battles == nil || *payload.Battles != 20 {
+		t.Fatalf("default battles %v", payload.Battles)
+	}
+	if len(payload.Modes) != 2 || payload.Modes[0] != "TOP_FLOOR" || payload.Modes[1] != "ONE_ON_ONE" {
+		t.Fatalf("modes %v", payload.Modes)
+	}
+	if payload.AccountID != nil {
+		t.Fatalf("player shape carried an account id %v", *payload.AccountID)
+	}
+
+	request, err = parseBenchStartArguments([]string{"--account=aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", "--battles=5", "--reason=qualification", "--key=bench-key"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload = benchStartPayload{}
+	if err := json.Unmarshal(request["payload"].(json.RawMessage), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.AccountID == nil || *payload.AccountID != "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa" || payload.PlayerID != nil || payload.ServerID != nil || len(payload.Modes) != 0 {
+		t.Fatalf("account payload %+v", payload)
+	}
+	if payload.Battles == nil || *payload.Battles != 5 {
+		t.Fatalf("account battles %v", payload.Battles)
+	}
+
+	refused := [][]string{
+		{"--player=42", "--reason=qualification"},
+		{"--server=3", "--reason=qualification"},
+		{"--player=42", "--server=3", "--reason=qualification", "--battles=0"},
+		{"--player=42", "--server=3", "--reason=qualification", "--battles=101"},
+		{"--account=aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", "--player=42", "--server=3", "--reason=qualification"},
+		{"--account=aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa", "--reason=qualification", "--per-mode=1"},
+		{"--player=42", "--server=3", "--key=bench-key"},
+	}
+	for _, args := range refused {
+		if _, err := parseBenchStartArguments(args); err == nil {
+			t.Fatalf("arguments %v were accepted", args)
+		}
 	}
 }

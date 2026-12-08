@@ -1,9 +1,9 @@
 "use strict";
 
-import { confirmAction } from "../components/confirm_action.js";
-import { formatTimeText, pageHeader, setStatus } from "../components/format.js";
-import { openPlayerPicker } from "../components/player_picker.js";
-import { barChart, groupedBarChart, histogram, timelineBars } from "../components/svg_chart.js";
+import { confirmAction } from "./confirm_action.js";
+import { formatTimeText, setStatus } from "./format.js";
+import { openPlayerPicker } from "./player_picker.js";
+import { barChart, groupedBarChart, histogram, timelineBars } from "./svg_chart.js";
 import { stateText } from "../state_text.js";
 import { describeReply, request } from "../transport.js";
 
@@ -15,14 +15,15 @@ const routeStatusRead = "/agent/v1/reads/tuning.combat_route.status";
 const defaultBattles = 20;
 const maxBattles = 100;
 const pollMilliseconds = 1500;
+const terminalStates = ["DONE", "FAILED", "TIMED_OUT"];
 
-// renderPage is the Client bench page (CLIENT_BENCH_V2): pick one idle player,
-// choose how many real battle jobs to run, then read the per-mode engine
-// timings and the MATCH/DIVERGED comparison against the server. The run never
-// starts or settles an attempt; history survives the backend restart.
-export function renderPage(container, context) {
+// renderClientBenchSection is the Client bench section at the bottom of the
+// Battle simulation engine page (CLIENT_BENCH_V2): pick one idle player, choose
+// how many real battle jobs to run, then read the per-mode engine timings and
+// the MATCH/DIVERGED comparison against the server. The run never starts or
+// settles an attempt; history survives the backend restart.
+export function renderClientBenchSection(container) {
   container.replaceChildren();
-  const heading = pageHeader(context.page.label);
   const help = document.createElement("p");
   help.className = "module-help";
   help.textContent = "Bench one idle phone against the server. Every job is a real client battle delivered through the stock MID 9901 upload path; each stored result is compared with the server reference. Nothing is awarded, started or settled.";
@@ -184,7 +185,7 @@ export function renderPage(container, context) {
   historyTable.append(historyHead, historyBody);
   historyCard.append(historyHeading, historyTable);
 
-  container.append(heading, status, formCard, progressCard, chartsCard, historyCard);
+  container.append(status, formCard, progressCard, chartsCard, historyCard);
 
   const state = { player: null, benchID: "", timer: null, status: null, history: [] };
 
@@ -263,11 +264,14 @@ export function renderPage(container, context) {
       setStatus(status, describeReply(reply), "error");
       return;
     }
-    const result = reply.body && typeof reply.body === "object" ? reply.body : {};
-    state.benchID = typeof result.bench_id === "string" ? result.bench_id : "";
+    const started = commandResult(reply);
+    state.benchID = typeof started.bench_id === "string" ? started.bench_id : "";
+    if (state.benchID === "") {
+      setStatus(status, "The start reply carried no bench id.", "error");
+      return;
+    }
+    renderStatus(started);
     setStatus(status, "Bench started: " + state.benchID, "success");
-    progressCard.hidden = false;
-    await refresh();
     schedulePoll();
   }
 
@@ -305,11 +309,7 @@ export function renderPage(container, context) {
     if (benchStatus === null || typeof benchStatus !== "object") {
       return false;
     }
-    if (benchStatus.state === "FAILED") {
-      return false;
-    }
-    const delivery = benchStatus.delivery;
-    return !(delivery && delivery.complete === true);
+    return !terminalStates.includes(benchStatus.state);
   }
 
   async function refresh() {
@@ -330,15 +330,24 @@ export function renderPage(container, context) {
 
   function renderStatus(benchStatus) {
     state.status = benchStatus;
+    const preparing = benchStatus.state === "PREPARING";
     progressCard.hidden = false;
-    chartsCard.hidden = false;
+    chartsCard.hidden = preparing;
+    tiles.hidden = preparing;
+    progressTable.hidden = preparing;
     const delivery = benchStatus.delivery && typeof benchStatus.delivery === "object" ? benchStatus.delivery : {};
-    progressLine.textContent = "Bench " + text(benchStatus.bench_id) + " · " + stateText(typeof benchStatus.state === "string" ? benchStatus.state : "") +
-      " · done " + number(benchStatus.done) + " of " + number(benchStatus.job_count) +
-      " · MATCH " + number(benchStatus.matches) + " · DIVERGED " + number(benchStatus.mismatches) +
-      (benchStatus.failure ? " · " + benchStatus.failure : "");
-    progressBar.max = String(Math.max(1, number(benchStatus.job_count)));
-    progressBar.value = String(number(benchStatus.done));
+    progressLine.textContent = preparing
+      ? "Preparing " + number(benchStatus.battles) + " battle" + (number(benchStatus.battles) === 1 ? "" : "s") + " for " + playerDisplayText(benchStatus) + " …"
+      : "Bench " + text(benchStatus.bench_id) + " · " + stateText(typeof benchStatus.state === "string" ? benchStatus.state : "") +
+        " · done " + number(benchStatus.done) + " of " + number(benchStatus.job_count) +
+        " · MATCH " + number(benchStatus.matches) + " · DIVERGED " + number(benchStatus.mismatches) +
+        (benchStatus.failure ? " · " + benchStatus.failure : "");
+    if (preparing) {
+      progressBar.removeAttribute("value");
+    } else {
+      progressBar.max = String(Math.max(1, number(benchStatus.job_count)));
+      progressBar.value = String(number(benchStatus.done));
+    }
     fillTiles(benchStatus, delivery);
     fillProgressTable(benchStatus);
     fillModeChart(benchStatus);
@@ -386,7 +395,7 @@ export function renderPage(container, context) {
 
   function fillProgressTable(benchStatus) {
     progressBody.replaceChildren();
-    const modes = Array.isArray(benchStatus.modes) ? benchStatus.modes : [];
+    const modes = statusModes(benchStatus);
     if (modes.length === 0) {
       emptyRow(progressBody, 7, "No mode has answered yet.");
       return;
@@ -408,7 +417,7 @@ export function renderPage(container, context) {
 
   function fillModeChart(benchStatus) {
     modeChart.replaceChildren();
-    const modes = Array.isArray(benchStatus.modes) ? benchStatus.modes : [];
+    const modes = statusModes(benchStatus);
     const groups = modes
       .filter((mode) => mode.done > 0)
       .map((mode) => {
@@ -577,6 +586,21 @@ export function renderPage(container, context) {
 
   void loadModes();
   void loadHistory();
+}
+
+function statusModes(benchStatus) {
+  const modes = Array.isArray(benchStatus.modes) ? benchStatus.modes : [];
+  return modes.filter((mode) => mode !== null && typeof mode === "object");
+}
+
+function commandResult(reply) {
+  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+  return body.result && typeof body.result === "object" ? body.result : {};
+}
+
+function playerDisplayText(benchStatus) {
+  const name = typeof benchStatus.player_name === "string" && benchStatus.player_name !== "" ? benchStatus.player_name : "the chosen player";
+  return number(benchStatus.player_id) > 0 ? name + " (#" + number(benchStatus.player_id) + ")" : name;
 }
 
 function appendRow(body, values) {

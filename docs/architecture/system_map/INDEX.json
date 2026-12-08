@@ -1136,7 +1136,7 @@
    "tables": 4
   },
   {
-   "callees": 11,
+   "callees": 12,
    "callers": 20,
    "mids": 2,
    "name": "combat",

@@ -9,6 +9,8 @@ const stateWords = {
   DONE: "Done",
   RUNNING: "Running",
   READY: "Ready",
+  PREPARING: "Preparing references",
+  TIMED_OUT: "Timed out",
   PUBLISH: "Published",
   WITHDRAW: "Withdrawn",
 };
