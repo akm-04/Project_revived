@@ -277,6 +277,9 @@ func decodeZlibCapture(cap *multipartCapture, cfg limits.Config) (*Decoded, *wir
 	}
 	decoded := &Decoded{MID: mid, Params: obj, Encoding: wire.EncodingZlibMultipart, RawBytes: cap.rawBytes, RawSHA256: cap.rawSHA256}
 	if mid == mids.MIDClientBattleUpload {
+		if err := validateSocialRaw(inflated, strictRawMID(mid), cfg.JSONDepth, cfg.JSONNodes); err != nil {
+			return nil, badClientBattle("client battle raw JSON validation failed: " + err.Error())
+		}
 		decoded.Payload = inflated
 	}
 	return decoded, nil

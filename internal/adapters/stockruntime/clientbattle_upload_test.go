@@ -876,6 +876,13 @@ func TestClientBattleUploadZlibMultipartKeepsEdgeCaps(t *testing.T) {
 	if edgeErr == nil || edgeErr.Class != wire.ErrTooLarge || edgeErr.PublicCode != "inflated_too_large" {
 		t.Fatalf("inflated cap err=%+v", edgeErr)
 	}
+	invalidUTF8 := bytes.Replace(payload, []byte(`"pad":"A`), []byte("\"pad\":\"\xffA"), 1)
+	if bytes.Equal(invalidUTF8, payload) {
+		t.Fatal("invalid UTF-8 fixture was not built")
+	}
+	if _, edgeErr = httpedge.Decode(clientBattleZlibRequest(t, invalidUTF8), limits.Default()); edgeErr == nil {
+		t.Fatal("the zlib path accepted invalid UTF-8 the ordinary path refuses")
+	}
 }
 
 // TestClientBattleUploadDispatcherMapsDeclinedState is rule 3: the service's
