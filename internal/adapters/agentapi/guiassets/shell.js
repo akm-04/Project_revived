@@ -26,6 +26,7 @@ const pages = [
   { id: "accounts", label: "Accounts", group: "Game" },
   { id: "world", label: "Guilds & World", group: "Game" },
   { id: "battle_simulation", label: "Battle simulation engine", group: "Game" },
+  { id: "client_bench", label: "Client bench", group: "Game" },
   { id: "mail", label: "Mail", group: "Game" },
   { id: "rewards", label: "Rewards & Redeem", group: "Game" },
   { id: "skinshop", label: "Skin Shop", group: "Game" },

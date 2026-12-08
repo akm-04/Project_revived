@@ -4,5 +4,5 @@
   "kind": "insert_before_final_return",
   "anchor": "return var_0_1",
   "insert": "overlay.lua",
-  "origin": "CLIENT_BATTLE_ROUTE_V3 L2 phase-timing harness (T0074): MID 9902 bench push, MID 9903 job result"
+  "origin": "CLIENT_BENCH_V2 (2026-12-08): MID 9902 real client battle job push routed to the delivery runner"
 }

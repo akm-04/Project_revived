@@ -297,10 +297,16 @@ func TestStoredDocumentNamingRemovedModeLoadsAndIsReported(t *testing.T) {
 // renders: client and server medians, matches, samples and the run time.
 func TestLatestBenchPerModeFeedsTheStatusRead(t *testing.T) {
 	runs, run := benchTestRun(t)
-	run.Modes = []BenchModeRun{{Mode: d.ModeTopFloor, JobIndexes: []int{0}}}
-	run.Jobs = make([]d.BenchJob, 1)
-	run.References = []d.BenchReference{{WallMS: 20, ProcessCPUS: 9}}
-	run.Results[0] = d.BenchUpload{Result: d.BenchUploaded, EngineMS: 40, WallMS: 60, ClockSource: d.BenchClockWall}
+	reference := d.BenchReference{WallMS: 20, Outcome: d.Outcome{Star: 1, Frames: 10}, ReportSHA256: d.ReportHash([]byte("r")), Report: []byte("r"), Draws: 1, Reseeds: 1}
+	runs.Update(run.ID, func(current *BenchRun) {
+		current.Modes = []BenchModeRun{{Mode: d.ModeTopFloor, JobIndexes: []int{0}}}
+		current.Jobs = make([]d.BenchJob, 1)
+		current.Delivery.Jobs = []BenchDeliveryJob{{
+			Index: 0, Mode: d.ModeTopFloor, EngineABI: d.ClientEngineABI, EngineMS: 40, State: ClientUploadStored,
+			Result: ClientUploadUploaded, Matches: true, Outcome: reference.Outcome, ReportSHA256: reference.ReportSHA256,
+			Draws: 1, Reseeds: 1, Reference: reference,
+		}}
+	})
 	rows := runs.LatestPerMode()
 	if len(rows) != 1 {
 		t.Fatalf("bench rows=%+v", rows)

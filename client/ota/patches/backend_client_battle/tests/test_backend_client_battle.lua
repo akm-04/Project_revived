@@ -1786,6 +1786,23 @@ do
 	ok(findResend(start, BATTLE_MID) == nil, "a delivery run never re-sends a held gameplay request")
 	ok(#STATE.runnerCalls == 5, "no delivery job was simulated twice")
 	ok(#scheduledTasks() == 0, "an acknowledged delivery run leaves no retry behind")
+	-- CLIENT_BENCH_V2: one small summary on MID 9903 carries the phone's own
+	-- figures after the outbox is empty.
+	local summary = findResend(start, 9903)
+	ok(summary ~= nil, "the delivery run sends one end-of-run summary on MID 9903")
+	if summary ~= nil then
+		local summaryBody = requestPayload(summary)
+		ok(summaryBody.result == "SUMMARY" and summaryBody.bench_id == "abcdefabcdefabcdefabcdefabcdefab",
+			"the summary names the run and its kind")
+		ok(type(summaryBody.max_outbox_depth) == "number" and summaryBody.max_outbox_depth >= 0,
+			"the summary reports the deepest outbox")
+		local reportedRuns = 0
+		for _, row in ipairs(summaryBody.runs or {}) do
+			reportedRuns = reportedRuns + (tonumber(row.runs) or 0)
+		end
+		ok(reportedRuns == 5, "the summary reports five runner executions (got " .. tostring(reportedRuns) .. ")")
+		summary:complete(cjson.encode({ state = "STORED" }), 200)
+	end
 end
 
 -- 33. T0137: a failed delivery chunk is retried from the outbox, never

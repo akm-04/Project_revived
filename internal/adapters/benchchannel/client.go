@@ -62,7 +62,9 @@ type Client struct {
 var _ appcombat.BenchDelivery = Client{}
 
 type probeRequest struct {
-	AccountID string `json:"account_id"`
+	AccountID string `json:"account_id,omitempty"`
+	PlayerID  int64  `json:"player_id,omitempty"`
+	ServerID  int64  `json:"server_id,omitempty"`
 	Probe     bool   `json:"probe"`
 }
 
@@ -70,13 +72,13 @@ type pushRequest struct {
 	AccountID string                   `json:"account_id"`
 	BenchID   string                   `json:"bench_id"`
 	JIT       string                   `json:"jit"`
-	Kind      string                   `json:"kind,omitempty"`
 	Total     int                      `json:"total_jobs,omitempty"`
 	Jobs      []appcombat.BenchJobWire `json:"jobs"`
 }
 
 type reply struct {
 	Online          bool   `json:"online"`
+	AccountID       string `json:"account_id"`
 	PlayerID        int64  `json:"player_id"`
 	LogicalServerID int64  `json:"logical_server_id"`
 	ContextID       string `json:"context_id"`
@@ -84,17 +86,22 @@ type reply struct {
 	Error           string `json:"error"`
 }
 
-// Target reports the account's live bench session.
-func (client Client) Target(ctx context.Context, accountID string) (appcombat.BenchTarget, bool, error) {
+// Target reports the player's (or account's) live bench session. A player
+// selection is resolved by the realtime process to its account and context.
+func (client Client) Target(ctx context.Context, query appcombat.BenchTargetQuery) (appcombat.BenchTarget, bool, error) {
 	var answer reply
-	if err := client.call(ctx, probeRequest{AccountID: accountID, Probe: true}, &answer); err != nil {
+	if err := client.call(ctx, probeRequest{AccountID: query.AccountID, PlayerID: query.PlayerID, ServerID: query.ServerID, Probe: true}, &answer); err != nil {
 		return appcombat.BenchTarget{}, false, err
 	}
 	if !answer.Online {
 		return appcombat.BenchTarget{}, false, nil
 	}
+	accountID := answer.AccountID
+	if accountID == "" {
+		accountID = query.AccountID
+	}
 	target := appcombat.BenchTarget{AccountID: accountID, PlayerID: answer.PlayerID, LogicalServerID: answer.LogicalServerID, ContextID: answer.ContextID}
-	if target.PlayerID <= 0 || target.LogicalServerID <= 0 {
+	if !target.Online() {
 		return appcombat.BenchTarget{}, false, errors.New("bench channel returned an incomplete live session")
 	}
 	return target, true, nil
@@ -106,7 +113,7 @@ func (client Client) Push(ctx context.Context, target appcombat.BenchTarget, bat
 		return errors.New("bench target is not a live session")
 	}
 	var answer reply
-	request := pushRequest{AccountID: target.AccountID, BenchID: batch.BenchID, JIT: string(batch.JIT), Kind: batch.Kind, Total: batch.Total, Jobs: batch.Jobs}
+	request := pushRequest{AccountID: target.AccountID, BenchID: batch.BenchID, JIT: string(batch.JIT), Total: batch.Total, Jobs: batch.Jobs}
 	if err := client.call(ctx, request, &answer); err != nil {
 		return err
 	}

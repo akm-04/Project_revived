@@ -60,9 +60,10 @@ const (
 	// MIDClientBattleUpload is the OTA hook's client-run battle result upload
 	// (CLIENT_BATTLE_ROUTE_V3 ruling 14). The stock client never sends it.
 	MIDClientBattleUpload uint16 = 9901
-	// MIDClientBenchPush and MIDClientBenchUpload are the L2 phase-timing
-	// harness wires (owner request 2026-12-01): the bench job push and one
-	// phone job result. The stock client never sends or receives them.
+	// MIDClientBenchPush and MIDClientBenchUpload are the bench harness wires
+	// (CLIENT_BENCH_V2, 2026-12-08): the real client-battle job push and the one
+	// end-of-run summary the phone answers. Results travel over MID 9901. The
+	// stock client never sends or receives them.
 	MIDClientBenchPush   uint16 = 9902
 	MIDClientBenchUpload uint16 = 9903
 )
@@ -73,7 +74,7 @@ var sourcePlaneAliases = map[uint16][]string{
 	MIDRechargeTap:        {"PRESERVATION_RECHARGE_TAP"},
 	MIDClientBattleUpload: {"CLIENT_BATTLE_RESULT"},
 	MIDClientBenchPush:    {"CLIENT_BENCH_JOB"},
-	MIDClientBenchUpload:  {"CLIENT_BENCH_RESULT"},
+	MIDClientBenchUpload:  {"CLIENT_BENCH_SUMMARY"},
 }
 
 var zlibMIDs = map[uint16]struct{}{279: {}, 2484: {}, 535: {}, 774: {}, 1412: {}, 1570: {}, 2515: {}}

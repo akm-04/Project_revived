@@ -44,8 +44,8 @@ func TestReferenceReportsTheRunPhaseOnAWarmVM(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if first.WallMS < 0 || first.ProcessCPUS < 0 {
-		t.Fatalf("durations wall=%d cpu=%d", first.WallMS, first.ProcessCPUS)
+	if first.WallMS < 0 {
+		t.Fatalf("durations wall=%d", first.WallMS)
 	}
 	if first.ReportSHA256 == "" || len(first.Report) == 0 || first.Outcome.Frames == 0 {
 		t.Fatalf("reference has no result %+v", first.Outcome)

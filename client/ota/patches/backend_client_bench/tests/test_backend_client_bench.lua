@@ -396,401 +396,92 @@ local function completeUpload(upload)
 	upload.request:complete({ state = "STORED" }, 200)
 end
 
--- 1. One push runs its jobs strictly one at a time ---------------------------
+-- CLIENT_BENCH_V2: this overlay only routes a MID 9902 push to the
+-- backend_client_battle delivery runner. It runs no timing job and sends no
+-- per-job MID 9903 result.
+
+-- 1. A push with an invalid run id is refused and reported ---------------------
 do
 	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0), benchJob(1), benchJob(2) } })
-	ok(#STATE.deviceCalls == 0, "a push does not run a job synchronously")
-	scheduler.advance(0)
-	ok(#STATE.deviceCalls == 1 and STATE.deviceCalls[1] == 0, "the first job runs on the first tick")
-	local uploads = findUploads(before, BENCH_ID)
-	ok(#uploads == 1 and uploads[1].body.job_index == 0, "the first result uploads before the second job runs")
-	completeUpload(uploads[1])
-	scheduler.advance(1)
-	ok(#STATE.deviceCalls == 2 and STATE.deviceCalls[2] == 1, "the second job runs only after the first upload")
-	uploads = findUploads(before, BENCH_ID)
-	ok(#uploads == 2 and uploads[2].body.job_index == 1, "the second result uploads")
-	completeUpload(uploads[2])
-	scheduler.advance(1)
-	ok(#STATE.deviceCalls == 3 and STATE.deviceCalls[3] == 2, "the third job runs third")
-	uploads = findUploads(before, BENCH_ID)
-	completeUpload(uploads[3])
-	scheduler.advance(1)
-	ok(#findUploads(before, BENCH_ID) == 3, "no extra upload follows the last job")
-	ok(#STATE.deviceCalls == 3, "the queue is empty")
+	deliverPush(backend, { bench_id = "not-a-bench-id", jit = "on", jobs = { benchJob(0) } })
+	ok(#STATE.errorLogs >= 1 and string.find(STATE.errorLogs[1], "push refused", 1, true) ~= nil,
+		"an invalid push is reported through the client log upload")
 end
 
--- 2. The MID 9903 body is exact ---------------------------------------------
+-- 2. A valid push reaches the battle overlay delivery entry point ------------
 do
 	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "off", jobs = { benchJob(1) } })
-	scheduler.advance(0)
-	local uploads = findUploads(before, BENCH_ID)
-	ok(#uploads == 1, "one job one upload")
-	local body = uploads[1].body
-	ok(body.mid == 9903 and body.result == "UPLOADED", "the upload is an UPLOADED MID 9903 body")
-	ok(body.bench_id == BENCH_ID and body.job_index == 1, "the upload names its run and index")
-	ok(body.outcome.star == 2 and body.outcome.timed_out == false and body.outcome.frames == 301 and body.outcome.report_error == false, "the outcome is complete")
-	ok(body.frames == 301, "the top-level frame count matches the outcome")
-	ok(body.report_sha256 == "5215efa2ea7c0a019e97851bd2c5cd1fb1371560be56e833ebebea4292ceb32c", "the report hash is the canonical report's SHA-256")
-	ok(body.draws == 11 and body.reseeds == 1, "draws and reseeds are carried")
-	ok(body.engine_ms == 456, "the engine duration is carried")
-	ok(type(body.wall_ms) == "number" and body.wall_ms >= 0, "the wall duration is carried")
-	ok(type(body.memory_kb_before) == "number" and type(body.memory_kb_after) == "number", "memory before and after are carried")
-	ok(body.jit == "unknown" and body.prefix == "src_32", "a device that reports no execution state is labelled unknown")
-	ok(body.clock_source == "os.clock", "without a socket module the durations are labelled as os.clock")
-	ok(body.jit_version == "" and body.arch == "", "a runtime without a jit table sends empty runtime labels")
-	ok(body.device == "platform:0", "the device string falls back to the stock platform")
-	ok(body.decline_reason == nil and body.report == nil, "the report never leaves the phone")
-	ok(body.report_probe ~= nil and body.report_probe.bytes == 9 and body.report_probe.chunk == 512, "the report probe carries the report length and chunk size")
-	ok(#body.report_probe.chunks == 1 and body.report_probe.chunks[1] == body.report_sha256, "one chunk hashes the whole short report")
-	ok(body.report_probe.self_test == "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3", "the probe self-test hashes the fixed 1000-byte vector")
-end
-
--- 2a. A runtime with a jit table reports its real state and labels ----------
-do
-	jit = {
-		status = function() return true end,
-		version = "LuaJIT 2.1.0-beta3",
-		arch = "arm64",
-	}
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
-	scheduler.advance(0)
-	local body = findUploads(before, BENCH_ID)[1].body
-	ok(body.jit ~= "on", "the restored host JIT state is not reported as the job's execution state")
-	ok(body.jit_version == "LuaJIT 2.1.0-beta3", "the LuaJIT version is carried")
-	ok(body.arch == "arm64" and body.prefix == "src_64", "the architecture is carried and selects the 64-bit prefix")
-	jit = nil
-end
-
--- 2b. A multi-block report hashes exactly ------------------------------------
-do
-	STATE.device = function()
-		return {
-			result = "UPLOADED",
-			outcome = { star = 1, timed_out = false, frames = 10, report_error = false },
-			report = string.rep("x", 200),
-			draws = 1,
-			reseeds = 0,
-			engine_ms = 12,
-		}
-	end
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
-	scheduler.advance(0)
-	local body = findUploads(before, BENCH_ID)[1].body
-	ok(body.report_sha256 == "aa20c23e3201834050679e1d88941b9a6fed0557c9a705cb2c315e2e63fd486d", "a multi-block report hashes to its SHA-256")
-	STATE.device = nil
-end
-
--- 2c. A multi-chunk report probe hashes every chunk in order -----------------
-do
-	STATE.device = function()
-		return {
-			result = "UPLOADED",
-			outcome = { star = 1, timed_out = false, frames = 10, report_error = false },
-			report = string.rep("y", 1200),
-			draws = 1,
-			reseeds = 0,
-			engine_ms = 12,
-		}
-	end
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
-	scheduler.advance(0)
-	local body = findUploads(before, BENCH_ID)[1].body
-	ok(body.report_sha256 == "7f5ece5f54f59c8e781ccd2cca65b73942c0e7db43447745f7087bc74bca977f", "the 1200-byte report hashes to its SHA-256")
-	ok(body.report_probe.bytes == 1200 and body.report_probe.chunk == 512, "the probe carries the 1200-byte length and 512-byte chunks")
-	ok(#body.report_probe.chunks == 3, "1200 bytes split into three chunk digests")
-	ok(body.report_probe.chunks[1] == "77be3402a15772f0f72b8add6de2883bc25f25e3212da9765d038c7118c42624" and
-		body.report_probe.chunks[2] == "77be3402a15772f0f72b8add6de2883bc25f25e3212da9765d038c7118c42624" and
-		body.report_probe.chunks[3] == "e56551531bd4da8c29633e4e2c34481341ce7ce51c0b720ae17361989812000b",
-		"each chunk digest matches its own bytes")
-	STATE.device = nil
-end
-
--- 3. A stock push is untouched ----------------------------------------------
-do
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
-	scheduler.advance(0)
-	completeUpload(findUploads(before, BENCH_ID)[1])
-	backend:onSocketMessage_(backend.socket_, xyd.mid.WORLD_NOTICE, { msg = "stock" })
-	ok(#STATE.dispatch > 0, "a stock push still reaches the stock dispatcher")
-	local last = STATE.dispatch[#STATE.dispatch]
-	ok(last.params.msg == "stock", "the stock payload is untouched")
-	ok(#STATE.deviceCalls == 1, "a stock push runs no bench job")
-end
-
--- 4. An absent device module declines with LOAD_ERROR -----------------------
-do
-	local backend = buildBackend({ device = false })
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
-	scheduler.advance(0)
-	local uploads = findUploads(before, BENCH_ID)
-	ok(#uploads == 1, "an absent module still answers")
-	local body = uploads[1].body
-	ok(body.result == "DECLINED" and body.decline_reason == "LOAD_ERROR", "an absent module declines LOAD_ERROR")
-	ok(body.outcome == nil and body.report_sha256 == nil and body.draws == nil and body.reseeds == nil and body.report_probe == nil, "a decline carries no result fields")
-end
-
--- 5. A logout drops the run --------------------------------------------------
-do
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0), benchJob(1) } })
-	scheduler.advance(0)
-	ok(#STATE.deviceCalls == 1, "the first job started")
-	local first = findUploads(before, BENCH_ID)[1]
-	backend:webRequest_(RETRIEVE_MID, {}, function() end, nil, true, false)
-	completeUpload(first)
-	scheduler.advance(5)
-	ok(#STATE.deviceCalls == 1, "a logout stops the remaining jobs")
-	ok(#findUploads(before, BENCH_ID) == 1, "a logout uploads no stale result")
-	local pending = httpRequests[#httpRequests]
-	pending:complete({ token = "t", region = 1 }, 200)
-	scheduler.advance(5)
-	ok(#STATE.deviceCalls == 1, "the abandoned run stays abandoned")
-end
-
--- 6. Backgrounding drops the run ---------------------------------------------
-do
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0), benchJob(1) } })
-	scheduler.advance(0)
-	fireBackground()
-	local first = findUploads(before, BENCH_ID)[1]
-	completeUpload(first)
-	scheduler.advance(5)
-	ok(#STATE.deviceCalls == 1, "a background switch stops the remaining jobs")
-end
-
--- 7. A second push for the same run appends without re-running ---------------
-do
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
-	scheduler.advance(0)
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(1), benchJob(0) } })
-	completeUpload(findUploads(before, BENCH_ID)[1])
-	scheduler.advance(1)
-	completeUpload(findUploads(before, BENCH_ID)[2])
-	scheduler.advance(1)
-	ok(#STATE.deviceCalls == 2, "a duplicate index is not run twice")
-	ok(STATE.deviceCalls[1] == 0 and STATE.deviceCalls[2] == 1, "the appended job runs in order")
-end
-
--- 8. A refused push is reported through the client log upload ----------------
-do
-	local backend = buildBackend()
-	deliverPush(backend, { bench_id = "not-a-bench-id" })
-	ok(#STATE.errorLogs == 1 and string.find(STATE.errorLogs[1], "GXB_BENCH push refused", 1, true) ~= nil,
-		"a refused push is reported through the client log upload")
-end
-
--- 9. A declined job is reported with its reason ------------------------------
-do
-	STATE.device = function()
-		return { result = "DECLINED", decline_reason = "LOAD_ERROR" }
-	end
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
-	scheduler.advance(0)
-	ok(#findUploads(before, BENCH_ID) == 1, "a declined job still answers")
-	ok(#STATE.errorLogs == 1 and string.find(STATE.errorLogs[1], "job declined", 1, true) ~= nil and
-		string.find(STATE.errorLogs[1], "LOAD_ERROR", 1, true) ~= nil,
-		"a declined job is reported with its reason")
-	ok(string.find(STATE.errorLogs[1], "prepared", 1, true) == nil, "the report never carries a prepared input")
-	STATE.device = nil
-end
-
--- 10. A refused upload is reported -------------------------------------------
-do
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
-	scheduler.advance(0)
-	local upload = findUploads(before, BENCH_ID)[1]
-	upload.request:complete({ error_code = 35028 }, 400)
-	scheduler.advance(1)
-	ok(#STATE.errorLogs == 1 and string.find(STATE.errorLogs[1], "upload refused", 1, true) ~= nil,
-		"a refused upload is reported through the client log upload")
-end
-
--- 11. A job that throws never stalls the run ---------------------------------
-do
-	local backend = buildBackend()
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0), benchJob(1) } })
-	local stockWebRequest = backend.webRequest_
-	function backend:webRequest_(mid, ...)
-		if mid == 9903 then
-			error("upload body exploded")
-		end
-		return stockWebRequest(self, mid, ...)
-	end
-	scheduler.advance(0)
-	ok(#STATE.deviceCalls == 2, "a job that throws still lets the next job run")
-	ok(#STATE.errorLogs == 2 and string.find(STATE.errorLogs[1], "job failed", 1, true) ~= nil,
-		"a job that throws is reported")
-	backend.webRequest_ = stockWebRequest
-end
-
--- 2f. The execution state and clock label are the job's, not the host's or
--- the push's (T51 A-261, A-260). The shipped runner turns JIT off inside
--- every slice and reports that state; a push that asks for on does not change
--- what ran, and the runtime is restored afterwards.
-do
-	STATE.device = function()
-		return {
-			result = "UPLOADED",
-			jit = "off",
-			outcome = { star = 1, timed_out = false, frames = 10, report_error = false },
-			report = "{}",
-			draws = 1,
-			reseeds = 0,
-			engine_ms = 12,
-		}
-	end
-	package.loaded["socket"] = nil
-	package.preload["socket"] = function()
-		return { gettime = function() return os.clock() end }
-	end
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
-	scheduler.advance(0)
-	local body = findUploads(before, BENCH_ID)[1].body
-	ok(body.jit == "off", "the result labels the state the job ran under, not the restored host state or the requested push")
-	ok(body.clock_source == "socket.gettime", "with a socket module the durations are labelled as socket.gettime wall time")
-	STATE.device = nil
-	package.loaded["socket"] = nil
-	package.preload["socket"] = nil
-end
-
--- 12. A mismatch request uploads the retained full report, then the run goes on
-do
-	STATE.device = function()
-		return {
-			result = "UPLOADED",
-			outcome = { star = 1, timed_out = false, frames = 10, report_error = false },
-			report = "mismatch-report",
-			draws = 1,
-			reseeds = 0,
-			engine_ms = 12,
-		}
-	end
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0), benchJob(1) } })
-	scheduler.advance(0)
-	local uploads = findUploads(before, BENCH_ID)
-	ok(#uploads == 1 and uploads[1].body.result == "UPLOADED", "the result upload precedes the evidence request")
-	local resultHash = uploads[1].body.report_sha256
-	uploads[1].request:complete({ state = "STORED", report_requested = { 0 } }, 200)
-	uploads = findUploads(before, BENCH_ID)
-	ok(#uploads == 2, "a named mismatch uploads the full report")
-	local evidence = uploads[2].body
-	ok(evidence.result == "REPORT" and evidence.job_index == 0, "the evidence upload names its job")
-	ok(evidence.report_bytes == #"mismatch-report" and evidence.report_data == "mismatch-report", "the evidence carries the full report")
-	ok(evidence.report_sha256 == resultHash, "the evidence carries the same report hash as the result")
-	ok(evidence.report_chunk_index == 0 and evidence.report_chunk_count == 1, "a short report is one chunk")
-	completeUpload(uploads[2])
-	scheduler.advance(1)
-	ok(#STATE.deviceCalls == 2 and STATE.deviceCalls[2] == 1, "the next job runs after the evidence upload")
-end
-
--- 13. No named job uploads no evidence and the bench still finishes
-do
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0), benchJob(1) } })
-	scheduler.advance(0)
-	completeUpload(findUploads(before, BENCH_ID)[1])
-	scheduler.advance(1)
-	ok(#STATE.deviceCalls == 2, "a reply with no report_requested keeps the run going")
-	ok(#findUploads(before, BENCH_ID) == 2, "no evidence upload follows an unrequested result")
-	completeUpload(findUploads(before, BENCH_ID)[2])
-	scheduler.advance(1)
-	ok(#findUploads(before, BENCH_ID) == 2, "the run ends without evidence uploads")
-end
-
--- 14. A long report is uploaded in fixed chunks in order
-do
-	local report = string.rep("m", 70000)
-	STATE.device = function()
-		return {
-			result = "UPLOADED",
-			outcome = { star = 1, timed_out = false, frames = 10, report_error = false },
-			report = report,
-			draws = 1,
-			reseeds = 0,
-			engine_ms = 12,
-		}
-	end
-	local backend = buildBackend()
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", jobs = { benchJob(0) } })
-	scheduler.advance(0)
-	local uploads = findUploads(before, BENCH_ID)
-	uploads[1].request:complete({ state = "STORED", report_requested = { 0 } }, 200)
-	uploads = findUploads(before, BENCH_ID)
-	ok(#uploads == 2 and uploads[2].body.result == "REPORT", "the first evidence chunk is sent")
-	ok(uploads[2].body.report_chunk_count == 3 and uploads[2].body.report_chunk_index == 0 and #uploads[2].body.report_data == 32768,
-		"a 70000-byte report splits into three 32768-byte chunks")
-	uploads[2].request:complete({ state = "STORED" }, 200)
-	uploads = findUploads(before, BENCH_ID)
-	ok(#uploads == 3 and uploads[3].body.report_chunk_index == 1 and #uploads[3].body.report_data == 32768,
-		"the second chunk follows the first acknowledgement")
-	uploads[3].request:complete({ state = "STORED" }, 200)
-	uploads = findUploads(before, BENCH_ID)
-	ok(#uploads == 4 and uploads[4].body.report_chunk_index == 2 and #uploads[4].body.report_data == 70000 - 2 * 32768,
-		"the final chunk carries the remainder")
-	uploads[4].request:complete({ state = "STORED" }, 200)
-	scheduler.advance(1)
-	ok(#findUploads(before, BENCH_ID) == 4, "no upload follows the last chunk")
-	STATE.device = nil
-end
-
--- T0137: a delivery-throughput push is handed to the backend_client_battle
--- overlay's runner/outbox and never to this timing bench's device facade or
--- MID 9903 wire. An absent battle overlay refuses the push visibly.
-do
-	local backend = buildBackend()
-	ok(type(xyd.__gxbBattleDeliveryBench) == "function", "the battle overlay's delivery entry point is composed")
-	local original = xyd.__gxbBattleDeliveryBench
 	local calls = {}
+	local original = xyd.__gxbBattleDeliveryBench
 	xyd.__gxbBattleDeliveryBench = function(receivedBackend, data)
 		calls[#calls + 1] = { backend = receivedBackend, data = data }
 		return true
 	end
-	local before = #httpRequests
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "off", kind = "delivery", total_jobs = 1, jobs = { benchJob(0) } })
-	ok(#calls == 1 and calls[1].data.bench_id == BENCH_ID and calls[1].data.kind == "delivery",
-		"the delivery push reached the battle overlay")
-	ok(#STATE.deviceCalls == 0, "the timing bench did not run a delivery job")
-	ok(#findUploads(before, BENCH_ID) == 0, "the timing bench sent no MID 9903 upload for a delivery push")
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", total_jobs = 1, jobs = { benchJob(0) } })
+	ok(#calls == 1 and calls[1].data.bench_id == BENCH_ID and #calls[1].data.jobs == 1,
+		"the push reached the battle overlay with its jobs")
+	ok(#STATE.deviceCalls == 0, "the bench overlay ran no timing job")
+	xyd.__gxbBattleDeliveryBench = original
+end
 
+-- 3. A job whose bench id differs is refused before the battle overlay -------
+do
+	local backend = buildBackend()
+	local called = 0
+	local original = xyd.__gxbBattleDeliveryBench
+	xyd.__gxbBattleDeliveryBench = function() called = called + 1; return true end
+	deliverPush(backend, {
+		bench_id = BENCH_ID, jit = "off", total_jobs = 1,
+		jobs = { benchJob(0, { bench_id = string.rep("ff", 16) }) },
+	})
+	ok(called == 0, "a mismatched job id never reaches the battle overlay")
+	ok(#STATE.errorLogs >= 1 and string.find(STATE.errorLogs[1], "push refused", 1, true) ~= nil,
+		"the refused batch is reported")
+	xyd.__gxbBattleDeliveryBench = original
+end
+
+-- 4. An absent battle overlay reports the refusal ----------------------------
+do
+	local backend = buildBackend()
+	local original = xyd.__gxbBattleDeliveryBench
 	xyd.__gxbBattleDeliveryBench = nil
 	STATE.errorLogs = {}
-	deliverPush(backend, { bench_id = BENCH_ID, jit = "off", kind = "delivery", total_jobs = 1, jobs = { benchJob(0) } })
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "off", total_jobs = 1, jobs = { benchJob(0) } })
 	local absent = false
 	for _, line in ipairs(STATE.errorLogs) do
 		if string.find(line, "client_battle_overlay_absent", 1, true) ~= nil then
 			absent = true
 		end
 	end
-	ok(absent, "an absent battle overlay reports the refused delivery push")
+	ok(absent, "an absent battle overlay is reported by name")
 	xyd.__gxbBattleDeliveryBench = original
+end
+
+-- 5. A hook that refuses is reported -----------------------------------------
+do
+	local backend = buildBackend()
+	local original = xyd.__gxbBattleDeliveryBench
+	xyd.__gxbBattleDeliveryBench = function() return false end
+	STATE.errorLogs = {}
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "off", total_jobs = 1, jobs = { benchJob(0) } })
+	local failed = false
+	for _, line in ipairs(STATE.errorLogs) do
+		if string.find(line, "push failed", 1, true) ~= nil then
+			failed = true
+		end
+	end
+	ok(failed, "a battle-overlay refusal is reported")
+	xyd.__gxbBattleDeliveryBench = original
+end
+
+-- 6. A stock push is untouched ------------------------------------------------
+do
+	local backend = buildBackend()
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "on", total_jobs = 1, jobs = { benchJob(0) } })
+	backend:onSocketMessage_(backend.socket_, xyd.mid.WORLD_NOTICE, { msg = "stock" })
+	ok(#STATE.dispatch > 0, "a stock push still reaches the stock dispatcher")
+	local last = STATE.dispatch[#STATE.dispatch]
+	ok(last.params.msg == "stock", "the stock payload is untouched")
 end
 
 print(string.format("SIMULATED BACKEND_CLIENT_BENCH PASS: %d assertions", STATE.assertions))

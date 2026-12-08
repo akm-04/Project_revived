@@ -38,9 +38,18 @@ func TestClientLaneCarriesThePollCloseAndBenchLogging(t *testing.T) {
 			want: []string{
 				"local function gxbBenchReport(message)",
 				"errorLog.add",
-				"upload refused bench=",
+				"push refused bench=",
 			},
 		},
+	}
+	// CLIENT_BENCH_V2: the run summary is no longer an upload of its own; its
+	// failure is logged by the battle overlay that owns the 9903 send.
+	battleOverlay, err := readPatchOverlay(filepath.Join(patchesRoot, "backend_client_battle"), "overlay.lua")
+	if err != nil {
+		t.Fatalf("backend_client_battle: %v", err)
+	}
+	if !strings.Contains(string(battleOverlay), "delivery_summary_failed") {
+		t.Fatalf("backend_client_battle overlay is missing %q", "delivery_summary_failed")
 	}
 	for _, testCase := range cases {
 		directory := filepath.Join(patchesRoot, testCase.directory)

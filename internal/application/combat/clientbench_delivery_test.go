@@ -37,7 +37,11 @@ func deliveryTestRun(t *testing.T, count int, faults d.BenchFaults) (*ClientBenc
 			CorpusID: "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", Index: index, BenchID: run.ID,
 		})
 	}
-	if err := runs.RegisterDelivery(run.ID, jobs, faults, time.Unix(1700000000, 0)); err != nil {
+	references := make([]d.BenchReference, count)
+	for index := range references {
+		references[index] = d.BenchReference{Outcome: d.Outcome{Star: 2, Frames: 100}, ReportSHA256: d.ReportHash([]byte("{}")), Report: []byte("{}"), Draws: 7, Reseeds: 1, WallMS: 20}
+	}
+	if err := runs.RegisterDelivery(run.ID, jobs, references, faults, time.Unix(1700000000, 0)); err != nil {
 		t.Fatalf("register: %v", err)
 	}
 	return runs, run.ID, jobs

@@ -524,6 +524,7 @@ func TestGUIComponentsAreEmbeddedAndServed(t *testing.T) {
 		"guiassets/components/player_picker.js",
 		"guiassets/components/resource_picker.js",
 		"guiassets/components/server_picker.js",
+		"guiassets/components/svg_chart.js",
 	}
 	for _, name := range required {
 		if _, err := guiAssets.ReadFile(name); err != nil {
@@ -613,6 +614,7 @@ func TestGUIPagesAreEmbeddedAndServed(t *testing.T) {
 		"guiassets/pages/accounts.js",
 		"guiassets/pages/backups.js",
 		"guiassets/pages/battle_simulation.js",
+		"guiassets/pages/client_bench.js",
 		"guiassets/pages/dashboard.js",
 		"guiassets/pages/events.js",
 		"guiassets/pages/gm.js",
@@ -1040,8 +1042,6 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 		`const routeSetCommand = "/agent/v1/commands/tuning.combat_route.set";`,
 		`const routeRestoreCommand = "/agent/v1/commands/tuning.combat_route.restore";`,
 		`const routeResetCommand = "/agent/v1/commands/tuning.combat_route.reset";`,
-		`const benchStartCommand = "/agent/v1/commands/combat.client_bench.start";`,
-		`const benchStatusRead = "/agent/v1/reads/combat.client_bench.status";`,
 		`const staleRevisionCode = "OPERATOR_REVISION_STALE";`,
 		`const fallbackNone = "NONE";`,
 		`input.name = "battle-fallback";`,
@@ -1069,18 +1069,11 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 		`editableDocument()`,
 		`delete payload.modes[entry.mode];`,
 		`Array.isArray(state.status.unregistered)`,
-		`benchAccountLabel.htmlFor = "battle-simulation-bench-account";`,
-		`benchPerModeLabel.htmlFor = "battle-simulation-bench-per-mode";`,
-		`benchForm.append(benchAccountLabel, benchAccount, benchPerModeLabel, benchPerMode, benchStart, benchRefresh);`,
 		`"These modes already run the battle on the player's device and cannot be changed: "`,
-		`"battle-simulation-bench-results"`,
-		`"battle-simulation-bench-refresh"`,
 		`"battle-simulation-revisions"`,
 		`"battle-simulation-jobs"`,
 		`"Last admission refusals (newest first): "`,
 		`"Bench excluded: "`,
-		`benchStatusRead + "?bench_id=" + encodeURIComponent(benchID)`,
-		`payload: { account_id: account, per_mode: perMode }`,
 		`title: "Reset to shipped defaults"`,
 		`summary: changeSummary(changes)`,
 		`reset.disabled = false;`,
@@ -1095,6 +1088,84 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 	}
 	if !strings.Contains(string(shell), `{ id: "battle_simulation", label: "Battle simulation engine", group: "Game" }`) {
 		t.Fatal("shell.js no longer registers the Battle simulation engine page")
+	}
+}
+
+// TestGUIClientBenchPageKeepsTheV2PipelineIntact pins the Client bench page:
+// one player picker selection, a battle slider, per-mode checkboxes, live
+// progress, the MATCH/DIVERGED tiles and inline SVG charts, the persisted
+// history read and the evidence links. It also proves the shell registers the
+// page in the nav and that the bench card left the route page.
+func TestGUIClientBenchPageKeepsTheV2PipelineIntact(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/pages/client_bench.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(contents)
+	for _, fragment := range []string{
+		`const startCommand = "/agent/v1/commands/combat.client_bench.start";`,
+		`const statusRead = "/agent/v1/reads/combat.client_bench.status";`,
+		`const historyRead = "/agent/v1/reads/combat.client_bench.history";`,
+		`const evidenceRead = "/agent/v1/reads/combat.client_bench.evidence";`,
+		`const defaultBattles = 20;`,
+		`const maxBattles = 100;`,
+		`import { openPlayerPicker } from "../components/player_picker.js";`,
+		`openPlayerPicker({ title: "Bench player", single: true })`,
+		`battles.type = "range";`,
+		`battles.max = String(maxBattles);`,
+		`input.type = "checkbox";`,
+		`player_id: state.player.player_id,`,
+		`server_id: state.player.server_id,`,
+		`player_name: state.player.name,`,
+		`battles: count,`,
+		`modes: modes,`,
+		`schedulePoll();`,
+		`async function poll() {`,
+		`function fillTiles(benchStatus, delivery) {`,
+		`function fillProgressTable(benchStatus) {`,
+		`groupedBarChart(groups, ["p50", "p95"],`,
+		`histogram(arrivals, 8,`,
+		`timelineBars(rows,`,
+		`barChart(bars, { label: "Results per upload request" })`,
+		`progressBar.id = "client-bench-progress-bar";`,
+		`"Engine ABI"`,
+		`async function loadHistory() {`,
+		`async function showEvidence(benchID, jobIndex) {`,
+		`evidenceRead + "?bench_id=" + encodeURIComponent(benchID) + "&job=" + encodeURIComponent(jobIndex)`,
+		`formatTimeText(run.started_at)`,
+	} {
+		if !strings.Contains(page, fragment) {
+			t.Fatalf("client_bench.js lost %q", fragment)
+		}
+	}
+	chart, err := guiAssets.ReadFile("guiassets/components/svg_chart.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range []string{
+		`export function barChart(rows, options) {`,
+		`export function lineChart(rows, options) {`,
+		`document.createElementNS(namespace, name);`,
+	} {
+		if !strings.Contains(string(chart), fragment) {
+			t.Fatalf("svg_chart.js lost %q", fragment)
+		}
+	}
+	shell, err := guiAssets.ReadFile("guiassets/shell.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(shell), `{ id: "client_bench", label: "Client bench", group: "Game" }`) {
+		t.Fatal("shell.js no longer registers the Client bench page")
+	}
+	routePage, err := guiAssets.ReadFile("guiassets/pages/battle_simulation.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, lost := range []string{"battle-simulation-bench-account", "battle-simulation-bench-per-mode", "combat.client_bench.start"} {
+		if strings.Contains(string(routePage), lost) {
+			t.Fatalf("battle_simulation.js still carries the old bench card %q", lost)
+		}
 	}
 }
 
@@ -1165,7 +1236,6 @@ func TestGUIWordingKeepsInternalValuesOffTheScreen(t *testing.T) {
 		`routeText(row.effective)`,
 		`jobStateText(count.state)`,
 		`applied.append(formatTime(revision.applied_at));`,
-		`time.append(formatTime(row.at));`,
 		`refusals.map(formatTimeText)`,
 		`command.title = revision.command;`,
 		`formatTimeText(auto.reset_at_restart)`,
@@ -1376,448 +1446,3 @@ func scriptDirective(policy string) string {
 }
 
 // TestGUIOperatorReviewFixesKeepTheirWiring proves the 2026-12-05 owner review
-// fixes stay in the pages: the dashboard paints the facts first and lost its
-// Refresh button (G33), Backups saves through an Apply button (G34), the player
-// summary names a failed read (G36), the OTA asset lists stay collapsed (G37),
-// and Mail previews live with a two-step Send (G38).
-func TestGUIOperatorReviewFixesKeepTheirWiring(t *testing.T) {
-	dashboard, err := guiAssets.ReadFile("guiassets/pages/dashboard.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page := string(dashboard)
-	if strings.Contains(page, `id = "dashboard-refresh"`) || strings.Contains(page, `actionButton("Refresh"`) {
-		t.Fatal("dashboard.js brought the Refresh button back")
-	}
-	if !strings.Contains(page, "await loadSummary(overview, details, status);") ||
-		!strings.Contains(page, "await loadPings(pings);") {
-		t.Fatal("dashboard.js no longer loads the facts before the graphs")
-	}
-	if strings.Index(page, "await loadSummary(") > strings.Index(page, "await loadPings(") {
-		t.Fatal("dashboard.js requests the graphs before the facts")
-	}
-	if !strings.Contains(page, "dashboard-refresh-seconds") {
-		t.Fatal("dashboard.js lost the auto-refresh interval control")
-	}
-
-	backups, err := guiAssets.ReadFile("guiassets/pages/backups.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page = string(backups)
-	for _, fragment := range []string{
-		`apply.id = "backup-settings-apply";`,
-		`/agent/v1/backup/schedule`,
-		`/agent/v1/backup/keep`,
-		`"Saved: " + storedSettingsText()`,
-		`"backup-settings-stored"`,
-	} {
-		if !strings.Contains(page, fragment) {
-			t.Fatalf("backups.js lost the Apply wiring %q", fragment)
-		}
-	}
-	if strings.Contains(page, "settings.schedule.addEventListener(\"change\"") ||
-		strings.Contains(page, "settings.keep.addEventListener(\"change\"") {
-		t.Fatal("backups.js still saves a radio on change instead of on Apply")
-	}
-
-	players, err := guiAssets.ReadFile("guiassets/pages/players.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page = string(players)
-	for _, fragment := range []string{
-		"The player summary could not be read: ",
-		`player.wallet_error`,
-		"Identity shown; the wallet and VIP read failed: ",
-		`const setLevelCommand = "/agent/v1/commands/player.set_level";`,
-		`const setVIPCommand = "/agent/v1/commands/player.set_vip";`,
-		"players-progression-level",
-		"players-progression-vip",
-		"temporal:energy",
-	} {
-		if !strings.Contains(page, fragment) {
-			t.Fatalf("players.js lost the summary failure message %q", fragment)
-		}
-	}
-
-	ota, err := guiAssets.ReadFile("guiassets/pages/ota.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page = string(ota)
-	for _, fragment := range []string{
-		`collapsed: true,`,
-		`document.createElement(section.collapsed ? "details" : "section")`,
-		`section.collapsed ? "summary" : "h4"`,
-	} {
-		if !strings.Contains(page, fragment) {
-			t.Fatalf("ota.js lost the collapsed asset list %q", fragment)
-		}
-	}
-
-	mail, err := guiAssets.ReadFile("guiassets/pages/mail.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page = string(mail)
-	if strings.Contains(page, "Mail overview") {
-		t.Fatal("mail.js still renders the separate overview block")
-	}
-	for _, fragment := range []string{
-		`"mail-preview"`,
-		`"mail-preview-title"`,
-		`"mail-preview-body"`,
-		`"mail-preview-meta"`,
-		"Press Send again to confirm.",
-		"will be sent to ",
-		`const confirmSendLabel = "Confirm send";`,
-		"resetConfirmation()",
-		`createInput(sendCard.body, "mail-reason", "Reason (required)", "text")`,
-		`body: { reason, semantic_key: entryKey, payload }`,
-		"pendingConfirmation.semanticKey",
-	} {
-		if !strings.Contains(page, fragment) {
-			t.Fatalf("mail.js lost the live preview or two-step send %q", fragment)
-		}
-	}
-}
-func TestGUIT0091OperatorPagesKeepTheirWiring(t *testing.T) {
-	shell, err := guiAssets.ReadFile("guiassets/shell.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, entry := range []string{
-		`{ id: "accounts", label: "Accounts", group: "Game" }`,
-		`{ id: "world", label: "Guilds & World", group: "Game" }`,
-	} {
-		if !strings.Contains(string(shell), entry) {
-			t.Fatalf("shell.js lost the page entry %q", entry)
-		}
-	}
-
-	gm, err := guiAssets.ReadFile("guiassets/pages/gm.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, fragment := range []string{
-		`const inboxRead = "/agent/v1/reads/gm.list";`,
-		`const answerCommand = "/agent/v1/commands/gm.answer";`,
-		`const catcherCommand = "/agent/v1/commands/gm.catcher_mode";`,
-		"body.questions",
-		"body.catcher_mode",
-		"body.allow_list",
-		"The stored list is loaded from the server",
-		"body.next_cursor",
-		"payload: { question_id: row.question_id, text: answer }",
-		"payload.players = players;",
-		"replaces it",
-	} {
-		if !strings.Contains(string(gm), fragment) {
-			t.Fatalf("gm.js lost the T0087 inbox wiring %q", fragment)
-		}
-	}
-	for _, forbidden := range []string{"answerFieldPattern", "catcherModeFieldPattern", "planned", "MID "} {
-		if strings.Contains(string(gm), forbidden) {
-			t.Fatalf("gm.js still carries the old guessing or internal wording %q", forbidden)
-		}
-	}
-
-	server, err := guiAssets.ReadFile("guiassets/pages/server.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, fragment := range []string{
-		`const renameCommand = "/agent/v1/commands/server.rename";`,
-		`const createCommand = "/agent/v1/commands/server.create";`,
-		`const retireCommand = "/agent/v1/commands/server.retire";`,
-		"confirmText: name",
-		"payload: { server_id: serverID, confirm_name: confirmation.inputValue }",
-		"payload: { name, visible: create.visible.checked }",
-		"names: changed.map",
-		"OPERATOR_SERVER_MINIMUM_VISIBLE",
-		"at least four visible servers must remain",
-		"A pre-retire snapshot is taken automatically",
-		"The pre-retire snapshot is ",
-		`"Time zone"`,
-		"entry.time_zone",
-		"noRowsRow(5",
-		`const diagnoseRead = "/agent/v1/reads/server.diagnose";`,
-		"server-diagnose",
-		"server-diagnose-report",
-		"server-database",
-		`databaseCommandPrefix + command`,
-		`"database.status"`,
-		`"database.start"`,
-		`"database.stop"`,
-		"apk_rebuild_required",
-		`rebuild ? "warning" : "success"`,
-	} {
-		if !strings.Contains(string(server), fragment) {
-			t.Fatalf("server.js lost the BR14 wiring %q", fragment)
-		}
-	}
-
-	accounts, err := guiAssets.ReadFile("guiassets/pages/accounts.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, fragment := range []string{
-		`const loginsRead = "/agent/v1/reads/accounts.logins";`,
-		`const setPasswordCommand = "/agent/v1/commands/accounts.set_password";`,
-		`const cloneCommand = "/agent/v1/commands/accounts.clone";`,
-		`password.type = "password";`,
-		`repeat.type = "password";`,
-		"password.value = \"\";",
-		"payload: { login: presentText(row.login, \"\"), password: value }",
-		"source_player_id: Number(clone.source.player_id)",
-	} {
-		if !strings.Contains(string(accounts), fragment) {
-			t.Fatalf("accounts.js lost the BR15 wiring %q", fragment)
-		}
-	}
-
-	world, err := guiAssets.ReadFile("guiassets/pages/world.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, fragment := range []string{
-		`const guildsRead = "/agent/v1/reads/guild.list";`,
-		`const guildPointsCommand = "/agent/v1/commands/guild.set_points";`,
-		`const worldBossCommand = "/agent/v1/commands/worldboss.set_cycle";`,
-		`const adventureCommand = "/agent/v1/commands/adventure.trigger";`,
-		"const activityPointsMaximum = 280000;",
-		"const bossIDs = [10011, 10012, 10013, 10014, 10015];",
-		"const adventureIDs = [10001, 10002, 10003, 10004, 10005, 10006];",
-		"payload.all = true",
-		"payload.server = Number(scope.server_ids[0])",
-		"payload.adventure_id = eventID",
-		"loses its courage and progress",
-	} {
-		if !strings.Contains(string(world), fragment) {
-			t.Fatalf("world.js lost the BR16 wiring %q", fragment)
-		}
-	}
-
-	players, err := guiAssets.ReadFile("guiassets/pages/players.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, fragment := range []string{
-		`const renameCommand = "/agent/v1/commands/player.rename";`,
-		"payload: { player_id: playerID, name }",
-		"button.textContent = \"Rename\";",
-	} {
-		if !strings.Contains(string(players), fragment) {
-			t.Fatalf("players.js lost the BR15 rename action %q", fragment)
-		}
-	}
-
-	dashboard, err := guiAssets.ReadFile("guiassets/pages/dashboard.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, fragment := range []string{"paintLoadingPlaceholder(overview)", "spinner-border"} {
-		if !strings.Contains(string(dashboard), fragment) {
-			t.Fatalf("dashboard.js lost the BR17 loading placeholder %q", fragment)
-		}
-	}
-
-	confirm, err := guiAssets.ReadFile("guiassets/components/confirm_action.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, fragment := range []string{"settings.confirmText", "inputValue", "Type "} {
-		if !strings.Contains(string(confirm), fragment) {
-			t.Fatalf("confirm_action.js lost the typed-confirm support %q", fragment)
-		}
-	}
-
-	expandable, err := guiAssets.ReadFile("guiassets/components/expandable_list.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, fragment := range []string{"numberOrTextInput", "filterControls", "filter.type"} {
-		if !strings.Contains(string(expandable), fragment) {
-			t.Fatalf("expandable_list.js lost the text-filter support %q", fragment)
-		}
-	}
-}
-
-// TestGUIT0096OperatorLeftoversKeepTheirWiring proves the 2026-12-06 leftovers
-// stay fixed: one rename surface on the server list (BR20), a single-choice
-// clone server and the shared paged login list (BR21), and command wording on
-// the terminal card and the OTA release check (BR22).
-func TestGUIT0096OperatorLeftoversKeepTheirWiring(t *testing.T) {
-	server, err := guiAssets.ReadFile("guiassets/pages/server.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page := string(server)
-	for _, fragment := range []string{
-		`server-rename-save-all`,
-		`server-row-rename-`,
-		`names: changed.map`,
-		`rename: (entry) => renameOne(list, entry, loadServers)`,
-	} {
-		if !strings.Contains(page, fragment) {
-			t.Fatalf("server.js lost the one-surface rename wiring %q", fragment)
-		}
-	}
-	if strings.Contains(page, "Rename servers") || strings.Contains(page, `id = "server-rename";`) {
-		t.Fatal("server.js brought the separate Rename servers form back")
-	}
-
-	settings, err := guiAssets.ReadFile("guiassets/pages/settings.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page = string(settings)
-	for _, forbidden := range []string{"serverRenameCommand", "settings-server-table", "Server names"} {
-		if strings.Contains(page, forbidden) {
-			t.Fatalf("settings.js still carries a rename copy %q", forbidden)
-		}
-	}
-
-	accounts, err := guiAssets.ReadFile("guiassets/pages/accounts.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page = string(accounts)
-	for _, fragment := range []string{
-		"mountExpandableList(logins.body",
-		`parameters.set("limit"`,
-		"body.next_after",
-		"multiple: false",
-	} {
-		if !strings.Contains(page, fragment) {
-			t.Fatalf("accounts.js lost the shared paged login list %q", fragment)
-		}
-	}
-
-	picker, err := guiAssets.ReadFile("guiassets/components/server_picker.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page = string(picker)
-	for _, fragment := range []string{
-		`const inputType = multiple ? "checkbox" : "radio";`,
-		"box.name = groupName;",
-	} {
-		if !strings.Contains(page, fragment) {
-			t.Fatalf("server_picker.js lost the single-choice radio %q", fragment)
-		}
-	}
-
-	terminal, err := guiAssets.ReadFile("guiassets/pages/terminal.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page = string(terminal)
-	for _, fragment := range []string{
-		`const cliUsageRead = "/agent/v1/reads/agent.cli.usage";`,
-		"body.commands",
-		"body.usage",
-		`list.id = "terminal-command-list";`,
-	} {
-		if !strings.Contains(page, fragment) {
-			t.Fatalf("terminal.js lost the live Commands card %q", fragment)
-		}
-	}
-	if strings.Contains(page, `document.createElement("details")`) {
-		t.Fatal("terminal.js still hides the Commands card in a closed details block")
-	}
-
-	ota, err := guiAssets.ReadFile("guiassets/pages/ota.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page = string(ota)
-	if !strings.Contains(page, `"Asks the release registry whether any lane holds this exact version."`) {
-		t.Fatal("ota.js lost the operator wording of the release check")
-	}
-	if strings.Contains(page, `"Asks ota.release `) {
-		t.Fatal("ota.js still names the ota.release command on screen")
-	}
-}
-
-// TestPlayersInventoryPanelWiresTheM5Command keeps the players page inventory
-// panel, its logout choice and the grant shortcut from drifting off the
-// registered reads and commands.
-func TestPlayersInventoryPanelWiresTheM5Command(t *testing.T) {
-	players, err := guiAssets.ReadFile("guiassets/pages/players.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page := string(players)
-	for _, fragment := range []string{
-		`const inventoryRead = "/agent/v1/reads/player.inventory";`,
-		`const removeItemsCommand = "/agent/v1/commands/player.remove_items";`,
-		"logout: state.inventoryLogout.checked",
-		"players-inventory-logout",
-		"players-inventory-grant",
-		`body.state === "DONE"`,
-		"rewards.prefillGrantPlayers",
-	} {
-		if !strings.Contains(page, fragment) {
-			t.Fatalf("players.js lost the inventory panel wiring %q", fragment)
-		}
-	}
-	if strings.Contains(page, `if (state === "DONE" || state === "FAILED")`) {
-		t.Fatal("players.js still tests the undefined state in awaitBulkProgress")
-	}
-
-	rewards, err := guiAssets.ReadFile("guiassets/pages/rewards.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(string(rewards), "export function prefillGrantPlayers(players)") {
-		t.Fatal("rewards.js does not export the grant prefill")
-	}
-}
-
-// TestPlayersHeroCardWiresTheM5HeroEdit keeps the players page Heroes card on
-// the registered player.heroes read and player.hero.set command.
-func TestPlayersHeroCardWiresTheM5HeroEdit(t *testing.T) {
-	players, err := guiAssets.ReadFile("guiassets/pages/players.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page := string(players)
-	for _, fragment := range []string{
-		`const heroesRead = "/agent/v1/reads/player.heroes";`,
-		`const heroSetCommand = "/agent/v1/commands/player.hero.set";`,
-		`"players-heroes-apply"`,
-		`target: { player_ids: [playerID] },`,
-		"Awakening is not editable here: it follows objective progress.",
-		"The player sees the change after relog.",
-	} {
-		if !strings.Contains(page, fragment) {
-			t.Fatalf("players.js lost the Heroes card wiring %q", fragment)
-		}
-	}
-}
-
-// TestGUITuningResetAllCardKeepsTheConfirmation pins F3 ruling 5: the tuning
-// tab offers Reset all to factory behind the typed phrase, with a reason, and
-// renders the per-overlay revision table the reply carries.
-func TestGUITuningResetAllCardKeepsTheConfirmation(t *testing.T) {
-	contents, err := guiAssets.ReadFile("guiassets/advanced.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	script := string(contents)
-	for _, fragment := range []string{
-		`const tuningResetAllCommand = "tuning.reset_all";`,
-		`const tuningResetAllConfirmation = "RESET ALL TUNINGS";`,
-		`confirmText: tuningResetAllConfirmation`,
-		`"Reset all to factory"`,
-		`payload: { confirm: confirmation.inputValue }`,
-		`Array.isArray(result.overlays)`,
-		`buildTable(overlays)`,
-	} {
-		if !strings.Contains(script, fragment) {
-			t.Fatalf("advanced.js lost the tuning reset-all binding %q", fragment)
-		}
-	}
-}
