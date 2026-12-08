@@ -13,6 +13,7 @@ local STATE = {
 	assertions = 0,
 	runnerCalls = {},
 	loadingCalls = { add = 0, remove = 0, reset = 0 },
+	loadingPercents = {},
 	alertCalls = {},
 }
 
@@ -229,6 +230,7 @@ xyd.LoadingProxy = { get = function()
 		addLoading = function() STATE.loadingCalls.add = STATE.loadingCalls.add + 1 end,
 		removeLoading = function() STATE.loadingCalls.remove = STATE.loadingCalls.remove + 1 end,
 		reset = function() STATE.loadingCalls.reset = STATE.loadingCalls.reset + 1 end,
+		setLoadingPercent = function(_, percent) STATE.loadingPercents[#STATE.loadingPercents + 1] = percent end,
 	}
 end }
 restart_game = function()
@@ -1404,6 +1406,36 @@ do
 		"T0084: the callback still received the stock reply")
 	fireBackground()
 	ok(STATE.loadingCalls.remove == 1, "T0084: no later path released the lock a second time")
+end
+
+-- 22b. The loading percent climbs once and reaches 100 only after the last ack
+do
+	local backend = buildBackend(CAPABLE)
+	local firstJob = makeJob({ attempt_id = "2b2b2b2b-2b2b-4b2b-8b2b-2b2b2b2b2b2b" })
+	local secondJob = makeJob({ attempt_id = "2c2c2c2c-2c2c-4c2c-8c2c-2c2c2c2c2c2c" })
+	STATE.loadingPercents = {}
+	local start = #httpRequests
+	local held = sendBattleNoLoading(backend, function() end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { firstJob, secondJob } }), 200)
+	local shown = STATE.loadingPercents
+	ok(shown[#shown] == 99, "both battles done but results unacknowledged shows 99, not 100")
+	local falls = false
+	for index = 2, #shown do
+		if shown[index] < shown[index - 1] then
+			falls = true
+		end
+	end
+	ok(not falls, "the loading percent never falls")
+	findUploads(start)[1]:complete(cjson.encode({ results = {
+		{ attempt_id = firstJob.attempt_id, state = "STORED" },
+	} }), 200)
+	ok(shown[#shown] == 99, "one result still unacknowledged keeps 99")
+	local requestsBefore = #httpRequests
+	findUploads(requestsBefore - 1)[1]:complete(cjson.encode({ results = {
+		{ attempt_id = secondJob.attempt_id, state = "STORED" },
+	} }), 200)
+	ok(shown[#shown] == 100, "the last acknowledgement shows 100")
+	findResend(requestsBefore, BATTLE_MID):complete(cjson.encode({ error_code = 0, result = "ok" }), 200)
 end
 
 -- 23. T0084: every abandon path releases the one LoadingProxy lock once ------

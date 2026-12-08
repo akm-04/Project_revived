@@ -360,6 +360,22 @@ local function gxbBattleReleaseLoadingLock(hold)
 	end)
 end
 
+-- Owner 2026-12-08: one climb per hold. A bench run's jobs arrive in several
+-- pushes, so the denominator is the run's announced total, the value never
+-- falls, and 100 waits until the last result is acknowledged.
+local function gxbBattleProgressPercent(hold)
+	local total = math.max(#(hold.jobs or {}), hold.expectedJobs or 0, 1)
+	local percent = math.floor(hold.finishedJobs * 100 / total)
+	if percent >= 100 and hold.outbox ~= nil and next(hold.outbox) ~= nil then
+		percent = 99
+	end
+	if percent < (hold.shownPercent or 0) then
+		percent = hold.shownPercent
+	end
+	hold.shownPercent = percent
+	return percent
+end
+
 local function gxbBattleSetLoadingPercent(hold, percent)
 	if not hold.ownsLoadingLock then
 		return
@@ -908,6 +924,7 @@ local function gxbBattleUpload(hold)
 				if errorCode == xyd.error.OK and gxbBattleIsSuccessBody(response) then
 					settle()
 					if gxbBattleAcknowledge(hold, chunk, response) then
+						gxbBattleSetLoadingPercent(hold, gxbBattleProgressPercent(hold))
 						gxbBattleMaybeResend(hold)
 					else
 						stopForResend()
@@ -965,9 +982,12 @@ gxbBattleFinishJob = function(hold)
 	local body = gxbBattleUploadBody(job, result, { wall_ms = wallMS, setup_ms = result.setup_ms or 0 })
 	local finishedAt = gxbBattleClockMs()
 	-- LQ-43 measurement: where a job's wall time goes besides the engine.
-	gxbBattleTimingMark(string.format("battle_phase mode=%s wall=%d setup=%d engine=%d body=%d",
+	-- begin: runner.start (sync); steps: time inside handle.step; the rest of
+	-- wall is frames the game spent between steps.
+	gxbBattleTimingMark(string.format("battle_phase mode=%s wall=%d setup=%d engine=%d body=%d begin=%d steps=%d in_steps=%d max_step=%d",
 		tostring(type(job) == "table" and job.mode or "unknown"), wallMS, result.setup_ms or 0, result.engine_ms or 0,
-		math.floor(finishedAt - bodyStartedAt)))
+		math.floor(finishedAt - bodyStartedAt), math.floor(hold.jobBeginMS or 0), hold.jobSteps or 0,
+		math.floor(hold.jobStepMS or 0), math.floor(hold.jobMaxStepMS or 0)))
 	hold.lastFinishedAt = finishedAt
 	local attemptID = body.attempt_id
 	if type(attemptID) == "string" and hold.outbox[attemptID] == nil then
@@ -982,7 +1002,7 @@ gxbBattleFinishJob = function(hold)
 		end
 	end
 	hold.finishedJobs = hold.finishedJobs + 1
-	gxbBattleSetLoadingPercent(hold, math.floor(hold.finishedJobs * 100 / #hold.jobs))
+	gxbBattleSetLoadingPercent(hold, gxbBattleProgressPercent(hold))
 	gxbBattleUpload(hold)
 	gxbBattleAdvance(hold)
 end
@@ -1036,7 +1056,12 @@ gxbBattleBeginNext = function(hold)
 		return
 	end
 	gxbBattleTiming("battle_setup", hold.jobStartedAt)
+	local beginStartedAt = gxbBattleClockMs()
 	hold.handle = gxbBattleBegin(job)
+	hold.jobBeginMS = gxbBattleClockMs() - beginStartedAt
+	hold.jobStepMS = 0
+	hold.jobSteps = 0
+	hold.jobMaxStepMS = 0
 	gxbBattleSchedule(hold)
 end
 
@@ -1050,7 +1075,14 @@ gxbBattleFrame = function(hold)
 		gxbBattleBeginNext(hold)
 		return
 	end
+	local stepStartedAt = gxbBattleClockMs()
 	local stepped, more = pcall(hold.handle.step, hold.handle)
+	local stepMS = gxbBattleClockMs() - stepStartedAt
+	hold.jobStepMS = (hold.jobStepMS or 0) + stepMS
+	hold.jobSteps = (hold.jobSteps or 0) + 1
+	if stepMS > (hold.jobMaxStepMS or 0) then
+		hold.jobMaxStepMS = stepMS
+	end
 	if not stepped then
 		hold.handle = gxbBattleFinishedHandle(gxbBattleDeclined("RUNTIME_ERROR", 0, 0, tostring(more)))
 		more = false
