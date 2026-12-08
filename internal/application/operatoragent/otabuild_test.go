@@ -135,7 +135,7 @@ func newBuildOperation(t *testing.T) (operatoragent.Build, *fakeBuildOperator, *
 	if err := os.WriteFile(filepath.Join(clientTree, "src", "Feature.lua"), []byte("return {}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"env.lua", "loader.lua", "runner.lua", "selftest.lua", "bootstrap.lua"} {
+	for _, name := range []string{"env.lua", "loader.lua", "runner.lua", "selftest.lua", "bootstrap.lua", "detmath.lua"} {
 		writeBuildTestFile(t, filepath.Join(clientTree, "src", "app", "gxb", "battle", name), []byte("-- fixture battle engine "+name+"\nreturn true\n"))
 	}
 	fake := &fakeBuildOperator{releaseEntered: make(chan struct{}), releaseGate: make(chan struct{})}

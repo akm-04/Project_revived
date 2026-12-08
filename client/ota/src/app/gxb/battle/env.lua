@@ -9,6 +9,10 @@
 -- keep the host behaviour.
 local environmentModule = {}
 
+-- CLIENT_BATTLE_DETERMINISTIC_MATH_V1: the same pure-Lua libm the server
+-- resolver embeds, so both runtimes compute identical battle arithmetic.
+local detmath = require("app.gxb.battle.detmath")
+
 -- getfenv/setfenv are deliberately absent: getfenv(0) answers the running
 -- thread's global table, which on the host is the live _G, so a job could
 -- read the game VM's io/debug. No stock battle module calls either.
@@ -85,6 +89,9 @@ function environmentModule.create(options)
 		return collectgarbage(option, ...)
 	end
 	environment.math = copyAll(math)
+	environment.math.pow = detmath.pow
+	environment.math.log = detmath.log
+	environment.math.atan2 = detmath.atan2
 	-- LuaJIT's table.sort is the stock 5.1 auxsort the server's sortTable
 	-- reproduces; the copy keeps the same tie order for equal elements.
 	environment.table = copyAll(table)

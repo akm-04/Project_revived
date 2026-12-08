@@ -5,6 +5,8 @@
 -- Backend hook will.
 -- usage: luajit [-joff] clientengine_harness.lua <engine root> <corpus root> <plan.lua> <out.json> <jit-on|jit-off>
 local engineRoot, corpusRoot, planPath, outputPath, mode = assert(arg[1]), assert(arg[2]), assert(arg[3]), assert(arg[4]), assert(arg[5])
+-- env.lua requires its sibling detmath module by client path.
+package.path = engineRoot .. "/?.lua;" .. package.path
 local open, exit = io.open, os.exit
 
 local function read(path)

@@ -245,7 +245,10 @@ func prepare(corpus *combatcorpus.Corpus) (*machine, error) {
 		state.Call(1, 0)
 	}
 	state.SetField(state.GetGlobal("table"), "sort", state.NewFunction(sortTable))
-	installLibm(state)
+	if err := installLibm(state); err != nil {
+		state.Close()
+		return nil, err
+	}
 	pkg := state.GetGlobal("package").(*lua.LTable)
 	loaders := state.GetField(pkg, "loaders").(*lua.LTable)
 	for i := loaders.Len(); i >= 2; i-- {

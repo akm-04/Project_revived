@@ -4,6 +4,8 @@
 -- completion, and never let unrelated host code receive GXB_BATTLE_TIMEOUT.
 -- usage: luajit [-joff] clientengine_hook_scope.lua <runner.lua> <env.lua> <out.json> <jit-on|jit-off> [host-hook]
 local runnerPath, envPath, outputPath, mode, hostHookMode = arg[1], arg[2], arg[3], arg[4], arg[5]
+-- env.lua requires its sibling detmath module by client path.
+package.path = (envPath:match("^(.*)/app/gxb/battle/[^/]*$") or ".") .. "/?.lua;" .. package.path
 
 local function write(path, data)
 	local file = assert(io.open(path, "wb"))
