@@ -8,6 +8,7 @@ package stoneexchange
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -164,6 +165,9 @@ func (c *Child) CheckCatalogueTx(ctx context.Context, q tx.Queryer, activityID i
 	for _, row := range d.Rows() {
 		_, found, err := c.contractStone(ctx, q, revision, row.PartnerID)
 		if err != nil {
+			if errors.Is(err, summon.ErrUnavailable) {
+				return appevents.ErrCatalogueMissing
+			}
 			return err
 		}
 		if !found {

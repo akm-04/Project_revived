@@ -1060,3 +1060,102 @@ func TestDefinitionSyncRetriesAfterContentRevisionChange(t *testing.T) {
 		t.Fatalf("each content revision must carry its own sync key, got %+v", keys)
 	}
 }
+
+// failingCatalogueModule reads its fault through a pointer so the test can
+// deploy cleanly (deploy runs the same catalogue check) and fail afterwards.
+type failingCatalogueModule struct{ err *error }
+
+func (failingCatalogueModule) HandleMinigameTx(context.Context, appevents.MutationScope, []byte) ([]byte, error) {
+	return nil, nil
+}
+func (failingCatalogueModule) SettleMinigameTx(context.Context, tx.Tx, domainevents.Occurrence, time.Time) error {
+	return nil
+}
+func (failingCatalogueModule) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, error) {
+	return 0, nil
+}
+func (f failingCatalogueModule) CheckCatalogueTx(context.Context, tx.Queryer, int64, string) error {
+	return *f.err
+}
+
+func TestDefinitionListIsolatesRowReadinessErrorAndScheduleRefuses(t *testing.T) {
+	pool := e1Pool(t)
+	hooks, err := appevents.NewHookRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const (
+		badID  int64 = 99198
+		goodID int64 = 99199
+	)
+	fault := errors.New("synthetic catalogue fault")
+	var armed error
+	modules, err := appevents.NewModules(append(appevents.CoreModules(),
+		appevents.Module{
+			ActivityID: badID,
+			Archetype:  domainevents.ArchetypeMinigame,
+			Minigame:   failingCatalogueModule{err: &armed},
+			Catalogue:  failingCatalogueModule{err: &armed},
+		},
+	)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var installedRevision string
+	if err := pool.Raw().QueryRow(context.Background(), `SELECT revision_id FROM gxb_content_revisions ORDER BY installed_at DESC, revision_id LIMIT 1`).Scan(&installedRevision); err != nil {
+		t.Fatal(err)
+	}
+	commands := appevents.Commands{
+		Store:         eventstore.Store{},
+		Coverage:      fakeCoverage{},
+		Gifts:         fakeGifts{},
+		Catalogue:     fakeCatalogue{},
+		Hooks:         hooks,
+		Audit:         operatorstore.Store{},
+		DisplayUnsafe: e1DisplayUnsafe(t),
+		Content:       &fakeContentRevision{revision: installedRevision},
+		Modules:       modules,
+	}
+	bus := operator.Bus{Runner: tx.Runner{DB: pool}, Clock: clock.System{}, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
+
+	for _, raw := range []string{
+		`{"activity_id":99198,"revision":1,"archetype":"MINIGAME","client_requirements":{},"default_days":3}`,
+		`{"activity_id":99199,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":3}`,
+	} {
+		if outcome := e1Execute(t, bus, e1Command(t, "events.definition.deploy", nil, "global", json.RawMessage(raw))); outcome.State != operator.StateApplied {
+			t.Fatalf("deploy %s = %s %s", raw, outcome.State, outcome.Result)
+		}
+	}
+
+	armed = fault
+	listed := e1Execute(t, bus, e1Command(t, "events.definition.list", nil, "global", map[string]any{"limit": 200}))
+	if listed.State != operator.StateApplied {
+		t.Fatalf("events.definition.list = %s %s", listed.State, listed.Result)
+	}
+	var body struct {
+		Definitions []appevents.DefinitionSummary `json:"definitions"`
+	}
+	if err := json.Unmarshal(listed.Result, &body); err != nil {
+		t.Fatal(err)
+	}
+	byID := map[int64]appevents.DefinitionSummary{}
+	for _, row := range body.Definitions {
+		byID[row.ActivityID] = row
+	}
+	badRow, ok := byID[badID]
+	if !ok || badRow.Readiness != appevents.ReadinessError || badRow.ReadinessDetail != fault.Error() {
+		t.Fatalf("bad row = %+v (present=%v), want READINESS_ERROR with bounded detail", badRow, ok)
+	}
+	goodRow, ok := byID[goodID]
+	if !ok || goodRow.Readiness != appevents.ReadinessReady || goodRow.ReadinessDetail != "" {
+		t.Fatalf("good row = %+v (present=%v), want READY with empty detail", goodRow, ok)
+	}
+
+	if _, err := bus.Execute(context.Background(), e1Command(t, "events.schedule", nil, "global", map[string]any{
+		"activity_id":        badID,
+		"logical_server_ids": []int64{1},
+		"duration":           "1d",
+	})); !errors.Is(err, fault) {
+		t.Fatalf("events.schedule on erroring row = %v, want %v", err, fault)
+	}
+}

@@ -53,10 +53,13 @@ func (f *fakeClaims) InsertClaimTx(_ context.Context, _ tx.Tx, claim appevents.C
 	return claim, true, nil
 }
 
-type fakeHeroes struct{ catalog summon.Catalog }
+type fakeHeroes struct {
+	catalog summon.Catalog
+	err     error
+}
 
 func (f fakeHeroes) SummonCatalogTx(context.Context, tx.Queryer, string) (summon.Catalog, error) {
-	return f.catalog, nil
+	return f.catalog, f.err
 }
 
 type fakeExchange struct {
@@ -218,6 +221,15 @@ func TestCheckCatalogueResolvesEveryPartner(t *testing.T) {
 	}
 	if err := child.CheckCatalogueTx(context.Background(), testTx{}, d.ActivityID, ""); !errors.Is(err, appevents.ErrCatalogueMissing) {
 		t.Fatalf("empty revision = %v", err)
+	}
+	child.Heroes = fakeHeroes{err: summon.ErrUnavailable}
+	if err := child.CheckCatalogueTx(context.Background(), testTx{}, d.ActivityID, "rev-missing"); !errors.Is(err, appevents.ErrCatalogueMissing) {
+		t.Fatalf("summon.ErrUnavailable = %v, want %v", err, appevents.ErrCatalogueMissing)
+	}
+	fault := errors.New("db reset")
+	child.Heroes = fakeHeroes{err: fault}
+	if err := child.CheckCatalogueTx(context.Background(), testTx{}, d.ActivityID, "rev-fault"); !errors.Is(err, fault) {
+		t.Fatalf("unexpected fault = %v, want %v", err, fault)
 	}
 }
 

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"sync"
 
+	"gxb.local/backend/v2/internal/adapters/postgres/kernelstore"
 	"gxb.local/backend/v2/internal/content/registry"
 	"gxb.local/backend/v2/internal/domain/summon"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -26,7 +27,7 @@ func (s Store) SummonCatalogTx(ctx context.Context, q tx.Queryer, revision strin
 	}
 	var out summon.Catalog
 	e := readModeCatalog(ctx, q, revision, summonCapability, "content_summon_catalogs", "summon_catalog.json", &out)
-	if errors.Is(e, errModeCatalog) {
+	if errors.Is(e, errModeCatalog) || errors.Is(e, kernelstore.ErrNoRows) {
 		return summon.Catalog{}, summon.ErrUnavailable
 	}
 	if e != nil {
