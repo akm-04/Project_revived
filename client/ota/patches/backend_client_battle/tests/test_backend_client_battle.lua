@@ -1660,15 +1660,15 @@ do
 end
 
 -- 30. CLIENT_BATTLE_DELIVERY_V1 ruling 1: chunks are sized on the JSON envelope
--- (under 3 MiB, at most eight results); a REFUSED acknowledgement is terminal
--- for its attempt.
+-- (under the 1 MiB compressed edge cap, at most eight results); a REFUSED
+-- acknowledgement is terminal for its attempt.
 do
 	local backend = buildBackend(CAPABLE)
 	local jobs = {}
 	for index = 1, 8 do
 		jobs[index] = makeJob({
 			attempt_id = string.format("%08d-3030-4030-8030-303030303030", index),
-			__report_size = 500 * 1024,
+			__report_size = 200 * 1024,
 		})
 	end
 	local start = #httpRequests
@@ -1683,12 +1683,12 @@ do
 		{ attempt_id = jobs[1].attempt_id, state = "STORED" },
 	} }), 200)
 	local largeUploads = findUploads(beforeFirstAck)
-	ok(#largeUploads == 1, "the settled request released the seven queued results as one request")
+	ok(#largeUploads == 1, "the settled request released the queued results as one request")
 	local largeBody = requestPayload(largeUploads[1])
-	ok(type(largeBody.uploads) == "table" and #largeBody.uploads == 6,
-		"the seven queued results split into a six-result request under 3 MiB")
+	ok(type(largeBody.uploads) == "table" and #largeBody.uploads == 4,
+		"the seven queued results split into a four-result request under 1 MiB")
 	local largeJSON = largeUploads[1].formContents.payload
-	ok(#largeJSON < 3 * 1024 * 1024, "the chunked envelope stays under the 3 MiB budget")
+	ok(#largeJSON < 1024 * 1024, "the chunked envelope stays under the 1 MiB compressed cap even uncompressed")
 	local results = {}
 	for _, entry in ipairs(largeBody.uploads) do
 		results[#results + 1] = { attempt_id = entry.attempt_id, state = "STORED" }
@@ -1699,12 +1699,15 @@ do
 	local beforeLargeAck = #httpRequests
 	largeUploads[1]:complete(cjson.encode({ results = results }), 200)
 	local lastUpload = findUpload(beforeLargeAck)
-	ok(lastUpload ~= nil, "the remaining result went in the next request")
+	ok(lastUpload ~= nil, "the remaining results went in the next request")
 	local lastBody = requestPayload(lastUpload)
-	ok(lastBody.attempt_id == jobs[8].attempt_id, "the last request carries the eighth result")
+	ok(type(lastBody.uploads) == "table" and #lastBody.uploads == 3
+		and lastBody.uploads[3].attempt_id == jobs[8].attempt_id, "the last request carries results six to eight")
 	ok(#STATE.runnerCalls == 8, "no result was simulated again")
 	local beforeLastAck = #httpRequests
 	lastUpload:complete(cjson.encode({ results = {
+		{ attempt_id = jobs[6].attempt_id, state = "STORED" },
+		{ attempt_id = jobs[7].attempt_id, state = "STORED" },
 		{ attempt_id = jobs[8].attempt_id, state = "STORED" },
 	} }), 200)
 	local resend = findResend(beforeLastAck, BATTLE_MID)
@@ -1714,6 +1717,32 @@ do
 	ok(refusedID ~= jobs[8].attempt_id, "the refused attempt was one of the earlier results")
 	resend:complete(cjson.encode({ error_code = 0, result = "ok" }), 200)
 	ok(callbacks.count == 1, "the wave ended in one terminal callback")
+end
+
+-- 31. CLIENT_BATTLE_DELIVERY_V1 ruling 3: a 200 reply without an acknowledgement
+-- for the entry keeps the saved body; the redelivery uploads it again.
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "31313131-3131-4131-8131-313131313131" })
+	local runsBefore = #STATE.runnerCalls
+	local callbacks = { count = 0 }
+	local start = #httpRequests
+	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local upload = assert(findUpload(start))
+	local savedPayload = upload.formContents.payload
+	upload:complete(cjson.encode({}), 200)
+	local resend = assert(findResend(#httpRequests - 1, BATTLE_MID))
+	resend:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local again = findUpload(#httpRequests - 1)
+	ok(again ~= nil and again.formContents.payload == savedPayload,
+		"an unacknowledged result was uploaded again from the outbox")
+	ok(#STATE.runnerCalls == runsBefore + 1, "the unacknowledged result was not simulated again")
+	again:complete(cjson.encode({ results = {
+		{ attempt_id = job.attempt_id, state = "STORED" },
+	} }), 200)
+	lastRequest():complete(cjson.encode({ error_code = 0 }), 200)
+	ok(callbacks.count == 1, "the unacknowledged wave ended in one terminal callback")
 end
 
 print(string.format("SIMULATED BACKEND_CLIENT_BATTLE PASS: %d assertions", STATE.assertions))

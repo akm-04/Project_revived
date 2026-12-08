@@ -704,9 +704,10 @@ local function gxbBattleAddJobs(hold, jobs)
 end
 
 -- CLIENT_BATTLE_DELIVERY_V1 rulings 1 and 6: chunk on the JSON envelope's own
--- byte length (zlib multipart) under 3 MiB with at most eight results, and send
--- one request at a time.
-local GXB_BATTLE_BATCH_UPLOAD_MAX_BYTES = 3 * 1024 * 1024
+-- byte length with at most eight results, and send one request at a time. The
+-- edge caps the compressed part at 1 MiB and deflate can barely shrink dense
+-- input, so the raw budget stays under that cap rather than the 3 MiB envelope.
+local GXB_BATTLE_BATCH_UPLOAD_MAX_BYTES = 1024 * 1024 - 64 * 1024
 
 local function gxbBattleEnvelopeBytes(entry)
 	local encoded, text = pcall(json.encode, entry)
@@ -774,12 +775,27 @@ local function gxbBattleSavedResultsFor(hold, jobs)
 end
 
 -- CLIENT_BATTLE_DELIVERY_V1 ruling 3: a 200 reply carries one acknowledgement
--- per entry sent (STORED, IDEMPOTENT, DECLINED or REFUSED), so a success body
--- settles the whole chunk; none of those states is retried.
-local function gxbBattleAcknowledge(hold, chunk)
+-- per entry sent (STORED, IDEMPOTENT, DECLINED or REFUSED); none of those
+-- states is retried. A single-entry reply may carry only the legacy state.
+-- Returns false when some entry got no acknowledgement, so it stays saved.
+local function gxbBattleAcknowledge(hold, chunk, response)
+	local acknowledged = {}
+	local results = type(response) == "table" and response.results
+	if type(results) == "table" then
+		for _, result in ipairs(results) do
+			if type(result) == "table" and type(result.attempt_id) == "string" and type(result.state) == "string" then
+				acknowledged[result.attempt_id] = true
+			end
+		end
+	end
+	local legacySingle = #chunk == 1 and type(response) == "table" and type(response.state) == "string"
+	local complete = true
 	for _, entry in ipairs(chunk) do
-		if type(entry.attempt_id) == "string" then
-			hold.outbox[entry.attempt_id] = nil
+		local id = entry.attempt_id
+		if type(id) == "string" and (acknowledged[id] or legacySingle) then
+			hold.outbox[id] = nil
+		else
+			complete = false
 		end
 	end
 	for index = #hold.outboxOrder, 1, -1 do
@@ -787,6 +803,7 @@ local function gxbBattleAcknowledge(hold, chunk)
 			table.remove(hold.outboxOrder, index)
 		end
 	end
+	return complete
 end
 
 -- A settled request starts the next one with every result still unacknowledged.
@@ -833,8 +850,11 @@ local function gxbBattleUpload(hold)
 				end
 				if errorCode == xyd.error.OK and gxbBattleIsSuccessBody(response) then
 					settle()
-					gxbBattleAcknowledge(hold, chunk)
-					gxbBattleMaybeResend(hold)
+					if gxbBattleAcknowledge(hold, chunk, response) then
+						gxbBattleMaybeResend(hold)
+					else
+						stopForResend()
+					end
 					return
 				end
 				if errorCode ~= xyd.error.OK and response == nil and attempts < GXB_BATTLE_UPLOAD_RETRY_LIMIT then
