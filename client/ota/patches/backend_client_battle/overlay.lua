@@ -661,6 +661,22 @@ local function gxbBattleFinishedHandle(result)
 	}
 end
 
+-- LQ-43 measurement: the runner's job-end release (a GC step, or a full
+-- collection once the heap passes its ceiling) runs inside the last step.
+local function gxbBattleProbeRelease(handle)
+	local release = handle.release
+	if type(release) ~= "function" then
+		return
+	end
+	handle.release = function(self, ...)
+		local heapBefore = collectgarbage("count")
+		local startedAt = gxbBattleClockMs()
+		release(self, ...)
+		gxbBattleTimingMark(string.format("battle_release ms=%d heap_kb=%d after_kb=%d",
+			math.floor(gxbBattleClockMs() - startedAt), math.floor(heapBefore), math.floor(collectgarbage("count"))))
+	end
+end
+
 local function gxbBattleBegin(job)
 	local loaded, runner = pcall(require, "app.gxb.battle.runner")
 	if not loaded or type(runner) ~= "table" then
@@ -670,6 +686,7 @@ local function gxbBattleBegin(job)
 	if type(runner.start) == "function" then
 		local called, handle = pcall(runner.start, job)
 		if called and type(handle) == "table" and type(handle.step) == "function" then
+			gxbBattleProbeRelease(handle)
 			return handle
 		end
 		return gxbBattleFinishedHandle(gxbBattleDeclined(called and "RUNTIME_ERROR" or "LOAD_ERROR", 0))
