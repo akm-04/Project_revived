@@ -1,3 +1,6 @@
+-- The block scope keeps this overlay's locals out of Backend.lua's main chunk,
+-- which LuaJIT caps at 200 active locals (OTA 1.631.108 build failed without it).
+do
 -- CLIENT_BATTLE_ROUTE_V3 L2 phase-timing harness (owner request 2026-12-01).
 -- A MID 9902 push carries ruling-7 battle jobs; each runs through the shipped
 -- device facade, one at a time on the scheduler, and answers MID 9903 with the
@@ -710,3 +713,4 @@ local function gxbBenchRegisterBackgroundListener()
 end
 
 gxbBenchRegisterBackgroundListener()
+end
