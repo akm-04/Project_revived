@@ -405,12 +405,6 @@ func (service ClientBenchService) Start(ctx context.Context, request BenchStartR
 	if request.PerMode < 1 || request.PerMode > d.BenchMaxPerMode || !request.JIT.Valid() || !validAccountID(request.AccountID) {
 		return BenchStarted{}, d.ErrBenchInvalidRequest
 	}
-	// The runner turns JIT off inside every execution slice for timeout-hook
-	// safety, so a run labelled "on" would qualify an engine state the phone
-	// never executed. Only the interpreted state is offered.
-	if request.JIT != d.BenchJITOff {
-		return BenchStarted{}, fmt.Errorf("%w: the phone bench interprets every job slice with JIT off, so jit=%s is not supported", d.ErrBenchInvalidRequest, request.JIT)
-	}
 	target, online, err := service.Delivery.Target(ctx, request.AccountID)
 	if err != nil {
 		return BenchStarted{}, err
