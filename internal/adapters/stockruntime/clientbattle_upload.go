@@ -14,9 +14,11 @@ import (
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	rt "gxb.local/backend/v2/internal/application/realtimeauth"
 	d "gxb.local/backend/v2/internal/domain/combat"
+	"gxb.local/backend/v2/internal/domain/combat/replayschema"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
+	"gxb.local/backend/v2/internal/protocol/limits"
 )
 
 // Client-battle refusal symbols of CLIENT_BATTLE_ROUTE_V3 ruling 14. The OTA
@@ -32,14 +34,23 @@ const (
 const maxClientBattleCounter = 1<<31 - 1
 
 // MID 9901 carries one job or a batch envelope of at most ClientBatchMax jobs.
-// Both single and batched bodies stay inside the HTTP edge's 1 MiB body limit
-// (CLIENT_BATTLE_ROUTE_V3.md:319-321); the client chunks dense waves under 1 MiB.
-const (
-	clientBattleUploadMaxBytes      = 1 << 20
+// The envelope may arrive as stock zlib multipart, so its inflated size may
+// reach the edge's inflated-payload budget (CLIENT_BATTLE_DELIVERY_V1 rule 1);
+// each report stays under the replay schema's 512 KiB byte budget.
+var (
+	clientBattleUploadMaxBytes      = limits.Default().InflatedBytes
 	clientBattleBatchUploadMaxBytes = clientBattleUploadMaxBytes
-	clientBattleBatchDepth          = 66
-	clientBattleBatchNodeBudget     = 1 << 20
 )
+
+const (
+	clientBattleBatchDepth      = 66
+	clientBattleBatchNodeBudget = 1 << 20
+)
+
+// clientBattleServerRefused is the wire acknowledgement for an entry the
+// dispatcher refused (CLIENT_BATTLE_DELIVERY_V1 rule 3); the application never
+// returns it.
+const clientBattleServerRefused = "REFUSED"
 
 // ClientBattleUploadPort is the combat owner's winner fence the wire calls,
 // plus ruling 7's prompt decline of an upload the wire refused before the
@@ -58,6 +69,13 @@ type ClientBattleUploadDispatcher struct {
 	Service   ClientBattleUploadPort
 }
 
+// clientBattleResult is one CLIENT_BATTLE_DELIVERY_V1 rule 3 acknowledgement.
+type clientBattleResult struct {
+	AttemptID string `json:"attempt_id"`
+	State     string `json:"state"`
+	Code      string `json:"code,omitempty"`
+}
+
 func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchRequest) httpedge.Response {
 	actor, failure := (HeroDispatcher{Authority: d.Authority}).actor(ctx, req)
 	if failure != nil {
@@ -71,55 +89,101 @@ func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge
 	}
 	entries, batch, err := decodeClientUploadEntries(req.RawPayload)
 	if err != nil {
+		// The envelope itself does not decode: keep the pre-ruling refusal.
 		logClientBattleUploadRefusal("decode", err)
 		d.declineRefusedUpload(ctx, actor, req.RawPayload)
 		response := failureReply(malformed(clientBattleInvalid))
 		response.Cause = err
 		return response
 	}
+	results := make([]clientBattleResult, 0, len(entries))
 	states := make([]string, 0, len(entries))
-	var firstServiceErr error
-	var firstDecodeErr error
+	var firstInternalErr error
 	var defectErr error
 	for _, entry := range entries {
 		if entry.err != nil {
+			// A per-entry decode failure is a REFUSED acknowledgement and keeps
+			// ruling 7's prompt decline; valid batch siblings still process.
 			logClientBattleUploadRefusal("decode", entry.err)
 			d.declineRefusedUpload(ctx, actor, entry.raw)
-			if firstDecodeErr == nil {
-				firstDecodeErr = entry.err
-			}
+			results = append(results, clientBattleResult{AttemptID: clientBattleEntryAttemptID(entry), State: clientBattleServerRefused, Code: clientBattleInvalid})
+			states = append(states, clientBattleServerRefused)
 			continue
 		}
 		state, err := d.Service.UploadClientResult(ctx, actor, actor.ContextID.UUID(), entry.upload)
 		if err != nil {
-			if firstServiceErr == nil {
-				firstServiceErr = err
+			symbol, refused := clientBattleRefusalSymbol(err)
+			if !refused {
+				if firstInternalErr == nil {
+					firstInternalErr = err
+				}
+				continue
 			}
+			logClientBattleUploadRefusal("service", err)
+			results = append(results, clientBattleResult{AttemptID: entry.upload.AttemptID.String(), State: clientBattleServerRefused, Code: symbol})
+			states = append(states, clientBattleServerRefused)
 			continue
 		}
-		if state != appcombat.ClientUploadStored && state != appcombat.ClientUploadIdempotent {
+		if state != appcombat.ClientUploadStored && state != appcombat.ClientUploadIdempotent && state != appcombat.ClientUploadStateDeclined {
 			if defectErr == nil {
 				defectErr = errors.New("client battle upload returned no acknowledgement state")
 			}
 			continue
 		}
+		results = append(results, clientBattleResult{AttemptID: entry.upload.AttemptID.String(), State: string(state)})
 		states = append(states, string(state))
 	}
 	if defectErr != nil {
 		return failureReply(defect(defectErr))
 	}
-	if firstServiceErr != nil {
-		return failClientBattleUpload(firstServiceErr)
+	if firstInternalErr != nil {
+		return failClientBattleUpload(firstInternalErr)
 	}
-	if firstDecodeErr != nil {
-		response := failureReply(malformed(clientBattleInvalid))
-		response.Cause = firstDecodeErr
-		return response
-	}
+	body := map[string]any{"results": results}
 	if batch {
-		return httpedge.Response{HTTPStatus: http.StatusOK, Body: map[string]any{"state": string(appcombat.ClientUploadStored), "states": states}}
+		// Older phones keep the flat batch fields; the aggregate stays STORED
+		// while every entry landed and turns REFUSED otherwise.
+		body["state"] = clientBattleLegacyBatchState(states)
+		body["states"] = states
+	} else {
+		body["state"] = results[0].State
 	}
-	return httpedge.Response{HTTPStatus: http.StatusOK, Body: map[string]any{"state": states[0]}}
+	return httpedge.Response{HTTPStatus: http.StatusOK, Body: body}
+}
+
+// clientBattleRefusalSymbol maps a typed service refusal to its ruling 14 code.
+func clientBattleRefusalSymbol(err error) (string, bool) {
+	switch {
+	case errors.Is(err, appcombat.ErrClientBattleForbidden):
+		return clientBattleForbidden, true
+	case errors.Is(err, appcombat.ErrClientBattleConflict):
+		return clientBattleConflict, true
+	case errors.Is(err, appcombat.ErrClientBattleExpired):
+		return clientBattleExpired, true
+	case errors.Is(err, appcombat.ErrClientBattleInvalid):
+		return clientBattleInvalid, true
+	}
+	return "", false
+}
+
+// clientBattleLegacyBatchState is the pre-ruling flat batch "state" value.
+func clientBattleLegacyBatchState(states []string) string {
+	for _, state := range states {
+		if state == clientBattleServerRefused {
+			return clientBattleServerRefused
+		}
+	}
+	return string(appcombat.ClientUploadStored)
+}
+
+// clientBattleEntryAttemptID reads the attempt id of an entry whose decode
+// failed, so the REFUSED acknowledgement can still be correlated.
+func clientBattleEntryAttemptID(entry decodedClientUploadEntry) string {
+	attempts := refusedUploadAttemptIDs(entry.raw)
+	if len(attempts) != 1 {
+		return ""
+	}
+	return attempts[0].String()
 }
 
 func failClientBattleUpload(err error) httpedge.Response {
@@ -277,15 +341,15 @@ type decodedClientUploadEntry struct {
 // decodeClientUploadEntries decodes a single-job body or a batch envelope while
 // keeping per-element decode failures isolated from valid batch siblings.
 func decodeClientUploadEntries(raw []byte) ([]decodedClientUploadEntry, bool, error) {
-	if len(raw) == 0 || len(raw) > clientBattleBatchUploadMaxBytes {
-		return nil, false, clientBattleDecodeFailure("payload size is outside 1..1048576 bytes")
+	if len(raw) == 0 || int64(len(raw)) > clientBattleBatchUploadMaxBytes {
+		return nil, false, clientBattleDecodeFailure(fmt.Sprintf("payload size is outside 1..%d bytes", clientBattleBatchUploadMaxBytes))
 	}
 	var probe struct {
 		Uploads json.RawMessage `json:"uploads"`
 	}
 	if err := json.Unmarshal(raw, &probe); err != nil || !uploadsPresent(probe.Uploads) {
-		if len(raw) > clientBattleUploadMaxBytes {
-			return nil, false, clientBattleDecodeFailure("payload size is outside 1..1048576 bytes")
+		if int64(len(raw)) > clientBattleUploadMaxBytes {
+			return nil, false, clientBattleDecodeFailure(fmt.Sprintf("payload size is outside 1..%d bytes", clientBattleUploadMaxBytes))
 		}
 		upload, err := decodeClientUploadBody(raw)
 		if err != nil {
@@ -337,8 +401,8 @@ func decodeClientUploads(raw []byte) ([]appcombat.ClientUpload, bool, error) {
 
 // decodeClientUploadBody validates and decodes one job object, never a batch.
 func decodeClientUploadBody(raw []byte) (appcombat.ClientUpload, error) {
-	if len(raw) == 0 || len(raw) > clientBattleUploadMaxBytes {
-		return appcombat.ClientUpload{}, clientBattleDecodeFailure("payload size is outside 1..1048576 bytes")
+	if len(raw) == 0 || int64(len(raw)) > clientBattleUploadMaxBytes {
+		return appcombat.ClientUpload{}, clientBattleDecodeFailure(fmt.Sprintf("payload size is outside 1..%d bytes", clientBattleUploadMaxBytes))
 	}
 	if err := validateClientBattlePayload(raw); err != nil {
 		return appcombat.ClientUpload{}, fmt.Errorf("%w: %v", errClientBattleUploadDecode, err)
@@ -538,7 +602,7 @@ func clientBattleReportBytes(raw json.RawMessage) ([]byte, error) {
 // and bounds the walk like the edge's structured budgets. encoding/json keeps
 // the last duplicate silently, which a tagged union must never accept.
 func validateClientBattlePayload(raw []byte) error {
-	return validateClientBattlePayloadWithin(raw, 64, 100000)
+	return validateClientBattlePayloadWithin(raw, 64, replayschema.NodeBudget())
 }
 
 // validateClientBattlePayloadWithin is the same walk with the caller's budget,

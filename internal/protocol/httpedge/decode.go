@@ -270,10 +270,16 @@ func decodeZlibCapture(cap *multipartCapture, cfg limits.Config) (*Decoded, *wir
 	if !ok {
 		return nil, bad("numeric mid required")
 	}
-	if !mids.IsZlibMID(mid) {
+	// MID 9901 also rides the stock zlib multipart form while the ordinary form
+	// stays accepted (CLIENT_BATTLE_DELIVERY_V1 rule 1).
+	if !mids.IsZlibMID(mid) && mid != mids.MIDClientBattleUpload {
 		return nil, bad("MID illegal for zlib encoding")
 	}
-	return &Decoded{MID: mid, Params: obj, Encoding: wire.EncodingZlibMultipart, RawBytes: cap.rawBytes, RawSHA256: cap.rawSHA256}, nil
+	decoded := &Decoded{MID: mid, Params: obj, Encoding: wire.EncodingZlibMultipart, RawBytes: cap.rawBytes, RawSHA256: cap.rawSHA256}
+	if mid == mids.MIDClientBattleUpload {
+		decoded.Payload = inflated
+	}
+	return decoded, nil
 }
 
 func decodeUploadCapture(cap *multipartCapture) (*Decoded, *wire.EdgeError) {

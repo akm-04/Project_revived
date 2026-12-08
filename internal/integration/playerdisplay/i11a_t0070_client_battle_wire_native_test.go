@@ -33,12 +33,17 @@ func (a t0070Authority) ResolveGameplayBearer(context.Context, string, time.Time
 
 func t0070Handler(t *testing.T, f *t0066Fixture) httpedge.Handler {
 	t.Helper()
+	return t0070HandlerFor(t, f.actor, f.driver)
+}
+
+func t0070HandlerFor(t *testing.T, actor identity.ActorContext, driver stockruntime.ClientBattleUploadPort) httpedge.Handler {
+	t.Helper()
 	admission, err := httpedge.NewAdmission(4)
 	if err != nil {
 		t.Fatal(err)
 	}
 	router := httpedge.NewRouter()
-	dispatcher := stockruntime.ClientBattleUploadDispatcher{Authority: t0070Authority{actor: f.actor}, Service: f.driver}
+	dispatcher := stockruntime.ClientBattleUploadDispatcher{Authority: t0070Authority{actor: actor}, Service: driver}
 	if err = router.Register(9901, dispatcher); err != nil {
 		t.Fatal(err)
 	}
@@ -98,6 +103,23 @@ func t0070Attempt(t *testing.T, f *t0066Fixture, id ids.UUID) d.Attempt {
 	return t0066ReadAttempt(t, f.pool, id)
 }
 
+// t0070Refusal asserts rule 3's per-entry REFUSED acknowledgement.
+func t0070Refusal(t *testing.T, body map[string]any, code string) map[string]any {
+	t.Helper()
+	if body["state"] != "REFUSED" {
+		t.Fatalf("legacy state=%#v", body["state"])
+	}
+	results, ok := body["results"].([]any)
+	if !ok || len(results) != 1 {
+		t.Fatalf("results=%#v", body["results"])
+	}
+	result, ok := results[0].(map[string]any)
+	if !ok || result["state"] != "REFUSED" || result["code"] != code {
+		t.Fatalf("result=%#v want REFUSED %s", results[0], code)
+	}
+	return result
+}
+
 // TestT0070ClientBattleWireNative drives MID 9901 through the production edge
 // handler and dispatcher: the issued job is uploaded, stored, replayed
 // idempotently, and every ruling-14 refusal keeps its status and symbol.
@@ -132,9 +154,11 @@ func TestT0070ClientBattleWireNative(t *testing.T) {
 		job := t0066Job(t, f.pool, f.attempt.ID)
 		conflict := t0070Post(t, handler, "bearer", int64(f.actor.LogicalServerID), f.attempt, job, f.report, 901, false)
 		body := t0070Body(t, conflict)
-		if conflict.Code != http.StatusConflict || body["error"] != "CLIENT_BATTLE_CONFLICT" ||
-			body["error_code"] != float64(35028) || body["error_msg"] != "" {
+		if conflict.Code != http.StatusOK {
 			t.Fatalf("conflict status=%d body=%s", conflict.Code, conflict.Body)
+		}
+		if result := t0070Refusal(t, body, "CLIENT_BATTLE_CONFLICT"); result["attempt_id"] != f.attempt.ID.String() {
+			t.Fatalf("conflict result=%#v", result)
 		}
 	})
 
@@ -143,9 +167,10 @@ func TestT0070ClientBattleWireNative(t *testing.T) {
 		job := f.issueJob(t, attempt, time.Now().UTC().Add(-time.Minute))
 		expired := t0070Post(t, handler, "bearer", int64(f.actor.LogicalServerID), attempt, job, f.report, 900, false)
 		body := t0070Body(t, expired)
-		if expired.Code != http.StatusConflict || body["error"] != "CLIENT_BATTLE_EXPIRED" {
+		if expired.Code != http.StatusOK {
 			t.Fatalf("expired status=%d body=%s", expired.Code, expired.Body)
 		}
+		t0070Refusal(t, body, "CLIENT_BATTLE_EXPIRED")
 		if stored := t0066Job(t, f.pool, attempt.ID); stored.State != d.ClientJobExpired || stored.Fallback != d.ClientBattleFallbackServer {
 			t.Fatalf("job after expiry %+v", stored)
 		}
@@ -157,9 +182,10 @@ func TestT0070ClientBattleWireNative(t *testing.T) {
 		foreign.ID = uuid()
 		forbidden := t0070Post(t, handler, "bearer", int64(f.actor.LogicalServerID), foreign, job, f.report, 900, false)
 		body := t0070Body(t, forbidden)
-		if forbidden.Code != http.StatusForbidden || body["error"] != "CLIENT_BATTLE_FORBIDDEN" {
+		if forbidden.Code != http.StatusOK {
 			t.Fatalf("forbidden status=%d body=%s", forbidden.Code, forbidden.Body)
 		}
+		t0070Refusal(t, body, "CLIENT_BATTLE_FORBIDDEN")
 	})
 
 	t.Run("decode invalid", func(t *testing.T) {
@@ -187,9 +213,10 @@ func TestT0070ClientBattleWireNative(t *testing.T) {
 		job := f.issueJob(t, attempt, time.Now().UTC().Add(30*time.Second))
 		invalid := t0070Post(t, handler, "bearer", int64(f.actor.LogicalServerID), attempt, job, []byte("{}"), 900, false)
 		body := t0070Body(t, invalid)
-		if invalid.Code != http.StatusBadRequest || body["error"] != "CLIENT_BATTLE_INVALID" {
+		if invalid.Code != http.StatusOK {
 			t.Fatalf("schema invalid status=%d body=%s", invalid.Code, invalid.Body)
 		}
+		t0070Refusal(t, body, "CLIENT_BATTLE_INVALID")
 		if stored := t0066Job(t, f.pool, attempt.ID); stored.State != d.ClientJobDeclined || stored.Fallback != d.ClientBattleFallbackServer {
 			t.Fatalf("job after schema invalid %+v", stored)
 		}
@@ -199,15 +226,42 @@ func TestT0070ClientBattleWireNative(t *testing.T) {
 		attempt := f.newAttempt(t, false)
 		job := f.issueJob(t, attempt, time.Now().UTC().Add(30*time.Second))
 		declined := t0070PostDeclined(t, handler, int64(f.actor.LogicalServerID), attempt, job, d.DeclineTimeout)
-		if declined.Code != http.StatusOK || t0070Body(t, declined)["state"] != "STORED" {
+		if declined.Code != http.StatusOK || t0070Body(t, declined)["state"] != "DECLINED" {
 			t.Fatalf("decline status=%d body=%s", declined.Code, declined.Body)
 		}
 		stored := t0066Job(t, f.pool, attempt.ID)
 		if stored.State != d.ClientJobDeclined || stored.Fallback != d.ClientBattleFallbackServer || stored.DeclineReason != d.DeclineTimeout {
 			t.Fatalf("job after decline %+v", stored)
 		}
-		if replay := t0070PostDeclined(t, handler, int64(f.actor.LogicalServerID), attempt, job, d.DeclineTimeout); replay.Code != http.StatusConflict {
+		// CLIENT_BATTLE_DELIVERY_V1 rule 4: the same decline replays DECLINED.
+		replay := t0070PostDeclined(t, handler, int64(f.actor.LogicalServerID), attempt, job, d.DeclineTimeout)
+		if replay.Code != http.StatusOK || t0070Body(t, replay)["state"] != "DECLINED" {
 			t.Fatalf("decline replay status=%d body=%s", replay.Code, replay.Body)
+		}
+	})
+
+	t.Run("a foreign context malformed upload leaves the issued job", func(t *testing.T) {
+		attempt := f.newAttempt(t, false)
+		job := f.issueJob(t, attempt, time.Now().UTC().Add(30*time.Second))
+		other := t0096SecondContext(t, f.pool, f.actor)
+		foreignHandler := t0070HandlerFor(t, other, f.driver)
+		payload := map[string]any{
+			"mid": 9901, "token": "bearer", "region": int64(f.actor.LogicalServerID), "v_": "1.0", "app_v": "1.0", "platform": 2,
+			"attempt_id": attempt.ID.String(), "engine_abi": job.EngineABI, "corpus_id": job.CorpusID, "engine_ms": 250,
+			"result":  "UPLOADED",
+			"outcome": map[string]any{"star": 1, "timed_out": false, "frames": json.RawMessage("900.0"), "report_error": false},
+			"report":  json.RawMessage(f.report), "draws": 7, "reseeds": 1,
+		}
+		raw, err := json.Marshal(payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response := t0070PostRaw(t, foreignHandler, string(raw))
+		if body := t0070Body(t, response); response.Code != http.StatusBadRequest || body["error"] != "CLIENT_BATTLE_INVALID" {
+			t.Fatalf("malformed foreign-context upload status=%d body=%s", response.Code, response.Body)
+		}
+		if kept := t0066Job(t, f.pool, attempt.ID); kept.State != d.ClientJobIssued {
+			t.Fatalf("a foreign-context malformed upload changed the job: %+v", kept)
 		}
 	})
 

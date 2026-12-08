@@ -139,6 +139,10 @@ type schema struct {
 
 var acceptedSchema = loadSchema()
 
+// NodeBudget is REPLAY_REPORT_SCHEMA_V1's node budget, so a wire decoder walks
+// a report under the same limit the validator enforces.
+func NodeBudget() int { return acceptedSchema.budgets.MaxNodes }
+
 type schemaBuilder struct {
 	definitions map[string]*node
 }

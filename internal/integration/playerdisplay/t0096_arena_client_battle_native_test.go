@@ -18,6 +18,7 @@ import (
 	d "gxb.local/backend/v2/internal/domain/arena"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
 // t0096ClientRoute writes the operator switch for ARENA alone, with the widest
@@ -502,4 +503,90 @@ func t0096SecondContext(t *testing.T, p *pg.Pool, actor identity.ActorContext) i
 	other := actor
 	other.SessionID, other.ContextID = session, context
 	return other
+}
+
+// t0132StartSnapshotStore serves the STARTED match a concurrent FIGHT read
+// before the winner moved the row to FIGHTING, while every locked read still
+// reaches the real store.
+type t0132StartSnapshotStore struct {
+	app.Store
+	snapshot d.Match
+}
+
+func (s t0132StartSnapshotStore) LatestMatchTx(context.Context, tx.Queryer, identity.PlayerID) (d.Match, bool, error) {
+	return s.snapshot, true, nil
+}
+
+func t0132StartedMatch(t *testing.T, f *t0096ArenaFixture, command app.FightCommand) d.Match {
+	t.Helper()
+	if _, err := f.service.Match(ctx, f.actor, false, op()); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.service.Start(ctx, f.actor, op()); err != nil {
+		t.Fatal(err)
+	}
+	started, found, err := f.service.Store.LatestMatchTx(ctx, f.pool, f.actor.PlayerID)
+	if err != nil || !found || started.Status != d.StatusStarted {
+		t.Fatalf("started match found=%v status=%s err=%v", found, started.Status, err)
+	}
+	admitFighting(t, f.pool, f.service, f.actor, command)
+	return started
+}
+
+// TestT0132ArenaDuplicateFightJoinsSameAttempt covers the arena half of
+// CLIENT_BATTLE_DELIVERY_V1: two identical FIGHTs that both read STARTED must
+// join one attempt and settle once, while different choices stay refused.
+func TestT0132ArenaDuplicateFightJoinsSameAttempt(t *testing.T) {
+	t.Run("identical choices join the same attempt", func(t *testing.T) {
+		f := newT0096ArenaFixture(t)
+		t0096ClientRoute(t, f.pool)
+		command := f.commandWith(5)
+		started := t0132StartedMatch(t, f, command)
+		fighting, found, err := f.service.Store.LatestMatchTx(ctx, f.pool, f.actor.PlayerID)
+		if err != nil || !found || fighting.Status != d.StatusFighting {
+			t.Fatalf("fighting match found=%v status=%s err=%v", found, fighting.Status, err)
+		}
+		joined := f.service
+		joined.Store = t0132StartSnapshotStore{Store: f.service.Store, snapshot: started}
+		deferred := t0069Deferral(t, func() error {
+			_, err := joined.Fight(f.header(), f.actor, command, op())
+			return err
+		}())
+		if got := deferred.Jobs[0].AttemptID; got != fighting.AttemptID {
+			t.Fatalf("duplicate FIGHT joined attempt %s, want %s", got, fighting.AttemptID)
+		}
+		if count := scalar(t, f.pool, `SELECT count(*) FROM combat_attempts WHERE domain_kind='ARENA' AND actor_player_id=$1`, int64(f.actor.PlayerID)); count != 1 {
+			t.Fatalf("duplicate FIGHT created %d attempts, want one", count)
+		}
+		before := totalFights(t, f.pool, f.actor.PlayerID)
+		recordsBefore := scalar(t, f.pool, `SELECT count(*) FROM arena_records WHERE owner_player_id=$1`, int64(f.actor.PlayerID))
+		uploaded := t0069UploadFromResolver(t, f.pool, deferred.Jobs[0], false)
+		if state, err := f.driver.UploadClientResult(f.header(), f.actor, f.actor.ContextID.UUID(), uploaded); err != nil || state != appcombat.ClientUploadStored {
+			t.Fatalf("upload state=%q err=%v", state, err)
+		}
+		reply, err := f.service.Fight(f.header(), f.actor, command, op())
+		if err != nil || !bytes.Equal(reply.Report, uploaded.Report) {
+			t.Fatalf("settling re-send err=%v", err)
+		}
+		if after := totalFights(t, f.pool, f.actor.PlayerID); after != before+1 {
+			t.Fatalf("duplicate FIGHT settled %d times, want one", after-before)
+		}
+		if after := scalar(t, f.pool, `SELECT count(*) FROM arena_records WHERE owner_player_id=$1`, int64(f.actor.PlayerID)); after != recordsBefore+1 {
+			t.Fatalf("duplicate FIGHT wrote %d records, want one", after-recordsBefore)
+		}
+	})
+
+	t.Run("different choices stay refused", func(t *testing.T) {
+		f := newT0096ArenaFixture(t)
+		t0096ClientRoute(t, f.pool)
+		started := t0132StartedMatch(t, f, f.commandWith(5))
+		joined := f.service
+		joined.Store = t0132StartSnapshotStore{Store: f.service.Store, snapshot: started}
+		if _, err := joined.Fight(f.header(), f.actor, f.commandWith(4), op()); !errors.Is(err, d.ErrRefused) {
+			t.Fatalf("different choices err=%v, want refused", err)
+		}
+		if count := scalar(t, f.pool, `SELECT count(*) FROM combat_attempts WHERE domain_kind='ARENA' AND actor_player_id=$1`, int64(f.actor.PlayerID)); count != 1 {
+			t.Fatalf("a refused duplicate created %d attempts", count)
+		}
+	})
 }
