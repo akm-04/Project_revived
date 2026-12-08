@@ -1547,4 +1547,53 @@ do
 	end
 end
 
+-- 30. Kratos on device (2026-12-08): chunks are sized on the URL-encoded wire
+-- body, and a refused chunk's jobs run again when the server redelivers them.
+do
+	local backend = buildBackend(CAPABLE)
+	local denseReport = string.rep('{"a":"b"},', 15000)
+	local jobs = {
+		makeJob({ attempt_id = "31313131-3131-4131-8131-313131313131", __report = denseReport }),
+		makeJob({ attempt_id = "32323232-3232-4232-8232-323232323232", __report = denseReport }),
+		makeJob({ attempt_id = "33333333-3333-4333-8333-333333333333", __report = denseReport }),
+	}
+	ok(3 * #denseReport < 768 * 1024, "the dense wave is under the chunk budget in raw report bytes")
+	local start = #httpRequests
+	local callbacks = { count = 0 }
+	local held = sendBattle(backend, function() callbacks.count = callbacks.count + 1 end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = jobs }), 200)
+	local uploads = findUploads(start)
+	ok(#uploads == 3, "a wave over the budget on the wire splits into one chunk per job")
+	for _, upload in ipairs(uploads) do
+		local wireBytes = #string.urlencode(cjson.encode(requestPayload(upload)))
+		ok(wireBytes < 1024 * 1024, "every chunk stays under the edge's 1 MiB body limit on the wire")
+	end
+	local refusedID = requestPayload(uploads[1]).uploads[1].attempt_id
+	uploads[1]:complete(cjson.encode({ error_code = 35028, error_msg = "", error = "request_too_large" }), 413)
+	uploads[2]:complete(cjson.encode({ state = "STORED" }), 200)
+	local requestsBefore = #httpRequests
+	uploads[3]:complete(cjson.encode({ state = "STORED" }), 200)
+	local resend = findResend(requestsBefore, BATTLE_MID)
+	ok(resend ~= nil, "the wave with a refused chunk handed the held request back")
+	local refusedJob
+	for _, job in ipairs(jobs) do
+		if job.attempt_id == refusedID then
+			refusedJob = job
+		end
+	end
+	local runsBefore = #STATE.runnerCalls
+	requestsBefore = #httpRequests
+	resend:complete(cjson.encode({ error_code = 39901, jobs = { refusedJob } }), 200)
+	ok(#STATE.runnerCalls == runsBefore + 1, "the redelivered job of the refused chunk ran again")
+	local rerunUploads = findUploads(requestsBefore)
+	ok(#rerunUploads == 1 and requestPayload(rerunUploads[1]).uploads[1].attempt_id == refusedID,
+		"the rerun uploaded the redelivered job")
+	requestsBefore = #httpRequests
+	rerunUploads[1]:complete(cjson.encode({ state = "STORED" }), 200)
+	local finalResend = findResend(requestsBefore, BATTLE_MID)
+	ok(finalResend ~= nil, "the rerun wave handed the held request back")
+	finalResend:complete(cjson.encode({ error_code = 0, result = "ok" }), 200)
+	ok(callbacks.count == 1, "the wave ended in one terminal callback")
+end
+
 print(string.format("SIMULATED BACKEND_CLIENT_BATTLE PASS: %d assertions", STATE.assertions))

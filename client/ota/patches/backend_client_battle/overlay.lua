@@ -157,6 +157,17 @@ local function gxbBattleClockMs()
 	return os.clock() * 1000
 end
 
+-- Owner 2026-12-08: the phone's battle phases as GXB_TIMING lines, so a slow
+-- first battle shows whether setup (corpus warm), the jobs or the wave's round
+-- trips took the time. Timing only; absent without the zz_client_timing overlay.
+local function gxbBattleTiming(event, startedAt)
+	local timing = type(xyd) == "table" and xyd.__gxbTiming or nil
+	if type(timing) ~= "table" or type(timing.emit) ~= "function" or type(startedAt) ~= "number" then
+		return
+	end
+	pcall(timing.emit, timing, event, gxbBattleClockMs() - startedAt)
+end
+
 -- V6: the corpus tables warm one bounded slice per frame before the first job,
 -- so the 45-table decode never blocks the UI. A host without the facade warms
 -- inside device.start as before.
@@ -748,16 +759,33 @@ end
 -- single-job body below.
 local GXB_BATTLE_BATCH_UPLOAD_MAX_BYTES = 768 * 1024
 
+-- MID 9901 leaves as a URL-encoded form body: json.encode escapes every quote
+-- of the report and urlencode expands punctuation to %XX, so a replay costs
+-- two to three times its raw length on the wire. A chunk is sized on those
+-- wire bytes; sizing on the raw report let a five-job LVBU chunk pass 1 MiB and
+-- the edge refused it with 413 before any job reached the server.
+local function gxbBattleWireBytes(entry)
+	local encoded, text = pcall(json.encode, entry)
+	if not encoded or type(text) ~= "string" then
+		local reportBytes = type(entry.report) == "string" and #entry.report or 0
+		return reportBytes * 6 + 1024
+	end
+	-- string.urlencode turns each byte outside [%w.- ] (space aside) into %XX;
+	-- counting them avoids a second full Lua-side encode of every report.
+	local _, escapedBytes = string.gsub(text, "[^%w%.%- ]", "")
+	return #text + 2 * escapedBytes
+end
+
 local function gxbBattleBatchChunks(uploads)
 	local chunks = {}
 	local current = {}
-	local currentBytes = 64
+	local currentBytes = 1024
 	for _, entry in ipairs(uploads) do
-		local entryBytes = (type(entry.report) == "string" and #entry.report or 0) + 1024
+		local entryBytes = gxbBattleWireBytes(entry)
 		if #current > 0 and currentBytes + entryBytes > GXB_BATTLE_BATCH_UPLOAD_MAX_BYTES then
 			chunks[#chunks + 1] = current
 			current = {}
-			currentBytes = 64
+			currentBytes = 1024
 		end
 		current[#current + 1] = entry
 		currentBytes = currentBytes + entryBytes
@@ -766,6 +794,20 @@ local function gxbBattleBatchChunks(uploads)
 		chunks[#chunks + 1] = current
 	end
 	return chunks
+end
+
+-- A refused chunk leaves its jobs ISSUED on the server (an edge 413 never
+-- reaches the upload service), so the re-send redelivers them. Each attempt may
+-- run once more; before this the hold took the redelivery as a duplicate and
+-- waited out the deadline with no battle result.
+local function gxbBattleAllowRerun(hold, chunk)
+	for _, entry in ipairs(chunk) do
+		local attemptID = entry.attempt_id
+		if type(attemptID) == "string" and not hold.rerunAttempts[attemptID] then
+			hold.rerunAttempts[attemptID] = true
+			hold.jobsByAttempt[attemptID] = nil
+		end
+	end
 end
 
 local function gxbBattleUploadBatch(hold)
@@ -816,6 +858,7 @@ local function gxbBattleUploadBatch(hold)
 						return
 					end
 					settle()
+					gxbBattleAllowRerun(hold, chunk)
 					hold.stopJobs = true
 					gxbBattleCancelFrame(hold)
 					local inflightHandle = hold.handle
@@ -862,6 +905,7 @@ gxbBattleFinishJob = function(hold)
 	if wallMS > GXB_BATTLE_MAX_ENGINE_MS then
 		wallMS = GXB_BATTLE_MAX_ENGINE_MS
 	end
+	gxbBattleTiming("battle_job " .. tostring(type(job) == "table" and job.mode or "unknown"), hold.jobStartedAt)
 	local body = gxbBattleUploadBody(job, result, { wall_ms = wallMS, setup_ms = result.setup_ms or 0 })
 	if #hold.jobs > 1 then
 		hold.completedUploads[#hold.completedUploads + 1] = body
@@ -915,6 +959,7 @@ gxbBattleBeginNext = function(hold)
 		gxbBattleSchedule(hold)
 		return
 	end
+	gxbBattleTiming("battle_setup", hold.jobStartedAt)
 	hold.handle = gxbBattleBegin(job)
 	gxbBattleSchedule(hold)
 end
@@ -1039,6 +1084,7 @@ gxbBattleMaybeResend = function(hold)
 		gxbBattleFinishWave()
 	end
 	hold.resending = true
+	gxbBattleTiming("battle_wave " .. tostring(hold.mid), hold.startedAt)
 	if hold.resetLoading ~= nil then
 		hold.resetLoading()
 	end
@@ -1121,6 +1167,8 @@ local function gxbBattleStartHold(backend, mid, params, callback, userdata, skip
 		resetLoading = resetLoading,
 		jobs = {},
 		jobsByAttempt = {},
+		rerunAttempts = {},
+		startedAt = gxbBattleClockMs(),
 		completedUploads = {},
 		batchIssued = false,
 		batchSettled = false,

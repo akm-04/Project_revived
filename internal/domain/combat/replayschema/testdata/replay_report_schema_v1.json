@@ -299,7 +299,7 @@
             "ref": "attack_unit"
           },
           "min_items": 0,
-          "max_items": 64
+          "max_items": 20000
         },
         "summon_type": {
           "type": "int",

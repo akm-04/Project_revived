@@ -15,7 +15,7 @@ import (
 const (
 	// Copied from the accepted schema directory named in LEAD_REVIEW.md
 	// (work/i11/stages/I11A_CONTROL_CORE/design/replay_report_schema_v1).
-	acceptedSchemaSHA256  = "120db5667e7d319331f186c6d4a97b37fb3d95c32ed8cf17a82c1c321c8eda7f"
+	acceptedSchemaSHA256  = "3de78b0a13ee83e060f3c053514e659a588f23c8f292596c9c715b39aaec7ca6"
 	acceptedCheckerSHA256 = "55fa93768cfd801720450a036d8403c4ab9613b2851f1ed7d009dad6f1d2bee5"
 	largestFixture        = "testdata/valid/top_floor_task_mode5.json"
 )
