@@ -240,6 +240,9 @@ func (c *Child) checkExchangeCatalogue(ctx context.Context, q tx.Queryer, revisi
 	}
 	catalog, err := c.Heroes.SummonCatalogTx(ctx, q, revision)
 	if err != nil {
+		if errors.Is(err, summon.ErrUnavailable) {
+			return appevents.ErrCatalogueMissing
+		}
 		return err
 	}
 	lines := make([]events.RewardLine, 0, len(d.ExchangeHeroes()))

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/domain/economy"
@@ -203,7 +204,9 @@ func TestScheduleRefusesADefinitionTheModuleListCannotServe(t *testing.T) {
 	} else if refusal := refusalOf(t, err); refusal.Code != CodeDefinitionInvalid {
 		t.Fatalf("schedule refusal = %s", refusal.Code)
 	}
-	listed, err := commands.definitionListHandler(context.Background(), handlerScope(at), handlerCommand(t, "events.definition.list", `{}`))
+	scope := handlerScope(at)
+	scope.Tx = stubTx{}
+	listed, err := commands.definitionListHandler(context.Background(), scope, handlerCommand(t, "events.definition.list", `{}`))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -422,5 +425,125 @@ func TestEndNowReturnsSettingsFaultRaw(t *testing.T) {
 	var refusal *operator.Refusal
 	if errors.As(err, &refusal) {
 		t.Fatalf("a settings fault must not be a refusal: %+v", refusal)
+	}
+}
+
+type failingCatalogueCheck struct{ err error }
+
+func (f failingCatalogueCheck) CheckCatalogueTx(context.Context, tx.Queryer, int64, string) error {
+	return f.err
+}
+
+type stubMinigameHandler struct{}
+
+func (stubMinigameHandler) HandleMinigameTx(context.Context, MutationScope, []byte) ([]byte, error) {
+	return nil, nil
+}
+func (stubMinigameHandler) SettleMinigameTx(context.Context, tx.Tx, events.Occurrence, time.Time) error {
+	return nil
+}
+func (stubMinigameHandler) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, error) {
+	return 0, nil
+}
+
+type listReadinessStore struct {
+	Store
+	records []DefinitionRecord
+}
+
+func (s listReadinessStore) ListDefinitionsTx(_ context.Context, _ tx.Queryer, activityID int64, _ int) ([]DefinitionRecord, error) {
+	if activityID == 0 {
+		return s.records, nil
+	}
+	var out []DefinitionRecord
+	for _, r := range s.records {
+		if r.ActivityID == activityID {
+			out = append(out, r)
+		}
+	}
+	return out, nil
+}
+
+func (s listReadinessStore) LatestDefinitionTx(_ context.Context, _ tx.Queryer, activityID int64) (*DefinitionRecord, error) {
+	for _, r := range s.records {
+		if r.ActivityID == activityID {
+			copyRecord := r
+			return &copyRecord, nil
+		}
+	}
+	return nil, nil
+}
+
+func TestDefinitionListIsolatesReadinessErrorPerRow(t *testing.T) {
+	at := time.Date(2026, 12, 8, 1, 0, 0, 0, time.UTC)
+	badID := int64(99201)
+	goodID := int64(99202)
+	fault := errors.New("catalogue fault:\n\tboom")
+	modules, err := NewModules(append(CoreModules(), Module{
+		ActivityID: badID,
+		Archetype:  events.ArchetypeMinigame,
+		Minigame:   stubMinigameHandler{},
+		Catalogue:  failingCatalogueCheck{err: fault},
+	})...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	badDef, err := events.ParseDefinition([]byte(`{"activity_id":99201,"revision":1,"archetype":"MINIGAME","client_requirements":{},"default_days":3}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	goodDef, err := events.ParseDefinition([]byte(`{"activity_id":99202,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":3}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := listReadinessStore{records: []DefinitionRecord{
+		{ActivityID: badID, Revision: 1, Body: badDef, SHA256: "sha-bad", ContentRevision: strings.Repeat("a", 64), DeployedAt: at},
+		{ActivityID: goodID, Revision: 1, Body: goodDef, SHA256: "sha-good", ContentRevision: strings.Repeat("a", 64), DeployedAt: at},
+	}}
+	commands := deployCommandsWith(modules, store, &countingContent{revision: strings.Repeat("a", 64)})
+	commands.Coverage = syncCoverage{covered: true}
+
+	scope := handlerScope(at)
+	scope.Tx = stubTx{}
+	listed, err := commands.definitionListHandler(context.Background(), scope, handlerCommand(t, "events.definition.list", `{}`))
+	if err != nil {
+		t.Fatalf("definition.list failed on single bad row: %v", err)
+	}
+	result := listed.(definitionListResult)
+	if len(result.Definitions) != 2 {
+		t.Fatalf("definitions len = %d, want 2", len(result.Definitions))
+	}
+	byID := map[int64]DefinitionSummary{}
+	for _, item := range result.Definitions {
+		byID[item.ActivityID] = item
+	}
+	if byID[badID].Readiness != ReadinessError {
+		t.Fatalf("bad row readiness = %q, want %q", byID[badID].Readiness, ReadinessError)
+	}
+	if byID[badID].ReadinessDetail != "catalogue fault: boom" {
+		t.Fatalf("bad row detail = %q, want single-line sanitized detail", byID[badID].ReadinessDetail)
+	}
+	if byID[goodID].Readiness != ReadinessReady || byID[goodID].ReadinessDetail != "" {
+		t.Fatalf("good row = %+v, want READY with empty detail", byID[goodID])
+	}
+	if _, err := commands.schedulableDefinition(context.Background(), stubTx{}, badID); !errors.Is(err, fault) {
+		t.Fatalf("schedule gate must keep refusing bad row, got %v", err)
+	}
+}
+
+func TestBoundedReadinessDetail(t *testing.T) {
+	if got := boundedReadinessDetail(nil); got != fallbackReadinessDetail {
+		t.Fatalf("nil = %q", got)
+	}
+	if got := boundedReadinessDetail(errors.New("dial postgres://user:pass@localhost/db")); got != fallbackReadinessDetail {
+		t.Fatalf("dsn leak = %q", got)
+	}
+	if got := boundedReadinessDetail(errors.New("bad password=secret")); got != fallbackReadinessDetail {
+		t.Fatalf("password leak = %q", got)
+	}
+	long := strings.Repeat("é", 200) // 400 UTF-8 bytes
+	got := boundedReadinessDetail(errors.New(long))
+	if len(got) > maxReadinessDetailBytes || !utf8.ValidString(got) || len(got) == 0 {
+		t.Fatalf("bounded utf8 = len %d valid=%v", len(got), utf8.ValidString(got))
 	}
 }

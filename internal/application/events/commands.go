@@ -9,7 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"gxb.local/backend/v2/internal/application/events/runbuilder"
 	"gxb.local/backend/v2/internal/application/operator"
@@ -269,6 +272,7 @@ type DefinitionSummary struct {
 	SHA256             string   `json:"sha256"`
 	DeployedAt         string   `json:"deployed_at"`
 	Readiness          string   `json:"readiness"`
+	ReadinessDetail    string   `json:"readiness_detail,omitempty"`
 	MissingPaths       []string `json:"missing_paths,omitempty"`
 	MissingCodeVersion string   `json:"missing_code_version,omitempty"`
 	DefaultDays        int64    `json:"default_days"`
@@ -306,15 +310,20 @@ func (commands Commands) definitionListHandler(ctx context.Context, scope tx.Sco
 		summary := DefinitionSummary{ActivityID: row.ActivityID, Revision: row.Revision, Archetype: string(row.Body.Archetype), SHA256: row.SHA256, DeployedAt: row.DeployedAt.UTC().Format(time.RFC3339Nano), DefaultDays: row.Body.DefaultDays}
 		readiness, err := commands.EvaluateDefinitionReadinessTx(ctx, scope.Tx, row)
 		if err != nil {
-			return nil, err
-		}
-		summary.Readiness = readiness.State
-		if readiness.State == ReadinessClientContentMissing {
-			summary.MissingPaths = readiness.MissingPaths
-			summary.MissingCodeVersion = readiness.MissingCodeVersion
-		}
-		if readiness.State == ReadinessReady && row.SyncConflictSHA256 != "" {
-			summary.Readiness = ReadinessSyncConflict
+			if ctx.Err() != nil {
+				return nil, err
+			}
+			summary.Readiness = ReadinessError
+			summary.ReadinessDetail = boundedReadinessDetail(err)
+		} else {
+			summary.Readiness = readiness.State
+			if readiness.State == ReadinessClientContentMissing {
+				summary.MissingPaths = readiness.MissingPaths
+				summary.MissingCodeVersion = readiness.MissingCodeVersion
+			}
+			if readiness.State == ReadinessReady && row.SyncConflictSHA256 != "" {
+				summary.Readiness = ReadinessSyncConflict
+			}
 		}
 		if entry, found := commands.OperatorCatalogue.Lookup(strconv.FormatInt(row.ActivityID, 10)); found {
 			summary.Name, summary.Icon = entry.Name, entry.Icon
@@ -322,6 +331,53 @@ func (commands Commands) definitionListHandler(ctx context.Context, scope tx.Sco
 		result.Definitions = append(result.Definitions, summary)
 	}
 	return result, nil
+}
+
+const (
+	maxReadinessDetailBytes = 256
+	fallbackReadinessDetail = "readiness check failed"
+)
+
+func boundedReadinessDetail(err error) string {
+	if err == nil {
+		return fallbackReadinessDetail
+	}
+	cleaned := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, err.Error())
+	detail := strings.Join(strings.Fields(cleaned), " ")
+	if detail == "" {
+		return fallbackReadinessDetail
+	}
+	lower := strings.ToLower(detail)
+	for _, marker := range []string{"postgres://", "postgresql://", "password=", "dsn=", "token=", "secret=", "authorization"} {
+		if strings.Contains(lower, marker) {
+			return fallbackReadinessDetail
+		}
+	}
+	if len(detail) <= maxReadinessDetailBytes {
+		return detail
+	}
+	cut := 0
+	for i := range detail {
+		if i > maxReadinessDetailBytes {
+			break
+		}
+		cut = i
+	}
+	if cut == 0 {
+		for _, r := range detail {
+			n := utf8.RuneLen(r)
+			if n <= maxReadinessDetailBytes {
+				cut = n
+			}
+			break
+		}
+	}
+	return strings.TrimSpace(detail[:cut])
 }
 
 type schedulePayload struct {

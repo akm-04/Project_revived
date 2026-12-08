@@ -462,6 +462,9 @@ export function renderPage(container, context) {
     if (Array.isArray(definition.missing_paths) && definition.missing_paths.length > 0) {
       box.append(factLine("missing client content", definition.missing_paths.join(", ")));
     }
+    if (definition.readiness_detail) {
+      box.append(factLine("readiness check failed", definition.readiness_detail));
+    }
     box.append(assetDetail(definition.activity_id));
   }
 

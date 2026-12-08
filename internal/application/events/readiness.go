@@ -19,6 +19,7 @@ const (
 	ReadinessSyncConflict          = "SYNC_CONFLICT"
 	ReadinessArchetypeUnserved     = "ARCHETYPE_UNSERVED"
 	ReadinessBackendContentMissing = "BACKEND_CONTENT_MISSING"
+	ReadinessError                 = "READINESS_ERROR"
 )
 
 // ErrCatalogueMissing is the typed absence a catalogue-aware child reports when
