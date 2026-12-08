@@ -15,7 +15,7 @@ import (
 const (
 	// Copied from the accepted schema directory named in LEAD_REVIEW.md
 	// (work/i11/stages/I11A_CONTROL_CORE/design/replay_report_schema_v1).
-	acceptedSchemaSHA256  = "3de78b0a13ee83e060f3c053514e659a588f23c8f292596c9c715b39aaec7ca6"
+	acceptedSchemaSHA256  = "1a2e7f448ce4ae7df3ccff462a84a4982563151cb038f46edc9cbe12abe556f9"
 	acceptedCheckerSHA256 = "55fa93768cfd801720450a036d8403c4ab9613b2851f1ed7d009dad6f1d2bee5"
 	largestFixture        = "testdata/valid/top_floor_task_mode5.json"
 )
@@ -35,8 +35,8 @@ var invalidFixtureRules = map[string]Rule{
 
 func TestValidateFixtures(t *testing.T) {
 	validPaths := fixturePaths(t, "testdata/valid")
-	if len(validPaths) != 18 {
-		t.Fatalf("valid fixtures: got %d, want 18", len(validPaths))
+	if len(validPaths) != 19 {
+		t.Fatalf("valid fixtures: got %d, want 19", len(validPaths))
 	}
 	for _, path := range validPaths {
 		raw := readFixture(t, path)
