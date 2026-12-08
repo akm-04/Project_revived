@@ -239,13 +239,14 @@ func TestClientDeviceFacadeLuaJIT(t *testing.T) {
 		}
 	})
 
-	t.Run("tampered corpus table fails on its first verified read", func(t *testing.T) {
+	t.Run("corrupted corpus table fails on its first read", func(t *testing.T) {
 		root := cloneTree(t, base)
 		tablePath := filepath.Join(root, "app", "gxb", "battle_corpus", "tables", "attr.json")
 		content := readFile(t, tablePath)
 		tampered := bytes.Clone(content)
-		// Flip one byte inside a value, not the JSON punctuation, so only the
-		// manifest hash can catch it.
+		// Flip one letter, not the JSON punctuation: the JSON still parses and
+		// the table's own shape check has to catch it (the corpus SHA-256 check
+		// was removed in e0025356).
 		for index := range tampered {
 			if tampered[index] >= 'a' && tampered[index] <= 'y' {
 				tampered[index] = tampered[index] + 1
@@ -269,7 +270,7 @@ func TestClientDeviceFacadeLuaJIT(t *testing.T) {
 		if output.Result == nil || output.Result.Result != "DECLINED" || output.Result.DeclineReason != "LOAD_ERROR" {
 			t.Fatalf("tampered corpus table result = %+v", output.Result)
 		}
-		if !strings.Contains(output.Result.Detail, "corpus_hash_mismatch") {
+		if !strings.Contains(output.Result.Detail, "table attr") {
 			t.Fatalf("tampered corpus detail = %q", output.Result.Detail)
 		}
 	})

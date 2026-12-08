@@ -76,6 +76,14 @@ function environmentModule.create(options)
 	environment._G = environment
 	environment._VERSION = _VERSION
 	environment.print = function() end
+	-- BattleCreateReport's constructor full-collects (~0.3 s per fight); the
+	-- runner's memory guard and wave-end collection already bound the heap.
+	environment.collectgarbage = function(option, ...)
+		if option == nil or option == "collect" then
+			return 0
+		end
+		return collectgarbage(option, ...)
+	end
 	environment.math = copyAll(math)
 	-- LuaJIT's table.sort is the stock 5.1 auxsort the server's sortTable
 	-- reproduces; the copy keeps the same tie order for equal elements.

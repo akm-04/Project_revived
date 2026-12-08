@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V8 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V9 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- A job runs in a coroutine whose only yield point is the driver frame boundary
 -- (combat_next_frame -> frame_done). The instruction hook checks the wall-time
 -- budget and raises; it never yields. The hook and JIT switch exist only inside
@@ -7,7 +7,7 @@
 -- under the battle hook. The hook also trips only for the job's own coroutine.
 local runnerModule = {}
 
-runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V8"
+runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V9"
 
 local defaultBudgetMS = 10000
 -- Jobs run under the modal loading popup, so latency beats UI frame rate: each
@@ -364,14 +364,17 @@ function engineMethods:buildTableEnvironment()
 	environment.require("app.common.enums")
 	environment.require("app.common.const")
 	environment.require("app.common.utils")
+	-- app.common.const sets isClient = true; the server-branch classes (hero,
+	-- skill) need it false or they call the absent crypto module.
+	environment.isClient = false
 	local cocos = environment.require("lib.battle.framework.cocos")
 	environment.class = cocos.class
 	environment.import = cocos.import
 	environment.require("app.common.tables.tables")
 	-- The tables module fixes its lazy key -> class map on xyd.tables'
-	-- metatable. Materializing every class the corpus ships builds the parsed
-	-- class set without any battle module; a class whose payload the corpus does
-	-- not carry stays lazy.
+	-- metatable. Indexing proxies[key] only creates the empty lazy entry; reading
+	-- a field through it is what constructs the class, so each class the corpus
+	-- ships is built here once. A class that fails to build stays lazy.
 	local proxies = environment.xyd.tables
 	local classMap = getmetatable(proxies)
 	if type(classMap) ~= "table" then
@@ -380,7 +383,7 @@ function engineMethods:buildTableEnvironment()
 	local modules = self.manifest.modules or {}
 	for key, moduleName in pairs(classMap) do
 		if type(key) == "string" and type(moduleName) == "string" and modules[moduleName] then
-			pcall(function() return proxies[key] end)
+			pcall(function() return proxies[key].__gxb_materialize end)
 		end
 	end
 	return environment
