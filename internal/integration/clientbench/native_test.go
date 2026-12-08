@@ -3,11 +3,16 @@
 package clientbench_test
 
 import (
+	"bytes"
+	"compress/zlib"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"mime/multipart"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"strconv"
 	"strings"
@@ -17,11 +22,17 @@ import (
 	"gxb.local/backend/v2/internal/adapters/combatreference"
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/combatstore"
+	"gxb.local/backend/v2/internal/adapters/stockruntime"
 	app "gxb.local/backend/v2/internal/application/combat"
 	"gxb.local/backend/v2/internal/content/combatcorpus"
 	d "gxb.local/backend/v2/internal/domain/combat"
+	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/ids"
+	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
+	"gxb.local/backend/v2/internal/protocol/httpedge"
+	"gxb.local/backend/v2/internal/protocol/limits"
 )
 
 // T0074's native proof: a bench run on a migrated, content-deployed disposable
@@ -191,6 +202,272 @@ func benchFlipHash(hash string) string {
 		return "1" + hash[1:]
 	}
 	return "0" + hash[1:]
+}
+
+// deliveryBenchDelivery is the harness channel in the native test: it records
+// every pushed batch so the fake phone can post them as real MID 9901 bodies.
+type deliveryBenchDelivery struct {
+	target app.BenchTarget
+	pushes []app.BenchPush
+}
+
+func (delivery *deliveryBenchDelivery) Target(context.Context, string) (app.BenchTarget, bool, error) {
+	return delivery.target, true, nil
+}
+
+func (delivery *deliveryBenchDelivery) Push(_ context.Context, _ app.BenchTarget, push app.BenchPush) error {
+	delivery.pushes = append(delivery.pushes, push)
+	return nil
+}
+
+type deliveryBenchAuthority struct{ actor identity.ActorContext }
+
+func (authority deliveryBenchAuthority) ResolveGameplayBearer(context.Context, string, time.Time) (identity.ActorContext, error) {
+	return authority.actor, nil
+}
+
+func deliveryBenchHandler(t *testing.T, actor identity.ActorContext, runs *app.ClientBenchRuns, samples *app.RouteSamples) httpedge.Handler {
+	t.Helper()
+	admission, err := httpedge.NewAdmission(4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	router := httpedge.NewRouter()
+	dispatcher := stockruntime.ClientBattleUploadDispatcher{
+		Authority: deliveryBenchAuthority{actor: actor},
+		Service:   app.Service{Bench: runs, Samples: samples},
+	}
+	if err = router.Register(9901, dispatcher); err != nil {
+		t.Fatal(err)
+	}
+	return httpedge.Handler{Limits: limits.Default(), Admission: admission, Operations: operation.Factory{Clock: clock.System{}}, Router: router}
+}
+
+// deliveryBenchPost sends one zlib multipart MID 9901 body, the transport the
+// shipped overlay uses.
+func deliveryBenchPost(t *testing.T, handler httpedge.Handler, payload []byte) *httptest.ResponseRecorder {
+	t.Helper()
+	var compressed bytes.Buffer
+	writer := zlib.NewWriter(&compressed)
+	if _, err := writer.Write(payload); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	part, err := form.CreateFormField("payload")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = part.Write(compressed.Bytes()); err != nil {
+		t.Fatal(err)
+	}
+	if err = form.Close(); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/", &body)
+	request.Header.Set("Content-Type", form.FormDataContentType())
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, request)
+	return response
+}
+
+func deliveryBenchUploadBody(t *testing.T, attemptID, engineABI, corpusID string) map[string]any {
+	t.Helper()
+	return map[string]any{
+		"attempt_id": attemptID, "engine_abi": engineABI, "corpus_id": corpusID, "engine_ms": 120,
+		"wall_ms": 140, "setup_ms": 20, "result": "UPLOADED",
+		"outcome": map[string]any{"star": 1, "timed_out": false, "frames": 100, "report_error": false},
+		"report":  json.RawMessage(`{"winner":1}`), "draws": 3, "reseeds": 0,
+	}
+}
+
+func deliveryBenchChunks(t *testing.T, jobs []app.BenchJobWire, region int64) [][]byte {
+	t.Helper()
+	chunks := make([][]byte, 0, (len(jobs)+7)/8)
+	for start := 0; start < len(jobs); start += 8 {
+		end := min(start+8, len(jobs))
+		uploads := make([]any, 0, end-start)
+		for _, job := range jobs[start:end] {
+			uploads = append(uploads, deliveryBenchUploadBody(t, job.AttemptID, job.EngineABI, job.CorpusID))
+		}
+		envelope := map[string]any{
+			"mid": 9901, "token": "bearer", "region": region, "v_": "1.0", "app_v": "1.0", "platform": 2,
+			"uploads": uploads,
+		}
+		raw, err := json.Marshal(envelope)
+		if err != nil {
+			t.Fatal(err)
+		}
+		chunks = append(chunks, raw)
+	}
+	return chunks
+}
+
+// TestClientBenchDeliveryNative proves the delivery-throughput mode on a fresh
+// database: 50 generated jobs travel as real zlib MID 9901 bodies through the
+// production edge, dispatcher and UploadClientResult, every one is STORED, and
+// no combat attempt, resolution or route sample is written.
+func TestClientBenchDeliveryNative(t *testing.T) {
+	pool, ctx := benchPool(t)
+	revision := benchActiveRevision(t, ctx, pool)
+	server := 970000 + time.Now().UnixNano()%1000
+	player, account := benchServerAndAccount(t, ctx, pool, server)
+	scope := "server:" + strconv.FormatInt(server, 10)
+
+	topHash, topCorpus := benchInsertSnapshot(t, ctx, pool, benchSnapshot(t, revision, 10001001), revision)
+	oneHash, oneCorpus := benchInsertSnapshot(t, ctx, pool, benchSnapshot(t, revision, 10001040), revision)
+	now := time.Now().UTC()
+	for index := 0; index < 25; index++ {
+		benchInsertSettledAttempt(t, ctx, pool, "TOP_FLOOR", scope, player, topHash, topCorpus, now.Add(-time.Duration(index+1)*time.Hour))
+		benchInsertSettledAttempt(t, ctx, pool, "ONE_ON_ONE", "GLOBAL", player, oneHash, oneCorpus, now.Add(-time.Duration(index+1)*time.Hour))
+	}
+
+	var resolutionsBefore int64
+	if err := pool.Raw().QueryRow(ctx, "SELECT count(*) FROM combat_resolutions").Scan(&resolutionsBefore); err != nil {
+		t.Fatal(err)
+	}
+
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	references := combatreference.Factory{Corpus: corpus}
+	contextUUID := benchUUID(t)
+	delivery := &deliveryBenchDelivery{target: app.BenchTarget{
+		AccountID: account, PlayerID: player, LogicalServerID: server, ContextID: contextUUID.String(),
+	}}
+	runs := app.NewClientBenchRuns(now)
+	service := app.ClientBenchService{Runner: tx.Runner{DB: pool}, Store: combatstore.Store{}, Prepare: references, Resolver: references, Delivery: delivery, Runs: runs}
+
+	started, err := service.Start(ctx, app.BenchStartRequest{
+		AccountID: account, Kind: d.BenchKindDelivery, Jobs: 50,
+		Modes: []d.ModeKey{d.ModeTopFloor, d.ModeOneOnOne}, JIT: d.BenchJITOff,
+	})
+	if err != nil {
+		t.Fatalf("start: %v", err)
+	}
+	deadline := time.Now().Add(3 * time.Minute)
+	var status app.ClientBenchStatus
+	for {
+		status, err = service.Status(started.BenchID)
+		if err != nil {
+			t.Fatalf("status: %v", err)
+		}
+		if status.State == string(d.BenchReady) || status.State == string(d.BenchFailed) {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("delivery run did not prepare: %+v", status)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if status.State != string(d.BenchReady) || status.Delivery == nil {
+		t.Fatalf("delivery run %+v", status)
+	}
+	if status.Delivery.JobCount != 50 || status.Sent != 50 {
+		t.Fatalf("jobs=%d sent=%d", status.Delivery.JobCount, status.Sent)
+	}
+
+	actorAccount, err := ids.ParseUUID(account)
+	if err != nil {
+		t.Fatal(err)
+	}
+	accountID, err := identity.AccountIDFrom(actorAccount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	contextID, err := identity.ContextIDFrom(contextUUID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	actor := identity.ActorContext{
+		AccountID: accountID, ContextID: contextID, PlayerID: identity.PlayerID(player), LogicalServerID: identity.LogicalServerID(server),
+	}
+	samples := app.NewRouteSamples(now)
+	handler := deliveryBenchHandler(t, actor, runs, samples)
+
+	wires := make([]app.BenchJobWire, 0, 50)
+	for _, push := range delivery.pushes {
+		wires = append(wires, push.Jobs...)
+	}
+	if len(wires) != 50 {
+		t.Fatalf("pushed %d wire jobs", len(wires))
+	}
+	chunks := deliveryBenchChunks(t, wires, int64(server))
+	for _, chunk := range chunks {
+		response := deliveryBenchPost(t, handler, chunk)
+		if response.Code != http.StatusOK {
+			t.Fatalf("chunk status=%d body=%s", response.Code, response.Body)
+		}
+		var body struct {
+			Results []struct {
+				AttemptID string `json:"attempt_id"`
+				State     string `json:"state"`
+			} `json:"results"`
+		}
+		if err = json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+			t.Fatalf("body %q: %v", response.Body, err)
+		}
+		if len(body.Results) == 0 {
+			t.Fatalf("chunk without results: %s", response.Body)
+		}
+		for _, result := range body.Results {
+			if result.State != "STORED" {
+				t.Fatalf("result %s state=%s", result.AttemptID, result.State)
+			}
+		}
+	}
+
+	status, err = service.Status(started.BenchID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status.Delivery.Stored != 50 || status.Delivery.Pending != 0 || !status.Delivery.Complete {
+		t.Fatalf("delivery status %+v", status.Delivery)
+	}
+	if status.Delivery.RequestCount != len(chunks) || status.Delivery.TimeToArrival.Samples != 50 {
+		t.Fatalf("requests=%d arrival=%+v", status.Delivery.RequestCount, status.Delivery.TimeToArrival)
+	}
+	if status.Delivery.TotalWallMS <= 0 || status.Delivery.ResultsPerSecond <= 0 {
+		t.Fatalf("throughput wall=%d rate=%f", status.Delivery.TotalWallMS, status.Delivery.ResultsPerSecond)
+	}
+
+	// A repeated upload of the same body is IDEMPOTENT and adds no STORED.
+	repeat := deliveryBenchPost(t, handler, chunks[0])
+	if repeat.Code != http.StatusOK {
+		t.Fatalf("repeat status=%d body=%s", repeat.Code, repeat.Body)
+	}
+	status, err = service.Status(started.BenchID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status.Delivery.Stored != 50 || status.Delivery.Duplicates == 0 {
+		t.Fatalf("repeat status %+v", status.Delivery)
+	}
+
+	attemptIDs := make([]string, 0, len(wires))
+	for _, wire := range wires {
+		attemptIDs = append(attemptIDs, wire.AttemptID)
+	}
+	var attempts, resolutionsAfter int64
+	if err = pool.Raw().QueryRow(ctx, "SELECT count(*) FROM combat_attempts WHERE attempt_id = ANY($1::uuid[])", attemptIDs).Scan(&attempts); err != nil {
+		t.Fatal(err)
+	}
+	if err = pool.Raw().QueryRow(ctx, "SELECT count(*) FROM combat_resolutions").Scan(&resolutionsAfter); err != nil {
+		t.Fatal(err)
+	}
+	if attempts != 0 || resolutionsAfter != resolutionsBefore {
+		t.Fatalf("bench wrote combat rows: attempts=%d resolutions %d->%d", attempts, resolutionsBefore, resolutionsAfter)
+	}
+	if snapshot := samples.Snapshot(time.Now().UTC(), time.Hour); len(snapshot.ResolveDurations) != 0 || len(snapshot.AdmissionRefusals) != 0 {
+		t.Fatalf("bench wrote route samples: %+v", snapshot)
+	}
+	if !runs.CleanupDelivery(started.BenchID) {
+		t.Fatal("delivery cleanup refused the finished run")
+	}
 }
 
 func TestClientBenchNativeRun(t *testing.T) {

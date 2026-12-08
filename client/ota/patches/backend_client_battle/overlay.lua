@@ -15,6 +15,12 @@ local GXB_BATTLE_DUPLICATE_MIN_WAIT_SECONDS = 1
 local GXB_BATTLE_DUPLICATE_MAX_WAIT_SECONDS = 65
 local GXB_BATTLE_DUPLICATE_GRACE_SECONDS = 2
 local GXB_BATTLE_DUPLICATE_RESEND_LIMIT = 3
+-- T0137 delivery-throughput bench: no held gameplay request exists, so the
+-- outbox pump retries a failed chunk on its own after this delay, at most this
+-- many times before the harness reports the run as failed.
+local GXB_BATTLE_DELIVERY_RETRY_MS = 20
+local GXB_BATTLE_DELIVERY_RETRY_LIMIT = 60
+local GXB_BATTLE_DELIVERY_MAX_JOBS = 100
 
 -- CLIENT_BATTLE_DELIVERY_V1 ruling 1: MID 9901 takes the stock zlib multipart
 -- path, every other MID keeps the stock answer.
@@ -28,6 +34,9 @@ function var_0_1.sendAsFormData_(backend, mid)
 end
 
 local gxbBattleHolds = {}
+-- gxbBattleDeliveries holds the T0137 delivery-bench runs, keyed by bench id.
+-- They share the runner and outbox but have no held gameplay request.
+local gxbBattleDeliveries = {}
 local gxbBattleCapabilityHeader = nil
 
 local gxbBattleDeclineReasons = {
@@ -177,6 +186,17 @@ local function gxbBattleTiming(event, startedAt)
 		return
 	end
 	pcall(timing.emit, timing, event, gxbBattleClockMs() - startedAt)
+end
+
+-- gxbBattleTimingMark emits a line whose values are already encoded in the
+-- event text (the delivery bench's absolute timestamps), so the timing sink
+-- only prefixes it.
+local function gxbBattleTimingMark(event)
+	local timing = type(xyd) == "table" and xyd.__gxbTiming or nil
+	if type(timing) ~= "table" or type(timing.emit) ~= "function" then
+		return
+	end
+	pcall(timing.emit, timing, event, 0)
 end
 
 -- V6: the corpus tables warm one bounded slice per frame before the first job,
@@ -398,6 +418,11 @@ local function gxbBattleDropAllHolds()
 	local holds = gxbBattleHolds
 	gxbBattleHolds = {}
 	for _, hold in pairs(holds) do
+		gxbBattleAbandon(hold)
+	end
+	local deliveries = gxbBattleDeliveries
+	gxbBattleDeliveries = {}
+	for _, hold in pairs(deliveries) do
 		gxbBattleAbandon(hold)
 	end
 end
@@ -774,6 +799,20 @@ local function gxbBattleSavedResultsFor(hold, jobs)
 	return false
 end
 
+-- One GXB_TIMING line per delivered bench job: the engine's own duration, when
+-- it was queued, when its chunk was sent and when the server acknowledged it,
+-- plus the number of times the runner executed the attempt.
+local function gxbBattleDeliveryAcknowledged(hold, entry)
+	local id = entry.attempt_id
+	local engineMS = type(entry.engine_ms) == "number" and entry.engine_ms or 0
+	local queuedAt = hold.deliveryQueuedAt[id] or 0
+	local uploadedAt = hold.deliverySentAt[id] or 0
+	local acknowledgedAt = math.floor(gxbBattleClockMs())
+	local runs = hold.deliveryRuns[id] or 0
+	gxbBattleTimingMark(string.format("delivery %s engine_ms=%d queued_at=%d uploaded_at=%d ack_at=%d runs=%d",
+		tostring(entry.mode or "unknown"), engineMS, queuedAt, uploadedAt, acknowledgedAt, runs))
+end
+
 -- CLIENT_BATTLE_DELIVERY_V1 ruling 3: a 200 reply carries one acknowledgement
 -- per entry sent (STORED, IDEMPOTENT, DECLINED or REFUSED); none of those
 -- states is retried. A single-entry reply may carry only the legacy state.
@@ -793,7 +832,13 @@ local function gxbBattleAcknowledge(hold, chunk, response)
 	for _, entry in ipairs(chunk) do
 		local id = entry.attempt_id
 		if type(id) == "string" and (acknowledged[id] or legacySingle) then
+			if hold.delivery then
+				gxbBattleDeliveryAcknowledged(hold, entry)
+			end
 			hold.outbox[id] = nil
+			if hold.deliveryOutboxDepth ~= nil and hold.deliveryOutboxDepth > 0 then
+				hold.deliveryOutboxDepth = hold.deliveryOutboxDepth - 1
+			end
 		else
 			complete = false
 		end
@@ -821,6 +866,15 @@ local function gxbBattleUpload(hold)
 	end
 	local chunk = gxbBattleBatchChunks(entries)[1]
 	local body = gxbBattleChunkBody(chunk)
+	if hold.delivery then
+		local sentAt = math.floor(gxbBattleClockMs())
+		for _, entry in ipairs(chunk) do
+			local id = entry.attempt_id
+			if type(id) == "string" and hold.deliverySentAt[id] == nil then
+				hold.deliverySentAt[id] = sentAt
+			end
+		end
+	end
 	hold.uploadInFlight = true
 	local attempts = 0
 	local function settle()
@@ -903,6 +957,13 @@ gxbBattleFinishJob = function(hold)
 	if type(attemptID) == "string" and hold.outbox[attemptID] == nil then
 		hold.outbox[attemptID] = body
 		hold.outboxOrder[#hold.outboxOrder + 1] = attemptID
+		if hold.delivery then
+			hold.deliveryQueuedAt[attemptID] = math.floor(gxbBattleClockMs())
+			hold.deliveryOutboxDepth = (hold.deliveryOutboxDepth or 0) + 1
+			if hold.deliveryOutboxDepth > (hold.deliveryMaxOutbox or 0) then
+				hold.deliveryMaxOutbox = hold.deliveryOutboxDepth
+			end
+		end
 	end
 	hold.finishedJobs = hold.finishedJobs + 1
 	gxbBattleSetLoadingPercent(hold, math.floor(hold.finishedJobs * 100 / #hold.jobs))
@@ -938,6 +999,9 @@ gxbBattleBeginNext = function(hold)
 		hold.nextJob = hold.nextJob + 1
 		hold.currentJob = job
 		hold.jobStartedAt = gxbBattleClockMs()
+		if hold.delivery and type(job.attempt_id) == "string" then
+			hold.deliveryRuns[job.attempt_id] = (hold.deliveryRuns[job.attempt_id] or 0) + 1
+		end
 	end
 	-- Warm the corpus one frame slice at a time; the job's wall clock already
 	-- runs, and an expired or abandoned hold stops before any engine start.
@@ -1041,6 +1105,59 @@ gxbBattleProcessNext = function(hold)
 	gxbBattleSchedule(hold)
 end
 
+-- gxbBattleDeliveryRetry reschedules the outbox pump of a delivery hold. A
+-- harness run has no held gameplay request to hand a failed chunk back to, so
+-- the pump retries the saved bodies itself, bounded by the retry limit.
+local function gxbBattleDeliveryRetry(hold)
+	if hold.abandoned or hold.finished or hold.deliveryRetryPending then
+		return
+	end
+	hold.deliveryRetries = (hold.deliveryRetries or 0) + 1
+	if hold.deliveryRetries > GXB_BATTLE_DELIVERY_RETRY_LIMIT then
+		gxbBattleTimingMark(string.format("delivery_failed bench=%s retries=%d", tostring(hold.benchID), hold.deliveryRetries))
+		gxbBattleAbandon(hold)
+		return
+	end
+	local scheduler = gxbBattleScheduler()
+	if scheduler == nil then
+		hold.uploadFailed = false
+		gxbBattleUpload(hold)
+		return
+	end
+	hold.deliveryRetryPending = true
+	hold.deliveryRetryScheduler = scheduler
+	hold.deliveryRetryTimer = scheduler.performWithDelayGlobal(function()
+		hold.deliveryRetryPending = false
+		hold.deliveryRetryTimer = nil
+		hold.deliveryRetryScheduler = nil
+		if hold.abandoned or hold.finished then
+			return
+		end
+		hold.uploadFailed = false
+		hold.resending = false
+		gxbBattleMaybeResend(hold)
+	end, GXB_BATTLE_DELIVERY_RETRY_MS)
+end
+
+-- gxbBattleDeliveryDone closes a delivery hold once its outbox is empty. It
+-- reports the phone's max outbox depth and the run's job count, then drops the
+-- hold without ever re-sending a gameplay request.
+local function gxbBattleDeliveryDone(hold)
+	if hold.finished then
+		return
+	end
+	hold.finished = true
+	gxbBattleTimingMark(string.format("delivery_done bench=%s jobs=%d max_outbox=%d", tostring(hold.benchID), #hold.jobs, hold.deliveryMaxOutbox or 0))
+	gxbBattleForget(hold)
+	if hold.resetLoading ~= nil then
+		hold.resetLoading()
+	end
+	gxbBattleReleaseLoadingLock(hold)
+	if type(hold.deliveryDone) == "function" then
+		pcall(hold.deliveryDone, hold)
+	end
+end
+
 gxbBattleMaybeResend = function(hold)
 	if hold.abandoned or hold.finished or hold.resending then
 		return
@@ -1059,6 +1176,21 @@ gxbBattleMaybeResend = function(hold)
 		return
 	end
 	if not hold.stopJobs and hold.nextJob <= #hold.jobs then
+		return
+	end
+	if hold.delivery then
+		if not gxbBattleOutboxEmpty(hold) then
+			gxbBattleDeliveryRetry(hold)
+			return
+		end
+		if (hold.expectedJobs or 0) > #hold.jobs then
+			return
+		end
+		if not hold.waveFinished then
+			hold.waveFinished = true
+			gxbBattleFinishWave()
+		end
+		gxbBattleDeliveryDone(hold)
 		return
 	end
 	if not hold.waveFinished then
@@ -1257,6 +1389,121 @@ local function gxbBattleIntercept(backend, mid, body, params, callback, userdata
 	gxbBattleProcessNext(hold)
 	gxbBattleMaybeResend(hold)
 	return true
+end
+
+-- gxbBattleDeliveryJobValid is the smallest check the delivery bench needs:
+-- the runner gets prepared_input and stream as tables and uploads need the
+-- attempt id and the engine identity.
+local function gxbBattleDeliveryJobValid(job)
+	return type(job) == "table" and type(job.attempt_id) == "string" and job.attempt_id ~= "" and
+		type(job.engine_abi) == "string" and type(job.corpus_id) == "string" and
+		type(job.prepared_input) == "table" and type(job.stream) == "table"
+end
+
+-- gxbBattleAddDeliveryJobs appends one 9902 push batch to the bench run. The
+-- server pushes at most eight jobs per frame, so the run grows across frames.
+local function gxbBattleAddDeliveryJobs(hold, jobs)
+	local added = 0
+	for _, job in ipairs(jobs) do
+		if #hold.jobs >= GXB_BATTLE_DELIVERY_MAX_JOBS then
+			break
+		end
+		if gxbBattleDeliveryJobValid(job) and not hold.jobsByAttempt[job.attempt_id] then
+			hold.jobsByAttempt[job.attempt_id] = true
+			hold.jobs[#hold.jobs + 1] = job
+			local deadline = tonumber(job.deadline_unix)
+			if deadline ~= nil and (hold.deadline_unix == nil or deadline < hold.deadline_unix) then
+				hold.deadline_unix = deadline
+			end
+			added = added + 1
+		end
+	end
+	return added
+end
+
+-- gxbBattleStartDelivery is the smallest entry point the bench overlay calls:
+-- it runs the pushed jobs through the shipped runner and MID 9901 outbox with
+-- no held gameplay request to re-send at the end.
+local function gxbBattleStartDelivery(backend, benchID, jobs, totalJobs)
+	if type(backend) ~= "table" or type(backend.webRequest_) ~= "function" then
+		return false
+	end
+	if type(benchID) ~= "string" or #benchID ~= 32 or string.match(benchID, "^[0-9a-f]+$") == nil then
+		return false
+	end
+	if type(jobs) ~= "table" or #jobs == 0 then
+		return false
+	end
+	local hold = gxbBattleDeliveries[benchID]
+	if hold == nil or hold.finished or hold.abandoned then
+		hold = {
+			signature = "delivery:" .. benchID,
+			backend = backend,
+			benchID = benchID,
+			mid = nil,
+			params = nil,
+			callback = nil,
+			userdata = nil,
+			skipRetryPromptOnFailure = true,
+			showLoading = false,
+			resetLoading = nil,
+			jobs = {},
+			jobsByAttempt = {},
+			startedAt = gxbBattleClockMs(),
+			outbox = {},
+			outboxOrder = {},
+			finishedJobs = 0,
+			ownsLoadingLock = false,
+			uploadInFlight = false,
+			uploadFailed = false,
+			nextJob = 1,
+			resending = false,
+			duplicateResends = 0,
+			waitTimer = nil,
+			scheduler = nil,
+			handle = nil,
+			currentJob = nil,
+			jobStartedAt = nil,
+			frameTimer = nil,
+			frameScheduler = nil,
+			framePending = false,
+			stopJobs = false,
+			waveFinished = false,
+			finished = false,
+			abandoned = false,
+			delivery = true,
+			expectedJobs = tonumber(totalJobs) or 0,
+			deliveryQueuedAt = {},
+			deliverySentAt = {},
+			deliveryRuns = {},
+			deliveryOutboxDepth = 0,
+			deliveryMaxOutbox = 0,
+			deliveryRetries = 0,
+			deliveryRetryPending = false,
+		}
+		gxbBattleDeliveries[benchID] = hold
+	else
+		local expected = tonumber(totalJobs) or 0
+		if expected > (hold.expectedJobs or 0) then
+			hold.expectedJobs = expected
+		end
+	end
+	gxbBattleAcquireLoadingLock(hold)
+	if gxbBattleAddDeliveryJobs(hold, jobs) == 0 then
+		gxbBattleReleaseLoadingLock(hold)
+		return false
+	end
+	gxbBattleProcessNext(hold)
+	return true
+end
+
+if type(xyd) == "table" then
+	xyd.__gxbBattleDeliveryBench = function(backend, data)
+		if type(data) ~= "table" then
+			return false
+		end
+		return gxbBattleStartDelivery(backend, data.bench_id, data.jobs, data.total_jobs)
+	end
 end
 
 local function gxbBattleRegisterBackgroundListener()

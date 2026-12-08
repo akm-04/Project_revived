@@ -761,4 +761,36 @@ do
 	STATE.device = nil
 end
 
+-- T0137: a delivery-throughput push is handed to the backend_client_battle
+-- overlay's runner/outbox and never to this timing bench's device facade or
+-- MID 9903 wire. An absent battle overlay refuses the push visibly.
+do
+	local backend = buildBackend()
+	ok(type(xyd.__gxbBattleDeliveryBench) == "function", "the battle overlay's delivery entry point is composed")
+	local original = xyd.__gxbBattleDeliveryBench
+	local calls = {}
+	xyd.__gxbBattleDeliveryBench = function(receivedBackend, data)
+		calls[#calls + 1] = { backend = receivedBackend, data = data }
+		return true
+	end
+	local before = #httpRequests
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "off", kind = "delivery", total_jobs = 1, jobs = { benchJob(0) } })
+	ok(#calls == 1 and calls[1].data.bench_id == BENCH_ID and calls[1].data.kind == "delivery",
+		"the delivery push reached the battle overlay")
+	ok(#STATE.deviceCalls == 0, "the timing bench did not run a delivery job")
+	ok(#findUploads(before, BENCH_ID) == 0, "the timing bench sent no MID 9903 upload for a delivery push")
+
+	xyd.__gxbBattleDeliveryBench = nil
+	STATE.errorLogs = {}
+	deliverPush(backend, { bench_id = BENCH_ID, jit = "off", kind = "delivery", total_jobs = 1, jobs = { benchJob(0) } })
+	local absent = false
+	for _, line in ipairs(STATE.errorLogs) do
+		if string.find(line, "client_battle_overlay_absent", 1, true) ~= nil then
+			absent = true
+		end
+	end
+	ok(absent, "an absent battle overlay reports the refused delivery push")
+	xyd.__gxbBattleDeliveryBench = original
+end
+
 print(string.format("SIMULATED BACKEND_CLIENT_BENCH PASS: %d assertions", STATE.assertions))

@@ -2051,6 +2051,9 @@ func main() {
 	if err != nil {
 		log.Fatalf("I7C-5B Combat composition: %v", err)
 	}
+	// The MID 9901 dispatcher serves the delivery bench from the same
+	// process-local store the harness command fills.
+	fight.Bench = benchRuns
 	eventCentreSvc.Heroes = characterstore.Store{Queryer: pool}
 	eventCentreSvc.Levels = i5db
 	eventCentreSvc.Stats = publicStats

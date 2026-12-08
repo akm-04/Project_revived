@@ -207,6 +207,10 @@ type Service struct {
 	// Prepare rebuilds the prepared input from a frozen snapshot. Nil never
 	// issues a job: the request stays SERVER.
 	Prepare InputPreparer
+	// Bench is the process-local delivery bench the MID 9901 upload path
+	// measures. A bench attempt is acknowledged from it and never reaches a
+	// combat row, so a harness run cannot settle anything.
+	Bench *ClientBenchRuns
 }
 
 // InputPreparer rebuilds the canonical transformed resolver input of one

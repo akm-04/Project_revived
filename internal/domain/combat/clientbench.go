@@ -42,6 +42,14 @@ const (
 	// at most 4096 digests (a quarter of the escaped body budget).
 	BenchProbeMaxChunk  = 64 << 10
 	BenchProbeMaxChunks = 4096
+	// BenchMaxDeliveryJobs and BenchDefaultDeliveryJobs bound the
+	// delivery-throughput mode the owner requested on 2026-12-08.
+	BenchMaxDeliveryJobs     = 100
+	BenchDefaultDeliveryJobs = 50
+	// BenchKindTiming is the settled-input timing bench (T0074); BenchKindDelivery
+	// pushes real MID 9901 jobs through the shipped overlay.
+	BenchKindTiming   = "timing"
+	BenchKindDelivery = "delivery"
 	// BenchReportChunkBytes is the fixed chunk size of the full-report upload a
 	// mismatched job triggers (CLIENT_BATTLE_DETERMINISTIC_MATH_V1 rule 5). 32
 	// KiB keeps one URL-encoded MID 9903 body under the ordinary form cap.
@@ -175,6 +183,30 @@ const (
 
 func (j BenchJIT) Valid() bool {
 	return j == BenchJITOn || j == BenchJITOff || j == BenchJITUnknown
+}
+
+// BenchFaults is the harness-only fault plan of one delivery run
+// (T0137; owner request 2026-12-08). Each k applies to every k-th MID 9901
+// request of the run; zero or one disables that fault.
+type BenchFaults struct {
+	DropReplyEvery      int `json:"drop_reply_every,omitempty"`
+	PartialAckEvery     int `json:"partial_ack_every,omitempty"`
+	RetryableErrorEvery int `json:"retryable_error_every,omitempty"`
+}
+
+// Validate refuses a fault period outside the harness bounds.
+func (f BenchFaults) Validate() error {
+	for _, every := range []int{f.DropReplyEvery, f.PartialAckEvery, f.RetryableErrorEvery} {
+		if every < 0 || every > BenchMaxJobs {
+			return ErrInvalid
+		}
+	}
+	return nil
+}
+
+// Configured reports whether the plan injects anything.
+func (f BenchFaults) Configured() bool {
+	return f.DropReplyEvery > 0 || f.PartialAckEvery > 0 || f.RetryableErrorEvery > 0
 }
 
 // BenchClockSource names the clock a phone measured its durations with: the

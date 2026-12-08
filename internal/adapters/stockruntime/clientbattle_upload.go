@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"strconv"
+	"time"
 
 	appcombat "gxb.local/backend/v2/internal/application/combat"
 	rt "gxb.local/backend/v2/internal/application/realtimeauth"
@@ -69,6 +70,16 @@ type ClientBattleUploadDispatcher struct {
 	Service   ClientBattleUploadPort
 }
 
+// clientBattleDeliveryPort is the harness-only delivery bench side channel the
+// production service implements when it holds the process-local bench store.
+// Plan advances the run's request sequence and names any injected fault; Record
+// keeps the chunk measurement. A service without it serves every request
+// normally.
+type clientBattleDeliveryPort interface {
+	PlanClientBattleDelivery(attemptIDs []ids.UUID) (appcombat.DeliveryRequestPlan, bool)
+	RecordClientBattleDelivery(plan appcombat.DeliveryRequestPlan, observation appcombat.DeliveryRequestObservation)
+}
+
 // clientBattleResult is one CLIENT_BATTLE_DELIVERY_V1 rule 3 acknowledgement.
 type clientBattleResult struct {
 	AttemptID string `json:"attempt_id"`
@@ -87,6 +98,7 @@ func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge
 	if d.Service == nil {
 		return failureReply(defect(nil))
 	}
+	startedAt := time.Now()
 	entries, batch, err := decodeClientUploadEntries(req.RawPayload)
 	if err != nil {
 		// The envelope itself does not decode: keep the pre-ruling refusal.
@@ -95,6 +107,15 @@ func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge
 		response := failureReply(malformed(clientBattleInvalid))
 		response.Cause = err
 		return response
+	}
+	delivery, planned := planClientBattleDelivery(d.Service, entries)
+	observation := appcombat.DeliveryRequestObservation{
+		ReceivedAt: startedAt, RawBytes: int64(len(req.RawPayload)), RequestBytes: req.Envelope.RawBytes, Results: len(entries),
+	}
+	if planned && delivery.Fault == appcombat.DeliveryFaultRetryableError {
+		observation.Fault = delivery.Fault
+		d.recordClientBattleDelivery(d.Service, delivery, observation, startedAt)
+		return failureReply(unavailable(errors.New("client battle delivery bench: injected retryable failure")))
 	}
 	results := make([]clientBattleResult, 0, len(entries))
 	states := make([]string, 0, len(entries))
@@ -133,11 +154,25 @@ func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge
 		results = append(results, clientBattleResult{AttemptID: entry.upload.AttemptID.String(), State: string(state)})
 		states = append(states, string(state))
 	}
+	if planned {
+		observation.States = append([]string(nil), states...)
+		observation.Fault = delivery.Fault
+	}
+	if planned && delivery.Fault == appcombat.DeliveryFaultPartialAck && delivery.AckLimit > 0 && delivery.AckLimit < len(results) {
+		results = results[:delivery.AckLimit]
+		states = states[:delivery.AckLimit]
+	}
+	if planned {
+		d.recordClientBattleDelivery(d.Service, delivery, observation, startedAt)
+	}
 	if defectErr != nil {
 		return failureReply(defect(defectErr))
 	}
 	if firstInternalErr != nil {
 		return failClientBattleUpload(firstInternalErr)
+	}
+	if planned && delivery.Fault == appcombat.DeliveryFaultDropReply {
+		return failureReply(unavailable(errors.New("client battle delivery bench: injected dropped reply")))
 	}
 	body := map[string]any{"results": results}
 	if batch {
@@ -149,6 +184,32 @@ func (d ClientBattleUploadDispatcher) Dispatch(ctx context.Context, req httpedge
 		body["state"] = results[0].State
 	}
 	return httpedge.Response{HTTPStatus: http.StatusOK, Body: body}
+}
+
+// planClientBattleDelivery asks the service's bench store whether this chunk is
+// a delivery run's and which fault it injects.
+func planClientBattleDelivery(service ClientBattleUploadPort, entries []decodedClientUploadEntry) (appcombat.DeliveryRequestPlan, bool) {
+	port, ok := service.(clientBattleDeliveryPort)
+	if !ok {
+		return appcombat.DeliveryRequestPlan{}, false
+	}
+	attemptIDs := make([]ids.UUID, 0, len(entries))
+	for _, entry := range entries {
+		if entry.err == nil {
+			attemptIDs = append(attemptIDs, entry.upload.AttemptID)
+		}
+	}
+	return port.PlanClientBattleDelivery(attemptIDs)
+}
+
+// recordClientBattleDelivery files one chunk's measurement with its run.
+func (d ClientBattleUploadDispatcher) recordClientBattleDelivery(service ClientBattleUploadPort, plan appcombat.DeliveryRequestPlan, observation appcombat.DeliveryRequestObservation, startedAt time.Time) {
+	port, ok := service.(clientBattleDeliveryPort)
+	if !ok {
+		return
+	}
+	observation.Latency = time.Since(startedAt)
+	port.RecordClientBattleDelivery(plan, observation)
 }
 
 // clientBattleRefusalSymbol maps a typed service refusal to its ruling 14 code.

@@ -165,6 +165,12 @@ func (s Service) UploadClientResult(ctx context.Context, actor identity.ActorCon
 		}
 		return "", err
 	}
+	// A delivery-bench attempt is acknowledged from the process-local run store
+	// and never reaches a combat row, so no reward, progress or route sample can
+	// follow it (T0137; owner request 2026-12-08).
+	if state, handled, benchErr := s.Bench.RecordDelivery(actor.AccountID.UUID().String(), int64(actor.PlayerID), gameplayContextID.String(), upload, time.Now().UTC()); handled {
+		return state, benchErr
+	}
 	var decision uploadDecision
 	_, err := s.Runner.Run(ctx, operation.Context{}, resolveProfile(), tx.Options{Isolation: tx.RepeatableRead}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(transactionContext context.Context, scope tx.Scope) error {
 		decided, err := s.uploadTx(transactionContext, scope.Tx, actor, gameplayContextID, upload)

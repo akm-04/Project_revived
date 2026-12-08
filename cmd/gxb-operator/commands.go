@@ -618,6 +618,24 @@ func runCombatBench(root string, args []string) error {
 			return err
 		}
 		return printResult(status, body)
+	case "cleanup":
+		if len(args) != 2 || args[1] == "" {
+			return errors.New("usage: combat bench cleanup <bench_id>")
+		}
+		client, err := newAgentClient(root, true)
+		if err != nil {
+			return err
+		}
+		payload, err := json.Marshal(map[string]any{"bench_id": args[1]})
+		if err != nil {
+			return err
+		}
+		request := map[string]any{"reason": "cleanup delivery bench", "semantic_key": "bench-cleanup-" + args[1], "payload": json.RawMessage(payload)}
+		status, body, err := client.request(http.MethodPost, "/agent/v1/commands/"+CommandClientBenchCleanupName, request)
+		if err != nil {
+			return err
+		}
+		return printResult(status, body)
 	default:
 		return fmt.Errorf("unknown combat bench command %q", args[0])
 	}
@@ -626,9 +644,10 @@ func runCombatBench(root string, args []string) error {
 // ReadClientBenchStatusName and CommandClientBenchStartName are the harness
 // surface's ids; the agent forwards them unchanged.
 const (
-	ReadClientBenchStatusName   = "combat.client_bench.status"
-	ReadClientBenchEvidenceName = "combat.client_bench.evidence"
-	CommandClientBenchStartName = "combat.client_bench.start"
+	ReadClientBenchStatusName     = "combat.client_bench.status"
+	ReadClientBenchEvidenceName   = "combat.client_bench.evidence"
+	CommandClientBenchStartName   = "combat.client_bench.start"
+	CommandClientBenchCleanupName = "combat.client_bench.cleanup"
 )
 
 func parseBenchStartArguments(args []string) (map[string]any, error) {
@@ -638,6 +657,9 @@ func parseBenchStartArguments(args []string) (map[string]any, error) {
 	perMode := flags.Int("per-mode", 1, "settled samples per mode (1..32)")
 	modes := flags.String("modes", "", "comma-separated mode keys; default is every server-resolved mode except ZHUGE_ENEMY")
 	jit := flags.Bool("jit", false, "run the phone engine with JIT enabled (unsupported: every bench job slice runs interpreted)")
+	kind := flags.String("kind", "timing", "timing or delivery: delivery pushes N real MID 9901 jobs")
+	jobs := flags.Int("jobs", 50, "delivery mode: generated jobs (1..100)")
+	faults := flags.String("faults", "", "delivery mode harness faults as a JSON object: {drop_reply_every, partial_ack_every, retryable_error_every}")
 	reason := flags.String("reason", "", "why the operator runs the benchmark")
 	semanticKey := flags.String("key", "", "idempotency key; a new one is chosen when omitted")
 	if err := flags.Parse(args); err != nil {
@@ -652,7 +674,17 @@ func parseBenchStartArguments(args []string) (map[string]any, error) {
 	if *jit {
 		return nil, errors.New("the phone bench interprets every job slice with JIT off (timeout-hook safety); --jit=true is not supported")
 	}
-	payload := map[string]any{"account_id": *account, "per_mode": *perMode, "jit": *jit}
+	payload := map[string]any{"account_id": *account, "per_mode": *perMode, "jit": *jit, "kind": *kind}
+	if *kind == "delivery" {
+		payload["jobs"] = *jobs
+		if *faults != "" {
+			var parsed map[string]any
+			if err := json.Unmarshal([]byte(*faults), &parsed); err != nil {
+				return nil, errors.New("--faults must be a JSON object")
+			}
+			payload["faults"] = parsed
+		}
+	}
 	if *modes != "" {
 		selected := []string{}
 		for _, mode := range strings.Split(*modes, ",") {

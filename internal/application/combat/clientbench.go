@@ -71,6 +71,9 @@ type BenchTarget struct {
 	AccountID       string
 	PlayerID        int64
 	LogicalServerID int64
+	// ContextID is the live session's gameplay context. The delivery bench's
+	// synthetic jobs are fenced to it like any other upload.
+	ContextID string
 }
 
 // Online reports a target the realtime process resolved to a live session.
@@ -102,10 +105,13 @@ type BenchJobWire struct {
 	JobIndex          int             `json:"job_index"`
 }
 
-// BenchPush is one delivery batch, at most d.BenchBatchSize jobs.
+// BenchPush is one delivery batch, at most d.BenchBatchSize jobs. Kind is
+// "delivery" for the MID 9901 throughput mode and empty for the timing bench.
 type BenchPush struct {
 	BenchID string         `json:"bench_id"`
 	JIT     d.BenchJIT     `json:"jit"`
+	Kind    string         `json:"kind,omitempty"`
+	Total   int            `json:"total_jobs,omitempty"`
 	Jobs    []BenchJobWire `json:"jobs"`
 }
 
@@ -141,6 +147,9 @@ type BenchRun struct {
 	Results     map[int]d.BenchUpload
 	Sent        int
 	PushFailure string
+	// Delivery is set for a delivery-throughput run and nil for the settled
+	// timing bench.
+	Delivery *BenchDeliveryState
 }
 
 // ClientBenchRuns is the bounded process-local store. Lost on restart, which
@@ -151,6 +160,7 @@ type ClientBenchRuns struct {
 	runs      map[string]*BenchRun
 	order     []string
 	reports   map[benchReportKey]*benchReportBuffer
+	delivery  map[ids.UUID]BenchDeliveryBinding
 }
 
 type benchReportKey struct {
@@ -169,7 +179,7 @@ type benchReportBuffer struct {
 func NewClientBenchRuns(startedAt time.Time) *ClientBenchRuns {
 	return &ClientBenchRuns{
 		startedAt: startedAt.UTC(), runs: make(map[string]*BenchRun, BenchMaxRuns),
-		reports: make(map[benchReportKey]*benchReportBuffer),
+		reports: make(map[benchReportKey]*benchReportBuffer), delivery: make(map[ids.UUID]BenchDeliveryBinding),
 	}
 }
 
@@ -193,6 +203,11 @@ func (runs *ClientBenchRuns) Create(run *BenchRun) {
 	for len(runs.order) >= BenchMaxRuns {
 		oldest := runs.order[0]
 		runs.order = runs.order[1:]
+		if evicted, found := runs.runs[oldest]; found && evicted.Delivery != nil {
+			for _, job := range evicted.Delivery.Jobs {
+				delete(runs.delivery, job.AttemptID)
+			}
+		}
 		delete(runs.runs, oldest)
 	}
 	runs.runs[run.ID] = run
@@ -404,6 +419,22 @@ func copyBenchRun(run *BenchRun) BenchRun {
 	for index, upload := range run.Results {
 		cloned.Results[index] = upload
 	}
+	if run.Delivery != nil {
+		delivery := *run.Delivery
+		delivery.Jobs = append([]BenchDeliveryJob(nil), run.Delivery.Jobs...)
+		for index := range delivery.Jobs {
+			delivery.Jobs[index].report = append([]byte(nil), run.Delivery.Jobs[index].report...)
+		}
+		delivery.Requests = append([]BenchDeliveryRequest(nil), run.Delivery.Requests...)
+		for index := range delivery.Requests {
+			delivery.Requests[index].States = append([]string(nil), run.Delivery.Requests[index].States...)
+		}
+		if run.Delivery.maxOutboxDepth != nil {
+			depth := *run.Delivery.maxOutboxDepth
+			delivery.maxOutboxDepth = &depth
+		}
+		cloned.Delivery = &delivery
+	}
 	return cloned
 }
 
@@ -470,6 +501,10 @@ type BenchStartRequest struct {
 	PerMode   int
 	Modes     []d.ModeKey
 	JIT       d.BenchJIT
+	// Kind selects the timing bench (default) or the delivery-throughput bench.
+	Kind   string
+	Jobs   int
+	Faults d.BenchFaults
 }
 
 // BenchStarted is the start reply: the run id the status read asks for.
@@ -483,16 +518,41 @@ type BenchStarted struct {
 	JIT          d.BenchJIT      `json:"jit"`
 	Modes        []d.ModeKey     `json:"modes"`
 	ProcessLocal bool            `json:"process_local"`
+	Kind         string          `json:"kind"`
+	Jobs         int             `json:"jobs,omitempty"`
+	Faults       d.BenchFaults   `json:"faults,omitempty"`
 }
 
 // Start checks the target, records a process-local run and begins the reference
 // preparation in the background. It refuses an offline account or a missing
 // delivery channel.
 func (service ClientBenchService) Start(ctx context.Context, request BenchStartRequest) (BenchStarted, error) {
-	if service.Delivery == nil || service.Runs == nil || service.Store == nil || service.Prepare == nil || service.Resolver == nil {
+	if service.Delivery == nil || service.Runs == nil || service.Store == nil || service.Prepare == nil {
 		return BenchStarted{}, d.ErrBenchUnavailable
 	}
-	if request.PerMode < 1 || request.PerMode > d.BenchMaxPerMode || !request.JIT.Valid() || !validAccountID(request.AccountID) {
+	if request.Kind == "" {
+		request.Kind = d.BenchKindTiming
+	}
+	if request.Kind != d.BenchKindTiming && request.Kind != d.BenchKindDelivery {
+		return BenchStarted{}, d.ErrBenchInvalidRequest
+	}
+	if request.Kind == d.BenchKindTiming && service.Resolver == nil {
+		return BenchStarted{}, d.ErrBenchUnavailable
+	}
+	if !request.JIT.Valid() || !validAccountID(request.AccountID) || request.Faults.Validate() != nil {
+		return BenchStarted{}, d.ErrBenchInvalidRequest
+	}
+	if request.Kind == d.BenchKindDelivery {
+		if request.Jobs == 0 {
+			request.Jobs = d.BenchDefaultDeliveryJobs
+		}
+		if request.Jobs < 1 || request.Jobs > d.BenchMaxDeliveryJobs {
+			return BenchStarted{}, d.ErrBenchInvalidRequest
+		}
+		if request.PerMode < 1 {
+			request.PerMode = 1
+		}
+	} else if request.PerMode < 1 || request.PerMode > d.BenchMaxPerMode {
 		return BenchStarted{}, d.ErrBenchInvalidRequest
 	}
 	target, online, err := service.Delivery.Target(ctx, request.AccountID)
@@ -501,6 +561,9 @@ func (service ClientBenchService) Start(ctx context.Context, request BenchStartR
 	}
 	if !online {
 		return BenchStarted{}, d.ErrBenchOffline
+	}
+	if request.Kind == d.BenchKindDelivery && target.ContextID == "" {
+		return BenchStarted{}, d.ErrBenchUnavailable
 	}
 	id, err := service.newID()
 	if err != nil {
@@ -515,14 +578,17 @@ func (service ClientBenchService) Start(ctx context.Context, request BenchStartR
 		ID: id, Target: target, PerMode: request.PerMode, JIT: request.JIT,
 		State: d.BenchPreparing, StartedAt: now, Modes: modes, Results: make(map[int]d.BenchUpload),
 	}
+	if request.Kind == d.BenchKindDelivery {
+		run.Delivery = &BenchDeliveryState{Faults: request.Faults, IssuedAt: now}
+	}
 	service.Runs.Create(run)
 	// The references warm the 22 MB corpus and resolve one battle per job, far
 	// past the operator bus's transaction. The effects outlive the request.
-	go service.prepareAndPush(context.WithoutCancel(ctx), run, request.Modes)
+	go service.prepareAndPush(context.WithoutCancel(ctx), run, request.Modes, request.Jobs)
 	return BenchStarted{
 		BenchID: id, State: d.BenchPreparing, Account: target.AccountID, Player: target.PlayerID,
 		Server: target.LogicalServerID, PerMode: request.PerMode, JIT: request.JIT,
-		Modes: request.Modes, ProcessLocal: true,
+		Modes: request.Modes, ProcessLocal: true, Kind: request.Kind, Jobs: request.Jobs, Faults: request.Faults,
 	}, nil
 }
 
@@ -562,7 +628,11 @@ func (service ClientBenchService) newSeed() ([6]uint32, error) {
 // prepareAndPush is the run's background half: read the samples, build every
 // job with the clientissue seam, resolve the server reference, then deliver in
 // batches of at most d.BenchBatchSize.
-func (service ClientBenchService) prepareAndPush(ctx context.Context, run *BenchRun, modes []d.ModeKey) {
+func (service ClientBenchService) prepareAndPush(ctx context.Context, run *BenchRun, modes []d.ModeKey, deliveryJobs int) {
+	if run.Delivery != nil {
+		service.prepareDelivery(ctx, run, modes, deliveryJobs)
+		return
+	}
 	samples, err := service.readSamples(ctx, run.Target.LogicalServerID, modes, run.PerMode)
 	if err != nil {
 		service.Runs.Update(run.ID, func(current *BenchRun) {
@@ -601,7 +671,7 @@ func (service ClientBenchService) prepareAndPush(ctx context.Context, run *Bench
 	if failure != nil || len(jobs) == 0 {
 		return
 	}
-	service.push(ctx, run.ID, run.Target, run.JIT, wire)
+	service.push(ctx, run.ID, run.Target, run.JIT, "", wire)
 }
 
 // readSamples selects the newest settled attempt per requested mode in one
@@ -728,8 +798,8 @@ const benchPushPayloadBudget = 56 * 1024
 // push delivers the wire jobs in order, one batch per call, and counts only
 // the jobs a successful batch carried. A refused batch fails the run visibly
 // instead of leaving it stalled in READY.
-func (service ClientBenchService) push(ctx context.Context, id string, target BenchTarget, jit d.BenchJIT, wire []BenchJobWire) {
-	for _, batch := range benchPushBatches(id, jit, wire) {
+func (service ClientBenchService) push(ctx context.Context, id string, target BenchTarget, jit d.BenchJIT, kind string, wire []BenchJobWire) {
+	for _, batch := range benchPushBatches(id, jit, kind, wire) {
 		pushContext, cancel := context.WithTimeout(ctx, 10*time.Second)
 		err := service.Delivery.Push(pushContext, target, batch)
 		cancel()
@@ -748,7 +818,7 @@ func (service ClientBenchService) push(ctx context.Context, id string, target Be
 // benchPushBatches splits the wire jobs so every push estimates under the
 // payload budget as well as the batch size cap; a single oversized job still
 // travels alone so the channel names the refusal instead of dropping it.
-func benchPushBatches(id string, jit d.BenchJIT, wire []BenchJobWire) []BenchPush {
+func benchPushBatches(id string, jit d.BenchJIT, kind string, wire []BenchJobWire) []BenchPush {
 	estimated := (len(wire) + d.BenchBatchSize - 1) / d.BenchBatchSize
 	batches := make([]BenchPush, 0, estimated)
 	for start := 0; start < len(wire); {
@@ -764,7 +834,7 @@ func benchPushBatches(id string, jit d.BenchJIT, wire []BenchJobWire) []BenchPus
 		if end == start {
 			end = start + 1
 		}
-		batches = append(batches, BenchPush{BenchID: id, JIT: jit, Jobs: append([]BenchJobWire(nil), wire[start:end]...)})
+		batches = append(batches, BenchPush{BenchID: id, JIT: jit, Kind: kind, Total: len(wire), Jobs: append([]BenchJobWire(nil), wire[start:end]...)})
 		start = end
 	}
 	return batches
