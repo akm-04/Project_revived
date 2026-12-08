@@ -171,8 +171,9 @@ func (service ClientBenchService) failDeliveryPreparation(runID string, cause er
 	})
 }
 
-// buildDeliveryJobs cycles the requested modes, minting one fresh synthetic
-// attempt per job so no settled attempt is ever re-addressed. The prepared
+// buildDeliveryJobs cycles the requested modes and their samples until it has
+// the wanted count, minting one fresh synthetic attempt per job so no settled
+// attempt is ever re-addressed. The prepared
 // input is the server's canonical bytes, exactly as the timing bench sends it.
 func (service ClientBenchService) buildDeliveryJobs(run *BenchRun, modes []d.ModeKey, wanted int, samples map[d.ModeKey][]BenchSample, snapshots map[string][]byte) ([]d.BenchJob, []BenchJobWire, bool, error) {
 	jobs := make([]d.BenchJob, 0, wanted)
@@ -186,12 +187,13 @@ func (service ClientBenchService) buildDeliveryJobs(run *BenchRun, modes []d.Mod
 				break
 			}
 			modeSamples := samples[mode]
-			cursor := cursors[mode]
-			if cursor >= len(modeSamples) {
+			if len(modeSamples) == 0 {
 				continue
 			}
+			cursor := cursors[mode]
 			cursors[mode] = cursor + 1
-			sample := modeSamples[cursor]
+			// a sample is reused with a fresh seed once a mode's settled samples run out
+			sample := modeSamples[cursor%len(modeSamples)]
 			payload, ok := snapshots[sample.SnapshotHash]
 			if !ok {
 				return nil, nil, false, fmt.Errorf("%w: snapshot %s", d.ErrIntegrity, sample.SnapshotHash)
