@@ -893,6 +893,7 @@ local function gxbBattleUpload(hold)
 			settle()
 			return
 		end
+		local syncStartedAt = gxbBattleClockMs()
 		local issued = pcall(function()
 			hold.backend:webRequest_(GXB_BATTLE_UPLOAD_MID, body, function(errorCode, response)
 				if hold.abandoned or hold.finished then
@@ -918,10 +919,16 @@ local function gxbBattleUpload(hold)
 					send()
 					return
 				end
+				-- The outbox resends this failure itself; without this the stock
+				-- completion toasts the code (35033 "server is busy") after we return.
+				if type(response) == "table" then
+					response.error_code = nil
+				end
 				settle()
 				stopForResend()
 			end, nil, true, false)
 		end)
+		gxbBattleTimingMark(string.format("upload_sync results=%d ms=%d", #chunk, math.floor(gxbBattleClockMs() - syncStartedAt)))
 		if not issued then
 			settle()
 			stopForResend()
@@ -954,7 +961,14 @@ gxbBattleFinishJob = function(hold)
 		wallMS = GXB_BATTLE_MAX_ENGINE_MS
 	end
 	gxbBattleTiming("battle_job " .. tostring(type(job) == "table" and job.mode or "unknown"), hold.jobStartedAt)
+	local bodyStartedAt = gxbBattleClockMs()
 	local body = gxbBattleUploadBody(job, result, { wall_ms = wallMS, setup_ms = result.setup_ms or 0 })
+	local finishedAt = gxbBattleClockMs()
+	-- LQ-43 measurement: where a job's wall time goes besides the engine.
+	gxbBattleTimingMark(string.format("battle_phase mode=%s wall=%d setup=%d engine=%d body=%d",
+		tostring(type(job) == "table" and job.mode or "unknown"), wallMS, result.setup_ms or 0, result.engine_ms or 0,
+		math.floor(finishedAt - bodyStartedAt)))
+	hold.lastFinishedAt = finishedAt
 	local attemptID = body.attempt_id
 	if type(attemptID) == "string" and hold.outbox[attemptID] == nil then
 		hold.outbox[attemptID] = body
@@ -1001,6 +1015,9 @@ gxbBattleBeginNext = function(hold)
 		hold.nextJob = hold.nextJob + 1
 		hold.currentJob = job
 		hold.jobStartedAt = gxbBattleClockMs()
+		if hold.lastFinishedAt ~= nil then
+			gxbBattleTimingMark(string.format("battle_gap ms=%d", math.floor(hold.jobStartedAt - hold.lastFinishedAt)))
+		end
 		if hold.delivery and type(job.attempt_id) == "string" then
 			hold.deliveryRuns[job.attempt_id] = (hold.deliveryRuns[job.attempt_id] or 0) + 1
 		end

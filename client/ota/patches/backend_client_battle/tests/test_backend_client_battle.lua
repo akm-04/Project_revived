@@ -789,6 +789,24 @@ do
 	ok(callbacks.count == 0, "20003 on the re-send abandoned the terminal callback")
 end
 
+-- 7b. A failure the outbox resends itself raises no stock toast (LQ-43) -------
+do
+	local backend = buildBackend(CAPABLE)
+	local job = makeJob({ attempt_id = "77777777-7777-7777-7777-77777777777b" })
+	local start = #httpRequests
+	local held = sendBattle(backend, function() end)
+	held:complete(cjson.encode({ error_code = 39901, jobs = { job } }), 200)
+	local toasted = {}
+	local stockGetContent = xyd.tables.message.getContent
+	xyd.tables.message.getContent = function(_, code)
+		toasted[#toasted + 1] = code
+		return nil
+	end
+	findUpload(start):complete(cjson.encode({ error_code = 35033, error_msg = "" }), 503)
+	xyd.tables.message.getContent = stockGetContent
+	ok(#toasted == 0, "a handled 35033 upload failure looked up no stock toast")
+end
+
 -- 8. Duplicate 39901 for an active attempt set is deduplicated ---------------
 do
 	local backend = buildBackend(CAPABLE)
