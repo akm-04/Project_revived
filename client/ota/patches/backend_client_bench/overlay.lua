@@ -532,9 +532,14 @@ local function gxbBenchUpload(run, job, result, wallMS, before, after, engineMS)
 			end
 			if errorCode == xyd.error.OK then
 				if gxbBenchReportRequested(response, job.job_index) then
-					gxbBenchUploadEvidence(run, job, gxbBenchScheduleNext)
+					gxbBenchUploadEvidence(run, job, function()
+						run.reports[job.job_index] = nil
+						gxbBenchScheduleNext()
+					end)
 					return
 				end
+				-- a matching job's report is never requested; holding 256 of them costs ~50 MB on the phone
+				run.reports[job.job_index] = nil
 				gxbBenchScheduleNext()
 				return
 			end
