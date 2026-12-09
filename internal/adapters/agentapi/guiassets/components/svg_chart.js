@@ -59,6 +59,9 @@ function compactNumber(value) {
   if (number >= 1000) {
     return (number / 1000).toFixed(number >= 10000 ? 0 : 1) + "k";
   }
+  if (Math.abs(number) < 10 && !Number.isInteger(number)) {
+    return String(Number(number.toFixed(2)));
+  }
   return String(Math.round(number));
 }
 
