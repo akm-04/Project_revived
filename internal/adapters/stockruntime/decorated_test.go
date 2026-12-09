@@ -197,12 +197,49 @@ func (p pendingFunctions) PendingFunctionAnnouncementIDs(context.Context, identi
 }
 
 func dispatchPending(pending pendingFunctions, mid uint16, body map[string]any, status int) httpedge.Response {
+	return dispatchPendingIn(&AnnouncementSessions{}, "session-1", pending, mid, body)
+}
+
+func dispatchPendingIn(announced *AnnouncementSessions, session string, pending pendingFunctions, mid uint16, body map[string]any) httpedge.Response {
+	ctx, _ := observability.WithRequestNote(context.Background())
+	observability.NoteActor(ctx, observability.RequestActor{PlayerID: 1000004, SessionID: session})
+	status := 200
 	return Decorated{
 		PendingFunctions: pending,
+		Announced:        announced,
 		Next: httpedge.DispatcherFunc(func(context.Context, httpedge.DispatchRequest) httpedge.Response {
 			return httpedge.Response{HTTPStatus: status, Body: body}
 		}),
-	}.Dispatch(resetContext(1000004), httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{MID: mid}})
+	}.Dispatch(ctx, httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{MID: mid}})
+}
+
+// BUGS #168: new_funcs_ reopens function_show and function 31 re-issues
+// LOAD_WORLD_MAP, so a pending announcement goes out once per session; a new
+// session (relog after a lost reply) gets it once more (BUGS #114).
+func TestDecoratedReplaysPendingAnnouncementOncePerSession(t *testing.T) {
+	announced := &AnnouncementSessions{}
+	first := dispatchPendingIn(announced, "session-1", pendingFunctions{31, 33}, 112, map[string]any{})
+	if !reflect.DeepEqual(first.Body["new_funcs_"], []int64{31, 33}) {
+		t.Fatalf("first reply new_funcs_ %v", first.Body["new_funcs_"])
+	}
+	for attempt := 0; attempt < 5; attempt++ {
+		again := dispatchPendingIn(announced, "session-1", pendingFunctions{31, 33}, 112, map[string]any{})
+		if _, present := again.Body["new_funcs_"]; present {
+			t.Fatalf("attempt %d replayed in the same session: %v", attempt, again.Body["new_funcs_"])
+		}
+	}
+	relog := dispatchPendingIn(announced, "session-2", pendingFunctions{33}, 56, map[string]any{})
+	if !reflect.DeepEqual(relog.Body["new_funcs_"], []int64{33}) {
+		t.Fatalf("new session new_funcs_ %v", relog.Body["new_funcs_"])
+	}
+	if _, present := dispatchPending(pendingFunctions{33}, 112, map[string]any{}, 200).Body["new_funcs_"]; !present {
+		t.Fatal("a fresh tracker did not replay")
+	}
+	if _, present := (Decorated{PendingFunctions: pendingFunctions{33}, Next: httpedge.DispatcherFunc(func(context.Context, httpedge.DispatchRequest) httpedge.Response {
+		return httpedge.Response{HTTPStatus: 200, Body: map[string]any{}}
+	})}).Dispatch(resetContext(1000004), httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{MID: 112}}).Body["new_funcs_"]; present {
+		t.Fatal("replay ran without a session tracker")
+	}
 }
 
 // BUGS #114: a function whose reply was lost repeats on later successful replies

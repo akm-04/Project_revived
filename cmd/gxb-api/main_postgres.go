@@ -2020,8 +2020,9 @@ func main() {
 	// the R6 undelivered-reply guard and the identity-activity touch: one decorator chain, resolved before the MID handler runs.
 	undeliveredMarks := undeliveredstore.Store{Pool: pool.Raw()}
 	replayWindow := envDurationWithin("GXB_UNDELIVERED_REPLAY_WINDOW", 10*time.Minute, time.Minute, 30*time.Minute)
+	announcedFunctions := &stockruntime.AnnouncementSessions{}
 	router.Wrap = func(d httpedge.Dispatcher) httpedge.Dispatcher {
-		return sessionActivity.Wrap(stockruntime.UndeliveredReplay{Next: stockruntime.Decorated{Next: d, DailyReset: dailyReset, PendingFunctions: i5db}, Authority: authority, Marks: undeliveredMarks, Window: replayWindow, Metrics: txMetrics})
+		return sessionActivity.Wrap(stockruntime.UndeliveredReplay{Next: stockruntime.Decorated{Next: d, DailyReset: dailyReset, PendingFunctions: i5db, Announced: announcedFunctions}, Authority: authority, Marks: undeliveredMarks, Window: replayWindow, Metrics: txMetrics})
 	}
 	for _, mid := range stockruntime.ItemsEnergyMIDs {
 		mustRegister(mid, energyDispatcher)
