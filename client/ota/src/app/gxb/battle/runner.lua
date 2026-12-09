@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V10 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V11 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- A job runs in a coroutine whose only yield point is the driver frame boundary
 -- (combat_next_frame -> frame_done). The instruction hook checks the wall-time
 -- budget and raises; it never yields. The hook and JIT switch exist only inside
@@ -7,7 +7,7 @@
 -- under the battle hook. The hook also trips only for the job's own coroutine.
 local runnerModule = {}
 
-runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V10"
+runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V11"
 
 local defaultBudgetMS = 10000
 -- Jobs run under the modal loading popup, so latency beats UI frame rate: each
@@ -18,10 +18,11 @@ local defaultFrameYield = 2000
 local defaultMemoryLimitKB = 524288
 local hookInstructions = 10000
 -- V6 Opt E: a single-job release runs one bounded incremental GC step; a full
--- collection waits for finishWave (end of an 8-job wave) unless the live heap
--- passes this ceiling, where the full collection runs at once as a safety
--- guard.
-local memoryCeilingKB = 471040
+-- collection waits for finishWave unless the heap grew this far past what the
+-- last full collection left. V11: the phone's whole-game heap sits above any
+-- fixed ceiling (~540 MB live, 12-08), so the old 460 MB ceiling full-collected
+-- after every job for ~320 ms while freeing ~15 MB.
+local releaseHeadroomKB = 65536
 
 -- V6 Opt B2a: the parsed table-class instances of one corpus, built once in a
 -- dedicated table-init environment and reused by every job of the same
@@ -308,8 +309,17 @@ function handleMethods:release()
 	-- guard still collects at once if the live heap passes the ceiling.
 	pcall(collectgarbage, "step", 200)
 	local counted, kilobytes = pcall(collectgarbage, "count")
-	if counted and type(kilobytes) == "number" and kilobytes > memoryCeilingKB then
+	if not counted or type(kilobytes) ~= "number" then
+		return
+	end
+	local engine = self.engine
+	if engine.collected_kb == nil or kilobytes < engine.collected_kb then
+		engine.collected_kb = kilobytes
+		return
+	end
+	if kilobytes > engine.collected_kb + releaseHeadroomKB then
 		pcall(collectgarbage, "collect")
+		engine.collected_kb = collectgarbage("count")
 	end
 end
 
@@ -542,6 +552,7 @@ end
 -- instead of once per job.
 function engineMethods:finishWave()
 	pcall(collectgarbage, "collect")
+	self.collected_kb = collectgarbage("count")
 	return true
 end
 
