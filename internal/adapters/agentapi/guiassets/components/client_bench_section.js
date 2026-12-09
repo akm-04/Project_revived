@@ -8,6 +8,7 @@ import { stateText } from "../state_text.js";
 import { describeReply, request } from "../transport.js";
 
 const startCommand = "/agent/v1/commands/combat.client_bench.start";
+const deleteCommand = "/agent/v1/commands/combat.client_bench.delete";
 const statusRead = "/agent/v1/reads/combat.client_bench.status";
 const historyRead = "/agent/v1/reads/combat.client_bench.history";
 const evidenceRead = "/agent/v1/reads/combat.client_bench.evidence";
@@ -237,7 +238,7 @@ export function renderClientBenchSection(container) {
   breakdownTable.append(breakdownHead, breakdownBody);
   summaryCard.append(summaryTitle, summaryFactsTable, summaryStatsTitle, summaryStatsTable, breakdownTitle, breakdownNote, breakdownTable);
 
-  container.append(status, formCard, progressCard, chartsCard, historyCard, summaryCard);
+  container.append(status, formCard, progressCard, summaryCard, chartsCard, historyCard);
 
   const state = { player: null, benchID: "", timer: null, status: null, history: [] };
 
@@ -656,6 +657,50 @@ export function renderClientBenchSection(container) {
       state.benchID = state.history[0].bench_id;
       await refresh();
     }
+    if (state.benchID === "" && state.status === null) {
+      hideRunViews();
+    }
+  }
+
+  async function deleteRun(run) {
+    const confirmation = await confirmAction({
+      title: "Delete bench run",
+      summary: "Delete bench " + run.bench_id + " and its stored job rows from the bench history. Nothing else is changed.",
+      confirmLabel: "Delete run",
+    });
+    if (confirmation === null) {
+      return;
+    }
+    const reply = await request(deleteCommand, {
+      method: "POST",
+      body: {
+        reason: confirmation.reason,
+        semantic_key: confirmation.semantic_key,
+        payload: { bench_id: run.bench_id },
+      },
+    });
+    if (reply.unauthorized) {
+      return;
+    }
+    if (!reply.ok) {
+      setStatus(status, describeReply(reply), "error");
+      return;
+    }
+    const wasShowing = state.benchID === run.bench_id;
+    if (wasShowing) {
+      state.benchID = "";
+      state.status = null;
+    }
+    setStatus(status, "Deleted bench " + run.bench_id + ".", "success");
+    await loadHistory();
+  }
+
+  function hideRunViews() {
+    progressCard.hidden = true;
+    chartsCard.hidden = true;
+    summaryCard.hidden = true;
+    tiles.hidden = true;
+    progressTable.hidden = true;
   }
 
   function fillHistoryTable() {
@@ -683,15 +728,31 @@ export function renderClientBenchSection(container) {
       ];
       line.append(...cells);
       const action = document.createElement("td");
+      const showing = state.benchID === run.bench_id;
+      if (showing) {
+        line.classList.add("table-active");
+        const badge = document.createElement("span");
+        badge.className = "badge bg-primary me-1";
+        badge.textContent = "Showing";
+        action.append(badge);
+      }
       const open = document.createElement("button");
       open.type = "button";
       open.className = "btn btn-sm btn-outline-secondary";
-      open.textContent = "Open";
+      open.textContent = showing ? "Showing" : "Open";
+      open.disabled = showing;
       open.addEventListener("click", () => {
         state.benchID = run.bench_id;
         void refresh();
       });
-      action.append(open);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn btn-sm btn-outline-danger ms-1";
+      remove.textContent = "Delete";
+      remove.addEventListener("click", () => {
+        void deleteRun(run);
+      });
+      action.append(open, remove);
       line.append(action);
       historyBody.append(line);
     }

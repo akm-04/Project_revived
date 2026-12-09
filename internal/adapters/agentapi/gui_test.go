@@ -1047,7 +1047,7 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 		`payload.fallback = value;`,
 		`showFallback(fallback);`,
 		`" · fallback "`,
-		`" · client failures without a fallback: "`,
+		`"Client failures without a fallback"`,
 		`Array.isArray(jobs.last_reasons)`,
 		`expected_revision: revision,`,
 		`mode.simulation === serverSimulation`,
@@ -1070,7 +1070,7 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 		`Array.isArray(state.status.unregistered)`,
 		`"These modes already run the battle on the player's device and cannot be changed: "`,
 		`"battle-simulation-revisions"`,
-		`"battle-simulation-jobs"`,
+		`"battle-simulation-job-counts"`,
 		`"Last admission refusals (newest first): "`,
 		`"Bench excluded: "`,
 		`title: "Reset to shipped defaults"`,
@@ -1087,6 +1087,86 @@ func TestGUIBattleSimulationPageKeepsTheRouteSwitchIntact(t *testing.T) {
 	}
 	if !strings.Contains(string(shell), `{ id: "battle_simulation", label: "Battle simulation engine", group: "Game" }`) {
 		t.Fatal("shell.js no longer registers the Battle simulation engine page")
+	}
+}
+
+// TestGUIBattleSimulationPageLayoutAndBenchDelete pins the 2026-12-09 owner
+// layout: the run summary sits under live progress before every chart, job
+// health is two tables at the bottom, the always-client tip and the per-mode
+// table live in the Battles resolve on card, history is a collapsed section,
+// and each bench history row can show or delete its run.
+func TestGUIBattleSimulationPageLayoutAndBenchDelete(t *testing.T) {
+	pageContents, err := guiAssets.ReadFile("guiassets/pages/battle_simulation.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(pageContents)
+	for _, required := range []string{
+		`import { collapsibleSection } from "../components/section.js";`,
+		`const jobMeanings = {`,
+		`ISSUED: "Waiting for the phone",`,
+		`UPLOADED: "Simulated on the phone",`,
+		`DECLINED: "Declined by the phone",`,
+		`EXPIRED: "Expired before an answer",`,
+		`FALLBACK: "Fell back to the server",`,
+		`perModeSection.id = "battle-simulation-per-mode";`,
+		`perModeSection.hidden = true;`,
+		`tableTitle.textContent = "Per-mode routes";`,
+		`perModeSection.hidden = group !== battleRouteCustom;`,
+		`apply.hidden = group !== battleRouteCustom;`,
+		`routeCard.append(perModeSection);`,
+		`routeCard.append(clientRule, clientNote);`,
+		`"Server: the server runs every battle of this mode."`,
+		`"Player's phone: the phone runs it and uploads the result; the server checks it."`,
+		`"Automatic: the server decides per battle from live load: phone when, in the last "`,
+		`" ms; otherwise server. The samples reset when the backend restarts.",`,
+		`"Configured = what you chose; Effective now = what the server uses right now; Runs on = the choices for this mode; Bench = whether this mode may be benchmarked.",`,
+		`collapsibleSection("Route settings history", { id: "route-settings-history", page: "battle_simulation" })`,
+		`"Restore re-applies an older route setting as a new revision."`,
+		`revisionsSection.body.append(revisionsNote, revisionsTable, revisionsStatus);`,
+		`for (const label of ["State", "Meaning", "Count"]) {`,
+		`for (const label of ["Mode", "Outcome", "What happened", "Reason", "When (local time)"]) {`,
+		`failuresTitle.textContent = "Recent client failures (newest first)";`,
+		`countsBody.id = "battle-simulation-job-count-rows";`,
+		`failuresBody.id = "battle-simulation-job-failure-rows";`,
+		`"Counts cover jobs "`,
+		`formatTimeText(entry.at)`,
+		`container.append(heading, help, status, summary, routeCard, revisionsCard);`,
+		`container.append(benchHeading, benchSection, jobsCard);`,
+	} {
+		if !strings.Contains(page, required) {
+			t.Fatalf("battle simulation layout lost %q", required)
+		}
+	}
+	for _, removed := range []string{`"Server-resolved modes"`, `"Revision history"`, `"Always on the player's device"`, `clientCard`, `tableCard`} {
+		if strings.Contains(page, removed) {
+			t.Fatalf("battle simulation still carries the old card %q", removed)
+		}
+	}
+
+	benchContents, err := guiAssets.ReadFile("guiassets/components/client_bench_section.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bench := string(benchContents)
+	for _, required := range []string{
+		`const deleteCommand = "/agent/v1/commands/combat.client_bench.delete";`,
+		`container.append(status, formCard, progressCard, summaryCard, chartsCard, historyCard);`,
+		`const showing = state.benchID === run.bench_id;`,
+		`line.classList.add("table-active");`,
+		`badge.textContent = "Showing";`,
+		`open.textContent = showing ? "Showing" : "Open";`,
+		`open.disabled = showing;`,
+		`remove.textContent = "Delete";`,
+		`void deleteRun(run);`,
+		`title: "Delete bench run",`,
+		`payload: { bench_id: run.bench_id },`,
+		`const wasShowing = state.benchID === run.bench_id;`,
+		`await loadHistory();`,
+	} {
+		if !strings.Contains(bench, required) {
+			t.Fatalf("client bench history lost %q", required)
+		}
 	}
 }
 
@@ -1319,7 +1399,7 @@ func TestGUIWordingKeepsInternalValuesOffTheScreen(t *testing.T) {
 		`AUTO: "automatic",`,
 		`factory: "Shipped defaults",`,
 		`routeText(row.effective)`,
-		`jobStateText(count.state)`,
+		`jobStateText(entry.state)`,
 		`applied.append(formatTime(revision.applied_at));`,
 		`refusals.map(formatTimeText)`,
 		`command.title = revision.command;`,

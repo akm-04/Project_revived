@@ -210,6 +210,33 @@ func (runs *ClientBenchRuns) Create(run *BenchRun) {
 	runs.order = append(runs.order, run.ID)
 }
 
+// Delete drops one run and its delivery bindings from the process store.
+// The persisted history is removed by the caller before this is called.
+func (runs *ClientBenchRuns) Delete(runID string) bool {
+	if runs == nil {
+		return false
+	}
+	runs.mutex.Lock()
+	defer runs.mutex.Unlock()
+	run, found := runs.runs[runID]
+	if !found {
+		return false
+	}
+	if run.Delivery != nil {
+		for _, job := range run.Delivery.Jobs {
+			delete(runs.delivery, job.AttemptID)
+		}
+	}
+	delete(runs.runs, runID)
+	for index, id := range runs.order {
+		if id == runID {
+			runs.order = append(runs.order[:index], runs.order[index+1:]...)
+			break
+		}
+	}
+	return true
+}
+
 // Get returns a deep copy so a reader never races the preparing goroutine.
 func (runs *ClientBenchRuns) Get(id string) (BenchRun, bool) {
 	if runs == nil {

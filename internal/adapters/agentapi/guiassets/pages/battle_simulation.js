@@ -2,6 +2,7 @@
 
 import { renderClientBenchSection } from "../components/client_bench_section.js";
 import { confirmAction } from "../components/confirm_action.js";
+import { collapsibleSection } from "../components/section.js";
 import { formatTime, formatTimeText, pageHeader, setStatus } from "../components/format.js";
 import { stateText } from "../state_text.js";
 import { describeReply, request } from "../transport.js";
@@ -38,6 +39,13 @@ const jobWords = {
   DECLINED: "declined by the phone",
   EXPIRED: "expired before an answer",
   FALLBACK: "fell back to the server",
+};
+const jobMeanings = {
+  ISSUED: "Waiting for the phone",
+  UPLOADED: "Simulated on the phone",
+  DECLINED: "Declined by the phone",
+  EXPIRED: "Expired before an answer",
+  FALLBACK: "Fell back to the server",
 };
 const revisionActionWords = {
   factory: "Shipped defaults",
@@ -141,11 +149,16 @@ export function renderPage(container, context) {
   fallbackGroup.append(fallbackLegend, fallbackOptions, fallbackStatus);
   routeCard.append(routeTitle, routeGroup, fallbackGroup);
 
-  const tableCard = document.createElement("div");
-  tableCard.className = "card card-body mb-3";
+  const perModeSection = document.createElement("div");
+  perModeSection.className = "mt-3";
+  perModeSection.id = "battle-simulation-per-mode";
+  perModeSection.hidden = true;
+  const perModeLegend = document.createElement("div");
+  perModeLegend.className = "module-help mb-2";
+  perModeLegend.id = "battle-simulation-per-mode-legend";
   const tableTitle = document.createElement("h2");
-  tableTitle.className = "card-title";
-  tableTitle.textContent = "Server-resolved modes";
+  tableTitle.className = "h5";
+  tableTitle.textContent = "Per-mode routes";
   const responsive = document.createElement("div");
   responsive.className = "table-responsive";
   const table = document.createElement("table");
@@ -163,7 +176,7 @@ export function renderPage(container, context) {
   body.id = "battle-simulation-rows";
   table.append(head, body);
   responsive.append(table);
-  tableCard.append(tableTitle, responsive);
+  perModeSection.append(perModeLegend, tableTitle, responsive);
 
   const actions = document.createElement("div");
   actions.className = "action-row mt-2";
@@ -188,29 +201,63 @@ export function renderPage(container, context) {
   apply.textContent = "Apply";
   apply.disabled = true;
   actions.append(pending, discard, reset, apply);
-  tableCard.append(actions);
+  perModeSection.append(actions);
+  routeCard.append(perModeSection);
+  const clientRule = document.createElement("hr");
+  const clientNote = document.createElement("p");
+  clientNote.className = "module-help mb-0";
+  clientNote.id = "battle-simulation-client-modes";
+  routeCard.append(clientRule, clientNote);
 
   const jobsCard = document.createElement("div");
   jobsCard.className = "card card-body mb-3";
   const jobsTitle = document.createElement("h2");
   jobsTitle.className = "card-title";
   jobsTitle.textContent = "Client job health";
-  const jobsLine = document.createElement("p");
-  jobsLine.className = "mb-1";
-  jobsLine.id = "battle-simulation-jobs";
+  const jobsNote = document.createElement("p");
+  jobsNote.className = "module-help mb-2";
+  jobsNote.id = "battle-simulation-jobs-note";
+  const countsTable = document.createElement("table");
+  countsTable.className = "table table-sm";
+  countsTable.id = "battle-simulation-job-counts";
+  const countsHead = document.createElement("thead");
+  const countsHeadRow = document.createElement("tr");
+  for (const label of ["State", "Meaning", "Count"]) {
+    const cell = document.createElement("th");
+    cell.textContent = label;
+    countsHeadRow.append(cell);
+  }
+  countsHead.append(countsHeadRow);
+  const countsBody = document.createElement("tbody");
+  countsBody.id = "battle-simulation-job-count-rows";
+  countsTable.append(countsHead, countsBody);
+  const failuresTitle = document.createElement("h3");
+  failuresTitle.className = "h5 mt-3";
+  failuresTitle.textContent = "Recent client failures (newest first)";
+  const failuresTable = document.createElement("table");
+  failuresTable.className = "table table-sm";
+  failuresTable.id = "battle-simulation-job-failures";
+  const failuresHead = document.createElement("thead");
+  const failuresHeadRow = document.createElement("tr");
+  for (const label of ["Mode", "Outcome", "What happened", "Reason", "When (local time)"]) {
+    const cell = document.createElement("th");
+    cell.textContent = label;
+    failuresHeadRow.append(cell);
+  }
+  failuresHead.append(failuresHeadRow);
+  const failuresBody = document.createElement("tbody");
+  failuresBody.id = "battle-simulation-job-failure-rows";
+  failuresTable.append(failuresHead, failuresBody);
   const refusalsLine = document.createElement("p");
   refusalsLine.className = "module-help mb-0";
   refusalsLine.id = "battle-simulation-refusals";
-  jobsCard.append(jobsTitle, jobsLine, refusalsLine);
+  jobsCard.append(jobsTitle, jobsNote, countsTable, failuresTitle, failuresTable, refusalsLine);
 
-  const revisionsCard = document.createElement("div");
-  revisionsCard.className = "card card-body mb-3";
-  const revisionsTitle = document.createElement("h2");
-  revisionsTitle.className = "card-title";
-  revisionsTitle.textContent = "Revision history";
+  const revisionsSection = collapsibleSection("Route settings history", { id: "route-settings-history", page: "battle_simulation" });
+  const revisionsCard = revisionsSection.element;
   const revisionsNote = document.createElement("p");
-  revisionsNote.className = "module-help";
-  revisionsNote.textContent = "Restoring writes a past revision as the next revision; the history is append-only.";
+  revisionsNote.className = "module-help mb-2";
+  revisionsNote.textContent = "Restore re-applies an older route setting as a new revision.";
   const revisionsTable = document.createElement("table");
   revisionsTable.className = "table table-sm";
   revisionsTable.id = "battle-simulation-revisions";
@@ -229,26 +276,16 @@ export function renderPage(container, context) {
   revisionsStatus.className = "status";
   revisionsStatus.id = "battle-simulation-revisions-status";
   revisionsStatus.setAttribute("role", "status");
-  revisionsCard.append(revisionsTitle, revisionsNote, revisionsTable, revisionsStatus);
+  revisionsSection.body.append(revisionsNote, revisionsTable, revisionsStatus);
 
-  const clientCard = document.createElement("div");
-  clientCard.className = "card card-body";
-  const clientTitle = document.createElement("h2");
-  clientTitle.className = "card-title";
-  clientTitle.textContent = "Always on the player's device";
-  const clientNote = document.createElement("p");
-  clientNote.className = "module-help mb-0";
-  clientNote.id = "battle-simulation-client-modes";
-  clientCard.append(clientTitle, clientNote);
-
-  container.append(heading, help, status, summary, routeCard, tableCard, jobsCard, revisionsCard, clientCard);
+  container.append(heading, help, status, summary, routeCard, revisionsCard);
 
   const benchHeading = document.createElement("h2");
   benchHeading.className = "mt-4 mb-2";
   benchHeading.textContent = "Client bench";
   const benchSection = document.createElement("div");
   benchSection.id = "battle-simulation-client-bench";
-  container.append(benchHeading, benchSection);
+  container.append(benchHeading, benchSection, jobsCard);
   renderClientBenchSection(benchSection);
 
   const state = { status: null, staged: new Map(), revisions: [] };
@@ -313,14 +350,20 @@ export function renderPage(container, context) {
 
   function showPerModeTable() {
     routeInputs[battleRouteCustom].checked = true;
-    tableCard.hidden = false;
+    perModeSection.hidden = false;
+    apply.hidden = false;
   }
 
   function showRouteGroup(group) {
     for (const [choice, input] of Object.entries(routeInputs)) {
       input.checked = choice === group;
     }
-    tableCard.hidden = group !== battleRouteCustom;
+    perModeSection.hidden = group !== battleRouteCustom;
+    apply.hidden = group !== battleRouteCustom;
+    if (group !== battleRouteCustom) {
+      state.staged.clear();
+      updatePending();
+    }
     if (group === battleRouteServer) {
       routeStatus.textContent = "Every switchable mode resolves on the server.";
       return;
@@ -468,34 +511,70 @@ export function renderPage(container, context) {
       " · fallback " + (fallback === fallbackNone ? "visible failure" : "server re-run") +
       " · automatic switching " + autoState + " · this process only, counting from " + formatTimeText(auto.reset_at_restart);
     showFallback(fallback);
+    fillPerModeLegend();
     fillJobs();
+  }
+
+  function fillPerModeLegend() {
+    const auto = state.status.auto && typeof state.status.auto === "object" ? state.status.auto : {};
+    const lines = [
+      "Server: the server runs every battle of this mode.",
+      "Player's phone: the phone runs it and uploads the result; the server checks it.",
+      "Automatic: the server decides per battle from live load: phone when, in the last " + numberValue(auto.saturated_window_seconds) +
+        " s, admission refusals reached " + numberValue(auto.saturated_threshold) +
+        ", or when at least " + numberValue(auto.min_samples) + " server resolves have a p95 at or above " +
+        numberValue(auto.p95_resolve_ms) + " ms; otherwise server. The samples reset when the backend restarts.",
+      "Configured = what you chose; Effective now = what the server uses right now; Runs on = the choices for this mode; Bench = whether this mode may be benchmarked.",
+    ];
+    perModeLegend.replaceChildren();
+    for (const lineText of lines) {
+      const line = document.createElement("p");
+      line.className = "mb-1";
+      line.textContent = lineText;
+      perModeLegend.append(line);
+    }
   }
 
   function fillJobs() {
     const jobs = state.status.jobs && typeof state.status.jobs === "object" ? state.status.jobs : {};
-    jobsLine.removeAttribute("title");
+    countsBody.replaceChildren();
+    failuresBody.replaceChildren();
     if (jobs.available && Array.isArray(jobs.counts)) {
-      const noneFailures = Number.isInteger(jobs.client_failures_none) ? jobs.client_failures_none : 0;
-      const serverFallbacks = Number.isInteger(jobs.server_fallbacks) ? jobs.server_fallbacks : 0;
-      jobsLine.textContent = (jobs.note ? jobs.note + ": " : "") + jobs.counts
-        .map((count) => jobStateText(count.state) + ": " + count.count)
-        .join(" · ") + " · client failures without a fallback: " + noneFailures + " · server fallbacks: " + serverFallbacks;
-      jobsLine.title = jobs.counts.map((count) => count.state + " " + count.producer + " " + count.count).join(" · ");
+      const counts = new Map(jobs.counts.map((count) => [count.state, numberValue(count.count)]));
+      const noneFailures = numberValue(jobs.client_failures_none);
+      const serverFallbacks = numberValue(jobs.server_fallbacks);
+      for (const stateName of ["UPLOADED", "DECLINED", "EXPIRED", "FALLBACK", "ISSUED"]) {
+        const count = stateName === "FALLBACK" ? serverFallbacks : (counts.get(stateName) || 0);
+        const line = document.createElement("tr");
+        const name = document.createElement("th");
+        name.textContent = stateName;
+        line.append(name, textCell(jobMeanings[stateName]), textCell(count));
+        countsBody.append(line);
+      }
+      const noneLine = document.createElement("tr");
+      const noneName = document.createElement("th");
+      noneName.textContent = "NONE failures";
+      noneLine.append(noneName, textCell("Client failures without a fallback"), textCell(noneFailures));
+      countsBody.append(noneLine);
+      jobsNote.textContent = "Counts cover jobs " + (typeof jobs.note === "string" ? jobs.note : "still within job retention") + ".";
     } else {
-      jobsLine.textContent = typeof jobs.note === "string" ? jobs.note : "Job counts are not available.";
+      emptyCell(countsBody, 3, typeof jobs.note === "string" ? jobs.note : "Job counts are not available.");
+    }
+    const lastReasons = Array.isArray(jobs.last_reasons) ? jobs.last_reasons : [];
+    if (lastReasons.length === 0) {
+      emptyCell(failuresBody, 5, "No client job failure in the retention window.");
+    }
+    for (const entry of lastReasons) {
+      const happened = entry.fallback === fallbackNone ? "failed visibly" : "fell back to the server";
+      const line = document.createElement("tr");
+      line.append(textCell(textValue(entry.mode)), textCell(jobStateText(entry.state)), textCell(happened),
+        textCell(textValue(entry.reason)), textCell(formatTimeText(entry.at)));
+      failuresBody.append(line);
     }
     const auto = state.status.auto && typeof state.status.auto === "object" ? state.status.auto : {};
     const refusals = Array.isArray(auto.last_refusals) ? auto.last_refusals : [];
-    const refusalText = refusals.length === 0 ? "Last admission refusals: none in this process." :
+    refusalsLine.textContent = refusals.length === 0 ? "Last admission refusals: none in this process." :
       "Last admission refusals (newest first): " + refusals.map(formatTimeText).join(", ");
-    const lastReasons = Array.isArray(jobs.last_reasons) ? jobs.last_reasons : [];
-    const reasonText = lastReasons.length === 0 ? "No client job failure in the retention window." :
-      "Last client job failures (newest first): " + lastReasons.map((entry) =>
-        entry.mode + " " + entry.state + " " +
-        (entry.fallback === fallbackNone ? "failed visibly" : "fell back to the server") +
-        (entry.reason ? " (" + entry.reason + ")" : "")
-      ).join("; ") + ".";
-    refusalsLine.textContent = refusalText + " " + reasonText;
   }
 
   async function load() {
@@ -732,4 +811,28 @@ function jobStateText(jobState) {
 
 function revisionActionText(command) {
   return revisionActionWords[command] || "unknown";
+}
+
+function textCell(value) {
+  const cell = document.createElement("td");
+  cell.textContent = String(value);
+  return cell;
+}
+
+function emptyCell(body, columns, message) {
+  const line = document.createElement("tr");
+  const cell = document.createElement("td");
+  cell.colSpan = columns;
+  cell.className = "hint";
+  cell.textContent = message;
+  line.append(cell);
+  body.append(line);
+}
+
+function textValue(value) {
+  return typeof value === "string" && value !== "" ? value : "—";
+}
+
+function numberValue(value) {
+  return Number.isFinite(Number(value)) ? Number(value) : 0;
 }

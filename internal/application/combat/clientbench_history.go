@@ -118,6 +118,28 @@ func (store BenchHistoryStore) Read(benchID string) (BenchRunRecord, error) {
 	return record, nil
 }
 
+// Delete removes one run's history file and its evidence folder. The run's
+// job rows live in that one record, so no other run or owner is touched.
+func (store BenchHistoryStore) Delete(benchID string) error {
+	if !store.Configured() {
+		return errBenchHistoryUnavailable
+	}
+	if !d.ValidBenchID(benchID) {
+		return d.ErrInvalid
+	}
+	err := os.Remove(store.Path(benchID))
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return d.ErrBenchUnknownRun
+		}
+		return err
+	}
+	if store.EvidenceRoot != "" {
+		_ = os.RemoveAll(filepath.Join(store.EvidenceRoot, benchID))
+	}
+	return nil
+}
+
 // List answers every stored summary, newest first.
 func (store BenchHistoryStore) List() ([]BenchHistorySummary, error) {
 	if !store.Configured() {
@@ -229,4 +251,42 @@ func (status *BenchDeliveryStatus) resultsPerSecond() float64 {
 	return status.ResultsPerSecond
 }
 
-var errBenchHistoryUnavailable = errors.New("combat: the client bench history store is not configured")
+var (
+	errBenchHistoryUnavailable = errors.New("combat: the client bench history store is not configured")
+	// errBenchStillRunning refuses a delete whose recorded state is not DONE,
+	// TIMED_OUT or READY.
+	errBenchStillRunning = errors.New("combat: the bench run is still running")
+)
+
+// deletableBenchState is the owner's delete list: DONE, TIMED_OUT and READY.
+func deletableBenchState(state string) bool {
+	return state == string(d.BenchDone) || state == string(d.BenchTimedOut) || state == string(d.BenchReady)
+}
+
+// Delete removes one finished bench run and its job rows from the bench
+// history store, then drops the same run from the process store if it is still
+// there. The state is checked before the first removal, so a refusal changes
+// nothing.
+func (service ClientBenchService) Delete(benchID string) error {
+	if service.Runs == nil || !service.Runs.History.Configured() {
+		return errBenchHistoryUnavailable
+	}
+	if !d.ValidBenchID(benchID) {
+		return d.ErrInvalid
+	}
+	record, err := service.Runs.History.Read(benchID)
+	if errors.Is(err, os.ErrNotExist) {
+		return d.ErrBenchUnknownRun
+	}
+	if err != nil {
+		return err
+	}
+	if !deletableBenchState(record.Summary.State) {
+		return errBenchStillRunning
+	}
+	if err = service.Runs.History.Delete(benchID); err != nil {
+		return err
+	}
+	service.Runs.Delete(benchID)
+	return nil
+}

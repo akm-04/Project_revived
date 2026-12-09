@@ -20,6 +20,7 @@ import (
 const (
 	CommandClientBenchStart   = "combat.client_bench.start"
 	CommandClientBenchCleanup = "combat.client_bench.cleanup"
+	CommandClientBenchDelete  = "combat.client_bench.delete"
 	ReadClientBenchStatus     = "combat.client_bench.status"
 	ReadClientBenchHistory    = "combat.client_bench.history"
 	ReadClientBenchEvidence   = "combat.client_bench.evidence"
@@ -33,6 +34,8 @@ const (
 	CodeBenchUnknown     = "CLIENT_BENCH_UNKNOWN"
 	// CodeBenchSuperseded refuses the old phase-timing start shape.
 	CodeBenchSuperseded = "CLIENT_BENCH_SUPERSEDED"
+	// CodeBenchRunning refuses to delete a run that is not yet DONE, TIMED_OUT or READY.
+	CodeBenchRunning = "CLIENT_BENCH_RUNNING"
 )
 
 // ClientBenchCommands groups the harness command and reads for the CLI and GUI.
@@ -72,6 +75,14 @@ func (commands ClientBenchCommands) Module() operator.Module {
 				operator.NewField("bench_id", operator.FieldString, true, "run id the start command returned"),
 			},
 			Handler: commands.cleanupHandler,
+		}, {
+			Name:  CommandClientBenchDelete,
+			Class: operator.ClassLive,
+			Help:  "Delete one bench run and its stored job rows from the bench history. Only DONE, TIMED_OUT and READY runs can be deleted; no player data, settlement or route revision is touched.",
+			Fields: []operator.Field{
+				operator.NewField("bench_id", operator.FieldString, true, "run id to delete from the bench history"),
+			},
+			Handler: commands.deleteHandler,
 		}},
 		Reads: []operator.Read{
 			{
@@ -104,6 +115,7 @@ func (commands ClientBenchCommands) Handlers() map[string]operator.Handler {
 	return map[string]operator.Handler{
 		CommandClientBenchStart:   commands.startHandler,
 		CommandClientBenchCleanup: commands.cleanupHandler,
+		CommandClientBenchDelete:  commands.deleteHandler,
 	}
 }
 
@@ -171,6 +183,32 @@ func (commands ClientBenchCommands) cleanupHandler(_ context.Context, _ tx.Scope
 		return nil, operator.Refuse(CodeBenchUnknown, "no bench has that bench_id", map[string]string{"bench_id": payload.BenchID})
 	}
 	return map[string]any{"bench_id": payload.BenchID, "cleaned": true}, nil
+}
+
+// deleteHandler removes one persisted bench run and its job rows. The service
+// checks the run's state before touching the history store, so a run that is
+// still running keeps every row. The operator command bus writes the audit row.
+func (commands ClientBenchCommands) deleteHandler(_ context.Context, _ tx.Scope, command operator.Command) (any, error) {
+	var payload struct {
+		BenchID string `json:"bench_id"`
+	}
+	decoder := json.NewDecoder(bytes.NewReader(command.Payload))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&payload); err != nil || !d.ValidBenchID(payload.BenchID) {
+		return nil, operator.Refuse(CodeBenchInvalid, "the payload must be {bench_id}", nil)
+	}
+	err := commands.Service.Delete(payload.BenchID)
+	switch {
+	case errors.Is(err, d.ErrBenchUnknownRun):
+		return nil, operator.Refuse(CodeBenchUnknown, "no bench has that bench_id", map[string]string{"bench_id": payload.BenchID})
+	case errors.Is(err, errBenchStillRunning):
+		return nil, operator.Refuse(CodeBenchRunning, "only DONE, TIMED_OUT or READY bench runs can be deleted", map[string]string{"bench_id": payload.BenchID})
+	case errors.Is(err, errBenchHistoryUnavailable):
+		return nil, operator.Refuse(CodeBenchUnavailable, "the client bench history store is not configured", nil)
+	case err != nil:
+		return nil, err
+	}
+	return map[string]any{"bench_id": payload.BenchID, "deleted": true}, nil
 }
 
 // statusHandler answers one run's status, live or from persisted history.
