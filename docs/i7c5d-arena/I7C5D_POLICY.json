@@ -26,6 +26,13 @@
     "Ranking: 301 rank_types 6 returns the top 50 of the season order with level, star, point, total_fight, win_times, server and guild display; 775 has no window caller and 774/778 (client-resolved path) are refused.",
     "Defense: 770 saves exactly 5 distinct girls by table id (own or summoned this season) and an optional own pet. A table id owned in several copies resolves to the strongest copy (star, then level, then lowest partner id) at freeze time (POLICY)."
   ],
+  "owner_rulings": [
+    {
+      "date": "2026-12-09",
+      "scope": "Region Arena (45) and Arena Playoffs/Peak Arena (Friend Fight)",
+      "ruling": "Balanced girls (level 100 / colour 16) get their skills unlocked and levelled from the stock formatRegionArenaHeros/Awake array {100,100,80,60,0,0}; each skill level is max(own, balanced) so a stronger own girl is never weakened. This amends the earlier choice to keep own skills only. Gear stays as today: no target tier is known."
+    }
+  ],
   "private_policy_id": "C5D_ARENA_PRIVATE_POLICY_V1",
   "user_decisions_2026_10_20": [
     "Seasons repeat every 45 days from the 2022-10-28 source season (season number counted from it)",
