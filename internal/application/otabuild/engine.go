@@ -16,7 +16,7 @@ import (
 // (CLIENT_BATTLE_ROUTE_V3 ruling 8). Changing any engine file under
 // engine/ or client/ota/src/app/gxb/battle/ bumps this id; the pinned digest
 // test in engine_test.go refuses a silent change.
-const EngineABI = "GXB_CLIENT_ENGINE_V12"
+const EngineABI = "GXB_CLIENT_ENGINE_V13"
 
 // engineDir is the client path every engine file ships under, in both stock
 // prefixes.

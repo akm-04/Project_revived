@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V12 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V13 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- A job runs in a coroutine whose only yield point is the driver frame boundary
 -- (combat_next_frame -> frame_done). The instruction hook checks the wall-time
 -- budget and raises; it never yields. The hook and JIT switch exist only inside
@@ -7,7 +7,7 @@
 -- under the battle hook. The hook also trips only for the job's own coroutine.
 local runnerModule = {}
 
-runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V12"
+runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V13"
 
 local defaultBudgetMS = 10000
 -- Jobs run under the modal loading popup, so latency beats UI frame rate: each
@@ -20,10 +20,11 @@ local hookInstructions = 10000
 -- A job's release runs one bounded incremental GC step; a full collection
 -- (~380 ms on the phone) runs only when the heap grew this far past what the
 -- last full collection left. V11 replaced a fixed 460 MB ceiling that the
--- phone's ~530 MB live heap always passed. V12 (owner 12-09): 256 MB covers a
--- worst-case 8-job Kratos wave (6-31 MB per job measured), and the wave end no
--- longer forces a full collection before the held request goes back.
-local releaseHeadroomKB = 262144
+-- phone's ~530 MB live heap always passed. V12 dropped the forced full collection
+-- at wave end. V13 (owner 12-09): 128 MB; the V12 bench grew ~4 MB per battle
+-- (typical 8-job Kratos wave ~110 MB), so a full collection runs about once per
+-- 30 battles while the peak heap stays ~130 MB lower than at 256 MB.
+local releaseHeadroomKB = 131072
 
 -- V6 Opt B2a: the parsed table-class instances of one corpus, built once in a
 -- dedicated table-init environment and reused by every job of the same
