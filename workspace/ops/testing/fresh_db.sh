@@ -36,5 +36,6 @@ fi
 # The clone stays under the lock so a concurrent build cannot prune the template mid-copy.
 drop_target "$1"
 createdb -h "$H" -p "$P" -U postgres -T "$TEMPLATE" "$1"
+GXB_TEST_PGHOST=$H GXB_TEST_PGPORT=$P bash "$W/ops/testing/prune_test_clones.sh" > /dev/null
 exec 9>&-
 echo "FRESH_DB $DSN"

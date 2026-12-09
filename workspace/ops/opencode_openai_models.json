@@ -1,0 +1,454 @@
+{
+ "generated": "2026-12-09T02:50:02+00:00",
+ "models": {
+  "openai/gpt-5.6-luna": {
+   "context": 1050000,
+   "effort": [
+    "none",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-5.6-luna",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 0.02,
+    "cache_write": {
+     "12h": 0.5,
+     "30m": 0.25
+    },
+    "input": 0.2,
+    "output": 1.2
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-5.6-luna-fast": {
+   "context": 1050000,
+   "effort": [
+    "none",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-5.6-luna-fast",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 0.02,
+    "cache_write": {
+     "12h": 0.5,
+     "30m": 0.25
+    },
+    "input": 0.2,
+    "output": 1.2
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6-astra": {
+   "context": 1050000,
+   "effort": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6-astra",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 1,
+    "cache_write": {
+     "12h": 25,
+     "30m": 12.5
+    },
+    "input": 10,
+    "output": 50
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6-astra-fast": {
+   "context": 1050000,
+   "effort": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6-astra-fast",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 1,
+    "cache_write": {
+     "12h": 25,
+     "30m": 12.5
+    },
+    "input": 10,
+    "output": 50
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6-luna": {
+   "context": 1050000,
+   "effort": [
+    "none",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6-luna",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 0.01,
+    "cache_write": {
+     "12h": 0.25,
+     "30m": 0.125
+    },
+    "input": 0.1,
+    "output": 0.5
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6-luna-fast": {
+   "context": 1050000,
+   "effort": [
+    "none",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6-luna-fast",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 0.01,
+    "cache_write": {
+     "12h": 0.25,
+     "30m": 0.125
+    },
+    "input": 0.1,
+    "output": 0.5
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6-sol": {
+   "context": 1050000,
+   "effort": [
+    "none",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6-sol",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 0.2,
+    "cache_write": {
+     "12h": 5,
+     "30m": 2.5
+    },
+    "input": 2,
+    "output": 10
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6-sol-fast": {
+   "context": 1050000,
+   "effort": [
+    "none",
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6-sol-fast",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 0.2,
+    "cache_write": {
+     "12h": 5,
+     "30m": 2.5
+    },
+    "input": 2,
+    "output": 10
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6.1-sol": {
+   "context": 1050000,
+   "effort": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6.1-sol",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 0.1,
+    "cache_write": {
+     "12h": 5,
+     "30m": 2.5
+    },
+    "input": 2,
+    "output": 10
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6.1-sol-fast": {
+   "context": 1050000,
+   "effort": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6.1-sol-fast",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 0.1,
+    "cache_write": {
+     "12h": 5,
+     "30m": 2.5
+    },
+    "input": 2,
+    "output": 10
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6.1-terra": {
+   "context": 1050000,
+   "effort": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6.1-terra",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": null,
+    "cache_write": null,
+    "input": null,
+    "output": null
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6.1-terra-fast": {
+   "context": 1050000,
+   "effort": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6.1-terra-fast",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": null,
+    "cache_write": null,
+    "input": null,
+    "output": null
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6.2-astra": {
+   "context": 1050000,
+   "effort": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6.2-astra",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 0.4,
+    "cache_write": {
+     "12h": 20,
+     "30m": 10
+    },
+    "input": 8,
+    "output": 40
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6.2-astra-fast": {
+   "context": 1050000,
+   "effort": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6.2-astra-fast",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 0.4,
+    "cache_write": {
+     "12h": 20,
+     "30m": 10
+    },
+    "input": 8,
+    "output": 40
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6.2-sol": {
+   "context": 1050000,
+   "effort": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6.2-sol",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 0.1,
+    "cache_write": {
+     "12h": 5,
+     "30m": 2.5
+    },
+    "input": 2,
+    "output": 10
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  },
+  "openai/gpt-6.2-sol-fast": {
+   "context": 1050000,
+   "effort": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+   ],
+   "free": false,
+   "id": "gpt-6.2-sol-fast",
+   "input": 922000,
+   "multipliers": [],
+   "output": 128000,
+   "price": {
+    "cache_read": 0.1,
+    "cache_write": {
+     "12h": 5,
+     "30m": 2.5
+    },
+    "input": 2,
+    "output": 10
+   },
+   "provider": "openai",
+   "recommended_api": "responses",
+   "training": null,
+   "zdr": null
+  }
+ },
+ "source": "opencode models + zen metadata"
+}

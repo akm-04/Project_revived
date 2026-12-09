@@ -10,5 +10,5 @@ INTEGRATION_BRANCH = 'i11a'
 SEALED_HEAD = 'fa9e8f59847d90e4a74f763339cea9512594a76f'
 PHASE = 'I11'
 TEST_PGPORT = 55853
-LANES = {'main': 'work/lanes/main', 'repair': 'work/lanes/repair', 'asset': 'work/asset_recovery', 'audit': 'work/audit'}
-PREFIXES = {'r': 'main', 'rp': 'repair', 'ar': 'asset', 'x': 'asset', 'a': 'audit'}
+LANES = {'main': 'work/lanes/main', 'repair': 'work/lanes/repair', 'asset': 'work/asset_recovery', 'audit': 'work/audit', 'events': 'work/lanes/events', 'commerce': 'work/lanes/commerce'}
+PREFIXES = {'r': 'main', 'rp': 'repair', 'ar': 'asset', 'x': 'asset', 'a': 'audit', 'ev': 'events', 'cm': 'commerce'}

@@ -75,11 +75,11 @@ class Stage:
     def revision(self):
         return contract_registry.load(self.directory)["revision"]
 
-    def dispatch(self, systems, status="PASS", pool="codex"):
+    def dispatch(self, systems, status="PASS", pool="codex", model="model"):
         manifest = contract_manifest.build_manifest(self.directory, self.tree, systems, f"task-{len(systems)}-{pool}")
         path = self.base / f"manifest-{self.revision()}-{pool}-{git(self.tree, 'rev-parse', 'HEAD')[:8]}.json"
         path.write_text(json.dumps(manifest))
-        contract_manifest.record_dispatch(manifest, path, status, [] if status == "PASS" else ["x: no row"], "session", pool, "model")
+        contract_manifest.record_dispatch(manifest, path, status, [] if status == "PASS" else ["x: no row"], "session", pool, model)
 
     def merge_check(self, absorbing=True):
         return contract_manifest.merge_check(self.directory, self.tree, self.base_commit, "HEAD", PHASE, absorbing)[0]
@@ -639,6 +639,48 @@ class MergeCheckTests(unittest.TestCase):
             commit(stage.tree, {"internal/application/shop/buy.go": "package shop\n"}, "shop buy\n\n" + DEEPSEEK)
             stage.dispatch(["shop"], pool="deepseek")
             self.assertEqual(kinds(stage.merge_check()), ["INDEPENDENT_AUDIT"])
+
+    def test_legacy_go_pool_deepseek_row_cannot_audit_deepseek_commit(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            stage = Stage(pathlib.Path(temporary))
+            stage.leaf("a")
+            commit(stage.tree, {"internal/application/shop/buy.go": "package shop\n"}, "shop buy\n\n" + DEEPSEEK)
+            stage.dispatch(["shop"], pool="go", model="opencode-go/deepseek-v4.1-flash")
+            self.assertEqual(kinds(stage.merge_check()), ["INDEPENDENT_AUDIT"])
+            stage.dispatch(["shop"], pool="go", model="opencode-go/hy4-flash")
+            self.assertEqual(stage.merge_check(), [])
+
+    def test_hy4_author_pool_cannot_audit_itself(self):
+        hy4 = "Co-Authored-By: HY4 Flash <noreply@tencent.ai>"
+        with tempfile.TemporaryDirectory() as temporary:
+            stage = Stage(pathlib.Path(temporary))
+            stage.leaf("a")
+            commit(stage.tree, {"internal/application/shop/buy.go": "package shop\n"}, "shop buy\n\n" + hy4)
+            stage.dispatch(["shop"], pool="hy4", model="opencode-go/hy4-flash")
+            self.assertEqual(kinds(stage.merge_check()), ["INDEPENDENT_AUDIT"])
+            stage.dispatch(["shop"], pool="deepseek", model="opencode-go/deepseek-v4.1-flash")
+            self.assertEqual(stage.merge_check(), [])
+
+    def test_registry_lock_serializes_concurrent_bindings(self):
+        import concurrent.futures
+        with tempfile.TemporaryDirectory() as temporary:
+            stage = Stage(pathlib.Path(temporary))
+            identifiers = [f"CONC_{index}_V1" for index in range(8)]
+            for identifier in identifiers:
+                doc = stage.base / f"{identifier}.md"
+                doc.write_text(f"Contract-Id: {identifier}\nMID 336.\n")
+                contract_registry.add(stage.directory, doc, identifier, identifier, "IN_FORCE", [])
+            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+                futures = [
+                    executor.submit(contract_registry.bind, stage.directory, identifier, [f"sys_{index}"], f"bind {index}")
+                    for index, identifier in enumerate(identifiers)
+                ]
+                for future in futures:
+                    future.result()
+            bindings = json.loads((stage.directory / "bindings.json").read_text())
+            for index, identifier in enumerate(identifiers):
+                self.assertEqual(bindings[identifier]["systems"], [f"sys_{index}"])
+            self.assertTrue((stage.directory / ".registry.lock").exists())
 
     def test_the_lead_signoff_audits_deepseek_work(self):
         with tempfile.TemporaryDirectory() as temporary:

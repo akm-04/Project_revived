@@ -1,0 +1,167 @@
+{
+  "approved_go": [
+    "deepseek-v4.1-flash",
+    "hy4-flash"
+  ],
+  "refresh_max_age_hours": 6,
+  "subagents_enabled": false,
+  "compaction_keep_tokens": 15000,
+  "operator_password_file": "test_harness/runtime/state/operator_password",
+  "worker_plugins": [
+    "@upstash/context7-opencode",
+    "@dietrichgebert/ponytail"
+  ],
+  "worker_mcp": {
+    "gopls": {
+      "type": "local",
+      "command": [
+        "<workspace>/ops/gopls_mcp.sh"
+      ]
+    },
+    "playwright": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@playwright/mcp@latest",
+        "--headless",
+        "--isolated"
+      ]
+    }
+  },
+  "worker_websearch": {
+    "provider": "random"
+  },
+  "pools": {
+    "go": {
+      "models": [
+        "opencode-go/deepseek-v4.1-flash"
+      ],
+      "peak_bound": null,
+      "notes": "owner-approved DeepSeek Go implementation default; peak is per-model; HY4-Flash is approved_go for explicit dispatch only (never auto-substituted for DeepSeek at peak)"
+    },
+    "free": {
+      "models": [
+        "opencode/hy4-flash-free",
+        "opencode/deepseek-v4.1-flash-free"
+      ],
+      "peak_bound": false,
+      "notes": "first allowed free model wins; never peak-bound; free models keep provider-native context limits"
+    },
+    "openai": {
+      "models": [
+        "openai/gpt-6-luna"
+      ],
+      "peak_bound": false,
+      "notes": "OpenAI ChatGPT/Codex pool (separate slot pool); Luna only for pool routing, Sol is explicit-only"
+    }
+  },
+  "aliases": {
+    "flash": {
+      "pool": "auto",
+      "effort": "high",
+      "notes": "legacy alias: auto routing (Go off-peak, free at peak)"
+    },
+    "flash-max": {
+      "pool": "auto",
+      "effort": "max",
+      "notes": "legacy alias: auto routing at max effort"
+    },
+    "flash-free": {
+      "pool": "free",
+      "effort": "high",
+      "notes": "legacy alias: the free pool"
+    },
+    "beam-free": {
+      "pool": "free",
+      "effort": "high",
+      "notes": "legacy alias kept for old callers: the free pool"
+    },
+    "hy4-flash": {
+      "models": [
+        "opencode-go/hy4-flash"
+      ],
+      "effort": "high",
+      "notes": "explicit Go HY4-Flash; no peak hours; rigorous review required for implementation"
+    },
+    "luna": {
+      "pool": "openai",
+      "effort": "xhigh",
+      "notes": "OpenAI GPT-6 Luna at xhigh (bounded audits, reviews, design)"
+    },
+    "sol": {
+      "models": [
+        "openai/gpt-6.1-sol"
+      ],
+      "effort": "high",
+      "notes": "explicit GPT-6.1 Sol (preferred over 6.2 Sol); high 5h usage burn, manual/hard design only"
+    }
+  },
+  "models": {
+    "opencode-go/deepseek-v4.1-flash": {
+      "compaction": "auto-compact",
+      "auto_compact_input": 350000,
+      "context_cap": 250000,
+      "default_effort": "high",
+      "peak_bound": true,
+      "notes": "primary Go implementer; 350k autocompact sweet spot; DeepSeek peak hours apply"
+    },
+    "opencode-go/hy4-flash": {
+      "compaction": "auto-compact",
+      "auto_compact_input": 300000,
+      "context_cap": 220000,
+      "default_effort": "high",
+      "peak_bound": false,
+      "notes": "owner-approved Go HY4-Flash ($100 allowance, no peak hours); explicit dispatch only, rigorous review for code edits"
+    },
+    "opencode-go/deepseek-v4-pro": {
+      "compaction": "auto-compact",
+      "auto_compact_input": 350000,
+      "peak_bound": true,
+      "notes": "not owner-approved"
+    },
+    "openai/gpt-6-luna": {
+      "compaction": "auto-compact",
+      "auto_compact_input": 250000,
+      "context_cap": 200000,
+      "default_effort": "xhigh",
+      "peak_bound": false,
+      "native_compaction": true,
+      "notes": "OpenAI 5h limit (independent of opencode-go); 250k autocompact stays below 272k pricing cliff; xhigh sweet spot for audits/reviews"
+    },
+    "openai/gpt-6.1-sol": {
+      "compaction": "never-compact",
+      "auto_compact_input": null,
+      "context_cap": 140000,
+      "default_effort": "high",
+      "peak_bound": false,
+      "notes": "preferred Sol model; autocompact disabled (~10% 5h window per compaction); manual/explicit hard design only"
+    },
+    "openai/gpt-6.2-sol": {
+      "compaction": "never-compact",
+      "auto_compact_input": null,
+      "context_cap": 140000,
+      "default_effort": "high",
+      "peak_bound": false,
+      "notes": "discouraged (halting/guardrail issues and faster usage burn than 6.1-sol); autocompact disabled"
+    }
+  },
+  "agents": {
+    "scout": {
+      "description": "Use for searches and file reading. A free subagent: prefer it over the main agent for reads. Read-only: no edits and no shell; run several in parallel and ask for paths, lines and quotes in the final report.",
+      "pool": "free",
+      "mode": "subagent",
+      "permission": "read-only",
+      "max_parallel": 0,
+      "notes": "free pool; read-only; reports inline"
+    },
+    "helper": {
+      "description": "Use to write or edit files. A free subagent: prefer it for small writes. It may edit only inside its own scratch folder and cannot run shell commands; run at most one helper at a time and wait for its report.",
+      "pool": "free",
+      "mode": "subagent",
+      "permission": "scratch",
+      "max_parallel": 1,
+      "notes": "free pool; edits only under out/sub/helper-<n>"
+    }
+  }
+}

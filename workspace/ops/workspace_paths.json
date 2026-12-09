@@ -12,13 +12,17 @@
     "main": "work/lanes/main",
     "repair": "work/lanes/repair",
     "asset": "work/asset_recovery",
-    "audit": "work/audit"
+    "audit": "work/audit",
+    "events": "work/lanes/events",
+    "commerce": "work/lanes/commerce"
   },
   "PREFIXES": {
     "r": "main",
     "rp": "repair",
     "ar": "asset",
     "x": "asset",
-    "a": "audit"
+    "a": "audit",
+    "ev": "events",
+    "cm": "commerce"
   }
 }

@@ -12,6 +12,7 @@ import argparse
 import fnmatch
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -20,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import state
+import workspace_gc
 import workspace_registry
 
 W = state.W
@@ -32,6 +34,7 @@ LARGE_FILE_BYTES = 1000 ** 2
 LARGE_SCAN_ENTRY_CAP = 200000
 LARGE_SCAN_SECONDS = 10
 DIRECTORY_MEASURE_SECONDS = 20
+DISK_REPORT_STALE_SECONDS = 3600
 DIRECTORY_ENTRY_SECONDS = 10
 DIRECTORY_MEASURE_WORKERS = 8
 
@@ -108,7 +111,14 @@ def status():
                   f"{' (DIRTY)' if state.git_in(tree, 'status', '--porcelain') else ''}.")
         except Exception as error:  # a broken tree is a doctor finding, not a status crash
             print(f'Integration: {state.rel(tree)} unreadable ({error}).')
+    document = _disk_report()
+    print(workspace_gc.space_summary(document) if document else 'disk: no watch report yet (ops/workspace_gc.py watch)')
     return 0
+
+
+def _disk_report():
+    path = W / workspace_gc.SPACE_REPORT
+    return workspace_registry.read_json(path) if path.is_file() else None
 
 
 def _du_bytes(path, deadline):
@@ -234,7 +244,27 @@ def _budget_findings(registry):
         elif not complete:
             infos.append(f'{name}/ size check incomplete: a subtree did not finish within '
                          f'{DIRECTORY_ENTRY_SECONDS} s; at least {measured / 1000 ** 3:.1f} GB used')
+    free_warn = budgets.get('free_disk_warn_gb')
+    free_gigabytes = shutil.disk_usage(W).free / 1000 ** 3
+    if free_warn and free_gigabytes < free_warn:
+        warns.append(f'only {free_gigabytes:.0f} GB free on the workspace disk, below the {free_warn} GB warning level')
+    warns.extend(_disk_watch_findings())
     return warns, infos
+
+
+def _disk_watch_findings():
+    document = _disk_report()
+    if document is None:
+        return ['no disk watch report: the gxb-disk-watch timer has not run (see ops/systemd/gxb-disk-watch.timer)']
+    findings = []
+    stamp = time.mktime(time.strptime(document['generated_at'], '%Y-%m-%dT%H:%M:%SZ')) - time.timezone
+    if time.time() - stamp > DISK_REPORT_STALE_SECONDS:
+        findings.append(f"disk watch report is from {document['generated_at']}: is the gxb-disk-watch timer running?")
+    findings.extend(f"{row['path']} uses {row['bytes'] / 1000 ** 3:.1f} GB, over its {row['budget_gb']} GB space budget"
+                    for row in document.get('roots', []) if row.get('over_budget'))
+    findings.extend(f"{row['path']} holds {row['bytes'] / 1000 ** 3:.1f} GB that no space root registers"
+                    for row in document.get('unknown', []))
+    return findings
 
 
 def _worktree_roots(registry):

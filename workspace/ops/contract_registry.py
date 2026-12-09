@@ -62,7 +62,9 @@ replaced atomically, so a pinned manifest path stays readable and a failed comma
 """
 import argparse
 import collections
+import contextlib
 import datetime
+import fcntl
 import fnmatch
 import hashlib
 import json
@@ -147,6 +149,20 @@ def path_binding(path_bindings, relative):
     """The lead's binding for a changed file: the longest matching pattern, or None."""
     matching = [pattern for pattern in path_bindings if fnmatch.fnmatchcase(relative, pattern)]
     return path_bindings[max(matching, key=len)] if matching else None
+
+
+@contextlib.contextmanager
+def registry_lock(directory):
+    """Serialize read-modify-write mutations on one stage registry."""
+    directory = pathlib.Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    lock_path = directory / ".registry.lock"
+    with lock_path.open("a+", encoding="utf-8") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def save(directory, registry, action, identifiers, **detail):
@@ -340,64 +356,70 @@ def register(registry, directory, content, name, identifier, title, status, supe
 
 
 def add(directory, source, identifier, title, status, supersedes, origin=None, kind="contract", amends=()):
-    registry = load(directory)
-    content = source.read_bytes()
-    register(registry, directory, content, source.name, identifier, title, status, supersedes,
-             provenance={"by": "lead", "source": str(source), "sha256": hashlib.sha256(content).hexdigest(),
-                         **({"origin": origin} if origin else {})},
-             origin=origin, kind=kind, amends=amends)
-    save(directory, registry, "add", [identifier, *supersedes], source=str(source), kind=kind,
-         amends=registry["contracts"][identifier]["amends"])
+    with registry_lock(directory):
+        registry = load(directory)
+        content = source.read_bytes()
+        register(registry, directory, content, source.name, identifier, title, status, supersedes,
+                 provenance={"by": "lead", "source": str(source), "sha256": hashlib.sha256(content).hexdigest(),
+                             **({"origin": origin} if origin else {})},
+                 origin=origin, kind=kind, amends=amends)
+        save(directory, registry, "add", [identifier, *supersedes], source=str(source), kind=kind,
+             amends=registry["contracts"][identifier]["amends"])
 
 
 def amend(directory, identifier, amends):
     """Replace the `amends` list of an existing ruling; `check` verifies each target is registered."""
-    registry = load(directory)
-    entry = registry["contracts"].get(identifier)
-    if entry is None:
-        sys.exit(f"{identifier} is not registered")
-    if (entry.get("kind") or "contract") != "ruling":
-        sys.exit(f"{identifier} is not a ruling; register it with `add --kind ruling`")
-    entry["amends"] = sorted(set(amends))
-    save(directory, registry, "amend", [identifier], amends=entry["amends"])
+    with registry_lock(directory):
+        registry = load(directory)
+        entry = registry["contracts"].get(identifier)
+        if entry is None:
+            sys.exit(f"{identifier} is not registered")
+        if (entry.get("kind") or "contract") != "ruling":
+            sys.exit(f"{identifier} is not a ruling; register it with `add --kind ruling`")
+        entry["amends"] = sorted(set(amends))
+        save(directory, registry, "amend", [identifier], amends=entry["amends"])
 
 
 def accept(directory, identifier, status=None):
-    registry = load(directory)
-    entry = registry["contracts"][identifier]
-    entry["review"] = None
-    if status:
-        entry["status"] = status
-    save(directory, registry, "accept", [identifier])
+    with registry_lock(directory):
+        registry = load(directory)
+        entry = registry["contracts"][identifier]
+        entry["review"] = None
+        if status:
+            entry["status"] = status
+        save(directory, registry, "accept", [identifier])
 
 
 def bind(directory, identifier, systems, reason):
-    registry = load(directory)
-    if identifier not in registry["contracts"]:
-        sys.exit(f"{identifier} is not registered")
-    bindings = load_bindings(directory)
-    bindings[identifier] = {"systems": sorted(systems), "reason": reason, "time": now()}
-    write_json(directory / "bindings.json", bindings)
-    save(directory, registry, "bind", [identifier], systems=sorted(systems))
+    with registry_lock(directory):
+        registry = load(directory)
+        if identifier not in registry["contracts"]:
+            sys.exit(f"{identifier} is not registered")
+        bindings = load_bindings(directory)
+        bindings[identifier] = {"systems": sorted(systems), "reason": reason, "time": now()}
+        write_json(directory / "bindings.json", bindings)
+        save(directory, registry, "bind", [identifier], systems=sorted(systems))
 
 
 def bind_path(directory, pattern, systems, reason):
-    registry = load(directory)
-    path_bindings = load_path_bindings(directory)
-    path_bindings[pattern] = {"systems": sorted(systems), "reason": reason, "time": now()}
-    write_json(directory / "path_bindings.json", path_bindings)
-    save(directory, registry, "bind-path", [], pattern=pattern, systems=sorted(systems))
+    with registry_lock(directory):
+        registry = load(directory)
+        path_bindings = load_path_bindings(directory)
+        path_bindings[pattern] = {"systems": sorted(systems), "reason": reason, "time": now()}
+        write_json(directory / "path_bindings.json", path_bindings)
+        save(directory, registry, "bind-path", [], pattern=pattern, systems=sorted(systems))
 
 
 def define_kind(directory, kind, systems, reason):
     """Name the systems a kind reaches; `bind --kind` stores `kind:<name>` in the binding and `lookup` expands it."""
     if not IDENTIFIER_RE.match(kind):
         sys.exit(f"kind {kind!r} is not a plain identifier")
-    registry = load(directory)
-    kinds = load_kinds(directory)
-    kinds[kind] = {"systems": sorted(systems), "reason": reason, "time": now()}
-    write_json(directory / "kinds.json", dict(sorted(kinds.items())))
-    save(directory, registry, "kind", [], kind=kind, systems=sorted(systems), reason=reason)
+    with registry_lock(directory):
+        registry = load(directory)
+        kinds = load_kinds(directory)
+        kinds[kind] = {"systems": sorted(systems), "reason": reason, "time": now()}
+        write_json(directory / "kinds.json", dict(sorted(kinds.items())))
+        save(directory, registry, "kind", [], kind=kind, systems=sorted(systems), reason=reason)
 
 
 def load_waivers(directory):
@@ -408,21 +430,23 @@ def load_waivers(directory):
 def waive(directory, problem, reason):
     """The lead's recorded exception: a merge or seal check problem starting with `problem` (its kind and subject,
     e.g. `INDEPENDENT_AUDIT shop`) no longer blocks, and every check prints it as WAIVED with the reason."""
-    registry = load(directory)
     if len(problem.split()) < 2:
         sys.exit("a waiver names the problem kind and its subject, e.g. `INDEPENDENT_AUDIT shop`")
-    waivers = load_waivers(directory)
-    waivers[problem] = {"reason": reason, "time": now()}
-    write_json(directory / "waivers.json", waivers)
-    save(directory, registry, "waive", [], problem=problem, reason=reason)
+    with registry_lock(directory):
+        registry = load(directory)
+        waivers = load_waivers(directory)
+        waivers[problem] = {"reason": reason, "time": now()}
+        write_json(directory / "waivers.json", waivers)
+        save(directory, registry, "waive", [], problem=problem, reason=reason)
 
 
 def set_integration(directory, tree, base_commit=None):
-    registry = load(directory)
-    registry["integration"] = str(tree)
-    if base_commit:
-        registry["base_commit"] = base_commit
-    save(directory, registry, "integration", [], integration=str(tree), base_commit=registry.get("base_commit"))
+    with registry_lock(directory):
+        registry = load(directory)
+        registry["integration"] = str(tree)
+        if base_commit:
+            registry["base_commit"] = base_commit
+        save(directory, registry, "integration", [], integration=str(tree), base_commit=registry.get("base_commit"))
 
 
 def git_bytes(tree, commit, relative):
@@ -440,6 +464,11 @@ def absorb(directory, tree, base, head, phase_name):
     registry still holds the base version (register the amendment), unchanged by the leaf while the registry moved on
     (nothing to do), or changed on both sides (a conflict for the lead). Absorbed entries carry review=pending until
     the lead accepts them. Nothing is saved unless every document was handled."""
+    with registry_lock(directory):
+        return _absorb_locked(directory, tree, base, head, phase_name)
+
+
+def _absorb_locked(directory, tree, base, head, phase_name):
     registry = load(directory)
     known = identities(directory, registry)
     folder = f"docs/{phase_name}"
@@ -582,11 +611,12 @@ def load_classifications(directory):
 
 def classify(directory, key, reason):
     """The lead's reviewed verdict that a swept document is history, a plan or a record, not a contract."""
-    registry = load(directory)
-    classifications = load_classifications(directory)
-    classifications[key] = {"reason": reason, "time": now()}
-    write_json(directory / "not_contracts.json", dict(sorted(classifications.items())))
-    save(directory, registry, "classify", [], document=key, reason=reason)
+    with registry_lock(directory):
+        registry = load(directory)
+        classifications = load_classifications(directory)
+        classifications[key] = {"reason": reason, "time": now()}
+        write_json(directory / "not_contracts.json", dict(sorted(classifications.items())))
+        save(directory, registry, "classify", [], document=key, reason=reason)
 
 
 def sweep_roots(directory, backend):

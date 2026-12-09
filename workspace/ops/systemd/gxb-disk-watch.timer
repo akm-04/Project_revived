@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the GXB workspace disk watch every 15 minutes (full scan every few hours, see WORKSPACE.json space)
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -26,8 +26,8 @@ Every lead, worker and the auditor use these same copies; never keep a private o
   `.toolchain/bin/python3 -B work/backend/tools/system_map.py show <mid|system>`, `trace <mid>`, `--check`. In your own
   worktree use that tree's copy. It points; the code decides; report where it misled you.
 - Operator tool (CLI, GUI, OTA, backups, logs, events page): ops/OPERATOR_TOOL_GUIDE.md.
-- Events system: contract work/i11/stages/I11A_CONTROL_CORE/contracts/I11A_EVENTS_V1.md + EVENTS_AMENDMENTS.md beside
-  it; operator use in ops/OPERATOR_TOOL_GUIDE.md "3.5 Events page"; built state in work/i11/I11A_REMAINING_2026-11-28.md
+- Events system: contract work/i11/stages/I11A_CONTROL_CORE/contracts/I11A_EVENTS_V1.md + the EVENTS_*_V1.md amendments beside
+  it and the events lane contracts in work/lanes/events/contracts/; operator use in ops/OPERATOR_TOOL_GUIDE.md "3.5 Events page"; built state in work/i11/I11A_REMAINING_2026-11-28.md
   ("A3. Events", CPO-18).
 - Asset lane: work/asset_recovery/ASSET_LANE_PLAYBOOK.md; the shared recovery record is
   work/asset_experimental/x07-recovery-ledger/ (adopted into work/asset_recovery/data/ after review).
@@ -35,7 +35,8 @@ Every lead, worker and the auditor use these same copies; never keep a private o
 ## Roles
 - **Owner**: rulings, pushes, device tests, approval for anything outward-facing or hard to undo.
 - **Lead** (one per lane, several allowed; a lane may be handed over at any time): designs, reviews, merges (one
-  merger per branch at a time), gates, seals, checkpoints, keeps the queue and HANDOFF current.
+  merger per branch at a time), gates, seals, checkpoints, keeps the queue and HANDOFF current. Two lead seats,
+  claude-opus and colead, share work/leads/ (README.md: board, change index, inboxes, reports; who owns i11a merges).
 - **Worker**: one task, in its own worktree/branch/tmp prefix; writes code, tests and reports; never seals,
   checkpoints, merges, pushes or edits lead files. Worker rules: ops/FLEET_RULES_WORKER.md (sent automatically).
 - **Auditor** (Sol, work/audit): no workers, read-only on product and lead files, `--audit` checkpoints.
@@ -54,6 +55,13 @@ Every lead, worker and the auditor use these same copies; never keep a private o
 ## Delegation (detail: ops/FLEET_GUIDE.md)
 - Volume work: DeepSeek Flash via cc-fleet slim queues (ops/fleet_queue.py) or OpenCode Go (ops/opencode_dispatch.py).
   DeepSeek pauses at peak (01-04, 06-10 UTC Mon-Fri, real time). No Sonnet subagents. Sol only in an owner-run session.
+- Roster (2026-12-04, work/lanes/events/design/OPS_DISPATCHER_AND_ROSTER_REPORT_2026-12-04.md): DeepSeek implements;
+  HY4 Flash (`--model hy4-flash`, no peak hours) researches and does bounded work; Luna (`--model luna`) is the
+  independent reviewer.
+- Worker limit (owner 2026-12-04): at most 10 workers at once in the OpenCode Go pool, counted across ALL seats
+  (claude-opus + colead), because the Go pool rate-limits. Other pools (openai/Luna, free, Codex) have their own
+  limits and do not count toward it. ops/opencode_dispatch.py enforces this: always pass `--slots 10`; past 10 Go
+  workers the next one waits for a free slot by itself, so never cancel or delay workers to stay under it.
 - Implementing and checking are separate tasks; the lead reviews every diff it merges.
 
 ## Gates (detail: ops/TESTING_GUIDE.md, work/RULINGS.md section 2)

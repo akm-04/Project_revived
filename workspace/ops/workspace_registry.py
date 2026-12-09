@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 
 SCHEMA_VERSION = 1
-WHO = ('claude-opus', 'sol', 'codex', 'deepseek', 'owner')
+WHO = ('claude-opus', 'colead', 'sol', 'codex', 'deepseek', 'owner')
 LANE_KINDS = ('roadmap', 'repair', 'asset', 'audit', 'custom')
 LANE_STATUSES = ('active', 'retired')
 NAME = re.compile(r'[a-z][a-z0-9-]*')

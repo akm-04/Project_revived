@@ -18,6 +18,7 @@ workspace unless every series' newest checkpoint record reports a passing restor
 Administrative only: nothing here selects authority; the sealed PassMap does.
 """
 import argparse
+import json
 import os
 import posixpath
 import re
@@ -354,10 +355,9 @@ def cited_by(root, relative, documents):
 
 def worktree_entries(root, registry):
     canonical = root / registry.workspace['backend']['canonical_repo']
-    try:
-        return worktree_index.list_worktrees(canonical)
-    except (OSError, RuntimeError):
+    if not canonical.exists():
         return []
+    return worktree_index.list_worktrees(canonical)
 
 
 def scratch_rows(root, registry, now):
@@ -573,6 +573,8 @@ def recheck_scratch(root, registry, path, relative, now):
     parts = relative.split('/')
     if len(parts) != 3 or parts[0] != 'tmp':
         return 'not a tmp/<lane>/<task> path'
+    if is_forbidden(relative, forbidden_prefixes(root, registry)):
+        return 'path is forbidden or protected'
     match = closed_tasks(root, registry).get((parts[1], parts[2]))
     if match is None:
         return 'task is no longer DONE or DROPPED'
@@ -928,6 +930,214 @@ def command_archive_apply(root, plan_path):
         return 1 if failed else 0
 
 
+SPACE_REPORT = 'tmp/disk/report.json'
+SPACE_HISTORY = 'tmp/disk/history.jsonl'
+SPACE_FORMAT = 'GXB_DISK_REPORT_V1'
+PRUNE_REPORT = 'report'
+PRUNE_GO = 'go-cache'
+PRUNE_STALE = 'stale-files'
+PRUNE_CLONES = 'test-clones'
+GIGABYTE = 1000 ** 3
+STALE_GRACE_SECONDS = 600
+SCAN_TIMEOUT_SECONDS = 3600
+DEFAULT_FULL_SCAN_HOURS = 3
+DEFAULT_UNKNOWN_GB = 5
+SUMMARY_UNKNOWN_SHOWN = 3
+
+
+def space_settings(registry):
+    return registry.workspace.get('space') or {}
+
+
+def space_path(root, text):
+    expanded = Path(os.path.expanduser(text))
+    return expanded if expanded.is_absolute() else Path(os.path.normpath(root / text))
+
+
+def depth_sizes(directory, depth):
+    """{path: apparent bytes} for every directory under directory down to depth (one du walk, one filesystem)."""
+    try:
+        completed = subprocess.run(['du', '-xb', '--apparent-size', f'--max-depth={depth}', '--', str(directory)],
+                                   capture_output=True, text=True, timeout=SCAN_TIMEOUT_SECONDS)
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    sizes = {}
+    for line in completed.stdout.splitlines():
+        field, _, name = line.partition('\t')
+        if field.isdigit() and name:
+            sizes[Path(name)] = int(field)
+    return sizes
+
+
+def inside(path, parent):
+    return path == parent or parent in path.parents
+
+
+def unexplained_directories(sizes, known, threshold, containers=()):
+    """Deepest scanned directories holding more than threshold bytes that no registered root explains (bottom-up).
+
+    A container root (tmp/, work/) is budgeted as a whole but still scanned: its own loose bytes are never flagged,
+    while a large unregistered directory inside it is."""
+    outermost = [root for root in known if not any(other != root and inside(root, other) for other in known)]
+    containers = set(containers)
+    children = {}
+    for path in sizes:
+        children.setdefault(path.parent, []).append(path)
+    unexplained, flagged = {}, []
+    for path in sorted(sizes, key=lambda item: len(item.parts), reverse=True):
+        if any(inside(path, root) for root in outermost):
+            continue
+        listed = children.get(path, [])
+        own = sizes[path] - sum(sizes[child] for child in listed)
+        own -= sum(root_bytes(root, sizes) for root in outermost
+                   if path in root.parents and not any(inside(root, child) for child in listed))
+        total = own + sum(unexplained.get(child, 0) for child in listed)
+        if path in containers:
+            total = 0
+        if total > threshold:
+            flagged.append({'path': str(path), 'bytes': total})
+            total = 0
+        unexplained[path] = max(total, 0)
+    return sorted(flagged, key=lambda row: -row['bytes'])
+
+
+def root_bytes(root, sizes):
+    if root in sizes:
+        return sizes[root]
+    return tree_bytes(root) if root.exists() else 0
+
+
+def prune_stale_files(path, age_seconds, max_file_bytes, now):
+    removed = freed = 0
+    for base, _, names in os.walk(path):
+        for name in names:
+            candidate = Path(base) / name
+            try:
+                facts = candidate.lstat()
+            except OSError:
+                continue
+            idle = now - facts.st_mtime
+            if idle < STALE_GRACE_SECONDS:
+                continue
+            if idle > age_seconds or (max_file_bytes and facts.st_size > max_file_bytes):
+                candidate.unlink(missing_ok=True)
+                removed += 1
+                freed += facts.st_size
+    return f'removed {removed} file(s), {freed} bytes' if removed else None
+
+
+def prune_root(root, entry, path, measured, now):
+    kind = entry.get('prune', PRUNE_REPORT)
+    budget = entry.get('budget_gb')
+    if kind == PRUNE_STALE:
+        return prune_stale_files(path, float(entry.get('age_hours', 24)) * 3600,
+                                 float(entry.get('max_file_gb', 0)) * GIGABYTE, now)
+    if kind == PRUNE_CLONES:
+        completed = subprocess.run(['bash', str(root / 'ops/testing/prune_test_clones.sh')],
+                                   capture_output=True, text=True, timeout=1800)
+        detail = (completed.stdout or completed.stderr).strip()
+        return None if detail.endswith('dropped 0') else detail
+    if kind == PRUNE_GO and budget is not None and measured is not None and measured > budget * GIGABYTE:
+        cleaned, detail = clean_go_cache(root, path)
+        return 'go clean -cache' if cleaned else f'go clean failed: {detail}'
+    return None
+
+
+def pressure_actions(root, registry, now):
+    """Below the warning level the ordinary plan rules (expired scratch, unpinned tmp, merged leaves) apply at once."""
+    actions = []
+    with workspace_registry.lock('workspace', 'workspace-gc', LOCK_TIMEOUT, root):
+        for row in plan_document(root, registry, now)['rows']:
+            status, detail = apply_row(root, registry, row, now)
+            if status != 'SKIPPED':
+                actions.append(f'{status} {row["path"]}: {detail}')
+    return actions
+
+
+def full_scan_due(previous, settings, free, warn_bytes, now):
+    if previous is None or free < warn_bytes:
+        return True
+    hours = float(settings.get('full_scan_hours', DEFAULT_FULL_SCAN_HOURS))
+    return now - previous.get('full_scan_epoch', 0) > hours * 3600
+
+
+def command_watch(root, prune, force_full):
+    registry = require_registry(root)
+    settings = space_settings(registry)
+    limits = budgets(registry)
+    now = time.time()
+    report_path = root / SPACE_REPORT
+    previous = workspace_registry.read_json(report_path) if report_path.is_file() else None
+    free = shutil.disk_usage(root).free
+    warn_bytes = float(limits.get('free_disk_warn_gb', 0)) * GIGABYTE
+    entries = settings.get('roots') or []
+    roots = [(entry, space_path(root, entry['path'])) for entry in entries]
+    full = force_full or full_scan_due(previous, settings, free, warn_bytes, now)
+    sizes = {}
+    if full:
+        for scan in settings.get('scan') or []:
+            sizes.update(depth_sizes(space_path(root, scan['path']), int(scan.get('depth', 1))))
+    actions, rows = [], []
+    for entry, path in roots:
+        measured = sizes.get(path)
+        if measured is None and path.exists() and (full or entry.get('prune', PRUNE_REPORT) != PRUNE_REPORT):
+            measured = tree_bytes(path)
+        if measured is None and previous:
+            measured = next((row['bytes'] for row in previous.get('roots', []) if row['path'] == entry['path']), None)
+        action = prune_root(root, entry, path, measured, now) if prune and path.exists() else None
+        if action:
+            actions.append(f'{entry["path"]}: {action}')
+            measured = tree_bytes(path)
+        budget = entry.get('budget_gb')
+        rows.append({'path': entry['path'], 'bytes': measured, 'budget_gb': budget,
+                     'prune': entry.get('prune', PRUNE_REPORT),
+                     'over_budget': bool(budget is not None and measured and measured > budget * GIGABYTE)})
+    if prune and free < warn_bytes:
+        actions.extend(pressure_actions(root, registry, now))
+        free = shutil.disk_usage(root).free
+    if full:
+        threshold = float(settings.get('unknown_gb', DEFAULT_UNKNOWN_GB)) * GIGABYTE
+        known = [path for entry, path in roots if not entry.get('container')]
+        containers = [path for entry, path in roots if entry.get('container')]
+        unknown = unexplained_directories(sizes, known, threshold, containers)
+    else:
+        unknown = (previous or {}).get('unknown', [])
+    document = {'format': SPACE_FORMAT, 'generated_at': utc_stamp(), 'free_bytes': free,
+                'warn_gb': limits.get('free_disk_warn_gb'), 'floor_gb': limits.get('free_disk_floor_gb'),
+                'full_scan_epoch': now if full else (previous or {}).get('full_scan_epoch', 0),
+                'roots': rows, 'unknown': unknown, 'actions': actions}
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    write_document(report_path, document)
+    history = {'at': document['generated_at'], 'free_bytes': free, 'actions': actions}
+    if full:
+        history['roots'] = {row['path']: row['bytes'] for row in rows}
+        history['unknown'] = unknown
+    with open(root / SPACE_HISTORY, 'a') as handle:
+        handle.write(json.dumps(history) + '\n')
+    print(space_summary(document))
+    for action in actions:
+        print(f'pruned {action}')
+    return 0
+
+
+def space_summary(document, now=None):
+    """One status line: free space, roots over budget, unexplained directories, report age."""
+    over = [row['path'] for row in document.get('roots', []) if row.get('over_budget')]
+    unknown = [f"{row['path']} ({row['bytes'] / GIGABYTE:.0f} GB)" for row in document.get('unknown', [])]
+    stamp = datetime.strptime(document['generated_at'], '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+    age_minutes = ((now or time.time()) - stamp.timestamp()) / 60
+    parts = [f"disk: {document['free_bytes'] / GIGABYTE:.0f} GB free"]
+    warn = document.get('warn_gb')
+    if warn and document['free_bytes'] < warn * GIGABYTE:
+        parts.append(f'BELOW the {warn} GB warning level')
+    parts.append(f"over budget: {', '.join(over)}" if over else 'no root over budget')
+    shown = ', '.join(unknown[:SUMMARY_UNKNOWN_SHOWN]) + (f' and {len(unknown) - SUMMARY_UNKNOWN_SHOWN} more'
+                                                         if len(unknown) > SUMMARY_UNKNOWN_SHOWN else '')
+    parts.append(f'unregistered: {shown}' if unknown else 'nothing unregistered')
+    parts.append(f'report {age_minutes:.0f} min old')
+    return '; '.join(parts)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Plan, apply and archive workspace garbage under the registry rules.')
     parser.add_argument('--root', help='workspace root (default: parents of this file)')
@@ -940,6 +1150,9 @@ def main(argv=None):
     archive_parser.add_argument('action', nargs='?', default='plan', choices=['plan', 'apply'])
     archive_parser.add_argument('plan_file', nargs='?')
     archive_parser.add_argument('--out', help='archive plan file (default: tmp/archive-plan-<utc>.json)')
+    watch_parser = commands.add_parser('watch', help='measure the registered space roots, flag unregistered usage')
+    watch_parser.add_argument('--prune', action='store_true', help='apply each root prune rule (the timer passes it)')
+    watch_parser.add_argument('--full', action='store_true', help='force the full home scan now')
     arguments = parser.parse_args(argv)
     if arguments.command is None:
         parser.print_help()
@@ -950,6 +1163,8 @@ def main(argv=None):
             return command_plan(root, arguments.out)
         if arguments.command == 'apply':
             return command_apply(root, arguments.plan)
+        if arguments.command == 'watch':
+            return command_watch(root, arguments.prune, arguments.full)
         if arguments.action == 'apply':
             if not arguments.plan_file:
                 raise GarbageCollectionError('workspace_gc refused: archive apply needs a plan file')

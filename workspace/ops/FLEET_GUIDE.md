@@ -133,10 +133,10 @@ and audit sweeps stay on cc-fleet slim (fastest, smallest context); small fixes 
 `--slots 10` (the default 2 blocks a third worker silently). Rerun the benchmark when the model or a tool changes.
 
 ```sh
-.toolchain/bin/python3 -B ops/opencode_dispatch.py --model <alias|provider/model[#effort]> --cwd <tree>
-    [--effort <level>] [--read-only] [--session <id>] [--steps 80] [--timeout 3600] [--context-cap N]
-    [--label <text>] [--out <dir>] [--background] [--ignore-peak] <name>.prompt
-.toolchain/bin/python3 -B ops/opencode_dispatch.py --queue <dir> [--slots 2] --model ... --cwd <tree>
+.toolchain/bin/python3 -B ops/opencode_dispatch.py [--model auto|go|free|<alias>|provider/model[#effort]] --cwd <tree>
+    [--effort <level>] [--read-only] [--subagents|--no-subagents] [--operator-login] [--session <id>] [--steps 80]
+    [--timeout 3600] [--context-cap N] [--label <text>] [--out <dir>] [--background] [--ignore-peak] <name>.prompt
+.toolchain/bin/python3 -B ops/opencode_dispatch.py --queue <dir> [--slots 2] [--model ...] --cwd <tree>
 .toolchain/bin/python3 -B ops/opencode_dispatch.py --status <name> [--out <dir>]
 .toolchain/bin/python3 -B ops/opencode_dispatch.py --usage [--since YYYY-MM-DD]
 .toolchain/bin/python3 -B ops/opencode_dispatch.py --refresh-models
@@ -145,40 +145,49 @@ and audit sweeps stay on cc-fleet slim (fastest, smallest context); small fixes 
 
 ### Model catalogue and policy
 
+- **Pools and auto routing (owner 2026-12-01).** `handset.pools` keeps two ordered fallback lists: `go`
+  (peak-bound) and `free` (never peak-bound). `--model` defaults to `auto`: the go pool off-peak and the free pool
+  at peak. `go`/`free` force one pool; `provider/model[#effort]` still works. Legacy aliases: `flash` and
+  `flash-max` -> auto (`flash-max` also sets max), `flash-free` and `beam-free` -> free. The owner edits the
+  pools as data only.
+- **Discovery.** Before resolving a model the dispatcher refreshes a catalogue older than
+  `handset.refresh_max_age_hours` (default 6) under a lock; a failed fetch keeps the old copy and warns. Pool entries
+  may be globs over the live catalogue (`*/hy4-flash*-free`); an entry missing from the catalogue is skipped with a
+  note. Each refresh writes handset-independent `discovered_free`: every free model's id, provider, context and effort
+  levels, marked new/known/removed against the previous refresh, so the owner can promote one into a pool.
 - `--refresh-models` fetches https://opencode.ai/inference/go/v1/models (Go) and https://opencode.ai/zen/v1/models
-  (Zen, which carries the free models) and rebuilds the `catalogue` section of `ops/opencode_models.json`. Per model it
-  keeps the provider prefix, id, effort list (`capabilities.reasoning.effort`), context/output limits, prices, cost
-  multipliers, training, zdr and recommended_api. The hand-set `handset` section (aliases, notes, context_cap,
-  compaction policy, the Go approval list) is never overwritten. A refresh prints added, removed and changed models;
-  free models rotate monthly. Every run warns when the file is more than 7 days old.
-- Go pool (owner rule 2026-11-29): only the models named in `handset.approved_go` may run — today only
-  `opencode-go/deepseek-v4.1-flash`. Any other Go model is refused with "not owner-approved", including inside a
-  fallback chain. The Go pool is one shared monthly allowance: `--usage` prints a `go-pool` total for the month.
-- Free Zen models run without a flag (a `-free` id or a zero price); `--allow-free` is kept as a deprecated no-op.
-  Training/zdr are logged, not refused. Contributor ids are still refused: they train on prompts.
-- Paid Zen models are refused: only the owner-approved Go models and free Zen models have an approval.
-- `--effort` must be one of the model's levels; otherwise the run is refused and the valid levels are printed. The
-  pair maps to `provider/model#variant`. The approved Go flash defaults to high; `flash-max` is the max-effort alias.
-- An alias names an ordered fallback chain. A model refused (unapproved, removed, too small, peak) or failing at the
-  provider (quota/usage window, 429, 5xx) moves to the next one, and `model_used`/`fallback_position`/`fallbacks` in
-  the usage row say what happened. A provider error is retried once, a spent usage window after LIMIT_POLL_SECONDS,
-  then the chain moves on. The Go pool running out is a provider failure and falls through to the free models.
+  (Zen, which carries the free models) and rebuilds the `catalogue` section. The hand-set `handset` section is never
+  overwritten. A refresh prints added, removed and changed models; free models rotate monthly. `--usage` still prints
+  a `go-pool` monthly total.
+- **Policy.** A model is free when its catalogue prices are all zero or its id ends in `-free`. Free models run under
+  any provider without a flag; contributor ids and catalogue rows with `training=true` are refused. A non-free Go
+  model still needs `handset.approved_go`; paid Zen models stay refused.
+- **Effort.** High is the default for every model; max only when asked (`--effort max` or `flash-max`). When the
+  model lacks the requested level, use the highest level it supports that is not above it (hy4: max -> high), else its
+  lowest level, and log the mapping instead of refusing. The pair maps to `provider/model#variant`.
+- **Switching.** The model is resolved once per task at the start; a running task is not interrupted. A `--queue`
+  re-resolves before each task, so a queue crossing a peak boundary moves between pools and starts a new session on the
+  model change. Inside a pool a refused or failed model falls to the next; a provider error is retried once, a spent
+  usage window after LIMIT_POLL_SECONDS, then the chain moves on.
+- **Free quota.** A `provider.free-limit` error (HTTP 429, `retryAfterMs`) means the whole Zen free tier is
+  exhausted. The dispatcher records the reset in the shared `tmp/opencode_free_pool.json`, skips the free pool until
+  then, and under auto at peak waits for off-peak and runs go instead of failing. The reset appears in the outcome;
+  the pool, model and reason (off-peak, peak, fallback) are in the run output and the usage row.
 - A task whose rules + manifest + prompt exceed 50% of a model's context skips that model (a 200k free model fits about
   400k characters of prompt; the estimate is characters/4 tokens).
 
-### Free-model pick list (confirmed with one bounded read-and-reply task, 2026-11-29)
+### Free-model pick list (owner 2026-12-01: only hy4-flash and deepseek-v4.1-flash count)
 
 | Model | Why | Confirmed run |
 |---|---|---|
-| `opencode/deepseek-v4.1-flash-free` | the approved Go model on the free tier, 200k context | PASS, code mode, 163.7 out tok/s, cache 0.95 |
-| `opencode/nemotron-3.5-super-vl-free` | NVIDIA reports SWE-bench Verified 71.1 in the OpenCode harness; 1M context | PASS with 1 invalid tool call, 174.1 out tok/s |
-| `opencode/big-pickle` | unnamed free model, heavily used | PASS, 123.1 out tok/s |
-| `opencode/mimo-v2.6-flash-free` | DeepSWE 67.9 | FAILED: emits `<tool_call>` XML as text, never calls a tool; not in a default chain |
-| `flash` chain | Go flash -> flash-free -> nemotron | backend default chain; the last two are the confirmed picks |
+| `opencode/hy4-flash-free` | first free fallback in the pool, 1M context | catalogue row; effort levels none/high |
+| `opencode/deepseek-v4.1-flash-free` | the approved Go model on the free tier, 200k context | PASS, code mode, 163.7 out tok/s, cache 0.95 (2026-11-29) |
+| `opencode/nemotron-3.5-super-vl-free` | not used, owner 2026-12-01 | removed from the handset; catalogue row stays |
+| `opencode/big-pickle` | not used, owner 2026-12-01 | removed from the handset; catalogue row stays |
+| `opencode/mimo-v2.6-flash-free` | not used, owner 2026-12-01 (never called tools: emits `<tool_call>` XML as text) | removed from the handset; catalogue row stays |
 
-Sources: the model list fields (limit, price, effort) come from the live Zen/Go endpoints above; the benchmark figures
-are the vendor/leaderboard claims named in the table. A free model enters a default chain only after a real bounded run
-passes; mimo did not.
+Sources: the model list fields (limit, price, effort) come from the live Zen/Go endpoints above. The pool order is the
+fallback order; a free model enters it only by editing `handset.pools` after a real bounded run passes.
 
 ### Sessions, prompt prefix and compaction
 
@@ -187,6 +196,12 @@ passes; mimo did not.
 - The message is byte-stable: `FLEET_RULES_WORKER.md`, then `Task:`, then the rendered contract manifest, then the
   prompt. Nothing volatile (timestamp, run id) goes before the task text, so the provider's prompt cache keeps hitting.
   Measured on Go flash: a 3-task queue reused one session with cache_hit_ratio 0.989/0.984/0.985.
+- Subagents (owner 2026-12-01): the roster is off unless `handset.subagents_enabled` is true or `--subagents`
+  is passed; `--no-subagents` stays the explicit off. scout (read-only, no parallel cap) and helper (scratch-only,
+  `max_parallel 1`) both default to the first allowed free model, never peak-bound. Their effort is one step below the
+  main agent on `none < minimal < low < medium < high < xhigh < max` (high -> medium, max -> xhigh), mapped to the
+  subagent model's levels. An exhausted free pool suppresses the roster and the run output says so. The compaction
+  agent uses the first available free model, else the run's own model, so an exhausted free quota never breaks it.
 - Compaction policy is hand-set per model: `compact-between-tasks` for DeepSeek (never mid-task; between queued tasks
   once the session context passes `context_cap`, default 400000; `--context-cap` overrides for a proof) and
   `fresh-session` for other models (a new session per prompt). The per-run config sets `compaction.auto=false` for all
@@ -200,8 +215,16 @@ passes; mimo did not.
   model, `compaction.auto=false`, `experimental.full_codemode=true`, `agents.build.steps` and the model `limit.input`.
 - Project config cannot drop the owner's global plugins: OpenCode merges plugin arrays, so superpowers and ponytail
   would still load. The dispatcher therefore also writes a private config directory and runs with
-  `OPENCODE_CONFIG_DIR=<out>/state/opencode-config`, whose `plugins` list is only `@upstash/context7-opencode`.
-  Verified on a run: only context7 loaded. Auth and sessions are unaffected (they live in the data directory).
+  `OPENCODE_CONFIG_DIR=<out>/state/opencode-config`. It takes the handset lists `worker_plugins` (default
+  `@upstash/context7-opencode`, `@dietrichgebert/ponytail`), `worker_mcp` (default gopls through
+  `ops/gopls_mcp.sh`, which pins the r4 Go toolchain, and Playwright headless) and `worker_websearch`
+  (`{"provider":"random"}`, rendered as `websearch`); a server whose executable is not on PATH is left out with a
+  note. Auth and sessions are unaffected (they live in the data directory).
+- `--operator-login` copies the harness operator password file (`handset.operator_password_file`, default
+  `test_harness/runtime/state/operator_password`) into `<out>/state/operator_password` with mode 0600, exports
+  `GXB_OPERATOR_PASSWORD_FILE` to the worker and deletes the copy when the run ends. The value never enters a prompt,
+  a log, the usage row or the transcript. The first message of a fresh session says to type it only into the login form
+  or pipe it to stdin, never to echo it. The dispatcher reads the source; the worker never reads the harness path.
 - Code mode is checked, not assumed: a `tool_use` event whose tool is `execute` is a code-mode call. The usage row has
   `codemode`, `codemode_observed` and the counts; a run that used tools but never `execute` is flagged in the log.
 - `--read-only` runs `--agent plan`: the edit/write tools are denied under `--auto` while shell stays
@@ -230,17 +253,18 @@ passes; mimo did not.
   holds one slot at a time, and separate queues run concurrently up to the pool limit. A failed task stops the queue
   and records `NN-name.error.json` with session, commits and uncommitted files; the next non-fresh prompt resumes it.
   `queue.log` gets one line per finished task.
-- DeepSeek models pause at peak (01:00-04:00/06:00-10:00 UTC Mon-Fri, real time from the Date header). In a queue the
-  dispatcher waits for off-peak when no later chain model is free, or moves to the free fallback; a one-shot DeepSeek
-  prompt is refused at peak unless `--ignore-peak`. Free non-DeepSeek models do not pause. The windows come from the
-  catalogue cost multiplier when present, else `PEAK_HOURS_UTC`. `--wait peak|off-peak` blocks and exits.
-- One usage row per run and the same columns as fleet_queue where they exist, plus provider, model used, effort,
-  fallback position, session and fresh/resumed, steps, tool calls, invalid tool calls, reasoning, input/cache/output,
-  cache_hit_ratio, provider cost, catalogue list_cost (peak multiplier applied, 0 free), wall seconds,
-  output_tokens_per_second, time_to_first_token_ms, rules_sha256, contract fields, codemode and compactions.
-  `--usage` totals per model and effort and prints the Go-pool month total.
+- Only a peak-bound pool pauses (01:00-04:00/06:00-10:00 UTC Mon-Fri, real time from the Date header; windows from
+  the catalogue cost multiplier, else `PEAK_HOURS_UTC`). Auto uses the free pool at peak instead of waiting. A forced
+  go pool waits for off-peak in a queue and is refused at peak otherwise unless `--ignore-peak`. Free models never
+  pause, DeepSeek or not. `--wait peak|off-peak` blocks and exits.
+- One usage row per run and the same columns as fleet_queue where they exist, plus provider, model used, effort and its
+  mapping, pool and pool reason, free-pool reset, fallback position, session and fresh/resumed, steps, tool calls,
+  invalid tool calls, reasoning, input/cache/output, cache_hit_ratio, provider cost, catalogue list_cost (peak
+  multiplier applied, 0 free), wall seconds, output_tokens_per_second, time_to_first_token_ms, rules_sha256, contract
+  fields, codemode, compactions and subagent flags. `--usage` totals per model and effort and prints the Go-pool month
+  total.
 
-Regression tests: `cd ops && ../.toolchain/bin/python3 -B -m unittest test_opencode_dispatch` (54 tests, fake binary,
-no provider calls).
+Regression tests: `cd ops && ../.toolchain/bin/python3 -B -m unittest test_opencode_dispatch` (94 tests, fake binary,
+injected clock, no provider calls).
 
 OpenAI models (`openai/gpt-6.x-*` in `opencode models`) draw on the owner's ChatGPT/Codex usage window, which Sol shares. Use them only for hard review or design work, or while DeepSeek is at peak. Never use them for volume work. Owner note, 2026-11-27: OpenCode's event-driven completion avoids the shell-polling waste seen under the official Codex CLI.

@@ -270,7 +270,7 @@ Ports and runtime paths are in the harness README; PostgreSQL uses a unix socket
 - Start the GUI: run the agent with its root, open `http://127.0.0.1:8090/`, log in with the root password (A6, A25,
   A26).
 - Asset test publish: use only `ops/asset_test_publish.py <task-id>` (or `--restore` / `--status`) when the lead has
-  released it, never a hand-built OTA command (A76; see the playbook).
+  released it, never a hand-built OTA command (A76; see the playbook and ops/PUBLISHING_GUIDE.md).
 - Change which pictures are served: `res -s <dir> --lane recovered` (asset lane), then stage/publish a code release
   through OTA (A14, A28).
 - Recover a broken update: Backups page, select the snapshot radio, Restore selected snapshot, read the preview and

@@ -27,7 +27,8 @@ git -C "$backend" archive "$head" | tar -x -C "$staging/backend"
   cd "$staging/backend"
   go build -tags postgres,river -o "$kit/bin/gxb-api" ./cmd/gxb-api
   go build -tags postgres -o "$kit/bin/gxb-realtime" ./cmd/gxb-realtime
-  export GOMODCACHE=$root/tmp/cache/virtualclient/go-mod GOCACHE=$root/tmp/cache/virtualclient/go-build
+  export GOMODCACHE=$root/tmp/cache/go/mod GOCACHE=$root/tmp/cache/go/build GOTMPDIR=$root/tmp/cache/go/tmp
+  mkdir -p "$GOTMPDIR"
   export GOPROXY=file://$root/tmp/cache/virtualclient/go-mod/cache/download,file://$T/cache/go-mod/cache/download
   cd virtualclient
   go build -tags postgres -o "$kit/bin/" ./cmd/...

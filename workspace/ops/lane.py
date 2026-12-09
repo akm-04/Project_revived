@@ -49,7 +49,8 @@ QUEUE_HEADER = '| id | status | task | branch | created | notes |'
 QUEUE_RULE = '|---|---|---|---|---|---|'
 OPEN_STATUSES = ('OPEN', 'IN-PROGRESS')
 CLOSED_STATUSES = ('DONE', 'DROPPED')
-WORKSPACE_SETTINGS = ('test_cluster', 'budgets', 'protected_roots', 'large_files')
+WORKSPACE_SETTINGS = ('test_cluster', 'budgets', 'protected_roots', 'large_files', 'space')
+SPACE_PRUNE_RULES = ('report', 'go-cache', 'stale-files', 'test-clones')
 RESERVED_LANE_NAMES = ('ops', 'layout', 'work', 'workspace_tools')
 LEGACY_SERIES = {'asset-recovery': ('asset', 'ar'), 'asset-experimental': ('asset', 'x'), 'audit': ('audit', 'a')}
 
@@ -597,6 +598,15 @@ def validate_setting(key, value):
     if key in ('protected_roots', 'large_files'):
         if not isinstance(value, list):
             refuse(f'{key} must be a JSON array')
+        return
+    if key == 'space':
+        roots = value.get('roots') if isinstance(value, dict) else None
+        if not isinstance(roots, list) or not isinstance(value.get('scan', []), list):
+            refuse('space must be {"roots": [...], "scan": [...]} (workspace_gc.py watch)')
+        for entry in roots:
+            if not isinstance(entry, dict) or not isinstance(entry.get('path'), str) \
+                    or entry.get('prune', 'report') not in SPACE_PRUNE_RULES:
+                refuse(f'space root needs a path and a prune rule in {", ".join(SPACE_PRUNE_RULES)}: {entry!r}')
         return
     refuse(f'workspace set key must be one of {", ".join(WORKSPACE_SETTINGS)}')
 

@@ -339,6 +339,25 @@ class ApplyTests(GcTestCase):
         self.assertIn('boom', printed)
         self.assertTrue(cache.is_dir())
 
+    def test_worktree_entries_fails_closed_when_git_fails(self):
+        registry = workspace_registry.load(self.root)
+        with patch.object(workspace_gc.worktree_index, 'list_worktrees', side_effect=RuntimeError('git worktree list failed')):
+            with self.assertRaises(RuntimeError):
+                workspace_gc.worktree_entries(self.root, registry)
+
+    def test_recheck_scratch_refuses_newly_protected_root(self):
+        self.queue('main', '| T0001 | DONE | closed | - | 2026-01-01 | |\n')
+        target = make_directory(self.root, 'tmp/main/T0001', old_days=30)
+        plan(self.root)
+        document = read_registry(self.root)
+        document['protected_roots'].append('tmp/main/T0001')
+        write_registry(self.root, document)
+        status, printed = run(self.root, 'apply', str(self.root / 'plan.json'))
+        self.assertEqual(status, 0, printed)
+        self.assertIn('SKIPPED tmp/main/T0001', printed)
+        self.assertIn('forbidden or protected', printed)
+        self.assertTrue(target.is_dir())
+
 
 class ArchiveTests(GcTestCase):
     def setUp(self):
@@ -476,6 +495,54 @@ class ArchiveTests(GcTestCase):
         self.assertEqual(status, 0, printed)
         self.assertFalse((self.root / 'logs/passmap-seal/100').exists())
         self.assertTrue((self.root / 'old/logs/passmap-seal/100').is_dir())
+
+
+class SpaceWatchTests(GcTestCase):
+    def test_unexplained_directories_flags_the_deepest_unregistered_directory(self):
+        sizes = {Path('/a'): 100, Path('/a/b'): 60, Path('/a/c'): 30}
+        flagged = workspace_gc.unexplained_directories(sizes, [Path('/a/c')], 20)
+        self.assertEqual(flagged, [{'path': '/a/b', 'bytes': 60}])
+
+    def test_container_loose_bytes_are_not_flagged_but_its_children_are(self):
+        sizes = {Path('/a'): 100, Path('/a/b'): 30, Path('/a/c'): 5}
+        self.assertEqual(workspace_gc.unexplained_directories(sizes, [], 20, [Path('/a')]),
+                         [{'path': '/a/b', 'bytes': 30}])
+        self.assertEqual([row['path'] for row in workspace_gc.unexplained_directories(sizes, [], 20)],
+                         ['/a', '/a/b'])
+
+    def test_stale_files_keeps_recent_files_and_drops_old_or_oversized_idle_ones(self):
+        directory = self.root / 'tmp/cache/go/tmp'
+        directory.mkdir(parents=True)
+        old, fresh, oversized, writing = (directory / name for name in ('old', 'fresh', 'oversized', 'writing'))
+        old.write_bytes(b'x')
+        fresh.write_bytes(b'x')
+        oversized.write_bytes(b'x' * 100)
+        writing.write_bytes(b'x' * 100)
+        os.utime(old, (time.time() - 2 * DAYS, time.time() - 2 * DAYS))
+        os.utime(oversized, (time.time() - 3600, time.time() - 3600))
+        detail = workspace_gc.prune_stale_files(directory, DAYS, 50, time.time())
+        self.assertEqual(detail, 'removed 2 file(s), 101 bytes')
+        self.assertEqual(sorted(path.name for path in directory.iterdir()), ['fresh', 'writing'])
+
+    def test_watch_prunes_registered_roots_and_writes_the_report(self):
+        document = read_registry(self.root)
+        document['space'] = {'scan': [{'path': '.', 'depth': 2}], 'unknown_gb': 0.000005,
+                             'roots': [{'path': 'tmp/cache/go/tmp', 'budget_gb': 1, 'prune': 'stale-files',
+                                        'age_hours': 1}]}
+        write_registry(self.root, document)
+        stale = self.root / 'tmp/cache/go/tmp/leftover'
+        stale.parent.mkdir(parents=True)
+        stale.write_bytes(b'x')
+        os.utime(stale, (time.time() - DAYS, time.time() - DAYS))
+        (make_directory(self.root, 'tmp/unregistered') / 'large.bin').write_bytes(b'x' * 10000)
+        status, printed = run(self.root, 'watch', '--prune')
+        self.assertEqual(status, 0, printed)
+        self.assertFalse(stale.exists())
+        report = json.loads((self.root / workspace_gc.SPACE_REPORT).read_text())
+        self.assertEqual(report['roots'][0]['path'], 'tmp/cache/go/tmp')
+        self.assertIn(str(self.root / 'tmp/unregistered'), [row['path'] for row in report['unknown']])
+        self.assertIn('disk:', printed)
+        self.assertTrue((self.root / workspace_gc.SPACE_HISTORY).is_file())
 
 
 if __name__ == '__main__':

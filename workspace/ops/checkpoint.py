@@ -283,7 +283,19 @@ def write_pending(record_path, target, tag):
 def replace_handoff(path, who, text):
     content = path.read_text() if path.is_file() else '# Handoff\n'
     lines = content.splitlines()
-    headings = [index for index, line in enumerate(lines) if line.startswith('## ')]
+    lead_sections = {f'## {name}' for name in (*workspace_registry.WHO, who)}
+    headings = []
+    fence = None
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        if fence is None:
+            if stripped.startswith('```') or stripped.startswith('~~~'):
+                fence = stripped[:3]
+                continue
+            if stripped in lead_sections:
+                headings.append(index)
+        elif stripped.startswith(fence):
+            fence = None
     section = f'## {who}'
     match = next((index for index in headings if lines[index].strip() == section), None)
     body = text.strip('\n')
@@ -319,6 +331,19 @@ def refuse_symlinks(label, path):
                 refuse(f'symlink in lane folder {label}: {candidate.relative_to(W)}')
 
 
+# A fresh session resumes from every lane's checkpoint, so each one carries the shared lead state and the lead's
+# memory notes, which live outside any lane folder.
+LEAD_MEMORY = Path.home() / '.claude/projects/-home-akm-Chatgpt-EOL-Game/memory'
+
+
+def copy_shared_lead_state(work):
+    if (W / 'work/LEAD_QUEUE.md').is_file():
+        copy_into(work / 'LEAD_QUEUE.md', W / 'work/LEAD_QUEUE.md')
+    for source, destination in ((W / 'work/leads', work / 'leads'), (LEAD_MEMORY, work / 'lead_memory')):
+        if source.is_dir():
+            shutil.copytree(source, destination, symlinks=False, ignore=shutil.ignore_patterns('*.png', '*.jpg'))
+
+
 def pack_roots(target, facts, registry, staging):
     for relative in REQUIRED_RULES:
         if not (W / relative).is_file():
@@ -331,6 +356,7 @@ def pack_roots(target, facts, registry, staging):
     copy_into(layout / 'RULES.md', W / 'RULES.md')
     work = staging / 'work'
     copy_into(work / 'RULINGS.md', W / 'work/RULINGS.md')
+    copy_shared_lead_state(work)
     roots = {}
     refuse_symlinks(target.lane_name, W / target.folder)
     for extra in target.extras:

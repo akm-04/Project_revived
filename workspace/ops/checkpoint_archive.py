@@ -5,7 +5,8 @@
   restore: --base <restored authority> --restore <checkpoint.zip> --destination <new dir>
 
 A work file whose bytes already exist in the base HOT or COLD is stored as a reference; every other file is stored once by
-sha256. The base is identified by its hot and cold FILE_MANIFEST.sha256 digests, which both layouts carry.
+sha256. Media, binaries, scratch folders, worker transcripts and files over 10 MB are left out (see skipped()).
+The base is identified by its hot and cold FILE_MANIFEST.sha256 digests, which both layouts carry.
 """
 from pathlib import Path, PurePosixPath
 import argparse, hashlib, json, shutil, tempfile, zipfile
@@ -39,6 +40,21 @@ def base_index(base):
     return index
 
 
+# Checkpoints carry the text state a session resumes from; media, binaries, scratch and raw worker transcripts stay on
+# disk (assets live in the asset repo, code in git).
+SKIPPED_SUFFIXES = frozenset(('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.pvr', '.pkm', '.ktx', '.csb', '.mp3', '.ogg',
+                              '.wav', '.m4a', '.mp4', '.apk', '.so', '.dex', '.zip', '.gz', '.tar', '.xz', '.7z', '.ttf', '.otf'))
+SKIPPED_FOLDERS = frozenset(('scratch', 'renders', 'compares', 'sheets', '.git', '__pycache__'))
+LARGEST_FILE_BYTES = 10 * 1024 * 1024
+
+
+def skipped(path, root):
+    relative = path.relative_to(root)
+    return (bool(SKIPPED_FOLDERS.intersection(relative.parts)) or path.suffix.lower() in SKIPPED_SUFFIXES
+            or path.suffix in ('.pyc', '.pyo') or path.name.endswith('.events.jsonl')
+            or path.stat().st_size > LARGEST_FILE_BYTES)
+
+
 def work_files(roots):
     labels = set()
     for argument in roots:
@@ -52,8 +68,7 @@ def work_files(roots):
         for path in sorted(root.rglob('*')):
             if path.is_symlink():
                 raise ValueError(f'symlink in work input {path}')
-            skipped = '.git' in path.relative_to(root).parts or '__pycache__' in path.parts or path.suffix in ('.pyc', '.pyo')
-            if path.is_file() and not skipped:
+            if path.is_file() and not skipped(path, root):
                 yield label + '/' + path.relative_to(root).as_posix(), path
 
 

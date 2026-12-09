@@ -290,6 +290,21 @@ class HandoffTests(CheckpointFixture):
         self.assertIn('## sol', content)
         self.assertIn('keep me', content)
 
+    def test_subheadings_and_fenced_lead_headers_do_not_duplicate_on_repeat(self):
+        path = self.root / 'work/lanes/main/HANDOFF.md'
+        path.write_text(
+            '# Handoff\n\n## claude-opus\n\n## Authority\n\nold body\n\n'
+            '```markdown\n## sol\nexample\n```\n\n## sol\n\n## Sol Notes\n\nkeep me\n'
+        )
+        fresh = '## Authority\n\nfresh body\n\n## Next\n\nstep two\n'
+        checkpoint.replace_handoff(path, 'claude-opus', fresh)
+        first = path.read_text()
+        self.assertNotIn('old body', first)
+        self.assertEqual(first.count('## Authority'), 1)
+        self.assertIn('## sol\n\n## Sol Notes\n\nkeep me\n', first)
+        checkpoint.replace_handoff(path, 'claude-opus', fresh)
+        self.assertEqual(path.read_text(), first)
+
     def test_a_handoff_by_a_non_lead_is_refused(self):
         handoff = self.root / 'tmp/handoff.md'
         handoff.write_text('new\n')

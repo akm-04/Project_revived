@@ -1,0 +1,8 @@
+[Unit]
+Description=GXB workspace disk watch: measure space roots, prune by registry rules (ops/workspace_gc.py watch)
+
+[Service]
+Type=oneshot
+Nice=19
+IOSchedulingClass=idle
+ExecStart=/home/akm/Chatgpt/EOL_Game/.toolchain/bin/python3 -B /home/akm/Chatgpt/EOL_Game/ops/workspace_gc.py watch --prune

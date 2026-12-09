@@ -33,6 +33,7 @@ API_PORT = int(os.environ.get("PLAYTEST_API_PORT", "18953"))
 REALTIME_HOST = "0.0.0.0"
 REALTIME_PORT = int(os.environ.get("PLAYTEST_REALTIME_PORT", "18954"))
 REALTIME_HTTP_PORT = int(os.environ.get("PLAYTEST_REALTIME_HTTP_PORT", "18958"))
+REALTIME_BENCH_PORT = int(os.environ.get("PLAYTEST_REALTIME_BENCH_PORT", "18962"))
 SDK_PORT = int(os.environ.get("PLAYTEST_SDK_PORT", "18955"))
 ASSET_FRONT_PORT = int(os.environ.get("PLAYTEST_FRONT_PORT", "18956"))
 POSTGRES_PORT = int(os.environ.get("PLAYTEST_POSTGRES_PORT", "18957"))
@@ -163,6 +164,10 @@ def write_json_atomic(path, value, mode=None):
 def load_secrets():
     existing = read_json(SECRETS_PATH, None)
     if existing is not None:
+        # Added after the first secrets file: the API-to-realtime client battle bench channel.
+        if "realtime_bench_token" not in existing:
+            existing["realtime_bench_token"] = secrets.token_hex(32)
+            write_json_atomic(SECRETS_PATH, existing, 0o600)
         return existing
     combat_key = secrets.token_hex(32)
     secrets_value = {
@@ -172,6 +177,7 @@ def load_secrets():
         "derivation_key_id": "playtest-" + secrets.token_hex(8),
         "combat_entropy_keys": f"playtest1={combat_key}",
         "combat_entropy_key_current": "playtest1",
+        "realtime_bench_token": secrets.token_hex(32),
     }
     write_json_atomic(SECRETS_PATH, secrets_value, 0o600)
     return secrets_value
@@ -183,6 +189,12 @@ def backend_state():
 
 def child_environment(overrides):
     environment = os.environ.copy()
+    # OTA builds compile client Lua per ABI (I11A_OTA_RELEASE_V1 ruling 8); the agent fails closed without them.
+    toolchain_bin = Path(__file__).resolve().parent.parent / ".toolchain" / "bin"
+    environment.setdefault("GXB_LUAJIT_32", str(toolchain_bin / "luajit"))
+    environment.setdefault("GXB_LUAJIT_64", str(toolchain_bin / "luajit-gc64"))
+    # accounts.clone reads docs/data and docs/architecture under this root; the backend's working directory has neither.
+    environment.setdefault("GXB_PLAYER_DATA_ROOT", str(Path(__file__).resolve().parent / "backend"))
     environment.update(overrides)
     return environment
 
@@ -215,6 +227,8 @@ def api_environment(secrets_value):
             "GXB_COMBAT_ENTROPY_KEY_CURRENT": secrets_value[
                 "combat_entropy_key_current"
             ],
+            "GXB_REALTIME_BENCH_URL": f"http://127.0.0.1:{REALTIME_BENCH_PORT}",
+            "GXB_REALTIME_BENCH_TOKEN": secrets_value["realtime_bench_token"],
         }
     )
 
@@ -230,6 +244,8 @@ def realtime_environment(secrets_value):
             "GXB_CREDENTIAL_DIGEST_SECRET": secrets_value["credential_digest_secret"],
             "GXB_GAMEPLAY_BEARER_SECRET": secrets_value["gameplay_bearer_secret"],
             "GXB_DERIVATION_KEY_ID": secrets_value["derivation_key_id"],
+            "GXB_REALTIME_BENCH_ADDR": f"127.0.0.1:{REALTIME_BENCH_PORT}",
+            "GXB_REALTIME_BENCH_TOKEN": secrets_value["realtime_bench_token"],
         }
     )
 
@@ -841,7 +857,7 @@ def command_snapshot(arguments):
         print("snapshot: agent not running, nothing taken", file=sys.stderr)
         return
     run_operator(["login"], (operator_password(),))
-    run_operator(["backup", "snapshot", "--name", "pre-redeploy", "--reason", reason])
+    run_operator(["backup", "snapshot", "--kind", "pre-update", "--name", "pre-redeploy", "--reason", reason])
     print("snapshot: pre-redeploy snapshot taken")
 
 

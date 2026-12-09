@@ -75,9 +75,10 @@ COMPLIANCE_HEADING = "## Contract compliance"
 VERDICTS = ("APPLIED", "NOT_APPLICABLE", "CONFLICT")
 BINDING_REASON_PREFIXES = ("MID ", "owned table ", "the contract id names the system", "lead binding",
                            "named by the task", "amends ")
-AUTHOR_POOLS = {"DeepSeek": "deepseek", "Codex": "codex", "Claude": "lead"}
+# "Neon" is the co-lead seat (work/leads/README.md), whichever model fills it.
+AUTHOR_POOLS = {"DeepSeek": "deepseek", "Codex": "codex", "Claude": "lead", "HY4": "hy4", "Neon": "colead", "colead": "colead", "Luna": "codex"}
 # The pools allowed to record an audit verdict; the author becomes a finding's `by` field.
-VERDICT_POOLS = ("deepseek", "codex", "lead")
+VERDICT_POOLS = ("deepseek", "codex", "lead", "hy4", "colead")
 # Claude Code's default trailer names no pool: a worker that kept it would pass as the lead.
 GENERIC_TRAILER = "Claude Code"
 UNKNOWN_POOL = "unknown"
@@ -641,6 +642,20 @@ def author_pools(tree, base, head, files, *merged):
     return pools or ({UNKNOWN_POOL} if files else set())
 
 
+def effective_dispatch_pool(row):
+    """Normalize legacy scheduling-pool names (go/free/openai) using recorded model metadata."""
+    pool = row.get("pool")
+    if pool in ("go", "free", "openai"):
+        model = str(row.get("model") or "").lower()
+        if "deepseek" in model:
+            return "deepseek"
+        if "gpt-" in model or model.startswith("openai/"):
+            return "codex"
+        if "hy4" in model:
+            return "hy4"
+    return pool
+
+
 def trailer_pool(value):
     """The pool a formal Co-Authored-By trailer names (A-081): its name holds exactly one pool word, as in
     "GPT-6.1 Sol (Codex)"; Claude Code's default trailer and a name naming two pools are unknown."""
@@ -735,7 +750,8 @@ def merge_check(directory, tree, base, head, phase_name, absorbing=True, merged_
         if UNKNOWN_POOL in authors:
             problems.append(f"AUTHOR_UNKNOWN {name}: a commit touching it carries no pool trailer or the generic `{GENERIC_TRAILER}` "
                             "trailer, which names no pool; amend it to the writer's trailer (ops/FLEET_RULES_WORKER.md commit trailers)")
-        independent = [row for row in covering if row["status"] == "PASS" and row.get("pool") and row["pool"] not in authors]
+        independent = [row for row in covering if row["status"] == "PASS"
+                       and effective_dispatch_pool(row) and effective_dispatch_pool(row) not in authors]
         if not independent:
             problems.append(f"INDEPENDENT_AUDIT {name}: written by {', '.join(sorted(authors)) or 'unknown'}; no passing manifest task "
                             "from another pool covers it (the lead's `lead-signoff` for DeepSeek work, user ruling U1)")
@@ -1214,7 +1230,7 @@ def main():
         return 1 if problems else 0
     verdicting = commands.add_parser("record-verdicts")
     verdicting.add_argument("file", type=pathlib.Path)
-    verdicting.add_argument("--by", required=True, choices=VERDICT_POOLS, help="the pool that audited: deepseek, codex or lead")
+    verdicting.add_argument("--by", required=True, choices=VERDICT_POOLS, help="the pool that audited: " + ", ".join(VERDICT_POOLS))
     verdicting.add_argument("--reviewed", action="store_true", help="the lead read the cited evidence")
     verdicting.add_argument("--stage")
     verdicting.set_defaults(tree=None)
