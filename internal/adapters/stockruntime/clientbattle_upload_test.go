@@ -281,8 +281,12 @@ func TestDecodeClientUploadValidatesOptionalTimingTelemetry(t *testing.T) {
 		fields["wall_ms"] = 500
 		fields["setup_ms"] = 120
 	})
-	if _, err := decodeClientUpload(accepted); err != nil {
+	upload, err := decodeClientUpload(accepted)
+	if err != nil {
 		t.Fatalf("overlay timing telemetry refused: %v", err)
+	}
+	if upload.WallMS != 500 || upload.SetupMS != 120 {
+		t.Fatalf("timing telemetry dropped: wall=%d setup=%d", upload.WallMS, upload.SetupMS)
 	}
 	for name, value := range map[string]json.RawMessage{
 		"wall_ms":  json.RawMessage("500.5"),

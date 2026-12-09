@@ -3,7 +3,7 @@
 import { confirmAction } from "./confirm_action.js";
 import { formatTimeText, setStatus } from "./format.js";
 import { openPlayerPicker } from "./player_picker.js";
-import { barChart, groupedBarChart, histogram, timelineBars } from "./svg_chart.js";
+import { barChart, horizontalBarChart, lineChart } from "./svg_chart.js";
 import { stateText } from "../state_text.js";
 import { describeReply, request } from "../transport.js";
 
@@ -134,35 +134,32 @@ export function renderClientBenchSection(container) {
   chartsCard.className = "card card-body mb-3";
   chartsCard.id = "client-bench-charts-card";
   chartsCard.hidden = true;
-  const chartsTitle = document.createElement("h2");
-  chartsTitle.className = "card-title";
-  chartsTitle.textContent = "Engine time per mode";
+  const runChartTitle = document.createElement("h2");
+  runChartTitle.className = "card-title";
+  runChartTitle.textContent = "Timings over the run";
+  const runChart = document.createElement("div");
+  runChart.id = "client-bench-run-chart";
+  const runChartNote = document.createElement("p");
+  runChartNote.className = "module-help mb-1";
+  runChartNote.id = "client-bench-run-chart-note";
+  const modeTitle = document.createElement("h2");
+  modeTitle.className = "card-title mt-3";
+  modeTitle.textContent = "Phone vs server per mode";
   const modeChart = document.createElement("div");
   modeChart.id = "client-bench-mode-chart";
-  const arrivalTitle = document.createElement("h2");
-  arrivalTitle.className = "card-title mt-3";
-  arrivalTitle.textContent = "Time to arrival";
-  const arrivalChart = document.createElement("div");
-  arrivalChart.id = "client-bench-arrival-chart";
-  const timelineTitle = document.createElement("h2");
-  timelineTitle.className = "card-title mt-3";
-  timelineTitle.textContent = "Delivery timeline (issued to stored)";
-  const timelineChart = document.createElement("div");
-  timelineChart.id = "client-bench-timeline-chart";
-  const requestTitle = document.createElement("h2");
-  requestTitle.className = "card-title mt-3";
-  requestTitle.textContent = "Results per upload request";
-  const requestChart = document.createElement("div");
-  requestChart.id = "client-bench-request-chart";
+  const modeNote = document.createElement("p");
+  modeNote.className = "module-help mb-1";
+  modeNote.id = "client-bench-mode-note";
   const historyTitle = document.createElement("h2");
   historyTitle.className = "card-title mt-3";
-  historyTitle.textContent = "Recent runs: total time, mean engine, results per second, diverged";
+  historyTitle.textContent = "Recent runs";
   const historyChart = document.createElement("div");
+  historyChart.className = "row row-cards";
   historyChart.id = "client-bench-history-chart";
   const evidenceHost = document.createElement("div");
   evidenceHost.className = "mt-2";
   evidenceHost.id = "client-bench-evidence";
-  chartsCard.append(chartsTitle, modeChart, arrivalTitle, arrivalChart, timelineTitle, timelineChart, requestTitle, requestChart, historyTitle, historyChart, evidenceHost);
+  chartsCard.append(runChartTitle, runChart, runChartNote, modeTitle, modeChart, modeNote, historyTitle, historyChart, evidenceHost);
 
   const historyCard = document.createElement("div");
   historyCard.className = "card card-body";
@@ -183,9 +180,64 @@ export function renderClientBenchSection(container) {
   const historyBody = document.createElement("tbody");
   historyBody.id = "client-bench-history-rows";
   historyTable.append(historyHead, historyBody);
-  historyCard.append(historyHeading, historyTable);
+  const historyWrap = document.createElement("div");
+  historyWrap.className = "table-responsive";
+  historyWrap.append(historyTable);
+  historyCard.append(historyHeading, historyWrap);
 
-  container.append(status, formCard, progressCard, chartsCard, historyCard);
+  const summaryCard = document.createElement("div");
+  summaryCard.className = "card card-body";
+  summaryCard.id = "client-bench-summary-card";
+  summaryCard.hidden = true;
+  const summaryTitle = document.createElement("h2");
+  summaryTitle.className = "card-title";
+  summaryTitle.textContent = "Run summary";
+  const summaryFactsTable = document.createElement("table");
+  summaryFactsTable.className = "table table-sm";
+  summaryFactsTable.id = "client-bench-summary-facts";
+  const summaryFactsBody = document.createElement("tbody");
+  summaryFactsBody.id = "client-bench-summary-facts-rows";
+  summaryFactsTable.append(summaryFactsBody);
+  const summaryStatsTitle = document.createElement("h3");
+  summaryStatsTitle.className = "h5 mt-3";
+  summaryStatsTitle.textContent = "Durations";
+  const summaryStatsTable = document.createElement("table");
+  summaryStatsTable.className = "table table-sm";
+  summaryStatsTable.id = "client-bench-summary-table";
+  const summaryStatsHead = document.createElement("thead");
+  const summaryStatsHeadRow = document.createElement("tr");
+  for (const label of ["Measure", "Mean", "Median", "p95"]) {
+    const cell = document.createElement("th");
+    cell.textContent = label;
+    summaryStatsHeadRow.append(cell);
+  }
+  summaryStatsHead.append(summaryStatsHeadRow);
+  const summaryStatsBody = document.createElement("tbody");
+  summaryStatsBody.id = "client-bench-summary-rows";
+  summaryStatsTable.append(summaryStatsHead, summaryStatsBody);
+  const breakdownTitle = document.createElement("h3");
+  breakdownTitle.className = "h5 mt-3";
+  breakdownTitle.textContent = "Where the time goes";
+  const breakdownNote = document.createElement("p");
+  breakdownNote.className = "module-help mb-1";
+  breakdownNote.textContent = "Mean per stage and its share of the mean phone wall time (wall = setup + engine + outside).";
+  const breakdownTable = document.createElement("table");
+  breakdownTable.className = "table table-sm";
+  breakdownTable.id = "client-bench-breakdown-table";
+  const breakdownHead = document.createElement("thead");
+  const breakdownHeadRow = document.createElement("tr");
+  for (const label of ["Stage", "Mean ms", "Share of mean wall"]) {
+    const cell = document.createElement("th");
+    cell.textContent = label;
+    breakdownHeadRow.append(cell);
+  }
+  breakdownHead.append(breakdownHeadRow);
+  const breakdownBody = document.createElement("tbody");
+  breakdownBody.id = "client-bench-breakdown-rows";
+  breakdownTable.append(breakdownHead, breakdownBody);
+  summaryCard.append(summaryTitle, summaryFactsTable, summaryStatsTitle, summaryStatsTable, breakdownTitle, breakdownNote, breakdownTable);
+
+  container.append(status, formCard, progressCard, chartsCard, historyCard, summaryCard);
 
   const state = { player: null, benchID: "", timer: null, status: null, history: [] };
 
@@ -333,6 +385,7 @@ export function renderClientBenchSection(container) {
     const preparing = benchStatus.state === "PREPARING";
     progressCard.hidden = false;
     chartsCard.hidden = preparing;
+    summaryCard.hidden = preparing;
     tiles.hidden = preparing;
     progressTable.hidden = preparing;
     const delivery = benchStatus.delivery && typeof benchStatus.delivery === "object" ? benchStatus.delivery : {};
@@ -350,10 +403,9 @@ export function renderClientBenchSection(container) {
     }
     fillTiles(benchStatus, delivery);
     fillProgressTable(benchStatus);
+    fillRunChart(delivery);
     fillModeChart(benchStatus);
-    fillArrivalChart(delivery);
-    fillTimelineChart(delivery);
-    fillRequestChart(delivery);
+    fillSummary(benchStatus, delivery);
     fillEvidence(benchStatus);
   }
 
@@ -401,6 +453,10 @@ export function renderClientBenchSection(container) {
       return;
     }
     for (const mode of modes) {
+      if (number(mode.jobs) === 0) {
+        appendNoSampleRow(progressBody, mode.name || mode.mode, 6);
+        continue;
+      }
       const engine = mode.client_engine && typeof mode.client_engine === "object" ? mode.client_engine : {};
       const server = mode.server && typeof mode.server === "object" ? mode.server : {};
       appendRow(progressBody, [
@@ -415,39 +471,135 @@ export function renderClientBenchSection(container) {
     }
   }
 
+  function fillRunChart(delivery) {
+    runChart.replaceChildren();
+    const jobs = Array.isArray(delivery.jobs) ? delivery.jobs : [];
+    const stored = jobs.filter((job) => job.state === "STORED" || job.state === "IDEMPOTENT");
+    const engine = stored.map((job) => ({ x: number(job.index) + 1, y: number(job.engine_ms) }));
+    const wall = stored
+      .filter((job) => number(job.wall_ms) > 0)
+      .map((job) => ({ x: number(job.index) + 1, y: number(job.wall_ms) }));
+    const server = stored
+      .filter((job) => number(job.server_ms) > 0)
+      .map((job) => ({ x: number(job.index) + 1, y: number(job.server_ms) }));
+    const series = [{ label: "Phone engine ms", color: "#206bc4", points: engine }];
+    if (wall.length > 0) {
+      series.push({ label: "Phone wall ms", color: "#f59f00", points: wall });
+    }
+    if (server.length > 0) {
+      series.push({ label: "Server reference ms", color: "#2fb344", points: server });
+    }
+    runChart.append(lineChart(series, {
+      label: "Phone engine, phone wall and server reference milliseconds per battle",
+      xTitle: "Battle number (issue order)",
+      yTitle: "Milliseconds",
+      width: 1000,
+      height: 340,
+    }));
+    runChartNote.textContent = wall.length > 0
+      ? "Each battle's phone engine ms, whole-job phone wall ms and server reference ms."
+      : "This run reports no phone wall_ms; the phone wall series and its summary rows are no sample.";
+  }
+
   function fillModeChart(benchStatus) {
     modeChart.replaceChildren();
     const modes = statusModes(benchStatus);
-    const groups = modes
-      .filter((mode) => mode.done > 0)
-      .map((mode) => {
+    const withSample = modes.filter((mode) => number(mode.done) > 0);
+    const withoutSample = modes.filter((mode) => number(mode.jobs) === 0).map((mode) => mode.name || mode.mode);
+    const pending = modes.filter((mode) => number(mode.jobs) > 0 && number(mode.done) === 0).map((mode) => mode.name || mode.mode);
+    if (withSample.length === 0) {
+      modeChart.append(lineChart([], { label: "Phone mean and server median milliseconds per mode" }));
+    } else {
+      const groups = withSample.map((mode) => {
         const engine = mode.client_engine && typeof mode.client_engine === "object" ? mode.client_engine : {};
-        return { label: mode.name || mode.mode, values: [number(engine.median_ms), number(engine.p95_ms)] };
+        const server = mode.server && typeof mode.server === "object" ? mode.server : {};
+        return { label: mode.name || mode.mode, values: [number(engine.mean_ms), number(server.median_ms)] };
       });
-    modeChart.append(groupedBarChart(groups, ["p50", "p95"], { label: "Engine milliseconds per mode" }));
+      modeChart.append(horizontalBarChart(groups, [
+        { label: "Phone mean ms", color: "#206bc4" },
+        { label: "Server median ms", color: "#f59f00" },
+      ], { label: "Phone mean and server median milliseconds per mode", labelWidth: 170 }));
+    }
+    const notes = [];
+    if (withoutSample.length > 0) {
+      notes.push("No sample: " + withoutSample.join(", "));
+    }
+    if (pending.length > 0) {
+      notes.push("Waiting for a settled sample: " + pending.join(", "));
+    }
+    modeNote.textContent = notes.join(" · ");
   }
 
-  function fillArrivalChart(delivery) {
-    arrivalChart.replaceChildren();
-    const jobs = Array.isArray(delivery.jobs) ? delivery.jobs : [];
-    const arrivals = jobs.filter((job) => job.time_to_arrival_ms > 0).map((job) => job.time_to_arrival_ms);
-    arrivalChart.append(histogram(arrivals, 8, { label: "Time to arrival histogram in milliseconds" }));
-  }
-
-  function fillTimelineChart(delivery) {
-    timelineChart.replaceChildren();
-    const jobs = Array.isArray(delivery.jobs) ? delivery.jobs : [];
-    const rows = jobs
-      .filter((job) => job.time_to_arrival_ms > 0)
-      .map((job) => ({ label: "#" + number(job.index), start: 0, end: number(job.time_to_arrival_ms) }));
-    timelineChart.append(timelineBars(rows, { label: "Per-job time from issue to stored" }));
-  }
-
-  function fillRequestChart(delivery) {
-    requestChart.replaceChildren();
-    const requests = Array.isArray(delivery.requests) ? delivery.requests : [];
-    const bars = requests.map((request) => ({ label: "#" + number(request.sequence), value: number(request.results) }));
-    requestChart.append(barChart(bars, { label: "Results per upload request" }));
+  function fillSummary(benchStatus, delivery) {
+    summaryFactsBody.replaceChildren();
+    const facts = [
+      ["Battles", number(benchStatus.battles)],
+      ["MATCH / DIVERGED", number(benchStatus.matches) + " / " + number(benchStatus.mismatches)],
+      ["Total run time", secondsText(delivery.total_wall_ms)],
+      ["Results per second", decimal(delivery.results_per_second)],
+      ["Engine ABI", text(benchStatus.engine_abi)],
+    ];
+    for (const [label, value] of facts) {
+      const line = document.createElement("tr");
+      const name = document.createElement("th");
+      name.textContent = label;
+      const cell = textCell(value);
+      line.append(name, cell);
+      summaryFactsBody.append(line);
+    }
+    summaryStatsBody.replaceChildren();
+    const stats = [
+      ["Phone engine ms", benchStatus.client_engine],
+      ["Phone wall ms", delivery.phone_wall],
+      ["Phone setup ms", delivery.phone_setup],
+      ["Phone outside engine ms", delivery.outside_engine],
+      ["Gap between battles ms", delivery.gap],
+      ["Issued to stored ms", delivery.time_to_arrival],
+      ["Server reference ms", benchStatus.server],
+    ];
+    for (const [label, latency] of stats) {
+      const line = document.createElement("tr");
+      const name = document.createElement("th");
+      name.textContent = label;
+      line.append(name);
+      if (latency && typeof latency === "object" && number(latency.samples) > 0) {
+        line.append(textCell(oneDecimal(latency.mean_ms)), textCell(oneDecimal(latency.median_ms)), textCell(oneDecimal(latency.p95_ms)));
+      } else {
+        const cell = document.createElement("td");
+        cell.colSpan = 3;
+        cell.className = "hint";
+        cell.textContent = "no sample";
+        line.append(cell);
+      }
+      summaryStatsBody.append(line);
+    }
+    breakdownBody.replaceChildren();
+    const wall = delivery.phone_wall && typeof delivery.phone_wall === "object" ? delivery.phone_wall : {};
+    const engine = benchStatus.client_engine && typeof benchStatus.client_engine === "object" ? benchStatus.client_engine : {};
+    const setup = delivery.phone_setup && typeof delivery.phone_setup === "object" ? delivery.phone_setup : {};
+    const outside = delivery.outside_engine && typeof delivery.outside_engine === "object" ? delivery.outside_engine : {};
+    const meanWall = number(wall.mean_ms);
+    if (number(wall.samples) === 0 || meanWall <= 0) {
+      appendNoSampleRow(breakdownBody, "Phone wall timing", 2);
+      return;
+    }
+    const stages = [
+      ["Setup", number(setup.mean_ms)],
+      ["Engine", number(engine.mean_ms)],
+      ["Outside engine (frame waits + job end)", number(outside.mean_ms)],
+    ];
+    for (const [label, mean] of stages) {
+      const line = document.createElement("tr");
+      const name = document.createElement("th");
+      name.textContent = label;
+      line.append(name, textCell(oneDecimal(mean)), textCell(oneDecimal((mean / meanWall) * 100) + " %"));
+      breakdownBody.append(line);
+    }
+    const total = document.createElement("tr");
+    const totalName = document.createElement("th");
+    totalName.textContent = "Total phone wall";
+    total.append(totalName, textCell(oneDecimal(meanWall)), textCell("100 %"));
+    breakdownBody.append(total);
   }
 
   function fillEvidence(benchStatus) {
@@ -548,14 +700,29 @@ export function renderClientBenchSection(container) {
   function fillHistoryChart() {
     historyChart.replaceChildren();
     const runs = state.history.slice().reverse();
-    const total = runs.map((run) => ({ label: text(run.player_name), value: number(run.total_wall_ms) }));
-    const engine = runs.map((run) => ({ label: text(run.player_name), value: number(run.mean_engine_ms) }));
-    const diverged = runs.map((run) => ({ label: text(run.player_name), value: number(run.diverged) }));
-    historyChart.append(
-      barChart(total, { label: "Total upload time per run in milliseconds" }),
-      barChart(engine, { label: "Mean engine time per run in milliseconds" }),
-      barChart(diverged, { label: "Diverged jobs per run", color: "#d63939" }),
-    );
+    if (runs.length === 0) {
+      const note = document.createElement("p");
+      note.className = "module-help mb-0";
+      note.textContent = "No finished bench yet.";
+      historyChart.append(note);
+      return;
+    }
+    const labels = runs.map((run) => shortTimeLabel(run.started_at));
+    const panels = [
+      ["Total run time (s)", runs.map((run, index) => ({ label: labels[index], value: number(run.total_wall_ms) / 1000 })), "#206bc4"],
+      ["Mean engine time (ms)", runs.map((run, index) => ({ label: labels[index], value: number(run.mean_engine_ms) })), "#2fb344"],
+      ["Results per second", runs.map((run, index) => ({ label: labels[index], value: number(run.results_per_second) })), "#f59f00"],
+      ["Diverged jobs", runs.map((run, index) => ({ label: labels[index], value: number(run.diverged) })), "#d63939"],
+    ];
+    for (const [title, rows, color] of panels) {
+      const column = document.createElement("div");
+      column.className = "col-12 col-lg-6";
+      const heading = document.createElement("h3");
+      heading.className = "h5 mb-1";
+      heading.textContent = title;
+      column.append(heading, barChart(rows, { label: title + " per run, x is the run start time", width: 520, height: 190, color }));
+      historyChart.append(column);
+    }
   }
 
   async function loadModes() {
@@ -611,6 +778,18 @@ function appendRow(body, values) {
   body.append(line);
 }
 
+function appendNoSampleRow(body, label, columns) {
+  const line = document.createElement("tr");
+  const name = document.createElement("th");
+  name.textContent = label;
+  const cell = document.createElement("td");
+  cell.colSpan = columns;
+  cell.className = "hint";
+  cell.textContent = "no sample";
+  line.append(name, cell);
+  body.append(line);
+}
+
 function textCell(value) {
   const cell = document.createElement("td");
   cell.textContent = String(value);
@@ -634,6 +813,30 @@ function number(value) {
 function decimal(value) {
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric.toFixed(2) : "0.00";
+}
+
+function oneDecimal(value) {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric.toFixed(1) : "0.0";
+}
+
+function secondsText(value) {
+  const milliseconds = number(value);
+  if (milliseconds <= 0) {
+    return "no sample";
+  }
+  return (milliseconds / 1000).toFixed(milliseconds >= 10000 ? 1 : 2) + " s (" + Math.round(milliseconds) + " ms)";
+}
+
+function shortTimeLabel(value) {
+  const raw = typeof value === "string" ? value : "";
+  const parsed = raw === "" ? NaN : Date.parse(raw);
+  if (Number.isNaN(parsed)) {
+    return raw === "" ? "unknown" : raw;
+  }
+  const date = new Date(parsed);
+  const pad = (part) => String(part).padStart(2, "0");
+  return pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes());
 }
 
 function text(value) {

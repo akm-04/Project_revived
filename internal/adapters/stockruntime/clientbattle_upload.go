@@ -526,19 +526,23 @@ func decodeClientBattleUnion(envelope clientBattleUploadEnvelope) (appcombat.Cli
 	if !ok {
 		return appcombat.ClientUpload{}, clientBattleDecodeFailure("engine_ms must be an exact JSON integer in 0..600000")
 	}
-	// V6 timing telemetry: optional, validated when present, never stored in
+	// V6 timing telemetry: optional, validated when present, never part of
 	// the decision (the engine ABI and report are the resolution identity).
+	var wallMS, setupMS int64
 	if len(envelope.WallMS) != 0 {
-		if _, ok := exactInteger(envelope.WallMS, 0, d.MaxClientJobEngineMS); !ok {
+		if wallMS, ok = exactInteger(envelope.WallMS, 0, d.MaxClientJobEngineMS); !ok {
 			return appcombat.ClientUpload{}, clientBattleDecodeFailure("wall_ms must be an exact JSON integer in 0..600000")
 		}
 	}
 	if len(envelope.SetupMS) != 0 {
-		if _, ok := exactInteger(envelope.SetupMS, 0, d.MaxClientJobEngineMS); !ok {
+		if setupMS, ok = exactInteger(envelope.SetupMS, 0, d.MaxClientJobEngineMS); !ok {
 			return appcombat.ClientUpload{}, clientBattleDecodeFailure("setup_ms must be an exact JSON integer in 0..600000")
 		}
 	}
-	upload := appcombat.ClientUpload{AttemptID: attemptID, EngineABI: *envelope.EngineABI, CorpusID: *envelope.CorpusID, EngineMS: engineMS}
+	upload := appcombat.ClientUpload{
+		AttemptID: attemptID, EngineABI: *envelope.EngineABI, CorpusID: *envelope.CorpusID,
+		EngineMS: engineMS, WallMS: wallMS, SetupMS: setupMS,
+	}
 	switch appcombat.ClientUploadResult(*envelope.Result) {
 	case appcombat.ClientUploadUploaded:
 		return decodeClientBattleUploaded(upload, envelope)

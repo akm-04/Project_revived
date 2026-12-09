@@ -65,7 +65,12 @@ type ClientUpload struct {
 	EngineABI string
 	CorpusID  string
 	EngineMS  int64
-	Result    ClientUploadResult
+	// WallMS and SetupMS are the V6 timing telemetry the phone sends beside
+	// engine_ms. Zero is also the value an older runner omits, so a bench shows
+	// no sample rather than inventing a wall time.
+	WallMS  int64
+	SetupMS int64
+	Result  ClientUploadResult
 	// Outcome, Report, Draws and Reseeds belong only to UPLOADED.
 	Outcome d.Outcome
 	Report  []byte
@@ -104,6 +109,12 @@ func (u ClientUpload) Validate() error {
 	}
 	if u.EngineMS < 0 || u.EngineMS > d.MaxClientJobEngineMS {
 		return clientBattleInvalid("engine_ms is outside the accepted range")
+	}
+	if u.WallMS < 0 || u.WallMS > d.MaxClientJobEngineMS {
+		return clientBattleInvalid("wall_ms is outside the accepted range")
+	}
+	if u.SetupMS < 0 || u.SetupMS > d.MaxClientJobEngineMS {
+		return clientBattleInvalid("setup_ms is outside the accepted range")
 	}
 	if len(u.CorpusID) != 64 {
 		return clientBattleInvalid("corpus_id is not 64 characters")

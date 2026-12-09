@@ -1,6 +1,8 @@
 package combat
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -52,7 +54,7 @@ func deliveryTestUpload(attemptID ids.UUID, engineMS int64, report string) Clien
 	return ClientUpload{
 		AttemptID: attemptID, EngineABI: d.ClientEngineABI,
 		CorpusID: "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789",
-		EngineMS: engineMS, Result: ClientUploadUploaded,
+		EngineMS: engineMS, WallMS: engineMS + 40, SetupMS: 20, Result: ClientUploadUploaded,
 		Outcome: d.Outcome{Star: 2, Frames: 100, TimedOut: false, ReportError: false},
 		Report:  []byte(report), Draws: 7, Reseeds: 1,
 	}
@@ -222,6 +224,27 @@ func TestDeliveryStatusSummary(t *testing.T) {
 	}
 	if status.TotalWallMS != 4000 || status.TimeToArrival.Samples != 2 || status.TimeToArrival.MaxMS != 4000 {
 		t.Fatalf("wall=%d arrival=%+v", status.TotalWallMS, status.TimeToArrival)
+	}
+	if status.Jobs[0].WallMS != 140 || status.Jobs[0].SetupMS != 20 || status.Jobs[0].ServerMS != 20 {
+		t.Fatalf("timing row %+v", status.Jobs[0])
+	}
+	if status.PhoneWall.Samples != 2 || status.PhoneWall.MeanMS != 140 || status.PhoneSetup.MeanMS != 20 || status.OutsideEngine.MeanMS != 20 {
+		t.Fatalf("phone timing wall=%+v setup=%+v outside=%+v", status.PhoneWall, status.PhoneSetup, status.OutsideEngine)
+	}
+	if status.Gap.Samples != 1 || status.Gap.MeanMS != 2000 || status.Jobs[1].GapMS != 2000 {
+		t.Fatalf("battle gap %+v rows=%d/%d", status.Gap, status.Jobs[0].GapMS, status.Jobs[1].GapMS)
+	}
+	encoded, err := json.Marshal(status)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, field := range []string{
+		`"phone_wall"`, `"phone_setup"`, `"outside_engine"`, `"gap"`,
+		`"wall_ms"`, `"setup_ms"`, `"server_ms"`, `"gap_ms"`,
+	} {
+		if !bytes.Contains(encoded, []byte(field)) {
+			t.Fatalf("delivery status JSON lost %s", field)
+		}
 	}
 	if status.RequestCount != 2 || status.MeanResultsPerRequest != 1 || len(status.Requests) != 2 {
 		t.Fatalf("requests %+v", status)
