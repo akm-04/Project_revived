@@ -151,21 +151,26 @@ func TestClientBenchDeleteCommandRefusesUnknownAndRunning(t *testing.T) {
 	}
 }
 
-// TestClientBenchDeleteCommandAllowsTimedOutAndReady pins the owner's delete
-// list: READY and TIMED_OUT runs are deletable, FAILED stays refused.
-func TestClientBenchDeleteCommandAllowsTimedOutAndReady(t *testing.T) {
-	for _, state := range []d.BenchRunState{d.BenchReady, d.BenchTimedOut} {
+// TestClientBenchDeleteCommandFinishedStates pins which runs are finished:
+// TIMED_OUT and FAILED always; READY only once this process no longer holds the
+// run (a READY run recorded before DONE existed), never a live READY run.
+func TestClientBenchDeleteCommandFinishedStates(t *testing.T) {
+	for _, state := range []d.BenchRunState{d.BenchTimedOut, d.BenchFailed} {
 		commands, _, target, _ := benchDeleteFixture(t, string(state))
 		if _, err := commands.deleteHandler(context.Background(), tx.Scope{}, benchDeleteCommand(t, target)); err != nil {
 			t.Fatalf("delete %s: %v", state, err)
 		}
 	}
-	commands, runs, target, _ := benchDeleteFixture(t, string(d.BenchFailed))
+	commands, runs, target, _ := benchDeleteFixture(t, string(d.BenchReady))
 	_, err := commands.deleteHandler(context.Background(), tx.Scope{}, benchDeleteCommand(t, target))
 	if code := benchDeleteRefusalCode(t, err); code != CodeBenchRunning {
-		t.Fatalf("delete FAILED = %s, want %s", code, CodeBenchRunning)
+		t.Fatalf("delete live READY = %s, want %s", code, CodeBenchRunning)
 	}
 	if _, err = os.Stat(runs.History.Path(target)); err != nil {
-		t.Fatalf("a refused delete removed the FAILED run: %v", err)
+		t.Fatalf("a refused delete removed the live READY run: %v", err)
+	}
+	runs.Delete(target)
+	if _, err = commands.deleteHandler(context.Background(), tx.Scope{}, benchDeleteCommand(t, target)); err != nil {
+		t.Fatalf("delete READY from an earlier process: %v", err)
 	}
 }

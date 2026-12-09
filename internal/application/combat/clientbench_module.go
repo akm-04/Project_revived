@@ -202,7 +202,7 @@ func (commands ClientBenchCommands) deleteHandler(_ context.Context, _ tx.Scope,
 	case errors.Is(err, d.ErrBenchUnknownRun):
 		return nil, operator.Refuse(CodeBenchUnknown, "no bench has that bench_id", map[string]string{"bench_id": payload.BenchID})
 	case errors.Is(err, errBenchStillRunning):
-		return nil, operator.Refuse(CodeBenchRunning, "only DONE, TIMED_OUT or READY bench runs can be deleted", map[string]string{"bench_id": payload.BenchID})
+		return nil, operator.Refuse(CodeBenchRunning, "only finished bench runs can be deleted", map[string]string{"bench_id": payload.BenchID})
 	case errors.Is(err, errBenchHistoryUnavailable):
 		return nil, operator.Refuse(CodeBenchUnavailable, "the client bench history store is not configured", nil)
 	case err != nil:

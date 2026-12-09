@@ -253,14 +253,22 @@ func (status *BenchDeliveryStatus) resultsPerSecond() float64 {
 
 var (
 	errBenchHistoryUnavailable = errors.New("combat: the client bench history store is not configured")
-	// errBenchStillRunning refuses a delete whose recorded state is not DONE,
-	// TIMED_OUT or READY.
+	// errBenchStillRunning refuses a delete of a run that may still be live.
 	errBenchStillRunning = errors.New("combat: the bench run is still running")
 )
 
-// deletableBenchState is the owner's delete list: DONE, TIMED_OUT and READY.
-func deletableBenchState(state string) bool {
-	return state == string(d.BenchDone) || state == string(d.BenchTimedOut) || state == string(d.BenchReady)
+// deletableBenchState answers whether a recorded run is finished. READY is
+// both a live run waiting on the phone and the final state of runs recorded
+// before DONE existed, so it is finished only when this process no longer
+// holds the run.
+func deletableBenchState(state string, heldByProcess bool) bool {
+	switch state {
+	case string(d.BenchDone), string(d.BenchTimedOut), string(d.BenchFailed):
+		return true
+	case string(d.BenchReady):
+		return !heldByProcess
+	}
+	return false
 }
 
 // Delete removes one finished bench run and its job rows from the bench
@@ -281,7 +289,8 @@ func (service ClientBenchService) Delete(benchID string) error {
 	if err != nil {
 		return err
 	}
-	if !deletableBenchState(record.Summary.State) {
+	_, held := service.Runs.Get(benchID)
+	if !deletableBenchState(record.Summary.State, held) {
 		return errBenchStillRunning
 	}
 	if err = service.Runs.History.Delete(benchID); err != nil {
