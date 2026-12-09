@@ -728,23 +728,22 @@ export function renderClientBenchSection(container) {
       ];
       line.append(...cells);
       const action = document.createElement("td");
+      action.className = "text-nowrap";
       const showing = state.benchID === run.bench_id;
       if (showing) {
         line.classList.add("table-active");
-        const badge = document.createElement("span");
-        badge.className = "badge bg-primary me-1";
-        badge.textContent = "Showing";
-        action.append(badge);
       }
       const open = document.createElement("button");
       open.type = "button";
       open.className = "btn btn-sm btn-outline-secondary";
-      open.textContent = showing ? "Showing" : "Open";
-      open.disabled = showing;
+      open.textContent = "Open";
       open.addEventListener("click", () => {
         state.benchID = run.bench_id;
         void refresh();
       });
+      const badge = document.createElement("span");
+      badge.className = "badge bg-primary align-middle";
+      badge.textContent = "Showing";
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "btn btn-sm btn-outline-danger ms-1";
@@ -752,7 +751,7 @@ export function renderClientBenchSection(container) {
       remove.addEventListener("click", () => {
         void deleteRun(run);
       });
-      action.append(open, remove);
+      action.append(showing ? badge : open, remove);
       line.append(action);
       historyBody.append(line);
     }
