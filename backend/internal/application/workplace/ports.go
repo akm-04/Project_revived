@@ -5,6 +5,7 @@ import (
 	"gxb.local/backend/v2/internal/application/broadcast"
 	ca "gxb.local/backend/v2/internal/application/characterasset"
 	cb "gxb.local/backend/v2/internal/application/combat"
+	appconsume "gxb.local/backend/v2/internal/application/dailyconsume"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	"gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/playerdirectory"
@@ -57,6 +58,9 @@ type Opponents interface {
 type Combat interface {
 	StartTx(context.Context, tx.Tx, ca.CoherentReadScope, cb.StartRequest) (cb.Started, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (cb.Resolved, error)
+	// ResolveForClientBattle is the claim request path's explicit client battle
+	// decision (CLIENT_BATTLE_ROUTE_V3 ruling 3); no background caller resolves.
+	ResolveForClientBattle(context.Context, operation.Context, ids.UUID, cb.ClientBattleDecision) (cb.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, cb.TerminalRequest) (cb.Settled, error)
 	CloseTx(context.Context, tx.Tx, cb.TerminalRequest) (cb.Closed, error)
 }
@@ -64,6 +68,16 @@ type Values interface {
 	WorkplaceSPTx(context.Context, tx.Tx, identity.PlayerID, operation.Context) (economy.MaterializedTemporal, error)
 	DebitTemporalTx(context.Context, tx.Tx, identity.PlayerID, string, int64, operation.Context) (economy.TemporalState, error)
 	SettleGrantTx(context.Context, tx.Tx, identity.ActorContext, grant.Plan, operation.Context, i5.GrantTxOptions) (i5.GrantResult, error)
+	PrepareMaterialExchangeGrantTx(context.Context, tx.Tx, identity.ActorContext, i5.MaterialExchangeRequest, operation.Context) (*i5.PreparedMaterialExchange, error)
+	ApplyMaterialExchangeTx(context.Context, tx.Tx, *i5.PreparedMaterialExchange) (i5.MaterialExchangeResult, error)
+}
+
+// Counters is the shared daily purchase-counter owner. The named workplace SP
+// counter follows the same day normalisation and rank-450 lock as buys.
+type Counters interface {
+	ReadBuyTx(context.Context, tx.Queryer, identity.PlayerID, int64) (appconsume.BuyCounters, error)
+	LockBuyTx(context.Context, tx.Tx, identity.PlayerID, int64, time.Time) (appconsume.LockedCounters, appconsume.BuyCounters, error)
+	AdvanceBuyTx(context.Context, tx.Tx, identity.PlayerID, appconsume.LockedCounters, int64, int64) (appconsume.BuyCounters, error)
 }
 type Facts interface {
 	PrepareTx(context.Context, tx.Tx, identity.PlayerID, gen.TimedOperation) (context.Context, error)
@@ -91,16 +105,14 @@ type Mode struct {
 	Combat         Combat
 	Stats          cb.Stats
 	Values         Values
+	Counters       Counters
 	Privileges     i5.PrivilegeSnapshotProvider
 	Facts          Facts
 	Receipts       receipt.Store
 	ReceiptRead    receipt.Reader
-	Rental         RentalOffers
 	Broadcast      broadcast.Emitter
 	BattleObserver BattleObserver
-}
 
-// RentalOffers is the guild rental admission read (I9_GUILD_RENTAL_V1 C14).
-type RentalOffers interface {
-	HeroOfferedTx(context.Context, tx.Queryer, identity.PlayerID, int64) (bool, error)
+	// SalaryHooks is the optional Wave E3 owner-side salary hook reader.
+	SalaryHooks SalaryModifiers
 }

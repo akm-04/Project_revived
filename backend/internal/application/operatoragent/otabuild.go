@@ -26,6 +26,9 @@ type BuildRequest struct {
 	LazyRefresh bool   `json:"lazy_refresh,omitempty"`
 	Reason      string `json:"reason,omitempty"`
 	SemanticKey string `json:"semantic_key,omitempty"`
+	// RunID layers one staged configurable skin-event run over the release
+	// (I11A_SKIN_EVENT_BUILDER_V1 rule 5). Zero builds an ordinary release.
+	RunID int64 `json:"run_id,omitempty"`
 }
 
 // OTAOperationStarter starts the build long operation and returns it at once.
@@ -44,6 +47,9 @@ type Build struct {
 	Root       string
 	Operator   OperatorClient
 	Operations *Operations
+	// Corpus is the pinned battle corpus source the code lane ships; the agent
+	// composition supplies it from the embedded corpus owner.
+	Corpus otabuild.CorpusSource
 }
 
 // config reads the build inputs at the start of each build, so a path changed
@@ -60,6 +66,7 @@ type buildFingerprint struct {
 	Version     string `json:"version"`
 	Rollback    bool   `json:"rollback"`
 	LazyRefresh bool   `json:"lazy_refresh"`
+	RunID       int64  `json:"run_id,omitempty"`
 }
 
 type otaStatusReply struct {
@@ -281,8 +288,8 @@ func (build Build) Start(ctx context.Context, request BuildRequest) (Operation, 
 	if err != nil {
 		return Operation{}, Refuse(CodeBuildConfig, "agent.json is unreadable: "+err.Error())
 	}
-	if config.OTARoot == "" {
-		return Operation{}, Refuse(CodeBuildConfig, "agent.json has no ota_root")
+	if err := requireSetup(checkConfigSetup(config), setupKeysBuild...); err != nil {
+		return Operation{}, err
 	}
 	if request.LazyRefresh && lane != domain.LaneCode {
 		return Operation{}, Refuse(CodeBuildInputInvalid, "lazy refresh is only an input of the code lane")
@@ -295,7 +302,7 @@ func (build Build) Start(ctx context.Context, request BuildRequest) (Operation, 
 	if err != nil {
 		return Operation{}, err
 	}
-	fingerprint, err := json.Marshal(buildFingerprint{Lane: string(lane), Version: version.String(), Rollback: request.Rollback, LazyRefresh: request.LazyRefresh})
+	fingerprint, err := json.Marshal(buildFingerprint{Lane: string(lane), Version: version.String(), Rollback: request.Rollback, LazyRefresh: request.LazyRefresh, RunID: request.RunID})
 	if err != nil {
 		return Operation{}, err
 	}
@@ -346,6 +353,7 @@ func (build Build) Start(ctx context.Context, request BuildRequest) (Operation, 
 				Origins:       config.Origins,
 				UpdatesDir:    filepath.Join(config.OTARoot, "updates", string(lane)),
 				StagingDir:    filepath.Join(config.OTARoot, "staging"),
+				Corpus:        build.Corpus,
 			}
 			if request.LazyRefresh {
 				if assetsVersion == "" {
@@ -363,10 +371,22 @@ func (build Build) Start(ctx context.Context, request BuildRequest) (Operation, 
 				return nil, Refuse(CodeBuildConfig, "settings.json is unreadable: "+err.Error())
 			}
 			input.VolumeByteLimit = settings.VolumeLimitBytes()
-			if lane == domain.LaneAssets {
-				input.ResPath = settings.ResPath
-			}
+			input.ResPath = settings.ResPath
 			input.RecoveredResPath = settings.RecoveredResPath
+			if request.RunID > 0 {
+				overlay, err := build.materializeRunOverlay(ctx, config, request.RunID)
+				if err != nil {
+					return nil, err
+				}
+				defer overlay.Cleanup()
+				if lane == domain.LaneAssets {
+					input.AssetsRunOverlay = overlay.AssetsDir
+				} else {
+					input.CodeRunOverlay = overlay.CodeDir
+				}
+				stamp := overlay.Stamp
+				input.Run = &stamp
+			}
 			if lane == domain.LaneCode {
 				input.PriorPaths, err = priorReleasePaths(config.OTARoot)
 				if err != nil {
@@ -458,6 +478,7 @@ var buildRefusalCodes = []struct {
 	{otabuild.ErrRecoveredResPathMissing, CodeBuildRecoveredResPathMissing},
 	{otabuild.ErrNoExactAssets, CodeBuildNoExactAssets},
 	{otabuild.ErrAssetCollision, CodeBuildAssetCollision},
+	{otabuild.ErrClientLuaCompile, CodeBuildConfig},
 }
 
 func buildRefusal(err error) error {

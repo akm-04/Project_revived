@@ -1,9 +1,57 @@
 {
  "background": [],
  "content": [],
- "contracts": [],
+ "contracts": [
+  {
+   "count": 1,
+   "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
+  },
+  {
+   "count": 3,
+   "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11A_HERO_ASSETS_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11C_CORE_SHOPS_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11D_COMPAT_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11E_ACHIEVEMENTS_V2.json"
+  },
+  {
+   "count": 2,
+   "file": "docs/i9/I9_11_T34_REPAIRS_V1.md"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_COMMERCE_CHARGE_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_LIBRARY_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_WORKPLACE_PRIVATE_POLICY_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/LEAD_SEAMS_I9-11_V2.md"
+  }
+ ],
  "decorated_by": [],
- "dispatcher_files": [],
+ "dispatcher_files": [
+  "internal/adapters/stockruntime/clientbattle_upload.go",
+  "internal/adapters/stockruntime/clientbench_upload.go"
+ ],
  "facts": {
   "consumers": {},
   "emits": [],
@@ -12,8 +60,16 @@
  "locks": {
   "profiles": [
    {
+    "lock_timeout_ms": 500,
+    "name": "combat-client-bench"
+   },
+   {
     "lock_timeout_ms": 2000,
     "name": "combat-resolution"
+   },
+   {
+    "lock_timeout_ms": 500,
+    "name": "combat-route-status"
    }
   ],
   "ranks": [],
@@ -21,23 +77,49 @@
    "combat_attempts": [
     "combatstore.LockAttemptTx"
    ],
+   "combat_client_jobs": [
+    "combatstore.LockClientJobTx"
+   ],
    "combat_locator_roots": [
     "combatstore.LockLocatorTx"
+   ],
+   "combat_route_tuning": [
+    "combatstore.RouteTuningCurrentTx"
    ]
   },
   "row_locks": [
    "combat_attempts",
-   "combat_locator_roots"
+   "combat_client_jobs",
+   "combat_locator_roots",
+   "combat_route_tuning"
   ],
   "unresolved_methods": []
  },
  "login": [],
- "mids": [],
+ "mids": [
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/clientbattle_upload.go",
+    "line": 90
+   },
+   "mid": 9901,
+   "name": ""
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/clientbench_upload.go",
+    "line": 43
+   },
+   "mid": 9903,
+   "name": ""
+  }
+ ],
  "name": "combat",
  "pushes": [],
  "stores": [
   "internal/adapters/postgres/combatstore",
   "internal/adapters/postgres/contentstore",
+  "internal/adapters/postgres/i4store",
   "internal/adapters/postgres/i5store"
  ],
  "tables": {
@@ -45,46 +127,73 @@
    "combat_attempt_members",
    "combat_attempts",
    "combat_attestations",
+   "combat_client_jobs",
    "combat_locator_roots",
    "combat_member_settlements",
    "combat_report_blobs",
    "combat_resolutions",
+   "combat_route_tuning",
    "combat_snapshots",
    "combat_start_packages"
   ],
   "read": [
+   "accounts",
    "combat_attempt_members",
    "combat_attempts",
    "combat_attestations",
+   "combat_client_jobs",
    "combat_locator_roots",
    "combat_member_settlements",
    "combat_report_blobs",
    "combat_resolutions",
+   "combat_route_tuning",
    "combat_snapshots",
    "combat_start_packages",
    "gxb_content_activation",
    "gxb_content_revisions",
-   "player_item_stacks"
+   "player_directory_profiles",
+   "player_item_stacks",
+   "player_login_observations",
+   "players"
   ],
   "written": [
    "combat_attempt_members",
    "combat_attempts",
    "combat_attestations",
+   "combat_client_jobs",
    "combat_locator_roots",
    "combat_member_settlements",
    "combat_report_blobs",
    "combat_resolutions",
+   "combat_route_tuning",
    "combat_snapshots",
    "combat_start_packages"
   ]
  },
  "tests": {
   "integration": [
+   "clientbench",
    "playerdisplay"
   ],
   "scenarios_naming": [],
   "unit": [
-   "service_modes_test.go"
+   "bench_evidence_test.go",
+   "clientbatch_test.go",
+   "clientbattle_test.go",
+   "clientbench_delete_test.go",
+   "clientbench_delivery_test.go",
+   "clientbench_test.go",
+   "clientdeadline_test.go",
+   "clientupload_test.go",
+   "device_failures_test.go",
+   "failedrun_test.go",
+   "flights_test.go",
+   "freeze_stream_test.go",
+   "route_revisions_test.go",
+   "route_samples_test.go",
+   "route_status_test.go",
+   "service_modes_test.go",
+   "zz_registry_test.go"
   ]
  }
 }

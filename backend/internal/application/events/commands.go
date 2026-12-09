@@ -9,11 +9,16 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
+	"gxb.local/backend/v2/internal/application/events/runbuilder"
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
+	"gxb.local/backend/v2/internal/domain/events/skinrun"
 	otadomain "gxb.local/backend/v2/internal/domain/otarelease"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -33,6 +38,10 @@ func (commands Commands) Handlers() map[string]operator.Handler {
 		"events.cycle.mode":        commands.cycleModeHandler,
 		"events.cycle.set":         commands.cycleSetHandler,
 		"events.cycle.reset":       commands.cycleResetHandler,
+		"events.run.validate":      commands.runValidateHandler,
+		"events.run.stage":         commands.runStageHandler,
+		"events.run.list":          commands.runListHandler,
+		"events.run.show":          commands.runShowHandler,
 	}
 }
 
@@ -131,6 +140,11 @@ func (commands Commands) Deploy(ctx context.Context, transaction tx.Tx, commandK
 	if refusal := minigameOwnerGate(definition, commands.Modules); refusal != nil {
 		return DeployResult{}, refusal
 	}
+	// A deployed revision is immutable, so a body the module list never serves
+	// would also own its revision number forever (event 1109, 2026-11-30).
+	if refusal := definitionArchetypeGate(definition, commands.Modules); refusal != nil {
+		return DeployResult{}, refusal
+	}
 	if err := commands.checkDisplayLobbyReads(definition); err != nil {
 		return DeployResult{}, err
 	}
@@ -150,7 +164,11 @@ func (commands Commands) Deploy(ctx context.Context, transaction tx.Tx, commandK
 	if existing != nil {
 		return deployReplay(existing, sha)
 	}
-	record := DefinitionRecord{ActivityID: definition.ActivityID, Revision: definition.Revision, Body: definition, SHA256: sha, DeployedByCommand: commandKey, DeployedAt: at}
+	contentRevision, err := commands.cataloguePin(ctx, transaction, definition)
+	if err != nil {
+		return DeployResult{}, err
+	}
+	record := DefinitionRecord{ActivityID: definition.ActivityID, Revision: definition.Revision, Body: definition, SHA256: sha, DeployedByCommand: commandKey, DeployedAt: at, ContentRevision: contentRevision}
 	if err := commands.Store.InsertDefinitionTx(ctx, transaction, record, commandKey, at); err != nil {
 		if errors.Is(err, ErrRevisionExists) {
 			existing, readErr := commands.Store.DefinitionTx(ctx, transaction, definition.ActivityID, definition.Revision)
@@ -165,6 +183,36 @@ func (commands Commands) Deploy(ctx context.Context, transaction tx.Tx, commandK
 		return DeployResult{}, err
 	}
 	return DeployResult{ActivityID: definition.ActivityID, Revision: definition.Revision, SHA256: sha, Created: true}, nil
+}
+
+// cataloguePin samples the active content revision once for a genuinely new
+// definition revision of a catalogue-aware module and validates its board.
+// Legacy and non-pinning modules keep the empty pin; an absent pin fails
+// closed instead of falling back to active content.
+func (commands Commands) cataloguePin(ctx context.Context, query tx.Queryer, definition events.Definition) (string, error) {
+	catalogue := commands.Modules.Catalogue(definition.ActivityID)
+	if catalogue == nil {
+		return "", nil
+	}
+	if commands.Content == nil {
+		return "", operator.ErrUnavailable
+	}
+	revision, err := commands.Content.ActiveRevision(ctx, query)
+	if err != nil {
+		return "", err
+	}
+	if revision == "" {
+		return "", operator.Refuse(CodeDefinitionInvalid, fmt.Sprintf("activity %d has no active content revision to pin", definition.ActivityID), map[string]int64{"activity_id": definition.ActivityID})
+	}
+	if err := catalogue.CheckCatalogueTx(ctx, query, definition.ActivityID, revision); err != nil {
+		if errors.Is(err, ErrCatalogueMissing) {
+			return "", operator.Refuse(CodeDefinitionInvalid, fmt.Sprintf("activity %d revision %d is absent from catalogue revision %s", definition.ActivityID, definition.Revision, revision), map[string]any{
+				"activity_id": definition.ActivityID, "revision": definition.Revision, "content_revision": revision,
+			})
+		}
+		return "", err
+	}
+	return revision, nil
 }
 
 func deployReplay(existing *DefinitionRecord, sha string) (DeployResult, error) {
@@ -198,12 +246,18 @@ func (commands Commands) checkRewards(ctx context.Context, q tx.Queryer, definit
 			lines = append(lines, choice.Lines...)
 		}
 	}
+	// A CLEAR definition debits its currency through i5 at occurrence end, so
+	// the item must resolve as a stack resource here: a stored unknown id would
+	// otherwise fail every player's clear and hold the occurrence due forever.
+	for _, itemID := range definition.CurrencyItemIDs {
+		lines = append(lines, events.RewardLine{Kind: events.RewardKindItem, ItemID: itemID, Amount: 1})
+	}
 	if len(lines) == 0 {
 		return nil
 	}
 	if err := commands.Catalogue.CheckRewardsTx(ctx, q, lines); err != nil {
 		if errors.Is(err, economy.ErrUnknownResource) {
-			return operator.Refuse(CodeDefinitionInvalid, "a reward line is not in the operator item catalogue", map[string]string{"error": err.Error()})
+			return operator.Refuse(CodeDefinitionInvalid, "a reward line or currency item is not in the operator item catalogue", map[string]string{"error": err.Error()})
 		}
 		return err
 	}
@@ -218,6 +272,7 @@ type DefinitionSummary struct {
 	SHA256             string   `json:"sha256"`
 	DeployedAt         string   `json:"deployed_at"`
 	Readiness          string   `json:"readiness"`
+	ReadinessDetail    string   `json:"readiness_detail,omitempty"`
 	MissingPaths       []string `json:"missing_paths,omitempty"`
 	MissingCodeVersion string   `json:"missing_code_version,omitempty"`
 	DefaultDays        int64    `json:"default_days"`
@@ -253,17 +308,22 @@ func (commands Commands) definitionListHandler(ctx context.Context, scope tx.Sco
 	result := definitionListResult{Definitions: make([]DefinitionSummary, 0, len(rows))}
 	for _, row := range rows {
 		summary := DefinitionSummary{ActivityID: row.ActivityID, Revision: row.Revision, Archetype: string(row.Body.Archetype), SHA256: row.SHA256, DeployedAt: row.DeployedAt.UTC().Format(time.RFC3339Nano), DefaultDays: row.Body.DefaultDays}
-		readiness, err := EvaluateReadiness(ctx, row.Body, commands.Modules, commands.Hooks, commands.Coverage)
+		readiness, err := commands.EvaluateDefinitionReadinessTx(ctx, scope.Tx, row)
 		if err != nil {
-			return nil, err
-		}
-		summary.Readiness = readiness.State
-		if readiness.State == ReadinessClientContentMissing {
-			summary.MissingPaths = readiness.MissingPaths
-			summary.MissingCodeVersion = readiness.MissingCodeVersion
-		}
-		if readiness.State == ReadinessReady && row.SyncConflictSHA256 != "" {
-			summary.Readiness = ReadinessSyncConflict
+			if ctx.Err() != nil {
+				return nil, err
+			}
+			summary.Readiness = ReadinessError
+			summary.ReadinessDetail = boundedReadinessDetail(err)
+		} else {
+			summary.Readiness = readiness.State
+			if readiness.State == ReadinessClientContentMissing {
+				summary.MissingPaths = readiness.MissingPaths
+				summary.MissingCodeVersion = readiness.MissingCodeVersion
+			}
+			if readiness.State == ReadinessReady && row.SyncConflictSHA256 != "" {
+				summary.Readiness = ReadinessSyncConflict
+			}
 		}
 		if entry, found := commands.OperatorCatalogue.Lookup(strconv.FormatInt(row.ActivityID, 10)); found {
 			summary.Name, summary.Icon = entry.Name, entry.Icon
@@ -273,12 +333,62 @@ func (commands Commands) definitionListHandler(ctx context.Context, scope tx.Sco
 	return result, nil
 }
 
+const (
+	maxReadinessDetailBytes = 256
+	fallbackReadinessDetail = "readiness check failed"
+)
+
+func boundedReadinessDetail(err error) string {
+	if err == nil {
+		return fallbackReadinessDetail
+	}
+	cleaned := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, err.Error())
+	detail := strings.Join(strings.Fields(cleaned), " ")
+	if detail == "" {
+		return fallbackReadinessDetail
+	}
+	lower := strings.ToLower(detail)
+	for _, marker := range []string{"postgres://", "postgresql://", "password=", "dsn=", "token=", "secret=", "authorization"} {
+		if strings.Contains(lower, marker) {
+			return fallbackReadinessDetail
+		}
+	}
+	if len(detail) <= maxReadinessDetailBytes {
+		return detail
+	}
+	cut := 0
+	for i := range detail {
+		if i > maxReadinessDetailBytes {
+			break
+		}
+		cut = i
+	}
+	if cut == 0 {
+		for _, r := range detail {
+			n := utf8.RuneLen(r)
+			if n <= maxReadinessDetailBytes {
+				cut = n
+			}
+			break
+		}
+	}
+	return strings.TrimSpace(detail[:cut])
+}
+
 type schedulePayload struct {
 	ActivityID       int64   `json:"activity_id"`
 	Scope            string  `json:"scope,omitempty"`
 	LogicalServerIDs []int64 `json:"logical_server_ids,omitempty"`
 	Start            string  `json:"start,omitempty"`
 	Duration         string  `json:"duration"`
+	// RunID pins a staged configurable skin-event run (rule 6c). Omitted keeps
+	// today's builtin catalogue behaviour.
+	RunID *int64 `json:"run_id,omitempty"`
 }
 
 // scheduleResult is the events.schedule reply. Group is set for a global
@@ -317,17 +427,71 @@ func (commands Commands) scheduleHandler(ctx context.Context, scope tx.Scope, co
 	if err != nil {
 		return nil, operator.Refuse(CodePayloadInvalid, err.Error(), nil)
 	}
+	pin, refusal, err := commands.runPin(ctx, scope.Tx, payload.ActivityID, payload.RunID, at)
+	if err != nil {
+		return nil, err
+	}
+	if refusal != nil {
+		return nil, refusal
+	}
 	if payloadScope == scheduleScopeGlobal {
 		if len(payload.LogicalServerIDs) != 0 {
 			return nil, operator.Refuse(CodePayloadInvalid, "a global schedule takes no logical_server_ids; every current server joins", nil)
 		}
-		return commands.ScheduleGlobal(ctx, scope.Tx, command.Envelope.SemanticKey, payload.ActivityID, start, duration, at)
+		return commands.ScheduleGlobal(ctx, scope.Tx, command.Envelope.SemanticKey, payload.ActivityID, start, duration, at, pin)
 	}
 	owned, err := scopedServers(payload.LogicalServerIDs, command.Envelope.Scope)
 	if err != nil {
 		return nil, operator.Refuse(CodePayloadInvalid, err.Error(), nil)
 	}
-	return commands.Schedule(ctx, scope.Tx, command.Envelope.SemanticKey, payload.ActivityID, owned, start, duration, at)
+	return commands.Schedule(ctx, scope.Tx, command.Envelope.SemanticKey, payload.ActivityID, owned, start, duration, at, pin)
+}
+
+// runPin loads the staged run and applies rule 6a before any occurrence is
+// built: the active code and assets releases must both carry its sha.
+func (commands Commands) runPin(ctx context.Context, transaction tx.Tx, activityID int64, runID *int64, at time.Time) (*events.RunPin, *operator.Refusal, error) {
+	if runID == nil {
+		return nil, nil, nil
+	}
+	if commands.Runs == nil || commands.RunCoverage == nil {
+		return nil, nil, operator.ErrUnavailable
+	}
+	if *runID <= 0 {
+		return nil, operator.Refuse(CodePayloadInvalid, "run_id must be a positive staged run id", nil), nil
+	}
+	view, err := commands.Runs.Show(ctx, transaction, *runID)
+	if err != nil {
+		if errors.Is(err, runbuilder.ErrRunNotFound) {
+			return nil, operator.Refuse(CodeRunNotFound, "no staged run has this id", map[string]any{"run_id": *runID}), nil
+		}
+		return nil, nil, err
+	}
+	if view.ActivityID != activityID {
+		return nil, operator.Refuse(CodePayloadInvalid, fmt.Sprintf("run %d belongs to activity %d, not %d", view.RunID, view.ActivityID, activityID), nil), nil
+	}
+	template, err := skinrun.TemplateOf(view.Template)
+	if err != nil {
+		return nil, operator.Refuse(CodeRunInvalid, err.Error(), nil), nil
+	}
+	stamp := otadomain.RunStamp{RunID: view.RunID, SHA256: view.SHA256}
+	covered, err := commands.RunCoverage.CoversRun(ctx, stamp)
+	if err != nil {
+		return nil, nil, err
+	}
+	if template.CodeOnly {
+		if covered.MissingCode {
+			return nil, operator.Refuse(CodeClientContentMissed, fmt.Sprintf("the active code release does not carry run %d (%s)", stamp.RunID, stamp.SHA256), map[string]any{
+				"run_id": stamp.RunID, "sha256": stamp.SHA256, "missing_code": covered.MissingCode,
+			}), nil
+		}
+		return &events.RunPin{RunID: stamp.RunID, SHA256: stamp.SHA256}, nil, nil
+	}
+	if covered.Status != otadomain.CoversCovered {
+		return nil, operator.Refuse(CodeClientContentMissed, fmt.Sprintf("the active code and assets releases do not both carry run %d (%s)", stamp.RunID, stamp.SHA256), map[string]any{
+			"run_id": stamp.RunID, "sha256": stamp.SHA256, "missing_code": covered.MissingCode, "missing_assets": covered.MissingAssets,
+		}), nil
+	}
+	return &events.RunPin{RunID: stamp.RunID, SHA256: stamp.SHA256}, nil, nil
 }
 
 func scopedServers(servers []int64, scope string) ([]int64, error) {
@@ -372,7 +536,7 @@ func scheduleStart(text string, now time.Time) (time.Time, error) {
 
 // Schedule creates one occurrence per server after the scheduling gate
 // (ruling 4) and the overlap check (ruling 2).
-func (commands Commands) Schedule(ctx context.Context, transaction tx.Tx, commandKey string, activityID int64, servers []int64, start time.Time, duration Duration, at time.Time) (scheduleResult, error) {
+func (commands Commands) Schedule(ctx context.Context, transaction tx.Tx, commandKey string, activityID int64, servers []int64, start time.Time, duration Duration, at time.Time, run *events.RunPin) (scheduleResult, error) {
 	if transaction == nil || commandKey == "" || start.IsZero() || at.IsZero() || commands.Store == nil {
 		return scheduleResult{}, operator.ErrUnavailable
 	}
@@ -385,7 +549,7 @@ func (commands Commands) Schedule(ctx context.Context, transaction tx.Tx, comman
 	}
 	result := scheduleResult{Occurrences: make([]OccurrenceView, 0, len(servers))}
 	for _, server := range servers {
-		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body, activityID, server, start, duration, at)
+		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body, activityID, server, start, duration, at, run)
 		if err != nil {
 			return scheduleResult{}, err
 		}
@@ -396,13 +560,16 @@ func (commands Commands) Schedule(ctx context.Context, transaction tx.Tx, comman
 		occurrence.ID = id
 		result.Occurrences = append(result.Occurrences, viewOf(occurrence, at))
 	}
+	if err := commands.reconcileNotices(ctx, transaction, servers, at); err != nil {
+		return scheduleResult{}, err
+	}
 	return result, nil
 }
 
 // ScheduleGlobal creates one group and an occurrence on every current logical
 // server in one transaction, all or nothing (EA-15 item 3). A server already
 // holding an overlapping occurrence refuses the whole schedule and is named.
-func (commands Commands) ScheduleGlobal(ctx context.Context, transaction tx.Tx, commandKey string, activityID int64, start time.Time, duration Duration, at time.Time) (scheduleResult, error) {
+func (commands Commands) ScheduleGlobal(ctx context.Context, transaction tx.Tx, commandKey string, activityID int64, start time.Time, duration Duration, at time.Time, run *events.RunPin) (scheduleResult, error) {
 	if transaction == nil || commandKey == "" || start.IsZero() || at.IsZero() || commands.Store == nil || commands.Servers == nil {
 		return scheduleResult{}, operator.ErrUnavailable
 	}
@@ -419,7 +586,7 @@ func (commands Commands) ScheduleGlobal(ctx context.Context, transaction tx.Tx, 
 	}
 	occurrences := make([]events.Occurrence, 0, len(directory))
 	for _, server := range directory {
-		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body, activityID, server.ServerID, start, duration, at)
+		occurrence, err := commands.preparedOccurrence(ctx, transaction, definition.Revision, definition.Body, activityID, server.ServerID, start, duration, at, run)
 		if err != nil {
 			return scheduleResult{}, err
 		}
@@ -448,6 +615,13 @@ func (commands Commands) ScheduleGlobal(ctx context.Context, transaction tx.Tx, 
 		occurrences[index].ID = id
 		result.Occurrences = append(result.Occurrences, viewOf(occurrences[index], at))
 	}
+	servers := make([]int64, 0, len(directory))
+	for _, server := range directory {
+		servers = append(servers, server.ServerID)
+	}
+	if err := commands.reconcileNotices(ctx, transaction, servers, at); err != nil {
+		return scheduleResult{}, err
+	}
 	view := groupResultOf(group, len(occurrences))
 	result.Group = &view
 	return result, nil
@@ -462,7 +636,7 @@ func (commands Commands) schedulableDefinition(ctx context.Context, transaction 
 	if definition == nil {
 		return nil, operator.Refuse(CodeDefinitionUnknown, "no definition revision is deployed for this activity", map[string]int64{"activity_id": activityID})
 	}
-	readiness, err := EvaluateReadiness(ctx, definition.Body, commands.Modules, commands.Hooks, commands.Coverage)
+	readiness, err := commands.EvaluateDefinitionReadinessTx(ctx, transaction, *definition)
 	if err != nil {
 		return nil, err
 	}
@@ -474,7 +648,7 @@ func (commands Commands) schedulableDefinition(ctx context.Context, transaction 
 
 // preparedOccurrence validates the server and the overlap law and builds the
 // occurrence a schedule inserts (ruling 2).
-func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.Tx, definitionRevision int64, definition events.Definition, activityID, server int64, start time.Time, duration Duration, at time.Time) (events.Occurrence, error) {
+func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.Tx, definitionRevision int64, definition events.Definition, activityID, server int64, start time.Time, duration Duration, at time.Time, run *events.RunPin) (events.Occurrence, error) {
 	settings, err := commands.Store.EnsureSettingsTx(ctx, transaction, server, at)
 	if err != nil {
 		if errors.Is(err, ErrServerUnknown) {
@@ -486,6 +660,7 @@ func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.
 		LogicalServerID: server, ActivityID: activityID, DefinitionRevision: definitionRevision,
 		StartsAt: start, Source: "OPERATOR", Revision: 1, CreatedByCommand: "", CreatedAt: at,
 	}
+	applyRunPin(&occurrence, run)
 	if !duration.Permanent {
 		end := start.Add(duration.Span)
 		claimUntil := end.Add(claimWindowFor(definition, settings))
@@ -503,6 +678,16 @@ func (commands Commands) preparedOccurrence(ctx context.Context, transaction tx.
 		return events.Occurrence{}, overlapRefusal(server, activityID)
 	}
 	return occurrence, nil
+}
+
+// applyRunPin stores one staged run on the occurrence (rule 6c).
+func applyRunPin(occurrence *events.Occurrence, run *events.RunPin) {
+	if occurrence == nil || run == nil {
+		return
+	}
+	runID, sha256 := run.RunID, run.SHA256
+	occurrence.RunID = &runID
+	occurrence.RunSHA256 = &sha256
 }
 
 func occurrenceWriteRefusal(err error, server, activityID int64) error {
@@ -616,6 +801,9 @@ func (commands Commands) mutate(ctx context.Context, transaction tx.Tx, occurren
 		}
 		return OccurrenceView{}, err
 	}
+	if err := commands.reconcileNotices(ctx, transaction, []int64{occurrence.LogicalServerID}, at); err != nil {
+		return OccurrenceView{}, err
+	}
 	return viewOf(*occurrence, at), nil
 }
 
@@ -624,7 +812,18 @@ func (commands Commands) cancelHandler(ctx context.Context, scope tx.Scope, comm
 	if err != nil {
 		return nil, operator.Refuse(CodePayloadInvalid, err.Error(), nil)
 	}
-	return commands.mutate(ctx, scope.Tx, occurrenceID, command.Envelope.ExpectedRevision, scope.Operation.StartedAt.UTC(), false, func(occurrence *events.Occurrence, at time.Time) error {
+	at := scope.Operation.StartedAt.UTC()
+	if scope.Tx == nil || occurrenceID <= 0 || at.IsZero() || commands.Store == nil {
+		return OccurrenceView{}, operator.ErrUnavailable
+	}
+	existing, err := commands.Store.OccurrenceTx(ctx, scope.Tx, occurrenceID)
+	if err != nil {
+		return nil, err
+	}
+	if existing != nil && existing.GlobalGroupID != nil && *existing.GlobalGroupID > 0 {
+		return commands.cancelGroupOccurrence(ctx, scope.Tx, *existing.GlobalGroupID, occurrenceID, command.Envelope.ExpectedRevision, command.Envelope.SemanticKey, at)
+	}
+	return commands.mutate(ctx, scope.Tx, occurrenceID, command.Envelope.ExpectedRevision, at, false, func(occurrence *events.Occurrence, at time.Time) error {
 		if occurrence.State(at) != events.PhaseScheduled {
 			return operator.Refuse(CodeStateInvalid, "only a SCHEDULED occurrence can be cancelled", map[string]string{"state": string(occurrence.State(at))})
 		}
@@ -633,6 +832,66 @@ func (commands Commands) cancelHandler(ctx context.Context, scope tx.Scope, comm
 		occurrence.Revision++
 		return nil
 	})
+}
+
+// cancelGroupOccurrence locks the global group first and then its occurrences
+// (matching endGroupNow/setGroupPermanent lock order), cancels the target
+// occurrence, and transitions the group to CANCELLED once every occurrence in
+// the group is cancelled (T0075).
+func (commands Commands) cancelGroupOccurrence(ctx context.Context, transaction tx.Tx, groupID, occurrenceID int64, expected *int64, commandKey string, at time.Time) (OccurrenceView, error) {
+	group, err := commands.Store.LockGlobalGroupTx(ctx, transaction, groupID)
+	if err != nil {
+		return OccurrenceView{}, err
+	}
+	if group == nil {
+		return OccurrenceView{}, groupUnknownRefusal(groupID)
+	}
+	occurrences, err := commands.Store.LockGroupOccurrencesTx(ctx, transaction, groupID)
+	if err != nil {
+		return OccurrenceView{}, err
+	}
+	targetIdx := -1
+	for i := range occurrences {
+		if occurrences[i].ID == occurrenceID {
+			targetIdx = i
+			break
+		}
+	}
+	if targetIdx < 0 {
+		return OccurrenceView{}, operator.Refuse(CodeOccurrenceUnknown, "the occurrence does not exist", map[string]int64{"occurrence_id": occurrenceID})
+	}
+	occ := &occurrences[targetIdx]
+	if refusal := requireRevision(expected, occ.Revision); refusal != nil {
+		return OccurrenceView{}, refusal
+	}
+	if occ.State(at) != events.PhaseScheduled {
+		return OccurrenceView{}, operator.Refuse(CodeStateInvalid, "only a SCHEDULED occurrence can be cancelled", map[string]string{"state": string(occ.State(at))})
+	}
+	occ.CancelledAt = &at
+	occ.CancelledByCommand = commandKey
+	occ.Revision++
+	if err := commands.Store.SaveOccurrenceTx(ctx, transaction, *occ); err != nil {
+		return OccurrenceView{}, err
+	}
+	allCancelled := len(occurrences) > 0
+	for i := range occurrences {
+		if occurrences[i].CancelledAt == nil {
+			allCancelled = false
+			break
+		}
+	}
+	if allCancelled && group.State != events.GroupEnded && group.State != events.GroupCancelled {
+		group.State = events.GroupCancelled
+		group.EndedAt = &at
+		group.Revision++
+		if err := commands.Store.SaveGlobalGroupTx(ctx, transaction, *group); err != nil {
+			return OccurrenceView{}, err
+		}
+	}
+	if err := commands.reconcileNotices(ctx, transaction, []int64{occ.LogicalServerID}, at); err != nil {
+		return OccurrenceView{}, err
+	}
+	return viewOf(*occ, at), nil
 }
 
 func (commands Commands) endNowHandler(ctx context.Context, scope tx.Scope, command operator.Command) (any, error) {
@@ -776,7 +1035,18 @@ func (commands Commands) endGroupNow(ctx context.Context, transaction tx.Tx, gro
 	if err := commands.Store.SaveGlobalGroupTx(ctx, transaction, *group); err != nil {
 		return groupResult{}, err
 	}
+	if err := commands.reconcileNotices(ctx, transaction, occurrenceServers(occurrences), at); err != nil {
+		return groupResult{}, err
+	}
 	return groupResultOf(*group, len(occurrences)), nil
+}
+
+func occurrenceServers(occurrences []events.Occurrence) []int64 {
+	servers := make([]int64, 0, len(occurrences))
+	for _, occurrence := range occurrences {
+		servers = append(servers, occurrence.LogicalServerID)
+	}
+	return servers
 }
 
 func (commands Commands) endGroupOccurrences(ctx context.Context, transaction tx.Tx, occurrences []events.Occurrence, commandKey string, at time.Time) error {
@@ -839,6 +1109,9 @@ func (commands Commands) setGroupPermanent(ctx context.Context, transaction tx.T
 	group.State = groupStateFor(group.StartsAt, at)
 	group.Revision++
 	if err := commands.Store.SaveGlobalGroupTx(ctx, transaction, *group); err != nil {
+		return groupResult{}, err
+	}
+	if err := commands.reconcileNotices(ctx, transaction, occurrenceServers(occurrences), at); err != nil {
 		return groupResult{}, err
 	}
 	return groupResultOf(*group, len(occurrences)), nil

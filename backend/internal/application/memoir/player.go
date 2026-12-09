@@ -49,6 +49,7 @@ func (mode Mode) PlayerFight(ctx context.Context, actor identity.ActorContext, r
 	if !request.valid() {
 		return nil, memoir.ErrInvalid
 	}
+	decision := applicationcombat.RequestClientBattle(ctx, actor, combat.ModeMemoirPlayer)
 	operationContext, err := mode.pin(ctx, operationContext)
 	if err != nil {
 		return nil, err
@@ -76,13 +77,13 @@ func (mode Mode) PlayerFight(ctx context.Context, actor identity.ActorContext, r
 		if !valid || attempt == "" {
 			return nil, memoir.ErrUnavailable
 		}
-		return mode.playerReply(ctx, actor, attempt, operationContext)
+		return mode.playerReply(ctx, actor, attempt, operationContext, &decision)
 	}
 	prior, _, err := mode.Store.ReadTx(ctx, mode.Fresh, actor.PlayerID)
 	if err != nil {
 		return nil, err
 	}
-	response, err := mode.resumePlayer(ctx, actor, operationContext)
+	response, err := mode.resumePlayer(ctx, actor, operationContext, &decision)
 	if err != nil {
 		return nil, err
 	}
@@ -117,7 +118,7 @@ func (mode Mode) PlayerFight(ctx context.Context, actor identity.ActorContext, r
 		if err != nil {
 			return nil, err
 		}
-		battle := applicationcombat.BattleRequest{CampaignType: 53, BattleID: identifier}
+		battle := applicationcombat.BattleRequest{CampaignType: memoir.PlayerCampaignType, BattleID: identifier}
 		for _, identifier := range request.Formation {
 			if !slices.Contains(current.heroes, identifier) || !state.Alive(identifier) {
 				return nil, memoir.ErrRefused
@@ -196,9 +197,9 @@ func (mode Mode) PlayerFight(ctx context.Context, actor identity.ActorContext, r
 	if !valid || attempt == "" {
 		return nil, memoir.ErrUnavailable
 	}
-	return mode.playerReply(ctx, actor, attempt, operationContext)
+	return mode.playerReply(ctx, actor, attempt, operationContext, &decision)
 }
-func (mode Mode) resumePlayer(ctx context.Context, actor identity.ActorContext, operationContext operation.Context) (map[string]any, error) {
+func (mode Mode) resumePlayer(ctx context.Context, actor identity.ActorContext, operationContext operation.Context, decision *applicationcombat.ClientBattleDecision) (map[string]any, error) {
 	operationContext, err := mode.pin(ctx, operationContext)
 	if err != nil {
 		return nil, err
@@ -212,7 +213,15 @@ func (mode Mode) resumePlayer(ctx context.Context, actor identity.ActorContext, 
 	if err != nil {
 		return nil, memoir.ErrUnavailable
 	}
-	_, resolveError := mode.Combat.Resolve(ctx, operationContext, attempt)
+	var resolveError error
+	if decision == nil {
+		_, resolveError = mode.Combat.Resolve(ctx, operationContext, attempt)
+	} else {
+		_, resolveError = mode.Combat.ResolveForClientBattle(ctx, operationContext, attempt, *decision)
+	}
+	if applicationcombat.IsClientBattleRequired(resolveError) {
+		return nil, resolveError
+	}
 	if resolveError != nil && !errors.Is(resolveError, combat.ErrResolverPermanent) {
 		return nil, resolveError
 	}
@@ -329,7 +338,7 @@ func playerStatuses(raw []byte, formation []int64, player int64) ([]combat.Actor
 	return allies, enemies, nil
 }
 
-func (mode Mode) playerReply(ctx context.Context, actor identity.ActorContext, attempt string, operationContext operation.Context) (map[string]any, error) {
+func (mode Mode) playerReply(ctx context.Context, actor identity.ActorContext, attempt string, operationContext operation.Context, decision *applicationcombat.ClientBattleDecision) (map[string]any, error) {
 	stored, present, err := mode.ReceiptRead.Find(ctx, receipt.Identity{OwnerKind: "player", OwnerKey: fmt.Sprint(actor.PlayerID), Domain: "memoir", Operation: "player_finish", SemanticKey: attempt})
 	if err != nil {
 		return nil, err
@@ -360,7 +369,7 @@ func (mode Mode) playerReply(ctx context.Context, actor identity.ActorContext, a
 	if state.Pending == nil || state.Pending.Attempt != attempt {
 		return nil, memoir.ErrUnavailable
 	}
-	response, err := mode.resumePlayer(ctx, actor, operationContext)
+	response, err := mode.resumePlayer(ctx, actor, operationContext, decision)
 	if err != nil {
 		return nil, err
 	}

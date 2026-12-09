@@ -23,7 +23,9 @@ import (
 // decorator around every gameplay dispatcher, not a per-MID check. When no mark
 // matches, the request runs as today. A state request reaches Next only after it
 // takes its claim; a failed take or a transient bearer fault is refused as
-// unavailable, because a dispatch could let an older mark survive it.
+// unavailable, because a dispatch could let an older mark survive it. The actor
+// it resolves rides the request context so the dispatcher below resolves the
+// same bearer only once.
 type UndeliveredReplay struct {
 	Next      httpedge.Dispatcher
 	Authority apprealtime.GameplayAuthorityPort
@@ -48,6 +50,7 @@ func (d UndeliveredReplay) Dispatch(ctx context.Context, req httpedge.DispatchRe
 		log.Printf("undelivered replay bearer: %v", err)
 		return failureReply(unavailable(err))
 	}
+	ctx = withResolvedActor(ctx, token, actor)
 	fingerprint, fingerprintErr := paramsFingerprint(req.Envelope.Params)
 	if fingerprintErr == nil {
 		observability.NoteParamsFingerprint(ctx, fingerprint)

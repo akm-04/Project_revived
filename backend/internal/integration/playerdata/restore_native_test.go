@@ -17,6 +17,7 @@ import (
 	"time"
 
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
+	"gxb.local/backend/v2/internal/adapters/postgres/conquerstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
 	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
 	"gxb.local/backend/v2/internal/adapters/postgres/playerdatastore"
@@ -55,7 +56,8 @@ func newRestoreFixture(t *testing.T) restoreFixture {
 }
 
 func (fixture restoreFixture) service() playerdata.RestoreService {
-	return playerdata.RestoreService{Database: fixture.pool, Store: playerdatastore.Store{}, Roots: i4store.PlayerRootLocker{}, Blobs: mediaRootBlobs{root: fixture.root}}
+	return playerdata.RestoreService{Database: fixture.pool, Store: playerdatastore.Store{}, Roots: i4store.PlayerRootLocker{}, Blobs: mediaRootBlobs{root: fixture.root},
+		Directory: i4store.RestoredDirectoryRebuilder{Canonical: i5store.Store{}, Conquer: conquerstore.Store{}}}
 }
 
 // mediaRootBlobs mirrors cmd/gxb-player-data's ProfileAssetStore check.
@@ -315,6 +317,114 @@ func seedPopulatedRows(t *testing.T, pool *pg.Pool, player exportedPlayer) {
 	}
 	for _, statement := range statements {
 		execSQL(t, pool, statement.sql, statement.args...)
+	}
+}
+
+type directoryProfileRow struct {
+	name                      string
+	level, vip, avatar, frame int64
+	conquerLevel, conquerLoop int64
+	stateVersion              int64
+}
+
+func readDirectoryProfile(t *testing.T, pool *pg.Pool, playerID int64) directoryProfileRow {
+	t.Helper()
+	var row directoryProfileRow
+	if err := pool.QueryRow(context.Background(), `SELECT name,lev,vip,avatar_id,avatar_frame_id,conquer_lev,conquer_loop_id,state_version FROM player_directory_profiles WHERE player_id=$1`, playerID).
+		Scan(&row.name, &row.level, &row.vip, &row.avatar, &row.frame, &row.conquerLevel, &row.conquerLoop, &row.stateVersion); err != nil {
+		t.Fatal(err)
+	}
+	return row
+}
+
+func seedDirectoryProfile(t *testing.T, pool *pg.Pool, playerID int64, name string, level, avatar, frame, conquerLevel, conquerLoop int64) {
+	t.Helper()
+	now := time.Now().UTC().Add(-time.Hour)
+	execSQL(t, pool, `INSERT INTO player_directory_profiles(player_id,name,lev,vip,avatar_id,avatar_frame_id,conquer_lev,conquer_loop_id,state_version,created_at,updated_at)VALUES($1,$2,$3,0,$4,$5,$6,$7,1,$8,$8)`,
+		playerID, name, level, avatar, frame, conquerLevel, conquerLoop, now)
+}
+
+func seedConquerFacts(t *testing.T, pool *pg.Pool, playerID, level, loop int64) {
+	t.Helper()
+	var revision string
+	if err := pool.QueryRow(context.Background(), `SELECT revision_id FROM gxb_content_activation WHERE slot='content'`).Scan(&revision); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(map[string]any{
+		"kind":             "INITIAL_NO_PROGRESS",
+		"policy":           "C2J_INITIAL_NO_PROGRESS_V1",
+		"origin_operation": newUUID(t).String(),
+		"origin_ref":       "t0050-directory-rebuild",
+		"progress":         map[string]any{"conquer_lev": level, "conquer_loop_id": loop},
+		"run":              nil,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC().Add(-time.Hour)
+	execSQL(t, pool, `INSERT INTO player_conquer_facts(player_id,state_version,content_revision,payload,payload_version,created_at,updated_at)VALUES($1,1,$2,$3::jsonb,1,$4,$4)`,
+		playerID, revision, string(raw), now)
+}
+
+type refusingDirectoryRebuilder struct{ err error }
+
+func (rebuilder refusingDirectoryRebuilder) RebuildPlayerDirectoryTx(context.Context, tx.Tx, int64, time.Time) error {
+	return rebuilder.err
+}
+
+// D-12: the restored canonical name/level/avatar/frame/conquer replace the
+// stale directory projection inside the restore transaction.
+func TestRestoreRebuildsPlayerDirectoryProfile(t *testing.T) {
+	fixture := newRestoreFixture(t)
+	player := seedPlayer(t, fixture.pool, true)
+	seedPopulatedRows(t, fixture.pool, player)
+	fixture.writeBlob(t, player.blobKey)
+	seedConquerFacts(t, fixture.pool, player.id, 7, 3)
+	seedDirectoryProfile(t, fixture.pool, player.id, "stale directory", 3, 110001001, 0, 2, 1)
+	document := fixture.exportPlayer(t, player.id)
+
+	now := time.Now().UTC().Add(-time.Minute)
+	execSQL(t, fixture.pool, `UPDATE player_profiles SET display_name='changed name',avatar_id=110001002,avatar_frame_id=4,updated_at=$2 WHERE player_id=$1`, player.id, now)
+	execSQL(t, fixture.pool, `UPDATE player_progression SET level=2,updated_at=$2 WHERE player_id=$1`, player.id, now)
+	execSQL(t, fixture.pool, `UPDATE player_directory_profiles SET name='changed name',lev=2,avatar_id=110001002,avatar_frame_id=4,conquer_lev=1,conquer_loop_id=2,updated_at=$2 WHERE player_id=$1`, player.id, now)
+
+	fixture.mustRestore(t, document, player.id)
+
+	row := readDirectoryProfile(t, fixture.pool, player.id)
+	if row.name != "native restore" || row.level != 12 || row.avatar != 110001001 || row.frame != 0 {
+		t.Fatalf("directory profile = %+v, want the restored canonical values", row)
+	}
+	if row.conquerLevel != 7 || row.conquerLoop != 3 {
+		t.Fatalf("directory conquer = (%d,%d), want the restored canonical (7,3)", row.conquerLevel, row.conquerLoop)
+	}
+}
+
+// D-12: a directory rebuild failure rolls back every canonical restore write.
+func TestRestoreRollsBackWhenDirectoryRebuildFails(t *testing.T) {
+	fixture := newRestoreFixture(t)
+	player := seedPlayer(t, fixture.pool, true)
+	seedPopulatedRows(t, fixture.pool, player)
+	fixture.writeBlob(t, player.blobKey)
+	seedDirectoryProfile(t, fixture.pool, player.id, "before rebuild", 12, 110001001, 0, 7, 3)
+	document := fixture.exportPlayer(t, player.id)
+	execSQL(t, fixture.pool, `UPDATE player_profiles SET display_name='changed after export' WHERE player_id=$1`, player.id)
+
+	before := snapshot(t, fixture, player.id)
+	beforeDirectory := readDirectoryProfile(t, fixture.pool, player.id)
+	beforeVersion := playerStateVersion(t, fixture.pool, player.id)
+
+	service := fixture.service()
+	service.Directory = refusingDirectoryRebuilder{err: errors.New("injected directory rebuild failure")}
+	_, err := service.Restore(context.Background(), fixture.plan, fixture.digest, player.id, document, time.Now().UTC())
+	if err == nil || !strings.Contains(err.Error(), "rebuild player directory") {
+		t.Fatalf("want a directory rebuild error, got %v", err)
+	}
+	assertSnapshotUnchanged(t, before, snapshot(t, fixture, player.id))
+	if afterDirectory := readDirectoryProfile(t, fixture.pool, player.id); afterDirectory != beforeDirectory {
+		t.Fatalf("failed restore changed the directory row: %+v -> %+v", beforeDirectory, afterDirectory)
+	}
+	if afterVersion := playerStateVersion(t, fixture.pool, player.id); afterVersion != beforeVersion {
+		t.Fatalf("failed restore changed players.state_version: %d -> %d", beforeVersion, afterVersion)
 	}
 }
 

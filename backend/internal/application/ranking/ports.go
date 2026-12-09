@@ -45,6 +45,19 @@ type Directory interface {
 	ServerTx(context.Context, tx.Queryer, identity.PlayerID) (identity.LogicalServerID, bool, error)
 }
 
+// ServerSource enumerates logical servers with player roots (I4 owner adapter).
+type ServerSource interface {
+	ListLogicalServersAfterTx(context.Context, tx.Queryer, identity.LogicalServerID, int) ([]identity.LogicalServerID, error)
+}
+
+// RefreshPlayers is the I4 owner's durable keyset page for the refresh job.
+// The cursor is per server and persists across runs; the adapter never lists
+// every player at once.
+type RefreshPlayers interface {
+	ListRankingRefreshBatchTx(context.Context, tx.Queryer, identity.LogicalServerID, int) ([]playerroot.Root, error)
+	AdvanceRankingRefreshCursorTx(context.Context, tx.Tx, identity.LogicalServerID, identity.PlayerID) error
+}
+
 // PresenceActivity and LoginActivity are owners' batched activity markers. The
 // refresh job takes the later of the two reported instants.
 type PresenceActivity interface {
@@ -90,24 +103,30 @@ type OccultFacts interface {
 }
 
 type Service struct {
-	Timed       gen.TimedRunner
-	Fresh       tx.Queryer
-	Store       Store
-	Directory   Directory
-	Metrics     publicprofile.ScopedMetricReader
-	Comfort     ComfortFacts
-	TopForce    TopForceFacts
-	BloodAwaken BloodAwakenFacts
-	Occult      OccultFacts
-	Content     Content
-	Fence       Fence
-	Players     playerroot.TxLocker
-	Recipient   Recipient
-	Ledger      RecipientLedger
-	Receipts    receipt.Store
-	ReceiptRead receipt.Reader
-	Presence    PresenceActivity
-	Login       LoginActivity
+	Timed          gen.TimedRunner
+	Fresh          tx.Queryer
+	Store          Store
+	Directory      Directory
+	Metrics        publicprofile.ScopedMetricReader
+	Comfort        ComfortFacts
+	TopForce       TopForceFacts
+	BloodAwaken    BloodAwakenFacts
+	Occult         OccultFacts
+	Content        Content
+	Fence          Fence
+	Players        playerroot.TxLocker
+	Recipient      Recipient
+	Ledger         RecipientLedger
+	Receipts       receipt.Store
+	ReceiptRead    receipt.Reader
+	Presence       PresenceActivity
+	Login          LoginActivity
+	Servers        ServerSource
+	RefreshPlayers RefreshPlayers
 	// ListSize overrides R7_PRIVATE_RANK_LIST_SIZE_V1; zero uses the policy fallback.
 	ListSize int64
+	// RefreshBatchSize and MaxRefreshBatches override the private refresh
+	// tunables for tests; zero uses the package defaults.
+	RefreshBatchSize  int
+	MaxRefreshBatches int
 }

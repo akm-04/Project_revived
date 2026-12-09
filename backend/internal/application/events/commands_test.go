@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"gxb.local/backend/v2/internal/application/operator"
+	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/events"
 	otadomain "gxb.local/backend/v2/internal/domain/otarelease"
 	"gxb.local/backend/v2/internal/foundation/operation"
@@ -177,6 +180,95 @@ func TestRefusalCodes(t *testing.T) {
 
 func int64Ptr(value int64) *int64 { return &value }
 
+// TestScheduleRefusesADefinitionTheModuleListCannotServe reproduces the event
+// 1109 state of 2026-11-30: a pre-guard DISPLAY revision owned revision 1, so
+// the shipped MINIGAME deploy was refused as immutable and group 12 was
+// scheduled against the DISPLAY body. The MID 229 projection drops such a row
+// (activity.go Served branch), so the running event never listed.
+func TestScheduleRefusesADefinitionTheModuleListCannotServe(t *testing.T) {
+	at := time.Date(2026, 11, 30, 14, 0, 0, 0, time.UTC)
+	definition := events.Definition{ActivityID: 1109, Revision: 1, Archetype: events.ArchetypeDisplay, DefaultDays: 9}
+	hooks, err := NewHookRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	modules, err := NewModules(append(CoreModules(), Module{ActivityID: 1109, Archetype: events.ArchetypeMinigame, Minigame: testMinigameChild{}})...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	commands := syncCommands(readinessStore{record: DefinitionRecord{ActivityID: 1109, Revision: 1, Body: definition}}, newSyncMemoryAudit(), hooks, syncCoverage{covered: true})
+	commands.Modules = modules
+
+	if _, err := commands.scheduleHandler(context.Background(), handlerScope(at), handlerCommand(t, "events.schedule", `{"activity_id":1109,"logical_server_ids":[1],"duration":"7d"}`)); err == nil {
+		t.Fatal("a DISPLAY definition for a MINIGAME-owned activity must not schedule")
+	} else if refusal := refusalOf(t, err); refusal.Code != CodeDefinitionInvalid {
+		t.Fatalf("schedule refusal = %s", refusal.Code)
+	}
+	scope := handlerScope(at)
+	scope.Tx = stubTx{}
+	listed, err := commands.definitionListHandler(context.Background(), scope, handlerCommand(t, "events.definition.list", `{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, ok := listed.(definitionListResult)
+	if !ok || len(result.Definitions) != 1 || result.Definitions[0].Readiness != ReadinessArchetypeUnserved {
+		t.Fatalf("list result = %+v", listed)
+	}
+}
+
+type testMinigameChild struct{}
+
+func (testMinigameChild) SettleMinigameTx(context.Context, tx.Tx, events.Occurrence, time.Time) error {
+	return nil
+}
+
+func (testMinigameChild) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, error) {
+	return 0, nil
+}
+
+// TestDefinitionArchetypeGate pins the servability law of the MID 229
+// projection: a body carrying an archetype the module list does not serve for
+// its activity id never lists, so deploy and schedule must both refuse it.
+func TestDefinitionArchetypeGate(t *testing.T) {
+	modules, err := NewModules(append(CoreModules(), Module{ActivityID: 1109, Archetype: events.ArchetypeMinigame, Minigame: testMinigameChild{}})...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name       string
+		definition events.Definition
+		refused    bool
+	}{
+		{"module archetype matches", events.Definition{ActivityID: 1109, Revision: 1, Archetype: events.ArchetypeMinigame}, false},
+		{"display shadows a built event", events.Definition{ActivityID: 1109, Revision: 1, Archetype: events.ArchetypeDisplay}, true},
+		{"display for an unowned id", events.Definition{ActivityID: 1099, Revision: 1, Archetype: events.ArchetypeDisplay}, false},
+		{"tiered claim for an unowned id", events.Definition{ActivityID: 1099, Revision: 1, Archetype: events.ArchetypeTieredClaim}, false},
+		{"core module keeps its archetype", events.Definition{ActivityID: 1008, Revision: 1, Archetype: events.ArchetypeRuleModifier}, false},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			refusal := definitionArchetypeGate(testCase.definition, modules)
+			if testCase.refused != (refusal != nil) {
+				t.Fatalf("refusal = %+v, want refused %v", refusal, testCase.refused)
+			}
+			if refusal != nil && refusal.Code != CodeDefinitionInvalid {
+				t.Fatalf("code = %s, want %s", refusal.Code, CodeDefinitionInvalid)
+			}
+		})
+	}
+	hooks, err := NewHookRegistry()
+	if err != nil {
+		t.Fatal(err)
+	}
+	readiness, err := EvaluateReadiness(context.Background(), events.Definition{ActivityID: 1109, Revision: 1, Archetype: events.ArchetypeDisplay}, modules, hooks, syncCoverage{covered: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if readiness.State != ReadinessArchetypeUnserved || readiness.Refusal() == nil {
+		t.Fatalf("readiness = %+v, want %s with a refusal", readiness, ReadinessArchetypeUnserved)
+	}
+}
+
 type stubTx struct{}
 
 func (stubTx) QueryRow(context.Context, string, ...any) tx.Row { return nil }
@@ -289,6 +381,35 @@ func (failingSettingsStore) EnsureSettingsTx(context.Context, tx.Tx, int64, time
 	return Settings{}, errSettingsFault
 }
 
+type currencyItemCatalogue struct{ unknown int64 }
+
+func (catalogue currencyItemCatalogue) CheckRewardsTx(_ context.Context, _ tx.Queryer, lines []events.RewardLine) error {
+	for _, line := range lines {
+		if line.Kind == events.RewardKindItem && line.ItemID == catalogue.unknown {
+			return economy.ErrUnknownResource
+		}
+	}
+	return nil
+}
+
+// TestDeployRefusesACurrencyItemTheCatalogueCannotDebit covers CPO-24
+// deploy-time validation: a stored CLEAR item the content cannot resolve would
+// fail every player's occurrence-end debit, so deploy must refuse the revision.
+func TestDeployRefusesACurrencyItemTheCatalogueCannotDebit(t *testing.T) {
+	commands := deployCommandsWith(coreModules(t), newSyncMemoryStore(), &countingContent{revision: "rev-cpo-24"})
+	commands.Catalogue = currencyItemCatalogue{unknown: 999999}
+	at := time.Date(2026, 12, 6, 4, 0, 0, 0, time.UTC)
+	definition, err := events.ParseDefinition([]byte(`{"activity_id":2399,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":3,"currency_carryover":"CLEAR","currency_item_ids":[50001692,999999]}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := commands.Deploy(context.Background(), stubTx{}, "unit-clear-unknown-item", definition, at); err == nil {
+		t.Fatal("deploy stored a CLEAR item the catalogue cannot resolve")
+	} else if refusal := refusalOf(t, err); refusal.Code != CodeDefinitionInvalid || !strings.Contains(refusal.Message, "catalogue") {
+		t.Fatalf("refusal = %+v, want %s naming the catalogue", refusal, CodeDefinitionInvalid)
+	}
+}
+
 func TestEndNowReturnsSettingsFaultRaw(t *testing.T) {
 	at := time.Date(2026, 11, 22, 12, 0, 0, 0, time.UTC)
 	endsAt := at.Add(time.Hour)
@@ -304,5 +425,125 @@ func TestEndNowReturnsSettingsFaultRaw(t *testing.T) {
 	var refusal *operator.Refusal
 	if errors.As(err, &refusal) {
 		t.Fatalf("a settings fault must not be a refusal: %+v", refusal)
+	}
+}
+
+type failingCatalogueCheck struct{ err error }
+
+func (f failingCatalogueCheck) CheckCatalogueTx(context.Context, tx.Queryer, int64, string) error {
+	return f.err
+}
+
+type stubMinigameHandler struct{}
+
+func (stubMinigameHandler) HandleMinigameTx(context.Context, MutationScope, []byte) ([]byte, error) {
+	return nil, nil
+}
+func (stubMinigameHandler) SettleMinigameTx(context.Context, tx.Tx, events.Occurrence, time.Time) error {
+	return nil
+}
+func (stubMinigameHandler) PurgeMinigameTx(context.Context, tx.Tx, time.Time, int) (int64, error) {
+	return 0, nil
+}
+
+type listReadinessStore struct {
+	Store
+	records []DefinitionRecord
+}
+
+func (s listReadinessStore) ListDefinitionsTx(_ context.Context, _ tx.Queryer, activityID int64, _ int) ([]DefinitionRecord, error) {
+	if activityID == 0 {
+		return s.records, nil
+	}
+	var out []DefinitionRecord
+	for _, r := range s.records {
+		if r.ActivityID == activityID {
+			out = append(out, r)
+		}
+	}
+	return out, nil
+}
+
+func (s listReadinessStore) LatestDefinitionTx(_ context.Context, _ tx.Queryer, activityID int64) (*DefinitionRecord, error) {
+	for _, r := range s.records {
+		if r.ActivityID == activityID {
+			copyRecord := r
+			return &copyRecord, nil
+		}
+	}
+	return nil, nil
+}
+
+func TestDefinitionListIsolatesReadinessErrorPerRow(t *testing.T) {
+	at := time.Date(2026, 12, 8, 1, 0, 0, 0, time.UTC)
+	badID := int64(99201)
+	goodID := int64(99202)
+	fault := errors.New("catalogue fault:\n\tboom")
+	modules, err := NewModules(append(CoreModules(), Module{
+		ActivityID: badID,
+		Archetype:  events.ArchetypeMinigame,
+		Minigame:   stubMinigameHandler{},
+		Catalogue:  failingCatalogueCheck{err: fault},
+	})...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	badDef, err := events.ParseDefinition([]byte(`{"activity_id":99201,"revision":1,"archetype":"MINIGAME","client_requirements":{},"default_days":3}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	goodDef, err := events.ParseDefinition([]byte(`{"activity_id":99202,"revision":1,"archetype":"DISPLAY","client_requirements":{},"default_days":3}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := listReadinessStore{records: []DefinitionRecord{
+		{ActivityID: badID, Revision: 1, Body: badDef, SHA256: "sha-bad", ContentRevision: strings.Repeat("a", 64), DeployedAt: at},
+		{ActivityID: goodID, Revision: 1, Body: goodDef, SHA256: "sha-good", ContentRevision: strings.Repeat("a", 64), DeployedAt: at},
+	}}
+	commands := deployCommandsWith(modules, store, &countingContent{revision: strings.Repeat("a", 64)})
+	commands.Coverage = syncCoverage{covered: true}
+
+	scope := handlerScope(at)
+	scope.Tx = stubTx{}
+	listed, err := commands.definitionListHandler(context.Background(), scope, handlerCommand(t, "events.definition.list", `{}`))
+	if err != nil {
+		t.Fatalf("definition.list failed on single bad row: %v", err)
+	}
+	result := listed.(definitionListResult)
+	if len(result.Definitions) != 2 {
+		t.Fatalf("definitions len = %d, want 2", len(result.Definitions))
+	}
+	byID := map[int64]DefinitionSummary{}
+	for _, item := range result.Definitions {
+		byID[item.ActivityID] = item
+	}
+	if byID[badID].Readiness != ReadinessError {
+		t.Fatalf("bad row readiness = %q, want %q", byID[badID].Readiness, ReadinessError)
+	}
+	if byID[badID].ReadinessDetail != "catalogue fault: boom" {
+		t.Fatalf("bad row detail = %q, want single-line sanitized detail", byID[badID].ReadinessDetail)
+	}
+	if byID[goodID].Readiness != ReadinessReady || byID[goodID].ReadinessDetail != "" {
+		t.Fatalf("good row = %+v, want READY with empty detail", byID[goodID])
+	}
+	if _, err := commands.schedulableDefinition(context.Background(), stubTx{}, badID); !errors.Is(err, fault) {
+		t.Fatalf("schedule gate must keep refusing bad row, got %v", err)
+	}
+}
+
+func TestBoundedReadinessDetail(t *testing.T) {
+	if got := boundedReadinessDetail(nil); got != fallbackReadinessDetail {
+		t.Fatalf("nil = %q", got)
+	}
+	if got := boundedReadinessDetail(errors.New("dial postgres://user:pass@localhost/db")); got != fallbackReadinessDetail {
+		t.Fatalf("dsn leak = %q", got)
+	}
+	if got := boundedReadinessDetail(errors.New("bad password=secret")); got != fallbackReadinessDetail {
+		t.Fatalf("password leak = %q", got)
+	}
+	long := strings.Repeat("é", 200) // 400 UTF-8 bytes
+	got := boundedReadinessDetail(errors.New(long))
+	if len(got) > maxReadinessDetailBytes || !utf8.ValidString(got) || len(got) == 0 {
+		t.Fatalf("bounded utf8 = len %d valid=%v", len(got), utf8.ValidString(got))
 	}
 }

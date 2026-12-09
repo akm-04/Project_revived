@@ -6,7 +6,9 @@ package combatresolver
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -65,6 +67,18 @@ func transformRegistry() (string, map[string]bool) {
 	return chunk.String(), ids
 }
 
+// RegisteredTransformIDs is the embedded transform set the composition root
+// passes to combat.FreezeModes, so domain mode validation checks a mode's
+// transform against the same modules the resolver runs (EVENT_BATTLE_BRIDGE_V1
+// B2/B6).
+func RegisteredTransformIDs() map[string]bool {
+	ids := make(map[string]bool, len(transformIDs))
+	for id := range transformIDs {
+		ids[id] = true
+	}
+	return ids
+}
+
 // SparseArrayLimit is the qualified VM profile for sparse numeric source IDs.
 const SparseArrayLimit = 65536
 
@@ -82,10 +96,11 @@ type Result struct {
 }
 
 type machine struct {
-	state  *lua.LState
-	corpus *combatcorpus.Corpus
-	stream *combat.Stream
-	osTime int64
+	state        *lua.LState
+	corpus       *combatcorpus.Corpus
+	stream       *combat.Stream
+	clientStream *combat.ClientStream
+	osTime       int64
 }
 
 func deterministic(format string, args ...any) error {
@@ -101,6 +116,42 @@ func Resolve(corpus *combatcorpus.Corpus, snapshot combat.Snapshot, root [32]byt
 	}
 	defer m.state.Close()
 	return m.resolve()
+}
+
+// PrepareInput rebuilds exactly the canonical transformed input resolve()
+// hands the source engine, without running the battle: the same inputTable
+// (transform id, frozen os_time and parameters) serialized through the same
+// cjson seam and hashed with sha256. It is the server-side half of
+// CLIENT_BATTLE_ROUTE_V3 ruling 7: the job pins the hash, the client runs the
+// input, and a redeploy that changes the builder changes the hash instead of
+// silently re-issuing a different fight.
+func PrepareInput(snapshot combat.Snapshot) (combat.PreparedInput, error) {
+	if err := snapshot.Validate(); err != nil {
+		return combat.PreparedInput{}, deterministic("prepared input snapshot: %v", err)
+	}
+	transform, _, err := contextTransform(snapshot)
+	if err != nil {
+		return combat.PreparedInput{}, err
+	}
+	state := lua.NewState(lua.Options{SkipOpenLibs: true})
+	defer state.Close()
+	table, err := inputTable(state, snapshot)
+	if err != nil {
+		return combat.PreparedInput{}, err
+	}
+	value, err := toJSON(table, 0)
+	if err != nil {
+		return combat.PreparedInput{}, err
+	}
+	canonical, err := combat.CanonicalJSON(value)
+	if err != nil {
+		return combat.PreparedInput{}, deterministic("prepared input encoding: %v", err)
+	}
+	sum := sha256.Sum256(canonical)
+	if transform == "" {
+		transform = combat.NoBattleTransform
+	}
+	return combat.PreparedInput{TransformID: transform, Canonical: canonical, Hash: hex.EncodeToString(sum[:])}, nil
 }
 
 func (m *machine) resolve() (Result, error) {
@@ -120,8 +171,8 @@ func (m *machine) resolve() (Result, error) {
 	return Result{
 		Outcome:        combat.Outcome{Star: int64(star), Frames: int64(frames), TimedOut: lua.LVAsBool(output.RawGetString("timed_out")), ReportError: lua.LVAsBool(output.RawGetString("report_error"))},
 		Report:         []byte(report),
-		EntropyDraws:   m.stream.Draws,
-		EntropyReseeds: m.stream.Reseeds,
+		EntropyDraws:   m.entropyDraws(),
+		EntropyReseeds: m.entropyReseeds(),
 	}, nil
 }
 
@@ -194,6 +245,10 @@ func prepare(corpus *combatcorpus.Corpus) (*machine, error) {
 		state.Call(1, 0)
 	}
 	state.SetField(state.GetGlobal("table"), "sort", state.NewFunction(sortTable))
+	if err := installLibm(state); err != nil {
+		state.Close()
+		return nil, err
+	}
 	pkg := state.GetGlobal("package").(*lua.LTable)
 	loaders := state.GetField(pkg, "loaders").(*lua.LTable)
 	for i := loaders.Len(); i >= 2; i-- {
@@ -268,7 +323,15 @@ func (m *machine) bind(snapshot combat.Snapshot, root [32]byte) error {
 	target := m.state.GetGlobal("combat_input").(*lua.LTable)
 	m.state.SetMetatable(target, lua.LNil)
 	input.ForEach(func(key, value lua.LValue) { target.RawSet(key, value) })
-	m.stream, m.osTime = combat.NewStream(root), snapshot.OSTime()
+	switch snapshot.EntropyPolicy {
+	case combat.EntropyPolicyVersion:
+		m.stream = combat.NewStream(root)
+	case combat.ClientEntropyPolicyVersion:
+		m.clientStream = combat.NewClientStream(root)
+	default:
+		return deterministic("unknown entropy policy %q", snapshot.EntropyPolicy)
+	}
+	m.osTime = snapshot.OSTime()
 	return nil
 }
 
@@ -284,44 +347,11 @@ func unbound(l *lua.LState, reason string) *lua.LTable {
 func (m *machine) installEntropy() {
 	state := m.state
 	math := state.GetGlobal("math").(*lua.LTable)
-	state.SetField(math, "random", state.NewFunction(func(l *lua.LState) int {
-		if m.stream == nil {
-			l.RaiseError("COMBAT_PREPARE_ENTROPY_UNBOUND")
-			return 0
-		}
-		var value int64
-		var err error
-		switch l.GetTop() {
-		case 0:
-			l.Push(lua.LNumber(m.stream.Float()))
-			return 1
-		case 1:
-			value, err = m.stream.Between(1, float64(l.CheckNumber(1)))
-		case 2:
-			value, err = m.stream.Between(float64(l.CheckNumber(1)), float64(l.CheckNumber(2)))
-		default:
-			err = combat.ErrRandomRange
-		}
-		if err != nil {
-			l.RaiseError("%s", err)
-			return 0
-		}
-		l.Push(lua.LNumber(value))
-		return 1
-	}))
-	state.SetField(math, "randomseed", state.NewFunction(func(l *lua.LState) int {
-		if m.stream == nil {
-			l.RaiseError("COMBAT_PREPARE_ENTROPY_UNBOUND")
-			return 0
-		}
-		if err := m.stream.Reseed(float64(l.CheckNumber(1))); err != nil {
-			l.RaiseError("%s", err)
-		}
-		return 0
-	}))
+	state.SetField(math, "random", state.NewFunction(m.random))
+	state.SetField(math, "randomseed", state.NewFunction(m.randomseed))
 	clock := state.NewTable()
 	state.SetField(clock, "time", state.NewFunction(func(l *lua.LState) int {
-		if m.stream == nil {
+		if !m.bound() {
 			l.RaiseError("COMBAT_PREPARE_CLOCK_UNBOUND")
 			return 0
 		}
@@ -334,7 +364,7 @@ func (m *machine) installEntropy() {
 	}))
 	// Virtual CPU clock: the only source use reseeds a fighter-local stream.
 	state.SetField(clock, "clock", state.NewFunction(func(l *lua.LState) int {
-		if m.stream == nil {
+		if !m.bound() {
 			l.RaiseError("COMBAT_PREPARE_CLOCK_UNBOUND")
 			return 0
 		}
@@ -342,6 +372,98 @@ func (m *machine) installEntropy() {
 		return 1
 	}))
 	state.SetGlobal("combat_os", clock)
+}
+
+func (m *machine) bound() bool { return m.stream != nil || m.clientStream != nil }
+
+func (m *machine) entropyDraws() uint64 {
+	if m.clientStream != nil {
+		return m.clientStream.Draws
+	}
+	if m.stream != nil {
+		return m.stream.Draws
+	}
+	return 0
+}
+
+func (m *machine) entropyReseeds() uint64 {
+	if m.clientStream != nil {
+		return m.clientStream.Reseeds
+	}
+	if m.stream != nil {
+		return m.stream.Reseeds
+	}
+	return 0
+}
+
+// random is the stock math.random adapter. The legacy policy keeps its exact
+// validation; the client policy differs only in its generator and its bounds.
+func (m *machine) random(l *lua.LState) int {
+	if !m.bound() {
+		l.RaiseError("COMBAT_PREPARE_ENTROPY_UNBOUND")
+		return 0
+	}
+	if m.clientStream != nil {
+		return m.clientRandom(l)
+	}
+	var value int64
+	var err error
+	switch l.GetTop() {
+	case 0:
+		l.Push(lua.LNumber(m.stream.Float()))
+		return 1
+	case 1:
+		value, err = m.stream.Between(1, float64(l.CheckNumber(1)))
+	case 2:
+		value, err = m.stream.Between(float64(l.CheckNumber(1)), float64(l.CheckNumber(2)))
+	default:
+		err = combat.ErrRandomRange
+	}
+	if err != nil {
+		l.RaiseError("%s", err)
+		return 0
+	}
+	l.Push(lua.LNumber(value))
+	return 1
+}
+
+func (m *machine) clientRandom(l *lua.LState) int {
+	var value int64
+	var err error
+	switch l.GetTop() {
+	case 0:
+		l.Push(lua.LNumber(m.clientStream.Float()))
+		return 1
+	case 1:
+		value, err = m.clientStream.Random(float64(l.CheckNumber(1)))
+	case 2:
+		value, err = m.clientStream.Range(float64(l.CheckNumber(1)), float64(l.CheckNumber(2)))
+	default:
+		err = combat.ErrStreamArgument
+	}
+	if err != nil {
+		l.RaiseError("%s", err)
+		return 0
+	}
+	l.Push(lua.LNumber(value))
+	return 1
+}
+
+func (m *machine) randomseed(l *lua.LState) int {
+	if !m.bound() {
+		l.RaiseError("COMBAT_PREPARE_ENTROPY_UNBOUND")
+		return 0
+	}
+	if m.clientStream != nil {
+		if err := m.clientStream.Reseed(float64(l.CheckNumber(1))); err != nil {
+			l.RaiseError("%s", err)
+		}
+		return 0
+	}
+	if err := m.stream.Reseed(float64(l.CheckNumber(1))); err != nil {
+		l.RaiseError("%s", err)
+	}
+	return 0
 }
 
 // sortTable is the Lua 5.1 / LuaJIT auxsort, so equal elements end in the
@@ -631,7 +753,9 @@ func inputTable(l *lua.LState, s combat.Snapshot) (*lua.LTable, error) {
 			if err != nil {
 				return nil, deterministic("exclusive book %q", k)
 			}
-			books.RawSetInt(int(id), lua.LNumber(v))
+			// String keys: gopher-lua fills its array part up to an integer key, so a
+			// book id in the millions cost seconds and hundreds of MB per battle.
+			books.RawSetString(strconv.FormatInt(id, 10), lua.LNumber(v))
 		}
 		row := l.NewTable()
 		row.RawSetString("album", album)

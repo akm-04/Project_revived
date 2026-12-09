@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/VipRechargeWindow.lua",
+  "stock_sha256": "3fac657db32f5cf8804ff37d581758977cfce951aad2ec5008d878a6395ae717",
+  "kind": "replace_exact",
+  "anchor": "\t\txyd.androidPurchase({\n\t\t\targ_42_1\n\t\t}, var_42_1, arg_42_1, false, var_0_17:charge(arg_42_1), var_0_17:chargeName(arg_42_1))\n",
+  "insert": "overlay.lua",
+  "origin": "VIP shop OTA patch (owner rulings 2026-12-06 #3; D517 roadmap): the VIP window's gift-bag/hero pages buy through the private MID 32000 tap, not the Android purchase SDK (D460 option A pattern; no payment provider)."
+}

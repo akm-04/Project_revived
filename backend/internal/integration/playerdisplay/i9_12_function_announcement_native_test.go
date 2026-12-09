@@ -3,6 +3,7 @@
 package playerdisplay_test
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"testing"
@@ -18,6 +19,7 @@ import (
 	"gxb.local/backend/v2/internal/application/i5"
 	d "gxb.local/backend/v2/internal/domain/campaign"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/foundation/observability"
 	"gxb.local/backend/v2/internal/foundation/tx"
 	"gxb.local/backend/v2/internal/protocol/httpedge"
 )
@@ -48,7 +50,13 @@ func tutorialCampaignRequest(actor identity.ActorContext, mid uint16, params map
 }
 
 func functionAnnouncementDecorator(database *pg.Pool, next httpedge.Dispatcher) httpedge.Dispatcher {
-	return stockruntime.Decorated{Next: next, PendingFunctions: i5store.Store{Queryer: database}}
+	return stockruntime.Decorated{Next: next, PendingFunctions: i5store.Store{Queryer: database}, Announced: &stockruntime.AnnouncementSessions{}}
+}
+
+func sessionTracked(actor identity.ActorContext, session string) context.Context {
+	tracked, _ := observability.WithRequestNote(ctx)
+	observability.NoteActor(tracked, observability.RequestActor{PlayerID: int64(actor.PlayerID), SessionID: session})
+	return tracked
 }
 
 func functionIDs(body map[string]any) []int64 {
@@ -79,7 +87,9 @@ func hasFunction(body map[string]any, want int64) bool {
 // new_funcs_ (Backend.lua:775-777, SelfPlayer.lua:487-518,554); a lost reply
 // never repeats it. The announcement must survive until the client saves the
 // skill guide cursor through SAVE_STORY (StoryData.lua:82-92, MainScene.lua:1069-1078).
-func TestI912Function33AnnouncementReplaysUntilSaveStoryAcknowledgesIt(t *testing.T) {
+// BUGS #168: it goes out once per session; repeating it on every reply reopened
+// function_show and, for function 31, looped LOAD_WORLD_MAP (SelfPlayer.lua:545-549).
+func TestI912Function33AnnouncementReplaysOncePerSessionUntilSaveStoryAcknowledgesIt(t *testing.T) {
 	database := pool(t)
 	defer database.Close()
 	actor := tutorialPlayerAt100007(t, database)
@@ -102,9 +112,19 @@ func TestI912Function33AnnouncementReplaysUntilSaveStoryAcknowledgesIt(t *testin
 		t.Fatalf("function 33 pending=%v err=%v", pending, err)
 	}
 
-	later := decorated.Dispatch(tracked, tutorialCampaignRequest(actor, 112, map[string]any{}))
+	for attempt := 0; attempt < 5; attempt++ {
+		same := decorated.Dispatch(tracked, tutorialCampaignRequest(actor, 112, map[string]any{}))
+		if same.HTTPStatus != http.StatusOK || hasFunction(same.Body, 33) {
+			t.Fatalf("world map load %d in the opening session repeated function 33: %d %#v", attempt, same.HTTPStatus, same.Body)
+		}
+	}
+	relog := sessionTracked(actor, "relog-1")
+	later := decorated.Dispatch(relog, tutorialCampaignRequest(actor, 112, map[string]any{}))
 	if later.HTTPStatus != http.StatusOK || !hasFunction(later.Body, 33) {
-		t.Fatalf("a later successful reply dropped function 33: %d %#v", later.HTTPStatus, later.Body)
+		t.Fatalf("a new session dropped unacknowledged function 33: %d %#v", later.HTTPStatus, later.Body)
+	}
+	if again := decorated.Dispatch(relog, tutorialCampaignRequest(actor, 112, map[string]any{})); hasFunction(again.Body, 33) {
+		t.Fatalf("the new session repeated function 33: %#v", again.Body)
 	}
 
 	owner := tutorialOwner(database)
@@ -117,7 +137,7 @@ func TestI912Function33AnnouncementReplaysUntilSaveStoryAcknowledgesIt(t *testin
 	if err := database.QueryRow(ctx, `SELECT acknowledged_at IS NOT NULL FROM player_function_unlocks WHERE player_id=$1 AND function_id=33`, int64(actor.PlayerID)).Scan(&cleared); err != nil || !cleared {
 		t.Fatalf("function 33 acknowledged=%v err=%v", cleared, err)
 	}
-	after := decorated.Dispatch(tracked, tutorialCampaignRequest(actor, 112, map[string]any{}))
+	after := decorated.Dispatch(sessionTracked(actor, "relog-2"), tutorialCampaignRequest(actor, 112, map[string]any{}))
 	if after.HTTPStatus != http.StatusOK || hasFunction(after.Body, 33) {
 		t.Fatalf("acknowledged function 33 still replayed: %d %#v", after.HTTPStatus, after.Body)
 	}

@@ -5,31 +5,27 @@ import { pageHeader } from "../components/format.js";
 import { openPathPicker } from "../components/path_picker.js";
 
 const settingsRead = "/agent/v1/reads/agent.settings";
-const serverListRead = "/agent/v1/reads/server.list";
 const agentSettingsCommand = "/agent/v1/commands/agent.settings.set";
 const agentPathsCommand = "/agent/v1/commands/agent.paths.set";
 const otaSettingsCommand = "/agent/v1/commands/ota.settings.set";
-const serverRenameCommand = "/agent/v1/commands/server.rename";
 
 // renderPage is the Settings screen (G22): the paths in agent.json and the OTA
-// settings, the client-facing server URL, and the server names the client
-// server-select popup reads. Every value is validated by its owner; a refused
-// value keeps the old one.
+// settings plus the client-facing server URL. Every value is validated by its
+// owner; a refused value keeps the old one.
 export function renderPage(container, context) {
   container.replaceChildren();
   const heading = pageHeader(context.page.label);
   const help = document.createElement("p");
   help.className = "module-help";
-  help.textContent = "The paths the operator tool and the backend read, the address the clients use, and the server names the client server-select popup shows.";
+  help.textContent = "The paths the operator tool and the backend read, and the address the clients use.";
   const loadStatus = document.createElement("p");
   loadStatus.className = "status";
   loadStatus.id = "settings-load-status";
   loadStatus.setAttribute("role", "status");
   const paths = buildPathsSection();
-  const serverNames = buildServerNamesSection();
-  container.append(heading, help, loadStatus, paths.card, serverNames.card);
+  container.append(heading, help, loadStatus, paths.card);
 
-  const state = { otaSettings: null, serverNames: [], agentPaths: {} };
+  const state = { otaSettings: null, agentPaths: {} };
 
   async function loadSettings() {
     loadStatus.textContent = "";
@@ -65,116 +61,11 @@ export function renderPage(container, context) {
     paths.save.disabled = state.otaSettings === null;
   }
 
-  async function loadServers() {
-    const reply = await request(serverListRead);
-    if (reply.unauthorized) {
-      return;
-    }
-    if (!reply.ok) {
-      serverNames.status.textContent = describeReply(reply);
-      return;
-    }
-    const body = reply.body && typeof reply.body === "object" ? reply.body : {};
-    fillServerTable(state, serverNames.table, Array.isArray(body.servers) ? body.servers : []);
-  }
-
   paths.save.addEventListener("click", () => {
-    void savePaths(paths, state, async () => {
-      await loadSettings();
-      await loadServers();
-    });
-  });
-  async function saveNames() {
-    serverNames.status.replaceChildren();
-    const changes = [];
-    for (const entry of state.serverNames) {
-      const name = entry.input.value.trim();
-      if (name !== entry.original) {
-        changes.push({ server_id: entry.serverID, name });
-      }
-    }
-    if (changes.length === 0) {
-      serverNames.status.textContent = "No names changed.";
-      return;
-    }
-    serverNames.save.disabled = true;
-    const reply = await request(serverRenameCommand, commandBody({ names: changes }, "Settings: rename servers"));
-    serverNames.save.disabled = false;
-    if (reply.unauthorized) {
-      return;
-    }
-    if (!reply.ok) {
-      serverNames.status.textContent = describeReply(reply);
-      return;
-    }
-    const body = reply.body && typeof reply.body === "object" ? reply.body : {};
-    const result = body.result && typeof body.result === "object" ? body.result : {};
-    const renames = Array.isArray(result.renames) ? result.renames : [];
-    if (renames.length === 0) {
-      serverNames.status.textContent = "The names are saved.";
-    }
-    for (const rename of renames) {
-      const line = document.createElement("p");
-      line.className = "mb-1";
-      line.textContent = "Server " + presentText(String(rename.server_id), "unknown") + ": " +
-        presentText(rename.old_name, "unknown") + " -> " + presentText(rename.new_name, "unknown");
-      serverNames.status.append(line);
-    }
-    await loadServers();
-  }
-
-  function fillServerTable(state, table, servers) {
-    state.serverNames = [];
-    table.replaceChildren();
-    const head = document.createElement("thead");
-    const headRow = document.createElement("tr");
-    for (const label of ["Server", "Current name", "New name"]) {
-      const cell = document.createElement("th");
-      cell.textContent = label;
-      headRow.append(cell);
-    }
-    head.append(headRow);
-    table.append(head);
-    const body = document.createElement("tbody");
-    if (servers.length === 0) {
-      const row = document.createElement("tr");
-      const cell = document.createElement("td");
-      cell.colSpan = 3;
-      cell.textContent = "No servers are registered.";
-      row.append(cell);
-      body.append(row);
-      table.append(body);
-      return;
-    }
-    for (const server of servers) {
-      const entry = server && typeof server === "object" ? server : {};
-      const serverID = Number(entry.server_id);
-      const original = presentText(entry.name, "");
-      const row = document.createElement("tr");
-      const idCell = document.createElement("td");
-      idCell.textContent = "#" + presentText(String(entry.server_id), "unknown");
-      const currentCell = document.createElement("td");
-      currentCell.textContent = presentText(entry.name, "unknown");
-      const inputCell = document.createElement("td");
-      const input = document.createElement("input");
-      input.type = "text";
-      input.className = "form-control form-control-sm";
-      input.value = original;
-      input.setAttribute("aria-label", "New name for server " + presentText(String(entry.server_id), ""));
-      inputCell.append(input);
-      row.append(idCell, currentCell, inputCell);
-      body.append(row);
-      state.serverNames.push({ serverID, original, input });
-    }
-    table.append(body);
-  }
-
-  serverNames.save.addEventListener("click", () => {
-    void saveNames();
+    void savePaths(paths, state, loadSettings);
   });
 
   void loadSettings();
-  void loadServers();
 }
 
 async function savePaths(paths, state, reloadAll) {
@@ -312,36 +203,6 @@ async function browsePath(input, label, mode) {
   }
   input.value = chosen;
   input.dispatchEvent(new Event("input", { bubbles: true }));
-}
-
-function buildServerNamesSection() {
-  const card = document.createElement("section");
-  card.className = "card card-body mb-3";
-  const fieldset = document.createElement("fieldset");
-  const legend = document.createElement("legend");
-  legend.className = "card-title h3";
-  legend.textContent = "Server names";
-  const help = document.createElement("p");
-  help.className = "module-help";
-  help.textContent = "The client server-select popup shows these names. A name is 1 to 16 display characters; a non-ASCII character counts as two, and it must not be empty.";
-  const responsive = document.createElement("div");
-  responsive.className = "table-responsive";
-  const table = document.createElement("table");
-  table.className = "table table-sm";
-  table.id = "settings-server-table";
-  responsive.append(table);
-  const save = document.createElement("button");
-  save.type = "button";
-  save.className = "btn btn-primary mt-2";
-  save.id = "settings-server-save";
-  save.textContent = "Save names";
-  const status = document.createElement("div");
-  status.className = "status mt-2";
-  status.id = "settings-server-status";
-  status.setAttribute("role", "status");
-  fieldset.append(legend, help, responsive, save, status);
-  card.append(fieldset);
-  return { card, table, save, status };
 }
 
 function commandBody(payload, reason) {

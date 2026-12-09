@@ -62,7 +62,17 @@ func (s Store) dailyBuyInputsTx(ctx context.Context, q tx.Queryer, revision stri
 	if err = payload.Decode("content_daily_buy_input_catalogs", version, []byte(raw), &dto); err != nil {
 		return out, err
 	}
-	return dailyBuyCatalogDomain(dto, revision)
+	out, err = dailyBuyCatalogDomain(dto, revision)
+	if err != nil {
+		return out, err
+	}
+	if artifactSHA, ok := m.ArtifactSHA256s["hero_sell_award_catalog.json"]; ok {
+		out.HeroSellAwards, err = heroSellAwardCatalogTx(ctx, q, revision, artifactSHA)
+		if err != nil {
+			return out, err
+		}
+	}
+	return out, nil
 }
 
 func dailyBuyCatalogDomain(dto builtin.DailyBuyInputCatalog, revision string) (itemsenergy.Catalog, error) {

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"gxb.local/backend/v2/internal/application/otabuild/luacompile"
 	"gxb.local/backend/v2/internal/domain/otarelease"
 )
 
@@ -25,6 +26,7 @@ type fixture struct {
 	clientTree  string
 	updates     string
 	staging     string
+	corpus      CorpusSource
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -36,11 +38,15 @@ func newFixture(t *testing.T) *fixture {
 		clientTree:  filepath.Join(root, "client"),
 		updates:     filepath.Join(root, "updates", "code"),
 		staging:     filepath.Join(root, "staging"),
+		corpus:      buildCorpus(t),
 	}
 	for _, directory := range []string{fixture.baseline, fixture.stockSource, filepath.Join(fixture.clientTree, "src"), filepath.Join(fixture.clientTree, "patches")} {
 		if err := os.MkdirAll(directory, 0o755); err != nil {
 			t.Fatalf("create %s: %v", directory, err)
 		}
+	}
+	for _, name := range engineSourceNames {
+		fixture.addSource(t, "app/gxb/battle/"+name, []byte("-- fixture battle engine "+name+"\nreturn true\n"))
 	}
 	return fixture
 }
@@ -83,6 +89,64 @@ func writeTestFile(t *testing.T, path string, content []byte) {
 	}
 }
 
+// requireLuaCompilers skips a code-lane test when the build image has not set
+// the two LuaJIT compilers; the build fails closed without them.
+func requireLuaCompilers(t *testing.T) {
+	t.Helper()
+	fallbacks := map[string]string{"GXB_LUAJIT_32": "GXB_LUAJIT", "GXB_LUAJIT_64": "GXB_LUAJIT_GC64"}
+	for _, key := range []string{"GXB_LUAJIT_32", "GXB_LUAJIT_64"} {
+		if os.Getenv(key) != "" || os.Getenv(fallbacks[key]) != "" {
+			continue
+		}
+		t.Skipf("%s and %s unset: the client Lua compiler is not configured", key, fallbacks[key])
+	}
+}
+
+// packagedSource is the dump the code lane ships for one text source. Comparing
+// a package against it proves the composed source reached the compiler.
+// luaCompilerForPrefix names the compiler that loads the prefix's dumps.
+func luaCompilerForPrefix(t *testing.T, prefix string) string {
+	t.Helper()
+	keys := []string{"GXB_LUAJIT_32", "GXB_LUAJIT"}
+	if prefix == "src_64/" {
+		keys = []string{"GXB_LUAJIT_64", "GXB_LUAJIT_GC64"}
+	}
+	for _, key := range keys {
+		if value := os.Getenv(key); value != "" {
+			return value
+		}
+	}
+	t.Skipf("no LuaJIT configured for %s", prefix)
+	return ""
+}
+
+func packagedSource(t *testing.T, prefix, clientPath string, source []byte) []byte {
+	t.Helper()
+	abi := luacompile.ABI32
+	if prefix == "src_64/" {
+		abi = luacompile.ABI64
+	}
+	compiled, err := luacompile.Compile(context.Background(), abi, map[string][]byte{clientPath: source})
+	if err != nil {
+		t.Fatalf("compile %s%s: %v", prefix, clientPath, err)
+	}
+	return compiled[clientPath]
+}
+
+// assertPackagedSource compares one packaged member with its compiled source.
+func assertPackagedSource(t *testing.T, assembled []byte, entry, want string) {
+	t.Helper()
+	prefix := "src_32/"
+	if strings.HasPrefix(entry, "src_64/") {
+		prefix = "src_64/"
+	}
+	clientPath := strings.TrimPrefix(entry, prefix)
+	got := zipEntry(t, assembled, entry)
+	if !bytes.Equal(got, packagedSource(t, prefix, clientPath, []byte(want))) {
+		t.Fatalf("%s is not the dump compiled from %q", entry, want)
+	}
+}
+
 func (fixture *fixture) input(version string) Input {
 	return Input{
 		Lane:          "code",
@@ -92,7 +156,14 @@ func (fixture *fixture) input(version string) Input {
 		ClientTree:    fixture.clientTree,
 		UpdatesDir:    fixture.updates,
 		StagingDir:    fixture.staging,
+		Corpus:        fixture.corpus,
 	}
+}
+
+// largeLuaSource is valid Lua the compiler accepts and deflate cannot shrink
+// under the volume cap, so a build of it still splits into volumes.
+func largeLuaSource() []byte {
+	return []byte("-- " + strings.Repeat("0123456789abcdef", 20000) + "\nreturn 1\n")
 }
 
 func (fixture *fixture) build(t *testing.T, input Input) otarelease.BuildRequest {
@@ -102,6 +173,9 @@ func (fixture *fixture) build(t *testing.T, input Input) otarelease.BuildRequest
 
 func (fixture *fixture) buildResult(t *testing.T, input Input) Result {
 	t.Helper()
+	if input.Lane != "assets" {
+		requireLuaCompilers(t)
+	}
 	result, err := Build(context.Background(), input)
 	if err != nil {
 		t.Fatalf("Build: %v", err)
@@ -128,9 +202,7 @@ func TestPatchInsertsBeforeFinalReturn(t *testing.T) {
 	assembled := readAssembled(t, fixture.updates, request)
 	want := "local class = {}\n\nlocal enabled = true\n-- GXB_HTTP_POLL marker\n\nreturn var_0_1\n"
 	for _, entry := range []string{"src_32/app/common/network/Backend.lua", "src_64/app/common/network/Backend.lua"} {
-		if got := zipEntry(t, assembled, entry); string(got) != want {
-			t.Fatalf("%s:\n got %q\nwant %q", entry, got, want)
-		}
+		assertPackagedSource(t, assembled, entry, want)
 	}
 	if len(packageVolumes(t, request)) == 0 {
 		t.Fatal("no package volume")
@@ -200,9 +272,7 @@ func TestPatchReadsDecompiledStockSource(t *testing.T) {
 	assembled := readAssembled(t, fixture.updates, request)
 	want := "local class = {}\n\nlocal enabled = true\n-- GXB_HTTP_POLL marker\n\nreturn var_0_1\n"
 	for _, entry := range []string{"src_32/app/common/network/Backend.lua", "src_64/app/common/network/Backend.lua"} {
-		if got := zipEntry(t, assembled, entry); string(got) != want {
-			t.Fatalf("%s:\n got %q\nwant %q", entry, got, want)
-		}
+		assertPackagedSource(t, assembled, entry, want)
 	}
 }
 
@@ -247,6 +317,7 @@ func TestUpdateSceneRefused(t *testing.T) {
 }
 
 func TestOriginGuard(t *testing.T) {
+	requireLuaCompilers(t)
 	const origin = "https://engine.example/engine"
 	misc := func(value string) []byte {
 		return []byte("return {\n\tkeys = {\"key\",\"value\",\"parse\",\"desc\"},\n\trows = {\n\t\t{\n\t\t\t\"web_api_url\",\n\t\t\t\"" + value + "\",\n\t\t\t\"1\",\n\t\t\t\"NA\"\n\t\t}\n\t}\n}\n")
@@ -315,15 +386,7 @@ func TestVolumeSplit(t *testing.T) {
 	const volumeByteLimit int64 = 2048
 
 	fixture := newFixture(t)
-	large := make([]byte, 20000)
-	state := uint32(2463534242)
-	for index := range large {
-		state ^= state << 13
-		state ^= state >> 17
-		state ^= state << 5
-		large[index] = byte(state)
-	}
-	fixture.addSource(t, "app/example/Large.lua", large)
+	fixture.addSource(t, "app/example/Large.lua", largeLuaSource())
 	input := fixture.input("1.631.2")
 	input.VolumeByteLimit = volumeByteLimit
 	request := fixture.build(t, input)
@@ -364,8 +427,13 @@ func TestVolumeSplit(t *testing.T) {
 		t.Fatalf("assembled sha256 %s, result %s", got, request.SHA256)
 	}
 	entries := zipEntries(t, assembled)
-	if len(entries) != 2 {
-		t.Fatalf("zip entries = %d, want 2", len(entries))
+	bundle, err := BuildEngineBundle(fixture.clientTree, fixture.corpus)
+	if err != nil {
+		t.Fatalf("engine bundle: %v", err)
+	}
+	want := 2 * (1 + len(bundle.Shipped) + len(bundle.Generated))
+	if len(entries) != want {
+		t.Fatalf("zip entries = %d, want %d", len(entries), want)
 	}
 }
 
@@ -423,18 +491,21 @@ func TestAssetsLaneRefusedWithoutResPath(t *testing.T) {
 
 func TestEmptyPackageRefused(t *testing.T) {
 	fixture := newFixture(t)
+	if err := os.RemoveAll(filepath.Join(fixture.clientTree, "src", "app", "gxb", "battle")); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := Build(context.Background(), fixture.input("1.631.2")); !errors.Is(err, ErrEmptyPackage) {
 		t.Fatalf("error = %v, want %v", err, ErrEmptyPackage)
 	}
 }
 
 func TestOptInStockBaselineGolden(t *testing.T) {
-	stockSource := os.Getenv("GXB_STOCK_SOURCE")
-	if stockSource == "" {
+	stockRoot := os.Getenv("GXB_STOCK_SOURCE")
+	if stockRoot == "" {
 		t.Skip("GXB_STOCK_SOURCE not set")
 	}
 	const target = "app/common/network/Backend.lua"
-	stock, err := os.ReadFile(filepath.Join(stockSource, filepath.FromSlash(target)))
+	stock, err := os.ReadFile(filepath.Join(stockRoot, filepath.FromSlash(target)))
 	if err != nil {
 		t.Fatalf("read stock Backend.lua: %v", err)
 	}
@@ -451,12 +522,12 @@ func TestOptInStockBaselineGolden(t *testing.T) {
 	fixture := newFixture(t)
 	fixture.addStock(t, target, stock)
 	fixture.addPatch(t, "backend_http_poll", target, stock, standardPatch(), string(overlay))
-	request := fixture.build(t, fixture.input("1.631.2"))
-	assembled := readAssembled(t, fixture.updates, request)
-	for _, entry := range []string{"src_32/" + target, "src_64/" + target} {
-		if got := zipEntry(t, assembled, entry); !bytes.Equal(got, golden) {
-			t.Fatalf("%s does not equal the golden fixture", entry)
-		}
+	files, err := collectPackage(fixture.clientTree, stockSource{root: fixture.stockSource})
+	if err != nil {
+		t.Fatalf("compose the package: %v", err)
+	}
+	if got := files[target]; !bytes.Equal(got, golden) {
+		t.Fatalf("the composed source does not equal the golden fixture")
 	}
 }
 
@@ -568,20 +639,24 @@ func TestManifestSortedAndHashed(t *testing.T) {
 	if err := json.Unmarshal(request.Manifest, &document); err != nil {
 		t.Fatalf("decode manifest: %v", err)
 	}
-	contents := map[string]string{
-		"src_32/a.lua": "return 'a'\n",
-		"src_32/b.lua": "return 'b'\n",
-		"src_64/a.lua": "return 'a'\n",
-		"src_64/b.lua": "return 'b'\n",
+	sources := map[string]string{"a.lua": "return 'a'\n", "b.lua": "return 'b'\n"}
+	contents := make(map[string][]byte, 4)
+	for _, prefix := range []string{"src_32/", "src_64/"} {
+		for name, source := range sources {
+			contents[prefix+name] = packagedSource(t, prefix, name, []byte(source))
+		}
 	}
-	paths := make([]string, len(document.Files))
-	for index, entry := range document.Files {
-		paths[index] = entry.Path
+	paths := make([]string, 0, len(document.Files))
+	for _, entry := range document.Files {
+		if strings.Contains(entry.Path, "/app/gxb/battle/") || strings.Contains(entry.Path, "/app/gxb/battle_corpus/") {
+			continue // the battle engine and corpus paths are proved by engine_test.go
+		}
+		paths = append(paths, entry.Path)
 		content, known := contents[entry.Path]
 		if !known {
 			t.Fatalf("unexpected manifest path %q", entry.Path)
 		}
-		if entry.MD5 != md5Hex([]byte(content)) || entry.Size != int64(len(content)) {
+		if entry.MD5 != md5Hex(content) || entry.Size != int64(len(content)) {
 			t.Fatalf("%s has an unexpected md5 or size", entry.Path)
 		}
 	}
@@ -712,15 +787,7 @@ func TestCommitVolumesRollsBack(t *testing.T) {
 	t.Cleanup(func() { renameFile = previousRename })
 
 	fixture := newFixture(t)
-	large := make([]byte, 20000)
-	state := uint32(2463534242)
-	for index := range large {
-		state ^= state << 13
-		state ^= state >> 17
-		state ^= state << 5
-		large[index] = byte(state)
-	}
-	fixture.addSource(t, "app/example/Large.lua", large)
+	fixture.addSource(t, "app/example/Large.lua", largeLuaSource())
 
 	calls := 0
 	renameFile = func(oldPath, newPath string) error {
@@ -785,9 +852,7 @@ func TestRemovedPatchRestoresItsStockFile(t *testing.T) {
 	result := fixture.buildResult(t, input)
 	assembled := readAssembled(t, fixture.updates, result.Request)
 	for _, entry := range []string{"src_32/app/common/network/Backend.lua", "src_64/app/common/network/Backend.lua"} {
-		if got := zipEntry(t, assembled, entry); !bytes.Equal(got, stock) {
-			t.Fatalf("%s is not the stock file", entry)
-		}
+		assertPackagedSource(t, assembled, entry, string(stock))
 	}
 	if result.Report.Reverted != 1 || !sampleContains(result.Report.RevertedSample, "app/common/network/Backend.lua") {
 		t.Fatalf("report = %+v", result.Report)
@@ -808,9 +873,7 @@ func TestStockRevertsFileShipsListedStockFiles(t *testing.T) {
 	}
 	result := fixture.buildResult(t, fixture.input("1.631.2"))
 	assembled := readAssembled(t, fixture.updates, result.Request)
-	if got := zipEntry(t, assembled, "src_64/app/model/NormalHero.lua"); !bytes.Equal(got, stock) {
-		t.Fatal("the listed path is not the stock file")
-	}
+	assertPackagedSource(t, assembled, "src_64/app/model/NormalHero.lua", string(stock))
 	if result.Report.Reverted != 1 {
 		t.Fatalf("report = %+v", result.Report)
 	}
@@ -860,4 +923,81 @@ func sampleContains(paths []string, want string) bool {
 
 func padVolume(number int) string {
 	return fmt.Sprintf("%03d", number)
+}
+
+// TestClientLuaCompileRefusalsSplitToolchainAndSource proves T52 A-256: a
+// wrong compiler stays a configuration refusal, while a source that does not
+// compile is an input refusal the operator can act on.
+func TestClientLuaCompileRefusalsSplitToolchainAndSource(t *testing.T) {
+	requireLuaCompilers(t)
+	t.Run("source", func(t *testing.T) {
+		fixture := newFixture(t)
+		fixture.addSource(t, "app/example/Broken.lua", []byte("local = \n"))
+		_, err := Build(context.Background(), fixture.input("1.631.2"))
+		if !errors.Is(err, ErrInvalidInput) || errors.Is(err, ErrClientLuaCompile) {
+			t.Fatalf("error = %v, want %v only", err, ErrInvalidInput)
+		}
+	})
+	t.Run("toolchain", func(t *testing.T) {
+		t.Setenv("GXB_LUAJIT_32", luaCompilerForPrefix(t, "src_64/"))
+		fixture := newFixture(t)
+		fixture.addSource(t, "app/example/Feature.lua", []byte("return 1\n"))
+		_, err := Build(context.Background(), fixture.input("1.631.2"))
+		if !errors.Is(err, ErrClientLuaCompile) {
+			t.Fatalf("error = %v, want %v", err, ErrClientLuaCompile)
+		}
+	})
+}
+
+// TestCodeLaneShipsPerABIBytecode proves I11A_OTA_RELEASE_V1 ruling 8: a Lua
+// member the client loads as a chunk is a LuaJIT dump per ABI (src_32 flags
+// 0x00, src_64 flags 0x08, both unstripped), the battle engine corpus and its
+// text readers stay text, and one input always produces one package.
+func TestCodeLaneShipsPerABIBytecode(t *testing.T) {
+	requireLuaCompilers(t)
+	fixture := newFixture(t)
+	fixture.addSource(t, "app/example/Feature.lua", []byte("local value = 1\nreturn value\n"))
+	input := fixture.input("1.631.2")
+	first := fixture.buildResult(t, input)
+	assembled := readAssembled(t, fixture.updates, first.Request)
+
+	thirtyTwo := zipEntry(t, assembled, "src_32/app/example/Feature.lua")
+	sixtyFour := zipEntry(t, assembled, "src_64/app/example/Feature.lua")
+	if !bytes.HasPrefix(thirtyTwo, []byte{0x1b, 'L', 'J', 2, 0x00}) {
+		t.Fatalf("src_32 member header = %x, want 1b4c4a0200", thirtyTwo[:min(5, len(thirtyTwo))])
+	}
+	if !bytes.HasPrefix(sixtyFour, []byte{0x1b, 'L', 'J', 2, 0x08}) {
+		t.Fatalf("src_64 member header = %x, want 1b4c4a0208", sixtyFour[:min(5, len(sixtyFour))])
+	}
+	if bytes.Equal(thirtyTwo, sixtyFour) {
+		t.Fatal("the two prefixes carry one dump; src_64 must be the GC64 dump")
+	}
+
+	bundle, err := BuildEngineBundle(fixture.clientTree, fixture.corpus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	textMembers := 0
+	for _, file := range bundle.Generated {
+		if !strings.HasSuffix(file.Path, ".lua") {
+			continue
+		}
+		textMembers++
+		for _, prefix := range []string{"src_32/", "src_64/"} {
+			if got := zipEntry(t, assembled, prefix+file.Path); !bytes.Equal(got, file.Content) {
+				t.Fatalf("%s%s ships compiled bytes; the client reads it as text", prefix, file.Path)
+			}
+		}
+	}
+	if textMembers == 0 {
+		t.Fatal("the fixture shipped no generated engine source")
+	}
+
+	second := fixture.buildResult(t, input)
+	if second.Request.SHA256 != first.Request.SHA256 || first.Request.MD5 != second.Request.MD5 {
+		t.Fatalf("two builds of one input differ: %+v vs %+v", first.Request, second.Request)
+	}
+	if again := readAssembled(t, fixture.updates, second.Request); !bytes.Equal(again, assembled) {
+		t.Fatal("two builds of one input produced different package bytes")
+	}
 }

@@ -193,6 +193,10 @@
    },
    {
     "lock_timeout_ms": 500,
+    "name": "mail-tuning"
+   },
+   {
+    "lock_timeout_ms": 500,
     "name": "operator-redeem-read-v1"
    }
   ],
@@ -588,6 +592,7 @@
    "player_directory_profiles",
    "player_economy_owners",
    "player_function_state_owners",
+   "player_gain_events",
    "player_guide_return_state",
    "player_hero_raw_awakening",
    "player_hero_roots",
@@ -598,6 +603,7 @@
    "player_progression",
    "player_scalar_daily_floors",
    "player_signin_roots",
+   "player_spend_events",
    "player_story_cursors",
    "player_temporal_resources",
    "players",
@@ -619,6 +625,7 @@
    "player_function_eligibility",
    "player_function_state_owners",
    "player_function_unlocks",
+   "player_gain_events",
    "player_guide_return_state",
    "player_guild_activity_days",
    "player_item_stacks",
@@ -627,6 +634,7 @@
    "player_progression",
    "player_scalar_daily_floors",
    "player_signin_roots",
+   "player_spend_events",
    "player_story_cursors",
    "player_temporal_resources",
    "players",
@@ -670,7 +678,9 @@
    "ca1_test.go",
    "character_functions_test.go",
    "composite_functions_test.go",
+   "daily_medal_fact_test.go",
    "equipment_resources_test.go",
+   "fact_observers_test.go",
    "glue_purchase_test.go",
    "hero_equipment_resources_test.go",
    "hero_progression_test.go",
@@ -680,14 +690,18 @@
    "level_function_announcement_test.go",
    "level_stack_test.go",
    "march_binding_test.go",
+   "material_exchange_grant_test.go",
    "material_exchange_test.go",
    "max_hero_color_policy_test.go",
    "mission_bootstrap_test.go",
    "mission_fact_binding_test.go",
+   "mission_producer_activation_test.go",
    "mission_projection_test.go",
    "missions_test.go",
    "objective_facts_test.go",
    "occult_ticket_test.go",
+   "operator_inventory_test.go",
+   "operator_progression_test.go",
    "pet_acquisition_test.go",
    "pet_progression_test.go",
    "player_display_value_test.go",
@@ -697,7 +711,10 @@
    "settlement_projection_changes_test.go",
    "startup_test.go",
    "stock_awards_test.go",
+   "temporal_gain_test.go",
+   "temporal_grant_test.go",
    "temporal_repin_test.go",
+   "temporal_spend_test.go",
    "workplace_sp_test.go"
   ]
  }

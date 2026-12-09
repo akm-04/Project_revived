@@ -988,7 +988,11 @@ finally:
     gate_pool.STOPPING.clear()
 assert time.monotonic() - started_at < 10, 'a surviving grandchild blocked the stop'
 grandchild = int(grandchild_file.read_text())
-assert not Path(f'/proc/{grandchild}').exists() or 'Z' in Path(f'/proc/{grandchild}/stat').read_text().rsplit(')', 1)[1].split()[0], grandchild
+try:
+    grandchild_state = Path(f'/proc/{grandchild}/stat').read_text().rsplit(')', 1)[1].split()[0]
+except (FileNotFoundError, ProcessLookupError):
+    grandchild_state = None
+assert grandchild_state is None or grandchild_state == 'Z', grandchild
 
 # A start interrupted after the server launched still stops the cluster; init alone leaves nothing to stop.
 actions = []

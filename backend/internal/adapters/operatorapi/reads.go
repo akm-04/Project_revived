@@ -8,16 +8,54 @@ import (
 	"time"
 
 	appclientlog "gxb.local/backend/v2/internal/application/clientlog"
+	appcombat "gxb.local/backend/v2/internal/application/combat"
 	appevents "gxb.local/backend/v2/internal/application/events"
+	appgmquestion "gxb.local/backend/v2/internal/application/gmquestion"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
+	appidentity "gxb.local/backend/v2/internal/application/identitylifecycle"
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/application/operatorcatalog"
 	"gxb.local/backend/v2/internal/application/operatorgrant"
 	appota "gxb.local/backend/v2/internal/application/otarelease"
 	"gxb.local/backend/v2/internal/application/playerdirectory"
 	apppublication "gxb.local/backend/v2/internal/application/publication"
+	eventscontent "gxb.local/backend/v2/internal/content/events"
 	"gxb.local/backend/v2/internal/domain/events"
 )
+
+// CombatRouteStatusService is the tuning.combat_route.status read.
+type CombatRouteStatusService interface {
+	Status(context.Context) (appcombat.RouteStatus, error)
+}
+
+// CombatRouteStatus adapts the shared combat route status read for the CLI and
+// the GUI card (CLIENT_BATTLE_ROUTE_V3 ruling 4, CPO-41).
+func CombatRouteStatus(service CombatRouteStatusService) Read {
+	return func(ctx context.Context, _ url.Values) (any, error) {
+		return service.Status(ctx)
+	}
+}
+
+// CombatRouteRevisionsService is the tuning.combat_route.revisions read.
+type CombatRouteRevisionsService interface {
+	List(context.Context, int) (appcombat.RouteRevisionsResult, error)
+}
+
+// CombatRouteRevisions adapts the bounded route history read for the CLI and
+// the GUI restore list (CPO-41 operator gap I.3 item 2).
+func CombatRouteRevisions(service CombatRouteRevisionsService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		limit := appcombat.DefaultRouteRevisionLimit
+		if rawLimit := values.Get("limit"); rawLimit != "" {
+			parsed, err := strconv.Atoi(rawLimit)
+			if err != nil || parsed < 1 || parsed > appcombat.MaxRouteRevisionLimit {
+				return nil, operator.Refuse(operator.CodeReadInvalid, fmt.Sprintf("limit must be between 1 and %d", appcombat.MaxRouteRevisionLimit), nil)
+			}
+			limit = parsed
+		}
+		return service.List(ctx, limit)
+	}
+}
 
 // OTAStatusService is the ota.status read.
 type OTAStatusService interface {
@@ -124,7 +162,12 @@ func AuditList(service AuditListService) Read {
 }
 
 func parseAuditFilter(values url.Values) (operator.AuditFilter, error) {
+	source, err := operator.ParseAuditSource(values.Get("source"))
+	if err != nil {
+		return operator.AuditFilter{}, err
+	}
 	var filter operator.AuditFilter
+	filter.Source = source
 	filter.Module = values.Get("module")
 	filter.Principal = values.Get("principal")
 	filter.SemanticKey = values.Get("semantic_key")
@@ -145,13 +188,21 @@ func parseAuditFilter(values url.Values) (operator.AuditFilter, error) {
 		filter.Limit = limit
 	}
 	if rawCursor := values.Get("cursor"); rawCursor != "" {
-		cursor, err := operator.ParseAuditCursor(rawCursor)
-		if err != nil {
-			return operator.AuditFilter{}, err
+		if filter.Source == operator.AuditSourceAdmin {
+			cursor, cursorErr := operator.ParseAdminAuditCursor(rawCursor)
+			if cursorErr != nil {
+				return operator.AuditFilter{}, cursorErr
+			}
+			filter.AdminCursor = cursor
+		} else {
+			cursor, cursorErr := operator.ParseAuditCursor(rawCursor)
+			if cursorErr != nil {
+				return operator.AuditFilter{}, cursorErr
+			}
+			filter.Cursor = cursor
 		}
-		filter.Cursor = cursor
 	}
-	return filter, nil
+	return operator.NormalizeAuditFilter(filter)
 }
 
 func parseAuditTime(name, text string) (*time.Time, error) {
@@ -178,6 +229,23 @@ func EventsList(service EventsListService) Read {
 			return nil, err
 		}
 		return service.List(ctx, filter)
+	}
+}
+
+// EventsAssetStatus serves the generated per-activity asset status (G40); an
+// activity the generated file does not carry answers UNKNOWN, never a guessed
+// verdict.
+func EventsAssetStatus() Read {
+	return func(_ context.Context, values url.Values) (any, error) {
+		raw := values.Get("activity_id")
+		if raw == "" {
+			return eventscontent.AssetStatusAll()
+		}
+		activityID, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || activityID <= 0 {
+			return nil, operator.Refuse(operator.CodeReadInvalid, "activity_id must be a positive id", nil)
+		}
+		return eventscontent.AssetStatus(activityID)
 	}
 }
 
@@ -258,6 +326,48 @@ func BulkShow(service BulkShowService) Read {
 	}
 }
 
+// GMInboxService is the gm.list read.
+type GMInboxService interface {
+	Inbox(context.Context, appgmquestion.InboxFilter) (appgmquestion.InboxPage, error)
+}
+
+// GMList adapts gm.list to the read registry: filters are parsed here, the
+// owner applies them in one bounded read-only transaction.
+func GMList(service GMInboxService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		filter := appgmquestion.InboxFilter{Status: values.Get("status")}
+		if rawServer := values.Get("server_id"); rawServer != "" {
+			server, err := strconv.ParseInt(rawServer, 10, 64)
+			if err != nil || server <= 0 {
+				return nil, operator.Refuse(operator.CodeReadInvalid, "server_id must be a positive id", nil)
+			}
+			filter.ServerID = server
+		}
+		if rawPlayer := values.Get("player_id"); rawPlayer != "" {
+			player, err := strconv.ParseInt(rawPlayer, 10, 64)
+			if err != nil || player <= 0 {
+				return nil, operator.Refuse(operator.CodeReadInvalid, "player_id must be a positive id", nil)
+			}
+			filter.PlayerID = player
+		}
+		if rawLimit := values.Get("limit"); rawLimit != "" {
+			limit, err := strconv.Atoi(rawLimit)
+			if err != nil {
+				return nil, operator.Refuse(operator.CodeReadInvalid, "limit must be a number", nil)
+			}
+			filter.Limit = limit
+		}
+		if rawCursor := values.Get("cursor"); rawCursor != "" {
+			cursor, err := appgmquestion.ParseInboxCursor(rawCursor)
+			if err != nil {
+				return nil, err
+			}
+			filter.Cursor = cursor
+		}
+		return service.Inbox(ctx, filter)
+	}
+}
+
 // PlayerFindService is the player.find read.
 type PlayerFindService interface {
 	Find(context.Context, playerdirectory.OperatorFind) (operator.PlayerFindPage, error)
@@ -298,6 +408,58 @@ func PlayerSummary(service PlayerSummaryService) Read {
 			return nil, operator.Refuse(operator.CodeReadInvalid, "player_id must be a positive id", nil)
 		}
 		return service.Summary(ctx, playerID)
+	}
+}
+
+// PlayerHeroesService is the player.heroes read.
+type PlayerHeroesService interface {
+	Read(context.Context, int64) (operator.PlayerHeroes, error)
+}
+
+// PlayerHeroes adapts player.heroes to the read registry.
+func PlayerHeroes(service PlayerHeroesService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		playerID, err := strconv.ParseInt(values.Get("player_id"), 10, 64)
+		if err != nil || playerID <= 0 {
+			return nil, operator.Refuse(operator.CodeReadInvalid, "player_id must be a positive id", nil)
+		}
+		return service.Read(ctx, playerID)
+	}
+}
+
+// PlayerInventoryService is the player.inventory read.
+type PlayerInventoryService interface {
+	Read(context.Context, int64) (operator.PlayerInventory, error)
+}
+
+// PlayerInventory adapts player.inventory to the read registry.
+func PlayerInventory(service PlayerInventoryService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		playerID, err := strconv.ParseInt(values.Get("player_id"), 10, 64)
+		if err != nil || playerID <= 0 {
+			return nil, operator.Refuse(operator.CodeReadInvalid, "player_id must be a positive id", nil)
+		}
+		return service.Read(ctx, playerID)
+	}
+}
+
+// AccountsLoginsService is the accounts.logins read.
+type AccountsLoginsService interface {
+	Logins(context.Context, appidentity.SDKLoginFilter) (appidentity.SDKLoginPage, error)
+}
+
+// AccountsLogins adapts accounts.logins to the read registry.
+func AccountsLogins(service AccountsLoginsService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		filter := appidentity.SDKLoginFilter{Search: values.Get("login"), After: values.Get("cursor")}
+		if rawLimit := values.Get("limit"); rawLimit != "" {
+			limit, err := strconv.Atoi(rawLimit)
+			if err != nil {
+				return nil, operator.Refuse(operator.CodeReadInvalid, "limit must be a number", nil)
+			}
+			filter.Limit = limit
+		}
+		return service.Logins(ctx, filter)
 	}
 }
 
@@ -447,4 +609,27 @@ func parseJournalFilter(values url.Values) (appclientlog.JournalFilter, error) {
 		filter.Cursor = cursor
 	}
 	return filter, nil
+}
+
+// GuildListService is the guild.list read.
+type GuildListService interface {
+	List(context.Context, int64, string, int) (operator.GuildListPage, error)
+}
+
+// GuildList adapts guild.list to the read registry.
+func GuildList(service GuildListService) Read {
+	return func(ctx context.Context, values url.Values) (any, error) {
+		server, err := strconv.ParseInt(values.Get("server"), 10, 64)
+		if err != nil || server <= 0 {
+			return nil, operator.Refuse(operator.CodeReadInvalid, "server must be a positive id", nil)
+		}
+		page := 1
+		if rawPage := values.Get("page"); rawPage != "" {
+			page, err = strconv.Atoi(rawPage)
+			if err != nil || page < 1 {
+				return nil, operator.Refuse(operator.CodeReadInvalid, "page must be a positive number", nil)
+			}
+		}
+		return service.List(ctx, server, values.Get("search"), page)
+	}
 }

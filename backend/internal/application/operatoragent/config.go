@@ -37,8 +37,9 @@ const (
 	// DefaultBackupKeep is B1/F1: the last five automatic snapshots are kept
 	// with no operator input.
 	DefaultBackupKeep = 5
-	// DefaultBackupMax is the total snapshot cap. A manual snapshot beyond it is
-	// refused until an unpinned manual snapshot is deleted.
+	// DefaultBackupMax is the total snapshot cap. At it, the oldest unpinned
+	// snapshot of any kind is deleted to make room (BACKUP_AUTO_PRUNE_V1); a
+	// snapshot is refused only when nothing is removable.
 	DefaultBackupMax = 50
 	// DefaultBackupEveryHours is the scheduled automatic snapshot interval; 0
 	// turns the schedule off.
@@ -98,6 +99,17 @@ const (
 	PublicRoleAPI    = "api"
 	PublicRoleAssets = "assets"
 )
+
+// DatabaseConfig is the optional database block: present means the agent
+// manages the local PostgreSQL service (S2); absent means the database is
+// managed outside the tool and every database.* command refuses.
+type DatabaseConfig struct {
+	// DataDir is the PostgreSQL data directory pg_ctl -D reads.
+	DataDir string `json:"data_dir"`
+	// PgCtl is the pg_ctl executable; empty resolves <toolchain_path>/bin/pg_ctl
+	// and then PATH.
+	PgCtl string `json:"pg_ctl,omitempty"`
+}
 
 // PublicURLs is the role-keyed public address map. The old form was a plain
 // list; decoding a list keeps the first entry as the "api" URL, because the one
@@ -193,8 +205,33 @@ type Config struct {
 	ToolchainPath string `json:"toolchain_path,omitempty"`
 	// AppRepackPath is the S3b APK build folder (app_repack).
 	AppRepackPath string `json:"app_repack_path,omitempty"`
+	// KeystorePasswordFile and KeyPasswordFile are the two 0600 files the APK
+	// build reads its signing passwords from; they are optional and are needed
+	// only with an operator keystore. The passwords never enter agent.json.
+	KeystorePasswordFile string `json:"keystore_password_file,omitempty"`
+	KeyPasswordFile      string `json:"key_password_file,omitempty"`
 	// MediaPath is the G41 notice picture folder; empty means <agent root>/media.
 	MediaPath string `json:"media_path,omitempty"`
+	// Database is the optional S2 PostgreSQL control block; nil means the
+	// agent does not manage the database.
+	Database *DatabaseConfig `json:"database,omitempty"`
+}
+
+// DatabaseLogFileName is the log file pg_ctl starts the managed database with
+// when database_log is unset, so the Logs tab reads the same file.
+const DatabaseLogFileName = "postgresql.log"
+
+// DatabaseLogPath resolves the PostgreSQL log file the Logs tab reads: the
+// configured database_log, else the managed database's own -l file, else
+// empty (an unmanaged database keeps the source ABSENT).
+func (config Config) DatabaseLogPath(root string) string {
+	if config.DatabaseLog != "" {
+		return config.DatabaseLog
+	}
+	if config.Database == nil {
+		return ""
+	}
+	return filepath.Join(root, LogsDirectoryName, DatabaseLogFileName)
 }
 
 // BackupDirectory resolves the snapshot folder: the configured path, else the
@@ -408,6 +445,31 @@ func (config Config) Validate() error {
 			return errors.New(AgentConfigFileName + ": toolchain_path is not a readable directory")
 		}
 	}
+	for _, file := range []struct {
+		name string
+		path string
+	}{
+		{name: "keystore_password_file", path: config.KeystorePasswordFile},
+		{name: "key_password_file", path: config.KeyPasswordFile},
+	} {
+		if file.path == "" {
+			continue
+		}
+		if err := validateSecretFile(file.name, file.path); err != nil {
+			return fmt.Errorf("%s: %v", AgentConfigFileName, err)
+		}
+	}
+	if config.Database != nil {
+		if config.Database.DataDir == "" {
+			return errors.New(AgentConfigFileName + ": database.data_dir is required when the database block is present")
+		}
+		if !filepath.IsAbs(config.Database.DataDir) {
+			return errors.New(AgentConfigFileName + ": database.data_dir must be absolute")
+		}
+		if config.Database.PgCtl != "" && !filepath.IsAbs(config.Database.PgCtl) {
+			return errors.New(AgentConfigFileName + ": database.pg_ctl must be absolute")
+		}
+	}
 	if config.Backend.MigrationsDir != "" {
 		info, err := os.Stat(config.Backend.MigrationsDir)
 		if err != nil || !info.IsDir() {
@@ -464,6 +526,23 @@ func resolvePath(path string) string {
 		return absolute
 	}
 	return filepath.Join(resolvePath(parent), filepath.Base(absolute))
+}
+
+// validateSecretFile checks one optional password file: absolute, a regular
+// file and, on a platform with Unix modes, readable and writable by its owner
+// alone (0600).
+func validateSecretFile(name, path string) error {
+	if !filepath.IsAbs(path) {
+		return errors.New(name + " must be absolute")
+	}
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() {
+		return errors.New(name + " is not a readable file")
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+		return errors.New(name + " must have mode 0600")
+	}
+	return nil
 }
 
 func ensureWritableDirectory(path string) error {

@@ -32,6 +32,7 @@ type OperatorFind struct {
 type OperatorReader interface {
 	FindPlayersTx(context.Context, tx.Queryer, OperatorFind) ([]OperatorPlayer, error)
 	OperatorPlayerTx(context.Context, tx.Queryer, identity.PlayerID) (OperatorPlayer, bool, error)
+	OperatorPlayersTx(context.Context, tx.Queryer, []identity.PlayerID) ([]OperatorPlayer, error)
 }
 
 // OperatorRecipients is I4's bounded recipient enumeration for a bulk target.

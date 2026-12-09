@@ -14,7 +14,9 @@ func socialMID(mid uint16) bool {
 }
 
 func strictRawMID(mid uint16) bool {
-	return mid == 2608 || mid == 2609 || mid == 3089 || mid == 3090 || mid == 3091 || mid == 3094 || mid == 3095 || mid >= 3112 && mid <= 3115 || mid == 1830 || mid == 1835 || mid == 1836 || mid == 1839 || mid == 1841 || mid == 1842 || socialMID(mid) || mid == 588 || mid == 1832 || mid == 1838 || mid == 1831 || mid == 1833 || mid == 1834
+	// MID 9901's tagged union refuses duplicate members before the dispatcher
+	// (CLIENT_BATTLE_ROUTE_V3 ruling 14), like the Social routes.
+	return mid == 2608 || mid == 2609 || mid == 3089 || mid == 3090 || mid == 3091 || mid == 3094 || mid == 3095 || mid >= 3112 && mid <= 3115 || mid == 1830 || mid == 1835 || mid == 1836 || mid == 1839 || mid == 1841 || mid == 1842 || socialMID(mid) || mid == 588 || mid == 1832 || mid == 1838 || mid == 1831 || mid == 1833 || mid == 1834 || mid == 9901
 }
 
 // Finite selected routes require raw duplicate detection: decoded maps have already lost it.
@@ -93,8 +95,14 @@ func validateSocialRaw(raw []byte, selected bool, depthBudget, nodeBudget int) e
 		if e != nil {
 			return e
 		}
-		if duplicate || !utf8.Valid(raw) || !finitejson.ValidateUnicodeEscapes(string(raw)) {
-			return errors.New("ambiguous Social JSON")
+		if duplicate {
+			return errors.New("duplicate JSON member name")
+		}
+		if !utf8.Valid(raw) {
+			return errors.New("invalid UTF-8")
+		}
+		if !finitejson.ValidateUnicodeEscapes(string(raw)) {
+			return errors.New("invalid Unicode escape")
 		}
 	}
 	return nil

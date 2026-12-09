@@ -14,7 +14,30 @@ import (
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
-var errModeCatalog = errors.New("contentstore: mode catalog unavailable")
+var (
+	errModeCatalog              = errors.New("contentstore: mode catalog unavailable")
+	errModeCatalogCorrupt       = errors.New("contentstore: mode catalog corrupt")
+	errManifestRevisionMismatch = errors.New("content store: Hero progression manifest revision mismatch")
+)
+
+// corruptCatalogError marks a stored manifest or payload that is itself corrupt,
+// as distinct from unavailable or a database failure. It keeps the original
+// message and unwrap chain, so readers that only classify errModeCatalog see no
+// change. rechargeboard classifies it as its own typed ErrUnavailable.
+type corruptCatalogError struct{ err error }
+
+func (e corruptCatalogError) Error() string { return e.err.Error() }
+func (e corruptCatalogError) Unwrap() error { return e.err }
+func (e corruptCatalogError) Is(target error) bool {
+	return target == errModeCatalogCorrupt
+}
+
+func catalogCorruption(err error) error {
+	if err == nil {
+		return nil
+	}
+	return corruptCatalogError{err}
+}
 
 // readModeCatalog strictly decodes a game-mode catalog of the caller-pinned
 // immutable revision after checking its capability and manifest artifact hash.
@@ -25,11 +48,16 @@ func readModeCatalog(ctx context.Context, q tx.Queryer, revision, capability, ta
 	}
 	m, e := registry.DecodeManifestStrict([]byte(manifest))
 	if e != nil {
-		return e
+		return catalogCorruption(e)
+	}
+	// Check the exact decoded manifest before the capability cache: a cached
+	// true must never hide a manifest whose revision differs from the pin.
+	if m.RevisionID != revision {
+		return catalogCorruption(errManifestRevisionMismatch)
 	}
 	good, e := manifestHasCapability([]byte(manifest), revision, capability)
 	if e != nil {
-		return e
+		return catalogCorruption(e)
 	}
 	if !good {
 		return errModeCatalog
@@ -39,11 +67,11 @@ func readModeCatalog(ctx context.Context, q tx.Queryer, revision, capability, ta
 	}
 	var generic any
 	if e = json.Unmarshal([]byte(raw), &generic); e != nil {
-		return e
+		return catalogCorruption(e)
 	}
 	canonical, e := json.Marshal(generic)
 	if e != nil {
-		return e
+		return catalogCorruption(e)
 	}
 	hash := sha256.Sum256(append(canonical, 10))
 	if hex.EncodeToString(hash[:]) != m.ArtifactSHA256s[artifact] {
@@ -52,7 +80,7 @@ func readModeCatalog(ctx context.Context, q tx.Queryer, revision, capability, ta
 	dec := json.NewDecoder(bytes.NewBufferString(raw))
 	dec.DisallowUnknownFields()
 	if e = dec.Decode(out); e != nil {
-		return e
+		return catalogCorruption(e)
 	}
 	var extra any
 	if dec.Decode(&extra) != io.EOF {

@@ -143,6 +143,9 @@ func (s Service) UseMagicItems(c context.Context, actor identity.ActorContext, i
 
 // EnergyBuy answers MID 97: one crystal-funded stamina purchase.
 func (s Service) EnergyBuy(c context.Context, actor identity.ActorContext, op operation.Context) (map[string]any, error) {
+	if !s.factsReady() {
+		return nil, d.ErrUnavailable
+	}
 	body, err := s.execute(c, actor, op, "energy_buy", map[string]any{}, func(c context.Context, sc gen.TimedScope, catalog d.Catalog) (map[string]any, error) {
 		privilege, err := s.snapshot(c, sc, actor.PlayerID, sc.Operation.DecisionAt())
 		if err != nil {
@@ -174,6 +177,10 @@ func (s Service) EnergyBuy(c context.Context, actor identity.ActorContext, op op
 			cost:        appi5.MaterialCost{Scalars: []appi5.ScalarMaterialCost{{ResourceKey: "crystal", Amount: cost}}},
 			restoration: rewardPlan(actor.PlayerID, "energy_buy", sc.Operation.Operation(), []grant.Line{{Kind: grant.Temporal, ResourceKey: "energy", Amount: gain}}),
 		}
+		factContext, err := s.Facts.PrepareTx(c, sc.Tx, actor.PlayerID, sc.Operation)
+		if err != nil {
+			return nil, err
+		}
 		prepared, err := s.Exchange.PrepareItemsEnergyExchangeTx(c, sc.Tx, actor, appi5.ItemsEnergyExchangeRequest{Cost: plan.cost, Restoration: plan.restoration}, sc.Operation.Operation())
 		if err != nil {
 			return nil, err
@@ -193,6 +200,9 @@ func (s Service) EnergyBuy(c context.Context, actor identity.ActorContext, op op
 		}
 		recordDebit(c, applied.Debit)
 		if err = s.recordRestoration(c, sc, actor.PlayerID, applied.Restoration); err != nil {
+			return nil, err
+		}
+		if err = s.Facts.RecordTx(factContext, sc.Tx, sc.Operation.Operation(), objective.Fact{PlayerID: actor.PlayerID, SourceDomain: "items-energy", SourceBusinessKey: sc.Operation.Operation().ID.String(), Kind: "STAMINA_PURCHASED", Delta: 1}); err != nil {
 			return nil, err
 		}
 		energy, err := s.temporal(c, sc, actor.PlayerID, "energy")

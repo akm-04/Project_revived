@@ -69,7 +69,7 @@ func (s *SessionActivity) note(ctx context.Context) {
 	if err != nil {
 		return
 	}
-	if !s.due(actor.SessionID) {
+	if !s.due(sessionID.UUID().String()) {
 		return
 	}
 	go func() {
@@ -79,6 +79,21 @@ func (s *SessionActivity) note(ctx context.Context) {
 			log.Printf("stock HTTP request activity touch failed: %v", err)
 		}
 	}()
+}
+
+// TouchActivity forwards to the wrapped toucher, so a SessionActivity itself is
+// an ActivityToucher and the HTTP poll server can share one throttle.
+func (s *SessionActivity) TouchActivity(ctx context.Context, sessionID identity.SessionID) error {
+	if s == nil || s.Touch == nil {
+		return nil
+	}
+	return s.Touch.TouchActivity(ctx, sessionID)
+}
+
+// activityDue is the pre-goroutine gate for callers that spawn their own
+// activity touch; it uses the same canonical key and interval as note.
+func (s *SessionActivity) activityDue(sessionID identity.SessionID) bool {
+	return s.due(sessionID.UUID().String())
 }
 
 func (s *SessionActivity) due(session string) bool {

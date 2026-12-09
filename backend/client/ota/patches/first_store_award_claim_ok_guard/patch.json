@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/FirstStoreAwardNewWindow.lua",
+  "stock_sha256": "17d8b7d8e062c64ae88f435f49f688126d3e884b593c4861651f594b2303ce32",
+  "kind": "replace_exact",
+  "anchor": "\t\t\t\targ_14_0.activitiesModel:getActivityReward(xyd.Activities.FirstStoreAward, var_19_0, function(arg_20_0, arg_20_1)\n\t\t\t\t\targ_14_0.selfPlayer:handleRewards(arg_20_1.awards)\n\t\t\t\t\targ_14_0:refreshActivityMain()\n\t\t\t\tend)\n\n\t\t\t\targ_14_0.params.details.is_awarded = 1\n\n\t\t\t\tif arg_14_0.params.hasUnlimitGift == 0 then\n\t\t\t\t\targ_14_0.page = 1\n\t\t\t\tend\n\n\t\t\t\targ_14_0:updatePageShow()\n",
+  "insert": "overlay.lua",
+  "origin": "wavee2 P3 (Luna sweep): FirstStoreAwardNewWindow.lua:219-230 marks details.is_awarded=1 and flips the page before the MID 231 reply arrives, and the callback reads awards from a refusal body. A rejected claim then looks claimed. Handle rewards, the claimed mark and the page update inside xyd.error.OK only."
+}

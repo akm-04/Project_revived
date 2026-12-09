@@ -21,11 +21,32 @@ export function formatTimeText(value) {
   return formatTime(value).textContent;
 }
 
+const byteUnits = ["bytes", "KB", "MB", "GB", "TB"];
+
+// formatBytes renders a byte count the way an operator reads a build size; the
+// exact count belongs in a title (BR18).
+export function formatBytes(value) {
+  const size = Number(value);
+  if (!Number.isFinite(size) || size <= 0) {
+    return "unknown";
+  }
+  let remaining = size;
+  let unit = 0;
+  while (remaining >= 1024 && unit < byteUnits.length - 1) {
+    remaining /= 1024;
+    unit += 1;
+  }
+  const rounded = unit === 0 ? String(remaining) : String(Number(remaining.toFixed(remaining >= 10 ? 0 : 1)));
+  return rounded + " " + byteUnits[unit];
+}
+
 // setStatus paints a status line by tone: neutral for progress and plain facts,
-// text-danger for errors, text-success for a completed action.
+// text-danger for errors, text-warning for a caution such as an APK rebuild,
+// text-success for a completed action.
 export function setStatus(element, text, tone) {
   element.textContent = text;
   element.classList.toggle("text-danger", tone === "error");
+  element.classList.toggle("text-warning", tone === "warning");
   element.classList.toggle("text-success", tone === "success");
 }
 

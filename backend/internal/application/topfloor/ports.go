@@ -36,12 +36,13 @@ type Store interface {
 	CreateLadderTx(context.Context, tx.Tx, d.Ladder) error
 	SaveLadderTx(context.Context, tx.Tx, d.Ladder, int64) error
 	RangeTx(context.Context, tx.Queryer, identity.LogicalServerID, int64, int64) ([]d.Ranked, error)
+	OfferCandidatesTx(context.Context, tx.Queryer, identity.LogicalServerID, int64, int64, int64) ([]d.OfferCandidate, error)
 	RankedPlayersTx(context.Context, tx.Queryer, identity.LogicalServerID) ([]d.Ranked, error)
 	RankOfTx(context.Context, tx.Queryer, identity.LogicalServerID, d.Occupant) (int64, bool, error)
 	AppendPlayerTx(context.Context, tx.Tx, identity.LogicalServerID, int64, identity.PlayerID) error
 	SwapTx(context.Context, tx.Tx, identity.LogicalServerID, d.Ranked, d.Ranked) error
 	ReadPlayerTx(context.Context, tx.Queryer, identity.PlayerID, bool) (d.Player, bool, error)
-	DefendedTx(context.Context, tx.Queryer, []identity.PlayerID) (map[identity.PlayerID]bool, error)
+	SealHeroOpenTx(context.Context, tx.Queryer) (bool, error)
 	ReadOfferSnapshotTx(context.Context, tx.Queryer, identity.PlayerID, int64, bool) (d.OfferSnapshot, bool, error)
 	SaveOfferSnapshotTx(context.Context, tx.Tx, d.OfferSnapshot) error
 	InsertPlayerTx(context.Context, tx.Tx, d.Player) error
@@ -65,6 +66,8 @@ type Store interface {
 type Content interface {
 	ActiveRevision(context.Context, tx.Queryer) (string, error)
 	TopFloorCatalogTx(context.Context, tx.Queryer, string) (d.Catalog, error)
+	HeroTemplateProgressionsTx(context.Context, tx.Queryer, string, []int64) (map[int64]character.HeroTemplateProgression, error)
+	HeroFactionsTx(context.Context, tx.Queryer, string) (map[int64]int64, error)
 }
 
 type Fence interface {
@@ -88,6 +91,9 @@ type Combat interface {
 	StartTx(context.Context, tx.Tx, ca.CoherentReadScope, combat.StartRequest) (combat.Started, error)
 	StartEvidenceTx(context.Context, tx.Queryer, cd.Locator, string) (cd.Attempt, bool, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error)
+	// ResolveForClientBattle is the START request path's explicit client battle
+	// decision (CLIENT_BATTLE_ROUTE_V3 ruling 3); the reconciler uses Resolve.
+	ResolveForClientBattle(context.Context, operation.Context, ids.UUID, combat.ClientBattleDecision) (combat.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error)
 	CloseTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Closed, error)
 	ResultTx(context.Context, tx.Queryer, ids.UUID) (combat.Resolved, error)
@@ -98,6 +104,13 @@ type Combat interface {
 // Roster is the existing stock roster composer (MID1 key 49 Heroes, 780 Pets).
 type Roster interface {
 	OverlayMID1(context.Context, tx.Queryer, identity.ActorContext, bool, time.Time, map[string]any) error
+}
+
+// HeroRoster projects only the named partners of a roster: the display reads a
+// saved team of five, never the owner's whole collection.
+type HeroRoster interface {
+	Roster
+	OverlayMID1Heroes(context.Context, tx.Queryer, identity.ActorContext, []int64, time.Time, map[string]any) error
 }
 
 // HeroPower is the canonical public Hero force the stock enemy board reads from
@@ -149,7 +162,7 @@ type Service struct {
 	Mail          Mail
 	Achievements  Achievements
 	Combat        Combat
-	Heroes        Roster
+	Heroes        HeroRoster
 	Pets          Roster
 	HeroPower     HeroPower
 	OwnedHeroes   OwnedHeroReader
@@ -161,6 +174,9 @@ type Service struct {
 	ReceiptRead   receipt.Reader
 	Broadcast     broadcast.Emitter
 	BattleCounts  BattleCounts
+
+	// DailyHooks is the optional Wave E3 owner-side daily reward hook reader.
+	DailyHooks DailyModifiers
 }
 
 func (s Service) ready() bool {
@@ -175,6 +191,7 @@ type ArenaView struct {
 	Rank             int64
 	Enemies          []d.Display
 	ServerTime       time.Time
+	SealHeroOpen     bool
 }
 
 type FightView struct {
@@ -204,6 +221,9 @@ type RecordReplay struct {
 	Self     d.Display
 	Opponent d.Display
 	Report   []byte
+	// Producer is the resolution producer shown to the history/defender-log
+	// reader (CLIENT_BATTLE_ROUTE_V3 ruling 1).
+	Producer string
 }
 
 type RankList struct {

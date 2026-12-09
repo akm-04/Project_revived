@@ -147,7 +147,8 @@
    }
   },
   "emits": [
-   "PVP_FIGHT"
+   "PVP_FIGHT",
+   "PVP_WIN"
   ],
   "reads": []
  },
@@ -638,7 +639,9 @@
    "r1_arena_room_pet.json"
   ],
   "unit": [
+   "client_battle_test.go",
    "clock_rollback_test.go",
+   "fact_emission_test.go",
    "fight_test.go",
    "partner_stars_test.go",
    "picks_test.go",

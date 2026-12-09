@@ -14,6 +14,7 @@ import (
 	"gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/application/operatorcatalog"
 	"gxb.local/backend/v2/internal/domain/events"
+	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/modes"
 	otadomain "gxb.local/backend/v2/internal/domain/otarelease"
 	"gxb.local/backend/v2/internal/foundation/clock"
@@ -71,8 +72,61 @@ const ZhugeStateLockRank uint16 = 357
 // 358, not 360: 360 is the social root (TestI911BLockRanksAreUnique).
 const LvbuStateLockRank uint16 = 358
 
+// SolarWheelStateLockRank is the 1100 child state row (I11A_EVENTS_X33_FAMILIES_V1
+// section 1): after the occurrence root and the sibling event states, before
+// Character 400 and the i5 ranks 610+.
+const SolarWheelStateLockRank uint16 = 366
+
+// PetGiftStateLockRank is the 1057 child state row (I11A_EVENTS_X33_FAMILIES_V1
+// section 1): after the occurrence 355 and the earlier child states, before
+// Character 400 and i5 610+.
+const PetGiftStateLockRank uint16 = 365
+
+// SevenLoginStateLockRank is the 1003 and 1200 shared child state row (EA-16):
+// after the occurrence root 355 and the 1083 state 358, before Character 400
+// and i5 610+.
+const SevenLoginStateLockRank uint16 = 359
+
+// GrowthFundStateLockRank is the 1004 child state row
+// (I11A_EVENTS_WAVE_E1_V1 section 1): after the occurrence root and the sibling
+// event states, before Character 400 and the i5 debit/grant ranks 610+.
+const GrowthFundStateLockRank uint16 = 367
+
+// OnlineGiftStateLockRank is the 1029 child state row
+// (I11A_EVENTS_WAVE_E1_V1 section 1): after the 1004 state 367, before
+// Character 400 and the i5 grant ranks 610+.
+const OnlineGiftStateLockRank uint16 = 368
+
+// NewDateStateLockRank is the 1107/1126 child state row (I11A_EVENTS_WAVE_E1_V1
+// section 1): after the occurrence 355 and the earlier child states, before
+// Character 400 and i5 610+.
+const NewDateStateLockRank uint16 = 369
+
+// MoonWheelStateLockRank is the 1090 child state row (I11A_EVENTS_WAVE_E6_V1
+// section 1.1): after the occurrence 355 and the earlier child states (the
+// Wave E5 shop rows take 370), before Character 400 and i5 610+.
+const MoonWheelStateLockRank uint16 = 374
+
+// FlipGiftStateLockRank is the 1121/1122 shared child state row
+// (I11A_EVENTS_WAVE_E6_V1 section 1.2): after the occurrence root and the
+// sibling event states, before Character 400 and the i5 ranks 610+.
+const FlipGiftStateLockRank uint16 = 373
+
+// AnniversaryGachaStateLockRank is the 1187 child state row
+// (I11A_EVENTS_WAVE_E7B_V1 section 1): after the occurrence root and the
+// sibling event states, before Character 400 and the i5 ranks 610+.
+const AnniversaryGachaStateLockRank uint16 = 375
+
+// CardMatchStateLockRank is the 1161 child state row
+// (I11A_EVENTS_WAVE_E7B_V1 section 2): after the occurrence root and the
+// sibling event states, before Character 400 and the i5 ranks 610+.
+const CardMatchStateLockRank uint16 = 376
+
 // DefinitionRecord is one stored immutable revision. SyncConflictSHA256 is the
 // shipped file sha that last conflicted with it (EA-13), empty when none.
+// ContentRevision pins the catalogue revision a catalogue-aware module
+// validated at deploy (I11A_EVENTS_SIX_FOUNDATION_V1 F1); empty is SQL NULL
+// for a legacy definition.
 type DefinitionRecord struct {
 	ActivityID         int64
 	Revision           int64
@@ -81,6 +135,7 @@ type DefinitionRecord struct {
 	DeployedByCommand  string
 	DeployedAt         time.Time
 	SyncConflictSHA256 string
+	ContentRevision    string
 }
 
 // GlobalGroup is one event group shared by every logical server (EA-15). Its
@@ -180,6 +235,7 @@ type OccurrenceView struct {
 	Source             string     `json:"source"`
 	Revision           int64      `json:"revision"`
 	GlobalGroupID      *int64     `json:"global_group_id"`
+	RunID              *int64     `json:"run_id,omitempty"`
 }
 
 func viewOf(occurrence events.Occurrence, at time.Time) OccurrenceView {
@@ -188,6 +244,7 @@ func viewOf(occurrence events.Occurrence, at time.Time) OccurrenceView {
 		DefinitionRevision: occurrence.DefinitionRevision, State: string(occurrence.State(at)),
 		StartsAt: occurrence.StartsAt.UTC(), EndsAt: utcPtr(occurrence.EndsAt), ClaimUntil: utcPtr(occurrence.ClaimUntil),
 		Source: occurrence.Source, Revision: occurrence.Revision, GlobalGroupID: occurrence.GlobalGroupID,
+		RunID: occurrence.RunID,
 	}
 }
 
@@ -223,6 +280,7 @@ type GroupView struct {
 	JoinedCount        int                 `json:"joined_count"`
 	MissingServers     []MissingServerView `json:"missing_servers"`
 	Occurrences        []OccurrenceView    `json:"occurrences"`
+	RunID              *int64              `json:"run_id,omitempty"`
 }
 
 // MissingServerView is a current server without an occurrence of the group.
@@ -254,6 +312,14 @@ type Claim struct {
 	PayloadVersion int16
 }
 
+// OccurrenceScore is one bounded claim-ledger aggregate: a player's row count
+// of one occurrence's period and choice. The Snow Fight board (MID 2467) reads
+// it; it is never a second gameplay authority.
+type OccurrenceScore struct {
+	PlayerID identity.PlayerID
+	Score    int64
+}
+
 // Store is the events owner persistence port. Every write method takes the
 // caller's transaction; reads take a queryer.
 type Store interface {
@@ -274,6 +340,7 @@ type Store interface {
 	LockOccurrenceSharedTx(context.Context, tx.Tx, int64) (*events.Occurrence, error)
 	ActiveOccurrenceTx(context.Context, tx.Queryer, int64, int64, time.Time) (*events.Occurrence, error)
 	ActiveOccurrencesTx(context.Context, tx.Queryer, int64, time.Time) ([]events.Occurrence, error)
+	NoticeWindowTx(context.Context, tx.Queryer, int64, time.Time) ([]events.Occurrence, error)
 	ClaimOccurrenceTx(context.Context, tx.Queryer, int64, int64, time.Time) (*events.Occurrence, error)
 	OccurrenceTx(context.Context, tx.Queryer, int64) (*events.Occurrence, error)
 	SaveOccurrenceTx(context.Context, tx.Tx, events.Occurrence) error
@@ -380,6 +447,28 @@ type Commands struct {
 	// Modules are the built events: a MINIGAME definition deploys only for an
 	// id whose module carries a child (EA-17).
 	Modules Modules
+	// Runs stages configurable skin-event runs (I11A_SKIN_EVENT_BUILDER_V1).
+	Runs RunService
+	// Heroes maps every hero table id to its client name. The operator item
+	// catalogue has no PARTNER_ENTITY rows, so a hero goods slot is proved here.
+	Heroes map[int64]string
+	// RunCoverage is the rule 6a gate both active OTA lanes answer.
+	RunCoverage RunCoverage
+	// Notices recomputes the automatic lobby notices in the command's own
+	// transaction, so publication never drifts from the event schedule.
+	Notices NoticeSync
+}
+
+// NoticeSync is the publication auto-notice recompute seam (T0080).
+type NoticeSync interface {
+	ReconcileNoticesTx(context.Context, tx.Tx, []int64, time.Time) error
+}
+
+func (commands Commands) reconcileNotices(ctx context.Context, transaction tx.Tx, servers []int64, at time.Time) error {
+	if commands.Notices == nil {
+		return nil
+	}
+	return commands.Notices.ReconcileNoticesTx(ctx, transaction, servers, at)
 }
 
 // Service serves the bounded reads and the ActiveModifiers seam.
@@ -516,6 +605,10 @@ func (s Service) groupView(ctx context.Context, q tx.Queryer, group GlobalGroup,
 	for _, occurrence := range group.Occurrences {
 		view.Occurrences = append(view.Occurrences, viewOf(occurrence, at))
 		joined[occurrence.LogicalServerID] = struct{}{}
+		if view.RunID == nil && occurrence.RunID != nil {
+			runID := *occurrence.RunID
+			view.RunID = &runID
+		}
 	}
 	view.JoinedCount = len(joined)
 	for _, server := range servers {

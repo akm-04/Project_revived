@@ -133,11 +133,14 @@ func (c DailyBuyInputCatalog) QualifyDailyBuyInputs() error {
 	if c.SchemaVersion != 1 || c.PolicyID != "I9_11B_DAILY_BUY_INPUTS_V1" {
 		return errors.New("daily buy inputs: unqualified policy")
 	}
+	// Gift and dropbox rows grow with every event wave, and a definition pinned
+	// to an older revision must still read it, so only self-consistency is
+	// checked here; TestDailyBuyInputsCurrentCounts pins the current counts.
 	counts := c.SourceRowCounts
 	if len(c.Items) != counts.Items || counts.Items != 5838 ||
-		len(c.Gifts) != counts.GiftRowsReferenced || counts.GiftRowsReferenced != 2361 ||
+		len(c.Gifts) != counts.GiftRowsReferenced ||
 		counts.GiftRowsMalformed != 7 ||
-		len(c.Dropboxes) != counts.DropboxesReferenced || counts.DropboxesReferenced != 188 ||
+		len(c.Dropboxes) != counts.DropboxesReferenced ||
 		len(c.VIP) != 16 || len(c.RefreshCost) != 330 || len(c.DailyConsume) != 10 {
 		return fmt.Errorf("daily buy inputs: source row count drift %+v", counts)
 	}

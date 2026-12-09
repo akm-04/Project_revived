@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"gxb.local/backend/v2/internal/foundation/clientbattle"
 	"gxb.local/backend/v2/internal/foundation/observability"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
@@ -40,11 +41,19 @@ type Response struct {
 	// Raw is an exact encoded reply body (R6 replay). When non-nil it is written
 	// instead of encoding Body/JSON, so the bytes that were committed come back.
 	Raw []byte
+	// ClientBattle, when set, is the protocol-level deferral the composition
+	// edge translated from the dispatcher's typed domain error. The edge answers
+	// 39901 with its jobs (CLIENT_BATTLE_ROUTE_V3 ruling 14).
+	ClientBattle *ClientBattleDeferral
 }
 
 type DispatchRequest struct {
 	Envelope wire.RequestEnvelope
 	Upload   *Upload
+	// RawPayload is the exact decoded `payload` JSON of an ordinary form
+	// request; nil for the multipart routes. MID 9901 reads it so the report's
+	// member bytes are handed to the service without a map round-trip.
+	RawPayload []byte
 }
 
 type Dispatcher interface {
@@ -89,6 +98,11 @@ func (r *Router) Lookup(mid uint16) (Dispatcher, bool) {
 // (C1-5). *tx.Semaphore implements it.
 type QueueWaitEstimate interface{ ExpectedWait() time.Duration }
 
+// RefusalObserver records one admission refusal the edge answered, for the
+// process-local combat AUTO window (CLIENT_BATTLE_ROUTE_V3 ruling 4). It only
+// observes; it never changes the refusal or admission behaviour.
+type RefusalObserver interface{ ObserveAdmissionRefusal(time.Time) }
+
 type Handler struct {
 	Limits    limits.Config
 	Admission *Admission
@@ -107,6 +121,8 @@ type Handler struct {
 	// QueueWait, when set, refuses before dispatch when a transaction joining the queue now would take longer
 	// than the request's remaining budget (C1-5). Nil leaves only the in-flight cap in force.
 	QueueWait QueueWaitEstimate
+	// Refusals, when set, observes each admission refusal for the combat AUTO window; nil records nothing.
+	Refusals RefusalObserver
 	// Undelivered, when set, keeps the reply of a state-changing success whose write or flush failed (R6).
 	Undelivered undelivered.Marker
 	// Metrics receives the R6 mark counters; nil disables them.
@@ -150,6 +166,11 @@ func (h Handler) queueBudget() time.Duration {
 // reply: a request still queued after it is answered to nobody (C1_PRIVATE_CLIENT_BUDGET_V1, tunable).
 const DefaultQueueBudget = 18 * time.Second
 
+// slowRequestThreshold is the one diagnostic line the edge writes for a request
+// that took longer than this (T0080). The request journal keeps a per-row
+// latency, but no line names a slow mid for the operator reading the service log.
+const slowRequestThreshold = 200 * time.Millisecond
+
 // rawCaptureBytes bounds the request prefix kept for unknown or undecodable
 // requests (I85_REQUEST_JOURNAL_V1 R3).
 const rawCaptureBytes = 16 << 10
@@ -158,11 +179,13 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	ctx, note := observability.WithRequestNote(r.Context())
 	r = r.WithContext(ctx)
 	var record observability.RequestRecord
+	started := time.Now()
 	if h.Journal == nil {
 		h.serve(w, r, &record, note)
+		record.Latency = time.Since(started)
+		h.logSlowRequest(record)
 		return
 	}
-	started := time.Now()
 	body := &bodyCapture{reader: r.Body}
 	r.Body = body
 	recorder := &responseRecorder{ResponseWriter: w}
@@ -179,6 +202,21 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		record.Raw = rawEnvelope(r.Header.Get("Content-Type"), body.prefix)
 	}
 	h.Journal.Record(record)
+	h.logSlowRequest(record)
+}
+
+// logSlowRequest writes one line for a request slower than slowRequestThreshold,
+// naming the MID and the handling duration. It only reports; the reply is
+// already written. A request that never decoded a MID is logged as unknown.
+func (h Handler) logSlowRequest(record observability.RequestRecord) {
+	if record.Latency < slowRequestThreshold {
+		return
+	}
+	if record.HasMID {
+		log.Printf("slow_request mid=%d duration_ms=%d status=%d", record.MID, record.Latency.Milliseconds(), record.HTTPStatus)
+		return
+	}
+	log.Printf("slow_request mid=unknown duration_ms=%d status=%d", record.Latency.Milliseconds(), record.HTTPStatus)
 }
 
 func (h Handler) decode(r *http.Request) (*Decoded, *wire.EdgeError, bool) {
@@ -193,7 +231,10 @@ func (h Handler) decode(r *http.Request) (*Decoded, *wire.EdgeError, bool) {
 }
 
 // writeSaturated answers an admission refusal and keeps its cause in the journal row (I85_REQUEST_JOURNAL_V1 R2).
-func writeSaturated(w http.ResponseWriter, record *observability.RequestRecord, detail string) {
+func (h Handler) writeSaturated(w http.ResponseWriter, record *observability.RequestRecord, detail string) {
+	if h.Refusals != nil {
+		h.Refusals.ObserveAdmissionRefusal(time.Now().UTC())
+	}
 	record.Cause = wire.NewError(wire.ErrSaturated, http.StatusServiceUnavailable, "edge_saturated", detail)
 	w.Header().Set("Retry-After", "1")
 	edgeFailure(w, wire.ErrSaturated, "edge_saturated")
@@ -209,22 +250,30 @@ func (h Handler) serve(w http.ResponseWriter, r *http.Request, record *observabi
 	budget := h.queueBudget()
 	decoded, edgeErr, saturated := h.decode(r)
 	if saturated {
-		writeSaturated(w, record, "decoding limit saturated")
+		h.writeSaturated(w, record, "decoding limit saturated")
 		return
 	}
 	if edgeErr != nil {
 		record.Disposition = observability.RequestUndecodable
 		record.Cause = edgeErr
+		if edgeErr.PublicCode == "CLIENT_BATTLE_INVALID" {
+			log.Printf("combat client battle event=refusal stage=edge cause=%q", edgeErr.Detail)
+		}
 		edgeFailure(w, edgeErr.Class, edgeErr.PublicCode)
 		return
 	}
 	defer decoded.Cleanup()
 	if h.QueueWait != nil && h.QueueWait.ExpectedWait() > budget-time.Since(arrived) {
-		writeSaturated(w, record, "queue budget exhausted")
+		h.writeSaturated(w, record, "queue budget exhausted")
 		return
 	}
-	if h.Admission == nil || !h.Admission.TryAcquire() {
-		writeSaturated(w, record, "in-flight limit saturated")
+	if h.Admission == nil {
+		record.Cause = wire.NewError(wire.ErrInternal, http.StatusInternalServerError, "admission_unconfigured", "nil admission limiter")
+		edgeFailure(w, wire.ErrInternal, "admission_unconfigured")
+		return
+	}
+	if !h.Admission.TryAcquire() {
+		h.writeSaturated(w, record, "in-flight limit saturated")
 		return
 	}
 	defer h.Admission.Release()
@@ -258,7 +307,13 @@ func (h Handler) serve(w http.ResponseWriter, r *http.Request, record *observabi
 		return
 	}
 	record.Disposition = observability.RequestDispatched
-	claims := credentialClaims(decoded.Params)
+	claims, claimsErr := credentialClaims(decoded.Params)
+	if claimsErr != nil {
+		record.Disposition = observability.RequestUndecodable
+		record.Cause = claimsErr
+		edgeFailure(w, claimsErr.Class, claimsErr.PublicCode)
+		return
+	}
 	env := wire.RequestEnvelope{
 		Operation:       op,
 		MID:             decoded.MID,
@@ -273,7 +328,27 @@ func (h Handler) serve(w http.ResponseWriter, r *http.Request, record *observabi
 		CatalogRevision: mids.CatalogRevision(),
 		RemoteLabel:     remoteLabel(r.RemoteAddr),
 	}
-	resp := dispatcher.Dispatch(tx.WithAdmissionDeadline(r.Context(), op.StartedAt.Add(budget)), DispatchRequest{Envelope: env, Upload: decoded.Upload})
+	// The stock edge carries the raw capability declaration unjudged. All
+	// X-GXB-Battle values travel together so a duplicate stays visible to the
+	// parser; the application accessor decides nothing by itself
+	// (CLIENT_BATTLE_ROUTE_V3 ruling 3).
+	//
+	// The stock MID edge receives no per-device identifier: the SDK device
+	// binding lives on its own listener and no stock request field carries it,
+	// so DeviceID stays empty until a source defines that attribution. The
+	// field is part of the carriage so the accessor shape does not change then.
+	battle := clientbattle.Request{HeaderValues: r.Header.Values(clientbattle.HeaderName)}
+	dispatchContext := clientbattle.WithRequest(r.Context(), battle)
+	resp := dispatcher.Dispatch(tx.WithAdmissionDeadline(dispatchContext, op.StartedAt.Add(budget)), DispatchRequest{Envelope: env, Upload: decoded.Upload, RawPayload: decoded.Payload})
+	required, matched, overflow := clientBattleRequiredReply(resp.ClientBattle)
+	if overflow {
+		record.Cause = resp.Cause
+		edgeFailure(w, wire.ErrInternal, "client_battle_jobs_overflow")
+		return
+	}
+	if matched {
+		resp = required
+	}
 	record.ErrorCode = stockErrorCode(resp.Body)
 	status := resp.HTTPStatus
 	if status == 0 {
@@ -522,20 +597,32 @@ func (r *responseRecorder) Write(p []byte) (int, error) {
 // Unwrap lets http.NewResponseController reach the real writer's Flush.
 func (r *responseRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
 
-func credentialClaims(params map[string]any) wire.CredentialClaims {
+func credentialClaims(params map[string]any) (wire.CredentialClaims, *wire.EdgeError) {
 	var out wire.CredentialClaims
 	if s, ok := params["token"].(string); ok {
 		out.Token = s
 	}
-	switch v := params["region"].(type) {
-	case json.Number:
-		out.Region, _ = v.Int64()
-	case string:
-		out.Region, _ = strconv.ParseInt(v, 10, 64)
-	case float64:
-		out.Region = int64(v)
+	value, present := params["region"]
+	if !present || value == nil {
+		return out, nil
 	}
-	return out
+	switch typed := value.(type) {
+	case json.Number:
+		region, err := typed.Int64()
+		if err != nil {
+			return out, bad("invalid region claim")
+		}
+		out.Region = region
+	case string:
+		region, err := strconv.ParseInt(typed, 10, 64)
+		if err != nil {
+			return out, bad("invalid region claim")
+		}
+		out.Region = region
+	default:
+		return out, bad("invalid region claim")
+	}
+	return out, nil
 }
 
 func remoteLabel(addr string) string {

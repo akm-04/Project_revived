@@ -19,7 +19,7 @@
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
-   "count": 2,
+   "count": 3,
    "file": "docs/architecture/reply_consumers/WAIVERS.json"
   },
   {
@@ -77,6 +77,10 @@
   {
    "count": 2,
    "file": "docs/i9/I9_BROADCAST_PRIVATE_POLICY_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_GACHA_PRIVATE_POLICY_V1.json"
   },
   {
    "count": 7,
@@ -147,7 +151,9 @@
   },
   "emits": [
    "SUMMON",
-   "VENDING_JUICE_PURCHASED"
+   "VENDING_JUICE_PURCHASED",
+   "VENDING_MEDIUM_PURCHASED",
+   "VENDING_SMALL_PURCHASED"
   ],
   "reads": []
  },
@@ -156,6 +162,10 @@
    {
     "lock_timeout_ms": 5000,
     "name": "summon"
+   },
+   {
+    "lock_timeout_ms": 500,
+    "name": "summon-tuning"
    }
   ],
   "ranks": [],
@@ -169,16 +179,24 @@
    "gameplay_contexts": [
     "i5store.FenceActorTx"
    ],
+   "operator_tuning_history": [
+    "summonstore.TuningRevisionCurrentTx"
+   ],
    "summon_players": [
     "summonstore.LockTx",
     "summonstore.ReadTx"
+   ],
+   "summon_tuning": [
+    "summonstore.TuningRevisionCurrentTx"
    ]
   },
   "row_locks": [
    "account_sessions",
    "accounts",
    "gameplay_contexts",
-   "summon_players"
+   "operator_tuning_history",
+   "summon_players",
+   "summon_tuning"
   ],
   "unresolved_methods": []
  },
@@ -247,12 +265,15 @@
    "gxb_content_activation",
    "gxb_content_revisions",
    "gxb_operation_receipts",
+   "operator_tuning_history",
    "summon_players",
    "summon_tuning"
   ],
   "written": [
    "gxb_operation_receipts",
-   "summon_players"
+   "operator_tuning_history",
+   "summon_players",
+   "summon_tuning"
   ]
  },
  "tests": {
@@ -270,7 +291,9 @@
   ],
   "unit": [
    "achievement_test.go",
-   "mode_test.go"
+   "mode_test.go",
+   "stick_drops_test.go",
+   "tuning_commands_test.go"
   ]
  }
 }

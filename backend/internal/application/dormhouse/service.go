@@ -191,6 +191,7 @@ type HeroPort interface {
 }
 type OwnerPort interface {
 	OwnerReader
+	ForPlayerTx(context.Context, tx.Queryer, identity.PlayerID) (dorm.Root, map[int64]dorm.HeroFacts, map[int64]dorm.Room, error)
 	LockRootTx(context.Context, tx.Tx, identity.PlayerID) (dorm.Root, error)
 	SaveRootTx(context.Context, tx.Tx, dorm.Root, int64) error
 	InsertRoomTx(context.Context, tx.Tx, dorm.Room) error

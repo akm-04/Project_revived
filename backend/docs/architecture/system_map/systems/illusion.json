@@ -114,6 +114,9 @@
    ],
    "players": [
     "i4store.LockPlayerRootsTx"
+   ],
+   "shared_rooms": [
+    "sharedroomstore.LockRoomTx"
    ]
   },
   "row_locks": [
@@ -123,7 +126,8 @@
    "illusion_occurrence_results",
    "illusion_occurrences",
    "illusion_players",
-   "players"
+   "players",
+   "shared_rooms"
   ],
   "unresolved_methods": []
  },

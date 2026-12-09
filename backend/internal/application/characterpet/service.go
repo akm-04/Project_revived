@@ -87,6 +87,13 @@ type Service struct {
 	AppearanceStore         PetAppearanceStore
 	Appearance              characterasset.AppearanceContent
 	AppearanceMutationStore PetAppearanceMutationStore
+	Facts                   appi5.ObjectiveFacts
+}
+
+// missionFactsReady reports whether the production objective-fact port and its
+// authoritative clock are composed. Standalone fixtures keep them unset.
+func (s Service) missionFactsReady() bool {
+	return s.Facts.Open != nil && s.Facts.Owner.Store != nil && s.Facts.Owner.Receipts != nil && s.Timed.Binder.Time != nil
 }
 
 func profile() tx.Profile {

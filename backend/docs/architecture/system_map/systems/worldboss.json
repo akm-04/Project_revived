@@ -87,6 +87,10 @@
    {
     "lock_timeout_ms": 5000,
     "name": "world-boss"
+   },
+   {
+    "lock_timeout_ms": 500,
+    "name": "worldboss-cycle-reads"
    }
   ],
   "ranks": [],
@@ -184,6 +188,8 @@
   "owned": [
    "worldboss_attempt_settlements",
    "worldboss_attempts",
+   "worldboss_cycle_history",
+   "worldboss_cycle_tuning",
    "worldboss_occurrences",
    "worldboss_player_totals",
    "worldboss_players"
@@ -200,6 +206,7 @@
    "player_directory_profiles",
    "players",
    "worldboss_attempt_settlements",
+   "worldboss_cycle_history",
    "worldboss_occurrences",
    "worldboss_player_totals",
    "worldboss_players"

@@ -9,14 +9,12 @@ import (
 	"gxb.local/backend/v2/internal/application/dailyconsume"
 	"log"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
-	"gxb.local/backend/v2/internal/adapters/combatkeys"
-	"gxb.local/backend/v2/internal/adapters/combatworker"
+	"gxb.local/backend/v2/internal/adapters/combatcore"
 	"gxb.local/backend/v2/internal/adapters/postgres"
 	"gxb.local/backend/v2/internal/adapters/postgres/achievementstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/adventurestore"
@@ -61,7 +59,6 @@ import (
 	"gxb.local/backend/v2/internal/application/socialrelation"
 	appspirit "gxb.local/backend/v2/internal/application/spirit"
 	apptopfloor "gxb.local/backend/v2/internal/application/topfloor"
-	"gxb.local/backend/v2/internal/content/combatcorpus"
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
@@ -89,30 +86,28 @@ func (o topFloorOwners) roster(content contentstore.Store) characterstore.HeroBo
 
 // canonicalCombat is the first production Combat composition. It stays
 // unavailable (false) until an entropy key ring is configured.
-func canonicalCombat(p *postgres.Pool, r tx.Runner, content contentstore.Store, o topFloorOwners, lending combat.Lending) (combat.Service, bool, error) {
-	spec := os.Getenv("GXB_COMBAT_ENTROPY_KEYS")
-	if spec == "" {
+func canonicalCombat(p *postgres.Pool, r tx.Runner, content contentstore.Store, o topFloorOwners, lending combat.Lending, samples *combat.RouteSamples, devices *combat.DeviceFailureCache) (combat.Service, bool, error) {
+	// Base 83f108a7 refuses Combat before loading the corpus when no entropy
+	// ring is configured; keep that order so a broken embedded corpus cannot
+	// turn a disabled Combat into a fatal startup.
+	if os.Getenv("GXB_COMBAT_ENTROPY_KEYS") == "" {
 		return combat.Service{}, false, nil
 	}
-	keys, err := combatkeys.Parse(spec, os.Getenv("GXB_COMBAT_ENTROPY_KEY_CURRENT"))
+	keys, err := combatcore.Keys("", "")
 	if err != nil {
 		return combat.Service{}, false, err
 	}
-	corpus, err := combatcorpus.Load()
+	corpus, err := combatcore.Corpus()
 	if err != nil {
 		return combat.Service{}, false, err
 	}
-	binary := os.Getenv("GXB_COMBAT_WORKER_BINARY")
-	if binary == "" {
-		self, err := os.Executable()
-		if err != nil {
-			return combat.Service{}, false, err
-		}
-		binary = filepath.Join(filepath.Dir(self), "gxb-combat-worker")
+	binary, err := combatcore.Binary()
+	if err != nil {
+		return combat.Service{}, false, err
 	}
 	stats := canonicalPublicStats(p, content, o)
 	conquer := appconquer.Service{Owner: conquerstore.Store{}, Content: content, Heroes: characterstore.Store{Queryer: p}, Kinds: content, Players: i4store.PlayerRootLocker{}}
-	limits := combatworker.Limits{Binary: binary, Deadline: 120 * time.Second, AddressSpace: 4 << 30, CPUSeconds: 180, OpenFiles: 64, MaxOutputBytes: 16 << 20, ExpectedCorpus: corpus.ID()}
+	limits := combatcore.Limits(corpus, binary)
 	// I8_WORKER_ADMISSION_V2 (private policy): a warm worker peaks near 2.7 GiB, so live workers are bounded by
 	// logical CPUs / 3 and available memory / 3 GiB. START waits in the launcher queue up to the request's
 	// remaining 18 s budget (C1-1); GXB_COMBAT_ADMISSION_WAIT caps that wait and jobs without a request keep 5 s.
@@ -120,9 +115,10 @@ func canonicalCombat(p *postgres.Pool, r tx.Runner, content contentstore.Store, 
 	workers := envPositiveInt("GXB_COMBAT_WORKER_COUNT", defaultCombatWorkers())
 	admissionCap := envPositiveDuration("GXB_COMBAT_ADMISSION_WAIT", 0)
 	log.Printf("combat workers=%d (CPUs=%d, available memory=%d MiB) admission cap=%s", workers, runtime.NumCPU(), memory>>20, admissionCap)
-	worker := combatworker.New(limits, workers, 5*time.Second, admissionCap)
+	worker := combatcore.NewWorker(limits, workers, 5*time.Second, admissionCap)
 	worker.Warm()
-	return combat.Service{Rules: corpus, Keys: keys, Worker: worker, Store: combatstore.Store{}, Content: content, Runner: r, Fresh: p,
+	return combat.Service{Rules: corpus, Keys: keys, Worker: worker, Store: combatstore.Store{}, Content: content, Runner: r, Fresh: p, Samples: samples,
+		Routes: combatstore.Store{}, Devices: devices, Prepare: worker,
 		Inputs: combat.Inputs{Heroes: o.roster(content), Pets: characterstore.PetBootstrapProjection{Content: content}, Stats: stats, Awakening: stats.Awakening, Collection: o.library, Conquer: conquer, Stacks: i5store.Store{Queryer: p}, Lending: lending}}, true, nil
 }
 
@@ -175,14 +171,14 @@ func canonicalOneOnOne(p *postgres.Pool, r tx.Runner, content contentstore.Store
 	return apponeonone.Service{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: p}}, Runner: r}, Fresh: p, Store: oneononestore.Store{}, Content: content,
 		Fence: i5db, Privileges: privileges, Costs: appi5.MaterialCostDebiter{Store: i5db, Content: content}, FrameStacks: i5db, Mail: appi5.SettlementMail{Store: i5db},
 		Achievements: appachievement.Service{Store: achievementstore.Store{}, Content: content, Population: o.library}, Combat: fight,
-		Heroes: fight.Inputs.Heroes, Pets: fight.Inputs.Pets, Directory: i4store.PlayerDirectoryReader{}, Entitlements: i5db, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, BattleCounts: o.library}
+		Heroes: fight.Inputs.Heroes, OwnedHeroes: characterstore.Store{Queryer: p}, Pets: fight.Inputs.Pets, Directory: i4store.PlayerDirectoryReader{}, Entitlements: i5db, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appi5.FactObservers{appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}, newEventFactObserver()}}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, BattleCounts: o.library}
 }
 
 func canonicalArena(p *postgres.Pool, r tx.Runner, content contentstore.Store, i5db i5store.Store, i5svc appi5.Service, fight combat.Service, o topFloorOwners) apparena.Service {
 	return apparena.Service{Players: i4store.PlayerRootLocker{}, Friendships: socialrelation.FriendFightPrivacyProvider{Store: socialrelationstore.Store{}}, Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: p}}, Runner: r}, Fresh: p, Store: arenastore.Store{}, Content: content,
 		Fence: i5db, Costs: appi5.MaterialCostDebiter{Store: i5db, Content: content}, Grants: i5svc, Values: i5db, Mail: appi5.SettlementMail{Store: i5db},
 		Achievements: appachievement.Service{Store: achievementstore.Store{}, Content: content, Population: o.library}, Combat: fight, Heroes: fight.Inputs.Heroes, Pets: fight.Inputs.Pets, OwnedHeroes: characterstore.Store{Queryer: p},
-		Directory: i4store.PlayerDirectoryReader{}, Guilds: guildstore.Store{}, Servers: i4store.ServerNames{}, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, BattleCounts: o.library, PartnerMissions: o.library}
+		Directory: i4store.PlayerDirectoryReader{}, Guilds: guildstore.Store{}, Servers: i4store.ServerNames{}, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appi5.FactObservers{appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}, newEventFactObserver()}}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, BattleCounts: o.library, PartnerMissions: o.library}
 }
 
 // canonicalConquer is the Conquer School mode (client-attested Combat attempt, I8-5D).
@@ -197,14 +193,14 @@ func canonicalCampaign(p *postgres.Pool, r tx.Runner, content contentstore.Store
 	return appcampaign.Mode{Drops: drops, PetAwakening: i5svc, Awakening: i5svc, Daily: dailyconsume.Service{Store: dailyconsumestore.Store{}, Costs: appi5.MaterialCostDebiter{Store: i5db, Content: content}}, Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: p}}, Runner: r}, Fresh: p, Store: campaignstore.Store{}, Content: content,
 		Fence: i5db, Functions: i5db, Directory: i4store.PlayerDirectoryReader{}, Heroes: characterstore.CampaignHeroPort{Store: characterstore.Store{Queryer: p}}, HeroExp: heroes, Combat: fight,
 		Privileges: i5svc.Privileges, Costs: appi5.MaterialCostDebiter{Store: i5db, Content: content}, Progression: i5db,
-		Energy: i5svc, Grants: i5svc, Stages: i5svc, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, BattleCounts: battleCounts}
+		Energy: i5svc, Grants: i5svc, Exchange: i5svc, Stages: i5svc, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appi5.FactObservers{appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}, newEventFactObserver()}}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, BattleCounts: battleCounts}
 }
 
 func canonicalTopFloor(p *postgres.Pool, r tx.Runner, content contentstore.Store, i5db i5store.Store, i5svc appi5.Service, privileges commerceprivilege.Provider, fight combat.Service, stats publicstats.Service, o topFloorOwners, broadcaster broadcast.Emitter, display playerdisplay.Service) apptopfloor.Service {
 	return apptopfloor.Service{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: p}}, Runner: r}, Fresh: p, Store: topfloorstore.Store{}, Content: content,
 		Fence: i5db, Functions: i5db, Privileges: privileges, Costs: appi5.MaterialCostDebiter{Store: i5db, Content: content}, FrameStacks: i5db, Mail: appi5.SettlementMail{Store: i5db},
 		Achievements: appachievement.Service{Store: achievementstore.Store{}, Content: content, Population: o.library}, Combat: fight,
-		Heroes: fight.Inputs.Heroes, Pets: fight.Inputs.Pets, HeroPower: stats, OwnedHeroes: characterstore.Store{Queryer: p}, Directory: i4store.PlayerDirectoryReader{}, PlayerDisplay: display, Guilds: guildstore.Store{}, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, Broadcast: broadcaster, BattleCounts: o.library}
+		Heroes: o.roster(content), Pets: fight.Inputs.Pets, HeroPower: stats, OwnedHeroes: characterstore.Store{Queryer: p}, Directory: i4store.PlayerDirectoryReader{}, PlayerDisplay: display, Guilds: guildstore.Store{}, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appi5.FactObservers{appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}, newEventFactObserver()}}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, Broadcast: broadcaster, BattleCounts: o.library}
 }
 
 const defaultReconcileInterval = 30 * time.Second
@@ -240,5 +236,5 @@ func runReconcileWithInterval(ctx context.Context, p *postgres.Pool, provider ap
 
 // canonicalLeague reuses the full qualified owned Combat roster/stats pipeline.
 func canonicalLeague(p *postgres.Pool, r tx.Runner, content contentstore.Store, i5db i5store.Store, i5svc appi5.Service, fight combat.Service, o topFloorOwners, display playerdisplay.Service) appleague.Service {
-	return appleague.Service{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: p}}, Runner: r}, Fresh: p, Store: leaguestore.Store{}, Content: content, Fence: i5db, Heroes: fight.Inputs.Heroes, Pets: fight.Inputs.Pets, Directory: i4store.PlayerDirectoryReader{}, Guilds: guildstore.Store{}, Progression: i5db, Combat: fight, Grants: i5svc, Mail: appi5.SettlementMail{Store: i5db}, Achievements: appachievement.Service{Store: achievementstore.Store{}, Content: content, Population: o.library}, Players: i4store.PlayerRootLocker{}, Recipient: display, Entitlements: i5db, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, BattleCounts: o.library}
+	return appleague.Service{Timed: appgeneration.TimedRunner{Binder: appgeneration.Binder{Time: postgres.AuthoritativeTime{Queryer: p}}, Runner: r}, Fresh: p, Store: leaguestore.Store{}, Content: content, Fence: i5db, Heroes: fight.Inputs.Heroes, Pets: fight.Inputs.Pets, Directory: i4store.PlayerDirectoryReader{}, Guilds: guildstore.Store{}, Progression: i5db, Combat: fight, Grants: i5svc, Mail: appi5.SettlementMail{Store: i5db}, Achievements: appachievement.Service{Store: achievementstore.Store{}, Content: content, Population: o.library}, Players: i4store.PlayerRootLocker{}, Recipient: display, Entitlements: i5db, Facts: appi5.ObjectiveFacts{Owner: i5svc, Open: i5db, Observer: appi5.FactObservers{appadventure.Observer{Store: adventurestore.Store{}, Wake: adventureWakeup{}}, newEventFactObserver()}}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, BattleCounts: o.library}
 }

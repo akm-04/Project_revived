@@ -21,7 +21,7 @@ import (
 func runClientCommand(root, command string, remaining []string) error {
 	switch command {
 	case "setup":
-		return runSetup(root)
+		return runSetup(root, remaining)
 	case "login":
 		return runLogin(root)
 	case "logout":
@@ -42,6 +42,8 @@ func runClientCommand(root, command string, remaining []string) error {
 		return runOperation(root, remaining)
 	case "modules":
 		return runModules(root, remaining)
+	case "combat":
+		return runCombat(root, remaining)
 	case "paths":
 		return runPaths(root, remaining)
 	case "silent-patch":
@@ -53,7 +55,26 @@ func runClientCommand(root, command string, remaining []string) error {
 	}
 }
 
-func runSetup(root string) error {
+// runSetupStatus prints the P1/P2 readiness report the setup gate uses.
+func runSetupStatus(root string) error {
+	client, err := newAgentClient(root, true)
+	if err != nil {
+		return err
+	}
+	status, body, err := client.request(http.MethodGet, "/agent/v1/setup/status", nil)
+	if err != nil {
+		return err
+	}
+	return printResult(status, body)
+}
+
+func runSetup(root string, args []string) error {
+	if len(args) == 1 && args[0] == "status" {
+		return runSetupStatus(root)
+	}
+	if len(args) != 0 {
+		return errors.New("usage: setup [status]")
+	}
 	password, err := readPassword("Root password: ")
 	if err != nil {
 		return err
@@ -256,7 +277,7 @@ func parseCommandArguments(args []string) (string, map[string]any, error) {
 
 func runBackup(root string, args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: backup snapshot|list|prune|pin|unpin|delete|path|schedule|keep|restore|recover")
+		return errors.New("usage: backup snapshot|list|prune|pin|unpin|delete|path|schedule|keep|restore|restore-player|recover")
 	}
 	client, err := newAgentClient(root, true)
 	if err != nil {
@@ -273,19 +294,11 @@ func runBackup(root string, args []string) error {
 		}
 		return printResult(status, body)
 	case "snapshot":
-		flags := flag.NewFlagSet("backup snapshot", flag.ContinueOnError)
-		flags.SetOutput(os.Stderr)
-		kind := flags.String("kind", operatoragent.BackupKindManual, "manual, safety, pre-update or pre-delete")
-		reason := flags.String("reason", "", "why the snapshot is taken")
-		name := flags.String("name", "", "snapshot name, 1-80 printable characters")
-		pin := flags.Bool("pin", false, "keep this snapshot: pinned snapshots are never pruned")
-		if err := flags.Parse(args[1:]); err != nil {
+		request, err := parseBackupSnapshotArguments(args[1:])
+		if err != nil {
 			return err
 		}
-		if *reason == "" {
-			return errors.New("--reason is required")
-		}
-		status, body, err := client.request(http.MethodPost, "/agent/v1/backup/snapshot", map[string]any{"kind": *kind, "reason": *reason, "name": *name, "pin": *pin})
+		status, body, err := client.request(http.MethodPost, "/agent/v1/backup/snapshot", request)
 		if err != nil {
 			return err
 		}
@@ -392,6 +405,8 @@ func runBackup(root string, args []string) error {
 		return printResult(status, body)
 	case "restore":
 		return runBackupRestore(client, args[1:])
+	case "restore-player":
+		return runBackupRestorePlayer(client, args[1:])
 	case "recover":
 		if len(args) != 1 {
 			return errors.New("usage: backup recover")
@@ -404,6 +419,27 @@ func runBackup(root string, args []string) error {
 	default:
 		return fmt.Errorf("unknown backup command %q", args[0])
 	}
+}
+
+// parseBackupSnapshotArguments reads backup snapshot's flags. The CLI takes the
+// kinds an operator takes by hand; the automatic kinds belong to the agent.
+func parseBackupSnapshotArguments(args []string) (map[string]any, error) {
+	flags := flag.NewFlagSet("backup snapshot", flag.ContinueOnError)
+	flags.SetOutput(os.Stderr)
+	kind := flags.String("kind", operatoragent.BackupKindManual, "manual or pre-update")
+	reason := flags.String("reason", "", "why the snapshot is taken")
+	name := flags.String("name", "", "snapshot name, 1-80 printable characters")
+	pin := flags.Bool("pin", false, "keep this snapshot: pinned snapshots are never pruned")
+	if err := flags.Parse(args); err != nil {
+		return nil, err
+	}
+	if *kind != operatoragent.BackupKindManual && *kind != operatoragent.BackupKindPreUpdate {
+		return nil, errors.New("--kind must be manual or pre-update")
+	}
+	if *reason == "" {
+		return nil, errors.New("--reason is required")
+	}
+	return map[string]any{"kind": *kind, "reason": *reason, "name": *name, "pin": *pin}, nil
 }
 
 func backupNameFlag(args []string) (string, error) {
@@ -491,6 +527,27 @@ func backupRestoreFlags(args []string) (string, bool, error) {
 	return *reason, *yes, nil
 }
 
+// runBackupRestorePlayer restores one player from a snapshot while the backend
+// keeps running; the live player's data is exported first as the safety file.
+func runBackupRestorePlayer(client *agentClient, args []string) error {
+	if len(args) < 2 {
+		return errors.New("usage: backup restore-player <snapshot id> <player id> --reason <text>")
+	}
+	playerID, err := strconv.ParseInt(args[1], 10, 64)
+	if err != nil || playerID <= 0 {
+		return errors.New("the player id must be a positive whole number")
+	}
+	reason, err := backupReasonFlag(args[2:])
+	if err != nil {
+		return err
+	}
+	status, body, err := client.request(http.MethodPost, "/agent/v1/backup/restore-player", map[string]any{"id": args[0], "player_id": playerID, "reason": reason})
+	if err != nil {
+		return err
+	}
+	return printResult(status, body)
+}
+
 func backupReasonFlag(args []string) (string, error) {
 	flags := flag.NewFlagSet("backup reason", flag.ContinueOnError)
 	flags.SetOutput(os.Stderr)
@@ -502,6 +559,203 @@ func backupReasonFlag(args []string) (string, error) {
 		return "", errors.New("--reason is required")
 	}
 	return *reason, nil
+}
+
+// combatReadName maps the contract's `gxb-operator combat route status` to the
+// shared route read (CLIENT_BATTLE_ROUTE_V3 ruling 12).
+func combatReadName(args []string) (string, bool) {
+	if len(args) == 2 && args[0] == "route" && args[1] == "status" {
+		return "tuning.combat_route.status", true
+	}
+	return "", false
+}
+
+func runCombat(root string, args []string) error {
+	if len(args) > 0 && args[0] == "bench" {
+		return runCombatBench(root, args[1:])
+	}
+	name, found := combatReadName(args)
+	if !found {
+		return errors.New("usage: combat route status | combat bench start (--account <uuid> | --player <id> --server <id>) [--battles N] [--modes A,B] --reason <text> | combat bench status <bench_id> | combat bench evidence <bench_id> [job] | combat bench delete <bench_id> --reason <text>")
+	}
+	return runRead(root, []string{name})
+}
+
+// runCombatBench starts one phone-vs-server bench run or reads its status. The
+// start command needs a reason like every operator command; the run id it
+// returns is the status read's only parameter.
+func runCombatBench(root string, args []string) error {
+	if len(args) == 0 {
+		return errors.New("usage: combat bench start (--account <uuid> | --player <id> --server <id>) [--battles N] [--modes A,B] --reason <text> | combat bench status <bench_id> | combat bench evidence <bench_id> [job] | combat bench delete <bench_id> --reason <text>")
+	}
+	switch args[0] {
+	case "status":
+		if len(args) != 2 || args[1] == "" {
+			return errors.New("usage: combat bench status <bench_id>")
+		}
+		return runRead(root, []string{ReadClientBenchStatusName, "bench_id=" + args[1]})
+	case "evidence":
+		if len(args) < 2 || len(args) > 3 || args[1] == "" {
+			return errors.New("usage: combat bench evidence <bench_id> [job]")
+		}
+		query := []string{ReadClientBenchEvidenceName, "bench_id=" + args[1]}
+		if len(args) == 3 {
+			query = append(query, "job="+args[2])
+		}
+		return runRead(root, query)
+	case "start":
+		request, err := parseBenchStartArguments(args[1:])
+		if err != nil {
+			return err
+		}
+		client, err := newAgentClient(root, true)
+		if err != nil {
+			return err
+		}
+		status, body, err := client.request(http.MethodPost, "/agent/v1/commands/"+CommandClientBenchStartName, request)
+		if err != nil {
+			return err
+		}
+		return printResult(status, body)
+	case "cleanup":
+		if len(args) != 2 || args[1] == "" {
+			return errors.New("usage: combat bench cleanup <bench_id>")
+		}
+		client, err := newAgentClient(root, true)
+		if err != nil {
+			return err
+		}
+		payload, err := json.Marshal(map[string]any{"bench_id": args[1]})
+		if err != nil {
+			return err
+		}
+		request := map[string]any{"reason": "cleanup delivery bench", "semantic_key": "bench-cleanup-" + args[1], "payload": json.RawMessage(payload)}
+		status, body, err := client.request(http.MethodPost, "/agent/v1/commands/"+CommandClientBenchCleanupName, request)
+		if err != nil {
+			return err
+		}
+		return printResult(status, body)
+	case "delete":
+		request, err := parseBenchDeleteArguments(args[1:])
+		if err != nil {
+			return err
+		}
+		client, err := newAgentClient(root, true)
+		if err != nil {
+			return err
+		}
+		status, body, err := client.request(http.MethodPost, "/agent/v1/commands/"+CommandClientBenchDeleteName, request)
+		if err != nil {
+			return err
+		}
+		return printResult(status, body)
+	default:
+		return fmt.Errorf("unknown combat bench command %q", args[0])
+	}
+}
+
+// ReadClientBenchStatusName and CommandClientBenchStartName are the harness
+// surface's ids; the agent forwards them unchanged.
+const (
+	ReadClientBenchStatusName     = "combat.client_bench.status"
+	ReadClientBenchEvidenceName   = "combat.client_bench.evidence"
+	CommandClientBenchStartName   = "combat.client_bench.start"
+	CommandClientBenchCleanupName = "combat.client_bench.cleanup"
+	CommandClientBenchDeleteName  = "combat.client_bench.delete"
+)
+
+const (
+	benchDefaultBattles = 20
+	benchMaxBattles     = 100
+)
+
+// parseBenchDeleteArguments builds the delete body: one bench id and the
+// reason and idempotency key every operator command carries.
+func parseBenchDeleteArguments(args []string) (map[string]any, error) {
+	if len(args) == 0 || args[0] == "" {
+		return nil, errors.New("usage: combat bench delete <bench_id> --reason <text> [--key <id>]")
+	}
+	flags := flag.NewFlagSet("combat bench delete", flag.ContinueOnError)
+	flags.SetOutput(os.Stderr)
+	reason := flags.String("reason", "", "why the operator deletes this bench run")
+	semanticKey := flags.String("key", "", "idempotency key; a new one is chosen when omitted")
+	if err := flags.Parse(args[1:]); err != nil {
+		return nil, err
+	}
+	if *reason == "" {
+		return nil, errors.New("--reason is required")
+	}
+	if err := defaultSemanticKey(semanticKey); err != nil {
+		return nil, err
+	}
+	return map[string]any{
+		"reason": *reason, "semantic_key": *semanticKey,
+		"payload": map[string]any{"bench_id": args[0]},
+	}, nil
+}
+
+// parseBenchStartArguments builds the CLIENT_BENCH_V2 start body: one player
+// (id plus logical server) or an account id, a battle count and the modes to
+// cycle. The old per_mode/kind/jobs shape is gone; the server refuses it.
+func parseBenchStartArguments(args []string) (map[string]any, error) {
+	flags := flag.NewFlagSet("combat bench start", flag.ContinueOnError)
+	flags.SetOutput(os.Stderr)
+	account := flags.String("account", "", "account UUID whose live client receives the bench")
+	player := flags.Int64("player", 0, "player id from the shared picker; use --server with it")
+	server := flags.Int64("server", 0, "the player's logical server; required with --player")
+	battles := flags.Int("battles", benchDefaultBattles, "battles to run, 1..100")
+	modes := flags.String("modes", "", "comma-separated mode keys; default is every server-resolved benchable mode")
+	faults := flags.String("faults", "", "harness faults as a JSON object: {drop_reply_every, partial_ack_every, retryable_error_every}")
+	reason := flags.String("reason", "", "why the operator runs the benchmark")
+	semanticKey := flags.String("key", "", "idempotency key; a new one is chosen when omitted")
+	if err := flags.Parse(args); err != nil {
+		return nil, err
+	}
+	if *reason == "" {
+		return nil, errors.New("--reason is required")
+	}
+	if *battles < 1 || *battles > benchMaxBattles {
+		return nil, errors.New("--battles must be between 1 and 100")
+	}
+	if *account != "" && (*player != 0 || *server != 0) {
+		return nil, errors.New("--account and --player are alternatives")
+	}
+	if *account == "" {
+		if *player <= 0 || *server <= 0 {
+			return nil, errors.New("--account, or --player with --server, and --reason are required")
+		}
+	}
+	if err := defaultSemanticKey(semanticKey); err != nil {
+		return nil, err
+	}
+	payload := map[string]any{"battles": *battles}
+	if *account != "" {
+		payload["account_id"] = *account
+	} else {
+		payload["player_id"] = *player
+		payload["server_id"] = *server
+	}
+	if *faults != "" {
+		var parsed map[string]any
+		if err := json.Unmarshal([]byte(*faults), &parsed); err != nil {
+			return nil, errors.New("--faults must be a JSON object")
+		}
+		payload["faults"] = parsed
+	}
+	if *modes != "" {
+		selected := []string{}
+		for _, mode := range strings.Split(*modes, ",") {
+			if trimmed := strings.TrimSpace(mode); trimmed != "" {
+				selected = append(selected, trimmed)
+			}
+		}
+		payload["modes"] = selected
+	}
+	encoded, err := json.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"reason": *reason, "semantic_key": *semanticKey, "payload": json.RawMessage(encoded)}, nil
 }
 
 func runRead(root string, args []string) error {

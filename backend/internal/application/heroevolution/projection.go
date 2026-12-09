@@ -107,6 +107,10 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.A
 	if !ok {
 		return evo.ErrUnqualified
 	}
+	roster, e := s.HeroEvolutionInputsForRosterTx(ctx, q, InputScope{Player: a.PlayerID, ContentRevision: rev, ObservedAt: at})
+	if e != nil {
+		return e
+	}
 	for key, raw := range rows {
 		row, ok := raw.(map[string]any)
 		if !ok {
@@ -116,9 +120,11 @@ func (s Service) OverlayRosterTx(ctx context.Context, q tx.Queryer, a identity.A
 		if e != nil {
 			return e
 		}
-		v, e := s.HeroEvolutionInputsTx(ctx, q, InputScope{Player: a.PlayerID, ContentRevision: rev, ObservedAt: at}, id)
-		if e != nil {
-			return e
+		v, ok := roster[id]
+		if !ok {
+			if v, e = s.HeroEvolutionInputsTx(ctx, q, InputScope{Player: a.PlayerID, ContentRevision: rev, ObservedAt: at}, id); e != nil {
+				return e
+			}
 		}
 		for k, x := range v.Facet.Facts.Wire() {
 			row[k] = x

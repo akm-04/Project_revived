@@ -65,13 +65,18 @@ type Store interface {
 	LockLvbuStateTx(context.Context, tx.Tx, identity.PlayerID, int64, d.State, time.Time) (d.State, int64, error)
 	SaveLvbuStateTx(context.Context, tx.Tx, identity.PlayerID, int64, d.State, int64, time.Time) error
 	PurgeLvbuSettledTx(context.Context, tx.Tx, time.Time, int) (int64, error)
-	LvbuCandidatesTx(context.Context, tx.Queryer, int64, identity.PlayerID, int64, int) ([]d.Candidate, error)
+	LvbuCandidatesTx(context.Context, tx.Queryer, int64, identity.PlayerID, int64, int, []int64) ([]d.Candidate, error)
 	LvbuLadderTx(context.Context, tx.Queryer, int64, int) ([]d.LadderRow, error)
 	LvbuSelfRankTx(context.Context, tx.Queryer, int64, identity.PlayerID, int64) (int64, error)
 	InsertLvbuRecordTx(context.Context, tx.Tx, d.Record) error
+	SettleLvbuRecordTx(context.Context, tx.Tx, d.Record) (bool, error)
+	DeletePendingLvbuRecordTx(context.Context, tx.Tx, d.Record) error
 	ReadLvbuRecordsTx(context.Context, tx.Queryer, identity.PlayerID, int64, int) ([]d.Record, error)
+	ReadPendingLvbuRecordTx(context.Context, tx.Queryer, identity.PlayerID, int64) (d.Record, bool, error)
+	ListPendingLvbuRunsTx(context.Context, tx.Queryer, time.Time, int) ([]d.Record, error)
 	ReadLvbuRecordTx(context.Context, tx.Queryer, identity.PlayerID, ids.UUID) (d.Record, bool, error)
 	PurgeLvbuRecordsSettledTx(context.Context, tx.Tx, time.Time, int) (int64, error)
+	HasPendingLvbuRunsSettledBeforeTx(context.Context, tx.Queryer, time.Time) (bool, error)
 }
 
 // Occurrences is the events owner reads and locks the child needs.
@@ -146,8 +151,21 @@ type Balances interface {
 type CombatPort interface {
 	StartManyTx(context.Context, tx.Tx, ca.CoherentReadScope, []combat.StartRequest) ([]combat.Started, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error)
+	// ResolveForClientBattle is the 1431 request's explicit client battle decision.
+	ResolveForClientBattle(context.Context, operation.Context, ids.UUID, combat.ClientBattleDecision) (combat.Resolved, error)
+	// ResolveBatchForClientBattle is the 1431 request's wave issue and resolution
+	// (CLIENT_BATTLE_ROUTE_V3 wave 2a); the stock re-send continues its waves.
+	ResolveBatchForClientBattle(context.Context, operation.Context, []ids.UUID, combat.ClientBattleDecision) ([]combat.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error)
+	CloseTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Closed, error)
+	// CloseFailedRunTx closes a run's remaining rounds around a required
+	// PERMANENT_FAILED round in the caller's transaction.
+	CloseFailedRunTx(context.Context, tx.Tx, []combat.TerminalRequest) ([]combat.Closed, error)
 	CurrentAttemptTx(context.Context, tx.Queryer, cd.Locator) (combat.CurrentAttempt, bool, error)
+	AttemptTx(context.Context, tx.Queryer, ids.UUID) (cd.Attempt, bool, error)
+	// ResolutionTx reads a round's persisted resolution while it is still
+	// RESOLUTION_READY.
+	ResolutionTx(context.Context, tx.Queryer, ids.UUID) (combat.Resolved, bool, error)
 	ReplayTx(context.Context, tx.Queryer, ids.UUID, cd.Retention, time.Time) (combat.Resolved, bool, error)
 }
 

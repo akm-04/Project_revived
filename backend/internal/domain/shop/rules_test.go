@@ -199,6 +199,62 @@ func TestNeedsScheduledRerollAcrossMarksAndDay(t *testing.T) {
 	}
 }
 
+func TestNeedsForcedReroll(t *testing.T) {
+	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	older := Stock{Slots: []StockSlot{{Index: 1}}, GeneratedAt: now.Add(-2 * time.Hour)}
+	newer := Stock{Slots: []StockSlot{{Index: 1}}, GeneratedAt: now.Add(-time.Minute)}
+	zero := Stock{Slots: []StockSlot{{Index: 1}}}
+	at := now.Add(-time.Hour)
+	cases := []struct {
+		name   string
+		tuning Tuning
+		shop   int64
+		stock  Stock
+		want   bool
+	}{
+		{name: "no entry", tuning: Tuning{}, shop: 1, stock: older, want: false},
+		{name: "other type", tuning: Tuning{Refreshes: []RefreshEntry{{ShopType: 2, At: at}}}, shop: 1, stock: older, want: false},
+		{name: "future entry", tuning: Tuning{Refreshes: []RefreshEntry{{ShopType: 1, At: now.Add(time.Hour)}}}, shop: 1, stock: older, want: false},
+		{name: "past entry older stock", tuning: Tuning{Refreshes: []RefreshEntry{{ShopType: 1, At: at}}}, shop: 1, stock: older, want: true},
+		{name: "past entry newer stock", tuning: Tuning{Refreshes: []RefreshEntry{{ShopType: 1, At: at}}}, shop: 1, stock: newer, want: false},
+		{name: "zero generated at", tuning: Tuning{Refreshes: []RefreshEntry{{ShopType: 1, At: at}}}, shop: 1, stock: zero, want: true},
+		{name: "type without source schedule", tuning: Tuning{Refreshes: []RefreshEntry{{ShopType: 7, At: at}}}, shop: 7, stock: older, want: true},
+	}
+	for _, testCase := range cases {
+		if got := NeedsForcedReroll(testCase.tuning, testCase.shop, testCase.stock, now); got != testCase.want {
+			t.Fatalf("%s: NeedsForcedReroll = %t, want %t", testCase.name, got, testCase.want)
+		}
+	}
+}
+
+func TestValidateTuningRefreshes(t *testing.T) {
+	catalog := testCatalog()
+	at := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
+	if err := ValidateTuningDocument(MarketTuning{Revision: 1, Refreshes: []RefreshEntry{{ShopType: 1, At: at}}}); err != nil {
+		t.Fatalf("valid refresh refused: %v", err)
+	}
+	for name, document := range map[string]MarketTuning{
+		"zero shop type": {Revision: 1, Refreshes: []RefreshEntry{{ShopType: 0, At: at}}},
+		"zero at":        {Revision: 1, Refreshes: []RefreshEntry{{ShopType: 1}}},
+		"duplicate type": {Revision: 1, Refreshes: []RefreshEntry{{ShopType: 1, At: at}, {ShopType: 1, At: at}}},
+	} {
+		if err := ValidateTuningDocument(document); err != ErrOverlayInvalid {
+			t.Fatalf("%s accepted: %v", name, err)
+		}
+	}
+	good := Tuning{Refreshes: []RefreshEntry{{ShopType: 1, At: at}}}
+	if err := ValidateTuning(catalog, good); err != nil {
+		t.Fatalf("known shop refresh refused: %v", err)
+	}
+	if err := ValidateTuning(catalog, Tuning{Refreshes: []RefreshEntry{{ShopType: 999, At: at}}}); err != ErrOverlayInvalid {
+		t.Fatal("refresh of an unknown shop type accepted")
+	}
+	catalog.StockTables = nil
+	if err := ValidateTuning(catalog, good); err != ErrOverlayInvalid {
+		t.Fatal("refresh of a shop type with no stock accepted")
+	}
+}
+
 func TestValidateTuningRefusesUnknownAndInvalidRows(t *testing.T) {
 	catalog := testCatalog()
 	price := int64(0)

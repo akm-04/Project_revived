@@ -37,7 +37,7 @@
    "file": "docs/i9/I9_10H_H2_STRUCTURED_KINDS.md"
   },
   {
-   "count": 1,
+   "count": 2,
    "file": "docs/i9/I9_11A_HERO_ASSETS_V2.json"
   },
   {
@@ -141,6 +141,9 @@
    "gameplay_contexts": [
     "i5store.FenceActorTx"
    ],
+   "operator_tuning_history": [
+    "topfloorstore.SealHeroOpenTx"
+   ],
    "top_floor_fights": [
     "topfloorstore.ReadFightTx"
    ],
@@ -167,6 +170,7 @@
    "account_sessions",
    "accounts",
    "gameplay_contexts",
+   "operator_tuning_history",
    "top_floor_fights",
    "top_floor_ladders",
    "top_floor_offer_snapshots",
@@ -182,7 +186,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-    "line": 86
+    "line": 87
    },
    "mid": 272,
    "name": "LOAD_ARENA"
@@ -190,7 +194,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-    "line": 86
+    "line": 87
    },
    "mid": 273,
    "name": "LOAD_ARENA_PLAYER_LIST"
@@ -198,7 +202,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-    "line": 86
+    "line": 87
    },
    "mid": 278,
    "name": "SAVE_ARENA_DEFENSE"
@@ -206,7 +210,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-    "line": 86
+    "line": 87
    },
    "mid": 280,
    "name": "START_FIGHT"
@@ -214,7 +218,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-    "line": 86
+    "line": 87
    },
    "mid": 281,
    "name": "ARENA_BUY_TICKET"
@@ -270,7 +274,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-    "line": 86
+    "line": 87
    },
    "mid": 288,
    "name": "ARENA_RESET_TIMER"
@@ -278,7 +282,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-    "line": 86
+    "line": 87
    },
    "mid": 289,
    "name": "LOAD_ARENA_FIGHT_RECORDS"
@@ -286,7 +290,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-    "line": 86
+    "line": 87
    },
    "mid": 290,
    "name": "LOAD_ARENA_FIGHT_REPORT"
@@ -294,7 +298,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-    "line": 86
+    "line": 87
    },
    "mid": 291,
    "name": "query_arena_formation"
@@ -302,7 +306,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-    "line": 86
+    "line": 87
    },
    "mid": 292,
    "name": "SEAL_HERO"
@@ -310,7 +314,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-    "line": 86
+    "line": 87
    },
    "mid": 293,
    "name": "ARENA_GET_RCORD_PLAYER_INFO"
@@ -318,7 +322,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/topfloor_dispatcher.go",
-    "line": 86
+    "line": 87
    },
    "mid": 294,
    "name": "ARENA_PRE_FIGHT"
@@ -367,6 +371,7 @@
  "name": "topfloor",
  "pushes": [],
  "stores": [
+  "internal/adapters/postgres/characterstore",
   "internal/adapters/postgres/contentstore",
   "internal/adapters/postgres/guildstore",
   "internal/adapters/postgres/i4store",
@@ -401,10 +406,13 @@
    "guild_memberships",
    "guilds",
    "gxb_content_activation",
+   "gxb_content_hero_templates",
    "gxb_content_revisions",
    "gxb_operation_receipts",
+   "operator_tuning_history",
    "player_directory_profiles",
    "player_function_eligibility",
+   "player_hero_roots",
    "player_heroes",
    "top_floor_fights",
    "top_floor_ladders",
@@ -457,7 +465,11 @@
   "unit": [
    "broadcast_native_test.go",
    "broadcast_test.go",
+   "client_battle_test.go",
+   "daily_hooks_test.go",
+   "fact_emission_test.go",
    "fight_test.go",
+   "seal_test.go",
    "task_battle_test.go"
   ]
  }

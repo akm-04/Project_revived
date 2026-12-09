@@ -611,6 +611,14 @@ func (owner *interruptedMemoirCombat) Resolve(ctx context.Context, operationCont
 	return owner.Combat.Resolve(ctx, operationContext, attempt)
 }
 
+func (owner *interruptedMemoirCombat) ResolveForClientBattle(ctx context.Context, operationContext operation.Context, attempt ids.UUID, decision applicationcombat.ClientBattleDecision) (applicationcombat.Resolved, error) {
+	if owner.interrupt {
+		owner.interrupt = false
+		return applicationcombat.Resolved{}, combat.ErrResolverRetryable
+	}
+	return owner.Combat.ResolveForClientBattle(ctx, operationContext, attempt, decision)
+}
+
 // TestClosureE4MemoirPlayerStartReplayIdentityNative: a player START whose only
 // change is the formation replays the frozen pending attempt
 // (I8_PARENT_CONTRACT_V1 generation_supersede).

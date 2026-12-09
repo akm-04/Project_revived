@@ -60,6 +60,23 @@ type Grants interface {
 	CrystalBalanceTx(context.Context, tx.Tx, identity.PlayerID, time.Time) (int64, error)
 }
 
+// EventPackResolver resolves an IAP pack charge id the base store catalogue
+// does not list (I11A_EVENTS_WAVE_E4_V1 section 1.2). It owns the
+// per-occurrence limit: a pack that is not running or is sold out returns
+// d.ErrChargeRefused. The returned product's Diamond is the pack's qualifying
+// diamonds and must equal the crystal its gift lines no longer carry.
+type EventPackResolver interface {
+	ResolveEventPackTx(context.Context, tx.Tx, identity.ActorContext, int64, string, time.Time, operation.Context) (d.ChargeProduct, []grant.Line, error)
+}
+
+// ChargeRebate settles the running recharge rebate of a qualifying charge
+// (1143 Goddess Blessing). It grants the occurrence-bounded difference and
+// records it in its own claim ledger, so the tap itself stays the only charge
+// authority.
+type ChargeRebate interface {
+	SettleChargeRebateTx(context.Context, tx.Tx, identity.ActorContext, operation.Context, string, time.Time, int64) error
+}
+
 // Charge owns the recharge tap (I9_COMMERCE_CHARGE_V1 C8).
 type Charge struct {
 	Timed       gen.TimedRunner
@@ -73,6 +90,12 @@ type Charge struct {
 	Directory   directorysync.VIPProjectionPort
 	Receipts    receipt.Store
 	ReceiptRead receipt.Reader
+	// EventPacks is optional: nil keeps the base catalogue the only tap
+	// surface, so every existing composition and test behaves unchanged.
+	EventPacks EventPackResolver
+	// Rebate is optional: nil leaves the qualifying charge without a rebate,
+	// so every existing composition and test behaves unchanged.
+	Rebate ChargeRebate
 }
 
 type TapRequest struct {
@@ -192,9 +215,17 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 	if e != nil {
 		return nil, e
 	}
-	product, ok := catalog.Product(q.ChargeID)
-	if !ok {
-		return nil, d.ErrChargeRefused
+	product, listed := catalog.Product(q.ChargeID)
+	giftBag, bagged := catalog.GiftBag(q.ChargeID)
+	var packLines []grant.Line
+	if !listed && !bagged {
+		if s.EventPacks == nil {
+			return nil, d.ErrChargeRefused
+		}
+		product, packLines, e = s.EventPacks.ResolveEventPackTx(c, sc.Tx, a, q.ChargeID, revision, at, sc.Operation.Operation())
+		if e != nil {
+			return nil, e
+		}
 	}
 	root, rooted, e := s.Store.ReadPrivilegeTx(c, sc.Tx, a.PlayerID, true)
 	if e != nil {
@@ -203,6 +234,12 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 	prior, e := s.Store.ReadPurchaseCountTx(c, sc.Tx, a.PlayerID, q.ChargeID)
 	if e != nil {
 		return nil, e
+	}
+	required := int64(0)
+	if bagged && giftBag.RequireCharge > 0 {
+		if required, e = s.Store.ReadPurchaseCountTx(c, sc.Tx, a.PlayerID, giftBag.RequireCharge); e != nil {
+			return nil, e
+		}
 	}
 	cards, e := s.Store.LockCardsTx(c, sc.Tx, a.PlayerID)
 	if e != nil {
@@ -216,9 +253,32 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 	if e != nil {
 		return nil, e
 	}
-	decided, e := d.DecideGrant(product, prior, tuning, tuned)
-	if e != nil {
-		return nil, e
+	var decided d.ChargeGrant
+	var giftLines []grant.Line
+	switch {
+	case listed:
+		decided, e = d.DecideGrant(product, prior, tuning, tuned)
+		if e != nil {
+			return nil, e
+		}
+	case bagged:
+		granted, e := d.DecideGiftBagGrant(giftBag, prior, required, tuning, tuned)
+		if e != nil {
+			return nil, e
+		}
+		decided = d.ChargeGrant{Crystal: granted.Crystal, VIPXP: granted.VIPXP}
+		giftLines = giftBagLines(granted)
+	default:
+		// A pack's crystals come from its product line; its gift carries no
+		// crystal line, so DecideGrant's "no crystal and no card" refusal does
+		// not apply to an item-only pack. Its VIP progress is the charge row's
+		// own vip_exp when it carries one (1163's zero-diamond bags), otherwise
+		// the diamonds every earlier pack's vip_exp equals.
+		vipExp := product.Diamond
+		if product.VIPExp > 0 {
+			vipExp = product.VIPExp
+		}
+		decided = d.ChargeGrant{Crystal: product.Diamond, VIPXP: vipExp}
 	}
 	next, oldCap, newCap, e := s.transition(c, sc.Tx, a, root, rooted, decided.VIPXP, revision, at)
 	if e != nil {
@@ -236,10 +296,23 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 	if nextCards.PrivilegeActive(now) {
 		newCap += privilegeSkillMax
 	}
-	if decided.Crystal > 0 {
+	if bagged {
+		current := sc.Operation.Operation()
+		plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "commerce-charge", Operation: "tap-giftbag", BusinessKey: q.IntentID, Occurrence: current.ID.String(), PolicyVersion: d.TapPolicy}, Lines: giftLines}
+		if _, e = s.Grants.SettleGrantTx(c, sc.Tx, a, plan, current, i5.GrantTxOptions{AllowOverflowMail: true}); e != nil {
+			return nil, e
+		}
+	} else if decided.Crystal > 0 {
 		current := sc.Operation.Operation()
 		plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "commerce-charge", Operation: "tap", BusinessKey: q.IntentID, Occurrence: current.ID.String(), PolicyVersion: d.TapPolicy}, Lines: []grant.Line{{Kind: grant.ScalarCurrency, ResourceKey: "crystal", Amount: decided.Crystal}}}
 		if _, e = s.Grants.SettleGrantTx(c, sc.Tx, a, plan, current, i5.GrantTxOptions{}); e != nil {
+			return nil, e
+		}
+	}
+	if len(packLines) > 0 {
+		current := sc.Operation.Operation()
+		plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "commerce-charge", Operation: "tap-pack", BusinessKey: q.IntentID, Occurrence: current.ID.String(), PolicyVersion: d.TapPolicy}, Lines: packLines}
+		if _, e = s.Grants.SettleGrantTx(c, sc.Tx, a, plan, current, i5.GrantTxOptions{AllowOverflowMail: true}); e != nil {
 			return nil, e
 		}
 	}
@@ -261,17 +334,26 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 	if e = s.Store.SavePurchaseTx(c, sc.Tx, a.PlayerID, q.ChargeID, now); e != nil {
 		return nil, e
 	}
-	// I11A_EVENT_RECHARGE_V1 section 1: the recharge events read only this
-	// append-only ledger. The amount is the base product diamonds the tap adds
-	// to qualifying_charge; gift and first-buy bonus are excluded.
-	if decided.VIPXP > 0 {
+	// I11A_EVENT_RECHARGE_V1 section 1: the ledger holds base product diamonds,
+	// never the operator-tuned VIP xp; gift and first-buy bonus are excluded. A
+	// gift bag's base diamonds are its gift crystal.
+	qualifying := product.Diamond
+	if bagged {
+		qualifying = giftBag.Crystal
+	}
+	if qualifying > 0 {
 		eventID, e := ids.NewUUID()
 		if e != nil {
 			return nil, e
 		}
-		event := d.ChargeEvent{EventID: eventID, PlayerID: a.PlayerID, LogicalServerID: a.LogicalServerID, ChargeID: q.ChargeID, QualifyingDiamonds: decided.VIPXP, At: at, OperationID: sc.Operation.Operation().ID}
+		event := d.ChargeEvent{EventID: eventID, PlayerID: a.PlayerID, LogicalServerID: a.LogicalServerID, ChargeID: q.ChargeID, QualifyingDiamonds: qualifying, At: at, OperationID: sc.Operation.Operation().ID}
 		if e = s.Store.InsertChargeEventTx(c, sc.Tx, event); e != nil {
 			return nil, e
+		}
+		if s.Rebate != nil {
+			if e = s.Rebate.SettleChargeRebateTx(c, sc.Tx, a, sc.Operation.Operation(), revision, at, qualifying); e != nil {
+				return nil, e
+			}
 		}
 	}
 	if e = s.Store.SaveCardsTx(c, sc.Tx, a.PlayerID, nextCards, at); e != nil {
@@ -288,6 +370,22 @@ func (s Charge) settle(c context.Context, sc gen.TimedScope, a identity.ActorCon
 	changes.WriteEconomy(body, balances)
 	changes.WriteFunctions(body, functions)
 	return body, nil
+}
+
+// giftBagLines turns one gift bag's reward into the single settlement plan: the
+// gift item vector plus its settleable scalars.
+func giftBagLines(g d.GiftBagGrant) []grant.Line {
+	lines := make([]grant.Line, 0, len(g.Items)+2)
+	for index, item := range g.Items {
+		lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: item, Amount: g.ItemNums[index]})
+	}
+	if g.Crystal > 0 {
+		lines = append(lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: "crystal", Amount: g.Crystal})
+	}
+	if g.Mana > 0 {
+		lines = append(lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: "mana", Amount: g.Mana})
+	}
+	return lines
 }
 
 // transition derives the next root and the VIP skill caps on either side of it;

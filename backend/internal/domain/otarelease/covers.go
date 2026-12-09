@@ -29,6 +29,36 @@ const (
 	CoversMissing = "MISSING"
 )
 
+// RunCoversResult is the rule 6a gate: both active lanes must carry the exact
+// run stamp the schedule names.
+type RunCoversResult struct {
+	Status        string    `json:"status"`
+	CodeRun       *RunStamp `json:"code_run,omitempty"`
+	AssetRun      *RunStamp `json:"asset_run,omitempty"`
+	MissingCode   bool      `json:"missing_code"`
+	MissingAssets bool      `json:"missing_assets"`
+}
+
+// EvaluateRunCovers compares one run stamp with the active code and assets
+// releases. A lane with no run, another run id or another sha is missing.
+func EvaluateRunCovers(request RunStamp, active ActiveRelease) RunCoversResult {
+	result := RunCoversResult{Status: CoversCovered, CodeRun: active.CodeRun, AssetRun: active.AssetRun}
+	if !sameRunStamp(active.CodeRun, request) {
+		result.MissingCode = true
+	}
+	if !sameRunStamp(active.AssetRun, request) {
+		result.MissingAssets = true
+	}
+	if result.MissingCode || result.MissingAssets {
+		result.Status = CoversMissing
+	}
+	return result
+}
+
+func sameRunStamp(carried *RunStamp, request RunStamp) bool {
+	return carried != nil && carried.RunID == request.RunID && carried.SHA256 == request.SHA256
+}
+
 // EvaluateCovers is the pure part of Covers: an unreadable lazy asset is the
 // caller's lazyPresent answer, so this decision is testable without a disk.
 func EvaluateCovers(request CoversRequest, clientPaths []string, codeVersion *Version, lazyPresent func(LazyAsset) bool) CoversResult {

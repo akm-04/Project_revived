@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"gxb.local/backend/v2/internal/application/operator"
+	"gxb.local/backend/v2/internal/domain/events"
 	domain "gxb.local/backend/v2/internal/domain/otarelease"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -34,7 +35,23 @@ const (
 	// assets release: a cleared client would install the code release before the
 	// asset bootstrap the plan needs (OA-10 clause 3).
 	CodeRollbackBelowAssets = "OTA_ROLLBACK_BELOW_ASSETS"
+	// CodeRunPinned refuses publishing a configurable-event run while an
+	// occurrence of the same activity pinned to another run is RUNNING or in
+	// its claim window (I11A_SKIN_EVENT_BUILDER_V1 rule 6b).
+	CodeRunPinned = "OTA_RUN_PINNED"
 )
+
+// configurableRunActivityIDs are every activity the run builder can pin.
+var configurableRunActivityIDs = []int64{1149, 1185}
+
+// assetsRunActivityIDs are the pinned activities whose run ships assets: only
+// 1149 has a page overlay, while 1185 ships a single code table.
+var assetsRunActivityIDs = []int64{1149}
+
+// RunPinReader reads the active 1149 run pins; eventstore implements it.
+type RunPinReader interface {
+	ActiveRunPinsTx(context.Context, tx.Queryer, int64, time.Time) ([]events.Occurrence, error)
+}
 
 // The OTA module command names. A receipt names the command that wrote it, so a
 // semantic key reused by another command is refused (A-213).
@@ -87,6 +104,10 @@ type commandTransactor interface {
 type Commands struct {
 	Store CommandStore
 	Root  string
+	// Pins is the events owner's active run pins. A run-stamped release needs
+	// it (nil refuses rather than publishing blind); a release without a run
+	// stamp keeps working when it is nil, as the unit tests wire no reader.
+	Pins RunPinReader
 }
 
 // BuildResult is the ota.register_build reply.
@@ -380,6 +401,14 @@ func (commands Commands) Publish(ctx context.Context, transaction tx.Tx, command
 	if err := commands.verifyVolumes(release); err != nil {
 		return Activation{}, err
 	}
+	if lane != domain.LaneCatalog {
+		if err := commands.refuseStaleStaged(laneRows, locked, release.Version); err != nil {
+			return Activation{}, err
+		}
+	}
+	if err := commands.checkRunPins(ctx, transaction, locked, at); err != nil {
+		return Activation{}, err
+	}
 	if lane == domain.LaneCatalog && countActive(laneRows) >= maxActiveCatalogReleases {
 		return Activation{}, operator.Refuse(CodeActiveLimit, "the catalog lane already has the maximum number of ACTIVE releases; withdraw one first", map[string]int{"limit": maxActiveCatalogReleases})
 	}
@@ -401,6 +430,106 @@ func (commands Commands) Publish(ctx context.Context, transaction tx.Tx, command
 		return Activation{}, err
 	}
 	return Activation{ActivationID: activationID, Version: release.Version.String(), Action: "PUBLISH", State: string(domain.StateActive), Superseded: superseded, At: at}, nil
+}
+
+// refuseStaleStaged stops publishing a build the lane's active release has
+// already passed by (the stale "Publish staged" button, BR3). A deliberate
+// rollback is registered after the active release was published, so its
+// built_at is newer; a forward build that a later publication overtook keeps an
+// older built_at and must be staged again through the rollback path. A record
+// without both timestamps cannot prove staleness, so it is left to the
+// existing rollback rules.
+func (commands Commands) refuseStaleStaged(laneRows []domain.RawRelease, target domain.RawRelease, version domain.Version) error {
+	active, _, err := laneVersions(laneRows)
+	if err != nil {
+		return err
+	}
+	if active == nil || version.Compare(*active) >= 0 {
+		return nil
+	}
+	var publishedAt *time.Time
+	for _, row := range laneRows {
+		if row.State == string(domain.StateActive) && row.Version == active.String() {
+			publishedAt = row.PublishedAt
+			break
+		}
+	}
+	if target.BuiltAt != nil && publishedAt != nil && !target.BuiltAt.Before(*publishedAt) {
+		return nil
+	}
+	return operator.Refuse(CodeStateInvalid, fmt.Sprintf("the staged %s is not newer than the active %s and was not built as a rollback after it; stage it again with the rollback acknowledgement or build a newer number", version, *active), map[string]string{"version": version.String(), "active_version": active.String()})
+}
+
+// checkRunPins is rule 6b: a release that carries a skin-event run refuses to
+// publish while an occurrence is RUNNING or in its claim window under another
+// run; a release without a run stamp refuses while any occurrence is pinned,
+// because activating it would replace that run's client table with the stock
+// one. The operator ends that occurrence first.
+func (commands Commands) checkRunPins(ctx context.Context, transaction tx.Tx, release domain.RawRelease, at time.Time) error {
+	stamp, err := domain.ParseRunStamp(release.Manifest)
+	if err != nil {
+		return err
+	}
+	if stamp == nil {
+		return commands.checkUnstampedRunPins(ctx, transaction, release.Lane, at)
+	}
+	if commands.Pins == nil {
+		return operator.ErrUnavailable
+	}
+	for _, activityID := range configurableRunActivityIDs {
+		pins, err := commands.Pins.ActiveRunPinsTx(ctx, transaction, activityID, at)
+		if err != nil {
+			return err
+		}
+		for _, occurrence := range pins {
+			runID, sha256, pinned := occurrence.RunPin()
+			if !pinned || (runID == stamp.RunID && sha256 == stamp.SHA256) {
+				continue
+			}
+			return pinnedRunRefusal(occurrence, fmt.Sprintf("end it before publishing run %d (%s)", stamp.RunID, stamp.SHA256))
+		}
+	}
+	return nil
+}
+
+// checkUnstampedRunPins refuses a release without a run stamp while a live
+// occurrence is pinned to a run: activating it would replace that run's client
+// table with the stock one while the backend still serves the pinned run. A
+// nil Pins reader keeps a non-run publish working (the unit tests wire no
+// reader), and only the lanes that ship run content are checked.
+func (commands Commands) checkUnstampedRunPins(ctx context.Context, transaction tx.Tx, lane string, at time.Time) error {
+	if commands.Pins == nil {
+		return nil
+	}
+	activityIDs := configurableRunActivityIDs
+	switch domain.Lane(lane) {
+	case domain.LaneCode:
+		// Both configurable activities can be pinned by a code release.
+	case domain.LaneAssets:
+		activityIDs = assetsRunActivityIDs
+	default:
+		return nil
+	}
+	for _, activityID := range activityIDs {
+		pins, err := commands.Pins.ActiveRunPinsTx(ctx, transaction, activityID, at)
+		if err != nil {
+			return err
+		}
+		for _, occurrence := range pins {
+			if _, _, pinned := occurrence.RunPin(); !pinned {
+				continue
+			}
+			return pinnedRunRefusal(occurrence, "end it or include its run in the code release")
+		}
+	}
+	return nil
+}
+
+func pinnedRunRefusal(occurrence events.Occurrence, advice string) error {
+	runID, sha256, _ := occurrence.RunPin()
+	return operator.Refuse(CodeRunPinned,
+		fmt.Sprintf("occurrence %d on server %d is running run %d (%s); %s", occurrence.ID, occurrence.LogicalServerID, runID, sha256, advice),
+		map[string]any{"occurrence_id": occurrence.ID, "logical_server_id": occurrence.LogicalServerID, "run_id": runID, "sha256": sha256})
 }
 
 // checkBootstrapOrder refuses a publication whose resulting active set would

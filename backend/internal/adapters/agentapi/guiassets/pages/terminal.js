@@ -24,9 +24,10 @@ const blackTheme = { background: "#000000", foreground: "#e6e6e6", cursor: "#e6e
 const darkTheme = { background: "#1b1d21", foreground: "#e6e6e6", cursor: "#e6e6e6", selectionBackground: "#3a3f45" };
 const lightTheme = { background: "#ffffff", foreground: "#1b1d21", cursor: "#1b1d21", selectionBackground: "#cfe3f7" };
 
-// renderPage is the Terminal screen (G42): a shell as the agent's own user,
-// opened only after the root password is entered again and only while the
-// agent listens on loopback.
+// renderPage is the Terminal screen (G42, G45): the confined gxb-operator
+// terminal, which runs gxb-operator commands only and never a system shell. It
+// opens when the operator presses Connect and the root password is entered
+// again.
 export function renderPage(container) {
   container.replaceChildren();
   container.append(pageHeader("Terminal"));
@@ -52,6 +53,9 @@ export function renderPage(container) {
   identity.id = "terminal-identity";
   identity.className = "font-monospace me-auto";
   identity.textContent = "not connected";
+
+  const connect = createButton("Connect", "Open the operator terminal", "btn btn-sm btn-primary");
+  connect.id = "terminal-connect";
 
   const fontDecrease = createButton("−", "Decrease font size", "btn btn-sm btn-outline-secondary");
   fontDecrease.id = "terminal-font-decrease";
@@ -91,7 +95,7 @@ export function renderPage(container) {
 
   const reset = createButton("Reset", "Reset the terminal", "btn btn-sm btn-outline-secondary");
   reset.id = "terminal-reset";
-  bar.append(identity, fontGroup, appearanceGroup, reset);
+  bar.append(identity, connect, fontGroup, appearanceGroup, reset);
 
   const screen = document.createElement("div");
   screen.className = "card-body p-0";
@@ -192,6 +196,7 @@ export function renderPage(container) {
       body: { data: encodeBase64(new TextEncoder().encode(data)) },
     });
     if (reply.unauthorized) {
+      closePasswordPrompt();
       return;
     }
     if (reply.ok) {
@@ -245,9 +250,7 @@ export function renderPage(container) {
       return;
     }
     if (state.password === "") {
-      dialogPassword.value = "";
-      dialog.showModal();
-      dialogPassword.focus();
+      showPasswordPrompt();
       return;
     }
     setStatus("Opening the terminal…");
@@ -261,6 +264,7 @@ export function renderPage(container) {
     }
     const reply = await request(openPath, { method: "POST", body: { password: state.password } });
     if (reply.unauthorized) {
+      closePasswordPrompt();
       return;
     }
     if (!reply.ok) {
@@ -268,8 +272,7 @@ export function renderPage(container) {
       if (code === "AGENT_LOGIN_REFUSED") {
         state.password = "";
         setStatus("Wrong password. Enter the root password to open the terminal.", "error");
-        dialog.showModal();
-        dialogPassword.focus();
+        showPasswordPrompt();
         return;
       }
       setStatus(describeReply(reply), "error");
@@ -281,6 +284,7 @@ export function renderPage(container) {
       return;
     }
     state.terminalID = opened.terminal_id;
+    connect.disabled = true;
     identity.textContent = terminalIdentityText(opened);
     setStatus("");
     if (state.terminal === null) {
@@ -335,6 +339,7 @@ export function renderPage(container) {
       if (response.status === 401) {
         // Route the expiry through the shared transport handler, which drops
         // the token and shows the login view.
+        closePasswordPrompt();
         void request("/agent/v1/modules");
         setStatus("Session expired; log in again.", "error");
         return;
@@ -415,8 +420,9 @@ export function renderPage(container) {
     if (state.terminal !== null) {
       state.terminal.write("\r\n[" + reason + "]\r\n");
     }
+    connect.disabled = false;
     identity.textContent = "not connected: " + reason;
-    setStatus("The terminal " + reason + ". Choose Reset to open a new one.");
+    setStatus("The terminal " + reason + ". Choose Connect to open a new one.");
   }
 
   async function resetTerminal() {
@@ -430,11 +436,10 @@ export function renderPage(container) {
       state.terminal.reset();
       state.terminal.clear();
     }
+    connect.disabled = false;
     identity.textContent = "not connected";
     if (state.password === "") {
-      dialogPassword.value = "";
-      dialog.showModal();
-      dialogPassword.focus();
+      setStatus("The terminal is reset. Choose Connect to open a new one.");
       return;
     }
     await openTerminal();
@@ -453,6 +458,9 @@ export function renderPage(container) {
   });
   reset.addEventListener("click", () => {
     void resetTerminal();
+  });
+  connect.addEventListener("click", () => {
+    void openTerminal();
   });
 
   dialogForm.addEventListener("submit", (event) => {
@@ -474,11 +482,27 @@ export function renderPage(container) {
     closePasswordPrompt();
   });
 
+  function showPasswordPrompt() {
+    if (dialog.open || state.terminalID !== "") {
+      return;
+    }
+    const loginView = document.getElementById("login-view");
+    if (loginView !== null && loginView.hidden === false) {
+      setStatus("Session expired; log in again.", "error");
+      return;
+    }
+    dialogPassword.value = "";
+    dialog.showModal();
+    dialogPassword.focus();
+  }
+
   function closePasswordPrompt() {
+    if (dialog.open) {
+      dialog.close();
+    }
     dialogPassword.value = "";
     dialogStatus.textContent = "";
-    dialog.close();
-    setStatus("No terminal is open. Choose Reset to enter the password again.");
+    setStatus("No terminal is open. Choose Connect to enter the password.");
   }
 
   const resizeObserver = new ResizeObserver(() => {
@@ -493,6 +517,16 @@ export function renderPage(container) {
   });
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-bs-theme"] });
 
+  const loginView = document.getElementById("login-view");
+  const loginObserver = new MutationObserver(() => {
+    if (loginView !== null && loginView.hidden === false) {
+      closePasswordPrompt();
+    }
+  });
+  if (loginView !== null) {
+    loginObserver.observe(loginView, { attributes: true, attributeFilter: ["hidden"] });
+  }
+
   const removalObserver = new MutationObserver(() => {
     if (container.isConnected) {
       return;
@@ -500,6 +534,10 @@ export function renderPage(container) {
     removalObserver.disconnect();
     resizeObserver.disconnect();
     themeObserver.disconnect();
+    loginObserver.disconnect();
+    if (dialog.open) {
+      dialog.close();
+    }
     const terminalID = state.terminalID;
     state.password = "";
     stopStream();
@@ -516,20 +554,17 @@ export function renderPage(container) {
 
   applyFontSize();
   dialogPassword.value = "";
-  dialog.showModal();
-  dialogPassword.focus();
   void loadCommands(commands);
 }
 
-// buildCommandsPanel is the collapsible Commands block. Every row comes from
-// the agent's agent.cli.usage read, so the page carries no command text of its
-// own.
+// buildCommandsPanel is the Commands block. Every row comes from the agent's
+// agent.cli.usage read, so the page carries no command text of its own.
 function buildCommandsPanel(onChoose) {
-  const card = document.createElement("details");
+  const card = document.createElement("section");
   card.className = "card card-body mt-3";
   card.id = "terminal-commands";
-  const title = document.createElement("summary");
-  title.className = "card-title mb-0";
+  const title = document.createElement("h2");
+  title.className = "card-title";
   title.textContent = "Commands";
   const hint = document.createElement("p");
   hint.className = "module-help";
@@ -558,13 +593,21 @@ async function loadCommands(panel) {
   const commands = Array.isArray(body.commands) ? body.commands : [];
   panel.list.replaceChildren();
   if (commands.length === 0) {
+    const usage = presentText(body.usage, "");
+    if (usage !== "") {
+      const text = document.createElement("pre");
+      text.className = "component-output mb-0";
+      text.textContent = usage;
+      panel.list.append(text);
+      return;
+    }
     panel.status.textContent = "The agent reported no CLI commands.";
     return;
   }
   for (const command of commands) {
     const row = document.createElement("button");
     row.type = "button";
-    row.className = "btn btn-link text-start p-0";
+    row.className = "btn btn-link d-block text-start text-wrap p-0";
     const usage = document.createElement("code");
     usage.textContent = presentText(command.usage, command.prefix);
     const summary = document.createElement("span");
@@ -594,7 +637,7 @@ function buildPasswordDialog() {
   title.textContent = "Terminal password";
   const help = document.createElement("p");
   help.className = "module-help";
-  help.textContent = "Enter the root password again to open a shell as the agent's user.";
+  help.textContent = "Enter the root password again to open the operator terminal. It runs gxb-operator commands only; it is not a system shell.";
   const password = document.createElement("input");
   password.id = "terminal-password";
   password.type = "password";

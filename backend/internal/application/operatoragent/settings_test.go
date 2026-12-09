@@ -255,6 +255,34 @@ func TestSetPublicURLsStoresRolesAndWritesTheGameAPIURLToTheEnvFile(t *testing.T
 	}
 }
 
+// TestSetPublicURLsWarnsOnlyWhenTheGameAPIURLChanges is S3: the APK carries
+// the prelogin address, so the reply asks for a rebuild only on a real change.
+func TestSetPublicURLsWarnsOnlyWhenTheGameAPIURLChanges(t *testing.T) {
+	root, _ := writeSettingsRoot(t)
+	service := SettingsService{Root: root}
+	reply, err := service.SetPublicURLs(map[string]string{PublicRoleAPI: "https://api.example"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reply.APKRebuildRequired || !strings.Contains(reply.Message, "APK") {
+		t.Fatalf("first set = %+v", reply)
+	}
+	reply, err = service.SetPublicURLs(map[string]string{PublicRoleAPI: "https://api.example"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reply.APKRebuildRequired {
+		t.Fatalf("an unchanged API URL asked for a rebuild: %+v", reply)
+	}
+	reply, err = service.SetPublicURLs(map[string]string{PublicRoleSDK: "https://sdk.example"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reply.APKRebuildRequired {
+		t.Fatalf("an SDK-only change asked for an APK rebuild: %+v", reply)
+	}
+}
+
 func TestSetServerURLNeedsAConfiguredEnvFile(t *testing.T) {
 	root := t.TempDir()
 	config := `{"listen":"127.0.0.1:8090","backend":{"binary":"/bin/x","operator_addr":"127.0.0.1:8091"}}`

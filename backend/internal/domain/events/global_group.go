@@ -22,11 +22,15 @@ const (
 	GroupScheduled = "SCHEDULED"
 	GroupRunning   = "RUNNING"
 	GroupEnded     = "ENDED"
+	GroupCancelled = "CANCELLED"
 )
 
 // Phase derives the group state from its instants, like an occurrence. The
 // group has no claim window of its own; its occurrences carry theirs.
 func (group GlobalGroup) Phase(now time.Time) Phase {
+	if group.State == GroupCancelled {
+		return PhaseCancelled
+	}
 	if group.EndedAt != nil || (group.EndsAt != nil && !now.Before(*group.EndsAt)) {
 		return PhaseEnded
 	}

@@ -1,0 +1,8 @@
+{
+  "target": "app/model/SelfPlayer.lua",
+  "stock_sha256": "163d5893c9522ada412c2b9c4748a80757660fccdf03c8f72cb6edf0838b8eb4",
+  "kind": "replace_exact",
+  "anchor": "\t\targ_229_0:getBackpack():addItemsByID(tonumber(iter_229_3.table_id), tonumber(iter_229_3.item_num))",
+  "insert": "overlay.lua",
+  "origin": "TRADING_CARD_SUMMON_GRANT_V1 (owner 2026-12-06): MID 231 awards now carry a summon_coin entry with table_id -1, which handleRewardsWithoutShow passed to Backpack:addItemsByID and broke. Skip non-positive table ids; normal item awards are unchanged."
+}

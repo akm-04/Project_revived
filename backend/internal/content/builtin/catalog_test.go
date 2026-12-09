@@ -2,16 +2,68 @@ package builtin
 
 import (
 	"encoding/json"
+	"reflect"
 	"testing"
 )
+
+func TestGeneratedSolarWheelCatalog(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(c.EventSolarwheel.Slots); got != 14 {
+		t.Fatalf("solar wheel slots = %d", got)
+	}
+	if got := len(c.EventSolarwheel.Shop); got != 8 {
+		t.Fatalf("solar wheel shop rows = %d", got)
+	}
+	if got, want := c.EventSolarwheel.Summon.Costs, []int64{0, 200, 950, 0}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("solar wheel costs = %v", got)
+	}
+}
+
+func TestGeneratedMoonWheelCatalog(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(c.EventMoonwheel.Slots); got != 14 {
+		t.Fatalf("moon wheel slots = %d", got)
+	}
+	if got := len(c.EventMoonwheel.Shop); got != 9 {
+		t.Fatalf("moon wheel shop rows = %d", got)
+	}
+	if got, want := c.EventMoonwheel.Summon.Costs, []int64{0, 0, 0}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("moon wheel costs = %v", got)
+	}
+	if got, want := c.EventMoonwheel.Summon.Counts, []int64{1, 1, 5}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("moon wheel counts = %v", got)
+	}
+	if c.EventMoonwheel.EssenceItemID != 200001001 || c.EventMoonwheel.Summon.RateStep != 200 {
+		t.Fatalf("moon wheel envelope = %+v", c.EventMoonwheel.Catalog)
+	}
+}
 
 func TestLoadGeneratedCatalog(t *testing.T) {
 	c, err := Load()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, want := c.RevisionID(), "5c93fbd269a807cac78d8ed4768a02696dbd7672708431d08d72f5ca166fc6d9"; got != want {
+	if got, want := c.RevisionID(), "5a8abb3635c0a96e90e2f1edcbbfdd2c02cc947af67898f5d3346f3c48f8573b"; got != want {
 		t.Fatalf("revision id = %s, want %s", got, want)
+	}
+	if got, want := len(c.EventWaveE4.Activities), 9; got != want {
+		t.Fatalf("wave e4 activities = %d, want %d", got, want)
+	}
+	if activity, found := c.EventWaveE4.Activity(1150); !found {
+		t.Fatal("wave e4 activity 1150 missing")
+	} else if pack, ok := activity.Pack(80005004); !ok || pack.GiftID != 90009604 || pack.Diamond != 100 || pack.BuyLimit != 10 {
+		t.Fatalf("wave e4 1150 C4 pack = %+v %v", pack, ok)
+	}
+	if activity, found := c.EventWaveE4.Activity(1163); !found {
+		t.Fatal("wave e4 activity 1163 missing")
+	} else if pack, ok := activity.Pack(80007017); !ok || pack.Diamond != 0 || pack.VIPExp != 300 {
+		t.Fatalf("wave e4 1163 300 vip exp pack = %+v %v", pack, ok)
 	}
 	if got, want := len(c.PlayerProgression.Rows), 100; got != want {
 		t.Fatalf("player rows = %d, want %d", got, want)
@@ -36,6 +88,22 @@ func TestLoadGeneratedCatalog(t *testing.T) {
 	}
 	if got, want := len(c.SocialInputs.InvitationMissions), 250; got != want {
 		t.Fatalf("Social invitation missions = %d, want %d", got, want)
+	}
+	if got, want := len(c.EventRechargeboard.Activities), 3; got != want {
+		t.Fatalf("rechargeboard activities = %d, want %d", got, want)
+	}
+	if got, want := len(c.EventOpenService.Rows), 105; got != want {
+		t.Fatalf("openservice rows = %d, want %d", got, want)
+	}
+	rows, choices := 0, 0
+	for _, activity := range c.EventRechargeboard.Activities {
+		rows += len(activity.Rows)
+		for _, row := range activity.Rows {
+			choices += len(row.Choices)
+		}
+	}
+	if rows != 19 || choices != 73 {
+		t.Fatalf("rechargeboard census = %d rows/%d choices, want 19/73", rows, choices)
 	}
 }
 

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
+	"sync"
 	"time"
 
 	"gxb.local/backend/v2/internal/adapters/postgres/contentqueries"
@@ -270,12 +272,54 @@ func (Store) VerifyRevision(ctx context.Context, q tx.Queryer, b registry.Bundle
 		return registry.Verification{}, err
 	}
 	v.Exact = v.Exact && eventRechargeExact
+	var eventRechargeboardExact bool
+	err = q.QueryRow(ctx, verifyEventRechargeboardSQL, b.RevisionID(), string(b.EventRechargeboardJSON())).Scan(&eventRechargeboardExact, &v.EventRechargeboardCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventRechargeboardExact
+	var eventSevenLoginExact bool
+	err = q.QueryRow(ctx, verifyEventSevenLoginSQL, b.RevisionID(), string(b.EventSevenLoginJSON())).Scan(&eventSevenLoginExact, &v.EventSevenLoginCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventSevenLoginExact
 	var eventSkinconsumeExact bool
 	err = q.QueryRow(ctx, verifyEventSkinconsumeSQL, b.RevisionID(), string(b.EventSkinconsumeJSON())).Scan(&eventSkinconsumeExact, &v.EventSkinconsumeCount)
 	if err != nil {
 		return registry.Verification{}, err
 	}
 	v.Exact = v.Exact && eventSkinconsumeExact
+	var eventSolarwheelExact bool
+	err = q.QueryRow(ctx, verifyEventSolarwheelSQL, b.RevisionID(), string(b.EventSolarwheelJSON())).Scan(&eventSolarwheelExact, &v.EventSolarwheelCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventSolarwheelExact
+	var eventMoonwheelExact bool
+	err = q.QueryRow(ctx, verifyEventMoonwheelSQL, b.RevisionID(), string(b.EventMoonwheelJSON())).Scan(&eventMoonwheelExact, &v.EventMoonwheelCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventMoonwheelExact
+	var eventPetgiftExact bool
+	err = q.QueryRow(ctx, verifyEventPetgiftSQL, b.RevisionID(), string(b.EventPetgiftJSON())).Scan(&eventPetgiftExact, &v.EventPetgiftCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventPetgiftExact
+	var eventNewDateExact bool
+	err = q.QueryRow(ctx, verifyEventNewDateSQL, b.RevisionID(), string(b.EventNewDateJSON())).Scan(&eventNewDateExact, &v.EventNewDateCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventNewDateExact
+	var eventNewSevenLoginExact bool
+	err = q.QueryRow(ctx, verifyEventNewSevenLoginSQL, b.RevisionID(), string(b.EventNewSevenLoginJSON())).Scan(&eventNewSevenLoginExact, &v.EventNewSevenLoginCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && eventNewSevenLoginExact
 	var eventZhugeExact bool
 	err = q.QueryRow(ctx, verifyEventZhugeSQL, b.RevisionID(), string(b.EventZhugeJSON())).Scan(&eventZhugeExact, &v.EventZhugeCount)
 	if err != nil {
@@ -426,6 +470,12 @@ func (Store) VerifyRevision(ctx context.Context, q tx.Queryer, b registry.Bundle
 		return registry.Verification{}, err
 	}
 	v.Exact = v.Exact && dailyBuyExact
+	var heroSellAwardExact bool
+	err = q.QueryRow(ctx, verifyHeroSellAwardSQL, b.RevisionID(), string(b.HeroSellAwardJSON())).Scan(&heroSellAwardExact, &v.HeroSellAwardCount)
+	if err != nil {
+		return registry.Verification{}, err
+	}
+	v.Exact = v.Exact && heroSellAwardExact
 	var shopExact bool
 	err = q.QueryRow(ctx, verifyShopSQL, b.RevisionID(), string(b.ShopJSON())).Scan(&shopExact, &v.ShopCount)
 	if err != nil {
@@ -529,6 +579,10 @@ func (Store) HeroKindTx(ctx context.Context, q tx.Queryer, revision string, tabl
 	if q == nil || len(revision) != 64 || tableID <= 0 {
 		return "", errors.New("content store: invalid Hero kind lookup")
 	}
+	key := revision + "/" + strconv.FormatInt(tableID, 10)
+	if cached, ok := heroKinds.Load(key); ok {
+		return cached.(character.HeroKind), nil
+	}
 	var raw string
 	if err := q.QueryRow(ctx, contentqueries.ReadHeroTemplateKind, revision, tableID).Scan(&raw); err != nil {
 		return "", err
@@ -537,8 +591,13 @@ func (Store) HeroKindTx(ctx context.Context, q tx.Queryer, revision string, tabl
 	if k != character.NormalHero && k != character.SuperHero {
 		return "", errors.New("content store: invalid Hero kind")
 	}
+	heroKinds.Store(key, k)
 	return k, nil
 }
+
+// heroKinds memoizes the kind of an immutable (revision, template) pair: one
+// team display asks for the same hero through every facet owner.
+var heroKinds sync.Map
 
 // HeroKindsTx resolves the immutable Hero projection kind of every requested
 // template in one read. Missing tables are reported by the caller's map lookup.

@@ -15,6 +15,7 @@ import (
 	"gxb.local/backend/v2/internal/application/i5"
 	"gxb.local/backend/v2/internal/application/playerdirectory"
 	appdisplay "gxb.local/backend/v2/internal/application/playerdisplay"
+	"gxb.local/backend/v2/internal/domain/character"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/mail"
@@ -55,6 +56,13 @@ type Content interface {
 	ActiveRevision(context.Context, tx.Queryer) (string, error)
 	OneOnOneCatalogTx(context.Context, tx.Queryer, string) (d.Catalog, error)
 	ReadPlayerDisplayCatalogTx(context.Context, tx.Queryer, string) (player.DisplayCatalog, error)
+	HeroFactionsTx(context.Context, tx.Queryer, string) (map[int64]int64, error)
+}
+
+// OwnedHeroReader is the Character owner's roster read that scopes settlement
+// facts to the heroes that fought.
+type OwnedHeroReader interface {
+	ListHeroesTx(context.Context, tx.Queryer, identity.PlayerID) ([]character.Hero, error)
 }
 
 type Fence interface {
@@ -82,6 +90,9 @@ type Combat interface {
 	StartManyTx(context.Context, tx.Tx, ca.CoherentReadScope, []combat.StartRequest) ([]combat.Started, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error)
 	ResolveDetached(context.Context, operation.Context, ids.UUID) *combat.Flight
+	// ResolveBatchForClientBattle is the START request path's wave issue and
+	// resolution (CLIENT_BATTLE_ROUTE_V3 wave 2a); the reconciler never calls it.
+	ResolveBatchForClientBattle(context.Context, operation.Context, []ids.UUID, combat.ClientBattleDecision) ([]combat.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error)
 	CloseTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Closed, error)
 	ResultTx(context.Context, tx.Queryer, ids.UUID) (combat.Resolved, error)
@@ -123,6 +134,7 @@ type Service struct {
 	Facts        Facts
 	Combat       Combat
 	Heroes       Roster
+	OwnedHeroes  OwnedHeroReader
 	Pets         Roster
 	Directory    Directory
 	Entitlements Entitlements

@@ -3,6 +3,7 @@ package lvbu
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	cd "gxb.local/backend/v2/internal/domain/combat"
 )
@@ -21,18 +22,20 @@ const ShopQuantityLimit int64 = 10
 // resource catalogue stack_item:40001276 = 999).
 const SPItemStackCap int64 = 999
 
-// summonLuck reads the pity policy: luck grows by luck_once per paid draw and
-// the lucky-star slot is luck/luck_max (I11A_EVENT_LVBU_V1 §8).
-func summonLuck(catalog Catalog) (luckOnce, luckMax int64, err error) {
-	luckOnce, err = catalog.MiscInt("lvbu_luck_once")
-	if err != nil || luckOnce <= 0 {
-		return 0, 0, ErrUnavailable
+// LuckCertain is the luck at which the lucky-star slot always hits: luck is in
+// the dropbox rate base (rates are /10000), so the chance is luck/LuckCertain.
+const LuckCertain int64 = 10000
+
+// summonLuckStep is the summon row's rate_step (summon.lua row 21: 150): every
+// paid draw adds it to luck, and the client shows floor(normal/rate_step), so
+// the shown luck counts paid draws since the last star (owner ruling
+// 2026-11-30, I11A_EVENT_LVBU_POLICY_V1 version 2).
+func summonLuckStep(row SummonRow) (int64, error) {
+	step, err := strconv.ParseInt(strings.TrimSpace(row.RateStep), 10, 64)
+	if err != nil || step <= 0 {
+		return 0, fmt.Errorf("%w: summon %d rate_step %q", ErrUnavailable, row.Type, row.RateStep)
 	}
-	luckMax, err = catalog.MiscInt("lvbu_luck_max")
-	if err != nil || luckMax <= 0 {
-		return 0, 0, ErrUnavailable
-	}
-	return luckOnce, luckMax, nil
+	return step, nil
 }
 
 // Summon is MID 1428: the normal raffle. Index 1 is the daily free single and
@@ -61,7 +64,7 @@ func Summon(state State, catalog Catalog, summonType, summonIndex int64, stream 
 	if summonIndex == 1 && state.FreeSummonTimes <= 0 {
 		return Result{}, fmt.Errorf("%w: the free draw is spent", ErrRefused)
 	}
-	luckOnce, luckMax, err := summonLuck(catalog)
+	luckStep, err := summonLuckStep(row)
 	if err != nil {
 		return Result{}, err
 	}
@@ -74,15 +77,10 @@ func Summon(state State, catalog Catalog, summonType, summonIndex int64, stream 
 	paid := cost > 0
 	for draw := int64(0); draw < draws; draw++ {
 		if paid {
-			out.Luck += luckOnce
-			if out.Luck > luckMax {
-				out.Luck = luckMax
-			}
-			// normal is the client's displayed "lucky value": floor(normal/150)
-			// tracks floor(luck/150), so it moves and resets with luck.
-			out.Normal += luckOnce
+			out.Luck = minInt64(out.Luck+luckStep, LuckCertain)
+			out.Normal += luckStep
 		}
-		if out.Luck > 0 && int64(stream.Uniform(uint64(luckMax))) < out.Luck {
+		if out.Luck > 0 && int64(stream.Uniform(uint64(LuckCertain))) < out.Luck {
 			out.Luck = 0
 			out.Normal = 0
 			out.LuckyStar++

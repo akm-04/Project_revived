@@ -27,7 +27,7 @@
    "file": "docs/i9/I9_11E_ACHIEVEMENTS_V2.json"
   },
   {
-   "count": 1,
+   "count": 2,
    "file": "docs/i9/I9_11_T34_REPAIRS_V1.md"
   },
   {
@@ -75,13 +75,21 @@
  "name": "operatorgrant",
  "pushes": [],
  "stores": [
+  "internal/adapters/postgres/contentstore",
   "internal/adapters/postgres/i4store",
+  "internal/adapters/postgres/identitystore",
   "internal/adapters/postgres/operatorstore"
  ],
  "tables": {
   "owned": [],
   "read": [
+   "account_sessions",
+   "accounts",
+   "gameplay_contexts",
+   "gxb_content_activation",
    "operator_bulk_targets",
+   "player_directory_profiles",
+   "player_login_observations",
    "players"
   ],
   "written": [
@@ -95,9 +103,12 @@
   "scenarios_naming": [],
   "unit": [
    "commands_test.go",
+   "hero_test.go",
    "mail_test.go",
    "module_test.go",
+   "player_stats_test.go",
    "redeem_test.go",
+   "remove_test.go",
    "reset_commands_test.go"
   ]
  }

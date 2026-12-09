@@ -75,3 +75,9 @@ Every canonical SQL migration must begin with the literal `-- +goose Up` directi
 - 00181: I9-11 P2 (A-163): the memoir_tuning D476 operator overlay row (box drop rates, absent or invalid keeps the source catalog). No player state; empty on upgrade.
 - 00182: I9-11 T34 S16 (A-168): durable per-hero completed-dialogue counts for the Girls Log type-7 milestones 70001-70004 (1/10/30/50 dialogues; repeats count). Backfill: the existing distinct awarded dialogue rows, the only recorded lower bound.
 - 00184: I11A-1 operator command ledger and audit log (operator_commands, kept forever; lock order: command row before any owner lock) and OTA release control (ota_releases, ota_activations, the 15-day asset-miss ledger and daily served counters). Empty on upgrade.
+
+- 00231: colead events Wave E7B (1187 Anniversary Gacha 2 + 1161 Lucky Card Match; event_wave_e7b_* tables), numbered 00226 on events/integration; renumbered at the i11a merge because i11a already held 00227-00230.
+- 00230: T0087 CPO-13 operator GM inbox (player_gm_answers: one replaced-in-place answer per question served in MID 4; gm_catcher_mode: the one global off/allow-list/everyone switch, seeded off). Empty on upgrade except the factory catcher row.
+- 00232: colead commerce I10_HERO_SELL_AWARD_V1 (C2B): immutable MID 1051 reverse index per content revision (item.lua gifts joined to gift.lua). No player state; empty on upgrade. Numbered 00228 on commerce/integration; renumbered at the i11a merge.
+- 00233: colead commerce tuning.recharge: append-only revision history of the recharge overlay (commerce_recharge_tuning stays the active row). Empty on upgrade. Numbered 00230 on commerce/integration; renumbered at the i11a merge.
+- 00238: T0103 CPO-16 V5: `operator_tuning_history` admits the new `tuning.shop.refresh` command name, the writer that sets or clears one shop type's forced refresh instant on the D476 shop overlay. Constraint only; no table or row change.

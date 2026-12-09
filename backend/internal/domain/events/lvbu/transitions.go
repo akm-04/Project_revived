@@ -68,7 +68,9 @@ func RandomTeam(state State, catalog Catalog, stream *cd.Stream) (Result, error)
 	out := Clone(state)
 	out.RandomIDs = ids
 	out.CurSelect = nil
-	result := Result{State: out, Reply: map[string]any{"partner_ids": FormatPipeIDs(ids)}}
+	// A list, not a pipe string: LvbuFestival.buyAndSelectTeam hands it to
+	// lvbu_select_hero, which indexes it (LvbuSelectHeroWindow.lua:305).
+	result := Result{State: out, Reply: map[string]any{"partner_ids": ids}}
 	if out.FreeChangeTimes > 0 {
 		out.FreeChangeTimes--
 		result.State = out
@@ -237,11 +239,14 @@ func requireCandidates(state State, team []int64, minimum, maximum int) error {
 }
 
 // rollTeam is the 1424 five-groups-of-three roll over the client hero pool.
+// The window offers one group per pick and refuses a claimed hero twice, so
+// every group draws from the heroes no earlier pick claimed.
 func rollTeam(catalog Catalog, stream *cd.Stream) ([]int64, error) {
 	if stream == nil {
 		return nil, ErrUnavailable
 	}
 	out := make([]int64, 0, RandomTeamSize)
+	claimed := make(map[int64]struct{}, RandomTeamSize)
 	for group := 0; group < TeamGroups; group++ {
 		poolIndex, err := pickWeighted(stream, len(catalog.TeamSelect), func(index int) int64 {
 			return catalog.TeamSelect[index].Weight
@@ -252,6 +257,9 @@ func rollTeam(catalog Catalog, stream *cd.Stream) ([]int64, error) {
 		pool := catalog.TeamSelect[poolIndex].DropID
 		candidates := make([]TeamHero, 0, len(catalog.TeamHero))
 		for _, hero := range catalog.TeamHero {
+			if _, taken := claimed[hero.HeroID]; taken {
+				continue
+			}
 			if hero.DropID == pool {
 				candidates = append(candidates, hero)
 			}
@@ -264,8 +272,16 @@ func rollTeam(catalog Catalog, stream *cd.Stream) ([]int64, error) {
 			if err != nil {
 				return nil, err
 			}
-			out = append(out, candidates[index].HeroID)
-			candidates = append(candidates[:index], candidates[index+1:]...)
+			picked := candidates[index].HeroID
+			out = append(out, picked)
+			claimed[picked] = struct{}{}
+			remaining := candidates[:0]
+			for _, candidate := range candidates {
+				if candidate.HeroID != picked {
+					remaining = append(remaining, candidate)
+				}
+			}
+			candidates = remaining
 		}
 	}
 	return out, nil

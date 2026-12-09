@@ -585,6 +585,16 @@ func (stalledRounds) ResolveDetached(context.Context, operation.Context, ids.UUI
 	return f
 }
 
+// ResolveBatchForClientBattle withholds the request-path wave too: T0089 moved
+// the START path from ResolveDetached to this seam.
+func (stalledRounds) ResolveBatchForClientBattle(_ context.Context, _ operation.Context, attempts []ids.UUID, _ combat.ClientBattleDecision) ([]combat.Resolved, error) {
+	failures := make([]error, len(attempts))
+	for index, attempt := range attempts {
+		failures[index] = &combat.AttemptResolveError{AttemptID: attempt, Err: cd.ErrResolverRetryable}
+	}
+	return nil, errors.Join(failures...)
+}
+
 // C05: an abandoned match is resolved and settled once by the reconcile provider.
 func TestI7C5COneOnOneReconcileAbandonedNative(t *testing.T) {
 	pool := pool(t)
@@ -850,6 +860,19 @@ func (rounds *oneOnOneStartStall) ResolveDetached(c context.Context, operationCo
 	flight := &combat.Flight{Done: make(chan struct{}), Err: cd.ErrResolverRetryable}
 	close(flight.Done)
 	return flight
+}
+
+// ResolveBatchForClientBattle stalls the START path's wave seam as well
+// (T0089): the request no longer enters ResolveDetached.
+func (rounds *oneOnOneStartStall) ResolveBatchForClientBattle(c context.Context, operationContext operation.Context, attempts []ids.UUID, decision combat.ClientBattleDecision) ([]combat.Resolved, error) {
+	if !rounds.stall {
+		return rounds.Combat.ResolveBatchForClientBattle(c, operationContext, attempts, decision)
+	}
+	failures := make([]error, len(attempts))
+	for index, attempt := range attempts {
+		failures[index] = &combat.AttemptResolveError{AttemptID: attempt, Err: cd.ErrResolverRetryable}
+	}
+	return nil, errors.Join(failures...)
 }
 
 // TestClosureE4OneOnOneStartReplayIdentityNative: a START whose only change is

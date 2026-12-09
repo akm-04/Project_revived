@@ -16,6 +16,7 @@ import (
 	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
+	"gxb.local/backend/v2/internal/foundation/receipt"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -24,10 +25,15 @@ const (
 	DefaultServerPageSize        = 100
 	DefaultSettlementOccurrences = 50
 	DefaultSettlementPlayers     = 200
-	DefaultGlobalGroupPageSize   = 100
+	// SettlementRankPage is one ranked settlement page. Each page is a bounded
+	// read and every recipient on it settles in its own transaction.
+	SettlementRankPage         = 100
+	DefaultGlobalGroupPageSize = 100
 	// MinigamePurgeAfter is the EA-16 ruling 13 progress CLEAR window.
 	MinigamePurgeAfter = 15 * 24 * time.Hour
 	MinigamePurgeBatch = 500
+	// FactPurgeBatch bounds one event fact retention delete (FB2).
+	FactPurgeBatch = 500
 )
 
 // MinigameChild is one built MINIGAME child keyed by activity id (EA-16). The
@@ -68,8 +74,10 @@ type PlayerSource interface {
 	PlayersOfServerAfterTx(context.Context, tx.Queryer, identity.LogicalServerID, identity.PlayerID, int) ([]PlayerRef, error)
 }
 
-// Mailer is the i5 settlement mail seam.
+// Mailer is the i5 settlement mail seam. The recycle step reserves the
+// rank-610 mail namespace before its i5 debit in the same player transaction.
 type Mailer interface {
+	LockRecipientsTx(context.Context, tx.Tx, []identity.PlayerID) error
 	DeliverTx(context.Context, tx.Tx, appi5.SettlementMailRequest) (mail.Record, bool, error)
 }
 
@@ -94,6 +102,20 @@ type Jobs struct {
 	// Directory enumerates every registered logical server for the global
 	// group join (EA-15 item 4), not only servers that already hold players.
 	Directory ServerDirectory
+	// Recycles is the generated post-end item redemption catalogue (T0058).
+	// Its zero value has no rules, so existing Jobs literals stay unchanged.
+	Recycles RecycleCatalog
+	// Stacks, Debits and Receipts are the shared i5/receipt seams the recycle
+	// step uses inside the caller's transaction.
+	Stacks   StackReader
+	Debits   StackDebiter
+	Receipts receipt.Store
+	// FactPurger is the optional event fact retention delete (FB2); nil keeps
+	// existing Jobs literals unchanged.
+	FactPurger FactPurger
+	// Notices is the publication auto-notice recompute (T0080); every tick
+	// refreshes the time-derived RUNNING/SCHEDULED notice window.
+	Notices NoticeReconciler
 
 	OccurrenceBatch int
 	PlayerPage      int
@@ -147,6 +169,11 @@ func (jobs Jobs) write(ctx context.Context, op operation.Context, name string, b
 	return err
 }
 
+// NoticeReconciler is the auto-notice refresh the maintenance tick runs.
+type NoticeReconciler interface {
+	ReconcileNotices(context.Context) error
+}
+
 func (jobs Jobs) newOperation() (operation.Context, error) {
 	if jobs.Operations.Clock == nil {
 		return operation.Context{}, ErrUnavailable
@@ -159,6 +186,16 @@ func (jobs Jobs) newOperation() (operation.Context, error) {
 // the global groups first, so a server created since the last tick joins every
 // running or scheduled global event (EA-15 item 4).
 func (jobs Jobs) MaterialiseCycle(ctx context.Context) error {
+	if err := jobs.materialiseCycle(ctx); err != nil {
+		return err
+	}
+	if jobs.Notices == nil {
+		return nil
+	}
+	return jobs.Notices.ReconcileNotices(ctx)
+}
+
+func (jobs Jobs) materialiseCycle(ctx context.Context) error {
 	if err := jobs.cycleReady(); err != nil {
 		return err
 	}
@@ -292,6 +329,20 @@ func (jobs Jobs) reconcileGroup(ctx context.Context, op operation.Context, group
 }
 
 func (jobs Jobs) joinServer(ctx context.Context, transaction tx.Tx, group GlobalGroup, server int64, at time.Time) error {
+	definition, err := jobs.Store.DefinitionTx(ctx, transaction, group.ActivityID, group.DefinitionRevision)
+	if err != nil {
+		return err
+	}
+	if definition == nil {
+		return nil
+	}
+	readiness, err := evaluateDefinitionReadiness(ctx, transaction, *definition, jobs.Modules, jobs.Hooks, jobs.Coverage)
+	if err != nil {
+		return err
+	}
+	if readiness.State != ReadinessReady {
+		return nil
+	}
 	settings, err := jobs.Store.EnsureSettingsTx(ctx, transaction, server, at)
 	if err != nil {
 		if errors.Is(err, ErrServerUnknown) {
@@ -299,7 +350,13 @@ func (jobs Jobs) joinServer(ctx context.Context, transaction tx.Tx, group Global
 		}
 		return err
 	}
-	overlaps, err := jobs.Store.OverlapsTx(ctx, transaction, server, group.ActivityID, group.StartsAt, group.EndsAt, 0)
+	var claimUntil *time.Time
+	if group.EndsAt != nil {
+		end := *group.EndsAt
+		until := end.Add(claimWindowFor(definition.Body, settings))
+		claimUntil = &until
+	}
+	overlaps, err := jobs.Store.OverlapsTx(ctx, transaction, server, group.ActivityID, group.StartsAt, claimUntil, 0)
 	if err != nil {
 		return err
 	}
@@ -314,13 +371,8 @@ func (jobs Jobs) joinServer(ctx context.Context, transaction tx.Tx, group Global
 	}
 	if group.EndsAt != nil {
 		end := *group.EndsAt
-		definition, err := occurrenceDefinition(ctx, jobs.Store, transaction, events.Occurrence{ActivityID: group.ActivityID, DefinitionRevision: group.DefinitionRevision})
-		if err != nil {
-			return err
-		}
-		claimUntil := end.Add(claimWindowFor(definition, settings))
 		occurrence.EndsAt = &end
-		occurrence.ClaimUntil = &claimUntil
+		occurrence.ClaimUntil = claimUntil
 	}
 	_, _, err = jobs.Store.InsertGroupOccurrenceTx(ctx, transaction, occurrence, group.CreatedByCommand, at)
 	return err
@@ -383,7 +435,7 @@ func (jobs Jobs) materialiseSlot(ctx context.Context, transaction tx.Tx, server 
 		return nil
 	}
 	slot.ClaimUntil = slot.EndsAt.Add(claimWindowFor(definition.Body, settings))
-	readiness, err := EvaluateReadiness(ctx, definition.Body, jobs.Modules, jobs.Hooks, jobs.Coverage)
+	readiness, err := evaluateDefinitionReadiness(ctx, transaction, *definition, jobs.Modules, jobs.Hooks, jobs.Coverage)
 	if err != nil {
 		return err
 	}
@@ -422,6 +474,9 @@ func (jobs Jobs) SettleDue(ctx context.Context) error {
 		return err
 	}
 	if err := jobs.purgeMinigames(ctx); err != nil {
+		return err
+	}
+	if err := jobs.purgePlayerFacts(ctx); err != nil {
 		return err
 	}
 	op, err := jobs.newOperation()
@@ -489,12 +544,14 @@ func (jobs Jobs) SettleOccurrence(ctx context.Context, op operation.Context, occ
 	if definition == nil {
 		return fmt.Errorf("events: settlement occurrence %d has no definition %d/%d", occurrence.ID, occurrence.ActivityID, occurrence.DefinitionRevision)
 	}
+	recycleRule, inCatalog := jobs.Recycles.Rule(occurrence.ActivityID)
+	clear, recycle := currencyCarryoverAction(definition.Body.CurrencyCarryover, inCatalog)
+	op, revision, err := jobs.settlementRevision(ctx, op, definition.Body, recycle || clear)
+	if err != nil {
+		return err
+	}
 	switch definition.Body.Archetype {
 	case events.ArchetypeTieredClaim:
-		op, revision, err := jobs.settlementRevision(ctx, op, definition.Body)
-		if err != nil {
-			return err
-		}
 		if err := jobs.settleTiers(ctx, op, occurrence, definition.Body, revision, at); err != nil {
 			return err
 		}
@@ -503,16 +560,42 @@ func (jobs Jobs) SettleOccurrence(ctx context.Context, op operation.Context, occ
 			return err
 		}
 	}
+	if clear {
+		if err := jobs.clearCurrency(ctx, op, occurrence, definition.Body.CurrencyItemIDs); err != nil {
+			return err
+		}
+	} else if recycle {
+		if err := jobs.recycleLeftovers(ctx, op, occurrence, recycleRule, at); err != nil {
+			return err
+		}
+	}
 	return jobs.settleMark(ctx, op, occurrence.ID, at)
 }
 
+// currencyCarryoverAction is CPO-24's per-definition switch. An empty policy
+// keeps T0058's recycle contract (and its existing tests); explicit KEEP opts
+// out of both recycling and clearing; CLEAR wipes the named currency instead of
+// converting it.
+func currencyCarryoverAction(carryover events.CurrencyCarryover, catalogHasRule bool) (clear, recycle bool) {
+	switch carryover {
+	case events.CurrencyCarryoverClear:
+		return true, false
+	case events.CurrencyCarryoverKeep:
+		return false, false
+	default:
+		return false, catalogHasRule
+	}
+}
+
 // settlementRevision pins the active content revision once for the occurrence
-// when a tier holds a hero, the same rule MID 231 follows (D02).
-func (jobs Jobs) settlementRevision(ctx context.Context, op operation.Context, definition events.Definition) (operation.Context, string, error) {
-	if !definitionHasHeroTier(definition) {
+// when a tier holds a hero or a stack debit applies, the same rule MID 231
+// follows (D02). The recycle and currency-clear debits require a pinned revision.
+func (jobs Jobs) settlementRevision(ctx context.Context, op operation.Context, definition events.Definition, pinContent bool) (operation.Context, string, error) {
+	heroTier := definitionHasHeroTier(definition)
+	if !heroTier && !pinContent {
 		return op, "", nil
 	}
-	if jobs.Content == nil || !jobs.ClaimGrant.ready() {
+	if jobs.Content == nil || heroTier && !jobs.ClaimGrant.ready() {
 		return op, "", ErrUnavailable
 	}
 	revision := ""
@@ -537,16 +620,7 @@ func (jobs Jobs) settleTiers(ctx context.Context, op operation.Context, occurren
 			return nil
 		}
 		if err := jobs.deliverTierPage(ctx, op, occurrence, definition, players, revision, at); err != nil {
-			var refusal *tierRefusal
-			if !errors.As(err, &refusal) {
-				return err
-			}
-			// The abort rolled the page back; record the refused tier so the
-			// retried page skips it and the occurrence still settles (E4c).
-			if err := jobs.recordRefusal(ctx, op, refusal, at); err != nil {
-				return err
-			}
-			continue
+			return err
 		}
 		after = players[len(players)-1].PlayerID
 		if len(players) < pageSize {
@@ -567,19 +641,41 @@ func (jobs Jobs) playersAfter(ctx context.Context, op operation.Context, server 
 	return page, err
 }
 
+// deliverTierPage settles one player page tuple by tuple. Each
+// (occurrence, player, tier) runs in its own transaction: the page read stays
+// lock-free and no transaction mixes two players or two tiers, so settlement
+// never acquires a rank below a lock it already holds (EVENTS_SETTLEMENT_OVERFLOW_V1
+// ruling 2).
 func (jobs Jobs) deliverTierPage(ctx context.Context, op operation.Context, occurrence events.Occurrence, definition events.Definition, players []PlayerRef, revision string, at time.Time) error {
-	return jobs.write(ctx, op, "events-settlement-mail", func(txCtx context.Context, scope tx.Scope) error {
-		for _, player := range players {
-			for _, tier := range definition.Tiers {
-				if player.Level < tier.Requirement.Value {
-					continue
-				}
-				if err := jobs.deliverTier(txCtx, scope.Tx, occurrence, player, tier, op, revision, at); err != nil {
-					return err
-				}
+	for _, player := range players {
+		for _, tier := range definition.Tiers {
+			if player.Level < tier.Requirement.Value {
+				continue
+			}
+			err := jobs.deliverTierTuple(ctx, op, occurrence, player, tier, revision, at)
+			if err == nil {
+				continue
+			}
+			var refusal *tierRefusal
+			if !errors.As(err, &refusal) {
+				return err
+			}
+			// The refused tuple rolled back on its own, so only its ledger row
+			// is written and the occurrence still settles (E4c).
+			if err := jobs.recordRefusal(ctx, op, refusal, at); err != nil {
+				return err
 			}
 		}
-		return nil
+	}
+	return nil
+}
+
+// deliverTierTuple is the single-tuple transaction: claim-ledger guard, reward
+// delivery and the durable effect commit or roll back together. A retry is
+// safe because the claim row and the mail/grant source identities are unique.
+func (jobs Jobs) deliverTierTuple(ctx context.Context, op operation.Context, occurrence events.Occurrence, player PlayerRef, tier events.Tier, revision string, at time.Time) error {
+	return jobs.write(ctx, op, "events-settlement-tier", func(txCtx context.Context, scope tx.Scope) error {
+		return jobs.deliverTier(txCtx, scope.Tx, occurrence, player, tier, op, revision, at)
 	})
 }
 
@@ -599,6 +695,12 @@ func (jobs Jobs) deliverTier(ctx context.Context, transaction tx.Tx, occurrence 
 		return tierRefused(occurrence.ID, player.PlayerID, tier.ID, err)
 	}
 	key := settlementSourceKey(occurrence.ID, player.PlayerID, tier.ID)
+	// The rank-610 mail namespace is taken before the claim insert: a tuple never
+	// writes a claim row below a lock it depends on (EVENTS_SETTLEMENT_OVERFLOW_V1
+	// ruling 3; D01 prepare-before-write). DeliverTx re-enters the same lock.
+	if err := jobs.Mail.LockRecipientsTx(ctx, transaction, []identity.PlayerID{player.PlayerID}); err != nil {
+		return err
+	}
 	claim := Claim{PlayerID: int64(player.PlayerID), OccurrenceID: occurrence.ID, Tier: tier.ID, Period: ClaimPeriodPermanent, Choice: 1, ClaimedAt: at.UTC(), GrantReceipt: key}
 	if _, inserted, err := jobs.Store.InsertClaimTx(ctx, transaction, claim); err != nil {
 		return err
@@ -614,9 +716,21 @@ func (jobs Jobs) deliverTier(ctx context.Context, transaction tx.Tx, occurrence 
 }
 
 // deliverHeroTier settles a tier whose choice holds a hero by the MID 231 grant,
-// because system mail cannot carry one (E4c). The claim row is the guard and
-// the grant's business key makes the tier at-most-once.
+// because system mail cannot carry one. Locks close in ruling 3 order before the
+// claim write: HeroRoot (400) -> characterhero hero write -> i5 mail/economy
+// locks (610/700/722, taken inside the grant) -> claim. The grant's business key
+// makes the tier at-most-once, so the claim row follows the grant and a raced
+// claim insert rolls the whole tuple back (D01, D11).
 func (jobs Jobs) deliverHeroTier(ctx context.Context, transaction tx.Tx, occurrence events.Occurrence, player PlayerRef, tier events.Tier, op operation.Context, revision string, at time.Time) error {
+	actor := identity.ActorContext{LogicalServerID: identity.LogicalServerID(occurrence.LogicalServerID), PlayerID: player.PlayerID}
+	// Earned settlement fragments are never forfeited to a full stack: the
+	// excess waits in GRANT_OVERFLOW mail (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 4).
+	if _, err := jobs.ClaimGrant.GrantWithOptions(ctx, transaction, actor, op, &occurrence, tier, 1, revision, appi5.GrantTxOptions{AllowOverflowMail: true}); err != nil {
+		if errors.Is(err, ErrClaimRejected) || appi5.IsPermanentGrantRefusal(err) {
+			return tierRefused(occurrence.ID, player.PlayerID, tier.ID, err)
+		}
+		return err
+	}
 	claim := Claim{
 		PlayerID: int64(player.PlayerID), OccurrenceID: occurrence.ID, Tier: tier.ID,
 		Period: ClaimPeriodPermanent, Choice: 1, ClaimedAt: at.UTC(),
@@ -625,17 +739,17 @@ func (jobs Jobs) deliverHeroTier(ctx context.Context, transaction tx.Tx, occurre
 	if _, inserted, err := jobs.Store.InsertClaimTx(ctx, transaction, claim); err != nil {
 		return err
 	} else if !inserted {
-		return nil
-	}
-	actor := identity.ActorContext{LogicalServerID: identity.LogicalServerID(occurrence.LogicalServerID), PlayerID: player.PlayerID}
-	if _, err := jobs.ClaimGrant.Grant(ctx, transaction, actor, op, &occurrence, tier, 1, revision); err != nil {
-		if errors.Is(err, ErrClaimRejected) || appi5.IsPermanentGrantRefusal(err) {
-			return tierRefused(occurrence.ID, player.PlayerID, tier.ID, err)
-		}
-		return err
+		// A concurrent tuple committed this claim after the read-only guard at
+		// deliverTier; its grant owns the business key, so this transaction must
+		// not commit a second effect. Retry re-reads the claim and skips.
+		return tx.MarkDefiniteAbort(errSettlementClaimRaced)
 	}
 	return nil
 }
+
+// errSettlementClaimRaced aborts a tuple whose claim row a concurrent tuple
+// already committed; the retry finds the claim and skips it.
+var errSettlementClaimRaced = errors.New("events: settlement claim raced a concurrent tuple")
 
 // tierRefusal is a permanently ungrantable (player, tier) of one occurrence.
 // The page transaction is aborted; settleTiers records the refusal and retries.
@@ -710,16 +824,60 @@ func settlementSourceKey(occurrenceID int64, playerID identity.PlayerID, tier in
 // settleMinigame calls the built child settler of the occurrence's activity.
 // Event 1083 settles nothing before L3: the child only proves it exists. A
 // module removed from the composition root settles as nothing, so a stale
-// occurrence never wedges the job (EA-17 section 6).
+// occurrence never wedges the job (EA-17 section 6). The child's own settlement
+// runs in its own transaction; ranked rewards follow tuple by tuple.
 func (jobs Jobs) settleMinigame(ctx context.Context, op operation.Context, occurrence events.Occurrence, at time.Time) error {
 	child := jobs.Modules.Minigame(occurrence.ActivityID)
 	if child == nil {
 		log.Printf("events: settlement occurrence %d activity %d has no MINIGAME module; nothing to settle", occurrence.ID, occurrence.ActivityID)
 		return nil
 	}
-	return jobs.write(ctx, op, "events-settlement-minigame", func(ctx context.Context, scope tx.Scope) error {
+	if err := jobs.write(ctx, op, "events-settlement-minigame", func(ctx context.Context, scope tx.Scope) error {
 		return child.SettleMinigameTx(ctx, scope.Tx, occurrence, at)
-	})
+	}); err != nil {
+		return err
+	}
+	ranked, ok := child.(RankedSettler)
+	if !ok {
+		return nil
+	}
+	return jobs.settleRanked(ctx, op, occurrence, ranked, at)
+}
+
+// settleRanked walks every eligible ranked recipient in bounded pages and
+// delivers one recipient per transaction. No transaction mixes two players, so
+// a transient failure aborts only its recipient and leaves the occurrence
+// unsettled for the next run (EVENTS_SETTLEMENT_OVERFLOW_V1 ruling 2). The
+// source key of each mail keeps a rerun idempotent.
+func (jobs Jobs) settleRanked(ctx context.Context, op operation.Context, occurrence events.Occurrence, ranked RankedSettler, at time.Time) error {
+	after := int64(0)
+	for {
+		var page []RankEntry
+		err := jobs.read(ctx, op, "events-settlement-ranked-page", func(ctx context.Context, scope tx.Scope) error {
+			loaded, err := ranked.RankedPageTx(ctx, scope.Tx, occurrence, after, SettlementRankPage)
+			page = loaded
+			return err
+		})
+		if err != nil {
+			return err
+		}
+		if len(page) == 0 {
+			return nil
+		}
+		for _, entry := range page {
+			recipient := entry
+			err := jobs.write(ctx, op, "events-settlement-ranked-recipient", func(ctx context.Context, scope tx.Scope) error {
+				return ranked.SettleRankedRecipientTx(ctx, scope.Tx, occurrence, recipient, at)
+			})
+			if err != nil {
+				return err
+			}
+		}
+		after = page[len(page)-1].Rank
+		if len(page) < SettlementRankPage {
+			return nil
+		}
+	}
 }
 
 // purgeMinigames deletes one bounded batch of each child's progress rows whose
@@ -744,6 +902,17 @@ func (jobs Jobs) purgeMinigames(ctx context.Context) error {
 			continue
 		}
 		if err := jobs.write(ctx, op, "events-minigame-purge", func(ctx context.Context, scope tx.Scope) error {
+			// H5: a closed occurrence with an unfinished battle run keeps its
+			// rows until the run settles; every other child still purges.
+			if gate, gated := child.(PendingBattlePurgeGate); gated {
+				blocked, err := gate.PurgeBlockedTx(ctx, scope.Tx, cutoff)
+				if err != nil {
+					return err
+				}
+				if blocked {
+					return nil
+				}
+			}
 			_, err := child.PurgeMinigameTx(ctx, scope.Tx, cutoff, MinigamePurgeBatch)
 			return err
 		}); err != nil {
@@ -751,6 +920,26 @@ func (jobs Jobs) purgeMinigames(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// purgePlayerFacts deletes one bounded batch of facts past the same 15-day
+// retention ceiling the minigame progress uses (FB2).
+func (jobs Jobs) purgePlayerFacts(ctx context.Context) error {
+	if jobs.FactPurger == nil {
+		return nil
+	}
+	if jobs.Clock == nil {
+		return ErrUnavailable
+	}
+	op, err := jobs.newOperation()
+	if err != nil {
+		return err
+	}
+	cutoff := jobs.Clock.Now().UTC().Add(-MinigamePurgeAfter)
+	return jobs.write(ctx, op, "events-player-facts-purge", func(ctx context.Context, scope tx.Scope) error {
+		_, err := jobs.FactPurger.PurgeEventPlayerFactsBeforeTx(ctx, scope.Tx, cutoff, FactPurgeBatch)
+		return err
+	})
 }
 
 func (jobs Jobs) settleMark(ctx context.Context, op operation.Context, occurrenceID int64, at time.Time) error {

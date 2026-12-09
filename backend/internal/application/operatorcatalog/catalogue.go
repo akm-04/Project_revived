@@ -63,6 +63,9 @@ type ItemPresentation struct {
 	// SkinHeroName is the girl a skin item unlocks, resolved from the compiled
 	// appearance catalogue; empty for every non-skin row.
 	SkinHeroName string
+	// SkinCardID is the appearance model id a skin item unlocks. The home-card
+	// portrait is images/home_card/<SkinCardID+1000>.png (HeroShowWindow.lua:353).
+	SkinCardID int64
 }
 
 // Entry is one exported catalogue row. ID stays the backend definition key the
@@ -82,6 +85,8 @@ type Entry struct {
 	Name      string `json:"name"`
 	Icon      string `json:"icon"`
 	Rarity    int64  `json:"rarity,omitempty"`
+	// CardID is the skin's appearance model id, absent for non-skin rows.
+	CardID *int64 `json:"card_id,omitempty"`
 }
 
 // Category is one picker bucket: the client item type, its client-derived
@@ -182,6 +187,10 @@ func Build(resources []Resource, items []ItemPresentation, generatedAt time.Time
 			}
 			if presentation.SubType == skinSubType && presentation.SkinHeroName != "" {
 				entry.Name = presentation.Name + " (" + presentation.SkinHeroName + " skin)"
+			}
+			if presentation.SubType == skinSubType && presentation.SkinCardID > 0 {
+				cardID := presentation.SkinCardID
+				entry.CardID = &cardID
 			}
 		} else if presentation, found := ScalarPresentations[resource.ResourceKey]; found {
 			entry.Name, entry.Icon = presentation.Name, presentation.Icon

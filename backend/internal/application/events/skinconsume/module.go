@@ -15,5 +15,6 @@ func Module(child Child) appevents.Module {
 		Archetype:  events.ArchetypeMinigame,
 		Details:    child,
 		Minigame:   child,
+		Claims:     child,
 	}
 }

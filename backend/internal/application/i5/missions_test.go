@@ -22,6 +22,7 @@ type missionMemory struct {
 	observedRevision string
 	value            int64
 	gate             bool
+	allDay           bool
 	heroes           []int64
 	inserts          int
 }
@@ -92,6 +93,9 @@ func (m *missionMemory) MissionRosterTx(context.Context, tx.Queryer, MissionScop
 func (m *missionMemory) ObserveMissionTx(_ context.Context, _ tx.Queryer, scope MissionScope, _ []character.Hero, _ objective.MissionDefinition, _ int64, _ *MissionReadMemo) (MissionObservation, error) {
 	m.observedRevision = scope.ContentRevision
 	return MissionObservation{GatePassed: m.gate, Value: m.value}, nil
+}
+func (m *missionMemory) MealAllDayTx(context.Context, tx.Queryer, MissionScope) (bool, error) {
+	return m.allDay, nil
 }
 
 func TestMissionMaterializationKeepsPinnedDefinitionAfterContentActivation(t *testing.T) {

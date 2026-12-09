@@ -152,7 +152,6 @@
    }
   },
   "emits": [
-   "CAMPAIGN_CHALLENGE_WIN",
    "CAMPAIGN_NORMAL_WIN",
    "CAMPAIGN_SUPER_WIN",
    "CAMPAIGN_SWEEP",
@@ -199,7 +198,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/campaign_dispatcher.go",
-    "line": 42
+    "line": 43
    },
    "mid": 112,
    "name": "LOAD_WORLD_MAP"
@@ -207,7 +206,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/campaign_dispatcher.go",
-    "line": 42
+    "line": 43
    },
    "mid": 113,
    "name": "FIGHT"
@@ -215,7 +214,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/campaign_dispatcher.go",
-    "line": 42
+    "line": 43
    },
    "mid": 114,
    "name": "FIGHT_RESULT"
@@ -223,7 +222,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/campaign_dispatcher.go",
-    "line": 42
+    "line": 43
    },
    "mid": 115,
    "name": "LOAD_TRIAL_INFOS"
@@ -231,7 +230,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/campaign_dispatcher.go",
-    "line": 42
+    "line": 43
    },
    "mid": 116,
    "name": "RESET_CAMPAIGN"
@@ -239,7 +238,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/campaign_dispatcher.go",
-    "line": 42
+    "line": 43
    },
    "mid": 117,
    "name": "SWEEP_CAMPAIGN"
@@ -247,7 +246,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/campaign_dispatcher.go",
-    "line": 42
+    "line": 43
    },
    "mid": 118,
    "name": "GET_BONUS_AWARD"
@@ -255,7 +254,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/campaign_dispatcher.go",
-    "line": 42
+    "line": 43
    },
    "mid": 122,
    "name": "GET_MAXLEVEL"
@@ -263,7 +262,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/campaign_dispatcher.go",
-    "line": 42
+    "line": 43
    },
    "mid": 123,
    "name": "CHALLENGEINFO"
@@ -271,7 +270,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/campaign_dispatcher.go",
-    "line": 42
+    "line": 43
    },
    "mid": 2064,
    "name": "GET_STORY_DROP_PARTNER"
@@ -279,7 +278,7 @@
   {
    "handler": {
     "file": "internal/adapters/stockruntime/campaign_dispatcher.go",
-    "line": 42
+    "line": 43
    },
    "mid": 2576,
    "name": "GET_CHAPTER_GACHA_AWARD"
@@ -297,6 +296,7 @@
  ],
  "tables": {
   "owned": [
+   "campaign_drop_tuning",
    "campaign_nodes",
    "campaign_players"
   ],
@@ -342,9 +342,15 @@
    "awakening_test.go",
    "awards_test.go",
    "balance_test.go",
+   "campaign_drop_tuning_native_test.go",
+   "dropmodifier_test.go",
    "e2_drop_hook_native_test.go",
    "reads_test.go",
-   "start_choice_conformance_test.go"
+   "settle_grant_test.go",
+   "start_choice_conformance_test.go",
+   "stick_drops_test.go",
+   "sweep_facts_test.go",
+   "trial_hooks_test.go"
   ]
  }
 }

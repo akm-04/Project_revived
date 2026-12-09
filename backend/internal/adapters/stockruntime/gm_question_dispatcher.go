@@ -58,10 +58,14 @@ func (dispatcher GMQuestionDispatcher) Dispatch(ctx context.Context, request htt
 	rows := make([]any, 0, len(entries))
 	for _, entry := range entries {
 		rows = append(rows, map[string]any{"talker_id": int64(entry.Question.Player), "player_id": int64(entry.Question.Player), "talker_name": entry.Profile.Name, "player_type": int64(0), "msg": entry.Question.Message, "created_time": entry.Question.AskedAt.Unix()})
+		if entry.Answer != nil {
+			rows = append(rows, map[string]any{"talker_id": int64(10000), "player_id": int64(0), "talker_name": "GM", "player_type": int64(0), "msg": entry.Answer.Message, "created_time": entry.Answer.AnsweredAt.Unix()})
+		}
 	}
 	return okI5(map[string]any{"list": rows})
 }
 
 var gmQuestionFailureRows = []failureRow{
 	{match: domain.ErrQuestion, class: failureRefusal, code: unprovenRefusalCode},
+	{match: domain.ErrNotAllowed, class: failureRefusal, code: unprovenRefusalCode},
 }

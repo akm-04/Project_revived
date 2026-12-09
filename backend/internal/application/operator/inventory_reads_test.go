@@ -54,7 +54,7 @@ func TestServerListJoinsTheLiveCountPerServer(t *testing.T) {
 	service := ServerReadService{
 		Runner:     tx.Runner{DB: inventoryRunner{}},
 		Operations: operationForInventoryTest(),
-		Servers:    fakeServerDirectory{servers: []OperatorServer{{ServerID: 1, Name: "One", Open: true}, {ServerID: 2, Name: "Two"}}},
+		Servers:    fakeServerDirectory{servers: []OperatorServer{{ServerID: 1, Name: "One", TimeZone: "GMT+8", Open: true}, {ServerID: 2, Name: "Two", TimeZone: "GMT+8"}}},
 		Online:     fakeOnlineCounter{counts: map[int64]int64{1: 7}},
 	}
 	page, err := service.List(context.Background())
@@ -64,7 +64,7 @@ func TestServerListJoinsTheLiveCountPerServer(t *testing.T) {
 	if len(page.Servers) != 2 {
 		t.Fatalf("servers = %+v", page.Servers)
 	}
-	if page.Servers[0].ServerID != 1 || page.Servers[0].OnlineCount != 7 || !page.Servers[0].Open {
+	if page.Servers[0].ServerID != 1 || page.Servers[0].OnlineCount != 7 || page.Servers[0].TimeZone != "GMT+8" || !page.Servers[0].Open {
 		t.Fatalf("server 1 = %+v", page.Servers[0])
 	}
 	if page.Servers[1].ServerID != 2 || page.Servers[1].OnlineCount != 0 || page.Servers[1].Open {

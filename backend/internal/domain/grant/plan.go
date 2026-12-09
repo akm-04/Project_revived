@@ -56,6 +56,10 @@ func (s SourceIdentity) LegacySemanticKeyV1() string {
 	return hex.EncodeToString(h[:])
 }
 
+// MetadataNonQualifying marks a credit that returns reserved value rather than
+// creating earned income, for example an auction escrow refund (D08).
+const MetadataNonQualifying = "non_qualifying"
+
 type Line struct {
 	Kind        LineKind
 	ResourceKey string

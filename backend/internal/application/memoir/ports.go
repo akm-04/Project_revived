@@ -52,6 +52,9 @@ type Combat interface {
 	AttestReportTx(context.Context, tx.Tx, combat.ReportRequest) (combat.SummaryAttested, error)
 	CloseTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Closed, error)
 	Resolve(context.Context, operation.Context, ids.UUID) (combat.Resolved, error)
+	// ResolveForClientBattle is the memoir finish request path's explicit client
+	// battle decision (CLIENT_BATTLE_ROUTE_V3 ruling 3); info and abandon keep Resolve.
+	ResolveForClientBattle(context.Context, operation.Context, ids.UUID, combat.ClientBattleDecision) (combat.Resolved, error)
 	TerminalTx(context.Context, tx.Tx, combat.TerminalRequest) (combat.Settled, error)
 }
 type Grants interface {

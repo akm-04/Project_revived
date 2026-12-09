@@ -40,7 +40,7 @@ var uniqueWhileQueued = river.UniqueOpts{ByArgs: true, ByState: []rivertype.JobS
 
 // Jobs is the ranking application surface the workers re-enter.
 type Jobs interface {
-	RefreshActiveScores(context.Context, operation.Context, []playerroot.Root) error
+	RefreshActiveScores(context.Context, operation.Context) error
 	BackfillScores(context.Context, operation.Context, []playerroot.Root) error
 	SettleBoardBoundaries(context.Context, operation.Context, []playerroot.Root) error
 }
@@ -83,6 +83,19 @@ func (r jobRunner) run(c context.Context) error {
 	return r.Run(c, op, roots)
 }
 
+// runRefresh needs no player list: the service walks each server's durable
+// cursor through the I4 adapter, so the job never enumerates every player.
+func (r jobRunner) runRefresh(c context.Context) error {
+	if r.Jobs == nil {
+		return errors.New("ranking worker dependencies unavailable")
+	}
+	op, e := r.Operations.New(policy.Set{})
+	if e != nil {
+		return e
+	}
+	return r.Jobs.RefreshActiveScores(c, op)
+}
+
 type scoreRefreshWorker struct {
 	river.WorkerDefaults[refreshArgs]
 	jobRunner
@@ -92,7 +105,7 @@ func (w *scoreRefreshWorker) Work(c context.Context, job *river.Job[refreshArgs]
 	if w == nil {
 		return errors.New("nil ranking refresh worker")
 	}
-	return w.run(c)
+	return w.runRefresh(c)
 }
 
 type scoreBackfillWorker struct {
@@ -125,7 +138,7 @@ func Register(workers *river.Workers, jobs Jobs, roots Roots) error {
 		return errors.New("ranking worker registration requires workers, jobs and roots")
 	}
 	factory := operation.Factory{Clock: clock.System{}}
-	refresh := &scoreRefreshWorker{jobRunner: jobRunner{Jobs: jobs, Operations: factory, Roots: roots, Run: jobs.RefreshActiveScores}}
+	refresh := &scoreRefreshWorker{jobRunner: jobRunner{Jobs: jobs, Operations: factory}}
 	backfill := &scoreBackfillWorker{jobRunner: jobRunner{Jobs: jobs, Operations: factory, Roots: roots, Run: jobs.BackfillScores}}
 	settle := &boardSettleWorker{jobRunner: jobRunner{Jobs: jobs, Operations: factory, Roots: roots, Run: jobs.SettleBoardBoundaries}}
 	if e := river.AddWorkerSafely(workers, refresh); e != nil {

@@ -47,6 +47,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/logicalserver"
+	"gxb.local/backend/v2/internal/foundation/clock"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -114,7 +115,9 @@ func combatService(t *testing.T, p *pg.Pool) combat.Service {
 	cs := contentstore.Store{Queryer: p}
 	library := libraryService(p, p)
 	heroes := characterstore.HeroBootstrapProjection{Content: cs, Library: library, Dorm: dormService(p, p), Book: bookService(p, p), Course: courseService(p, p), Inscription: inscriptionService(p, p), Element: elementService(p, p), Spirit: spiritService(p, p), Evolution: evolutionService(p, p)}
-	return combat.Service{Rules: corpus, Keys: combatKeys{}, Worker: combatLauncher(t), Store: combatstore.Store{}, Content: cs, Runner: tx.Runner{DB: p}, Fresh: p,
+	launcher := combatLauncher(t)
+	return combat.Service{Rules: corpus, Keys: combatKeys{}, Worker: launcher, Store: combatstore.Store{}, Content: cs, Runner: tx.Runner{DB: p}, Fresh: p,
+		Routes: combatstore.Store{}, Devices: combat.NewDeviceFailureCache(clock.System{}), Prepare: launcher,
 		Inputs: combat.Inputs{Heroes: heroes, Pets: characterstore.PetBootstrapProjection{Content: cs}, Stats: rawBirthStats(p), Awakening: rawBirthReader(), Collection: library, Conquer: conquerService(p), Stacks: i5store.Store{Queryer: p}}}
 }
 

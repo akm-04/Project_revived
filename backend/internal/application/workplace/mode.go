@@ -61,7 +61,7 @@ func withRevision(op operation.Context, rev string) (operation.Context, error) {
 	return op, err
 }
 func (s Mode) pin(c context.Context, op operation.Context) (operation.Context, error) {
-	if s.Fresh == nil || s.Store == nil || s.Content == nil || s.Fence == nil || s.Functions == nil || s.Directory == nil || s.Campaigns == nil || s.Heroes == nil || s.HeroLocks == nil || s.Values == nil || s.Privileges == nil || s.Facts == nil || s.Combat == nil || s.Stats == nil || s.Opponents == nil || s.HeroWire == nil || s.Receipts == nil || s.ReceiptRead == nil || s.Broadcast == nil || s.Rental == nil || s.BattleObserver == nil {
+	if s.Fresh == nil || s.Store == nil || s.Content == nil || s.Fence == nil || s.Functions == nil || s.Directory == nil || s.Campaigns == nil || s.Heroes == nil || s.HeroLocks == nil || s.Values == nil || s.Counters == nil || s.Privileges == nil || s.Facts == nil || s.Combat == nil || s.Stats == nil || s.Opponents == nil || s.HeroWire == nil || s.Receipts == nil || s.ReceiptRead == nil || s.Broadcast == nil || s.BattleObserver == nil {
 		return op, d.ErrUnavailable
 	}
 	if _, ok := op.Policies.Get("content"); ok {
@@ -81,8 +81,11 @@ func (s Mode) admit(c context.Context, sc gen.TimedScope, a identity.ActorContex
 	if err != nil {
 		return err
 	}
-	if !ok || sc.Operation.DecisionAt().Before(gate.EligibleAt) {
-		return d.ErrRefused
+	if !ok {
+		return fmt.Errorf("%w: function 9 has no eligibility row", d.ErrRefused)
+	}
+	if sc.Operation.DecisionAt().Before(gate.EligibleAt) {
+		return fmt.Errorf("%w: function 9 opens at %s, now %s", d.ErrRefused, gate.EligibleAt.UTC().Format(time.RFC3339), sc.Operation.DecisionAt().UTC().Format(time.RFC3339))
 	}
 	return nil
 }
@@ -127,13 +130,6 @@ func (s Mode) run(c context.Context, a identity.ActorContext, name string, reque
 			h, e := s.HeroLocks.LockHeroByPartnerIDTx(c, sc.Tx, a.PlayerID, pid)
 			if e != nil {
 				return e
-			}
-			offered, e := s.Rental.HeroOfferedTx(c, sc.Tx, a.PlayerID, pid)
-			if e != nil {
-				return e
-			}
-			if offered {
-				return d.ErrRefused
 			}
 			h.Kind, e = s.Content.HeroKindTx(c, sc.Tx, h.CreationContentRevision, h.TableID)
 			if e != nil {
@@ -272,15 +268,15 @@ func (s Mode) Load(c context.Context, a identity.ActorContext, op operation.Cont
 		if err != nil {
 			return nil, err
 		}
-		anchor := int64(0)
-		if sp.State.RegenAnchorAt != nil {
-			anchor = sp.State.RegenAnchorAt.Unix()
+		counters, err := s.Counters.ReadBuyTx(c, sc.Tx, a.PlayerID, modes.Day(sc.Operation.DecisionAt()))
+		if err != nil {
+			return nil, err
 		}
 		teams := []map[string]any{}
 		for _, l := range v.catalog.Locations {
 			teams = append(teams, team(v, r, l.ID))
 		}
-		return map[string]any{"teams_info": teams, "sp_info": map[string]any{"sp": sp.Amount, "sp_last_refresh_time": anchor, "refresh_sp_times": int64(0)}}, nil
+		return map[string]any{"teams_info": teams, "sp_info": spWire(sp, counters.WorkplaceSP)}, nil
 	})
 }
 func (s Mode) SP(c context.Context, a identity.ActorContext, op operation.Context) (map[string]any, error) {
@@ -294,18 +290,6 @@ func (s Mode) Log(c context.Context, a identity.ActorContext, op operation.Conte
 	return s.run(c, a, "log", nil, nil, op, func(c context.Context, sc gen.TimedScope, v view, r *d.State) (map[string]any, error) {
 		return map[string]any{"records": r.Diary}, nil
 	})
-}
-
-// BusyTx is the typed occupancy read for I9-9 Lending; the caller owns identity admission/locks.
-func (s Mode) BusyTx(c context.Context, q tx.Queryer, p identity.PlayerID, partner int64) (bool, error) {
-	r, _, err := s.Store.ReadTx(c, q, p)
-	return r.Busy(partner), err
-}
-
-// BusyPartnersTx is the bounded list form of BusyTx.
-func (s Mode) BusyPartnersTx(c context.Context, q tx.Queryer, p identity.PlayerID) ([]int64, error) {
-	r, _, err := s.Store.ReadTx(c, q, p)
-	return r.BusyPartners(), err
 }
 
 func ownerOp(sc gen.TimedScope) operation.Context {

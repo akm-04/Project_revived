@@ -14,6 +14,7 @@ import (
 	"gxb.local/backend/v2/internal/application/combat"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	"gxb.local/backend/v2/internal/application/i5"
+	campaign "gxb.local/backend/v2/internal/domain/campaign"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -105,14 +106,15 @@ func (s Service) Start(c context.Context, a identity.ActorContext, r StartComman
 	if err != nil {
 		return FightView{}, err
 	}
+	decision := combat.RequestClientBattle(c, a, cd.ModeTopFloor)
 	openReplay := found && latest.Fingerprint == fp && latest.Status == d.StatusStarted
 	settledReplay := found && latest.Fingerprint == fp && slices.Equal(latest.Formation, r.Formation) && latest.PetID == r.PetID && now.Sub(latest.StartedAt) < replayWindow
 	if openReplay || settledReplay {
-		return s.finish(c, latest, op)
+		return s.finish(c, latest, op, &decision)
 	}
 	// Server-authoritative results always apply: an abandoned fight settles first.
 	if found && latest.Status == d.StatusStarted {
-		view, err := s.finish(c, latest, op)
+		view, err := s.finish(c, latest, op, &decision)
 		if err != nil {
 			return FightView{}, err
 		}
@@ -136,7 +138,7 @@ func (s Service) Start(c context.Context, a identity.ActorContext, r StartComman
 	if err != nil {
 		return FightView{}, err
 	}
-	return s.finish(c, fight, op)
+	return s.finish(c, fight, op, &decision)
 }
 
 type startEvidence struct {
@@ -225,6 +227,9 @@ func (s Service) admit(c context.Context, sc gen.TimedScope, a identity.ActorCon
 			return d.Fight{}, err
 		}
 	}
+	if err = s.refuseChangedSeal(c, sc.Tx, a.PlayerID, r.Formation, enemy); err != nil {
+		return d.Fight{}, err
+	}
 	defenders, pets, err := s.defenders(c, sc.Tx, catalog, enemy, enemyRank)
 	if err != nil {
 		return d.Fight{}, err
@@ -312,10 +317,20 @@ func (s Service) defenders(c context.Context, q tx.Queryer, catalog d.Catalog, o
 	return heroes, pets, nil
 }
 
-// finish resolves a started fight outside locks, settles it once and builds the result view.
-func (s Service) finish(c context.Context, f d.Fight, op operation.Context) (FightView, error) {
+// finish resolves a started fight outside locks, settles it once and builds the
+// result view. decision is the START request's explicit client battle decision
+// (CLIENT_BATTLE_ROUTE_V3 ruling 3); the reconciler passes nil and is SERVER.
+func (s Service) finish(c context.Context, f d.Fight, op operation.Context, decision *combat.ClientBattleDecision) (FightView, error) {
 	if f.Status == d.StatusStarted {
-		_, err := s.Combat.Resolve(c, op, f.AttemptID)
+		var err error
+		if decision == nil {
+			_, err = s.Combat.Resolve(c, op, f.AttemptID)
+		} else {
+			_, err = s.Combat.ResolveForClientBattle(c, op, f.AttemptID, *decision)
+		}
+		if combat.IsClientBattleRequired(err) {
+			return FightView{}, err
+		}
 		if errors.Is(err, cd.ErrResolverPermanent) {
 			return FightView{}, errors.Join(err, s.close(c, f, op))
 		}
@@ -395,6 +410,57 @@ func (s Service) settle(c context.Context, f d.Fight, parent operation.Context) 
 	return out, err
 }
 
+// recordSettlementFacts reports one finished fight, plus a win fact when the
+// challenger won, in the same transaction and lock as the settlement itself.
+func (s Service) recordSettlementFacts(c context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, attempt string, won bool, scoped ...objective.Fact) error {
+	facts := []objective.Fact{{PlayerID: player, SourceDomain: "top-floor", SourceBusinessKey: attempt, Kind: objective.PVPFightKind, Delta: 1}}
+	if won {
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "top-floor", SourceBusinessKey: attempt, Kind: objective.PVPWinKind, Delta: 1})
+	}
+	return s.Facts.RecordTx(c, t, op, append(facts, scoped...)...)
+}
+
+// scopedBattleFacts names the partner and faction of every hero the challenger
+// fielded. The event windows read these kinds, so a battle counts only for the
+// hero (or faction) that actually fought it.
+func (s Service) scopedBattleFacts(c context.Context, q tx.Queryer, player identity.PlayerID, attempt string, formation []int64, revision string) ([]objective.Fact, error) {
+	if s.OwnedHeroes == nil || s.Content == nil || len(formation) == 0 || revision == "" {
+		return nil, nil
+	}
+	heroes, err := s.OwnedHeroes.ListHeroesTx(c, q, player)
+	if err != nil {
+		return nil, err
+	}
+	originOf := make(map[int64]int64, len(heroes))
+	for _, hero := range heroes {
+		originOf[hero.PartnerID] = hero.OriginTableID
+	}
+	factions, err := s.Content.HeroFactionsTx(c, q, revision)
+	if err != nil {
+		if errors.Is(err, campaign.ErrUnavailable) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	seenPartner, seenFaction := map[int64]bool{}, map[int64]bool{}
+	facts := make([]objective.Fact, 0, len(formation)*2)
+	for _, partnerID := range formation {
+		origin, known := originOf[partnerID]
+		if !known || seenPartner[origin] {
+			continue
+		}
+		seenPartner[origin] = true
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "top-floor", SourceBusinessKey: attempt, Kind: objective.ScopedKind(objective.PVPFightPartnerKind, origin), Delta: 1})
+		faction, mapped := factions[origin]
+		if !mapped || seenFaction[faction] {
+			continue
+		}
+		seenFaction[faction] = true
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "top-floor", SourceBusinessKey: attempt, Kind: objective.ScopedKind(objective.PVPFightFactionKind, faction), Delta: 1})
+	}
+	return facts, nil
+}
+
 func (s Service) settleTx(c context.Context, sc gen.TimedScope, id ids.UUID) error {
 	at := sc.Operation.DecisionAt()
 	f, found, err := s.Store.ReadFightTx(c, sc.Tx, id, false)
@@ -405,7 +471,7 @@ func (s Service) settleTx(c context.Context, sc gen.TimedScope, id ids.UUID) err
 	if err != nil || !found {
 		return errors.Join(err, d.ErrConflict)
 	}
-	_, catalog, err := s.catalogTx(c, sc.Tx)
+	revision, catalog, err := s.catalogTx(c, sc.Tx)
 	if err != nil {
 		return err
 	}
@@ -500,8 +566,11 @@ func (s Service) settleTx(c context.Context, sc gen.TimedScope, id ids.UUID) err
 			return err
 		}
 	}
-	fact := objective.Fact{PlayerID: f.Challenger, SourceDomain: "top-floor", SourceBusinessKey: f.AttemptID.String(), Kind: objective.PVPFightKind, Delta: 1}
-	if err = s.Facts.RecordTx(c, sc.Tx, sc.Operation.Operation(), fact); err != nil {
+	scoped, err := s.scopedBattleFacts(c, sc.Tx, f.Challenger, f.AttemptID.String(), f.Formation, revision)
+	if err != nil {
+		return err
+	}
+	if err = s.recordSettlementFacts(c, sc.Tx, sc.Operation.Operation(), f.Challenger, f.AttemptID.String(), outcome.Win, scoped...); err != nil {
 		return err
 	}
 	done := f

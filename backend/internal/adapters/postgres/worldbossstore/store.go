@@ -18,15 +18,17 @@ import (
 
 type Store struct{}
 
+const occurrenceColumns = `logical_server_id,generation,current_boss,courage,courage_day,cycle_mode,cycle_boss_ids`
+
 func (Store) ReadOccurrenceTx(ctx context.Context, q tx.Queryer, serverID int64) (d.Occurrence, bool, error) {
-	return readOccurrence(q.QueryRow(ctx, `SELECT logical_server_id,generation,current_boss,courage,courage_day FROM worldboss_occurrences WHERE logical_server_id=$1`, serverID))
+	return readOccurrence(q.QueryRow(ctx, `SELECT `+occurrenceColumns+` FROM worldboss_occurrences WHERE logical_server_id=$1`, serverID))
 }
 
 func (Store) LockOccurrenceTx(ctx context.Context, t tx.Tx, serverID int64, at time.Time) (d.Occurrence, error) {
 	if _, err := t.Exec(ctx, `INSERT INTO worldboss_occurrences(logical_server_id,generation,current_boss,courage,courage_day,updated_at)VALUES($1,1,$2,0,$3,$4) ON CONFLICT(logical_server_id)DO NOTHING`, serverID, d.FirstBossID, d.CourageDayFor(at), at); err != nil {
 		return d.Occurrence{}, err
 	}
-	occurrence, _, err := readOccurrence(t.QueryRow(ctx, `SELECT logical_server_id,generation,current_boss,courage,courage_day FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE`, serverID))
+	occurrence, _, err := readOccurrence(t.QueryRow(ctx, `SELECT `+occurrenceColumns+` FROM worldboss_occurrences WHERE logical_server_id=$1 FOR UPDATE`, serverID))
 	return occurrence, err
 }
 
@@ -34,7 +36,11 @@ func (Store) SaveOccurrenceTx(ctx context.Context, t tx.Tx, occurrence d.Occurre
 	if err := occurrence.Validate(); err != nil {
 		return err
 	}
-	tag, err := t.Exec(ctx, `UPDATE worldboss_occurrences SET generation=$2,current_boss=$3,courage=$4,courage_day=$5,updated_at=$6 WHERE logical_server_id=$1`, occurrence.LogicalServerID, occurrence.Generation, occurrence.CurrentBoss, occurrence.Courage, occurrence.CourageDay, at)
+	cycleBossIDs := occurrence.CycleBossIDs
+	if cycleBossIDs == nil {
+		cycleBossIDs = []int64{}
+	}
+	tag, err := t.Exec(ctx, `UPDATE worldboss_occurrences SET generation=$2,current_boss=$3,courage=$4,courage_day=$5,updated_at=$6,cycle_mode=$7,cycle_boss_ids=$8 WHERE logical_server_id=$1`, occurrence.LogicalServerID, occurrence.Generation, occurrence.CurrentBoss, occurrence.Courage, occurrence.CourageDay, at, occurrence.CycleMode, cycleBossIDs)
 	if err == nil && tag.RowsAffected() != 1 {
 		return d.ErrUnavailable
 	}
@@ -46,23 +52,25 @@ func (Store) ListOccurrencesTx(ctx context.Context, q tx.Queryer, limit int64) (
 		return nil, d.ErrInvalid
 	}
 	var raw string
-	err := q.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(jsonb_build_object('logical_server_id',logical_server_id,'generation',generation,'current_boss',current_boss,'courage',courage,'courage_day',courage_day) ORDER BY logical_server_id),'[]'::jsonb)::text FROM (SELECT logical_server_id,generation,current_boss,courage,courage_day FROM worldboss_occurrences ORDER BY logical_server_id LIMIT $1) listed`, limit).Scan(&raw)
+	err := q.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(jsonb_build_object('logical_server_id',logical_server_id,'generation',generation,'current_boss',current_boss,'courage',courage,'courage_day',courage_day,'cycle_mode',cycle_mode,'cycle_boss_ids',cycle_boss_ids) ORDER BY logical_server_id),'[]'::jsonb)::text FROM (SELECT logical_server_id,generation,current_boss,courage,courage_day,cycle_mode,cycle_boss_ids FROM worldboss_occurrences ORDER BY logical_server_id LIMIT $1) listed`, limit).Scan(&raw)
 	if err != nil {
 		return nil, err
 	}
 	var rows []struct {
-		ServerID    int64 `json:"logical_server_id"`
-		Generation  int64 `json:"generation"`
-		CurrentBoss int64 `json:"current_boss"`
-		Courage     int64 `json:"courage"`
-		CourageDay  int64 `json:"courage_day"`
+		ServerID     int64   `json:"logical_server_id"`
+		Generation   int64   `json:"generation"`
+		CurrentBoss  int64   `json:"current_boss"`
+		Courage      int64   `json:"courage"`
+		CourageDay   int64   `json:"courage_day"`
+		CycleMode    string  `json:"cycle_mode"`
+		CycleBossIDs []int64 `json:"cycle_boss_ids"`
 	}
 	if err = json.Unmarshal([]byte(raw), &rows); err != nil {
 		return nil, err
 	}
 	out := make([]d.Occurrence, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, d.Occurrence{LogicalServerID: row.ServerID, Generation: row.Generation, CurrentBoss: row.CurrentBoss, Courage: row.Courage, CourageDay: row.CourageDay})
+		out = append(out, d.Occurrence{LogicalServerID: row.ServerID, Generation: row.Generation, CurrentBoss: row.CurrentBoss, Courage: row.Courage, CourageDay: row.CourageDay, CycleMode: row.CycleMode, CycleBossIDs: row.CycleBossIDs})
 	}
 	return out, nil
 }
@@ -175,7 +183,7 @@ func (Store) CountChallengersTx(ctx context.Context, q tx.Queryer, serverID, day
 
 func readOccurrence(row tx.Row) (d.Occurrence, bool, error) {
 	var occurrence d.Occurrence
-	err := row.Scan(&occurrence.LogicalServerID, &occurrence.Generation, &occurrence.CurrentBoss, &occurrence.Courage, &occurrence.CourageDay)
+	err := row.Scan(&occurrence.LogicalServerID, &occurrence.Generation, &occurrence.CurrentBoss, &occurrence.Courage, &occurrence.CourageDay, &occurrence.CycleMode, &occurrence.CycleBossIDs)
 	if errors.Is(err, kernelstore.ErrNoRows) {
 		return d.Occurrence{}, false, nil
 	}

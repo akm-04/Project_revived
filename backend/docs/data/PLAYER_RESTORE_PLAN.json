@@ -72,6 +72,26 @@
      ]
     },
     {
+     "constraint": "auction_bids_player_id_fkey",
+     "table": "auction_bids",
+     "columns": [
+      "player_id"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
+     "constraint": "auction_lots_current_buyer_fkey",
+     "table": "auction_lots",
+     "columns": [
+      "current_buyer"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
      "constraint": "broadcast_outbox_enemy_player_id_fkey",
      "table": "broadcast_outbox",
      "columns": [
@@ -124,6 +144,16 @@
     {
      "constraint": "commerce_vip_awards_player_id_fkey",
      "table": "commerce_vip_awards",
+     "columns": [
+      "player_id"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
+     "constraint": "event_player_facts_player_id_fkey",
+     "table": "event_player_facts",
      "columns": [
       "player_id"
      ],
@@ -616,6 +646,16 @@
      ]
     },
     {
+     "constraint": "player_gain_events_player_id_fkey",
+     "table": "player_gain_events",
+     "columns": [
+      "player_id"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
      "constraint": "player_guild_activity_days_player_id_fkey",
      "table": "player_guild_activity_days",
      "columns": [
@@ -690,6 +730,16 @@
      "table": "player_profile_praises",
      "columns": [
       "actor_player_id"
+     ],
+     "references": [
+      "player_id"
+     ]
+    },
+    {
+     "constraint": "player_spend_events_player_id_fkey",
+     "table": "player_spend_events",
+     "columns": [
+      "player_id"
      ],
      "references": [
       "player_id"
@@ -1028,6 +1078,16 @@
      ]
     },
     {
+     "constraint": "combat_client_jobs_attempt_id_fkey",
+     "table": "combat_client_jobs",
+     "columns": [
+      "attempt_id"
+     ],
+     "references": [
+      "attempt_id"
+     ]
+    },
+    {
      "constraint": "combat_start_packages_attempt_id_fkey",
      "table": "combat_start_packages",
      "columns": [
@@ -1317,6 +1377,16 @@
    "inbound": []
   },
   {
+   "table": "combat_client_jobs",
+   "action": "keep",
+   "select": "SELECT * FROM \"combat_client_jobs\" c WHERE EXISTS (SELECT 1 FROM \"combat_attempts\" p WHERE p.\"actor_player_id\" = $1::bigint AND c.\"attempt_id\" = p.\"attempt_id\")",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
    "table": "combat_member_settlements",
    "action": "keep",
    "select": "SELECT * FROM \"combat_member_settlements\" WHERE \"member_player_id\" = $1::bigint",
@@ -1451,6 +1521,176 @@
    "table": "dodgeball_players",
    "action": "restore",
    "select": "SELECT * FROM \"dodgeball_players\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_anniversary_gacha_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_anniversary_gacha_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_card_match_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_card_match_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_cv_link_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_cv_link_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_flip_gift_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_flip_gift_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_growthfund_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_growthfund_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_market_carts",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_market_carts\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_market_player_buys",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_market_player_buys\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_moonwheel_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_moonwheel_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_newdate_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_newdate_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_newyear_blessing_wish",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_newyear_blessing_wish\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_onlinegift_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_onlinegift_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_petgift_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_petgift_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_player_facts",
+   "action": "keep",
+   "select": "SELECT * FROM \"event_player_facts\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_secret_shop_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_secret_shop_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_sevenlogin_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_sevenlogin_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_solarwheel_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_solarwheel_state\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": true
+   },
+   "inbound": []
+  },
+  {
+   "table": "event_text_paper_quiz_state",
+   "action": "restore",
+   "select": "SELECT * FROM \"event_text_paper_quiz_state\" WHERE \"player_id\" = $1::bigint",
    "versioned": {
     "state_version": false,
     "updated_at": true
@@ -2477,9 +2717,29 @@
    "inbound": []
   },
   {
+   "table": "player_gain_events",
+   "action": "keep",
+   "select": "SELECT * FROM \"player_gain_events\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": true,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
    "table": "player_gm_questions",
    "action": "restore",
    "select": "SELECT * FROM \"player_gm_questions\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": false,
+    "updated_at": false
+   },
+   "inbound": []
+  },
+  {
+   "table": "player_gm_answers",
+   "action": "restore",
+   "select": "SELECT * FROM \"player_gm_answers\" c WHERE EXISTS (SELECT 1 FROM \"player_gm_questions\" p WHERE p.\"player_id\" = $1::bigint AND c.\"question_id\" = p.\"operation_id\")",
    "versioned": {
     "state_version": false,
     "updated_at": false
@@ -3137,6 +3397,16 @@
      ]
     }
    ]
+  },
+  {
+   "table": "player_spend_events",
+   "action": "keep",
+   "select": "SELECT * FROM \"player_spend_events\" WHERE \"player_id\" = $1::bigint",
+   "versioned": {
+    "state_version": true,
+    "updated_at": false
+   },
+   "inbound": []
   },
   {
    "table": "player_spirit_roots",

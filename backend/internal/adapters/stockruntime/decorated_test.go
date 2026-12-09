@@ -64,6 +64,12 @@ func (m *memoryMarkers) Advance(_ context.Context, player identity.PlayerID, day
 	return true, nil
 }
 
+func (m *memoryMarkers) Pending(_ context.Context, player identity.PlayerID, day int64) (bool, error) {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	return m.days[player] < day, nil
+}
+
 func (m *memoryMarkers) Set(_ context.Context, player identity.PlayerID, day int64) error {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
@@ -82,11 +88,16 @@ func resetContext(player identity.PlayerID) context.Context {
 
 func dispatchReset(t *testing.T, markers *memoryMarkers, at time.Time, ctx context.Context, status int, body map[string]any) httpedge.Response {
 	t.Helper()
+	return dispatchResetForMID(t, markers, 1856, at, ctx, status, body)
+}
+
+func dispatchResetForMID(t *testing.T, markers *memoryMarkers, mid uint16, at time.Time, ctx context.Context, status int, body map[string]any) httpedge.Response {
+	t.Helper()
 	service := dailyreset.Service{Markers: markers, Counters: dailyreset.ZeroCounters{}}
 	dispatcher := Decorated{DailyReset: service, Next: httpedge.DispatcherFunc(func(context.Context, httpedge.DispatchRequest) httpedge.Response {
 		return httpedge.Response{HTTPStatus: status, Body: body}
 	})}
-	return dispatcher.Dispatch(ctx, httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{ReceivedAt: at, MID: 1856}})
+	return dispatcher.Dispatch(ctx, httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{ReceivedAt: at, MID: mid}})
 }
 
 func dailyUpdates(t *testing.T, response httpedge.Response) map[string]any {
@@ -149,6 +160,36 @@ func TestDecoratedDailyResetKeepsDispatcherWrittenKeys(t *testing.T) {
 	}
 }
 
+// D-09: a read MID is not covered by R6 undelivered replay, so it must repeat the reset signal without consuming
+// the marker. A dropped read reply then leaves the marker pending for the next read or state reply.
+func TestDecoratedReadMIDRepeatsTheResetWithoutConsumingIt(t *testing.T) {
+	markers := &memoryMarkers{}
+	player := identity.PlayerID(1000005)
+	at := time.Date(2026, 11, 11, 21, 0, 0, 0, time.UTC)
+	for read := range 2 {
+		response := dispatchResetForMID(t, markers, 56, at, resetContext(player), 200, map[string]any{})
+		economy, ok := response.Body["economy_"].(map[string]any)
+		if !ok || economy["daily_updates"] != int64(1) {
+			t.Fatalf("read %d economy_ %#v", read, response.Body["economy_"])
+		}
+	}
+	if markers.days[player] != 0 {
+		t.Fatalf("a read MID advanced the marker to day %d", markers.days[player])
+	}
+	state := dispatchResetForMID(t, markers, 1856, at.Add(time.Minute), resetContext(player), 200, map[string]any{})
+	if state.Body["economy_"].(map[string]any)["daily_updates"] != int64(1) {
+		t.Fatalf("the first state reply did not carry the pending reset: %#v", state.Body["economy_"])
+	}
+	if markers.days[player] == 0 {
+		t.Fatal("a state MID did not advance the marker")
+	}
+	for name, mid := range map[string]uint16{"state": 1856, "read": 56} {
+		if _, present := dispatchResetForMID(t, markers, mid, at.Add(2*time.Minute), resetContext(player), 200, map[string]any{}).Body["economy_"]; present {
+			t.Fatalf("%s reply after consumption repeated the reset", name)
+		}
+	}
+}
+
 type pendingFunctions []int64
 
 func (p pendingFunctions) PendingFunctionAnnouncementIDs(context.Context, identity.PlayerID) ([]int64, error) {
@@ -156,12 +197,49 @@ func (p pendingFunctions) PendingFunctionAnnouncementIDs(context.Context, identi
 }
 
 func dispatchPending(pending pendingFunctions, mid uint16, body map[string]any, status int) httpedge.Response {
+	return dispatchPendingIn(&AnnouncementSessions{}, "session-1", pending, mid, body)
+}
+
+func dispatchPendingIn(announced *AnnouncementSessions, session string, pending pendingFunctions, mid uint16, body map[string]any) httpedge.Response {
+	ctx, _ := observability.WithRequestNote(context.Background())
+	observability.NoteActor(ctx, observability.RequestActor{PlayerID: 1000004, SessionID: session})
+	status := 200
 	return Decorated{
 		PendingFunctions: pending,
+		Announced:        announced,
 		Next: httpedge.DispatcherFunc(func(context.Context, httpedge.DispatchRequest) httpedge.Response {
 			return httpedge.Response{HTTPStatus: status, Body: body}
 		}),
-	}.Dispatch(resetContext(1000004), httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{MID: mid}})
+	}.Dispatch(ctx, httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{MID: mid}})
+}
+
+// BUGS #168: new_funcs_ reopens function_show and function 31 re-issues
+// LOAD_WORLD_MAP, so a pending announcement goes out once per session; a new
+// session (relog after a lost reply) gets it once more (BUGS #114).
+func TestDecoratedReplaysPendingAnnouncementOncePerSession(t *testing.T) {
+	announced := &AnnouncementSessions{}
+	first := dispatchPendingIn(announced, "session-1", pendingFunctions{31, 33}, 112, map[string]any{})
+	if !reflect.DeepEqual(first.Body["new_funcs_"], []int64{31, 33}) {
+		t.Fatalf("first reply new_funcs_ %v", first.Body["new_funcs_"])
+	}
+	for attempt := 0; attempt < 5; attempt++ {
+		again := dispatchPendingIn(announced, "session-1", pendingFunctions{31, 33}, 112, map[string]any{})
+		if _, present := again.Body["new_funcs_"]; present {
+			t.Fatalf("attempt %d replayed in the same session: %v", attempt, again.Body["new_funcs_"])
+		}
+	}
+	relog := dispatchPendingIn(announced, "session-2", pendingFunctions{33}, 56, map[string]any{})
+	if !reflect.DeepEqual(relog.Body["new_funcs_"], []int64{33}) {
+		t.Fatalf("new session new_funcs_ %v", relog.Body["new_funcs_"])
+	}
+	if _, present := dispatchPending(pendingFunctions{33}, 112, map[string]any{}, 200).Body["new_funcs_"]; !present {
+		t.Fatal("a fresh tracker did not replay")
+	}
+	if _, present := (Decorated{PendingFunctions: pendingFunctions{33}, Next: httpedge.DispatcherFunc(func(context.Context, httpedge.DispatchRequest) httpedge.Response {
+		return httpedge.Response{HTTPStatus: 200, Body: map[string]any{}}
+	})}).Dispatch(resetContext(1000004), httpedge.DispatchRequest{Envelope: wire.RequestEnvelope{MID: 112}}).Body["new_funcs_"]; present {
+		t.Fatal("replay ran without a session tracker")
+	}
 }
 
 // BUGS #114: a function whose reply was lost repeats on later successful replies

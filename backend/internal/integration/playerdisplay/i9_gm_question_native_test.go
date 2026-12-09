@@ -19,6 +19,9 @@ import (
 	questions "gxb.local/backend/v2/internal/application/gmquestion"
 	domain "gxb.local/backend/v2/internal/domain/gmquestion"
 	"gxb.local/backend/v2/internal/domain/identity"
+	"gxb.local/backend/v2/internal/foundation/clock"
+	"gxb.local/backend/v2/internal/foundation/ids"
+	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/receipt"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -245,5 +248,138 @@ func TestGMQuestionForcedOverlapDifferentMessagesConflicts(t *testing.T) {
 	}
 	if questionCount(t, database, player.PlayerID) != 1 {
 		t.Fatal("overlap produced more than one question")
+	}
+}
+func setCatcher(t *testing.T, database *pg.Pool, setting domain.CatcherSetting) {
+	t.Helper()
+	setting.UpdatedAt = time.Now().UTC()
+	if setting.Command == "" {
+		setting.Command = "test-catcher-key"
+	}
+	transaction, err := database.Begin(ctx, tx.Options{Isolation: tx.Serializable})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer transaction.Rollback(ctx)
+	if err := (gmquestionstore.Store{}).SaveCatcherSettingTx(ctx, transaction, setting); err != nil {
+		t.Fatal(err)
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestGMQuestionMID4ServesTheStoredAnswerAndCatcherModes(t *testing.T) {
+	database := pool(t)
+	player := actor(t, database)
+	other := actor(t, database)
+	service := questionService(database)
+	setCatcher(t, database, domain.CatcherSetting{Mode: domain.ModeOff})
+
+	if _, err := service.Ask(ctx, player, "is anyone there", op()); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := service.List(ctx, player, op())
+	if err != nil || len(rows) != 1 || rows[0].Answer == nil {
+		t.Fatal("turned-off answer missing", rows, err)
+	}
+	if rows[0].Answer.Message != domain.TurnedOffAnswer || !rows[0].Answer.Automatic || rows[0].Answer.Command != domain.AutomaticCommand {
+		t.Fatalf("turned-off answer = %+v", rows[0].Answer)
+	}
+
+	question := rows[0].Question
+	transaction, err := database.Begin(ctx, tx.Options{Isolation: tx.Serializable})
+	if err != nil {
+		t.Fatal(err)
+	}
+	answer := domain.Answer{Question: question.Operation, Message: "the human answer 世界", AnsweredAt: time.Now().UTC().Add(-time.Minute), Command: "answer-key"}
+	if err := (gmquestionstore.Store{}).InsertAnswerTx(ctx, transaction, answer); err != nil {
+		t.Fatal(err)
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	rows, err = service.List(ctx, player, op())
+	if err != nil || len(rows) != 1 || rows[0].Answer == nil || rows[0].Answer.Message != answer.Message || rows[0].Answer.Automatic {
+		t.Fatal("replaced answer not served by MID 4", rows, err)
+	}
+
+	setCatcher(t, database, domain.CatcherSetting{Mode: domain.ModeAllowList, AllowedUIDs: []string{string(player.AccountUID)}})
+	if _, err := service.Ask(ctx, player, "allowed question", op()); err != nil {
+		t.Fatal("listed player refused", err)
+	}
+	if _, err := service.Ask(ctx, other, "blocked question", op()); !errors.Is(err, domain.ErrNotAllowed) {
+		t.Fatalf("unlisted player not refused: %v", err)
+	}
+	if questionCount(t, database, other.PlayerID) != 0 {
+		t.Fatal("refused question was stored")
+	}
+
+	setCatcher(t, database, domain.CatcherSetting{Mode: domain.ModeEveryone})
+	if _, err := service.Ask(ctx, other, "everyone question", op()); err != nil {
+		t.Fatal(err)
+	}
+	otherRows, err := service.List(ctx, other, op())
+	if err != nil || len(otherRows) != 1 || otherRows[0].Answer != nil {
+		t.Fatal("everyone mode must store the question without an automatic answer", otherRows, err)
+	}
+}
+func TestGMQuestionOperatorInboxNative(t *testing.T) {
+	database := pool(t)
+	player := actor(t, database)
+	service := questionService(database)
+	setCatcher(t, database, domain.CatcherSetting{Mode: domain.ModeEveryone})
+	for _, message := range []string{"first question", "second question"} {
+		if _, err := service.Ask(ctx, player, message, op()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	inbox := questions.OperatorReadService{Runner: tx.Runner{DB: database}, Operations: operation.Factory{Clock: clock.System{}}, Store: gmquestionstore.Store{}, Directory: i4store.PlayerDirectoryReader{Queryer: database}}
+	page, err := inbox.Inbox(ctx, questions.InboxFilter{PlayerID: int64(player.PlayerID), Status: "unanswered", Limit: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page.CatcherMode != domain.ModeEveryone || len(page.Questions) != 1 || page.Questions[0].Message != "second question" || page.NextCursor == "" {
+		t.Fatalf("first page = %+v", page)
+	}
+	if page.Questions[0].AccountUID != string(player.AccountUID) || page.Questions[0].Answered {
+		t.Fatalf("identity = %+v", page.Questions[0])
+	}
+	next, err := questions.ParseInboxCursor(page.NextCursor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	older, err := inbox.Inbox(ctx, questions.InboxFilter{PlayerID: int64(player.PlayerID), Status: "unanswered", Limit: 1, Cursor: next})
+	if err != nil || len(older.Questions) != 1 || older.Questions[0].Message != "first question" || older.NextCursor != "" {
+		t.Fatalf("second page = %+v err = %v", older, err)
+	}
+	transaction, err := database.Begin(ctx, tx.Options{Isolation: tx.Serializable})
+	if err != nil {
+		t.Fatal(err)
+	}
+	identifier, err := ids.ParseUUID(page.Questions[0].QuestionID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	answer := domain.Answer{Question: identifier, Message: "operator answer", AnsweredAt: time.Now().UTC().Add(-time.Minute), Command: "answer-key"}
+	if err := (gmquestionstore.Store{}).InsertAnswerTx(ctx, transaction, answer); err != nil {
+		t.Fatal(err)
+	}
+	if err := transaction.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	answered, err := inbox.Inbox(ctx, questions.InboxFilter{PlayerID: int64(player.PlayerID), Status: "answered", Limit: 10})
+	if err != nil || len(answered.Questions) != 1 || answered.Questions[0].Answer != "operator answer" || !answered.Questions[0].Answered {
+		t.Fatalf("answered page = %+v err = %v", answered, err)
+	}
+	setCatcher(t, database, domain.CatcherSetting{Mode: domain.ModeAllowList, AllowedUIDs: []string{string(player.AccountUID), "second-uid"}})
+	listed, err := inbox.Inbox(ctx, questions.InboxFilter{PlayerID: int64(player.PlayerID), Limit: 1})
+	if err != nil || len(listed.AllowList) != 2 || listed.AllowList[0] != string(player.AccountUID) || listed.AllowList[1] != "second-uid" {
+		t.Fatalf("stored allow-list = %+v err = %v", listed.AllowList, err)
+	}
+	setCatcher(t, database, domain.CatcherSetting{Mode: domain.ModeOff})
+	closed, err := inbox.Inbox(ctx, questions.InboxFilter{PlayerID: int64(player.PlayerID), Limit: 1})
+	if err != nil || closed.AllowList == nil || len(closed.AllowList) != 0 {
+		t.Fatalf("off mode allow-list = %+v err = %v", closed.AllowList, err)
 	}
 }

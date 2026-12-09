@@ -1,0 +1,9 @@
+{
+  "activity_id": 1142,
+  "revision": 1,
+  "archetype": "EXCHANGE",
+  "client_requirements": {
+    "min_code_version": "1.631.0"
+  },
+  "default_days": 2
+}

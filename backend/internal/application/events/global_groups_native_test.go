@@ -185,6 +185,72 @@ func TestGlobalGroupsLifecycle(t *testing.T) {
 	}
 }
 
+// TestGlobalGroupAllOccurrencesCancelledSetsGroupCancelled verifies T0075:
+// cancelling every occurrence in a global group transitions the group itself to
+// CANCELLED with ended_at set so new servers stop joining.
+func TestGlobalGroupAllOccurrencesCancelledSetsGroupCancelled(t *testing.T) {
+	pool := e4Pool(t)
+	at := time.Date(2026, 11, 23, 12, 0, 0, 0, time.UTC)
+	bus := e4BusAt(t, pool, e4Clock{at: at})
+	t.Cleanup(func() { e4ResetGlobal(t, pool) })
+	e4ResetGlobal(t, pool)
+	e4DeployDisplay(t, bus, e4GlobalActivity)
+
+	for _, server := range []int64{491, 492} {
+		e4SeedServer(t, pool, server)
+	}
+
+	// Schedule in the future so occurrences are SCHEDULED and cancellable.
+	start := at.Add(2 * time.Hour)
+	payload := map[string]any{"activity_id": int64(e4GlobalActivity), "scope": "global", "duration": "1d", "start": start.Format(time.RFC3339)}
+	outcome := e4Applied(t, bus, e4Command(t, "events.schedule", nil, "global", payload))
+	var result struct {
+		Occurrences []appevents.OccurrenceView `json:"occurrences"`
+		Group       *struct {
+			GroupID int64  `json:"group_id"`
+			State   string `json:"state"`
+		} `json:"group"`
+	}
+	if err := json.Unmarshal(outcome.Result, &result); err != nil {
+		t.Fatal(err)
+	}
+	if result.Group == nil || result.Group.State != events.GroupScheduled || len(result.Occurrences) < 2 {
+		t.Fatalf("unexpected schedule result: %s", outcome.Result)
+	}
+	groupID := result.Group.GroupID
+
+	// Cancelling all but the last occurrence leaves the group SCHEDULED.
+	for i := 0; i < len(result.Occurrences)-1; i++ {
+		rev := result.Occurrences[i].Revision
+		e4Applied(t, bus, e4Command(t, "events.cancel", &rev, "global", map[string]any{"occurrence_id": result.Occurrences[i].ID}))
+		mid := e4ReadGroup(t, pool, groupID)
+		if mid.State != events.GroupScheduled || mid.EndedAt != nil {
+			t.Fatalf("after cancelling %d/%d occurrences, group = %+v, want SCHEDULED", i+1, len(result.Occurrences), mid)
+		}
+	}
+
+	// Cancelling the final occurrence transitions the group to CANCELLED.
+	last := result.Occurrences[len(result.Occurrences)-1]
+	lastRev := last.Revision
+	e4Applied(t, bus, e4Command(t, "events.cancel", &lastRev, "global", map[string]any{"occurrence_id": last.ID}))
+	cancelled := e4ReadGroup(t, pool, groupID)
+	if cancelled.State != events.GroupCancelled || cancelled.EndedAt == nil {
+		t.Fatalf("after cancelling all occurrences, group = %+v, want CANCELLED with ended_at", cancelled)
+	}
+
+	// A server added afterwards must not join the cancelled group.
+	e4SeedServer(t, pool, 497)
+	jobs := e4Jobs(t, pool, e4Clock{at: at})
+	if err := jobs.ReconcileGlobalGroups(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	for _, occurrence := range e4ReadGroupOccurrences(t, pool, groupID) {
+		if occurrence.ServerID == 497 {
+			t.Fatal("a server joined a cancelled group")
+		}
+	}
+}
+
 func assertGroupWindow(t *testing.T, pool *pg.Pool, groupID int64, start, end time.Time, want int) {
 	t.Helper()
 	occurrences := e4ReadGroupOccurrences(t, pool, groupID)

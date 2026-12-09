@@ -27,6 +27,15 @@ type Tuning struct {
 	// SkillPointItemAmount replaces the skill points of the one stock
 	// skill-point item; 0 keeps the source amount.
 	SkillPointItemAmount int64 `json:"skill_point_item_amount"`
+	// HeroSellGifts is the MID 1051 eligibility overlay keyed by gift id.
+	HeroSellGifts map[string]HeroSellGiftTuning `json:"hero_sell_gifts"`
+}
+
+// HeroSellGiftTuning withdraws or gates one hero-sell gift.
+type HeroSellGiftTuning struct {
+	Off      bool  `json:"off"`
+	MinVIP   int64 `json:"min_vip"`
+	MinLevel int64 `json:"min_level"`
 }
 
 // SkillPointItemID is the stock skill-point item (C6).
@@ -74,6 +83,11 @@ func (c Catalog) Tune(t Tuning) (Catalog, error) {
 	if err := tuneSkill(&applied, t); err != nil {
 		return c, err
 	}
+	heroSell, err := applied.HeroSellAwards.Tune(t)
+	if err != nil {
+		return c, err
+	}
+	applied.HeroSellAwards = heroSell
 	if err := applied.Validate(); err != nil {
 		return c, errTuning
 	}

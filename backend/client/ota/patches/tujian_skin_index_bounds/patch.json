@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/TuJianHeroDetailWindow.lua",
+  "stock_sha256": "6b3f7c6ebc30019c021835aa20dac3b06a06ebbe9299d5c54291de10733e7f5f",
+  "kind": "replace_exact",
+  "anchor": "function var_0_0.getInitSkinIndex(arg_68_0, arg_68_1)\n\tlocal var_68_0 = 1\n\n\tif not arg_68_0.hero.illusionSkinId_ then\n\t\treturn var_68_0\n\tend\n\n\tif arg_68_0.hero.illusionSkinId_ <= 1 then\n\t\treturn arg_68_0.hero.illusionSkinId_ + 1\n\telse\n\t\tfor iter_68_0 = 2, #arg_68_1 do\n\t\t\tlocal var_68_1 = arg_68_1[iter_68_0]\n\n\t\t\tif var_68_1.isHave and var_68_1.cardState == xyd.CardStatus.SKIN_CARD and arg_68_0.hero.illusionSkinId_ == var_68_1.modelID then\n\t\t\t\treturn iter_68_0\n\t\t\tend\n\t\tend\n\tend\n\n\treturn var_68_0\nend\n",
+  "insert": "overlay.lua",
+  "origin": "bug #154 (T0048): TuJianHeroDetailWindow.lua:1481-1482 indexes skinDatas[illusionSkinId_+1] and setHeroCardBaseOnCardState (:1735-1736) reads modelID from it; -1 gives index 0 and 1 gives index 2, which is absent for a hero whose client partner row cannot awaken (awaken=0) or whose origin has no awaken_table_id. The server sends illusion_skin_id 1 for every awakened hero (internal/projection/hero/stock.go:183-191) and MID 2979 stores item_id=1 as the awakened sentinel (PASS590_CA7_3), so the client must bound the index."
+}

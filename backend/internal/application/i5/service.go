@@ -135,9 +135,11 @@ type RedeemResult struct {
 	Replayed   bool                 `json:"-"`
 }
 
-func decodeOuterObjectReceipt(r receipt.Receipt, v1Schema, v2Schema string, out any) error {
+func decodeOuterObjectReceipt[T any](r receipt.Receipt, v1Schema, v2Schema string, out *T) error {
 	switch r.ResultSchema {
 	case v1Schema, v2Schema:
+		var zero T
+		*out = zero
 		return json.Unmarshal(r.ResultPayload, out)
 	default:
 		return fmt.Errorf("unsupported outer receipt schema %q", r.ResultSchema)
@@ -192,7 +194,19 @@ type Service struct {
 	ReceiptRead        receipt.Reader
 	RedeemSecret       []byte
 	Audit              audit.Emitter
-	Profile            tx.Profile
+	FactObserver       FactObserver
+	// ActivityPackets is the optional event packet hook of the 150-point daily
+	// activity chest. Nil credits nothing, so every existing composition and
+	// test behaves unchanged.
+	ActivityPackets ActivityPacketEmitter
+	Profile         tx.Profile
+}
+
+// ActivityPacketEmitter credits the event packet stock the 150-point daily
+// activity chest earns. It runs inside the claim transaction so the packet and
+// the claim commit or roll back together.
+type ActivityPacketEmitter interface {
+	DailyActivityPacketTx(context.Context, tx.Tx, identity.ActorContext, time.Time) error
 }
 
 var _ TxGrantSettler = Service{}
@@ -249,6 +263,10 @@ type GrantTxOptions struct {
 	// CommittedCampaignFirstClears names Campaign milestone nodes whose first
 	// clear commits in this same transaction (the caller owns that proof).
 	CommittedCampaignFirstClears []int64
+	// NonQualifying credits the resource without an earned-gain ledger fact. An
+	// auction escrow refund uses it: returning the bidder's own escrow is not
+	// new income (D08).
+	NonQualifying bool
 }
 
 // SettleGrantTx settles one semantic Grant inside a caller-owned Wave-A
@@ -408,7 +426,12 @@ func (s Service) applyPreparedGrantTx(ctx context.Context, t tx.Tx, actor identi
 				}
 				st.UpdatedAt = gen.EffectiveObservation(now, storedUpdatedAt)
 			}
-			if err := s.Store.SaveScalarTx(ctx, t, st, exists); err != nil {
+			if opts.NonQualifying {
+				err = s.Store.SaveScalarNonQualifyingTx(ctx, t, st, exists)
+			} else {
+				err = s.Store.SaveScalarTx(ctx, t, st, exists)
+			}
+			if err != nil {
 				return GrantResult{}, err
 			}
 
@@ -456,6 +479,11 @@ func (s Service) applyPreparedGrantTx(ctx context.Context, t tx.Tx, actor identi
 			}
 			if st.StateVersion != before.StateVersion {
 				if err := s.Store.SaveTemporalTx(ctx, t, st); err != nil {
+					return GrantResult{}, err
+				}
+				// Same 721-locked transaction: only the explicit grant amount is a
+				// gain; any regen Credit materialized stays out of the ledger.
+				if err := s.Store.AppendTemporalGainTx(ctx, t, plan.PlayerID, line.ResourceKey, now, line.Amount, st.StateVersion); err != nil {
 					return GrantResult{}, err
 				}
 			}
@@ -656,6 +684,11 @@ func (s Service) applyPreparedGrantTx(ctx context.Context, t tx.Tx, actor identi
 			}
 			if energy.StateVersion != energyBefore.StateVersion {
 				if err := s.Store.SaveTemporalTx(ctx, t, energy); err != nil {
+					return GrantResult{}, err
+				}
+				// The level-up award is explicit; regen folded in by the transition
+				// must not become a gain row.
+				if err := s.Store.AppendTemporalGainTx(ctx, t, plan.PlayerID, "energy", now, transition.AwardEnergy, energy.StateVersion); err != nil {
 					return GrantResult{}, err
 				}
 			}
@@ -909,6 +942,15 @@ func (s Service) ListBackpack(ctx context.Context, actor identity.ActorContext) 
 	return s.Backpack.ListStacks(ctx, actor.PlayerID)
 }
 
+// ListStacksTx is the read-only in-transaction stack seam shared by event jobs.
+// It stays inside the I5 owner boundary by delegating to the same BackpackReader.
+func (s Service) ListStacksTx(ctx context.Context, q tx.Queryer, pid identity.PlayerID) ([]economy.StackState, error) {
+	if s.Backpack == nil || q == nil || !pid.Valid() {
+		return nil, errors.New("stack list input invalid")
+	}
+	return s.Backpack.ListStacksTx(ctx, q, pid)
+}
+
 func (s Service) ListMail(ctx context.Context, actor identity.ActorContext, now time.Time, limit int) (MailListResult, error) {
 	if s.Store == nil || !actor.PlayerID.Valid() || now.IsZero() {
 		return MailListResult{}, errors.New("mail list input invalid")
@@ -933,6 +975,7 @@ func (s Service) ClaimMail(ctx context.Context, actor identity.ActorContext, add
 	boundOp := op
 	recognizedReplay := false
 	res, err := s.Runner.Run(ctx, op, s.profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true, AllowReplayAfterAuthoritativeNegative: true}, receipt.Resolver{Reader: s.ReceiptRead, Identity: id, Fingerprint: fp}, func(txctx context.Context, scope tx.Scope) error {
+		out = MID369Result{}
 		if err := s.Store.FenceActorTx(txctx, scope.Tx, actor, op.StartedAt); err != nil {
 			return err
 		}
@@ -968,7 +1011,7 @@ func (s Service) ClaimMail(ctx context.Context, actor identity.ActorContext, add
 				return err
 			}
 			boundOp = prepared
-			gr, err := s.SettleGrantTx(txctx, scope.Tx, actor, plan, boundOp, GrantTxOptions{DropOverflow: true})
+			gr, err := s.SettleGrantTx(txctx, scope.Tx, actor, plan, boundOp, GrantTxOptions{DropOverflow: true, NonQualifying: nonQualifyingAttachments(r.Attachments)})
 			if err != nil {
 				return err
 			}
@@ -1036,6 +1079,17 @@ func (s Service) ClaimMail(ctx context.Context, actor identity.ActorContext, add
 	return out, nil
 }
 
+// nonQualifyingAttachments reports whether any attachment is a refund of
+// reserved value rather than earned income (grant.MetadataNonQualifying).
+func nonQualifyingAttachments(attachments []mail.Attachment) bool {
+	for _, attachment := range attachments {
+		if attachment.Line.Metadata[grant.MetadataNonQualifying] == "true" {
+			return true
+		}
+	}
+	return false
+}
+
 func (s Service) ClaimMailBatch(ctx context.Context, actor identity.ActorContext, addrs []mail.Address, op operation.Context) (MID370Result, error) {
 	ordered, err := mail.CanonicalAddresses(addrs)
 	if err != nil || len(ordered) == 0 {
@@ -1051,6 +1105,7 @@ func (s Service) ClaimMailBatch(ctx context.Context, actor identity.ActorContext
 	boundOp := op
 	recognizedReplay := false
 	res, err := s.Runner.Run(ctx, op, s.profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true, AllowReplayAfterAuthoritativeNegative: true}, receipt.Resolver{Reader: s.ReceiptRead, Identity: id, Fingerprint: fp}, func(txctx context.Context, scope tx.Scope) error {
+		out = MID370Result{}
 		if err := s.Store.FenceActorTx(txctx, scope.Tx, actor, op.StartedAt); err != nil {
 			return err
 		}
@@ -1086,7 +1141,7 @@ func (s Service) ClaimMailBatch(ctx context.Context, actor identity.ActorContext
 				return err
 			}
 			boundOp = prepared
-			gr, err := s.SettleGrantTx(txctx, scope.Tx, actor, plan, boundOp, GrantTxOptions{DropOverflow: true})
+			gr, err := s.SettleGrantTx(txctx, scope.Tx, actor, plan, boundOp, GrantTxOptions{DropOverflow: true, NonQualifying: nonQualifyingAttachments(r.Attachments)})
 			if err != nil {
 				return err
 			}
@@ -1176,6 +1231,7 @@ func (s Service) ClaimObjective(ctx context.Context, actor identity.ActorContext
 	boundOp := op
 	recognizedReplay := false
 	res, err := s.Runner.Run(ctx, op, s.profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true, AllowReplayAfterAuthoritativeNegative: true}, receipt.Resolver{Reader: s.ReceiptRead, Identity: id, Fingerprint: fp}, func(txctx context.Context, scope tx.Scope) error {
+		out = ObjectiveClaimResult{}
 		if err := s.Store.FenceActorTx(txctx, scope.Tx, actor, op.StartedAt); err != nil {
 			return err
 		}
@@ -1199,11 +1255,9 @@ func (s Service) ClaimObjective(ctx context.Context, actor identity.ActorContext
 			}
 			return ErrObjectiveNotFound
 		}
-		if inst.ContentRevision != "" {
-			boundOp, err = bindContentRevision(boundOp, inst.ContentRevision)
-			if err != nil {
-				return err
-			}
+		boundOp, err = s.bindInstanceContentRevisionTx(txctx, scope.Tx, boundOp, inst.ContentRevision)
+		if err != nil {
+			return err
 		}
 		old := inst.StateVersion
 		next, err := objective.Claim(inst, op.StartedAt)
@@ -1275,6 +1329,7 @@ func (s Service) ClaimObjectiveByID(ctx context.Context, actor identity.ActorCon
 	boundOp := op
 	recognizedReplay := false
 	res, err := s.Runner.Run(ctx, op, s.profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true, AllowReplayAfterAuthoritativeNegative: true}, receipt.Resolver{Reader: s.ReceiptRead, Identity: id, Fingerprint: fp}, func(txctx context.Context, scope tx.Scope) error {
+		out = ObjectiveClaimResult{}
 		if err := s.Store.FenceActorTx(txctx, scope.Tx, actor, op.StartedAt); err != nil {
 			return err
 		}
@@ -1295,11 +1350,9 @@ func (s Service) ClaimObjectiveByID(ctx context.Context, actor identity.ActorCon
 		if err != nil {
 			return err
 		}
-		if inst.ContentRevision != "" {
-			boundOp, err = bindContentRevision(boundOp, inst.ContentRevision)
-			if err != nil {
-				return err
-			}
+		boundOp, err = s.bindInstanceContentRevisionTx(txctx, scope.Tx, boundOp, inst.ContentRevision)
+		if err != nil {
+			return err
 		}
 		old := inst.StateVersion
 		next, err := objective.Claim(inst, op.StartedAt)

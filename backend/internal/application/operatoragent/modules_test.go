@@ -17,6 +17,36 @@ func (source fakeBackendModules) Modules(context.Context) ([]operator.Module, er
 	return source.modules, source.err
 }
 
+func TestAPKModuleIsRegisteredAndNoLongerPlanned(t *testing.T) {
+	module := AgentAPKModule()
+	if module.ID != "apk" || module.Planned != "" || len(module.Commands) != 1 {
+		t.Fatalf("module = %+v", module)
+	}
+	command := module.Commands[0]
+	if command.Name != "apk.build" || command.Class != operator.ClassMaintenance || command.Route != operator.RouteAgent {
+		t.Fatalf("command = %+v", command)
+	}
+	fields := map[string]bool{}
+	for _, field := range command.Fields {
+		fields[field.Name] = true
+	}
+	for _, name := range []string{"keystore_path", "keystore_alias", "build_dir"} {
+		if !fields[name] {
+			t.Fatalf("missing field %q in %+v", name, command.Fields)
+		}
+	}
+	for _, planned := range operator.PlannedModules() {
+		if planned.ID == "apk" {
+			t.Fatal("the backend still declares APK build as a later leaf")
+		}
+	}
+	catalog := ModuleCatalog{Backend: fakeBackendModules{}, Local: []operator.Module{AgentAPKModule()}}
+	list := catalog.List(context.Background())
+	if len(list.Modules) != 1 || list.Modules[0].ID != "apk" || list.Modules[0].Planned != "" {
+		t.Fatalf("merged list = %+v", list.Modules)
+	}
+}
+
 func TestModuleCatalogMergesTheAgentCommandsIntoTheBackendList(t *testing.T) {
 	backend := []operator.Module{
 		{ID: "ota", Title: "OTA", Commands: []operator.CommandSpec{
@@ -117,6 +147,58 @@ func TestBackupUpdateBackendIsAMaintenanceCommandWithAFolder(t *testing.T) {
 		return
 	}
 	t.Fatal("backup.update_backend is not declared")
+}
+
+// TestServerModuleDeclaresDiagnoseAndRestartAll proves S2/S4 are reachable in
+// the registry: the GUI and CLI build their controls from it.
+func TestServerModuleDeclaresDiagnoseAndRestartAll(t *testing.T) {
+	module := ServerModule()
+	commands := map[string]operator.CommandSpec{}
+	for _, command := range module.Commands {
+		commands[command.Name] = command
+	}
+	restartAll, found := commands["server.restart_all"]
+	if !found || restartAll.Class != operator.ClassMaintenance || restartAll.Route != operator.RouteAgent {
+		t.Fatalf("server.restart_all = %+v (found %v)", restartAll, found)
+	}
+	diagnose := false
+	for _, read := range module.Reads {
+		if read.Name == "server.diagnose" {
+			diagnose = true
+		}
+	}
+	if !diagnose {
+		t.Fatalf("server.diagnose read = %+v", module.Reads)
+	}
+}
+
+// TestDatabaseModuleIsAnAgentMaintenanceModule proves the database commands
+// have their own module and run in the agent, where they work with the backend
+// down.
+func TestDatabaseModuleIsAnAgentMaintenanceModule(t *testing.T) {
+	module := DatabaseModule()
+	if module.ID != "database" || len(module.Commands) != 3 {
+		t.Fatalf("module = %+v", module)
+	}
+	for _, command := range module.Commands {
+		if command.Class != operator.ClassMaintenance || command.Route != operator.RouteAgent {
+			t.Fatalf("command %q = %+v", command.Name, command)
+		}
+	}
+	for _, name := range []string{"database.status", "database.start", "database.stop"} {
+		if !moduleOwnsCommand(module, name) {
+			t.Fatalf("missing command %q", name)
+		}
+	}
+}
+
+func moduleOwnsCommand(module operator.Module, name string) bool {
+	for _, command := range module.Commands {
+		if command.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 func TestLogsModuleMergesTheAgentAndBackendHalves(t *testing.T) {

@@ -213,6 +213,7 @@ type Stock struct {
 	ScheduleDay  int64       `json:"schedule_day"`
 	ScheduleMark int64       `json:"schedule_mark"`
 	Slots        []StockSlot `json:"slots"`
+	GeneratedAt  time.Time   `json:"generated_at"`
 }
 
 // Clone returns a deep copy so a caller never mutates a memoised catalog row.
@@ -248,6 +249,32 @@ func ScheduledMark(shop Shop, now time.Time) (int64, int64) {
 	return day, passed
 }
 
+// RefreshAt returns the operator overlay's forced refresh instant for a shop
+// type.
+func (t Tuning) RefreshAt(shopType int64) (time.Time, bool) {
+	for _, entry := range t.Refreshes {
+		if entry.ShopType == shopType {
+			return entry.At, true
+		}
+	}
+	return time.Time{}, false
+}
+
+// NeedsForcedReroll reports whether the overlay forces a refresh of this shop
+// type at or before now and the stored generation predates that instant. A
+// stock written before GeneratedAt existed has the zero time and counts as
+// older than any forced instant.
+func NeedsForcedReroll(tuning Tuning, shopType int64, stock Stock, now time.Time) bool {
+	at, found := tuning.RefreshAt(shopType)
+	if !found {
+		return false
+	}
+	if at.After(now.UTC()) {
+		return false
+	}
+	return stock.GeneratedAt.Before(at)
+}
+
 // NeedsScheduledReroll reports whether this player's generation predates the
 // latest source mark (or belongs to an earlier game day).
 func NeedsScheduledReroll(shop Shop, stock Stock, now time.Time) bool {
@@ -266,9 +293,10 @@ func NeedsScheduledReroll(shop Shop, stock Stock, now time.Time) bool {
 
 // Tuning is the validated D476 operator overlay.
 type Tuning struct {
-	Revision string
-	Digest   string
-	Rows     []TuningRow
+	Revision  string
+	Digest    string
+	Rows      []TuningRow
+	Refreshes []RefreshEntry
 }
 
 // TuningRow may only disable, reprice, requantity, re-stone or lower the one-buy
@@ -285,14 +313,68 @@ type TuningRow struct {
 	StoneID   *int64 `json:"stone_id,omitempty"`
 }
 
+// RefreshEntry is the operator overlay's forced refresh for one shop type.
+type RefreshEntry struct {
+	ShopType int64     `json:"shop_type"`
+	At       time.Time `json:"at"`
+}
+
 // MarketTuning is the stored overlay document.
 type MarketTuning struct {
-	Revision int64       `json:"revision"`
-	Rows     []TuningRow `json:"rows"`
+	Revision  int64          `json:"revision"`
+	Rows      []TuningRow    `json:"rows"`
+	Refreshes []RefreshEntry `json:"refreshes,omitempty"`
+}
+
+// ValidateTuningDocument is the operator writer's strict gate for the stored
+// document: a non-negative revision, a positive shop type and index, and no
+// duplicate (shop_type, index) or non-positive value. Known shop rows need the
+// compiled catalog, so ValidateTuning still checks them on the gameplay read
+// and fails closed to the source catalog.
+func ValidateTuningDocument(tuning MarketTuning) error {
+	if tuning.Revision < 0 {
+		return ErrOverlayInvalid
+	}
+	seen := map[[2]int64]struct{}{}
+	for _, row := range tuning.Rows {
+		if row.ShopType <= 0 || row.Index < 1 {
+			return ErrOverlayInvalid
+		}
+		key := [2]int64{row.ShopType, row.Index}
+		if _, duplicate := seen[key]; duplicate {
+			return ErrOverlayInvalid
+		}
+		seen[key] = struct{}{}
+		if row.SellPrice != nil && *row.SellPrice <= 0 {
+			return ErrOverlayInvalid
+		}
+		if row.ItemNum != nil && *row.ItemNum <= 0 {
+			return ErrOverlayInvalid
+		}
+		if row.MaxBuys != nil && (*row.MaxBuys < 0 || *row.MaxBuys > 1) {
+			return ErrOverlayInvalid
+		}
+		if row.StoneID != nil && *row.StoneID <= 0 {
+			return ErrOverlayInvalid
+		}
+	}
+	seenRefresh := map[int64]struct{}{}
+	for _, entry := range tuning.Refreshes {
+		if entry.ShopType <= 0 || entry.At.IsZero() {
+			return ErrOverlayInvalid
+		}
+		if _, duplicate := seenRefresh[entry.ShopType]; duplicate {
+			return ErrOverlayInvalid
+		}
+		seenRefresh[entry.ShopType] = struct{}{}
+	}
+	return nil
 }
 
 // ValidateTuning rejects the whole overlay when any row names an unknown shop
-// row or carries a non-positive value. max_buys may only lower the one-buy cap.
+// row or carries a non-positive value. max_buys may only lower the one-buy cap,
+// and stone_id may only move the price stone of a row the source already prices
+// in stone.
 func ValidateTuning(catalog Catalog, tuning Tuning) error {
 	seen := map[[2]int64]struct{}{}
 	for _, row := range tuning.Rows {
@@ -314,11 +396,74 @@ func ValidateTuning(catalog Catalog, tuning Tuning) error {
 		if row.MaxBuys != nil && (*row.MaxBuys < 0 || *row.MaxBuys > 1) {
 			return ErrOverlayInvalid
 		}
-		if row.StoneID != nil && *row.StoneID <= 0 {
+		if row.StoneID != nil && (*row.StoneID <= 0 || !catalog.stonePricedRow(shop, row.Index)) {
+			return ErrOverlayInvalid
+		}
+	}
+	seenRefresh := map[int64]struct{}{}
+	for _, entry := range tuning.Refreshes {
+		if entry.At.IsZero() {
+			return ErrOverlayInvalid
+		}
+		if _, duplicate := seenRefresh[entry.ShopType]; duplicate {
+			return ErrOverlayInvalid
+		}
+		seenRefresh[entry.ShopType] = struct{}{}
+		shop, ok := catalog.Shops[entry.ShopType]
+		if !ok || !catalog.hasStock(shop) {
 			return ErrOverlayInvalid
 		}
 	}
 	return nil
+}
+
+// hasStock reports whether the compiled catalog can generate stock for the
+// type, so a forced refresh has something to reroll.
+func (c Catalog) hasStock(shop Shop) bool {
+	if shop.SlotNum <= 0 {
+		return false
+	}
+	return len(c.StockTables[shop.Table]) > 0
+}
+
+// ValidateTuningKnownItems rejects a stone_id the active content revision does
+// not define as an item. A known but unrelated item would otherwise be debited
+// as the price stone.
+func ValidateTuningKnownItems(tuning Tuning, known map[int64]int64) error {
+	for _, row := range tuning.Rows {
+		if row.StoneID == nil {
+			continue
+		}
+		if _, ok := known[*row.StoneID]; !ok {
+			return ErrOverlayInvalid
+		}
+	}
+	return nil
+}
+
+// stonePricedRow reports whether every roll reachable for one (shop, index) row
+// is priced in stone (sell_type 7/15). A row the source prices in a scalar
+// currency, or a row with no reachable roll, refuses a stone override.
+func (c Catalog) stonePricedRow(shop Shop, index int64) bool {
+	rows, ok := c.StockTables[shop.Table]
+	if !ok {
+		return false
+	}
+	found := false
+	for _, row := range rows {
+		if index < 1 || index > int64(len(row.Slots)) {
+			continue
+		}
+		for _, group := range row.Slots[index-1].Groups {
+			for _, roll := range c.Groups[group.DropboxID] {
+				if roll.SellType != int64(SellStone) && roll.SellType != int64(SellPetStone) {
+					return false
+				}
+				found = true
+			}
+		}
+	}
+	return found
 }
 
 // TunedSlot applies the overlay rows for (shopType, index).

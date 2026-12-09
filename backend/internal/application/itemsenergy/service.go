@@ -73,6 +73,19 @@ type MaterialDebiter interface {
 	ApplyMaterialDebitTx(context.Context, tx.Tx, *appi5.PreparedMaterialDebit) (appi5.MaterialDebitResult, error)
 }
 
+// MaterialEntityExchanger is the I5-owned exchange seam for boxes that restore
+// generated entities (spirit horcrux rows) beside fungible lines.
+type MaterialEntityExchanger interface {
+	PrepareItemsEnergyEntityExchangeTx(context.Context, tx.Tx, identity.ActorContext, appi5.ItemsEnergyExchangeRequest, operation.Context) (*appi5.PreparedItemsEnergyExchange, error)
+	ApplyItemsEnergyExchangeTx(context.Context, tx.Tx, *appi5.PreparedItemsEnergyExchange) (appi5.ItemsEnergyExchangeResult, error)
+}
+
+// EquipmentPositions resolves one Normal-Hero equipment slot of the pinned
+// content revision, so a gear pack grants the exact source item ids.
+type EquipmentPositions interface {
+	HeroEquipmentPositionTx(context.Context, tx.Queryer, string, int64, int64, int64) (character.HeroEquipmentPosition, error)
+}
+
 type Privileges interface {
 	SnapshotTx(context.Context, tx.Queryer, identity.PlayerID, time.Time) (appi5.PrivilegeSnapshot, error)
 }
@@ -111,24 +124,26 @@ type Receipts interface {
 // lead work at merge; this constructor and its registration test are the leaf's
 // part.
 type Service struct {
-	Timed       gen.TimedRunner
-	Fresh       tx.Queryer
-	Content     Content
-	Tuning      Tuning
-	Fence       Fence
-	Players     Players
-	Counters    Counters
-	Exchange    appi5.TxItemsEnergyExchange
-	Debiter     MaterialDebiter
-	Balances    Balances
-	Privileges  Privileges
-	Progression Progression
-	Facts       appi5.ObjectiveFacts
-	Heroes      Heroes
-	Fragments   HeroFragments
-	HeroWire    HeroWire
-	Receipts    Receipts
-	ReceiptRead receipt.Reader
+	Timed              gen.TimedRunner
+	Fresh              tx.Queryer
+	Content            Content
+	Tuning             Tuning
+	Fence              Fence
+	Players            Players
+	Counters           Counters
+	Exchange           appi5.TxItemsEnergyExchange
+	EntityExchange     MaterialEntityExchanger
+	Debiter            MaterialDebiter
+	Balances           Balances
+	Privileges         Privileges
+	Progression        Progression
+	Facts              appi5.ObjectiveFacts
+	Heroes             Heroes
+	Fragments          HeroFragments
+	HeroWire           HeroWire
+	EquipmentPositions EquipmentPositions
+	Receipts           Receipts
+	ReceiptRead        receipt.Reader
 }
 
 func Profile() tx.Profile {
@@ -141,7 +156,8 @@ func retry() tx.RetryPolicy {
 
 func (s Service) ready() bool {
 	return s.Timed.Runner.DB != nil && s.Timed.Binder.Time != nil && s.Fresh != nil && s.Content != nil &&
-		s.Fence != nil && s.Players != nil && s.Counters != nil && s.Exchange != nil && s.Balances != nil &&
+		s.Fence != nil && s.Players != nil && s.Counters != nil && s.Exchange != nil && s.EntityExchange != nil &&
+		s.EquipmentPositions != nil && s.Balances != nil &&
 		s.Privileges != nil && s.Progression != nil && s.Receipts != nil && s.ReceiptRead != nil
 }
 
@@ -251,6 +267,21 @@ func (s Service) settle(c context.Context, sc gen.TimedScope, a identity.ActorCo
 		return appi5.ItemsEnergyExchangeResult{}, err
 	}
 	applied, err := s.Exchange.ApplyItemsEnergyExchangeTx(c, sc.Tx, prepared)
+	if err != nil {
+		return applied, err
+	}
+	recordDebit(c, applied.Debit)
+	return applied, s.recordRestoration(c, sc, a.PlayerID, applied.Restoration)
+}
+
+// settleEntities closes the same debit/restoration union as settle while also
+// admitting generated-entity restoration lines.
+func (s Service) settleEntities(c context.Context, sc gen.TimedScope, a identity.ActorContext, plan exchangePlan, allowOverflow bool) (appi5.ItemsEnergyExchangeResult, error) {
+	prepared, err := s.EntityExchange.PrepareItemsEnergyEntityExchangeTx(c, sc.Tx, a, appi5.ItemsEnergyExchangeRequest{Cost: plan.cost, Restoration: plan.restoration, AllowOverflowMail: allowOverflow}, sc.Operation.Operation())
+	if err != nil {
+		return appi5.ItemsEnergyExchangeResult{}, err
+	}
+	applied, err := s.EntityExchange.ApplyItemsEnergyExchangeTx(c, sc.Tx, prepared)
 	if err != nil {
 		return applied, err
 	}

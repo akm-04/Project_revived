@@ -1,0 +1,8 @@
+{
+  "target": "data/tables/avartar_mall.lua",
+  "stock_sha256": "30fb0e6d855d5abbafd7927aaa1f12c95be9f88ca19cacf6312bcbe117c6f06d",
+  "kind": "replace_exact",
+  "anchor": "\t\t{\n\t\t\t\"32\",\n\t\t\t\"Divine Doctor\",\n\t\t\t\"50001380\",\n\t\t\t\"6\",\n\t\t\t\"25|250\",\n\t\t\t\"\",\n\t\t\t\"\",\n\t\t\t\"1\",\n\t\t\t\"\",\n\t\t\t\"\",\n\t\t\t\"0\"\n\t\t}\n\t}\n}",
+  "insert": "overlay.lua",
+  "origin": "T0008: extend the stock 32-row skin table with every skin_skill.lua skin as rows 33..262, so the operator overlay can expose all 262 skins through MID 2980 (owner ruling 2026-12-07)"
+}

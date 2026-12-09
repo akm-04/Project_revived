@@ -11,7 +11,7 @@ func TestModeRegistryRows(t *testing.T) {
 		ModeArena, ModeArenaPlayoffs, ModeArenaFriendFight,
 		ModeAwakeningBlood, ModeCampaign, ModeChampionsLeague, ModeConquerSchool, ModeDodgeball,
 		ModeEventCentreBoard, ModeGodsTrial, ModeGuildCampaign, ModeIllusionSolo, ModeIllusionTeam,
-		ModeLvbuTournament, ModeMarch, ModeMemoirBattle, ModeMemoirPlayer, ModeOccultSolo, ModeOccultTeam, ModeOneOnOne,
+		ModeMarch, ModeMemoirBattle, ModeMemoirPlayer, ModeOccultSolo, ModeOccultTeam, ModeOneOnOne,
 		ModePetCampaign, ModePetCampaignPractice, ModeTopFloor, ModeTopFloorTask, ModeWorkplace, ModeWorldBoss,
 	}
 	if len(modeRegistrations) != len(keys) {
@@ -43,7 +43,6 @@ func TestModeRegistryRows(t *testing.T) {
 		ModeArenaPlayoffs:    {"I9_ARENA_TOURNAMENT_REPORT_RETENTION_V1", RetentionCeiling},
 		ModeArenaFriendFight: {"I9_ARENA_TOURNAMENT_REPORT_RETENTION_V1", RetentionCeiling},
 		ModeChampionsLeague:  {"C5F_LEAGUE_REPORT_RETENTION_V1", 5 * 24 * time.Hour},
-		ModeLvbuTournament:   {"I11A_LVBU_TOURNAMENT_REPORT_RETENTION_V1", 15 * 24 * time.Hour},
 		ModeOneOnOne:         {"C5C_ONE_ON_ONE_REPORT_RETENTION_V1", RetentionCeiling},
 		ModeTopFloor:         {"C5B_TOP_FLOOR_REPORT_RETENTION_V1", RetentionCeiling},
 		ModeTopFloorTask:     {"C5B_TOP_FLOOR_REPORT_RETENTION_V1", RetentionCeiling},
@@ -148,4 +147,73 @@ func TestModeRegistrationGuards(t *testing.T) {
 		}
 	}()
 	MustMode("NO_SUCH_MODE")
+}
+
+func TestRegisterModesAfterFreezeRefused(t *testing.T) {
+	row := MustMode(ModeCampaign)
+	row.Key = ModeKey("EVT_9999_AFTER_FREEZE")
+	row.Family = "EVT_9999_AFTER_FREEZE"
+	row.DisplayName = "After Freeze"
+	row.Source = "event:9999"
+	if err := RegisterModes(row); err == nil {
+		t.Fatal("registration after freeze was accepted")
+	}
+	if _, found := LookupMode(row.Key); found {
+		t.Fatal("a refused registration entered the frozen registry")
+	}
+	if err := FreezeModes(nil); err == nil {
+		t.Fatal("a second freeze was accepted")
+	}
+}
+
+func TestFreezeValidationCoversBothSources(t *testing.T) {
+	transforms := map[string]bool{}
+	for _, row := range modeRegistrations {
+		if row.Transform != "" {
+			transforms[row.Transform] = true
+		}
+	}
+	registered := MustMode(ModeCampaign)
+	registered.Key = ModeKey("EVT_9999_VALIDATION")
+	registered.Family = "EVT_9999_VALIDATION"
+	registered.DisplayName = "Validation Fixture"
+	registered.Source = "event:9999"
+	if err := validateModeRegistrations(append([]ModeRegistration{}, modeRegistrations...), transforms); err != nil {
+		t.Fatalf("the live table must validate with the resolver transform set: %v", err)
+	}
+
+	duplicate := registered
+	duplicate.Key = modeRegistrations[0].Key
+	if err := validateModeRegistrations(append(append([]ModeRegistration{}, modeRegistrations...), duplicate), transforms); err == nil {
+		t.Fatal("a registered row duplicating a built-in key was accepted")
+	}
+
+	unknownTransform := registered
+	unknownTransform.Transform = "NO_SUCH_TRANSFORM_V1"
+	if err := validateModeRegistrations([]ModeRegistration{unknownTransform}, transforms); err == nil {
+		t.Fatal("a transform the resolver does not embed was accepted")
+	}
+
+	missingName := registered
+	missingName.DisplayName = ""
+	if err := validateModeRegistrations([]ModeRegistration{missingName}, transforms); err == nil {
+		t.Fatal("a row without a display name was accepted")
+	}
+
+	missingFamily := registered
+	missingFamily.Family = ""
+	if err := validateModeRegistrations([]ModeRegistration{missingFamily}, transforms); err == nil {
+		t.Fatal("a row without a family was accepted")
+	}
+
+	serverOnlyCapable := registered
+	serverOnlyCapable.ServerOnlyReason = "server-only fixture"
+	serverOnlyCapable.ClientCapable = true
+	if err := validateModeRegistrations([]ModeRegistration{serverOnlyCapable}, transforms); err == nil {
+		t.Fatal("a server-only row was accepted as CLIENT_CAPABLE")
+	}
+
+	if err := validateModeRegistrations([]ModeRegistration{registered}, transforms); err != nil {
+		t.Fatalf("a valid registered row was refused: %v", err)
+	}
 }

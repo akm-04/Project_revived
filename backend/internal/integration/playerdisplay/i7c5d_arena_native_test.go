@@ -389,6 +389,12 @@ func (stalledArena) ResolveDetached(context.Context, operation.Context, ids.UUID
 	return f
 }
 
+// ResolveDetachedForClientBattle keeps the stall: these fixtures test the settle
+// path, not the ARENA issue gate (T0096 covers that gate itself).
+func (s stalledArena) ResolveDetachedForClientBattle(c context.Context, op operation.Context, attempt ids.UUID, _ combat.ClientBattleDecision) (*combat.Flight, error) {
+	return s.ResolveDetached(c, op, attempt), nil
+}
+
 // D05: a fight left unresolved by its request is resolved and settled once by the reconcile provider.
 func TestI7C5DArenaReconcileUnresolvedFightNative(t *testing.T) {
 	pool := pool(t)
@@ -458,6 +464,12 @@ func (b *fightBarrier) ResolveDetached(c context.Context, op operation.Context, 
 	return held
 }
 
+// ResolveDetachedForClientBattle keeps the barrier: this fixture tests the
+// duplicate-settle race, not the ARENA issue gate (T0096 covers that gate).
+func (b *fightBarrier) ResolveDetachedForClientBattle(c context.Context, op operation.Context, attempt ids.UUID, _ combat.ClientBattleDecision) (*combat.Flight, error) {
+	return b.ResolveDetached(c, op, attempt), nil
+}
+
 // deferredResult keeps a FIGHT inside conclude until the match is closed; it
 // models a battle that resolved just before a close won the row lock.
 type deferredResult struct {
@@ -473,6 +485,12 @@ func (d *deferredResult) ResolveDetached(context.Context, operation.Context, ids
 	flight := &combat.Flight{Done: make(chan struct{})}
 	close(flight.Done)
 	return flight
+}
+
+// ResolveDetachedForClientBattle keeps the deferral: this fixture tests the
+// close-vs-result race, not the ARENA issue gate (T0096 covers that gate).
+func (d *deferredResult) ResolveDetachedForClientBattle(c context.Context, op operation.Context, attempt ids.UUID, _ combat.ClientBattleDecision) (*combat.Flight, error) {
+	return d.ResolveDetached(c, op, attempt), nil
 }
 
 // admitFighting binds the offered match's battle and leaves the staged attempt

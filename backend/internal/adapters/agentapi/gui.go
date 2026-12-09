@@ -32,6 +32,7 @@ var guiContentTypes = map[string]string{
 	".html": "text/html; charset=utf-8",
 	".css":  "text/css; charset=utf-8",
 	".js":   "text/javascript; charset=utf-8",
+	".ico":  "image/x-icon",
 }
 
 var imageContentTypes = map[string]string{
@@ -41,6 +42,15 @@ var imageContentTypes = map[string]string{
 	".gif":  "image/gif",
 	".webp": "image/webp",
 	".bmp":  "image/bmp",
+}
+
+// The configurable-event composer draws its tab text with the client's own
+// font, which lives under the same res base as the pictures (BR11).
+var fontContentTypes = map[string]string{
+	".ttf":   "font/ttf",
+	".otf":   "font/otf",
+	".woff":  "font/woff",
+	".woff2": "font/woff2",
 }
 
 // serveGUI answers the embedded GUI files. They carry no operator data, so the
@@ -74,6 +84,11 @@ func (handler Handler) serveGUI(writer http.ResponseWriter, request *http.Reques
 func guiAssetName(urlPath string) (string, bool) {
 	if urlPath == "/" {
 		return guiAssetsRoot + "index.html", true
+	}
+	// The browser asks for /favicon.ico on every page before any session exists,
+	// so it is served like the login page without a token (BR8).
+	if urlPath == "/favicon.ico" {
+		return guiAssetsRoot + "favicon.ico", true
 	}
 	relative, found := strings.CutPrefix(urlPath, "/gui/")
 	if !found {
@@ -147,9 +162,13 @@ func (handler Handler) serveRes(writer http.ResponseWriter, request *http.Reques
 		writeRefusal(writer, http.StatusNotFound, operatoragent.CodeNotFound, "no such picture")
 		return
 	}
-	mediaType, image := imageContentTypes[strings.ToLower(filepath.Ext(resolved))]
-	if !image {
-		writeRefusal(writer, http.StatusBadRequest, operatoragent.CodeBodyInvalid, "only image files are served")
+	extension := strings.ToLower(filepath.Ext(resolved))
+	mediaType, serveable := imageContentTypes[extension]
+	if !serveable {
+		mediaType, serveable = fontContentTypes[extension]
+	}
+	if !serveable {
+		writeRefusal(writer, http.StatusBadRequest, operatoragent.CodeBodyInvalid, "only image and font files are served")
 		return
 	}
 	file, err := os.Open(resolved)
@@ -171,8 +190,9 @@ func (handler Handler) resRoots() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	roots := make([]string, 0, 2)
-	for _, configured := range []string{settings.ResPath, settings.ApkResPath} {
+	roots := make([]string, 0, 3)
+	// The recovered tree is the single asset base, so it is read first.
+	for _, configured := range []string{settings.RecoveredResPath, settings.ResPath, settings.ApkResPath} {
 		if configured == "" {
 			continue
 		}

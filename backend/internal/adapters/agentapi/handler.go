@@ -27,6 +27,7 @@ import (
 
 const (
 	setupPath          = "/agent/v1/setup"
+	setupStatusPath    = "/agent/v1/setup/status"
 	loginPath          = "/agent/v1/login"
 	logoutPath         = "/agent/v1/logout"
 	passwordPath       = "/agent/v1/password"
@@ -39,6 +40,7 @@ const (
 	publishPath        = "/agent/v1/ota/publish"
 	withdrawPath       = "/agent/v1/ota/withdraw"
 	buildPath          = "/agent/v1/ota/build"
+	apkBuildPath       = "/agent/v1/apk/build"
 	operationPrefix    = "/agent/v1/ops/"
 	logTailPath        = "/agent/v1/log/tail"
 	modulesPath        = "/agent/v1/modules"
@@ -63,14 +65,16 @@ type Handler struct {
 	Sessions    *operatoragent.Sessions
 	Backend     operatoragent.BackendControl
 	Operator    operatoragent.OperatorClient
-	Tokens      *operatoragent.TokenHolder
 	Maintenance operatoragent.Maintenance
 	Backup      *operatoragent.BackupService
 	Operations  *operatoragent.Operations
 	Build       operatoragent.OTAOperationStarter
-	Modules     operatoragent.ModuleLister
-	Dashboard   operatoragent.Dashboard
-	ToolLog     *operatoragent.ToolLog
+	// APKBuild starts the S3b apk.build long operation; the folder, the stock
+	// APK and the toolchain are checked before it starts.
+	APKBuild  operatoragent.APKOperationStarter
+	Modules   operatoragent.ModuleLister
+	Dashboard operatoragent.Dashboard
+	ToolLog   *operatoragent.ToolLog
 	// Logs answers the local log sources and the logs.clear command; the client
 	// source is forwarded to the backend read.
 	Logs *operatoragent.LogService
@@ -83,6 +87,11 @@ type Handler struct {
 	Files *operatoragent.FileBrowser
 	// Pings answers the dashboard.pings read from the agent's sampler (G37).
 	Pings *operatoragent.PingSampler
+	// Database runs the managed PostgreSQL service (S2); nil refuses every
+	// database.* command.
+	Database *operatoragent.DatabaseControl
+	// Diagnose builds the server.diagnose report (S2).
+	Diagnose *operatoragent.Diagnostics
 	// Media stores notice pictures on this machine and answers their public URL
 	// (G41).
 	Media *operatormedia.Service
@@ -91,8 +100,6 @@ type Handler struct {
 	// Listen is the exact host:port the agent listens on; every route refuses
 	// any other Host header (a browser must not reach the loopback API).
 	Listen string
-	// Guard serializes every backend lifecycle action across routes.
-	Guard *operatoragent.BackendGuard
 	// Terminal runs the operator's shells (G42); nil disables the feature.
 	Terminal *operatoragent.TerminalService
 }
@@ -135,6 +142,15 @@ type buildRequest struct {
 	LazyRefresh bool   `json:"lazy_refresh"`
 	Reason      string `json:"reason"`
 	SemanticKey string `json:"semantic_key"`
+	RunID       int64  `json:"run_id,omitempty"`
+}
+
+type apkBuildRequest struct {
+	KeystorePath  string `json:"keystore_path"`
+	KeystoreAlias string `json:"keystore_alias"`
+	BuildDir      string `json:"build_dir"`
+	Reason        string `json:"reason"`
+	SemanticKey   string `json:"semantic_key"`
 }
 
 type backupSnapshotRequest struct {
@@ -167,6 +183,14 @@ type backupRestoreRequest struct {
 	Reason string `json:"reason"`
 	// Stream answers with the RUNNING operation at once so the GUI can show
 	// the restore's journal live; the CLI keeps the final-answer form.
+	Stream bool `json:"stream"`
+}
+
+type backupRestorePlayerRequest struct {
+	ID       string `json:"id"`
+	PlayerID int64  `json:"player_id"`
+	Reason   string `json:"reason"`
+	// Stream answers with the RUNNING operation at once, like backup.restore.
 	Stream bool `json:"stream"`
 }
 
@@ -206,7 +230,7 @@ func (handler Handler) serve(writer http.ResponseWriter, request *http.Request) 
 		return
 	}
 	switch {
-	case request.URL.Path == "/" || strings.HasPrefix(request.URL.Path, "/gui/"):
+	case request.URL.Path == "/" || request.URL.Path == "/favicon.ico" || strings.HasPrefix(request.URL.Path, "/gui/"):
 		handler.serveGUI(writer, request)
 		return
 	case request.URL.Path == setupPath && request.Method == http.MethodPost:
@@ -240,13 +264,15 @@ func (handler Handler) serve(writer http.ResponseWriter, request *http.Request) 
 	case request.URL.Path == backendStartPath && request.Method == http.MethodPost:
 		handler.serveBackendStart(writer, request)
 	case request.URL.Path == backendStopPath && request.Method == http.MethodPost:
-		handler.serveBackendStop(writer)
+		handler.serveBackendStop(writer, request)
 	case request.URL.Path == backendRestartPath && request.Method == http.MethodPost:
 		handler.serveBackendRestart(writer, request)
 	case request.URL.Path == backendStatusPath && request.Method == http.MethodGet:
 		status := handler.Backend.Status()
 		handler.record("backend.status", "status", "ok", status)
 		writeJSON(writer, http.StatusOK, status)
+	case request.URL.Path == setupStatusPath && request.Method == http.MethodGet:
+		handler.serveSetupStatus(writer)
 	case strings.HasPrefix(request.URL.Path, commandPrefix) && request.Method == http.MethodPost:
 		handler.serveCommand(writer, request, strings.TrimPrefix(request.URL.Path, commandPrefix))
 	case strings.HasPrefix(request.URL.Path, readPrefix) && request.Method == http.MethodGet:
@@ -257,12 +283,16 @@ func (handler Handler) serve(writer http.ResponseWriter, request *http.Request) 
 		handler.serveMaintenance(writer, request, false)
 	case request.URL.Path == buildPath && request.Method == http.MethodPost:
 		handler.serveBuild(writer, request)
+	case request.URL.Path == apkBuildPath && request.Method == http.MethodPost:
+		handler.serveAPKBuild(writer, request)
 	case strings.HasPrefix(request.URL.Path, operationPrefix) && request.Method == http.MethodGet:
 		handler.serveOperation(writer, strings.TrimPrefix(request.URL.Path, operationPrefix))
 	case request.URL.Path == logTailPath && request.Method == http.MethodGet:
 		handler.serveLogTail(writer, request)
 	case request.URL.Path == modulesPath && request.Method == http.MethodGet:
 		handler.serveModules(writer, request)
+	case strings.HasPrefix(request.URL.Path, runResPrefix) && request.Method == http.MethodGet:
+		handler.serveRunRes(writer, request)
 	case strings.HasPrefix(request.URL.Path, resPrefix) && request.Method == http.MethodGet:
 		handler.serveRes(writer, request)
 	case strings.HasPrefix(request.URL.Path, mediaPrefix):
@@ -386,12 +416,7 @@ func (handler Handler) serveBackendStart(writer http.ResponseWriter, request *ht
 		handler.writeBodyError(writer, err)
 		return
 	}
-	if err := handler.Guard.Acquire(); err != nil {
-		handler.writeAgentError(writer, "backend.start", err)
-		return
-	}
-	defer handler.Guard.Unlock()
-	if err := operatoragent.StartBackend(handler.Backend, handler.Tokens, body.Closed); err != nil {
+	if _, err := handler.Maintenance.Start(request.Context(), body.Closed, "backend start"); err != nil {
 		handler.writeAgentError(writer, "backend.start", err)
 		return
 	}
@@ -400,13 +425,8 @@ func (handler Handler) serveBackendStart(writer http.ResponseWriter, request *ht
 	writeJSON(writer, http.StatusOK, status)
 }
 
-func (handler Handler) serveBackendStop(writer http.ResponseWriter) {
-	if err := handler.Guard.Acquire(); err != nil {
-		handler.writeAgentError(writer, "backend.stop", err)
-		return
-	}
-	defer handler.Guard.Unlock()
-	if err := handler.Backend.Stop(); err != nil {
+func (handler Handler) serveBackendStop(writer http.ResponseWriter, request *http.Request) {
+	if _, err := handler.Maintenance.Stop(request.Context(), "backend stop"); err != nil {
 		handler.writeAgentError(writer, "backend.stop", err)
 		return
 	}
@@ -423,12 +443,7 @@ func (handler Handler) serveBackendRestart(writer http.ResponseWriter, request *
 		handler.writeBodyError(writer, err)
 		return
 	}
-	if err := handler.Guard.Acquire(); err != nil {
-		handler.writeAgentError(writer, "backend.restart", err)
-		return
-	}
-	defer handler.Guard.Unlock()
-	if err := operatoragent.RestartBackend(handler.Backend, handler.Tokens, body.Closed); err != nil {
+	if _, err := handler.Maintenance.Restart(request.Context(), body.Closed, "backend restart"); err != nil {
 		handler.writeAgentError(writer, "backend.restart", err)
 		return
 	}
@@ -467,8 +482,94 @@ func (handler Handler) serveCommand(writer http.ResponseWriter, request *http.Re
 		handler.servePublicURLsSet(writer, body)
 		return
 	}
+	if name == "apk.build" {
+		handler.serveAPKBuildCommand(writer, request, body)
+		return
+	}
+	if name == "server.retire" {
+		handler.serveServerRetire(writer, request, body)
+		return
+	}
+	if name == "server.restart_all" {
+		handler.serveServerRestartAll(writer, request, body)
+		return
+	}
+	switch name {
+	case "database.status", "database.start", "database.stop":
+		handler.serveDatabaseCommand(writer, request, name, body)
+		return
+	}
+	handler.forwardCommand(writer, request, name, body)
+}
+
+// forwardCommand posts one typed command and passes the backend answer
+// through unchanged.
+func (handler Handler) forwardCommand(writer http.ResponseWriter, request *http.Request, name string, body commandRequest) {
+	probedPayload, err := handler.probeRunPayload(name, body.Payload)
+	if err != nil {
+		writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, "the run art could not be probed")
+		return
+	}
 	response, err := handler.Operator.Command(request.Context(), operatoragent.OperatorRequest{
 		Name: name,
+		Envelope: operator.Envelope{
+			Principal:        "root",
+			Role:             operator.RoleRoot,
+			Scope:            "global",
+			Reason:           body.Reason,
+			SemanticKey:      body.SemanticKey,
+			ExpectedRevision: body.ExpectedRevision,
+		},
+		Payload: probedPayload,
+	})
+	if err != nil {
+		handler.writeAgentError(writer, name, err)
+		return
+	}
+	handler.record(name, "command", outcomeWord(response.Status), map[string]any{"status": response.Status})
+	writeBackend(writer, response)
+}
+
+// serveServerRetire takes the S6 pre-retire snapshot, then forwards the retire
+// command. The backend reply keeps its shape and gains a snapshot object, so
+// the GUI can name the snapshot the retire left behind.
+func (handler Handler) serveServerRetire(writer http.ResponseWriter, request *http.Request, body commandRequest) {
+	if handler.Backup == nil {
+		writeRefusal(writer, http.StatusConflict, operatoragent.CodeBackupToolsMissing, "the backup service is not configured, so the server cannot be retired without a pre-retire snapshot")
+		return
+	}
+	var payload struct {
+		ServerID    int64  `json:"server_id"`
+		ConfirmName string `json:"confirm_name"`
+	}
+	if err := decodeCommandPayload(body.Payload, &payload); err != nil {
+		writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, err.Error())
+		return
+	}
+	if payload.ServerID <= 0 {
+		writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, "server_id must be a positive id")
+		return
+	}
+	label := "pre-retire " + strconv.FormatInt(payload.ServerID, 10)
+	operation, err := handler.Backup.Snapshot(request.Context(), operatoragent.SnapshotOptions{
+		Kind:   operatoragent.BackupKindPreDelete,
+		Reason: "retire server " + label,
+		Name:   label,
+		Pinned: true,
+	})
+	if err != nil {
+		handler.record("server.retire", "snapshot", "failed", map[string]any{"operation_id": operation.ID, "failed_step": operation.FailedStep})
+		handler.writeAgentError(writer, "server.retire", err)
+		return
+	}
+	snapshot, err := snapshotFromOperation(operation)
+	if err != nil {
+		handler.record("server.retire", "snapshot", "failed", map[string]any{"operation_id": operation.ID})
+		handler.writeAgentError(writer, "server.retire", err)
+		return
+	}
+	response, err := handler.Operator.Command(request.Context(), operatoragent.OperatorRequest{
+		Name: "server.retire",
 		Envelope: operator.Envelope{
 			Principal:        "root",
 			Role:             operator.RoleRoot,
@@ -480,11 +581,100 @@ func (handler Handler) serveCommand(writer http.ResponseWriter, request *http.Re
 		Payload: body.Payload,
 	})
 	if err != nil {
-		handler.writeAgentError(writer, name, err)
+		handler.writeAgentError(writer, "server.retire", err)
 		return
 	}
-	handler.record(name, "command", outcomeWord(response.Status), map[string]any{"status": response.Status})
-	writeBackend(writer, response)
+	handler.record("server.retire", "command", outcomeWord(response.Status), map[string]any{"status": response.Status, "snapshot": snapshot.ID})
+	if response.Status < 200 || response.Status >= 300 {
+		writeBackend(writer, response)
+		return
+	}
+	reply := map[string]json.RawMessage{}
+	if err := json.Unmarshal(response.Body, &reply); err != nil {
+		writeBackend(writer, response)
+		return
+	}
+	encodedSnapshot, err := json.Marshal(snapshot)
+	if err != nil {
+		writeBackend(writer, response)
+		return
+	}
+	reply["snapshot"] = encodedSnapshot
+	writeJSON(writer, response.Status, reply)
+}
+
+// retireSnapshot is the snapshot a retire reports back to the GUI.
+type retireSnapshot struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// snapshotFromOperation reads the manifest the snapshot operation finished
+// with. A snapshot without an identity is never taken as proof of a backup.
+func snapshotFromOperation(operation operatoragent.Operation) (retireSnapshot, error) {
+	var result struct {
+		Manifest operatoragent.BackupManifest `json:"manifest"`
+	}
+	if len(operation.Result) == 0 || json.Unmarshal(operation.Result, &result) != nil || result.Manifest.ID == "" {
+		return retireSnapshot{}, operatoragent.Temporarily(operatoragent.CodeBackupFailed, "the pre-retire snapshot finished without a manifest, so the server was not retired")
+	}
+	return retireSnapshot{ID: result.Manifest.ID, Name: result.Manifest.Name}, nil
+}
+
+// serveServerRestartAll runs S4 as one recorded operation and answers its
+// steps; a failure names the step that stopped it.
+func (handler Handler) serveServerRestartAll(writer http.ResponseWriter, request *http.Request, body commandRequest) {
+	operation, err := handler.Maintenance.RestartAll(request.Context(), body.Reason)
+	if err != nil {
+		handler.record("server.restart_all", "operation", "failed", map[string]any{"operation_id": operation.ID, "failed_step": operation.FailedStep})
+		handler.writeAgentError(writer, "server.restart_all", err)
+		return
+	}
+	handler.record("server.restart_all", "operation", "ok", map[string]any{"operation_id": operation.ID})
+	writeJSON(writer, http.StatusOK, operation)
+}
+
+// serveDatabaseCommand runs database.status, database.start and database.stop
+// in the agent, so they work while the backend is down.
+func (handler Handler) serveDatabaseCommand(writer http.ResponseWriter, request *http.Request, name string, body commandRequest) {
+	if handler.Database == nil {
+		writeRefusal(writer, http.StatusConflict, operatoragent.CodeDatabaseUnmanaged, "the database control is not configured")
+		return
+	}
+	switch name {
+	case "database.status":
+		status, err := handler.Database.Status(request.Context())
+		if err != nil {
+			handler.writeAgentError(writer, name, err)
+			return
+		}
+		handler.record(name, "status", "ok", map[string]any{"running": status.Running, "sql": status.Ping.SQL})
+		writeJSON(writer, http.StatusOK, status)
+	case "database.start":
+		status, err := handler.Database.Start(request.Context())
+		if err != nil {
+			handler.writeAgentError(writer, name, err)
+			return
+		}
+		handler.record(name, "start", "ok", map[string]any{"running": status.Running, "sql": status.Ping.SQL})
+		writeJSON(writer, http.StatusOK, status)
+	case "database.stop":
+		var options struct {
+			Force bool `json:"force"`
+		}
+		if len(body.Payload) > 0 {
+			if err := decodeCommandPayload(body.Payload, &options); err != nil {
+				writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, err.Error())
+				return
+			}
+		}
+		if err := handler.Database.Stop(request.Context(), options.Force); err != nil {
+			handler.writeAgentError(writer, name, err)
+			return
+		}
+		handler.record(name, "stop", "ok", map[string]any{"forced": options.Force})
+		writeJSON(writer, http.StatusOK, map[string]string{"state": "stopped"})
+	}
 }
 
 func (handler Handler) serveRead(writer http.ResponseWriter, request *http.Request, name string) {
@@ -516,6 +706,10 @@ func (handler Handler) serveRead(writer http.ResponseWriter, request *http.Reque
 		handler.serveCLIUsage(writer)
 		return
 	}
+	if name == "server.diagnose" {
+		handler.serveDiagnose(writer, request)
+		return
+	}
 	if name == "backup.restore_preview" {
 		handler.serveBackupRestorePreview(writer, request)
 		return
@@ -537,6 +731,18 @@ func (handler Handler) serveDashboard(writer http.ResponseWriter, request *http.
 	writeJSON(writer, http.StatusOK, summary)
 }
 
+// serveDiagnose answers the one S2 report; every section comes from the
+// agent's own facts, so the read never forwards.
+func (handler Handler) serveDiagnose(writer http.ResponseWriter, request *http.Request) {
+	if handler.Diagnose == nil {
+		writeRefusal(writer, http.StatusServiceUnavailable, operatoragent.CodeFailed, "the diagnose report is not configured")
+		return
+	}
+	report := handler.Diagnose.Run(request.Context())
+	handler.record("server.diagnose", "read", report.State, map[string]any{"state": report.State, "sections": len(report.Sections)})
+	writeJSON(writer, http.StatusOK, report)
+}
+
 // servePings answers the sampler's in-memory history; the sampler belongs to
 // the agent process, so the read never forwards.
 func (handler Handler) servePings(writer http.ResponseWriter) {
@@ -546,6 +752,22 @@ func (handler Handler) servePings(writer http.ResponseWriter) {
 	}
 	report := handler.Pings.Read()
 	handler.record("dashboard.pings", "read", "ok", map[string]any{"targets": len(report.Targets)})
+	writeJSON(writer, http.StatusOK, report)
+}
+
+// serveSetupStatus answers the P1/P2 readiness report the dashboard warning and
+// the CLI setup status read; agent.json and settings.json belong to the agent.
+func (handler Handler) serveSetupStatus(writer http.ResponseWriter) {
+	if handler.Settings == nil {
+		writeRefusal(writer, http.StatusServiceUnavailable, operatoragent.CodeFailed, "the agent settings are not configured")
+		return
+	}
+	report := operatoragent.CheckSetup(handler.Settings.Root)
+	outcome := "incomplete"
+	if report.Ready {
+		outcome = "ok"
+	}
+	handler.record("setup.status", "read", outcome, map[string]any{"items": report.Items})
 	writeJSON(writer, http.StatusOK, report)
 }
 
@@ -778,12 +1000,58 @@ func (handler Handler) serveBuild(writer http.ResponseWriter, request *http.Requ
 		LazyRefresh: body.LazyRefresh,
 		Reason:      body.Reason,
 		SemanticKey: body.SemanticKey,
+		RunID:       body.RunID,
 	})
 	if err != nil {
 		handler.writeAgentError(writer, "ota.build", err)
 		return
 	}
 	handler.record("ota.build", "start", "ok", map[string]any{"operation_id": operation.ID})
+	writeJSON(writer, http.StatusAccepted, map[string]string{"operation_id": operation.ID})
+}
+
+// serveAPKBuild starts the S3b build long operation in the background and
+// answers 202 with its id, like ota.build.
+func (handler Handler) serveAPKBuild(writer http.ResponseWriter, request *http.Request) {
+	var body apkBuildRequest
+	if err := decodeBody(writer, request, maxBodyBytes, &body); err != nil {
+		handler.writeBodyError(writer, err)
+		return
+	}
+	handler.startAPKBuild(writer, request, body)
+}
+
+// serveAPKBuildCommand reaches the same operation through the generic command
+// path the CLI uses; the payload carries the build fields.
+func (handler Handler) serveAPKBuildCommand(writer http.ResponseWriter, request *http.Request, body commandRequest) {
+	var payload apkBuildRequest
+	if err := decodeCommandPayload(body.Payload, &payload); err != nil {
+		writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, err.Error())
+		return
+	}
+	payload.Reason = body.Reason
+	payload.SemanticKey = body.SemanticKey
+	handler.startAPKBuild(writer, request, payload)
+}
+
+func (handler Handler) startAPKBuild(writer http.ResponseWriter, request *http.Request, body apkBuildRequest) {
+	if handler.APKBuild == nil {
+		handler.writeAgentError(writer, "apk.build", operatoragent.Refuse(operatoragent.CodeFailed, "the agent APK build is not configured"))
+		return
+	}
+	// The operation outlives the HTTP request that started it.
+	operation, err := handler.APKBuild.Start(context.WithoutCancel(request.Context()), operatoragent.APKBuildRequest{
+		KeystorePath:  body.KeystorePath,
+		KeystoreAlias: body.KeystoreAlias,
+		BuildDir:      body.BuildDir,
+		Reason:        body.Reason,
+		SemanticKey:   body.SemanticKey,
+	})
+	if err != nil {
+		handler.writeAgentError(writer, "apk.build", err)
+		return
+	}
+	handler.record("apk.build", "start", "ok", map[string]any{"operation_id": operation.ID})
 	writeJSON(writer, http.StatusAccepted, map[string]string{"operation_id": operation.ID})
 }
 
@@ -1156,6 +1424,35 @@ func (handler Handler) serveBackup(writer http.ResponseWriter, request *http.Req
 		}
 		handler.record("backup.restore", "restore", "ok", map[string]any{"operation_id": operation.ID})
 		writeJSON(writer, http.StatusOK, operation)
+	case action == "restore-player" && request.Method == http.MethodPost:
+		var body backupRestorePlayerRequest
+		if err := decodeBody(writer, request, maxBodyBytes, &body); err != nil {
+			handler.writeBodyError(writer, err)
+			return
+		}
+		if body.ID == "" || body.PlayerID <= 0 || body.Reason == "" {
+			writeRefusal(writer, http.StatusConflict, operatoragent.CodeBodyInvalid, "id, player_id and reason are required")
+			return
+		}
+		if body.Stream {
+			operation, err := handler.Backup.StartRestorePlayer(context.WithoutCancel(request.Context()), body.ID, body.PlayerID, body.Reason)
+			if err != nil {
+				handler.record("backup.restore_player", "restore", "failed", map[string]any{"operation_id": operation.ID, "failed_step": operation.FailedStep})
+				handler.writeAgentError(writer, "backup.restore_player", err)
+				return
+			}
+			handler.record("backup.restore_player", "restore", "running", map[string]any{"operation_id": operation.ID})
+			writeJSON(writer, http.StatusAccepted, operation)
+			return
+		}
+		operation, err := handler.Backup.RestorePlayer(request.Context(), body.ID, body.PlayerID, body.Reason)
+		if err != nil {
+			handler.record("backup.restore_player", "restore", "failed", map[string]any{"operation_id": operation.ID, "failed_step": operation.FailedStep})
+			handler.writeAgentError(writer, "backup.restore_player", err)
+			return
+		}
+		handler.record("backup.restore_player", "restore", "ok", map[string]any{"operation_id": operation.ID})
+		writeJSON(writer, http.StatusOK, operation)
 	case action == "update-backend" && request.Method == http.MethodPost:
 		var body backendUpdateRequest
 		if err := decodeBody(writer, request, maxBodyBytes, &body); err != nil {
@@ -1336,11 +1633,13 @@ var exchangeRoutes = []exchangeRoute{
 	{Name: "backend.stop", Method: http.MethodPost, Sample: backendStopPath, Match: exactPath(backendStopPath)},
 	{Name: "backend.restart", Method: http.MethodPost, Sample: backendRestartPath, Match: exactPath(backendRestartPath)},
 	{Name: "backend.status", Method: http.MethodGet, Sample: backendStatusPath, Match: exactPath(backendStatusPath)},
+	{Name: "setup.status", Method: http.MethodGet, Sample: setupStatusPath, Match: exactPath(setupStatusPath)},
 	{Name: "command", Method: http.MethodPost, Sample: commandPrefix + "ota.publish", Match: prefixPath(commandPrefix)},
 	{Name: "read", Method: http.MethodGet, Sample: readPrefix + "player.find", Match: prefixPath(readPrefix)},
 	{Name: "ota.publish", Method: http.MethodPost, Sample: publishPath, Match: exactPath(publishPath)},
 	{Name: "ota.withdraw", Method: http.MethodPost, Sample: withdrawPath, Match: exactPath(withdrawPath)},
 	{Name: "ota.build", Method: http.MethodPost, Sample: buildPath, Match: exactPath(buildPath)},
+	{Name: "apk.build", Method: http.MethodPost, Sample: apkBuildPath, Match: exactPath(apkBuildPath)},
 	{Name: "operation", Method: http.MethodGet, Sample: operationPrefix + "0123456789abcdef0123456789abcdef", Match: prefixPath(operationPrefix)},
 	{Name: "log.tail", Method: http.MethodGet, Sample: logTailPath, Match: exactPath(logTailPath)},
 	{Name: "modules", Method: http.MethodGet, Sample: modulesPath, Match: exactPath(modulesPath)},

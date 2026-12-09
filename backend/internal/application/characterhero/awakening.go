@@ -23,6 +23,12 @@ type AwakeningMutationStore interface {
 	SaveHeroAwakeningTx(context.Context, tx.Tx, character.Hero, int64) error
 }
 
+// heroTemplateProgressionBatch is the one-read form of
+// HeroTemplateProgressionTx; fixtures without it keep the per-Hero read.
+type heroTemplateProgressionBatch interface {
+	HeroTemplateProgressionsTx(context.Context, tx.Queryer, string, []int64) (map[int64]character.HeroTemplateProgression, error)
+}
+
 // AwakeningHeroesTx does not seed legacy missing facets or infer raw stage from a template.
 func (s Service) AwakeningHeroesTx(c context.Context, q tx.Queryer, p identity.PlayerID, revision string) ([]appi5.AwakeningHero, error) {
 	if q == nil || s.AcquisitionStore == nil || s.Acquisition == nil || s.Awakening == nil {
@@ -32,15 +38,38 @@ func (s Service) AwakeningHeroesTx(c context.Context, q tx.Queryer, p identity.P
 	if e != nil {
 		return nil, e
 	}
-	out := make([]appi5.AwakeningHero, 0, len(heroes))
-	for _, h := range heroes {
-		template, e := s.Acquisition.HeroTemplateProgressionTx(c, q, revision, h.TableID)
-		if e != nil {
+	templates := map[int64]character.HeroTemplateProgression{}
+	if batch, ok := s.Acquisition.(heroTemplateProgressionBatch); ok && len(heroes) != 0 {
+		tableIDs := make([]int64, 0, len(heroes))
+		for _, h := range heroes {
+			tableIDs = append(tableIDs, h.TableID)
+		}
+		if templates, e = batch.HeroTemplateProgressionsTx(c, q, revision, distinctInt64s(tableIDs)); e != nil {
 			return nil, e
 		}
+	}
+	raws := map[int64]character.RawAwakeningBirth{}
+	rawBulk := false
+	if reader, ok := s.Awakening.(rawAwakeningPlayerReader); ok && len(heroes) != 0 {
+		if raws, e = reader.ForPlayerTx(c, q, p); e != nil {
+			return nil, e
+		}
+		rawBulk = true
+	}
+	out := make([]appi5.AwakeningHero, 0, len(heroes))
+	for _, h := range heroes {
+		template, ok := templates[h.TableID]
+		if !ok {
+			if template, e = s.Acquisition.HeroTemplateProgressionTx(c, q, revision, h.TableID); e != nil {
+				return nil, e
+			}
+		}
 		h.Kind = template.Kind
-		raw, found, e := s.Awakening.FindRawAwakeningTx(c, q, h.Ref())
-		if e != nil {
+		var raw character.RawAwakeningBirth
+		var found bool
+		if rawBulk {
+			raw, found = raws[h.PartnerID]
+		} else if raw, found, e = s.Awakening.FindRawAwakeningTx(c, q, h.Ref()); e != nil {
 			return nil, e
 		}
 		if !found {
@@ -180,9 +209,11 @@ func (s Service) OverlayRosterTx(c context.Context, q tx.Queryer, actor identity
 		if h.Raw == nil {
 			continue
 		}
+		// A mode's team display projects only its saved partners (T0093); a
+		// hero outside the body is simply not shown, as in every other overlay.
 		row, ok := rows[fmt.Sprint(h.Hero.PartnerID)].(map[string]any)
 		if !ok {
-			return errors.New("awakening roster Hero missing")
+			continue
 		}
 		row["twice_awake_stage"] = h.Raw.RawStage
 	}

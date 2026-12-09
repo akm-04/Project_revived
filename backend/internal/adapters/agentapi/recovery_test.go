@@ -51,14 +51,14 @@ func newRecoveryHandler(t *testing.T) (Handler, string, *operatoragent.BackendGu
 	guard := &operatoragent.BackendGuard{}
 	guard.RequireRecovery()
 	backup := &operatoragent.BackupService{Directory: t.TempDir(), Guard: guard, Now: time.Now}
+	tokens := &operatoragent.TokenHolder{}
 	handler := Handler{
 		Credentials: credentials,
 		Sessions:    sessions,
 		Backend:     coverageBackend{},
-		Tokens:      &operatoragent.TokenHolder{},
+		Maintenance: operatoragent.Maintenance{Backend: coverageBackend{}, Tokens: tokens, Operations: operatoragent.NewOperations(t.TempDir(), nil, time.Now), Guard: guard},
 		Backup:      backup,
 		Listen:      testListen,
-		Guard:       guard,
 	}
 	return handler, session, guard
 }

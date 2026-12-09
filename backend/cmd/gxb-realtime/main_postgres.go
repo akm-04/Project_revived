@@ -23,6 +23,7 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/adventurestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/arenastore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/eventstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/frienddmstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/generaldmstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/guildcampaignstore"
@@ -47,6 +48,7 @@ import (
 	apparena "gxb.local/backend/v2/internal/application/arena"
 	appbroadcast "gxb.local/backend/v2/internal/application/broadcast"
 	"gxb.local/backend/v2/internal/application/channelchat"
+	appeventswavee14c "gxb.local/backend/v2/internal/application/events/wavee14c"
 	"gxb.local/backend/v2/internal/application/frienddm"
 	"gxb.local/backend/v2/internal/application/generaldm"
 	appgeneration "gxb.local/backend/v2/internal/application/generation"
@@ -368,6 +370,16 @@ func run() error {
 			Authority: authority, Time: postgres.AuthoritativeTime{Queryer: pool}, MaxHandles: runtimePolicy.MaxConnections,
 			OnDeliveryError: func(err error) { log.Printf("adventure room notice degraded: %v", err) }},
 		Delivered: stockruntime.NewRoomNoticeLedger(), Pushes: stockruntime.NewAdventurePushLedger()}
+	ragnarokRoomEvents, err := stockruntime.NewRagnarokRoomNoticeRegistry()
+	if err != nil {
+		log.Fatal(err)
+	}
+	ragnarokRooms := stockruntime.RagnarokRoomNoticeHandler{
+		Service: appeventswavee14c.NoticeReader{Board: eventstore.Store{}, Profiles: i4store.PlayerDirectoryReader{}, Queryer: pool},
+		Delivery: stockruntime.RoomDelivery{Registry: connectionsRegistry, Publisher: stockruntime.RealtimePublisher{Registry: ragnarokRoomEvents, Limits: limits.Default()},
+			Authority: authority, Time: postgres.AuthoritativeTime{Queryer: pool}, MaxHandles: runtimePolicy.MaxConnections,
+			OnDeliveryError: func(err error) { log.Printf("ragnarok room notice degraded: %v", err) }},
+	}
 	guildFightEvents, err := stockruntime.NewGuildFightEventRegistry()
 	if err != nil {
 		log.Fatal(err)
@@ -394,6 +406,7 @@ func run() error {
 		OnDeliveryError: func(err error) { log.Printf("broadcast delivery degraded: %v", err) }}
 	wakeups, err := realtimewakeup.NewRegistry(realtimewakeup.Registration{Route: apparena.FriendFightNoticeRoute, Handler: friendNotices}, realtimewakeup.Registration{Route: apparena.TournamentNoticeRoute, Handler: tournamentNotices}, realtimewakeup.Registration{Route: postgres.SocialReloadRoute, Handler: socialHandler}, realtimewakeup.Registration{Route: frienddm.WakeupRoute, Handler: friendReconcile}, realtimewakeup.Registration{Route: generaldm.WakeupRoute, Handler: generalReconcile}, realtimewakeup.Registration{Route: achievement.NoticeRoute, Handler: achievementNotices}, realtimewakeup.Registration{Route: appillusion.RoomNoticeRoute, Handler: illusionRooms}, realtimewakeup.Registration{Route: appoccult.RoomNoticeRoute, Handler: occultRooms}, realtimewakeup.Registration{Route: appadventure.NoticeRoute, Handler: adventureNotices},
 		realtimewakeup.Registration{Route: appadventure.RoomNoticeRoute, Handler: adventureRooms},
+		realtimewakeup.Registration{Route: appeventswavee14c.RoomNoticeRoute, Handler: ragnarokRooms},
 		realtimewakeup.Registration{Route: roominvite.NoticeListRoute, Handler: roomInviteNotices},
 		realtimewakeup.Registration{Route: guildcore.ApplyNoticeRoute, Handler: guildApplyNotices},
 		realtimewakeup.Registration{Route: appbroadcast.Route, Handler: broadcastNotices},
@@ -486,14 +499,17 @@ func run() error {
 			<-generalDone
 			return err
 		}
-		pollServer.Activity = pollActivityToucher{
-			service: appidentity.Service{
-				Runner:                tx.Runner{DB: pool},
-				Store:                 identitystore.Store{},
-				IdleExpiryEnabled:     true,
-				ActivityTouchInterval: identity.ActivityTouchCoalesceInterval,
+		pollServer.Activity = &stockruntime.SessionActivity{
+			Touch: pollActivityToucher{
+				service: appidentity.Service{
+					Runner:                tx.Runner{DB: pool},
+					Store:                 identitystore.Store{},
+					IdleExpiryEnabled:     true,
+					ActivityTouchInterval: identity.ActivityTouchCoalesceInterval,
+				},
+				operations: presenceOperations,
 			},
-			operations: presenceOperations,
+			Interval: identity.ActivityTouchCoalesceInterval,
 		}
 		httpServer := &http.Server{ReadHeaderTimeout: 5 * time.Second, Handler: pollServer.Handler()}
 		pollDone := make(chan struct{})
@@ -510,6 +526,63 @@ func run() error {
 			<-pollDone
 		}()
 		log.Printf("gxb-realtime HTTP poll listening on %s%s", address, stockruntime.HTTPPollPath)
+	}
+	// The L2 phase-timing harness channel: the API process hands MID 9902 bench
+	// batches here, over loopback with a shared token. Absent the address the
+	// channel stays closed and the bench start command is refused.
+	if address := os.Getenv("GXB_REALTIME_BENCH_ADDR"); address != "" {
+		benchToken := os.Getenv("GXB_REALTIME_BENCH_TOKEN")
+		_ = os.Unsetenv("GXB_REALTIME_BENCH_TOKEN")
+		if benchToken == "" {
+			stop()
+			<-listenerDone
+			<-reconcileDone
+			<-generalDone
+			return errors.New("GXB_REALTIME_BENCH_TOKEN is required with GXB_REALTIME_BENCH_ADDR")
+		}
+		benchListener, err := net.Listen("tcp", address)
+		if err != nil {
+			stop()
+			<-listenerDone
+			<-reconcileDone
+			<-generalDone
+			return err
+		}
+		bound, ok := benchListener.Addr().(*net.TCPAddr)
+		if !ok || !bound.IP.IsLoopback() {
+			_ = benchListener.Close()
+			stop()
+			<-listenerDone
+			<-reconcileDone
+			<-generalDone
+			return errors.New("the bench channel must bind a loopback address")
+		}
+		benchEvents, err := stockruntime.NewClientBenchPushRegistry()
+		if err != nil {
+			_ = benchListener.Close()
+			stop()
+			<-listenerDone
+			<-reconcileDone
+			<-generalDone
+			return err
+		}
+		benchServer := &http.Server{ReadHeaderTimeout: 5 * time.Second, Handler: stockruntime.BenchPushHandler{
+			Token: benchToken, Registry: connectionsRegistry,
+			Publisher: stockruntime.RealtimePublisher{Registry: benchEvents, Limits: limits.Default()},
+		}.Handler()}
+		benchDone := make(chan struct{})
+		go func() {
+			defer close(benchDone)
+			if e := benchServer.Serve(benchListener); e != nil && !errors.Is(e, http.ErrServerClosed) && ctx.Err() == nil {
+				httpPollFailure <- e
+				stop()
+			}
+		}()
+		defer func() {
+			_ = benchServer.Close()
+			<-benchDone
+		}()
+		log.Printf("gxb-realtime bench channel listening on %s%s", address, stockruntime.BenchPushPath)
 	}
 	listenerSlots := make(chan struct{}, runtimePolicy.MaxConnections)
 	var connections sync.WaitGroup

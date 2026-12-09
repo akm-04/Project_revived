@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"gxb.local/backend/v2/internal/application/characterasset"
 	gen "gxb.local/backend/v2/internal/application/generation"
@@ -157,9 +158,9 @@ func putHeroPromotionReceipt(ctx context.Context, s Service, t tx.Tx, actor iden
 	return err
 }
 
-// promotionFactsReady reports whether the production objective-fact port and
+// objectiveFactsReady reports whether the production objective-fact port and
 // its authoritative clock are composed. Standalone fixtures keep them unset.
-func (s Service) promotionFactsReady() bool {
+func (s Service) objectiveFactsReady() bool {
 	return s.Facts.Open != nil && s.Facts.Owner.Store != nil && s.Facts.Owner.Receipts != nil && s.Timed.Binder.Time != nil
 }
 
@@ -332,7 +333,7 @@ func equalSlots(a, b []int64) bool {
 	return true
 }
 
-func (s Service) buildPromotionRestorationPlanTx(ctx context.Context, q tx.Queryer, actor identity.ActorContext, revision string, h character.Hero, positions [character.HeroEquipmentSlotCount]character.HeroEquipmentPosition, op operation.Context) (*grant.Plan, error) {
+func (s Service) buildPromotionRestorationPlanTx(ctx context.Context, q tx.Queryer, actor identity.ActorContext, revision string, h character.Hero, positions [character.HeroEquipmentSlotCount]character.HeroEquipmentPosition, op operation.Context, at time.Time) (*grant.Plan, error) {
 	inputs := make([]heroPromotionRestorationInput, 0, character.HeroEquipmentSlotCount)
 	for slot := int64(1); slot <= character.HeroEquipmentSlotCount; slot++ {
 		pos := positions[slot-1]
@@ -364,7 +365,16 @@ func (s Service) buildPromotionRestorationPlanTx(ctx context.Context, q tx.Query
 		return nil, nil
 	}
 	owner := characterasset.RestorationOwner{Family: "HERO", InstanceID: h.PartnerID, FromColor: h.Color, ToColor: h.Color + 1}
-	lines, err := s.RestorationModifier.ModifyRestoration(ctx, q, owner, base, op)
+	var lines []grant.Line
+	if scoped, ok := s.RestorationModifier.(characterasset.ScopedRestorationModifier); ok {
+		decisionAt := at
+		if decisionAt.IsZero() {
+			decisionAt = op.StartedAt
+		}
+		lines, err = scoped.ModifyRestorationScoped(ctx, q, actor.LogicalServerID, decisionAt.UTC(), owner, base, op)
+	} else {
+		lines, err = s.RestorationModifier.ModifyRestoration(ctx, q, owner, base, op)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -504,7 +514,7 @@ func (s Service) PowerUpHero(ctx context.Context, actor identity.ActorContext, p
 	if err != nil {
 		return HeroPromotionResult{}, err
 	}
-	factsReady := s.promotionFactsReady()
+	factsReady := s.objectiveFactsReady()
 	var timed gen.TimedOperation
 	if factsReady {
 		timed, err = s.Timed.Binder.Bind(ctx, bound)
@@ -556,7 +566,7 @@ func (s Service) PowerUpHero(ctx context.Context, actor identity.ActorContext, p
 				return err
 			}
 		}
-		restoration, err := s.buildPromotionRestorationPlanTx(txctx, scope.Tx, actor, revision, hero, positions, bound)
+		restoration, err := s.buildPromotionRestorationPlanTx(txctx, scope.Tx, actor, revision, hero, positions, bound, timed.DecisionAt())
 		if err != nil {
 			return err
 		}
@@ -586,8 +596,11 @@ func (s Service) PowerUpHero(ctx context.Context, actor identity.ActorContext, p
 			}
 		}
 		if factsReady && next.Color > hero.Color {
-			fact := objective.Fact{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: "HERO_PROMOTED", Delta: 1}
-			if err := s.Facts.RecordTx(factContext, scope.Tx, bound, fact); err != nil {
+			facts := []objective.Fact{{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: "HERO_PROMOTED", Delta: 1}}
+			if hero.Color < objective.HeroOrangeColor && next.Color >= objective.HeroOrangeColor {
+				facts = append(facts, objective.Fact{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: objective.ScopedKind(objective.PromotedPartnerKind, next.OriginTableID), Delta: 1})
+			}
+			if err := s.Facts.RecordTx(factContext, scope.Tx, bound, facts...); err != nil {
 				return err
 			}
 		}
@@ -612,7 +625,7 @@ func (s Service) OneClickJinjie(ctx context.Context, actor identity.ActorContext
 	if err != nil {
 		return HeroPromotionResult{}, err
 	}
-	factsReady := s.promotionFactsReady()
+	factsReady := s.objectiveFactsReady()
 	var timed gen.TimedOperation
 	if factsReady {
 		timed, err = s.Timed.Binder.Bind(ctx, bound)
@@ -675,7 +688,7 @@ func (s Service) OneClickJinjie(ctx context.Context, actor identity.ActorContext
 		}
 		var restoration *grant.Plan
 		if promote {
-			restoration, err = s.buildPromotionRestorationPlanTx(txctx, scope.Tx, actor, revision, hero, positions, bound)
+			restoration, err = s.buildPromotionRestorationPlanTx(txctx, scope.Tx, actor, revision, hero, positions, bound, timed.DecisionAt())
 			if err != nil {
 				return err
 			}
@@ -733,8 +746,11 @@ func (s Service) OneClickJinjie(ctx context.Context, actor identity.ActorContext
 			}
 		}
 		if promote && factsReady {
-			fact := objective.Fact{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: "HERO_PROMOTED", Delta: 1}
-			if err := s.Facts.RecordTx(factContext, scope.Tx, bound, fact); err != nil {
+			facts := []objective.Fact{{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: "HERO_PROMOTED", Delta: 1}}
+			if hero.Color < objective.HeroOrangeColor && next.Color >= objective.HeroOrangeColor {
+				facts = append(facts, objective.Fact{PlayerID: actor.PlayerID, SourceDomain: "character-hero", SourceBusinessKey: bound.ID.String(), Kind: objective.ScopedKind(objective.PromotedPartnerKind, next.OriginTableID), Delta: 1})
+			}
+			if err := s.Facts.RecordTx(factContext, scope.Tx, bound, facts...); err != nil {
 				return err
 			}
 		}

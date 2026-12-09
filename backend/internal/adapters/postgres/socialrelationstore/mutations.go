@@ -25,6 +25,20 @@ func (Store) CountActiveFriendsTx(ctx context.Context, t tx.Tx, pid identity.Pla
 	}
 	return n, nil
 }
+func (Store) CountInboundPendingTx(requestContext context.Context, transaction tx.Tx, targetPlayerID identity.PlayerID) (int64, error) {
+	if transaction == nil || !targetPlayerID.Valid() {
+		return 0, socialrelation.ErrInvalidCommand
+	}
+	var pendingCount int64
+	err := transaction.QueryRow(requestContext, `SELECT count(*) FROM (SELECT 1 FROM social_friend_requests WHERE target_player_id=$1 AND status='PENDING' LIMIT $2) pending`, int64(targetPlayerID), socialrelation.InboundPendingCapacity).Scan(&pendingCount)
+	if err != nil {
+		return 0, err
+	}
+	if pendingCount < 0 {
+		return 0, socialrelation.ErrInvalidState
+	}
+	return pendingCount, nil
+}
 func (Store) ActiveBlockTargetsTx(ctx context.Context, t tx.Tx, pid identity.PlayerID) ([]identity.PlayerID, error) {
 	if t == nil || !pid.Valid() {
 		return nil, socialrelation.ErrInvalidCommand

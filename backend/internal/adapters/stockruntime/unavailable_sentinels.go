@@ -29,12 +29,18 @@ import (
 	unavailabledomainachievement "gxb.local/backend/v2/internal/domain/achievement"
 	unavailabledomainadventure "gxb.local/backend/v2/internal/domain/adventure"
 	unavailabledomainarena "gxb.local/backend/v2/internal/domain/arena"
+	unavailabledomainauction "gxb.local/backend/v2/internal/domain/auction"
 	unavailabledomaincampaign "gxb.local/backend/v2/internal/domain/campaign"
 	unavailabledomainchampionsleague "gxb.local/backend/v2/internal/domain/championsleague"
 	unavailabledomaincompat "gxb.local/backend/v2/internal/domain/compat"
 	unavailabledomainconquerschool "gxb.local/backend/v2/internal/domain/conquerschool"
 	unavailabledomaindodgeball "gxb.local/backend/v2/internal/domain/dodgeball"
+	unavailabledomaineventacademymarket "gxb.local/backend/v2/internal/domain/events/academymarket"
 	unavailabledomaineventlvbu "gxb.local/backend/v2/internal/domain/events/lvbu"
+	unavailabledomaineventmoonwheel "gxb.local/backend/v2/internal/domain/events/moonwheel"
+	unavailabledomaineventnewdate "gxb.local/backend/v2/internal/domain/events/newdate"
+	unavailabledomaineventsecretshop "gxb.local/backend/v2/internal/domain/events/secretshop"
+	unavailabledomaineventsolarwheel "gxb.local/backend/v2/internal/domain/events/solarwheel"
 	unavailabledomaineventzhuge "gxb.local/backend/v2/internal/domain/events/zhuge"
 	unavailabledomaingodstrial "gxb.local/backend/v2/internal/domain/godstrial"
 	unavailabledomainheroassets "gxb.local/backend/v2/internal/domain/heroassets"
@@ -48,6 +54,7 @@ import (
 	unavailabledomainpetcampaign "gxb.local/backend/v2/internal/domain/petcampaign"
 	unavailabledomainprivilege "gxb.local/backend/v2/internal/domain/privilege"
 	unavailabledomainshop "gxb.local/backend/v2/internal/domain/shop"
+	unavailabledomainskinshop "gxb.local/backend/v2/internal/domain/skinshop"
 	unavailabledomainspirit "gxb.local/backend/v2/internal/domain/spirit"
 	unavailabledomainsummon "gxb.local/backend/v2/internal/domain/summon"
 	unavailabledomaintopfloor "gxb.local/backend/v2/internal/domain/topfloor"
@@ -65,6 +72,11 @@ var unavailableSentinels = []error{
 	unavailableappelementequipment.ErrUnavailable,
 	unavailableappevents.ErrUnavailable,
 	unavailabledomaineventlvbu.ErrUnavailable,
+	unavailabledomaineventmoonwheel.ErrUnavailable,
+	unavailabledomaineventnewdate.ErrUnavailable,
+	unavailabledomaineventacademymarket.ErrUnavailable,
+	unavailabledomaineventsecretshop.ErrUnavailable,
+	unavailabledomaineventsolarwheel.ErrUnavailable,
 	unavailabledomaineventzhuge.ErrUnavailable,
 	unavailableappeventcentre.ErrUnavailable,
 	unavailableappfrienddm.ErrUnavailable,
@@ -87,6 +99,7 @@ var unavailableSentinels = []error{
 	unavailableappsocialinvite.ErrUnavailable,
 	unavailableappspirit.ErrUnavailable,
 	unavailabledomainachievement.ErrUnavailable,
+	unavailabledomainauction.ErrUnavailable,
 	unavailabledomainadventure.ErrUnavailable,
 	unavailabledomainarena.ErrUnavailable,
 	unavailabledomaincampaign.ErrUnavailable,
@@ -106,6 +119,7 @@ var unavailableSentinels = []error{
 	unavailabledomainpetcampaign.ErrUnavailable,
 	unavailabledomainprivilege.ErrUnavailable,
 	unavailabledomainshop.ErrUnavailable,
+	unavailabledomainskinshop.ErrUnavailable,
 	unavailabledomainspirit.ErrUnavailable,
 	unavailabledomainsummon.ErrUnavailable,
 	unavailabledomaintopfloor.ErrUnavailable,

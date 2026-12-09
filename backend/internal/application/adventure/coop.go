@@ -28,7 +28,8 @@ import (
 )
 
 const (
-	coopCampaignType = 61
+	// CoopCampaignType is the stock CampaignType.ADVENTURE_COOPERATION frozen by coopBattle.
+	CoopCampaignType = 61
 	// coopClosedKind names a co-op attempt the resolver can never finish.
 	coopClosedKind = "ADVENTURE_ILLUSION_TEAM_CLOSED"
 )
@@ -444,7 +445,14 @@ func (s Mode) StartCoop(c context.Context, a identity.ActorContext, op operation
 	if err != nil {
 		return nil, err
 	}
-	if _, err = s.Combat.Resolve(c, op, started.Attempt.ID); err != nil {
+	// The room's master is the only caller StartCoop lets through, and START
+	// froze that actor: this authenticated request is the initiator's, so it
+	// builds the client battle decision (CLIENT_BATTLE_ROUTE_V3 ruling 3).
+	decision := cb.RequestClientBattle(c, a, cd.ModeAdventureCoop)
+	if _, err = s.Combat.ResolveForClientBattle(c, op, started.Attempt.ID, decision); err != nil {
+		if cb.IsClientBattleRequired(err) {
+			return nil, err
+		}
 		if !errors.Is(err, cd.ErrResolverPermanent) {
 			return nil, err
 		}
@@ -461,81 +469,93 @@ func (s Mode) StartCoop(c context.Context, a identity.ActorContext, op operation
 			report = state.Reports[strconv.FormatInt(int64(a.PlayerID), 10)]
 			return nil
 		}
-		terminal, err := s.Combat.TerminalTx(c, sc.Tx, cb.TerminalRequest{Locator: coopLocator(*room), GenerationRef: coopGeneration(*room),
-			TerminalKind: d.IllusionReportKeyKind, SemanticReceiptID: "adventure-illusion-team:" + started.Attempt.ID.String(), At: at})
-		if err != nil {
-			return err
-		}
-		report = terminal.Report
-		damage, err := reportDamage(report)
-		if err != nil {
-			return err
-		}
-		catalog, _, err := s.readCatalogs(c, sc.Tx, sc.Operation.Operation())
-		if err != nil {
-			return err
-		}
-		// RESULT fans out over the roster START froze, not the room's present
-		// seats: a member who left keeps their settlement and mail, and a
-		// replacement seat neither gains value nor aborts the fan-out.
-		frozen, err := s.Combat.AttemptMembersTx(c, sc.Tx, started.Attempt.ID)
-		if err != nil {
-			return err
-		}
-		if len(frozen) == 0 {
-			return fmt.Errorf("%w: the attempt froze no members", d.ErrUnavailable)
-		}
-		_, lines := giftAwards(catalog, d.IllusionBaseGift)
-		for _, member := range frozen {
-			if _, err = s.Combat.SettleMemberTx(c, sc.Tx, cb.MemberSettleRequest{Locator: coopLocator(*room), AttemptID: started.Attempt.ID,
-				Member: member, SemanticReceiptID: coopMemberReceipt(started.Attempt.ID, member), At: at}); err != nil {
-				return err
-			}
-		}
-		for _, member := range frozen {
-			key := strconv.FormatInt(int64(member), 10)
-			state.Reports[key] = append([]byte(nil), report...)
-			if _, _, err = s.Mail.DeliverTx(c, sc.Tx, i5.SettlementMailRequest{Recipient: member, SourceKind: "ADVENTURE_ILLUSION",
-				SourceKey: started.Attempt.ID.String(), Title: "Adventure", Sender: "Adventure", Body: "Sophia's Adventure reward",
-				PolicyVersion: d.PolicyID, Lines: lines, At: at}); err != nil {
-				return err
-			}
-		}
-		state.AttemptID, state.ReportID, state.Phase, state.Damage = started.Attempt.ID.String(), started.Attempt.ID.String(), "DONE", damage
-		members := make([]int64, 0, len(frozen))
-		for _, member := range frozen {
-			members = append(members, int64(member))
-		}
-		if err = s.Store.InsertReportTx(c, sc.Tx, state.ReportID, int64(room.LogicalServerID), room.ID, members, string(report), at); err != nil {
-			return err
-		}
-		state.AddPush(5, int64(a.PlayerID), true, map[string]any{"total_damage": damage, "report_key": state.ReportID})
-		if err = s.restoreRoom(sc, room, state); err != nil {
-			return err
-		}
-		if occurrence, found, readErr := s.Store.ReadOccurrenceTx(c, sc.Tx, a.PlayerID, d.EventIllusion); readErr != nil {
-			return readErr
-		} else if found && occurrence.Active(at) {
-			if _, err = s.finish(c, sc.Tx, a, occurrence, at); err != nil {
-				return err
-			}
-		}
-		// Each frozen member's own heroes; the counter lock is last.
-		snapshot, err := s.Combat.SnapshotTx(c, sc.Tx, started.Attempt.ID)
-		if err != nil {
-			return err
-		}
-		for _, member := range frozen {
-			if err = s.BattleObserver.ObserveBattleTx(c, sc.Tx, member, frozenPartners(snapshot, member), at); err != nil {
-				return err
-			}
-		}
-		return nil
+		report, err = s.settleCoopAttempt(c, sc, room, started.Attempt.ID, a, at, &state)
+		return err
 	}}, op)
 	if err != nil {
 		return nil, err
 	}
 	return map[string]any{"battle_report": string(report)}, nil
+}
+
+// settleCoopAttempt runs the RESULT fan-out once for a frozen co-op attempt.
+// The roster is the one START froze, so a member who left still settles and
+// mails; state is nil when the room is already closed and its payload cannot
+// be written.
+func (s Mode) settleCoopAttempt(c context.Context, sc gen.TimedScope, room *sharedroom.Room, attemptID ids.UUID, actor identity.ActorContext, at time.Time, state *d.RoomState) ([]byte, error) {
+	terminal, err := s.Combat.TerminalTx(c, sc.Tx, cb.TerminalRequest{Locator: coopLocator(*room), GenerationRef: coopGeneration(*room),
+		TerminalKind: d.IllusionReportKeyKind, SemanticReceiptID: "adventure-illusion-team:" + attemptID.String(), At: at})
+	if err != nil {
+		return nil, err
+	}
+	report := terminal.Report
+	if terminal.Replayed {
+		return report, nil
+	}
+	damage, err := reportDamage(report)
+	if err != nil {
+		return nil, err
+	}
+	catalog, _, err := s.readCatalogs(c, sc.Tx, sc.Operation.Operation())
+	if err != nil {
+		return nil, err
+	}
+	frozen, err := s.Combat.AttemptMembersTx(c, sc.Tx, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	if len(frozen) == 0 {
+		return nil, fmt.Errorf("%w: the attempt froze no members", d.ErrUnavailable)
+	}
+	_, lines := giftAwards(catalog, d.IllusionBaseGift)
+	for _, member := range frozen {
+		if _, err = s.Combat.SettleMemberTx(c, sc.Tx, cb.MemberSettleRequest{Locator: coopLocator(*room), AttemptID: attemptID,
+			Member: member, SemanticReceiptID: coopMemberReceipt(attemptID, member), At: at}); err != nil {
+			return nil, err
+		}
+	}
+	for _, member := range frozen {
+		if state != nil {
+			state.Reports[strconv.FormatInt(int64(member), 10)] = append([]byte(nil), report...)
+		}
+		if _, _, err = s.Mail.DeliverTx(c, sc.Tx, i5.SettlementMailRequest{Recipient: member, SourceKind: "ADVENTURE_ILLUSION",
+			SourceKey: attemptID.String(), Title: "Adventure", Sender: "Adventure", Body: "Sophia's Adventure reward",
+			PolicyVersion: d.PolicyID, Lines: lines, At: at}); err != nil {
+			return nil, err
+		}
+	}
+	members := make([]int64, 0, len(frozen))
+	for _, member := range frozen {
+		members = append(members, int64(member))
+	}
+	if err = s.Store.InsertReportTx(c, sc.Tx, attemptID.String(), int64(room.LogicalServerID), room.ID, members, string(report), at); err != nil {
+		return nil, err
+	}
+	if state != nil {
+		state.AttemptID, state.ReportID, state.Phase, state.Damage = attemptID.String(), attemptID.String(), "DONE", damage
+		state.AddPush(5, int64(actor.PlayerID), true, map[string]any{"total_damage": damage, "report_key": state.ReportID})
+		if err = s.restoreRoom(sc, room, *state); err != nil {
+			return nil, err
+		}
+	}
+	if occurrence, found, readErr := s.Store.ReadOccurrenceTx(c, sc.Tx, actor.PlayerID, d.EventIllusion); readErr != nil {
+		return nil, readErr
+	} else if found && occurrence.Active(at) {
+		if _, err = s.finish(c, sc.Tx, actor, occurrence, at); err != nil {
+			return nil, err
+		}
+	}
+	// Each frozen member's own heroes; the counter lock is last.
+	snapshot, err := s.Combat.SnapshotTx(c, sc.Tx, attemptID)
+	if err != nil {
+		return nil, err
+	}
+	for _, member := range frozen {
+		if err = s.BattleObserver.ObserveBattleTx(c, sc.Tx, member, frozenPartners(snapshot, member), at); err != nil {
+			return nil, err
+		}
+	}
+	return report, nil
 }
 
 // GetReport serves 1362 the stored co-op report to a seated member of the
@@ -563,7 +583,7 @@ func (s Mode) coopBattle(c context.Context, sc gen.TimedScope, room sharedroom.R
 	if err != nil {
 		return cb.BattleRequest{}, false, err
 	}
-	battle := cb.BattleRequest{CampaignType: coopCampaignType, BattleID: campaign.FightID, WavesB: waves}
+	battle := cb.BattleRequest{CampaignType: CoopCampaignType, BattleID: campaign.FightID, WavesB: waves}
 	for index, member := range room.Members() {
 		pick := state.Pick(int64(member))
 		if len(pick.Heroes) != d.IllusionHeroes {
@@ -733,7 +753,7 @@ func coopMemberReceipt(attemptID ids.UUID, member identity.PlayerID) string {
 // only they changed (I8_PARENT_CONTRACT_V1 generation_supersede).
 func coopStart(a identity.ActorContext, room sharedroom.Room, battle cb.BattleRequest, at time.Time) cb.StartRequest {
 	return cb.StartRequest{Mode: cd.ModeAdventureCoop, Actor: a, Locator: coopLocator(room), GenerationRef: coopGeneration(room),
-		StartFingerprint: coopFingerprint(room), ResultDeadline: at.Add(attemptLimit), Battle: battle, TrustProfile: cd.ServerReport, Members: room.Members()}
+		StartFingerprint: coopFingerprint(room), ResultDeadline: at.Add(attemptLimit), Battle: battle, TrustProfile: cd.MustMode(cd.ModeAdventureCoop).NewAttemptTrust(), Members: room.Members()}
 }
 
 func coopFingerprint(room sharedroom.Room) string {

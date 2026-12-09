@@ -136,6 +136,7 @@ var familyNoticeRoutes = []string{
 	"realtimewakeup.Registration{Route: appoccult.RoomNoticeRoute, Handler: occultRooms}",
 	"realtimewakeup.Registration{Route: appadventure.NoticeRoute, Handler: adventureNotices}",
 	"realtimewakeup.Registration{Route: appadventure.RoomNoticeRoute, Handler: adventureRooms}",
+	"realtimewakeup.Registration{Route: appeventswavee14c.RoomNoticeRoute, Handler: ragnarokRooms}",
 	"realtimewakeup.Registration{Route: roominvite.NoticeListRoute, Handler: roomInviteNotices}",
 	"realtimewakeup.Registration{Route: stockruntime.GuildCampaignNoticeRoute, Handler: guildFightNotices}",
 	"realtimewakeup.Registration{Route: guildcore.ApplyNoticeRoute, Handler: guildApplyNotices}",
@@ -167,6 +168,7 @@ var allowedRegistrations = map[string]allowedRegistration{
 	"rt.NoticeRegistration{ParentMID:mids.MIDPlayerNotice,Namespace:rt.NoticeNamespaceGeneric,NoticeType:app.NoticeFinish,Validate:ValidateAdventureFinishNotice}":              {dormantRegistration, 1},
 	"rt.NoticeRegistration{ParentMID:mids.MIDPlayerNotice,Namespace:rt.NoticeNamespaceGeneric,NoticeType:app.NoticeOccur,Validate:ValidateAdventureOccurNotice}":                {dormantRegistration, 1},
 	"rt.NoticeRegistration{ParentMID:mids.MIDPlayerNotice,Namespace:rt.NoticeNamespaceGeneric,NoticeType:AdventureRoomNoticeType,Validate:ValidateAdventureRoomNotice}":         {dormantRegistration, 1},
+	"rt.NoticeRegistration{ParentMID:mids.MIDPlayerNotice,Namespace:rt.NoticeNamespaceGeneric,NoticeType:RagnarokRoomNoticeType,Validate:ValidateRagnarokRoomNotice}":           {dormantRegistration, 1},
 	"rt.NoticeRegistration{ParentMID:mids.MIDPlayerNotice,Namespace:rt.NoticeNamespaceGeneric,NoticeType:14,Validate:ValidateFriendFightNotice}":                                {dormantRegistration, 1},
 	"rt.NoticeRegistration{ParentMID:mids.MIDPlayerNotice,Namespace:rt.NoticeNamespaceGeneric,NoticeType:15,Validate:ValidateFriendFightNotice}":                                {dormantRegistration, 1},
 	"rt.NoticeRegistration{ParentMID:mids.MIDPlayerNotice,Namespace:rt.NoticeNamespaceGeneric,NoticeType:GuildApplyNoticeType,Validate:ValidateGuildApplyNotice}":               {dormantRegistration, 1},
@@ -182,6 +184,9 @@ var allowedRegistrations = map[string]allowedRegistration{
 	"rt.DirectRegistration{MID:mids.MIDChatFromPlayer,Validate:rt.ValidateGeneralDM}":                                                                                           {generalDMRegistration, 1},
 	"rt.DirectRegistration{MID:mids.MIDChatFromFriend,Validate:rt.ValidateFriendDM}":                                                                                            {friendDMRegistration, 5},
 	"rt.DirectRegistration{MID:mids.MIDForceReload,Validate:ValidateSocialReload}":                                                                                              {socialRegistration, 3},
+	// T0074: MID 9902 is the operator-only L2 phase-timing bench push. No game
+	// flow produces it; only a live bench run writes to its target session.
+	"rt.DirectRegistration{MID:mids.MIDClientBenchPush,Validate:validateClientBenchPush}": {dormantRegistration, 1},
 }
 
 func genericWakeupRoutes(realtime string) int {

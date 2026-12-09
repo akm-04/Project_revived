@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/url"
 	"strconv"
+	"sync"
 	"time"
 
 	"gxb.local/backend/v2/internal/application/operator"
@@ -63,7 +64,10 @@ type Dashboard struct {
 	PublicURLs PublicURLs
 	Settings   SettingsValuesSource
 	Backups    DashboardBackups
-	Now        func() time.Time
+	// Setup reports the P1/P2 readiness the dashboard warning card shows; nil
+	// leaves the warning out.
+	Setup func() SetupReport
+	Now   func() time.Time
 }
 
 // DashboardBackendState is the process-control half.
@@ -127,6 +131,7 @@ type DashboardSummary struct {
 	Version           *operator.VersionInfo `json:"version"`
 	PublicURLs        PublicURLs            `json:"public_urls"`
 	Settings          *AgentSettingsValues  `json:"settings,omitempty"`
+	Setup             *SetupReport          `json:"setup,omitempty"`
 	Servers           []DashboardServer     `json:"servers"`
 	Events            []DashboardEvent      `json:"events"`
 	OTA               DashboardOTA          `json:"ota"`
@@ -136,7 +141,13 @@ type DashboardSummary struct {
 	Errors            []string              `json:"errors,omitempty"`
 }
 
-// Summary folds the process, version, server, event, OTA and asset facts.
+// dashboardReadWorkers bounds the parallel backend reads one summary runs at
+// once, so a large server set never floods the operator listener.
+const dashboardReadWorkers = 8
+
+// Summary folds the process, version, server, event, OTA and asset facts. The
+// independent backend reads run concurrently: the page's first open waited for
+// the sum of the per-read round trips when they were serial (G33).
 func (dashboard Dashboard) Summary(ctx context.Context) DashboardSummary {
 	now := time.Now
 	if dashboard.Now != nil {
@@ -153,51 +164,124 @@ func (dashboard Dashboard) Summary(ctx context.Context) DashboardSummary {
 		status := dashboard.Backend.Status()
 		summary.Backend = DashboardBackendState{Running: status.Running, PID: status.PID, State: status.State}
 	}
-	if dashboard.Version != nil {
+	var (
+		wait          sync.WaitGroup
+		versionInfo   operator.VersionInfo
+		versionErr    error
+		versionMillis int64
+		settingsValue AgentSettingsValues
+		settingsErr   error
+		setupReport   SetupReport
+		servers       []DashboardServer
+		serverErr     string
+		events        []DashboardEvent
+		otaStatus     otaStatusView
+		otaErr        error
+		snapshot      DashboardSnapshot
+	)
+	wait.Add(6)
+	go func() {
+		defer wait.Done()
+		if dashboard.Setup == nil {
+			return
+		}
+		setupReport = dashboard.Setup()
+	}()
+	go func() {
+		defer wait.Done()
+		if dashboard.Version == nil {
+			return
+		}
 		started := now()
-		version, versionErr := dashboard.Version.Version(ctx)
-		elapsed := now().Sub(started).Milliseconds()
-		if versionErr != nil {
-			summary.Errors = append(summary.Errors, "version: "+versionErr.Error())
+		versionInfo, versionErr = dashboard.Version.Version(ctx)
+		versionMillis = now().Sub(started).Milliseconds()
+	}()
+	go func() {
+		defer wait.Done()
+		if dashboard.Settings == nil {
+			return
+		}
+		settingsValue, settingsErr = dashboard.Settings.Values()
+	}()
+	go func() {
+		defer wait.Done()
+		events = []DashboardEvent{}
+		if dashboard.Operator == nil {
+			return
+		}
+		servers, serverErr = dashboard.readServers(ctx)
+		events = dashboard.events(ctx, servers)
+	}()
+	go func() {
+		defer wait.Done()
+		if dashboard.Operator == nil {
+			return
+		}
+		otaStatus, otaErr = readPage[otaStatusView](dashboard.Operator, ctx, "ota.status", "")
+	}()
+	go func() {
+		defer wait.Done()
+		// The backup list reads the snapshot folder, so it runs beside the
+		// network reads instead of holding the whole page.
+		snapshot = snapshotAge(ctx, dashboard.Backups, now())
+	}()
+	wait.Wait()
+	if versionErr != nil {
+		summary.Errors = append(summary.Errors, "version: "+versionErr.Error())
+	} else if dashboard.Version != nil {
+		summary.API.Reachable = true
+		summary.API.PingMilliseconds = &versionMillis
+		summary.Version = &versionInfo
+	}
+	if settingsErr != nil {
+		summary.Errors = append(summary.Errors, "settings: "+settingsErr.Error())
+	} else if dashboard.Settings != nil {
+		summary.Settings = &settingsValue
+		summary.PublicURLs = settingsValue.PublicURLs.Copy()
+	}
+	if dashboard.Setup != nil {
+		summary.Setup = &setupReport
+	}
+	// A backend read only counts while the API answers; its refusal names the
+	// failing section, and the page still shows every fact it did get.
+	if summary.API.Reachable {
+		summary.Servers = servers
+		summary.Events = events
+		if serverErr != "" {
+			summary.Errors = append(summary.Errors, "server.list: "+serverErr)
+		}
+		if otaErr != nil {
+			summary.Errors = append(summary.Errors, "ota.status: "+otaErr.Error())
 		} else {
-			summary.API.Reachable = true
-			summary.API.PingMilliseconds = &elapsed
-			summary.Version = &version
+			summary.OTA = DashboardOTA{Code: otaStatus.Active.Code, Assets: otaStatus.Active.Assets, Catalog: orEmptyStrings(otaStatus.Active.Catalog)}
+			for _, served := range otaStatus.Served {
+				summary.Assets.ServedPaths++
+				summary.Assets.ServedHits += served.Hits
+			}
+			for _, miss := range otaStatus.Misses {
+				summary.Assets.MissingPaths++
+				summary.Assets.MissingHits += miss.Hits
+			}
 		}
 	}
-	if dashboard.Settings != nil {
-		values, settingsErr := dashboard.Settings.Values()
-		if settingsErr != nil {
-			summary.Errors = append(summary.Errors, "settings: "+settingsErr.Error())
-		} else {
-			summary.Settings = &values
-			summary.PublicURLs = values.PublicURLs.Copy()
-		}
-	}
-	if dashboard.Operator != nil && summary.API.Reachable {
-		summary.Servers = dashboard.servers(ctx, &summary)
-		summary.Events = dashboard.events(ctx, summary.Servers)
-		dashboard.otaAndAssets(ctx, &summary)
-	}
-	summary.DBSnapshot = snapshotAge(ctx, dashboard.Backups, now())
+	summary.DBSnapshot = snapshot
 	return summary
 }
 
-func (dashboard Dashboard) servers(ctx context.Context, summary *DashboardSummary) []DashboardServer {
+// readServers runs server.list and keeps the page's server bound.
+func (dashboard Dashboard) readServers(ctx context.Context) ([]DashboardServer, string) {
 	page, err := readPage[operator.ServerListPage](dashboard.Operator, ctx, "server.list", "")
 	if err != nil {
-		summary.Errors = append(summary.Errors, "server.list: "+err.Error())
-		return []DashboardServer{}
+		return []DashboardServer{}, err.Error()
 	}
 	servers := make([]DashboardServer, 0, len(page.Servers))
 	for index, server := range page.Servers {
 		if index >= DashboardServerLimit {
-			summary.Errors = append(summary.Errors, "server.list: truncated at "+strconv.Itoa(DashboardServerLimit)+" servers")
-			break
+			return servers, "truncated at " + strconv.Itoa(DashboardServerLimit) + " servers"
 		}
 		servers = append(servers, DashboardServer{ServerID: server.ServerID, Name: server.Name, Open: server.Open, OnlineCount: server.OnlineCount})
 	}
-	return servers
+	return servers, ""
 }
 
 type occurrencePage struct {
@@ -211,42 +295,46 @@ type occurrencePage struct {
 	} `json:"occurrences"`
 }
 
+// events reads one events.list page per server concurrently, bounded by
+// dashboardReadWorkers, and keeps the server order in the reply.
 func (dashboard Dashboard) events(ctx context.Context, servers []DashboardServer) []DashboardEvent {
-	events := []DashboardEvent{}
-	for _, server := range servers {
-		query := url.Values{}
-		query.Set("server", strconv.FormatInt(server.ServerID, 10))
-		query.Set("limit", strconv.Itoa(DashboardEventLimit))
-		page, err := readPage[occurrencePage](dashboard.Operator, ctx, "events.list", query.Encode())
-		if err != nil {
-			// A server without occurrences is the common case; report only a real refusal.
-			continue
-		}
-		for _, occurrence := range page.Occurrences {
-			if occurrence.State != "RUNNING" && occurrence.State != "CLAIM_WINDOW" {
-				continue
+	if len(servers) == 0 {
+		return []DashboardEvent{}
+	}
+	pages := make([][]DashboardEvent, len(servers))
+	var wait sync.WaitGroup
+	slots := make(chan struct{}, dashboardReadWorkers)
+	for index, server := range servers {
+		wait.Add(1)
+		go func(index int, server DashboardServer) {
+			defer wait.Done()
+			slots <- struct{}{}
+			defer func() { <-slots }()
+			query := url.Values{}
+			query.Set("server", strconv.FormatInt(server.ServerID, 10))
+			query.Set("limit", strconv.Itoa(DashboardEventLimit))
+			page, err := readPage[occurrencePage](dashboard.Operator, ctx, "events.list", query.Encode())
+			if err != nil {
+				// A server without occurrences is the common case; only a read
+				// that answered keeps its rows.
+				return
 			}
-			events = append(events, DashboardEvent{ID: occurrence.ID, LogicalServerID: occurrence.LogicalServerID, ActivityID: occurrence.ActivityID, State: occurrence.State, StartsAt: occurrence.StartsAt.UTC(), EndsAt: utcTime(occurrence.EndsAt)})
-		}
+			rows := make([]DashboardEvent, 0, len(page.Occurrences))
+			for _, occurrence := range page.Occurrences {
+				if occurrence.State != "RUNNING" && occurrence.State != "CLAIM_WINDOW" {
+					continue
+				}
+				rows = append(rows, DashboardEvent{ID: occurrence.ID, LogicalServerID: occurrence.LogicalServerID, ActivityID: occurrence.ActivityID, State: occurrence.State, StartsAt: occurrence.StartsAt.UTC(), EndsAt: utcTime(occurrence.EndsAt)})
+			}
+			pages[index] = rows
+		}(index, server)
+	}
+	wait.Wait()
+	events := []DashboardEvent{}
+	for _, rows := range pages {
+		events = append(events, rows...)
 	}
 	return events
-}
-
-func (dashboard Dashboard) otaAndAssets(ctx context.Context, summary *DashboardSummary) {
-	status, err := readPage[otaStatusView](dashboard.Operator, ctx, "ota.status", "")
-	if err != nil {
-		summary.Errors = append(summary.Errors, "ota.status: "+err.Error())
-		return
-	}
-	summary.OTA = DashboardOTA{Code: status.Active.Code, Assets: status.Active.Assets, Catalog: orEmptyStrings(status.Active.Catalog)}
-	for _, served := range status.Served {
-		summary.Assets.ServedPaths++
-		summary.Assets.ServedHits += served.Hits
-	}
-	for _, miss := range status.Misses {
-		summary.Assets.MissingPaths++
-		summary.Assets.MissingHits += miss.Hits
-	}
 }
 
 type otaStatusView struct {

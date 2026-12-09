@@ -190,6 +190,8 @@ func TestI9_3ESummonNative(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
+	// tuning.summon.reset in other tests leaves a factory row behind.
+	exec(t, p, `DELETE FROM summon_tuning`)
 	exec(t, p, `INSERT INTO summon_tuning(payload,updated_at)VALUES('{"version":3,"main_ids":[0,0],"second_ids":[0,0,0]}',now())`)
 	if info, e = s.Load(ctx, a, op()); e != nil || fmt.Sprint(info["main_ids"]) != fmt.Sprint(sourceInfo["main_ids"]) || fmt.Sprint(info["second_ids"]) != fmt.Sprint(sourceInfo["second_ids"]) {
 		t.Fatal("a zero-id overlay must leave the source rotation", info, e)

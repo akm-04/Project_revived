@@ -187,6 +187,8 @@ def unit_databases(database, unit, dsn_by_package):
 
 def base_environment(census_classes, tree, scratch):
     environment = dict(os.environ)
+    environment.update(strict_gate.stock_fixtures(scratch))
+    environment['GXB_PG_TOOLCHAIN'] = str(WORKSPACE / '.toolchain/bin')
     for variable in census_classes.get('binary', []):
         command, tags = strict_gate.BINARY_COMMANDS[variable.removesuffix('_BINARY').rsplit('_', 1)[-1]]
         output = scratch / 'binaries' / command

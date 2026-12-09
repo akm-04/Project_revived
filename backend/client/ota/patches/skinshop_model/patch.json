@@ -1,0 +1,8 @@
+{
+  "target": "app/model/Shop.lua",
+  "stock_sha256": "5d50abd05f57c0c27e4242b97c6d14868cfa3953354627ec7944f3a98b7d19e6",
+  "kind": "replace_exact",
+  "anchor": "function var_0_0.loadSkinShopInfo(arg_3_0, arg_3_1, arg_3_2)\n\txyd.Backend.get():request(xyd.mid.SKIN_SHOP_INFO, {}, function(arg_4_0, arg_4_1)\n\t\tif arg_4_0 == xyd.error.OK then\n\t\t\targ_3_2(arg_4_0)\n\t\tend\n\tend)\nend\n\nfunction var_0_0.getSkinInfo(arg_5_0)\n\treturn arg_5_0.ownSkin_\nend",
+  "insert": "overlay.lua",
+  "origin": "T0008: keep the MID 2980 body as the skin-shop overlay so the OTA grid and detail windows can read it; an absent body keeps the stock path"
+}

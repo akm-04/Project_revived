@@ -2,12 +2,15 @@
 
 import { describeReply, loadPicture, request } from "../transport.js";
 import { confirmAction } from "../components/confirm_action.js";
-import { actionRow, pageHeader, setStatus } from "../components/format.js";
+import { actionRow, formatTime, pageHeader, setStatus } from "../components/format.js";
 import { mountServerPicker } from "../components/server_picker.js";
+import { stateText } from "../state_text.js";
 
 const readPublicationShow = "publication.show";
 const commandInstall = "publication.install";
 const commandClear = "publication.clear";
+const commandHideAutomatic = "publication.automatic.hide";
+const commandShowAutomatic = "publication.automatic.show";
 const mediaImportCommand = "/agent/v1/media/import_url";
 const mediaUploadCommand = "/agent/v1/media/upload";
 const mediaListRead = "/agent/v1/media/list";
@@ -61,7 +64,8 @@ export function renderPage(container, context) {
   announcementResult.id = "notice-announcement-result";
   announcementCard.body.append(announcementActions, announcementResult, announcementPreviewHost);
 
-  const pictureCard = createCard("Edit lobby picture notice", "notice-picture-card");
+  const pictureCard = createCard("Manual lobby picture override", "notice-picture-card");
+  pictureCard.body.append(paragraph("hint", "The live lobby picture notice is built from running events; these manual pictures stay and come first. Hide an automatic picture below to drop its event."));
   const pictureRows = document.createElement("div");
   pictureRows.id = "notice-picture-rows";
   const pictureAdd = actionButton("Add picture", false, "notice-picture-add");
@@ -75,7 +79,8 @@ export function renderPage(container, context) {
   pictureResult.id = "notice-picture-result";
   pictureCard.body.append(pictureRows, pictureActions, pictureResult, picturePreviewHost);
 
-  const boardCard = createCard("Edit Activities board", "notice-board-card");
+  const boardCard = createCard("Manual Activities board override", "notice-board-card");
+  boardCard.body.append(paragraph("hint", "The live Activities board carries every running and every scheduled event; a manual entry replaces the automatic entry of the same activity, and other manual entries stay. Hide an automatic entry below to drop its event."));
   const boardRows = document.createElement("div");
   boardRows.id = "notice-board-rows";
   const boardAdd = actionButton("Add entry", false, "notice-board-add");
@@ -152,32 +157,96 @@ export function renderPage(container, context) {
       if (view === undefined) {
         section.append(paragraph("hint mb-0", "No set installed."));
       } else {
-        section.append(paragraph("hint", "set " + view.set_id + " · " + (view.visible ? "visible" : "not visible") +
-          " · starts " + view.starts_at + " · ends " + (view.ends_at === null || view.ends_at === undefined ? "never" : view.ends_at)));
-        appendItems(section, view.items);
+        section.append(liveSummary(view));
+        appendItems(section, view);
       }
       liveHost.append(section);
     }
   }
 
-  function appendItems(parent, items) {
+  // liveSummary keeps the set uuid off the screen and in the title (BR18);
+  // the schedule shows local time and each time keeps its raw value in a title.
+  function liveSummary(view) {
+    const line = document.createElement("p");
+    line.className = "hint";
+    line.title = "set " + view.set_id;
+    line.append(
+      (view.visible ? "visible" : "not visible") + " · " +
+        (view.source === "automatic" ? "automatic, with the manual entries merged" : "manual") + " · starts ",
+      formatTime(view.starts_at),
+      " · ends ",
+      view.ends_at === null || view.ends_at === undefined ? "never" : formatTime(view.ends_at),
+    );
+    return line;
+  }
+
+  function appendItems(parent, view) {
+    const items = view.items;
     if (!Array.isArray(items) || items.length === 0) {
       parent.append(paragraph("hint mb-0", "The set holds no entries."));
+    } else {
+      for (const item of items) {
+        const source = item.source === "automatic" ? "automatic · event " + item.activity_id : "manual";
+        if (item.announcement !== undefined) {
+          parent.append(announcementView(item.announcement));
+          continue;
+        }
+        if (item.picture !== undefined) {
+          const entry = pictureView(item.picture);
+          entry.prepend(paragraph("hint mb-1", source));
+          if (item.source === "automatic" && Number.isInteger(item.activity_id)) {
+            entry.append(automaticButton(item.activity_id, true, "Hide this automatic picture"));
+          }
+          parent.append(entry);
+          continue;
+        }
+        if (item.board !== undefined) {
+          const entry = boardView(item.board);
+          entry.prepend(paragraph("hint mb-1", source));
+          if (item.source === "automatic" && Number.isInteger(item.activity_id)) {
+            entry.append(automaticButton(item.activity_id, true, "Hide this automatic board entry"));
+          }
+          parent.append(entry);
+        }
+      }
+    }
+    const hidden = Array.isArray(view.hidden_activities) ? view.hidden_activities : [];
+    if (hidden.length > 0) {
+      const box = document.createElement("div");
+      box.className = "border rounded p-2 mb-2";
+      box.append(paragraph("mb-1", "Hidden automatic events on this server:"));
+      for (const activityID of hidden) {
+        const row = document.createElement("div");
+        row.className = "d-flex align-items-center gap-2 mb-1";
+        row.append(paragraph("mb-0", "event " + activityID));
+        row.append(automaticButton(activityID, false, "Show this automatic event again"));
+        box.append(row);
+      }
+      parent.append(box);
+    }
+  }
+
+  function automaticButton(activityID, hidden, label) {
+    const button = actionButton(label, false, "");
+    button.addEventListener("click", () => void overrideAutomatic(activityID, hidden));
+    return button;
+  }
+
+  async function overrideAutomatic(activityID, hidden) {
+    if (state.serverID === 0) {
+      setStatus(liveStatus, "Choose one server before hiding or showing an automatic notice.", "error");
       return;
     }
-    for (const item of items) {
-      if (item.announcement !== undefined) {
-        parent.append(announcementView(item.announcement));
-        continue;
-      }
-      if (item.picture !== undefined) {
-        parent.append(pictureView(item.picture));
-        continue;
-      }
-      if (item.board !== undefined) {
-        parent.append(boardView(item.board));
-      }
+    const name = hidden ? commandHideAutomatic : commandShowAutomatic;
+    const confirmation = await confirmAction({
+      title: hidden ? "Hide automatic notice" : "Show automatic notice",
+      summary: (hidden ? "Hide" : "Show") + " event " + activityID + " on server #" + state.serverID + ".",
+      confirmLabel: hidden ? "Hide" : "Show",
+    });
+    if (confirmation === null) {
+      return;
     }
+    await runCommand(name, { server_id: state.serverID, activity_id: activityID }, confirmation, liveStatus);
   }
 
   function previewAnnouncement() {
@@ -331,6 +400,7 @@ export function renderPage(container, context) {
     if (reply.unauthorized) {
       return;
     }
+    resultBox.title = reply.ok ? publicationSetTitle(reply) : "";
     setStatus(resultBox, describePublicationReply(reply) + "\nreason: " + confirmation.reason, reply.ok ? "success" : "error");
     if (reply.ok) {
       await loadLive();
@@ -423,7 +493,7 @@ export function renderPage(container, context) {
     row.className = "border rounded p-2 mb-2 notice-board-row";
     createRowField(row, "Entry id", "id", "number");
     createRowField(row, "Title", "title", "text");
-    createRowField(row, "Start date (as the client table shows it; format UNKNOWN)", "start_date", "text");
+    createRowField(row, "Start date (YYYY-MM-DD, for example 2026-12-06)", "start_date", "text");
     createRowField(row, "Content", "content", "textarea");
     attachMediaChooser(createRowField(row, "Image URL (" + acceptedSchemes + "..., optional)", "img_url", "text"));
     const remove = actionButton("Remove entry", false, "");
@@ -743,17 +813,23 @@ function describePublicationReply(reply) {
   }
   const body = reply.body && typeof reply.body === "object" ? reply.body : {};
   const result = body.result && typeof body.result === "object" ? body.result : {};
-  const parts = ["state " + (typeof body.state === "string" && body.state !== "" ? body.state : "unknown")];
+  const parts = ["state " + stateText(typeof body.state === "string" ? body.state : "")];
   if (typeof result.family === "string" && result.family !== "") {
     parts.push("family " + result.family);
-  }
-  if (typeof result.set_id === "string" && result.set_id !== "") {
-    parts.push("set " + result.set_id);
   }
   if (typeof result.visible === "boolean") {
     parts.push(result.visible ? "visible" : "not visible");
   }
+  if (typeof result.activity_id === "number") {
+    parts.push("event " + result.activity_id + (result.hidden === true ? " hidden" : " shown"));
+  }
   return parts.join(", ");
+}
+
+function publicationSetTitle(reply) {
+  const body = reply.body && typeof reply.body === "object" ? reply.body : {};
+  const result = body.result && typeof body.result === "object" ? body.result : {};
+  return typeof result.set_id === "string" && result.set_id !== "" ? "set " + result.set_id : "";
 }
 
 function createCard(title, identifier) {

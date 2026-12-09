@@ -277,7 +277,7 @@ func TestSnapshotWritesManifestAndVerifiesTheDump(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if manifest.Kind != BackupKindManual || manifest.Database != "gxb_bk" || manifest.Migration != 183 || manifest.BackendCommit != "abc123" {
+	if manifest.Kind != BackupKindManual || manifest.Database != "gxb_bk" || manifest.BackendVersion != "v0.167.0" || manifest.Migration != 183 || manifest.BackendCommit != "abc123" {
 		t.Fatalf("manifest = %+v", manifest)
 	}
 	dumpIndex, verifyIndex := -1, -1
@@ -457,6 +457,50 @@ func TestRestoreSwapsDatabasesAndRetainsPreRestore(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(service.Directory, backupStateFileName)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("the restore state was not cleared: %v", err)
+	}
+}
+
+// TestRestoreRecordsTheSameShortenedNameItRenamesTo proves a long database
+// name cannot make PostgreSQL truncate the prerestore target away from the
+// name the retention marker records.
+func TestRestoreRecordsTheSameShortenedNameItRenamesTo(t *testing.T) {
+	service, tools, _ := newBackupService(t)
+	database := strings.Repeat("l", 50)
+	t.Setenv(PostgresDSNVariable, "postgres://postgres@/"+database+"?host=127.0.0.1&port=55853")
+	id := "20260101T000000.000000000Z-manual"
+	writeSnapshot(t, service.Directory, id, BackupKindManual, time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC), "restore me")
+	stamp := "20261122T120000"
+	if plain := database + "_prerestore_" + stamp; len(plain) <= postgresIdentifierLimit {
+		t.Fatalf("the test database name does not overflow: %d bytes", len(plain))
+	}
+	operation, err := service.Restore(context.Background(), id, "long database name")
+	if err != nil || operation.State != OperationDone {
+		t.Fatalf("restore: %+v %v", operation, err)
+	}
+	wantRestored := derivedDatabaseName(database, databaseRestoreMarker, stamp)
+	wantPreRestore := derivedDatabaseName(database, databasePreRestoreMarker, stamp)
+	for _, statement := range []string{
+		`CREATE DATABASE "` + wantRestored + `"`,
+		`ALTER DATABASE "` + database + `" RENAME TO "` + wantPreRestore + `"`,
+		`ALTER DATABASE "` + wantRestored + `" RENAME TO "` + database + `"`,
+	} {
+		if !tools.executed(statement) {
+			t.Fatalf("missing statement %q in %+v", statement, tools.statements)
+		}
+	}
+	contents, err := os.ReadFile(filepath.Join(service.Directory, backupPreRestoreFileName))
+	if err != nil {
+		t.Fatalf("the prerestore marker is missing: %v", err)
+	}
+	var retention preRestoreRetention
+	if err := json.Unmarshal(contents, &retention); err != nil {
+		t.Fatalf("marker = %s (%v)", contents, err)
+	}
+	if retention.Database != wantPreRestore {
+		t.Fatalf("the marker records %q but the rename used %q", retention.Database, wantPreRestore)
+	}
+	if len(retention.Database) > postgresIdentifierLimit || !strings.Contains(retention.Database, "_prerestore_") {
+		t.Fatalf("marker name = %q (%d bytes)", retention.Database, len(retention.Database))
 	}
 }
 
@@ -699,6 +743,62 @@ func TestDatabaseDSNRoundTrip(t *testing.T) {
 	}
 }
 
+func TestDerivedDatabaseNameKeepsNamesThatFit(t *testing.T) {
+	stamp := "20260101T000000"
+	cases := []struct {
+		name     string
+		database string
+		marker   string
+		want     string
+	}{
+		{name: "short name unchanged", database: "gxb_bk", marker: databasePreRestoreMarker, want: "gxb_bk_prerestore_20260101T000000"},
+		{name: "exactly the limit unchanged", database: strings.Repeat("d", 36), marker: databasePreRestoreMarker, want: strings.Repeat("d", 36) + "_prerestore_20260101T000000"},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			got := derivedDatabaseName(testCase.database, testCase.marker, stamp)
+			if got != testCase.want {
+				t.Fatalf("name = %q, want %q", got, testCase.want)
+			}
+			if len(got) > postgresIdentifierLimit {
+				t.Fatalf("name = %q is %d bytes", got, len(got))
+			}
+		})
+	}
+}
+
+func TestDerivedDatabaseNameShortensLongNames(t *testing.T) {
+	stamp := "20260101T000000"
+	shared := strings.Repeat("a", 45)
+	first := shared + "one"
+	second := shared + "two"
+	for _, marker := range []string{databaseRestoreMarker, databasePreRestoreMarker, databaseFailedMarker} {
+		firstName := derivedDatabaseName(first, marker, stamp)
+		secondName := derivedDatabaseName(second, marker, stamp)
+		if firstName == secondName {
+			t.Fatalf("%s names collide for databases that differ after byte 40: %q", marker, firstName)
+		}
+		if len(firstName) > postgresIdentifierLimit || len(secondName) > postgresIdentifierLimit {
+			t.Fatalf("%s names are %d and %d bytes", marker, len(firstName), len(secondName))
+		}
+		if !strings.Contains(firstName, "_"+marker+"_") || !strings.HasSuffix(firstName, "_"+stamp) {
+			t.Fatalf("%s name lost its marker or stamp: %q", marker, firstName)
+		}
+	}
+}
+
+func TestDerivedDatabaseNamePrefixFindsShortenedNames(t *testing.T) {
+	stamp := "20260101T000000"
+	database := strings.Repeat("b", 50)
+	for _, marker := range []string{databaseRestoreMarker, databasePreRestoreMarker, databaseFailedMarker} {
+		name := derivedDatabaseName(database, marker, stamp)
+		prefix := derivedDatabaseNamePrefix(database, marker)
+		if !strings.HasPrefix(name, prefix) {
+			t.Fatalf("%s name %q does not start with its discovery prefix %q", marker, name, prefix)
+		}
+	}
+}
+
 func TestSnapshotStoresNameAndPin(t *testing.T) {
 	service, _, _ := newBackupService(t)
 	operation, err := service.Snapshot(context.Background(), SnapshotOptions{Kind: BackupKindManual, Reason: "named", Name: "  before awakening  ", Pinned: true})
@@ -887,17 +987,90 @@ func TestPruneNeverRemovesManualSnapshots(t *testing.T) {
 	}
 }
 
-func TestManualSnapshotRefusesAtTheTotalCap(t *testing.T) {
+func TestCapPlanRemovesTheOldestUnpinnedEntries(t *testing.T) {
+	at := func(minutes int) time.Time {
+		return time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC).Add(-time.Duration(minutes) * time.Minute)
+	}
+	entries := []BackupEntry{
+		{BackupManifest: BackupManifest{ID: "20260106T000000.000000000Z-manual", Kind: BackupKindManual, CreatedAt: at(0)}},
+		{BackupManifest: BackupManifest{ID: "20260105T000000.000000000Z-scheduled", Kind: BackupKindScheduled, CreatedAt: at(1)}},
+		{BackupManifest: BackupManifest{ID: "20260104T000000.000000000Z-manual", Kind: BackupKindManual, CreatedAt: at(2), Pinned: true}},
+		{BackupManifest: BackupManifest{ID: "20260103T000000.000000000Z-scheduled", Kind: BackupKindScheduled, CreatedAt: at(3)}},
+		{BackupManifest: BackupManifest{ID: "20260102T000000.000000000Z-manual", Kind: BackupKindManual, CreatedAt: at(4)}},
+		{BackupManifest: BackupManifest{ID: "20260101T000000.000000000Z-manual", Kind: BackupKindManual, CreatedAt: at(5)}},
+	}
+	if plan := capPlan(entries[:2], 5, ""); len(plan) != 0 {
+		t.Fatalf("under the cap: %+v", plan)
+	}
+	plan := capPlan(entries, 4, entries[3].ID)
+	want := []string{entries[5].ID, entries[4].ID, entries[1].ID}
+	if len(plan) != len(want) {
+		t.Fatalf("plan = %+v, want %v", plan, want)
+	}
+	for index, entry := range plan {
+		if entry.ID != want[index] {
+			t.Fatalf("plan[%d] = %s, want %s", index, entry.ID, want[index])
+		}
+	}
+	for index := range entries {
+		entries[index].Pinned = true
+	}
+	if plan := capPlan(entries, 3, ""); len(plan) != 0 {
+		t.Fatalf("all pinned: %+v", plan)
+	}
+}
+
+func TestScheduledSnapshotAtTheCapRemovesTheOldestUnpinnedManual(t *testing.T) {
+	service, _, _ := newBackupService(t)
+	service.Max = 2
+	base := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
+	oldID := "20260101T000000.000000000Z-manual"
+	newID := "20260102T000000.000000000Z-manual"
+	writeSnapshot(t, service.Directory, oldID, BackupKindManual, base, "old snapshot")
+	writeSnapshot(t, service.Directory, newID, BackupKindManual, base.Add(time.Minute), "new snapshot")
+	operation, err := service.Snapshot(context.Background(), SnapshotOptions{Kind: BackupKindScheduled, Reason: "scheduled"})
+	if err != nil || operation.State != OperationDone {
+		t.Fatalf("snapshot: %+v %v", operation, err)
+	}
+	if len(operation.Steps) == 0 || operation.Steps[0].Name != "make room under the cap" {
+		t.Fatalf("steps = %+v", operation.Steps)
+	}
+	for _, suffix := range []string{backupDumpSuffix, backupManifestSuffix} {
+		if _, err := os.Stat(filepath.Join(service.Directory, oldID+suffix)); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("the oldest manual %s was kept: %v", suffix, err)
+		}
+	}
+	entries, err := service.entries()
+	if err != nil || len(entries) != 2 {
+		t.Fatalf("entries = %+v %v", entries, err)
+	}
+	var result map[string]json.RawMessage
+	if err := json.Unmarshal(operation.Result, &result); err != nil {
+		t.Fatal(err)
+	}
+	var removed []string
+	if err := json.Unmarshal(result["removed_for_cap"], &removed); err != nil {
+		t.Fatalf("removed_for_cap = %s", result["removed_for_cap"])
+	}
+	if len(removed) != 1 || removed[0] != oldID {
+		t.Fatalf("removed = %v", removed)
+	}
+}
+
+func TestSnapshotRefusesAtTheCapWhenEverySnapshotIsPinned(t *testing.T) {
 	service, _, _ := newBackupService(t)
 	service.Max = 2
 	base := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
 	for index := range 2 {
 		id := "2026010" + string(rune('1'+index)) + "T000000.000000000Z-manual"
 		writeSnapshot(t, service.Directory, id, BackupKindManual, base.Add(time.Duration(index)*time.Minute), "snapshot-"+id)
+		if _, err := service.Pin(id, "keep "+id); err != nil {
+			t.Fatalf("pin %s: %v", id, err)
+		}
 	}
 	if _, err := service.Snapshot(context.Background(), SnapshotOptions{Kind: BackupKindManual, Reason: "cap"}); !backupRefusalCode(err, CodeBackupCap) {
 		t.Fatalf("snapshot at the cap: %v", err)
-	} else if !strings.Contains(err.Error(), "2 snapshots kept; delete or unpin one first") {
+	} else if !strings.Contains(err.Error(), "2 snapshots kept and all are pinned or in use; unpin or delete one first") {
 		t.Fatalf("cap message = %v", err)
 	}
 }
@@ -1432,5 +1605,27 @@ func TestSnapshotFlushesTheClientLogJournalForManualAndScheduledOnly(t *testing.
 		if flusher.calls != testCase.wantCalls {
 			t.Fatalf("%s flush calls = %d", testCase.kind, flusher.calls)
 		}
+	}
+}
+
+func TestListReusesAVerifiedDumpUntilItChanges(t *testing.T) {
+	service, _, _ := newBackupService(t)
+	id := "20260101T000000.000000000Z-manual"
+	writeSnapshot(t, service.Directory, id, BackupKindManual, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), "one")
+	first, err := service.List(context.Background())
+	if err != nil || len(first.Backups) != 1 || first.Backups[0].Damaged {
+		t.Fatalf("first list = %+v, %v", first, err)
+	}
+	dumpPath := filepath.Join(service.Directory, id+backupDumpSuffix)
+	if err := os.WriteFile(dumpPath, []byte("two"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	later := time.Now().Add(time.Hour)
+	if err := os.Chtimes(dumpPath, later, later); err != nil {
+		t.Fatal(err)
+	}
+	second, err := service.List(context.Background())
+	if err != nil || len(second.Backups) != 1 || !second.Backups[0].Damaged {
+		t.Fatalf("a changed dump must be re-hashed and shown damaged: %+v, %v", second, err)
 	}
 }

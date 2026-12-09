@@ -81,6 +81,14 @@ func (s Service) admit(c context.Context, sc gen.TimedScope, a identity.ActorCon
 	if !ok || enemy.Group != p.Group || enemy.Season != p.Season || !enemy.Defense.Valid(false) {
 		return d.Match{}, d.ErrRefused
 	}
+	// The active-match fence is durable: it holds while the defender's match is
+	// FIGHTING even after the timed protection window (or a rollover) cleared
+	// ProtectedBy (Sol T53 A-265 c).
+	if _, fighting, e := s.Store.FightingMatchForDefenderTx(c, sc.Tx, enemy.ID); e != nil {
+		return d.Match{}, e
+	} else if fighting {
+		return d.Match{}, d.ErrRefused
+	}
 	rank := d.Order(*players, p.Season, p.Group)
 	ar, br := d.Rank(rank, p.ID), d.Rank(rank, enemy.ID)
 	if !cat.CanChallenge(ar, br) || at.Before(cat.Protection(enemy.LastAttacked, at)) {
@@ -135,14 +143,20 @@ func (s Service) admit(c context.Context, sc gen.TimedScope, a identity.ActorCon
 
 // finish survives a request timeout through the shared Combat flight. A stock
 // retry sees the same persisted intent; it cannot manufacture another fight.
-func (s Service) finish(c context.Context, m d.Match, op operation.Context, budget time.Duration) (Reply, error) {
+// A decision is the authenticated FIGHT request's client-battle fact set: the
+// ruling-3 issue gate runs before any flight, so a nil decision (the season
+// reconciler) is SERVER by construction (CLIENT_BATTLE_ROUTE_V3 ruling 3).
+func (s Service) finish(c context.Context, m d.Match, op operation.Context, decision *combat.ClientBattleDecision, budget time.Duration) (Reply, error) {
 	current, ok, e := s.Store.MatchTx(c, s.Fresh, m.ID)
 	if e != nil || !ok {
 		return Reply{}, errors.Join(e, d.ErrConflict)
 	}
 	m = current
 	if m.Status == "FIGHTING" {
-		f := s.Combat.ResolveDetached(c, op, m.Attempt)
+		f, e := s.flight(c, op, m.Attempt, decision)
+		if e != nil {
+			return Reply{}, e
+		}
 		timer := time.NewTimer(budget)
 		defer timer.Stop()
 		select {
@@ -153,6 +167,9 @@ func (s Service) finish(c context.Context, m d.Match, op operation.Context, budg
 		case <-c.Done():
 			s.completeDetached(c, m, op, f)
 			return Reply{}, c.Err()
+		}
+		if combat.IsClientBattleRequired(f.Err) {
+			return Reply{}, f.Err
 		}
 		closeOnly := errors.Is(f.Err, cd.ErrResolverPermanent)
 		if f.Err != nil && !closeOnly {
@@ -166,6 +183,14 @@ func (s Service) finish(c context.Context, m d.Match, op operation.Context, budg
 			return Reply{}, errors.Join(e, d.ErrConflict)
 		}
 	}
+	if m.Status == "CLOSED" {
+		// A match its season or group rollover voided (settlement.go LEAGUE_VOID)
+		// has no battle to replay: the stock client's terminal is the refusal,
+		// which refreshes the league window instead of re-sending the fight
+		// (ChampionsLeagueSelectTeamWindow.lua): no old-season result reaches the
+		// new season (A-265 b).
+		return Reply{}, d.ErrClosed
+	}
 	if m.Status != "SETTLED" {
 		return Reply{}, d.ErrRefused
 	}
@@ -174,6 +199,16 @@ func (s Service) finish(c context.Context, m d.Match, op operation.Context, budg
 		return Reply{}, e
 	}
 	return Reply{Kind: "FIGHT", Match: m, Report: v.Report}, nil
+}
+
+// flight runs the ruling-3 issue gate on the request before the shared flight
+// is entered (A241), so an issued job answers the typed deferral at once
+// instead of waiting out the budget or starting a background settle.
+func (s Service) flight(c context.Context, op operation.Context, attempt ids.UUID, decision *combat.ClientBattleDecision) (*combat.Flight, error) {
+	if decision == nil {
+		return s.Combat.ResolveDetached(c, op, attempt), nil
+	}
+	return s.Combat.ResolveDetachedForClientBattle(c, op, attempt, *decision)
 }
 
 type matchProof struct {
@@ -195,6 +230,16 @@ func child(parent operation.Context, label string) (operation.Context, error) {
 		return operation.Context{}, e
 	}
 	return operation.Context{ID: id, StartedAt: parent.StartedAt, EntropySeed: parent.Derive("league:"+label, 0), Policies: parent.Policies}, nil
+}
+
+// recordSettlementFacts reports one finished league stage fight, plus a
+// stage-clear fact when the attacker won, in the same transaction and lock.
+func (s Service) recordSettlementFacts(c context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, match string, won bool, stageID int64) error {
+	facts := []objective.Fact{{PlayerID: player, SourceDomain: "champions-league", SourceBusinessKey: match, Kind: objective.PVPFightKind, Delta: 1}}
+	if won {
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "champions-league", SourceBusinessKey: match, Kind: objective.ChampionStageClearKind, Delta: 1, Value: stageID})
+	}
+	return s.Facts.RecordTx(c, t, op, facts...)
 }
 
 // terminal is one owner terminal transaction: root604 -> Combat609 -> owner
@@ -283,8 +328,7 @@ func (s Service) terminal(c context.Context, id ids.UUID, parent operation.Conte
 			}
 		} else {
 			a, b, m.Delta = cat.Attack(a, b, m.Win, at)
-			fact := objective.Fact{PlayerID: m.Attacker, SourceDomain: "champions-league", SourceBusinessKey: m.ID.String(), Kind: objective.PVPFightKind, Delta: 1}
-			if e = s.Facts.RecordTx(c, sc.Tx, sc.Operation.Operation(), fact); e != nil {
+			if e = s.recordSettlementFacts(c, sc.Tx, sc.Operation.Operation(), m.Attacker, m.ID.String(), m.Win, m.Intent); e != nil {
 				return e
 			}
 		}

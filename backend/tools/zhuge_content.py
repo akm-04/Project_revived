@@ -7,6 +7,12 @@ ACTIVITY_ID = 1109
 DEFAULT_DAYS = 9
 LEVEL_REQUIREMENT = 10
 
+SHOP_ITEM_OVERLAY_ID = 30
+SHOP_ITEM_OVERLAY_GIFT = 90009206
+SHOP_ITEM_OVERLAY_PRICE = 3
+SHOP_ITEM_OVERLAY_ITEM = 60001129
+SHOP_ITEM_OVERLAY_NUM = 10
+
 MISC_KEYS = (
     'activity_zhuge_skip_1', 'activity_zhuge_skip_2', 'zhuge_block_max_num', 'zhuge_block_min_num',
     'zhuge_box_part_item', 'zhuge_forest_bag_max_num', 'zhuge_forest_cost', 'zhuge_forest_helper_cost',
@@ -165,6 +171,13 @@ def build_zhuge(blobs, parse, parse_indexed, indexed_field):
     if len(shop_items) != 29:
         raise ValueError('zhuge shop item census drift')
 
+    # §7 owner overlay: the Azure Shard exchange gains row 30, 10 x Dot of
+    # Bamboo Stick for 3 shards, no condition, unlimited. The client draws the
+    # row from its own table, so the same row ships as a silent OTA table patch.
+    shop_item_overlay = dict(id=SHOP_ITEM_OVERLAY_ID, gift_id=SHOP_ITEM_OVERLAY_GIFT,
+                             price=SHOP_ITEM_OVERLAY_PRICE, buy_limit=-1, type=1, condition=0)
+    shop_items.append(shop_item_overlay)
+
     sweep_events = []
     for row in _table(blobs, parse, 'zhuge_sweep_event'):
         sweep_events.append(dict(id=_int(row['id']), type=_int(row['type']), rate=_int(row['rate']),
@@ -214,7 +227,8 @@ def build_zhuge(blobs, parse, parse_indexed, indexed_field):
     for key in ('zhuge_forest_sweep_gift', 'zhuge_forest_sweep_gift1', 'zhuge_forest_sweep_gift2', 'zhuge_forest_sweep_gift3', 'zhuge_teleport_gift'):
         referenced_gifts.add(_int(misc[key]))
     for item in shop_items:
-        referenced_gifts.add(item['gift_id'])
+        if item['gift_id'] != SHOP_ITEM_OVERLAY_GIFT:
+            referenced_gifts.add(item['gift_id'])
     for dialog in dialogs:
         if dialog['result_type'] == 4:
             referenced_gifts.add(dialog['result_num'])
@@ -224,6 +238,9 @@ def build_zhuge(blobs, parse, parse_indexed, indexed_field):
         if row is None:
             raise ValueError('zhuge gift missing ' + str(gift_id))
         gifts.append(_gift_row(row))
+    gifts.append(dict(id=SHOP_ITEM_OVERLAY_GIFT,
+                      items=[dict(item_id=SHOP_ITEM_OVERLAY_ITEM, item_num=SHOP_ITEM_OVERLAY_NUM)], drops=0))
+    gifts.sort(key=lambda gift: gift['id'])
 
     dropbox_rows = _table(blobs, parse, 'dropbox')
     by_dropbox = {}
@@ -270,6 +287,7 @@ def build_zhuge(blobs, parse, parse_indexed, indexed_field):
         note_missions=note_missions,
         shop=shop,
         shop_items=shop_items,
+        shop_item_overlays=[shop_item_overlay],
         sweep_events=sweep_events,
         sweep_costs=sweep_costs,
         summons=summons,

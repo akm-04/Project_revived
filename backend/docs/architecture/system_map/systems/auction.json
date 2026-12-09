@@ -1,0 +1,132 @@
+{
+ "background": [],
+ "content": [],
+ "contracts": [
+  {
+   "count": 3,
+   "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
+  },
+  {
+   "count": 3,
+   "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11_T34_REPAIRS_V1.md"
+  },
+  {
+   "count": 3,
+   "file": "docs/i9/I9_MODE_SURFACE_V1.json"
+  }
+ ],
+ "decorated_by": [],
+ "dispatcher_files": [
+  "internal/adapters/stockruntime/auction_dispatcher.go"
+ ],
+ "facts": {
+  "consumers": {},
+  "emits": [],
+  "reads": []
+ },
+ "locks": {
+  "profiles": [
+   {
+    "lock_timeout_ms": 5000,
+    "name": "auction"
+   },
+   {
+    "lock_timeout_ms": 500,
+    "name": "commerce-auction-read"
+   }
+  ],
+  "ranks": [],
+  "row_lock_methods": {
+   "account_sessions": [
+    "i5store.FenceActorTx"
+   ],
+   "accounts": [
+    "i5store.FenceActorTx"
+   ],
+   "auction_lots": [
+    "auctionstore.LockLotByIDTx",
+    "auctionstore.LockLotTx"
+   ],
+   "gameplay_contexts": [
+    "i5store.FenceActorTx"
+   ]
+  },
+  "row_locks": [
+   "account_sessions",
+   "accounts",
+   "auction_lots",
+   "gameplay_contexts"
+  ],
+  "unresolved_methods": []
+ },
+ "login": [],
+ "mids": [
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/auction_dispatcher.go",
+    "line": 32
+   },
+   "mid": 2336,
+   "name": "GET_AUCTION_INFO_BY_TYPE"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/auction_dispatcher.go",
+    "line": 32
+   },
+   "mid": 2337,
+   "name": "GET_AUCTION_LOG"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/auction_dispatcher.go",
+    "line": 32
+   },
+   "mid": 2338,
+   "name": "AUCTION_BIDDING"
+  }
+ ],
+ "name": "auction",
+ "pushes": [],
+ "stores": [
+  "internal/adapters/postgres/auctionstore",
+  "internal/adapters/postgres/contentstore",
+  "internal/adapters/postgres/guildrentalread",
+  "internal/adapters/postgres/i4store",
+  "internal/adapters/postgres/i5store",
+  "internal/adapters/postgres/kernelstore"
+ ],
+ "tables": {
+  "owned": [
+   "auction_bids",
+   "auction_lots"
+  ],
+  "read": [
+   "account_sessions",
+   "accounts",
+   "auction_bids",
+   "auction_lots",
+   "gameplay_contexts",
+   "gxb_content_activation",
+   "gxb_operation_receipts",
+   "logical_servers",
+   "player_directory_profiles"
+  ],
+  "written": [
+   "auction_bids",
+   "auction_lots",
+   "gxb_operation_receipts"
+  ]
+ },
+ "tests": {
+  "integration": [
+   "playerdisplay"
+  ],
+  "scenarios_naming": [],
+  "unit": []
+ }
+}

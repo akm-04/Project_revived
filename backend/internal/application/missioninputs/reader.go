@@ -4,6 +4,7 @@ package missioninputs
 import (
 	"context"
 	"errors"
+	"time"
 
 	"gxb.local/backend/v2/internal/application/bookskill"
 	"gxb.local/backend/v2/internal/application/i5"
@@ -32,6 +33,18 @@ type Books interface {
 type CrystalSpending interface {
 	CrystalSpentOnDayTx(context.Context, tx.Queryer, identity.PlayerID, int64) (int64, error)
 }
+
+// MealModifiers reports the active all-day meal hook (Wave E3 1030) of one
+// logical server; a nil provider keeps the source meal window unchanged.
+type MealModifiers interface {
+	MealAllDayTx(context.Context, tx.Queryer, identity.LogicalServerID, time.Time) (bool, error)
+}
+
+// Servers resolves one player's canonical logical server in a single row.
+type Servers interface {
+	ServerTx(context.Context, tx.Queryer, identity.PlayerID) (identity.LogicalServerID, bool, error)
+}
+
 type Reader struct {
 	Spending    CrystalSpending
 	Heroes      Heroes
@@ -39,6 +52,8 @@ type Reader struct {
 	Campaigns   Campaigns
 	Books       Books
 	Privileges  i5.PrivilegeSnapshotProvider
+	Meals       MealModifiers
+	Servers     Servers
 }
 
 func (r Reader) MissionRosterTx(ctx context.Context, q tx.Queryer, scope i5.MissionScope) ([]character.Hero, error) {
@@ -163,6 +178,17 @@ func (r Reader) gate(ctx context.Context, q tx.Queryer, scope i5.MissionScope, r
 	if definition.Prerequisite.UnavailableReason != "" || definition.Prerequisite.DeferredUntil != "" {
 		return false, nil
 	}
+	// Condition 118 is the Event 1030 all-day meal set; Condition 111 is the
+	// normal-day set. Exactly one of the two is offered at a time.
+	if kind := definition.Presentation.Condition; kind == 111 || kind == 118 {
+		allDay, err := r.mealAllDay(ctx, q, scope, memo)
+		if err != nil {
+			return false, err
+		}
+		if (kind == 118) != allDay {
+			return false, nil
+		}
+	}
 	gate := definition.Prerequisite.Gate
 	switch gate[0] {
 	case 0:
@@ -235,6 +261,34 @@ func (r Reader) campaignState(ctx context.Context, q tx.Queryer, scope i5.Missio
 		memo.Campaign = &state
 	}
 	return state, err
+}
+
+// MealAllDayTx exposes the hook state so a stored-instance projection can
+// apply the same Condition 111/118 selection without materializing.
+func (r Reader) MealAllDayTx(ctx context.Context, q tx.Queryer, scope i5.MissionScope) (bool, error) {
+	return r.mealAllDay(ctx, q, scope, nil)
+}
+
+func (r Reader) mealAllDay(ctx context.Context, q tx.Queryer, scope i5.MissionScope, memo *i5.MissionReadMemo) (bool, error) {
+	if memo != nil && memo.MealAllDay != nil {
+		return *memo.MealAllDay, nil
+	}
+	allDay := false
+	if r.Meals != nil && r.Servers != nil {
+		server, found, err := r.Servers.ServerTx(ctx, q, scope.PlayerID)
+		if err != nil {
+			return false, err
+		}
+		if found {
+			if allDay, err = r.Meals.MealAllDayTx(ctx, q, server, scope.DecisionAt); err != nil {
+				return false, err
+			}
+		}
+	}
+	if memo != nil {
+		memo.MealAllDay = &allDay
+	}
+	return allDay, nil
 }
 
 func (r Reader) privilege(ctx context.Context, q tx.Queryer, scope i5.MissionScope, memo *i5.MissionReadMemo) (i5.PrivilegeSnapshot, error) {

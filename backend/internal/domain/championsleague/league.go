@@ -20,6 +20,8 @@ const (
 	CompetitionID       = "GLOBAL"
 	CampaignType  int64 = 3
 	BattleID      int64 = 111001
+	MaxHeroes           = 5
+	MaxPets             = 1
 	RecordsMax          = 20
 	ResultSeconds int64 = 600
 )
@@ -31,6 +33,9 @@ var (
 	ErrConflict    = errors.New("league: conflicting state")
 	ErrDue         = errors.New("league: cutoff due")
 	ErrPending     = errors.New("league: battle pending")
+	// ErrClosed answers a FIGHT whose match a season or group rollover voided:
+	// it has a defined terminal (CLOSED) and no battle to replay.
+	ErrClosed = errors.New("league: match closed without a result")
 )
 
 type DailyReward struct {
@@ -274,7 +279,7 @@ type Lineup struct {
 }
 
 func (l Lineup) Valid(empty bool) bool {
-	if len(l.Heroes) > 5 || !empty && len(l.Heroes) == 0 || l.Pet < 0 {
+	if len(l.Heroes) > MaxHeroes || !empty && len(l.Heroes) == 0 || l.Pet < 0 {
 		return false
 	}
 	seen := map[int64]bool{}

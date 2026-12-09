@@ -27,15 +27,39 @@ type Result struct {
 	Grants          []Grant
 	Reply           map[string]any
 	Awards          []map[string]any
+	HeroAwards      []HeroAward
 	IsComplete      bool
 	IsFirstComplete bool
 }
 
+// HeroLine maps one gift or dropbox item id to the hero it awards. Card is an
+// acquisition card whose item count is the number of cards drawn; a non-card
+// line names the hero table id itself (2199 gift 90009101).
+type HeroLine struct {
+	TableID int64
+	Card    bool
+}
+
+// HeroAward is one hero the service materializes through the Character owner.
+// AwardIndex is the reply award slot holding its placeholder row.
+type HeroAward struct {
+	TableID    int64
+	Count      int64
+	AwardIndex int
+}
+
+// ShopFacts is the roster and backpack snapshot the 2199 condition gates read.
+type ShopFacts struct {
+	Heroes map[int64]HeroFact
+	Items  map[int64]int64
+}
+
 // HeroFact is one owned hero at its base zhuge partner id.
 type HeroFact struct {
-	BaseID  int64
-	TableID int64
-	Star    int64
+	BaseID   int64
+	TableID  int64
+	Star     int64
+	Awakened bool
 }
 
 // PetFact is one owned pet at its base zhuge pet id.
@@ -285,8 +309,16 @@ func ResetAdventure(state State, catalog Catalog, stream *cd.Stream) (Result, er
 	return Result{State: out, Reply: Details(out)}, nil
 }
 
-// GenerateMap builds two 5x4 pages of 20 cells; every fifth cell carries a
-// zero-cost maze event, the rest carry a weighted 1..7 cost.
+// GenerateMap builds two 5x4 pages of 20 cells. A road area carries a
+// zhuge_block_point.point cost (1..7, .rate weights); an event area carries a
+// zhuge_maze_event id (drawn by .rate) and point 0, which is the client's own
+// object state (ZhugeNewAdventureWindow.lua:238-267 draws the icon only for
+// point==0; :529-575 opens the event for is_passed==0 point==0 event_id>0). The
+// event positions are drawn per map from the operation stream, so two players
+// or two runs are not the same layout (the map is deterministic for a replay
+// because the receipt returns the first answer). The event id is the fog the
+// wire hides until explored (Details). No table names a fixed position or a
+// per-map event count, so the count keeps the shipped one-in-five density.
 func GenerateMap(catalog Catalog, stream *cd.Stream) (MapInfo, error) {
 	if stream == nil || len(catalog.Block.Points) != 7 {
 		return MapInfo{}, ErrUnavailable
@@ -307,10 +339,11 @@ func GenerateMap(catalog Catalog, stream *cd.Stream) (MapInfo, error) {
 	}
 	points := make([]MapPoint, BlockCount+1)
 	for page := 0; page < BlockCount/PageCells; page++ {
+		eventCells := eventCellsForPage(stream)
 		for cell := 0; cell < PageCells; cell++ {
 			index := page*PageCells + cell + 1
 			point := MapPoint{X: int64(cell/MapColumns + 1), Y: int64(cell%MapColumns + 1)}
-			if cell%5 == 4 {
+			if eventCells[cell] {
 				roll := int64(stream.Uniform(uint64(eventRate)))
 				chosen := catalog.MazeEvents[len(catalog.MazeEvents)-1]
 				for _, event := range catalog.MazeEvents {
@@ -334,6 +367,26 @@ func GenerateMap(catalog Catalog, stream *cd.Stream) (MapInfo, error) {
 	info := MapInfo{Points: points}
 	setPage(&info, 0)
 	return info, nil
+}
+
+// eventCellsForPage draws which cells of one 5x4 page carry a maze event. A
+// Fisher-Yates shuffle over the page keeps the shipped one-in-five density but
+// makes the positions unpredictable; it consumes PageCells-1 stream draws.
+func eventCellsForPage(stream *cd.Stream) [PageCells]bool {
+	const eventsPerPage = PageCells / 5
+	order := make([]int, PageCells)
+	for cell := range order {
+		order[cell] = cell
+	}
+	for cell := len(order) - 1; cell > 0; cell-- {
+		swap := int(stream.Uniform(uint64(cell + 1)))
+		order[cell], order[swap] = order[swap], order[cell]
+	}
+	var eventCells [PageCells]bool
+	for _, cell := range order[:eventsPerPage] {
+		eventCells[cell] = true
+	}
+	return eventCells
 }
 
 func blockPoint(block Block, roll int64) (int64, error) {
@@ -390,14 +443,14 @@ func Move(state State, catalog Catalog, index int64, stream *cd.Stream) (Result,
 		return Result{}, fmt.Errorf("%w: no living team", ErrRefused)
 	}
 	point, present := pointAt(state, index)
-	if !present || !onPage(state, index) || point.IsPassed == 1 {
+	if !present || !onPage(state, index) {
 		return Result{}, fmt.Errorf("%w: area %d", ErrRefused, index)
 	}
-	if state.Base.CurEnergy <= 0 {
-		return Result{}, fmt.Errorf("%w: no stamina", ErrRefused)
-	}
-	if point.IsSearched == 1 && state.Base.CurEnergy < point.Point {
-		return Result{}, fmt.Errorf("%w: not enough stamina", ErrRefused)
+	if state.Base.CurPoint == index {
+		// The current area is projected at zero cost (Details), so the stock
+		// window disables it (ZhugeNewAdventureWindow.lua:307-311). A resend is
+		// a no-op answer, not a refusal the player sees as "Not Available".
+		return Result{State: state, Reply: adventureReply(state, false, false)}, nil
 	}
 	if state.Base.CurPoint != 0 {
 		current, ok := pointAt(state, state.Base.CurPoint)
@@ -408,13 +461,24 @@ func Move(state State, catalog Catalog, index int64, stream *cd.Stream) (Result,
 			return Result{}, fmt.Errorf("%w: area %d is not adjacent", ErrRefused, index)
 		}
 	}
+	if point.IsPassed == 1 && point.Point == 0 {
+		// Walking back over a cleared maze event is free: the window lets the
+		// team step on it again (ZhugeNewAdventureWindow.lua:556-575) and
+		// checkCanTouch charges point 0 (:451-477).
+		out := Clone(state)
+		out.Base.CurPoint = index
+		return Result{State: out, Reply: adventureReply(out, false, false)}, nil
+	}
+	if state.Base.CurEnergy <= 0 {
+		return Result{}, fmt.Errorf("%w: no stamina", ErrRefused)
+	}
+	if point.IsSearched == 1 && state.Base.CurEnergy < point.Point {
+		return Result{}, fmt.Errorf("%w: not enough stamina", ErrRefused)
+	}
 	out := Clone(state)
 	stamina := point.Point
 	if point.IsSearched == 0 {
 		stamina++
-	}
-	if point.Point == 0 && point.IsSearched == 1 {
-		stamina = 0
 	}
 	out.Base.CurEnergy -= stamina
 	if out.Base.CurEnergy < 0 {
@@ -438,7 +502,10 @@ func Move(state State, catalog Catalog, index int64, stream *cd.Stream) (Result,
 	out.Map.Points[index].IsSearched = 1
 	complete := false
 	first := false
-	if point.Point > 0 {
+	if point.EventID == 0 {
+		// A road area passes on entry; an event area stays open until 2198
+		// resolves its dialog (ZhugeNewAdventureWindow.lua:529-575 only opens
+		// the event window while is_passed is 0).
 		complete, first = passArea(&out)
 	}
 	return Result{State: out, Cost: cost, Reply: adventureReply(out, complete, first), IsComplete: complete, IsFirstComplete: first}, nil
@@ -567,7 +634,7 @@ type EndDialogParams struct {
 
 // EndDialog answers 2198 for result types 1-6 and 8; type 7 (server battle)
 // refuses until the L3 leaf merges.
-func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, params EndDialogParams, stream *cd.Stream, now int64) (Result, error) {
+func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, params EndDialogParams, battle *BattleResult, stream *cd.Stream, now int64) (Result, error) {
 	if stream == nil {
 		return Result{}, ErrUnavailable
 	}
@@ -593,6 +660,7 @@ func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, par
 		return Result{State: out, Reply: adventureReply(out, false, false)}, nil
 	}
 	reply := Result{State: out}
+	battleReport := ""
 	switch dialog.ResultType {
 	case 0:
 		// A branch row that ended at -1 resolves with no effect.
@@ -636,7 +704,26 @@ func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, par
 		}
 		out.SkillEffect = skillEffect(out.Members, catalog, dialog.SkillType)
 	case 7:
-		return Result{}, fmt.Errorf("%w: server battle lands with L3", ErrRefused)
+		if battle == nil {
+			return Result{}, fmt.Errorf("%w: battle result", ErrUnavailable)
+		}
+		selection, err := SelectBattleTeam(state, catalog, eventID, dialogID, index, params)
+		if err != nil {
+			return Result{}, err
+		}
+		if selection.FightID != dialog.ResultNum {
+			return Result{}, ErrUnavailable
+		}
+		applyBattle(&out, selection, *battle)
+		if battle.Star <= 0 {
+			out.Base.FightFail = 1
+			reply.State = out
+			reply.Reply = adventureReply(out, false, false)
+			reply.Reply["battle_report"] = battle.Report
+			return reply, nil
+		}
+		out.Base.FightFail = 0
+		battleReport = battle.Report
 	case 8:
 		if params.OpenIndex <= 0 || params.OpenIndex == index || !onPage(out, params.OpenIndex) {
 			return Result{}, fmt.Errorf("%w: open index %d", ErrRefused, params.OpenIndex)
@@ -651,7 +738,11 @@ func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, par
 	default:
 		return Result{}, fmt.Errorf("%w: result type %d", ErrInvalid, dialog.ResultType)
 	}
+	// The area is cleared: point 0 is the client's "no cost to walk back in"
+	// state (ZhugeNewAdventureWindow.lua:556-575 takes the free branch) and the
+	// cleared event keeps its icon and mask (:238-267).
 	out.Map.Points[index].IsPassed = 1
+	out.Map.Points[index].Point = 0
 	out.Base.PassCount++
 	complete, first := completionAfterPass(&out)
 	for _, award := range reply.Awards {
@@ -665,6 +756,9 @@ func EndDialog(state State, catalog Catalog, eventID, dialogID, index int64, par
 	reply.Reply = adventureReply(out, complete, first)
 	if reply.Awards != nil {
 		reply.Reply["awards"] = reply.Awards
+	}
+	if battleReport != "" {
+		reply.Reply["battle_report"] = battleReport
 	}
 	return reply, nil
 }
@@ -1016,6 +1110,11 @@ func LegacyBoss(state State) (Result, error) {
 // RefuseLegacy is 2180/2189/2190: no live caller and the old tables are gone.
 func RefuseLegacy(mid int64) (Result, error) {
 	return Result{}, fmt.Errorf("%w: legacy MID %d", ErrRefused, mid)
+}
+
+// LogGrant appends one item grant the service's hero owner produced.
+func (state *State) LogGrant(itemID, itemNum, at int64) {
+	appendLog(state, itemID, itemNum, at)
 }
 
 func appendLog(state *State, itemID, itemNum, at int64) {

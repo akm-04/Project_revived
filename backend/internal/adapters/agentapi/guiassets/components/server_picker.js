@@ -59,6 +59,8 @@ export function mountServerPicker(container, options) {
 
   function render() {
     list.replaceChildren();
+    const inputType = multiple ? "checkbox" : "radio";
+    const groupName = identifierPrefix + "-choice";
     if (includeGlobal) {
       list.append(checkboxRow(identifierPrefix + "-global", labelText("Global (all servers)"), global, false, (checked) => {
         global = checked;
@@ -67,7 +69,7 @@ export function mountServerPicker(container, options) {
         }
         render();
         notify();
-      }));
+      }, inputType, groupName));
     }
     for (const server of servers) {
       const serverID = Number(server.server_id);
@@ -82,7 +84,7 @@ export function mountServerPicker(container, options) {
         }
         render();
         notify();
-      }));
+      }, inputType, groupName));
     }
     if (loaded && servers.length === 0 && !includeGlobal) {
       list.append(textParagraph("No servers are registered."));
@@ -111,13 +113,16 @@ export function mountServerPicker(container, options) {
   return { value, ready: () => loaded };
 }
 
-function checkboxRow(identifier, content, checked, disabled, onChange) {
+function checkboxRow(identifier, content, checked, disabled, onChange, inputType, groupName) {
   const row = document.createElement("label");
   row.className = "form-check";
   const box = document.createElement("input");
-  box.type = "checkbox";
+  box.type = inputType;
   box.className = "form-check-input";
   box.id = identifier;
+  if (inputType === "radio") {
+    box.name = groupName;
+  }
   box.checked = checked;
   box.disabled = disabled;
   box.addEventListener("change", () => onChange(box.checked));

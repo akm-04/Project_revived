@@ -63,7 +63,7 @@ func lvbuL2Services(t *testing.T, p *pg.Pool) lvbuL2Fixture {
 		Heroes: heroSvc, HeroWire: heroproj.StockAwardHero, Fragments: content, Roster: heroDB,
 		Awakenings: characterstore.RawAwakeningStore{}, Privileges: privileges, Stacks: values, Balances: values,
 	}
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, content, appi5.SettlementMail{Store: values}))...)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, content, appi5.SettlementMail{Store: values}, &appeventslvbu.Service{}))...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,8 +250,8 @@ func TestEventLvbuL2Economy(t *testing.T) {
 	t.Run("summon lucky star hit", func(t *testing.T) {
 		a := actor(t, p)
 		setLvbuState(t, p, a, occurrence, func(state *d.State) {
-			state.Luck = 995
-			state.Normal = 995
+			state.Luck = d.LuckCertain - 150
+			state.Normal = d.LuckCertain - 150
 		})
 		lvbu, _ := services.forActor(a)
 		body := requireLvbuReply(t, 1428, lvbu.Dispatch(ctx, playtestRequest(a, 1428, map[string]any{"summon_type": int64(21), "summon_index": int64(2)})))

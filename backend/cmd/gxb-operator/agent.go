@@ -13,11 +13,13 @@ import (
 
 	"gxb.local/backend/v2/internal/adapters/agentapi"
 	"gxb.local/backend/v2/internal/adapters/operatorclient"
+	"gxb.local/backend/v2/internal/adapters/otacorpus"
 	"gxb.local/backend/v2/internal/adapters/pgtoolchain"
 	"gxb.local/backend/v2/internal/adapters/processcontrol"
 	appoperator "gxb.local/backend/v2/internal/application/operator"
 	"gxb.local/backend/v2/internal/application/operatoragent"
 	"gxb.local/backend/v2/internal/application/operatormedia"
+	"gxb.local/backend/v2/internal/content/combatcorpus"
 )
 
 func runAgent(root string, args []string) error {
@@ -43,9 +45,16 @@ func runAgent(root string, args []string) error {
 	logWriter := operatoragent.NewDatedLogWriter(logsDirectory, operatoragent.ToolLogPrefix, time.Now)
 	defer logWriter.Close()
 	toolLog := operatoragent.NewToolLog(logWriter, time.Now)
+	setupReport := operatoragent.CheckSetup(root)
+	setupOutcome := "incomplete"
+	if setupReport.Ready {
+		setupOutcome = "ok"
+	}
+	toolLog.Write("setup", "check", setupOutcome, map[string]any{"items": setupReport.Items})
 	terminalService := operatoragent.NewTerminalService(toolLog, time.Now)
 	if executable, err := os.Executable(); err == nil {
 		terminalService.Environment = operatoragent.TerminalEnvironmentWithCLI(os.Environ(), filepath.Dir(executable), root)
+		terminalService.CommandPath = executable
 	}
 	defer terminalService.Shutdown()
 	operations := operatoragent.NewOperations(operationsDirectory, toolLog, time.Now)
@@ -68,7 +77,7 @@ func runAgent(root string, args []string) error {
 	operator := operatorclient.New(config.Backend.OperatorAddr, tokens)
 	logService := &operatoragent.LogService{
 		Directory:       logsDirectory,
-		DatabaseLogPath: config.DatabaseLog,
+		DatabaseLogPath: config.DatabaseLogPath(root),
 		Operator:        operator,
 		Now:             time.Now,
 	}
@@ -102,7 +111,11 @@ func runAgent(root string, args []string) error {
 	if err := backup.RecoverRestore(context.Background()); err != nil {
 		toolLog.Write("backup", "recover", "failed", map[string]any{"error": err.Error()})
 	}
-	buildOperation := operatoragent.Build{Root: root, Operator: operator, Operations: operations}
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		return err
+	}
+	buildOperation := operatoragent.Build{Root: root, Operator: operator, Operations: operations, Corpus: otacorpus.Source{Corpus: corpus}}
 	settings := &operatoragent.SettingsService{Root: root, OTARoot: config.OTARoot, MediaPath: mediaPath}
 	pings := operatoragent.NewPingSampler(operatoragent.PingPlan{
 		Config: config,
@@ -121,9 +134,36 @@ func runAgent(root string, args []string) error {
 			return values.PublicURLs
 		},
 	}, time.Now)
+	databaseControl := &operatoragent.DatabaseControl{
+		Config:          config.Database,
+		Root:            root,
+		LogPath:         config.DatabaseLogPath(root),
+		EnvironmentFile: config.Backend.EnvFile,
+		ToolchainPath:   config.ToolchainPath,
+		Backend:         backend,
+		Tools:           tools,
+		Log:             toolLog,
+		Now:             time.Now,
+	}
 	publicEngineURL, _ := operatoragent.ReadEnvValue(config.Backend.EnvFile, operatoragent.PublicEngineURLKey)
-	media := &operatormedia.Service{MediaPath: mediaPath, PublicEngineURL: publicEngineURL}
-	moduleCatalog := operatoragent.ModuleCatalog{Backend: operator, Local: []appoperator.Module{operatoragent.ServerModule(), operatoragent.AgentOTAModule(), operatoragent.AgentSettingsModule(), operatoragent.DashboardModule(), operatoragent.BackupModule(), operatoragent.AgentLogsModule()}}
+	// G35: resolve the URL the backend actually uses, not only the env file
+	// entry, so an uploaded picture works whenever the server has a public URL.
+	media := &operatormedia.Service{MediaPath: mediaPath, PublicEngineURL: publicEngineURL, PublicURL: func() string {
+		values, err := settings.Values()
+		if err != nil {
+			return ""
+		}
+		return values.ServerURL
+	}}
+	diagnostics := &operatoragent.Diagnostics{
+		Root:     root,
+		Database: databaseControl,
+		Backend:  backend,
+		Operator: operator,
+		Pings:    pings,
+		Now:      time.Now,
+	}
+	moduleCatalog := operatoragent.ModuleCatalog{Backend: operator, Local: []appoperator.Module{operatoragent.ServerModule(), operatoragent.AgentOTAModule(), operatoragent.AgentSettingsModule(), operatoragent.AgentAPKModule(), operatoragent.DashboardModule(), operatoragent.BackupModule(), operatoragent.AgentLogsModule(), operatoragent.DatabaseModule()}}
 	dashboard := operatoragent.Dashboard{
 		Backend:    backend,
 		Operator:   operator,
@@ -131,6 +171,7 @@ func runAgent(root string, args []string) error {
 		PublicURLs: config.PublicURLs,
 		Settings:   settings,
 		Backups:    backup,
+		Setup:      func() operatoragent.SetupReport { return operatoragent.CheckSetup(root) },
 		Now:        time.Now,
 	}
 	handler := agentapi.Handler{
@@ -138,11 +179,11 @@ func runAgent(root string, args []string) error {
 		Sessions:    operatoragent.NewSessions(time.Now),
 		Backend:     backend,
 		Operator:    operator,
-		Tokens:      tokens,
-		Maintenance: operatoragent.Maintenance{Backend: backend, Operator: operator, Tokens: tokens, Operations: operations, Guard: backendGuard},
+		Maintenance: operatoragent.Maintenance{Backend: backend, Operator: operator, Tokens: tokens, Operations: operations, Guard: backendGuard, Root: root, Database: databaseControl},
 		Backup:      backup,
 		Operations:  operations,
 		Build:       buildOperation,
+		APKBuild:    operatoragent.APKBuild{Root: root, Operations: operations},
 		Modules:     moduleCatalog,
 		Dashboard:   dashboard,
 		ToolLog:     toolLog,
@@ -151,10 +192,11 @@ func runAgent(root string, args []string) error {
 		Paths:       &operatoragent.PathsService{Root: root, Backend: backend},
 		Files:       &operatoragent.FileBrowser{Root: root},
 		Pings:       pings,
+		Database:    databaseControl,
+		Diagnose:    diagnostics,
 		Media:       media,
 		OTARoot:     config.OTARoot,
 		Listen:      config.Listen,
-		Guard:       backendGuard,
 		Terminal:    terminalService,
 	}
 	listener, err := net.Listen("tcp", config.Listen)

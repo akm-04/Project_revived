@@ -64,13 +64,11 @@ func coverageHandler(t *testing.T) (Handler, string, *bytes.Buffer) {
 		Sessions:    sessions,
 		Backend:     coverageBackend{},
 		Operator:    operator,
-		Tokens:      &operatoragent.TokenHolder{},
 		Maintenance: operatoragent.Maintenance{Backend: coverageBackend{}, Operator: operator, Tokens: &operatoragent.TokenHolder{}, Operations: operatoragent.NewOperations(t.TempDir(), toolLog, time.Now), Guard: &operatoragent.BackendGuard{}},
 		Operations:  operatoragent.NewOperations(t.TempDir(), toolLog, time.Now),
 		ToolLog:     toolLog,
 		Logs:        logs,
 		Listen:      testListen,
-		Guard:       &operatoragent.BackendGuard{},
 	}
 	return handler, token, output
 }
@@ -83,7 +81,7 @@ func sampleBody(route exchangeRoute) string {
 		return `{"reason":"coverage","semantic_key":"coverage-key","payload":{"token":"payload-secret-token","ordinary":"kept"}}`
 	case "ota.publish", "ota.withdraw":
 		return `{"version":"1.631.2","reason":"coverage","semantic_key":"coverage-key"}`
-	case "ota.build":
+	case "ota.build", "apk.build":
 		return `{}`
 	case "backend.start", "logout":
 		return `{}`

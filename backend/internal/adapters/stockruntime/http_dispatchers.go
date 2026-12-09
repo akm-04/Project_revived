@@ -82,7 +82,7 @@ func (d LobbyDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchRequ
 	if req.Envelope.Claims.Token == "" {
 		return failureReply(sessionFailure())
 	}
-	actor, err := d.Authority.ResolveGameplayBearer(ctx, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
+	actor, err := resolveGameplayActor(ctx, d.Authority, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
 	if err != nil {
 		return authFailure(err)
 	}
@@ -141,6 +141,10 @@ func requiredInt64(m map[string]any, key string) (int64, error) {
 	if !ok {
 		return 0, fmt.Errorf("missing %s", key)
 	}
+	return scalarInt64(v, key)
+}
+
+func scalarInt64(v any, key string) (int64, error) {
 	switch n := v.(type) {
 	case json.Number:
 		return n.Int64()

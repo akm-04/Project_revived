@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/SummonResultWindow.lua",
+  "stock_sha256": "f58f8d8b314d730b91c2f168f1844e302f9345648f21990e2b7e6a6a6eb42a49",
+  "kind": "replace_exact",
+  "anchor": "\t\t\t\titem_num = arg_46_0.stickItems[iter_46_0].item_num",
+  "insert": "overlay.lua",
+  "origin": "TRADING_CARD_SUMMON_GRANT_V1 (owner 2026-12-06): checkShowExtraReward copies only item_id and item_num of stick_items into alert_award, so a currency entry (table_id -1) has no icon. Copying type lets AlertAwardWindow.getAssetIconPath draw ecoType:getEcoPath(type), e.g. summon_coin."
+}

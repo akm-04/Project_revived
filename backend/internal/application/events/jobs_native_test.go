@@ -14,9 +14,11 @@ import (
 	"time"
 
 	pg "gxb.local/backend/v2/internal/adapters/postgres"
+	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/eventstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/i4store"
 	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
+	"gxb.local/backend/v2/internal/adapters/postgres/kernelstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/operatorstore"
 	appevents "gxb.local/backend/v2/internal/application/events"
 	appi5 "gxb.local/backend/v2/internal/application/i5"
@@ -33,6 +35,7 @@ import (
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/policy"
+	"gxb.local/backend/v2/internal/foundation/receipt"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
 
@@ -44,7 +47,7 @@ func e4Pool(t *testing.T) *pg.Pool {
 	t.Helper()
 	dsn := os.Getenv("GXB_I11A_E4_DSN")
 	if dsn == "" {
-		t.Skip("GXB_I11A_E4_DSN required (ops/testing/fresh_db.sh e4)")
+		t.Skip("GXB_I11A_E4_DSN required (ops/testing/fresh_db.sh)")
 	}
 	pool, err := pg.Open(context.Background(), dsn, pg.PoolSettings{MaxConns: 8, MaxConnLifetime: time.Hour, MaxConnIdleTime: time.Minute, HealthCheckPeriod: time.Minute})
 	if err != nil {
@@ -86,17 +89,24 @@ func e4Modules(t *testing.T) appevents.Modules {
 	return modules
 }
 
+// e4Hooks registers the one production hook the shipped 1008 definition
+// declares, as the campaign owner registers it.
+func e4Hooks(t *testing.T) appevents.HookRegistry {
+	t.Helper()
+	hooks, err := appevents.NewHookRegistry(domainevents.HookCampaignDropMultiplier)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return hooks
+}
+
 func e4BusAt(t *testing.T, pool *pg.Pool, operatorClock clock.Clock) operator.Bus {
 	return e4BusWithModulesAt(t, pool, operatorClock, e4Modules(t))
 }
 
 func e4BusWithModulesAt(t *testing.T, pool *pg.Pool, operatorClock clock.Clock, modules appevents.Modules) operator.Bus {
 	t.Helper()
-	hooks, err := appevents.NewHookRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
-	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: e4Coverage{}, Gifts: e4Gifts{}, Catalogue: e4Catalogue{}, Hooks: hooks, DisplayUnsafe: appevents.DisplayUnsafeActivities{}, Servers: i4store.ServerDirectoryReader{}, Modules: modules}
+	commands := appevents.Commands{Store: eventstore.Store{}, Coverage: e4Coverage{}, Gifts: e4Gifts{}, Catalogue: e4Catalogue{}, Hooks: e4Hooks(t), DisplayUnsafe: appevents.DisplayUnsafeActivities{}, Servers: i4store.ServerDirectoryReader{}, Modules: modules}
 	return operator.Bus{Runner: tx.Runner{DB: pool}, Clock: operatorClock, Store: operatorstore.Store{}, Handlers: commands.Handlers()}
 }
 
@@ -175,10 +185,7 @@ func (c e4Clock) Now() time.Time { return c.at.UTC() }
 
 func e4Jobs(t *testing.T, pool *pg.Pool, clk clock.Clock) appevents.Jobs {
 	t.Helper()
-	hooks, err := appevents.NewHookRegistry()
-	if err != nil {
-		t.Fatal(err)
-	}
+	hooks := e4Hooks(t)
 	cycle, err := domainevents.ParseCycle(eventscontent.DefaultCycle())
 	if err != nil {
 		t.Fatal(err)
@@ -269,10 +276,30 @@ func e4CycleActivities(rows []e4CycleRow) []int64 {
 	return out
 }
 
+// e4DeployServed deploys the archetype the module list serves for the id, or
+// DISPLAY when no module owns it: a body of another archetype never lists in
+// MID 229 (application/events readiness.go definitionArchetypeGate).
+func e4DeployServed(t *testing.T, bus operator.Bus, activityID int64) {
+	t.Helper()
+	served, owned := e4Modules(t).Served(activityID)
+	if !owned {
+		e4DeployDisplay(t, bus, activityID)
+		return
+	}
+	switch served {
+	case domainevents.ArchetypeRuleModifier:
+		e4Deploy(t, bus, fmt.Sprintf(`{"activity_id":%d,"revision":1,"archetype":"RULE_MODIFIER","client_requirements":{},"default_days":3,"hooks":[{"hook":"campaign.drop_multiplier","scope":"normal","item_kinds":[1],"multiplier":2}]}`, activityID))
+	case domainevents.ArchetypeDisplay:
+		e4DeployDisplay(t, bus, activityID)
+	default:
+		t.Fatalf("e4DeployServed: no body builder for %s activity %d", served, activityID)
+	}
+}
+
 func e4CycleDefinitions(t *testing.T, bus operator.Bus) {
 	t.Helper()
 	for _, activityID := range []int64{1008, 1009, 1007, 1010, 1016} {
-		e4DeployDisplay(t, bus, activityID)
+		e4DeployServed(t, bus, activityID)
 	}
 }
 
@@ -378,7 +405,7 @@ func TestCycleMaterialiserGateFailureDoesNotShift(t *testing.T) {
 	bus := e4Bus(t, pool)
 	e4ResetServer(t, pool, e4Server)
 	e4SeedPlayer(t, pool, e4Server, 400001, 1, "e4-cycle")
-	e4DeployDisplay(t, bus, 1008)
+	e4DeployServed(t, bus, 1008)
 	anchor := time.Date(2026, 12, 31, 21, 0, 0, 0, time.UTC)
 	body := map[string]any{"revision": 1, "anchor": anchor.Format(time.RFC3339), "entries": []map[string]any{
 		{"activity_id": 4242, "duration": "3d"},
@@ -543,6 +570,10 @@ type e4CountingMailer struct {
 	next   appevents.Mailer
 	failAt int
 	calls  int
+}
+
+func (m *e4CountingMailer) LockRecipientsTx(ctx context.Context, transaction tx.Tx, recipients []identity.PlayerID) error {
+	return m.next.LockRecipientsTx(ctx, transaction, recipients)
 }
 
 func (m *e4CountingMailer) DeliverTx(ctx context.Context, transaction tx.Tx, request appi5.SettlementMailRequest) (mail.Record, bool, error) {
@@ -875,6 +906,76 @@ func TestSettlementRecordsAPermanentGrantRefusalAndStillSettles(t *testing.T) {
 	}
 }
 
+// e4FailingClaims injects one claim-write failure so a hero/overflow tuple must
+// roll its overflow mail, grant and claim back together (D01, D11).
+type e4FailingClaims struct {
+	appevents.Store
+	fail bool
+}
+
+func (store *e4FailingClaims) InsertClaimTx(ctx context.Context, transaction tx.Tx, claim appevents.Claim) (appevents.Claim, bool, error) {
+	if store.fail {
+		return appevents.Claim{}, false, errors.New("injected claim write failure")
+	}
+	return store.Store.InsertClaimTx(ctx, transaction, claim)
+}
+
+// TestSettlementHeroOverflowRollsBackWithTheFailedClaim settles a hero tier whose
+// fragment grant overflows into mail, then fails the claim write: neither the
+// overflow mail nor the fragment/claim row may survive, and the retry settles
+// the tuple exactly once (EVENTS_SETTLEMENT_OVERFLOW_V1 rulings 2 and 4).
+func TestSettlementHeroOverflowRollsBackWithTheFailedClaim(t *testing.T) {
+	pool := e4Pool(t)
+	bus := e4Bus(t, pool)
+	const player = int64(400073)
+	const activityID = int64(2095)
+	const uid = "e4-settle-claim-rollback"
+	e4SettlementCleanup(t, pool, player, uid, activityID)
+	t.Cleanup(func() { e4SettlementCleanup(t, pool, player, uid, activityID) })
+	e4SeedPlayer(t, pool, e4Server, player, 10, uid)
+	e4SeedEconomyOwner(t, pool, player)
+	e4SeedStack(t, pool, player, e4OverflowFragmentItem, 999)
+	e4DeployHeroTiered(t, bus, activityID)
+	now := time.Now().UTC()
+	occurrence := e4Schedule(t, bus, e4Server, activityID, now.Add(-72*time.Hour), "1d")
+	ctx := context.Background()
+
+	failing := e4HeroSettlementJobs(t, pool, now, player)
+	failing.Store = &e4FailingClaims{Store: failing.Store, fail: true}
+	if err := failing.SettleDue(ctx); err == nil {
+		t.Fatal("the injected claim failure must surface")
+	}
+	if count := e4OverflowMailCount(t, pool, player); count != 0 {
+		t.Fatalf("a failed claim must roll the overflow mail back, got %d", count)
+	}
+	if quantity := e4StackQuantity(t, pool, player, e4OverflowFragmentItem); quantity != 999 {
+		t.Fatalf("a failed claim must leave the capped stack alone, got %d", quantity)
+	}
+	if claims := e4PlayerClaimCount(t, pool, occurrence.ID, player); claims != 0 {
+		t.Fatalf("a failed claim must leave no claim row, got %d", claims)
+	}
+	if settled := e4SettledAt(t, pool, occurrence.ID); settled != nil {
+		t.Fatalf("a failed tuple must not archive the occurrence: %s", settled)
+	}
+
+	retry := e4HeroSettlementJobs(t, pool, now, player)
+	if err := retry.SettleDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if count := e4OverflowMailCount(t, pool, player); count != 1 {
+		t.Fatalf("the retry must mail the overflow once, got %d", count)
+	}
+	if want := fmt.Sprintf("event:%d:%d:1", occurrence.ID, player); e4ClaimReceipt(t, pool, occurrence.ID, player, 1) != want {
+		t.Fatalf("grant_receipt = %q, want %q", e4ClaimReceipt(t, pool, occurrence.ID, player, 1), want)
+	}
+	if quantity := e4StackQuantity(t, pool, player, e4OverflowFragmentItem); quantity != 999 {
+		t.Fatalf("the retry must not credit the capped stack, got %d", quantity)
+	}
+	if settled := e4SettledAt(t, pool, occurrence.ID); settled == nil {
+		t.Fatal("the retry must archive the occurrence")
+	}
+}
+
 type e4MinigameChild struct{}
 
 func (e4MinigameChild) SettleMinigameTx(context.Context, tx.Tx, domainevents.Occurrence, time.Time) error {
@@ -907,5 +1008,493 @@ func TestSettlementMarksMinigameOccurrenceWithoutModuleSettled(t *testing.T) {
 	}
 	if settled := e4SettledAt(t, pool, occurrence.ID); settled == nil {
 		t.Fatal("the occurrence must settle once nothing is left to settle")
+	}
+}
+
+const e4RecycleActivity = 1177
+
+func e4RecycleCleanup(t *testing.T, pool *pg.Pool, player int64, uid string) {
+	t.Helper()
+	ctx := context.Background()
+	for _, statement := range []struct {
+		sql  string
+		args []any
+	}{
+		{`DELETE FROM player_event_claims WHERE occurrence_id IN (SELECT id FROM event_occurrences WHERE logical_server_id=$1 AND activity_id=$2)`, []any{e4Server, int64(e4RecycleActivity)}},
+		{`DELETE FROM event_occurrences WHERE logical_server_id=$1 AND activity_id=$2`, []any{e4Server, int64(e4RecycleActivity)}},
+		{`DELETE FROM event_definition_sync_conflicts WHERE activity_id=$1`, []any{int64(e4RecycleActivity)}},
+		{`DELETE FROM event_definitions WHERE activity_id=$1`, []any{int64(e4RecycleActivity)}},
+		{`DELETE FROM mail_records WHERE recipient_player_id=$1`, []any{player}},
+		{`DELETE FROM player_item_stacks WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM player_spend_events WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM gxb_operation_receipts WHERE owner_kind='player' AND owner_key=$1 AND domain='events' AND operation='recycle'`, []any{fmt.Sprintf("%d", player)}},
+		{`DELETE FROM player_economy_owners WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM player_event_claims WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM player_directory_profiles WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM players WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM accounts WHERE account_uid=$1`, []any{uid}},
+	} {
+		if _, err := pool.Raw().Exec(ctx, statement.sql, statement.args...); err != nil {
+			t.Fatalf("clean recycle fixtures %q: %v", statement.sql, err)
+		}
+	}
+}
+
+func e4RecycleJobs(t *testing.T, pool *pg.Pool, player int64, uid string) (appevents.Jobs, appevents.OccurrenceView) {
+	t.Helper()
+	bus := e4Bus(t, pool)
+	e4ResetServer(t, pool, e4Server)
+	e4RecycleCleanup(t, pool, player, uid)
+	t.Cleanup(func() { e4RecycleCleanup(t, pool, player, uid) })
+	ctx := context.Background()
+	e4SeedPlayer(t, pool, e4Server, player, 10, uid)
+	if _, err := pool.Raw().Exec(ctx, `INSERT INTO player_economy_owners(player_id,state_version,created_at)
+		VALUES($1,1,$2) ON CONFLICT (player_id) DO NOTHING`, player, time.Now().UTC()); err != nil {
+		t.Fatalf("seed economy owner: %v", err)
+	}
+	e4DeployDisplay(t, bus, e4RecycleActivity)
+	now := time.Now().UTC()
+	occurrence := e4Schedule(t, bus, e4Server, e4RecycleActivity, now.Add(-72*time.Hour), "1d")
+	if _, err := pool.Raw().Exec(ctx, `INSERT INTO player_item_stacks(player_id,item_id,quantity,state_version,acquired_at,updated_at)
+		VALUES($1,50001692,2,1,$2,$2)`, player, now); err != nil {
+		t.Fatalf("seed leftover stack: %v", err)
+	}
+	raw, err := eventscontent.RecycleCatalog()
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog, err := appevents.ParseRecycleCatalog(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobs := e4SettlementJobs(t, pool, now, 10)
+	jobs.Content = contentstore.Store{}
+	jobs.Recycles = catalog
+	jobs.Stacks = i5store.Store{}
+	jobs.Debits = appi5.MaterialCostDebiter{Store: i5store.Store{}, Content: contentstore.Store{}}
+	jobs.Receipts = kernelstore.Store{}
+	return jobs, occurrence
+}
+
+// TestSettlementRecyclesLeftoverItemsOnce covers T0058 on real PostgreSQL:
+// activity 1177 carries need_recycle=1 and five 8000-mana redemption rows, so
+// two leftover 50001692 stacks become a 16000-mana mail attachment and the
+// stack is deleted in the same transaction. A forced re-settlement must not
+// deliver or debit twice.
+func TestSettlementRecyclesLeftoverItemsOnce(t *testing.T) {
+	pool := e4Pool(t)
+	const player = 400060
+	jobs, occurrence := e4RecycleJobs(t, pool, player, "e4-recycle")
+	ctx := context.Background()
+	if err := jobs.SettleDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var stackCount int
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM player_item_stacks WHERE player_id=$1 AND item_id=50001692 AND quantity>0`, player).Scan(&stackCount); err != nil {
+		t.Fatal(err)
+	}
+	if stackCount != 0 {
+		t.Fatalf("leftover stack rows = %d, want 0", stackCount)
+	}
+	var title, sender, body string
+	if err := pool.Raw().QueryRow(ctx, `SELECT title,sender,body FROM mail_records WHERE recipient_player_id=$1 AND source_kind=$2`,
+		player, appevents.RecycleMailSourceKind).Scan(&title, &sender, &body); err != nil {
+		t.Fatalf("read redemption mail: %v", err)
+	}
+	if title != "Items Unused Redeem" || sender != "Headmaster" || !strings.Contains(body, "Frost Adventure") || !strings.Contains(body, "16000 mana") {
+		t.Fatalf("redemption mail = %q/%q/%q", title, sender, body)
+	}
+	var kind, resource string
+	var amount int64
+	if err := pool.Raw().QueryRow(ctx, `SELECT a.grant_line_kind, COALESCE(a.resource_key,''), a.amount
+		FROM mail_attachments a JOIN mail_records m ON m.mail_uuid=a.mail_uuid
+		WHERE m.recipient_player_id=$1 AND m.source_kind=$2`, player, appevents.RecycleMailSourceKind).Scan(&kind, &resource, &amount); err != nil {
+		t.Fatalf("read redemption attachment: %v", err)
+	}
+	if kind != "SCALAR_CURRENCY" || resource != "mana" || amount != 16000 {
+		t.Fatalf("redemption attachment = %s/%s/%d", kind, resource, amount)
+	}
+	var receiptCount int
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM gxb_operation_receipts
+		WHERE owner_kind='player' AND owner_key=$1 AND domain='events' AND operation='recycle' AND semantic_key=$2`,
+		fmt.Sprintf("%d", player), fmt.Sprintf("%d", occurrence.ID)).Scan(&receiptCount); err != nil {
+		t.Fatal(err)
+	}
+	if receiptCount != 1 {
+		t.Fatalf("recycle receipts = %d, want 1", receiptCount)
+	}
+	if settled := e4SettledAt(t, pool, occurrence.ID); settled == nil {
+		t.Fatal("the recycled occurrence must archive")
+	}
+	if _, err := pool.Raw().Exec(ctx, `UPDATE event_occurrences SET settled_at=NULL WHERE id=$1`, occurrence.ID); err != nil {
+		t.Fatalf("force the occurrence due again: %v", err)
+	}
+	if err := jobs.SettleDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM mail_records WHERE recipient_player_id=$1 AND source_kind=$2`,
+		player, appevents.RecycleMailSourceKind).Scan(&stackCount); err != nil {
+		t.Fatal(err)
+	}
+	if stackCount != 1 {
+		t.Fatalf("redemption mails after replay = %d, want 1", stackCount)
+	}
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM gxb_operation_receipts
+		WHERE owner_kind='player' AND owner_key=$1 AND domain='events' AND operation='recycle' AND semantic_key=$2`,
+		fmt.Sprintf("%d", player), fmt.Sprintf("%d", occurrence.ID)).Scan(&receiptCount); err != nil {
+		t.Fatal(err)
+	}
+	if receiptCount != 1 {
+		t.Fatalf("recycle receipts after replay = %d, want 1", receiptCount)
+	}
+}
+
+type e4FailingReceipts struct {
+	Store receipt.Store
+	Fail  bool
+}
+
+func (store *e4FailingReceipts) PutTx(ctx context.Context, transaction tx.Tx, record receipt.Receipt) (receipt.PutResult, error) {
+	if store.Fail {
+		return receipt.PutResult{}, errors.New("injected recycle receipt failure")
+	}
+	return store.Store.PutTx(ctx, transaction, record)
+}
+
+func (store *e4FailingReceipts) FindTx(ctx context.Context, transaction tx.Queryer, id receipt.Identity) (receipt.Receipt, bool, error) {
+	return store.Store.FindTx(ctx, transaction, id)
+}
+
+// TestSettlementRecycleRollsBackAfterMailFailure proves D01 rollback on real
+// PostgreSQL: a failure after mail delivery and stack debit leaves no mail,
+// no debit, no spend-ledger row and no receipt, and a later retry succeeds.
+func TestSettlementRecycleRollsBackAfterMailFailure(t *testing.T) {
+	pool := e4Pool(t)
+	const player = 400061
+	jobs, occurrence := e4RecycleJobs(t, pool, player, "e4-recycle-rollback")
+	receipts := &e4FailingReceipts{Store: kernelstore.Store{}, Fail: true}
+	jobs.Receipts = receipts
+	ctx := context.Background()
+	if err := jobs.SettleDue(ctx); err == nil {
+		t.Fatal("the injected receipt failure must fail settlement")
+	}
+	var stackQuantity int64
+	if err := pool.Raw().QueryRow(ctx, `SELECT quantity FROM player_item_stacks WHERE player_id=$1 AND item_id=50001692`, player).Scan(&stackQuantity); err != nil {
+		t.Fatalf("read rolled-back stack: %v", err)
+	}
+	if stackQuantity != 2 {
+		t.Fatalf("rolled-back stack quantity = %d, want 2", stackQuantity)
+	}
+	var mailCount, receiptCount, spendCount int
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM mail_records WHERE recipient_player_id=$1 AND source_kind=$2`,
+		player, appevents.RecycleMailSourceKind).Scan(&mailCount); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM gxb_operation_receipts
+		WHERE owner_kind='player' AND owner_key=$1 AND domain='events' AND operation='recycle' AND semantic_key=$2`,
+		fmt.Sprintf("%d", player), fmt.Sprintf("%d", occurrence.ID)).Scan(&receiptCount); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM player_spend_events WHERE player_id=$1 AND resource=$2`,
+		player, "item:50001692").Scan(&spendCount); err != nil {
+		t.Fatal(err)
+	}
+	if mailCount != 0 || receiptCount != 0 || spendCount != 0 {
+		t.Fatalf("rolled-back effects: mail=%d receipt=%d spend=%d, want 0/0/0", mailCount, receiptCount, spendCount)
+	}
+	if settled := e4SettledAt(t, pool, occurrence.ID); settled != nil {
+		t.Fatalf("a failed recycle must not archive the occurrence: settled=%v", settled)
+	}
+	receipts.Fail = false
+	if err := jobs.SettleDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var stackCount int
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM player_item_stacks WHERE player_id=$1 AND item_id=50001692`, player).Scan(&stackCount); err != nil {
+		t.Fatal(err)
+	}
+	if stackCount != 0 {
+		t.Fatalf("retry left stack rows = %d, want 0", stackCount)
+	}
+	if err := pool.Raw().QueryRow(ctx, `SELECT COUNT(*) FROM mail_records WHERE recipient_player_id=$1 AND source_kind=$2`,
+		player, appevents.RecycleMailSourceKind).Scan(&mailCount); err != nil {
+		t.Fatal(err)
+	}
+	if mailCount != 1 {
+		t.Fatalf("retry mails = %d, want 1", mailCount)
+	}
+}
+
+// EVENTS_SETTLEMENT_OVERFLOW_V1 on real PostgreSQL: an earned hero-tier
+// fragment over a full stack goes to GRANT_OVERFLOW mail instead of refusing the
+// tier, and a retry never double-grants or double-mails.
+const (
+	e4OverflowFragmentItem = int64(100001001)
+	e4SettlementHeroItem   = int64(10001034)
+)
+
+type e4OwnedHeroFragments struct {
+	itemID int64
+	amount int64
+}
+
+func (fragments e4OwnedHeroFragments) HeroFragmentsTx(context.Context, tx.Queryer, string, int64) ([2]int64, error) {
+	return [2]int64{fragments.itemID, fragments.amount}, nil
+}
+
+// e4OnlyPlayers keeps a settlement test on its own fixture players; the shared
+// database also holds every other settlement test's players on the same server.
+type e4OnlyPlayers struct {
+	next appevents.PlayerSource
+	ids  map[int64]struct{}
+}
+
+func (source e4OnlyPlayers) PlayersOfServerAfterTx(ctx context.Context, query tx.Queryer, server identity.LogicalServerID, after identity.PlayerID, limit int) ([]appevents.PlayerRef, error) {
+	var ours []appevents.PlayerRef
+	cursor := after
+	for {
+		page, err := source.next.PlayersOfServerAfterTx(ctx, query, server, cursor, limit)
+		if err != nil {
+			return nil, err
+		}
+		for _, player := range page {
+			if _, mine := source.ids[int64(player.PlayerID)]; mine {
+				ours = append(ours, player)
+			}
+		}
+		if len(page) < limit || len(ours) >= len(source.ids) {
+			return ours, nil
+		}
+		cursor = page[len(page)-1].PlayerID
+	}
+}
+
+func e4HeroSettlementJobs(t *testing.T, pool *pg.Pool, at time.Time, players ...int64) appevents.Jobs {
+	t.Helper()
+	jobs := e4SettlementJobs(t, pool, at, 200)
+	ids := make(map[int64]struct{}, len(players))
+	for _, player := range players {
+		ids[player] = struct{}{}
+	}
+	jobs.Players = e4OnlyPlayers{next: jobs.Players, ids: ids}
+	jobs.Content = contentstore.Store{}
+	jobs.ClaimGrant = appevents.ChoiceGrant{
+		HeroContent: e4HeroContent{originTableID: e4SettlementHeroItem},
+		Heroes:      e4OwnedHeroOwner{},
+		Fragments:   e4OwnedHeroFragments{itemID: e4OverflowFragmentItem, amount: 5},
+		Grants: appi5.Service{
+			Store: i5store.Store{}, Content: contentstore.Store{},
+			Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: pool},
+		},
+		HeroWire: func(character.Hero) (map[string]any, error) { return map[string]any{}, nil },
+	}
+	return jobs
+}
+
+func e4DeployHeroTiered(t *testing.T, bus operator.Bus, activityID int64) {
+	t.Helper()
+	e4Deploy(t, bus, fmt.Sprintf(`{"activity_id":%d,"revision":1,"archetype":"TIERED_CLAIM","client_requirements":{},"default_days":-1,"tiers":[`+
+		`{"id":1,"requirement":{"kind":"player_level","value":10},"choices":[{"lines":[`+
+		`{"kind":"hero","item_id":%d,"amount":1},{"kind":"item","item_id":50001003,"amount":2}]}]}]}`, activityID, e4SettlementHeroItem))
+}
+
+func e4SeedEconomyOwner(t *testing.T, pool *pg.Pool, player int64) {
+	t.Helper()
+	if _, err := pool.Raw().Exec(context.Background(), `INSERT INTO player_economy_owners(player_id,state_version,created_at)
+		VALUES($1,1,$2) ON CONFLICT (player_id) DO NOTHING`, player, time.Now().UTC()); err != nil {
+		t.Fatalf("seed economy owner: %v", err)
+	}
+}
+
+func e4SeedStack(t *testing.T, pool *pg.Pool, player, itemID, quantity int64) {
+	t.Helper()
+	if _, err := pool.Raw().Exec(context.Background(), `INSERT INTO player_item_stacks(player_id,item_id,quantity,state_version,acquired_at,updated_at)
+		VALUES($1,$2,$3,1,$4,$4) ON CONFLICT (player_id,item_id) DO UPDATE SET quantity=EXCLUDED.quantity,updated_at=EXCLUDED.updated_at`, player, itemID, quantity, time.Now().UTC()); err != nil {
+		t.Fatalf("seed stack %d: %v", itemID, err)
+	}
+}
+
+func e4StackQuantity(t *testing.T, pool *pg.Pool, player, itemID int64) int64 {
+	t.Helper()
+	var quantity int64
+	if err := pool.Raw().QueryRow(context.Background(), `SELECT quantity FROM player_item_stacks WHERE player_id=$1 AND item_id=$2`, player, itemID).Scan(&quantity); err != nil {
+		t.Fatalf("read stack %d: %v", itemID, err)
+	}
+	return quantity
+}
+
+func e4OverflowMailCount(t *testing.T, pool *pg.Pool, player int64) int {
+	t.Helper()
+	var count int
+	if err := pool.Raw().QueryRow(context.Background(), `SELECT COUNT(*) FROM mail_records WHERE recipient_player_id=$1 AND source_kind='GRANT_OVERFLOW'`, player).Scan(&count); err != nil {
+		t.Fatalf("count overflow mail: %v", err)
+	}
+	return count
+}
+
+func e4ClaimReceipt(t *testing.T, pool *pg.Pool, occurrenceID, playerID, tier int64) string {
+	t.Helper()
+	var receipt string
+	if err := pool.Raw().QueryRow(context.Background(), `SELECT grant_receipt FROM player_event_claims WHERE occurrence_id=$1 AND player_id=$2 AND tier=$3`, occurrenceID, playerID, tier).Scan(&receipt); err != nil {
+		t.Fatalf("read claim receipt: %v", err)
+	}
+	return receipt
+}
+
+// e4SettlementCleanup removes every fixture row the two settlement tests
+// create, so a rerun on the same database starts clean.
+func e4SettlementCleanup(t *testing.T, pool *pg.Pool, player int64, uid string, activityID int64) {
+	t.Helper()
+	ctx := context.Background()
+	for _, statement := range []struct {
+		sql  string
+		args []any
+	}{
+		{`DELETE FROM player_event_claims WHERE occurrence_id IN (SELECT id FROM event_occurrences WHERE logical_server_id=$1 AND activity_id=$2)`, []any{e4Server, activityID}},
+		{`DELETE FROM player_event_claims WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM event_occurrences WHERE logical_server_id=$1 AND activity_id=$2`, []any{e4Server, activityID}},
+		{`DELETE FROM event_definition_sync_conflicts WHERE activity_id=$1`, []any{activityID}},
+		{`DELETE FROM event_definitions WHERE activity_id=$1`, []any{activityID}},
+		{`DELETE FROM mail_attachments WHERE mail_uuid IN (SELECT mail_uuid FROM mail_records WHERE recipient_player_id=$1)`, []any{player}},
+		{`DELETE FROM mail_records WHERE recipient_player_id=$1`, []any{player}},
+		{`DELETE FROM mail_namespace_counters WHERE recipient_player_id=$1`, []any{player}},
+		{`DELETE FROM player_item_stacks WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM gxb_operation_receipts WHERE owner_kind='player' AND owner_key=$1`, []any{fmt.Sprintf("%d", player)}},
+		{`DELETE FROM player_economy_owners WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM player_directory_profiles WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM players WHERE player_id=$1`, []any{player}},
+		{`DELETE FROM accounts WHERE account_uid=$1`, []any{uid}},
+	} {
+		if _, err := pool.Raw().Exec(ctx, statement.sql, statement.args...); err != nil {
+			t.Fatalf("clean settlement fixtures %q: %v", statement.sql, err)
+		}
+	}
+}
+
+func TestSettlementHeroTierOverflowRoutesToMail(t *testing.T) {
+	pool := e4Pool(t)
+	bus := e4Bus(t, pool)
+	const player = int64(400070)
+	const activityID = int64(2093)
+	const uid = "e4-settle-overflow"
+	e4SettlementCleanup(t, pool, player, uid, activityID)
+	t.Cleanup(func() { e4SettlementCleanup(t, pool, player, uid, activityID) })
+	e4SeedPlayer(t, pool, e4Server, player, 10, uid)
+	e4SeedEconomyOwner(t, pool, player)
+	e4SeedStack(t, pool, player, e4OverflowFragmentItem, 999)
+	e4DeployHeroTiered(t, bus, activityID)
+	now := time.Now().UTC()
+	occurrence := e4Schedule(t, bus, e4Server, activityID, now.Add(-72*time.Hour), "1d")
+	ctx := context.Background()
+
+	jobs := e4HeroSettlementJobs(t, pool, now, player)
+	if err := jobs.SettleDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if receipt := e4ClaimReceipt(t, pool, occurrence.ID, player, 1); receipt == "refused" {
+		t.Fatal("a full fragment stack must not record a permanent refusal")
+	} else if want := fmt.Sprintf("event:%d:%d:1", occurrence.ID, player); receipt != want {
+		t.Fatalf("grant_receipt = %q, want %q", receipt, want)
+	}
+	if count := e4OverflowMailCount(t, pool, player); count != 1 {
+		t.Fatalf("overflow mails = %d, want 1", count)
+	}
+	var itemID, amount int64
+	var kind string
+	if err := pool.Raw().QueryRow(ctx, `SELECT a.grant_line_kind,a.item_id,a.amount FROM mail_attachments a
+		JOIN mail_records m ON m.mail_uuid=a.mail_uuid
+		WHERE m.recipient_player_id=$1 AND m.source_kind='GRANT_OVERFLOW'`, player).Scan(&kind, &itemID, &amount); err != nil {
+		t.Fatalf("read overflow attachment: %v", err)
+	}
+	if kind != "STACK_ITEM" || itemID != e4OverflowFragmentItem || amount != 5 {
+		t.Fatalf("overflow attachment = %s/%d/%d, want STACK_ITEM/%d/5", kind, itemID, amount, e4OverflowFragmentItem)
+	}
+	if quantity := e4StackQuantity(t, pool, player, e4OverflowFragmentItem); quantity != 999 {
+		t.Fatalf("fragment stack = %d, want the capped 999", quantity)
+	}
+	if settled := e4SettledAt(t, pool, occurrence.ID); settled == nil {
+		t.Fatal("a fully delivered occurrence must archive")
+	}
+
+	if _, err := pool.Raw().Exec(ctx, `UPDATE event_occurrences SET settled_at=NULL WHERE id=$1`, occurrence.ID); err != nil {
+		t.Fatalf("force the occurrence due again: %v", err)
+	}
+	if err := jobs.SettleDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if count := e4OverflowMailCount(t, pool, player); count != 1 {
+		t.Fatalf("a replay must not duplicate overflow mail, got %d", count)
+	}
+	if claims := e4PlayerClaimCount(t, pool, occurrence.ID, player); claims != 1 {
+		t.Fatalf("a replay must not duplicate claims, got %d", claims)
+	}
+	if quantity := e4StackQuantity(t, pool, player, e4OverflowFragmentItem); quantity != 999 {
+		t.Fatalf("a replay must not credit the capped stack, got %d", quantity)
+	}
+}
+
+func TestSettlementMixedHeroAndMailPerTupleAtomic(t *testing.T) {
+	pool := e4Pool(t)
+	bus := e4Bus(t, pool)
+	const activityID = int64(2094)
+	players := []int64{400071, 400072}
+	uids := []string{"e4-settle-mixed-a", "e4-settle-mixed-b"}
+	for index, player := range players {
+		uid := uids[index]
+		e4SettlementCleanup(t, pool, player, uid, activityID)
+		player, uid := player, uid
+		t.Cleanup(func() { e4SettlementCleanup(t, pool, player, uid, activityID) })
+		e4SeedPlayer(t, pool, e4Server, player, 10, uid)
+		e4SeedEconomyOwner(t, pool, player)
+	}
+	e4Deploy(t, bus, fmt.Sprintf(`{"activity_id":%d,"revision":1,"archetype":"TIERED_CLAIM","client_requirements":{},"default_days":-1,"tiers":[`+
+		`{"id":1,"requirement":{"kind":"player_level","value":10},"choices":[{"lines":[{"kind":"item","item_id":50001003,"amount":1}]}]},`+
+		`{"id":2,"requirement":{"kind":"player_level","value":10},"choices":[{"lines":[`+
+		`{"kind":"hero","item_id":%d,"amount":1},{"kind":"item","item_id":50001003,"amount":2}]}]}]}`, activityID, e4SettlementHeroItem))
+	now := time.Now().UTC()
+	occurrence := e4Schedule(t, bus, e4Server, activityID, now.Add(-72*time.Hour), "1d")
+	ctx := context.Background()
+
+	failing := e4HeroSettlementJobs(t, pool, now, players...)
+	failing.Mail = &e4CountingMailer{next: failing.Mail, failAt: 2}
+	if err := failing.SettleDue(ctx); err == nil {
+		t.Fatal("the injected tuple failure must surface")
+	}
+	if settled := e4SettledAt(t, pool, occurrence.ID); settled != nil {
+		t.Fatalf("a failed tuple must not archive the occurrence: %s", settled)
+	}
+	if claims := e4PlayerClaimCount(t, pool, occurrence.ID, players[0]); claims != 2 {
+		t.Fatalf("the committed player must keep both tiers, got %d claims", claims)
+	}
+	if claims := e4PlayerClaimCount(t, pool, occurrence.ID, players[1]); claims != 0 {
+		t.Fatalf("the failed player must roll back every claim, got %d", claims)
+	}
+	if mails := e4MailCountForOccurrence(t, pool, occurrence.ID); mails != 1 {
+		t.Fatalf("committed settlement mails = %d, want 1", mails)
+	}
+	if mails := e4OverflowMailCount(t, pool, players[0]) + e4OverflowMailCount(t, pool, players[1]); mails != 0 {
+		t.Fatalf("an under-cap fragment grant must not mail, got %d", mails)
+	}
+	if quantity := e4StackQuantity(t, pool, players[0], e4OverflowFragmentItem); quantity != 5 {
+		t.Fatalf("the committed hero tier grant = %d fragments, want 5", quantity)
+	}
+
+	retry := e4HeroSettlementJobs(t, pool, now, players...)
+	if err := retry.SettleDue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if settled := e4SettledAt(t, pool, occurrence.ID); settled == nil {
+		t.Fatal("the retry must archive the occurrence")
+	}
+	if mails := e4MailCountForOccurrence(t, pool, occurrence.ID); mails != 2 {
+		t.Fatalf("retry settlement mails = %d, want one per ordinary tuple", mails)
+	}
+	for _, player := range players {
+		if claims := e4PlayerClaimCount(t, pool, occurrence.ID, player); claims != 2 {
+			t.Fatalf("player %d claims = %d, want 2", player, claims)
+		}
+		if quantity := e4StackQuantity(t, pool, player, e4OverflowFragmentItem); quantity != 5 {
+			t.Fatalf("player %d fragments = %d, want the single grant of 5", player, quantity)
+		}
 	}
 }

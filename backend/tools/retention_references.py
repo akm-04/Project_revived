@@ -31,6 +31,7 @@ COMBAT_CHAIN_TABLES = (
     "combat_attempts",
     "combat_attestations",
     "combat_attempt_members",
+    "combat_client_jobs",
     "combat_member_settlements",
     "combat_resolutions",
     "combat_start_packages",

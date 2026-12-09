@@ -57,12 +57,24 @@ const (
 	// MIDRechargeTap is private: the stock client sends nothing on a recharge tap
 	// (I9_COMMERCE_CHARGE_V1 C3), so the future OTA bridge calls this number.
 	MIDRechargeTap uint16 = 32000
+	// MIDClientBattleUpload is the OTA hook's client-run battle result upload
+	// (CLIENT_BATTLE_ROUTE_V3 ruling 14). The stock client never sends it.
+	MIDClientBattleUpload uint16 = 9901
+	// MIDClientBenchPush and MIDClientBenchUpload are the bench harness wires
+	// (CLIENT_BENCH_V2, 2026-12-08): the real client-battle job push and the one
+	// end-of-run summary the phone answers. Results travel over MID 9901. The
+	// stock client never sends or receives them.
+	MIDClientBenchPush   uint16 = 9902
+	MIDClientBenchUpload uint16 = 9903
 )
 
 var sourcePlaneAliases = map[uint16][]string{
-	MIDVersionCheck:    {"UPDATE_VERSION_CHECK"},
-	MIDCenterDiscovery: {"CENTER_DISCOVERY"},
-	MIDRechargeTap:     {"PRESERVATION_RECHARGE_TAP"},
+	MIDVersionCheck:       {"UPDATE_VERSION_CHECK"},
+	MIDCenterDiscovery:    {"CENTER_DISCOVERY"},
+	MIDRechargeTap:        {"PRESERVATION_RECHARGE_TAP"},
+	MIDClientBattleUpload: {"CLIENT_BATTLE_RESULT"},
+	MIDClientBenchPush:    {"CLIENT_BENCH_JOB"},
+	MIDClientBenchUpload:  {"CLIENT_BENCH_SUMMARY"},
 }
 
 var zlibMIDs = map[uint16]struct{}{279: {}, 2484: {}, 535: {}, 774: {}, 1412: {}, 1570: {}, 2515: {}}
@@ -121,6 +133,13 @@ func Lookup(mid uint16) (Descriptor, bool) {
 	case MIDChatFromPlayer, MIDChatFromFriend, MIDIllusionNotice:
 		// These low-number events are explicit source-proven realtime pushes and
 		// therefore override the generic numeric-plane heuristic.
+		d.Transport = TCP
+		d.Encoding = AMF3
+		d.Direction = S2C
+		d.Status = ResearchedUnimplemented
+	case MIDClientBenchPush:
+		// The harness push rides the realtime socket like a stock notice so the
+		// S2C registry can validate it; the OTA bench patch consumes it.
 		d.Transport = TCP
 		d.Encoding = AMF3
 		d.Direction = S2C

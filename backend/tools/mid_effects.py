@@ -46,8 +46,40 @@ PURE_READ_MIDS = {
 # (application/shop/commands.go List -> run readOnly=true, service.go run
 # ReadOnly: readOnly). MID 38 is not here: closing a temp shop is a write route
 # (I9_11C_CORE_SHOPS_V2 C11), so it stays state.
+# Activated MIDs whose dispatcher is registered on events/integration, not in
+# this leaf's cmd/ composition root, so the system-map trace cannot reach them.
+# I11A_EVENTS_WAVE_E5_V1 section 2 requires 2762 read and the mutation MIDs
+# state; the integration leaf regenerates the traced map after wiring.
+DECLARED_MIDS = {
+    1554: "state",
+    2752: "state",
+    2753: "state",
+    2759: "state",
+    2762: "read",
+    2763: "state",
+    2764: "state",
+    2765: "state",
+    2766: "state",
+    3033: "state",
+}
+
 EVIDENCE_READ_MIDS = {
     37: "I9_11C_CORE_SHOPS_V2 C4/C12 read-only shop list",
+    # ActivityDispatcher.list/lookup run in a read_only=true repeatable-read
+    # transaction (stockruntime/activity_dispatcher.go), so Postgres refuses any
+    # write; the trace only gives up at the event-module DetailsTx fan-out.
+    229: "activitydirectory read-only activity list (read_only transaction)",
+    234: "activitydirectory read-only activity lookup (read_only transaction)",
+    # Event 1064/1186 jigsaw load MIDs remap to the read-only MID 234 lookup;
+    # the trace stops at the shared DetailsTx fan-out although both transactions
+    # are read_only=true repeatable-read.
+    1168: "event jigsaw load remaps to the read-only MID 234 activity lookup",
+    1173: "event jigsaw load remaps to the read-only MID 234 activity lookup",
+    # Event 1185 MID 2762 runs GetCart in a read_only=true repeatable-read
+    # transaction (I11A_EVENTS_WAVE_E5_V1 section 1.2): it reads the cart and the
+    # two buy-counter vectors and writes nothing. The trace cannot follow the
+    # MutationRunner seam, so the handler is the evidence.
+    2762: "I11A_EVENTS_WAVE_E5_V1 section 1.2 read-only cart read",
 }
 
 
@@ -92,6 +124,8 @@ def load_mid_classes(path=None):
 
 
 def mid_effect(row):
+    if row.get("mid") in DECLARED_MIDS:
+        return DECLARED_MIDS[row["mid"]]
     if row.get("mid") in EVIDENCE_READ_MIDS:
         return "read"
     if row.get("state_writes") or row.get("receipt_writes"):
@@ -115,6 +149,9 @@ def effect_document(mid_classes):
             raise SystemExit("MID class has a missing or duplicate mid: %r" % (mid,))
         seen.add(mid)
         effects.append({"mid": mid, "effect": mid_effect(row)})
+    for mid, effect in DECLARED_MIDS.items():
+        if mid not in seen:
+            effects.append({"mid": mid, "effect": effect})
     effects.sort(key=lambda effect: effect["mid"])
     return {
         "generated_by": "tools/mid_effects.py --write",

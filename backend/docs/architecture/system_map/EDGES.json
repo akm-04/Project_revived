@@ -39,6 +39,13 @@
   "adventure": {
    "i5": [
     "*ObserveTx"
+   ],
+   "operator": [
+    "*ActiveTypesTx",
+    "*InsertOccurrenceTx"
+   ],
+   "socialgift": [
+    "*ObserveTx"
    ]
   },
   "arena": {
@@ -55,6 +62,7 @@
     "*PublicHistoryTx"
    ]
   },
+  "auction": {},
   "awakeningbattle": {},
   "bookskill": {
    "achievement": [
@@ -95,6 +103,7 @@
     "*ReadTx"
    ]
   },
+  "campaigndrop": {},
   "championsleague": {
    "playerdisplay": [
     "*ReadCatalogDisplayOriginsTx"
@@ -125,9 +134,11 @@
    "characterhero": [
     "*ModifyRestoration",
     "BuildEffectiveHeroAppearance",
+    "BuildEffectiveHeroAppearanceFromLookups",
     "BuildEffectiveHeroAppearanceTx",
     "HeroPromotionRestorationSource",
     "HeroReferenceLockKey",
+    "ModifyRestoration",
     "Queryer",
     "Validate",
     "ValidateExactRevisionID"
@@ -280,6 +291,9 @@
     "*HeroPracticeObservationTx",
     "*HeroRawSkillsTx"
    ],
+   "characterpet": [
+    "*ModifyRestoration"
+   ],
    "combat": [
     "*RawAwakeningTx"
    ],
@@ -321,6 +335,13 @@
    ],
    "memoir": [
     "*LockStoryRosterTx"
+   ],
+   "operator": [
+    "*OperatorHeroesTx"
+   ],
+   "operatorgrant": [
+    "*SetOperatorHeroStatsTx",
+    "Error"
    ],
    "petcampaign": [
     "*LockStoryRosterTx"
@@ -385,24 +406,32 @@
     "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
+    "*CompleteRoomAttempts",
     "*CurrentAttemptTx",
     "*MonsterWaves",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle",
+    "RoomRef"
    ],
    "arena": [
     "*AttemptTx",
     "*CloseTx",
     "*ReplayTx",
     "*ResolveDetached",
+    "*ResolveDetachedForClientBattle",
     "*ResultTx",
     "*SnapshotTx",
     "*StartManyTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "awakeningbattle": [
     "*AttestSummaryTx",
@@ -421,9 +450,12 @@
     "*CloseTx",
     "*ReplayTx",
     "*ResolveDetached",
+    "*ResolveDetachedForClientBattle",
     "*ResultTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "conquerschool": [
     "*AttestSummaryTx",
@@ -436,9 +468,17 @@
    ],
    "eventcentre": [
     "*CloseTx",
-    "*Resolve",
+    "*ResolveBatchForClientBattle",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "AttemptResolveErrors",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
+   ],
+   "events": [
+    "*ResolveBatchForClientBattle",
+    "*ResolveForClientBattle",
+    "RequestClientBattle"
    ],
    "godstrial": [
     "*AttestSummaryTx",
@@ -450,15 +490,21 @@
     "*StartTx"
    ],
    "illusion": [
+    "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
+    "*CompleteRoomAttempts",
     "*CurrentAttemptTx",
     "*MonsterWaves",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle",
+    "RoomRef"
    ],
    "march": [
     "*AttestReportTx",
@@ -468,26 +514,38 @@
     "*AttestReportTx",
     "*CloseTx",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "occult": [
+    "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
+    "*CompleteRoomAttempts",
     "*MonsterWaves",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle",
+    "RoomRef"
    ],
    "oneonone": [
     "*AttemptTx",
     "*CloseTx",
     "*ReplayTx",
+    "*ResolveBatchForClientBattle",
     "*ResolveDetached",
     "*StartManyTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "petcampaign": [
     "*AttestSummaryTx",
@@ -499,16 +557,22 @@
     "*CloseTx",
     "*ReplayTx",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*ResultTx",
     "*StartEvidenceTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "Producer",
+    "RequestClientBattle"
    ],
    "workplace": [
     "*CloseTx",
-    "*Resolve",
+    "*ResolveForClientBattle",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "worldboss": [
     "*AttestSummaryTx",
@@ -552,6 +616,9 @@
    ],
    "oneonone": [
     "*SnapshotTx"
+   ],
+   "operatorgrant": [
+    "*OperatorSetVIPTx"
    ],
    "petcampaign": [
     "*SnapshotTx"
@@ -636,6 +703,11 @@
    ],
    "operatorgrant": [
     "*ResetOperatorDailyBuys"
+   ],
+   "workplace": [
+    "*AdvanceBuyTx",
+    "*LockBuyTx",
+    "*ReadBuyTx"
    ]
   },
   "dailyreset": {},
@@ -673,6 +745,15 @@
   "events": {
    "activitydirectory": [
     "*Project"
+   ],
+   "i5": [
+    "*ObserveTx"
+   ],
+   "publication": [
+    "*NoticeOccurrencesTx"
+   ],
+   "socialgift": [
+    "*ObserveTx"
    ]
   },
   "frienddm": {
@@ -713,6 +794,11 @@
     "Operation",
     "Run"
    ],
+   "auction": [
+    "DecisionAt",
+    "Operation",
+    "Run"
+   ],
    "awakeningbattle": [
     "DecisionAt",
     "Operation",
@@ -743,6 +829,7 @@
     "Run"
    ],
    "characterpet": [
+    "Bind",
     "DecisionAt",
     "EffectiveObservation",
     "Operation",
@@ -788,6 +875,11 @@
     "Bind",
     "DecisionAt",
     "EffectiveObservation"
+   ],
+   "events": [
+    "DecisionAt",
+    "Operation",
+    "Run"
    ],
    "frienddm": [
     "DecisionAt",
@@ -961,6 +1053,11 @@
     "Operation",
     "Run"
    ],
+   "skinshop": [
+    "DecisionAt",
+    "Operation",
+    "Run"
+   ],
    "socialdismiss": [
     "DecisionAt",
     "Run"
@@ -1057,6 +1154,9 @@
     "DefaultProfile",
     "NewLockPlan"
    ],
+   "operator": [
+    "*SetActivityPointsTx"
+   ],
    "publicprofile": [
     "*ReadPublicGuildTx"
    ]
@@ -1111,9 +1211,6 @@
    ],
    "guildcore": [
     "*CloseLenderOffersTx"
-   ],
-   "workplace": [
-    "*HeroOfferedTx"
    ]
   },
   "guildtea": {},
@@ -1161,6 +1258,13 @@
     "*SettleGrantTx",
     "Validate"
    ],
+   "auction": [
+    "*ApplyMaterialDebitTx",
+    "*DeliverTx",
+    "*FenceActorTx",
+    "*LockRecipientsTx",
+    "*PrepareMaterialDebitTx"
+   ],
    "awakeningbattle": [
     "*CompleteAwakeningBloodTx",
     "*FenceActorTx",
@@ -1178,6 +1282,7 @@
     "*SettleGrantTx"
    ],
    "campaign": [
+    "*ApplyTemporalGrantTx",
     "*CompleteAwakeningPetTx",
     "*DebitMaterialCostTx",
     "*DebitTemporalTx",
@@ -1186,6 +1291,7 @@
     "*FreezeAwakeningPetTx",
     "*MaxHeroColorTx",
     "*OpenStageFunctionsTx",
+    "*PrepareTemporalGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*ReadProgressionTx",
@@ -1264,7 +1370,9 @@
     "Mana",
     "PlanPromotionRestoration",
     "PlayerLevel",
+    "PrepareTx",
     "PreparedStackItemIDs",
+    "RecordTx",
     "StackQuantity"
    ],
    "characterpractice": [
@@ -1310,7 +1418,7 @@
     "*ListStacksTx",
     "*LockCoursePlayerStateTx",
     "*PrepareMaterialDebitTx",
-    "*PrepareMaterialExchangeTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*ReadScalarTx",
     "*SettleGrantTx",
     "*SnapshotTx"
@@ -1361,8 +1469,14 @@
     "*SettleGrantTx"
    ],
    "events": [
+    "*ApplyMaterialDebitTx",
+    "*ApplyMaterialExchangeTx",
     "*DeliverTx",
     "*FenceActorTx",
+    "*ListStacksTx",
+    "*LockRecipientsTx",
+    "*PrepareMaterialDebitTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*SettleGrantTx",
     "IsPermanentGrantRefusal"
    ],
@@ -1460,6 +1574,7 @@
     "*ApplyItemsEnergyExchangeTx",
     "*ApplyMaterialDebitTx",
     "*FenceActorTx",
+    "*PrepareItemsEnergyEntityExchangeTx",
     "*PrepareItemsEnergyExchangeTx",
     "*PrepareMaterialDebitTx",
     "*ReadProgressionTx",
@@ -1474,16 +1589,20 @@
     "*FenceActorTx"
    ],
    "librarylocal": [
+    "*ApplyMaterialExchangeTx",
     "*DebitMaterialCostTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadStackTx",
     "*RecordTx",
     "*SettleGrantTx"
    ],
    "march": [
+    "*ApplyMaterialExchangeTx",
     "*DebitMaterialCostTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*RecordTx",
@@ -1534,17 +1653,23 @@
     "Validate"
    ],
    "operator": [
+    "*OperatorInventoryTx",
     "*OperatorWalletTx"
    ],
    "operatorgrant": [
+    "*AdjustStackTx",
     "*AdminGrant",
     "*AdminGrantTx",
     "*AdminSendMail",
     "*AdminSendMailTx",
+    "*DebitScalarTx",
+    "*DebitTemporalTx",
     "*OperatorCreateRedeemTx",
     "*OperatorDisableRedeemTx",
+    "*OperatorSetProgressionTx",
     "*ResetOperatorOccultTickets",
     "*ResetOperatorSkillPoints",
+    "BindContentRevision",
     "IsPermanentGrantRefusal"
    ],
    "petcampaign": [
@@ -1616,6 +1741,16 @@
     "*RecordTx",
     "*SnapshotTx"
    ],
+   "skinshop": [
+    "*ApplyMaterialExchangeTx",
+    "*FenceActorTx",
+    "*LockEconomyOwnerTx",
+    "*LockScalarTx",
+    "*PrepareMaterialExchangeGrantTx",
+    "*ReadStackTx",
+    "*SaveScalarTx",
+    "*SettleGrantTx"
+   ],
    "socialexchange": [
     "*ApplyMaterialExchangeTx",
     "*FenceActorTx",
@@ -1624,6 +1759,7 @@
    "socialgift": [
     "*FenceActorTx",
     "*GiftGrantIdentityExistsTx",
+    "*ObserveTx",
     "*ReadGrantEvidenceTx",
     "*SettleGrantTx",
     "*VerifyGiftBalanceTx"
@@ -1667,8 +1803,10 @@
     "Validate"
    ],
    "workplace": [
+    "*ApplyMaterialExchangeTx",
     "*DebitTemporalTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*RecordTx",
@@ -1824,6 +1962,7 @@
   },
   "missioninputs": {
    "i5": [
+    "*MealAllDayTx",
     "*MissionRosterTx",
     "*ObserveMissionTx"
    ]
@@ -1851,8 +1990,38 @@
    ]
   },
   "operator": {
+   "auction": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "WithDefault"
+   ],
+   "campaigndrop": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
    "clientlog": [
     "Refuse"
+   ],
+   "combat": [
+    "Bounded",
+    "DefaultValues",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault",
+    "WithEnum"
+   ],
+   "commerceprivilege": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault",
+    "WithEnum"
    ],
    "events": [
     "*ClaimTx",
@@ -1864,10 +2033,31 @@
     "Refuse",
     "WithEnum"
    ],
+   "gmquestion": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "WithDefault",
+    "WithEnum"
+   ],
    "identitylifecycle": [
     "Bounded",
     "NewField",
     "Refuse",
+    "WithDefault"
+   ],
+   "itemsenergy": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "memoir": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
     "WithDefault"
    ],
    "operatoragent": [
@@ -1905,6 +2095,49 @@
     "NewField",
     "Refuse",
     "WithEnum"
+   ],
+   "shop": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "skinshop": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "socialexchange": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "socialinvite": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "summon": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault",
+    "WithEnum"
+   ],
+   "topfloortuning": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
    ]
   },
   "operatoragent": {},
@@ -1917,7 +2150,11 @@
    ]
   },
   "operatorgrant": {},
-  "operatormedia": {},
+  "operatormedia": {
+   "operatoragent": [
+    "MediaPath"
+   ]
+  },
   "otabuild": {
    "operatoragent": [
     "Build",
@@ -1926,7 +2163,9 @@
   },
   "otarelease": {
    "events": [
-    "*Covers"
+    "*ActivityBanner",
+    "*Covers",
+    "*CoversRun"
    ],
    "operatoragent": [
     "Load",
@@ -1938,7 +2177,11 @@
     "*MaxFloorTx"
    ]
   },
-  "playerdata": {},
+  "playerdata": {
+   "operator": [
+    "*Clone"
+   ]
+  },
   "playerdirectory": {
    "dormhouse": [
     "Validate"
@@ -1975,6 +2218,9 @@
    "championsleague": [
     "*ReceiveOriginTx",
     "Validate"
+   ],
+   "operator": [
+    "*OperatorRenameTx"
    ],
    "playerpresentation": [
     "*ReadEffectivePlayerDisplayTx"
@@ -2094,7 +2340,12 @@
     "*ObserveTx"
    ]
   },
-  "publication": {},
+  "publication": {
+   "events": [
+    "*ReconcileNotices",
+    "*ReconcileNoticesTx"
+   ]
+  },
   "publicprofile": {
    "profilefeedback": [
     "ReadBasicTx",
@@ -2164,6 +2415,7 @@
   },
   "sharedroom": {
    "adventure": [
+    "*LockRoomTx",
     "*ReadPlayerRoomTx",
     "*ReadRoomTx",
     "Join",
@@ -2177,6 +2429,7 @@
     "*AdmitTx"
    ],
    "illusion": [
+    "*LockRoomTx",
     "*ReadPlayerRoomTx",
     "*ReadRoomTx",
     "Join",
@@ -2187,6 +2440,7 @@
     "Update"
    ],
    "occult": [
+    "*LockRoomTx",
     "*ReadPlayerRoomTx",
     "*ReadRoomTx",
     "Join",
@@ -2197,6 +2451,7 @@
    ]
   },
   "shop": {},
+  "skinshop": {},
   "socialdismiss": {},
   "socialexchange": {
    "socialinvite": [
@@ -2467,10 +2722,17 @@
    "publicprofile": [
     "*PublicHistoryTx"
    ],
+   "topfloortuning": [
+    "*InsertTuningRevisionTx",
+    "*TuningRevisionCurrentTx",
+    "*TuningRevisionHistoryTx",
+    "*TuningRevisionTx"
+   ],
    "workplace": [
     "*WorkplaceOpponentTx"
    ]
   },
+  "topfloortuning": {},
   "workplace": {
    "activitydirectory": [
     "*Now"
@@ -2495,10 +2757,6 @@
    ],
    "generation": [
     "*Now"
-   ],
-   "guildrental": [
-    "*BusyPartnersTx",
-    "*BusyTx"
    ],
    "illusion": [
     "*Now"
@@ -2534,6 +2792,12 @@
   "worldboss": {
    "activitydirectory": [
     "*Project"
+   ],
+   "operator": [
+    "*CycleRevisionTx",
+    "*InsertCycleRevisionTx",
+    "*LockCycleHeadTx",
+    "*SetCycleTx"
    ],
    "operatorgrant": [
     "*ResetOperatorWorldBoss"
@@ -2641,13 +2905,18 @@
     "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
+    "*CompleteRoomAttempts",
     "*CurrentAttemptTx",
     "*MonsterWaves",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle",
+    "RoomRef"
    ],
    "generation": [
     "DecisionAt",
@@ -2673,6 +2942,7 @@
     "*Materialize"
    ],
    "sharedroom": [
+    "*LockRoomTx",
     "*ReadPlayerRoomTx",
     "*ReadRoomTx",
     "Join",
@@ -2695,6 +2965,7 @@
     "*GuildNamesTx"
    ],
    "store:i4store": [
+    "*LockPlayerRootsTx",
     "*ProfileTx"
    ],
    "store:librarystore": [
@@ -2716,11 +2987,14 @@
     "*CloseTx",
     "*ReplayTx",
     "*ResolveDetached",
+    "*ResolveDetachedForClientBattle",
     "*ResultTx",
     "*SnapshotTx",
     "*StartManyTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "generation": [
     "DecisionAt",
@@ -2781,6 +3055,40 @@
    ],
    "workplace": [
     "*Now"
+   ]
+  },
+  "auction": {
+   "generation": [
+    "DecisionAt",
+    "Operation",
+    "Run"
+   ],
+   "i5": [
+    "*ApplyMaterialDebitTx",
+    "*DeliverTx",
+    "*FenceActorTx",
+    "*LockRecipientsTx",
+    "*PrepareMaterialDebitTx"
+   ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "WithDefault"
+   ],
+   "store:contentstore": [
+    "*ActiveRevision"
+   ],
+   "store:guildrentalread": [
+    "*ProfileTx"
+   ],
+   "store:i4store": [
+    "*ProfileTx",
+    "*ServerNameTx"
+   ],
+   "store:kernelstore": [
+    "*FindTx",
+    "*PutTx"
    ]
   },
   "awakeningbattle": {
@@ -2847,10 +3155,12 @@
     "*EnsureRootTx"
    ],
    "interface:bookskill.HeroPort": [
+    "*ListHeroesTx",
     "*ReadHeroByPartnerIDTx",
     "*ReadRootTx"
    ],
    "store:bookstore": [
+    "*ForPlayerTx",
     "*LockAdmissionTx",
     "*LockRootTx",
     "*ReadRootTx",
@@ -2919,6 +3229,7 @@
     "Run"
    ],
    "i5": [
+    "*ApplyTemporalGrantTx",
     "*CompleteAwakeningPetTx",
     "*DebitMaterialCostTx",
     "*DebitTemporalTx",
@@ -2927,6 +3238,7 @@
     "*FreezeAwakeningPetTx",
     "*MaxHeroColorTx",
     "*OpenStageFunctionsTx",
+    "*PrepareTemporalGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*ReadProgressionTx",
@@ -2962,6 +3274,15 @@
     "*PutTx"
    ]
   },
+  "campaigndrop": {
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ]
+  },
   "championsleague": {
    "achievement": [
     "*ObserveLeagueDaysTx"
@@ -2974,9 +3295,12 @@
     "*CloseTx",
     "*ReplayTx",
     "*ResolveDetached",
+    "*ResolveDetachedForClientBattle",
     "*ResultTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "generation": [
     "DecisionAt",
@@ -3027,6 +3351,8 @@
     "*PutTx"
    ],
    "store:leaguestore": [
+    "*FightingMatchForAttackerTx",
+    "*FightingMatchForDefenderTx",
     "*IntentTx",
     "*MatchTx",
     "*OpenTx",
@@ -3079,9 +3405,11 @@
    "characterasset": [
     "*ModifyRestoration",
     "BuildEffectiveHeroAppearance",
+    "BuildEffectiveHeroAppearanceFromLookups",
     "BuildEffectiveHeroAppearanceTx",
     "HeroPromotionRestorationSource",
     "HeroReferenceLockKey",
+    "ModifyRestoration",
     "Queryer",
     "Validate",
     "ValidateExactRevisionID"
@@ -3207,16 +3535,23 @@
     "*SaveBackpackSortTypeTx",
     "*SaveSortTypeTx"
    ],
+   "interface:characterhero.heroRosterEntitlementBatch": [
+    "*ListHeroLIVEEntitlementsForPlayerTx",
+    "*ListHeroSkinEntitlementsForPlayerTx"
+   ],
    "store:characterstore": [
-    "*FindRawAwakeningTx"
+    "*FindRawAwakeningTx",
+    "*ForPlayerTx"
    ],
    "store:contentstore": [
     "*AppearanceActive",
     "*AppearanceLIVETx",
+    "*AppearanceLIVEsTx",
     "*AppearanceRevision",
     "*AppearanceRevisionTx",
     "*AppearanceSkinItemTx",
     "*AppearanceSkinTx",
+    "*AppearanceSkinsTx",
     "*AwakeningCatalogTx",
     "*EquipmentPrimitiveTx",
     "*EquipmentPrimitivesRevision",
@@ -3225,6 +3560,7 @@
     "*HeroCoreActive",
     "*HeroEquipmentPosition",
     "*HeroEquipmentPositionTx",
+    "*HeroEquipmentPositionsTx",
     "*HeroEquipmentRevision",
     "*HeroEquipmentRevisionTx",
     "*HeroExpItemTx",
@@ -3233,8 +3569,10 @@
     "*HeroFumoRevision",
     "*HeroFumoTarget",
     "*HeroFumoTargetTx",
+    "*HeroFumoTargetsTx",
     "*HeroKind",
     "*HeroKindTx",
+    "*HeroKindsForRevisionsTx",
     "*HeroMaxLevelTx",
     "*HeroNormalEvolutionTx",
     "*HeroNormalSummonTx",
@@ -3252,6 +3590,7 @@
     "*HeroSuperEvolutionTx",
     "*HeroSuperPrerequisitesTx",
     "*HeroTemplateProgressionTx",
+    "*HeroTemplateProgressionsTx",
     "*HeroVowsRequiredLevelTx",
     "*PracticeRevisionTx",
     "*QuickFumoRuleTx",
@@ -3287,10 +3626,14 @@
     "Validate",
     "ValidateExactRevisionID"
    ],
+   "characterhero": [
+    "*ModifyRestoration"
+   ],
    "characterpractice": [
     "ReduceAppliedPracticeContribution"
    ],
    "generation": [
+    "Bind",
     "DecisionAt",
     "EffectiveObservation",
     "Operation",
@@ -3314,7 +3657,9 @@
     "Mana",
     "PlanPromotionRestoration",
     "PlayerLevel",
+    "PrepareTx",
     "PreparedStackItemIDs",
+    "RecordTx",
     "StackQuantity"
    ],
    "interface:characterpet.AwakeningStore": [
@@ -3512,6 +3857,15 @@
    "librarylocal": [
     "*PlayerCollectionInputsTx"
    ],
+   "operator": [
+    "Bounded",
+    "DefaultValues",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault",
+    "WithEnum"
+   ],
    "publicstats": [
     "*HeroTx",
     "*PetTx"
@@ -3522,6 +3876,9 @@
    "store:contentstore": [
     "*ActiveRevision",
     "*SourceArchiveTx"
+   ],
+   "store:i4store": [
+    "*OperatorPlayerTx"
    ]
   },
   "commerceprivilege": {
@@ -3541,6 +3898,17 @@
     "DefaultProfile",
     "SnapshotTx",
     "Validate"
+   ],
+   "interface:commerceprivilege.EventPackResolver": [
+    "*ResolveEventPackTx"
+   ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault",
+    "WithEnum"
    ],
    "playerroot": [
     "Validate"
@@ -3666,7 +4034,7 @@
     "*ListStacksTx",
     "*LockCoursePlayerStateTx",
     "*PrepareMaterialDebitTx",
-    "*PrepareMaterialExchangeTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*ReadScalarTx",
     "*SettleGrantTx",
     "*SnapshotTx"
@@ -3699,7 +4067,8 @@
     "*CourseInputsRevisionTx",
     "*HeroKindTx",
     "*HeroKindsTx",
-    "*HeroSkillCatalogTx"
+    "*HeroSkillCatalogTx",
+    "*HeroSkillCatalogsTx"
    ],
    "store:elementstore": [
     "*EnsureHeroTx",
@@ -3840,6 +4209,7 @@
     "*DeleteCommentTx",
     "*EnsureHeroTx",
     "*EnsureRootTx",
+    "*ForPlayerTx",
     "*InsertCommentReactionTx",
     "*InsertCommentTx",
     "*InsertPraiseTx",
@@ -3915,6 +4285,7 @@
     "*LockRootTx"
    ],
    "interface:elementequipment.HeroPort": [
+    "*ListHeroesTx",
     "*LockHeroByPartnerIDTx",
     "*LockRootTx",
     "*ReadHeroByPartnerIDTx",
@@ -3930,12 +4301,14 @@
     "*ElementInputsRevisionTx",
     "*HeroEquipmentPositionTx",
     "*HeroKindTx",
+    "*HeroKindsTx",
     "*ResolveProgressionPolicyTx",
     "*SuperEquipmentPositionTx"
    ],
    "store:elementstore": [
     "*EnsureHeroTx",
     "*EnsureRootTx",
+    "*ForPlayerTx",
     "*LockAdmissionTx",
     "*LockHeroTx",
     "*LockRootTx",
@@ -3962,9 +4335,12 @@
    ],
    "combat": [
     "*CloseTx",
-    "*Resolve",
+    "*ResolveBatchForClientBattle",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "AttemptResolveErrors",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "generation": [
     "Bind",
@@ -4011,11 +4387,46 @@
     "*LockStoryRosterTx",
     "*OwnsOriginTx"
    ],
+   "combat": [
+    "*ResolveBatchForClientBattle",
+    "*ResolveForClientBattle",
+    "RequestClientBattle"
+   ],
+   "generation": [
+    "DecisionAt",
+    "Operation",
+    "Run"
+   ],
    "i5": [
+    "*ApplyMaterialDebitTx",
+    "*ApplyMaterialExchangeTx",
     "*DeliverTx",
     "*FenceActorTx",
+    "*ListStacksTx",
+    "*LockRecipientsTx",
+    "*PrepareMaterialDebitTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*SettleGrantTx",
     "IsPermanentGrantRefusal"
+   ],
+   "interface:events.ActivityDetailBuilder": [
+    "*DetailsTx"
+   ],
+   "interface:events.CatalogueReadiness": [
+    "*CheckCatalogueTx"
+   ],
+   "interface:events.ExactActivityDetailBuilder": [
+    "*ExactDetailsTx"
+   ],
+   "interface:events.MinigameChild": [
+    "*PurgeMinigameTx",
+    "*SettleMinigameTx"
+   ],
+   "interface:events.TransactionalClaims": [
+    "*ClaimRewardTx"
+   ],
+   "interface:events.TransactionalDailyClaims": [
+    "*AllowsNoAwardClaim"
    ],
    "operator": [
     "*ClaimTx",
@@ -4031,7 +4442,13 @@
     "Lookup"
    ],
    "otarelease": [
-    "*Covers"
+    "*ActivityBanner",
+    "*Covers",
+    "*CoversRun"
+   ],
+   "publication": [
+    "*ReconcileNotices",
+    "*ReconcileNoticesTx"
    ],
    "store:contentstore": [
     "*ActiveRevision",
@@ -4043,6 +4460,7 @@
     "*ActiveOccurrencesTx",
     "*CheckRewardsTx",
     "*ClaimOccurrenceTx",
+    "*ClaimTx",
     "*ClaimsForPlayerTx",
     "*ClearDefinitionConflictTx",
     "*CountOccurrenceClaimsTx",
@@ -4052,12 +4470,14 @@
     "*EnsureSettingsTx",
     "*GiftTx",
     "*HasClaimTx",
+    "*HasRunningOccurrenceTx",
     "*InsertClaimTx",
     "*InsertCycleOccurrenceTx",
     "*InsertDefinitionTx",
     "*InsertGlobalGroupTx",
     "*InsertGroupOccurrenceTx",
     "*InsertOccurrenceTx",
+    "*InsertPlayerFactTx",
     "*LatestDefinitionTx",
     "*ListDefinitionsTx",
     "*ListGlobalGroupsTx",
@@ -4068,10 +4488,12 @@
     "*LockOccurrenceTx",
     "*LockOccurrencesTx",
     "*MarkSettledTx",
+    "*NoticeWindowTx",
     "*OccurrenceClaimsTx",
     "*OccurrenceTx",
     "*OccurrencesTx",
     "*OverlapsTx",
+    "*PurgeEventPlayerFactsBeforeTx",
     "*RecordDefinitionConflictTx",
     "*SaveGlobalGroupTx",
     "*SaveOccurrenceTx",
@@ -4085,7 +4507,13 @@
     "*LockPlayerRootsTx",
     "*OperatorServersTx",
     "*PlayerLevelTx",
-    "*PlayersOfServerAfterTx"
+    "*PlayersOfServerAfterTx",
+    "*ServerTx"
+   ],
+   "store:kernelstore": [
+    "*Find",
+    "*FindTx",
+    "*PutTx"
    ]
   },
   "frienddm": {
@@ -4169,6 +4597,13 @@
    "i5": [
     "*FenceActorTx"
    ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "WithDefault",
+    "WithEnum"
+   ],
    "playerdirectory": [
     "Validate"
    ],
@@ -4177,6 +4612,7 @@
    ],
    "store:i4store": [
     "*LockPlayerRootsTx",
+    "*OperatorPlayersTx",
     "*ProfileTx"
    ],
    "store:kernelstore": [
@@ -4407,6 +4843,7 @@
     "*ReadInviteIssueIDTx",
     "*ReadMembership",
     "*ReadMembershipTx",
+    "*ReadUnfoldedActivityTx",
     "*SaveGuildTx",
     "*SaveMembershipRoleTx",
     "*UpsertInviteForProjectionTx",
@@ -4559,10 +4996,6 @@
    "store:i4store": [
     "*LockPlayerRootsTx",
     "*ProfileTx"
-   ],
-   "workplace": [
-    "*BusyPartnersTx",
-    "*BusyTx"
    ]
   },
   "guildtea": {
@@ -4701,6 +5134,7 @@
     "*LockRootTx"
    ],
    "interface:heroevolution.HeroPort": [
+    "*ListHeroesTx",
     "*LockHeroByPartnerIDTx",
     "*LockRootTx",
     "*ReadHeroByPartnerIDTx",
@@ -4711,6 +5145,7 @@
    ],
    "store:characterstore": [
     "*EnsureHeroTx",
+    "*ForPlayerTx",
     "*LockAdmissionTx",
     "*LockHeroTx",
     "*ReadHeroTx",
@@ -4722,6 +5157,7 @@
     "*EvolutionInputsActive",
     "*EvolutionInputsRevisionTx",
     "*HeroKindTx",
+    "*HeroKindsTx",
     "*ResolveProgressionPolicyTx"
    ],
    "store:elementstore": [
@@ -4836,6 +5272,9 @@
    "commerceprivilege": [
     "*SnapshotTx"
    ],
+   "events": [
+    "*ObserveTx"
+   ],
    "generation": [
     "Bind",
     "DecisionAt",
@@ -4848,6 +5287,7 @@
     "*ReadGuildBroadcastMailSourceTx"
    ],
    "missioninputs": [
+    "*MealAllDayTx",
     "*MissionRosterTx",
     "*ObserveMissionTx"
    ],
@@ -4919,7 +5359,9 @@
     "*InsertSessionHoldTx",
     "*InsertSessionTx",
     "*ListIdleExpiredSessionIDsTx",
+    "*ListLiveSessionIDsForAccountTx",
     "*ListLiveSessionIDsTx",
+    "*ListSDKLoginsTx",
     "*LockAccountTx",
     "*LockLiveContextTx",
     "*LockSessionTx",
@@ -4930,7 +5372,8 @@
     "*RevokeSessionsTx",
     "*SaveEndedContextTx",
     "*SaveRevokedSessionTx",
-    "*TouchSessionActivityTx"
+    "*TouchSessionActivityTx",
+    "*UpdateSDKLoginPasswordTx"
    ],
    "store:kernelstore": [
     "*FindTx",
@@ -4945,15 +5388,21 @@
     "NewCoherentReadScope"
    ],
    "combat": [
+    "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
+    "*CompleteRoomAttempts",
     "*CurrentAttemptTx",
     "*MonsterWaves",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle",
+    "RoomRef"
    ],
    "commerceprivilege": [
     "*SnapshotTx"
@@ -4989,6 +5438,7 @@
     "*Materialize"
    ],
    "sharedroom": [
+    "*LockRoomTx",
     "*ReadPlayerRoomTx",
     "*ReadRoomTx",
     "Join",
@@ -5107,6 +5557,7 @@
     "*ApplyItemsEnergyExchangeTx",
     "*ApplyMaterialDebitTx",
     "*FenceActorTx",
+    "*PrepareItemsEnergyEntityExchangeTx",
     "*PrepareItemsEnergyExchangeTx",
     "*PrepareMaterialDebitTx",
     "*ReadProgressionTx",
@@ -5117,9 +5568,17 @@
     "PrepareTx",
     "RecordTx"
    ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
    "store:contentstore": [
     "*ActiveRevision",
     "*DailyBuyInputsTx",
+    "*HeroEquipmentPositionTx",
     "*HeroFragmentsTx"
    ],
    "store:i4store": [
@@ -5175,8 +5634,10 @@
     "Run"
    ],
    "i5": [
+    "*ApplyMaterialExchangeTx",
     "*DebitMaterialCostTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadStackTx",
     "*RecordTx",
@@ -5225,6 +5686,7 @@
     "*BumpHeroDialogueCountTx",
     "*EnsureMissionTx",
     "*EnsurePlayerRootTx",
+    "*ForPlayerTx",
     "*InsertActAwardTx",
     "*InsertCGClaimTx",
     "*InsertHeroLogTx",
@@ -5270,8 +5732,10 @@
     "Run"
    ],
    "i5": [
+    "*ApplyMaterialExchangeTx",
     "*DebitMaterialCostTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*RecordTx",
@@ -5323,8 +5787,11 @@
     "*AttestReportTx",
     "*CloseTx",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "generation": [
     "DecisionAt",
@@ -5349,6 +5816,13 @@
    ],
    "librarylocal": [
     "*ObserveBattleTx"
+   ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
    ],
    "store:contentstore": [
     "*ActiveRevision",
@@ -5416,6 +5890,9 @@
    ],
    "interface:missioninputs.Heroes": [
     "*ListHeroesTx"
+   ],
+   "store:i4store": [
+    "*ServerTx"
    ]
   },
   "occult": {
@@ -5423,14 +5900,20 @@
     "NewCoherentReadScope"
    ],
    "combat": [
+    "*AttemptMembersTx",
     "*AttestSummaryTx",
     "*CloseTx",
+    "*CompleteRoomAttempts",
     "*MonsterWaves",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*SettleMemberTx",
     "*SnapshotTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle",
+    "RoomRef"
    ],
    "generation": [
     "DecisionAt",
@@ -5464,6 +5947,7 @@
     "*Materialize"
    ],
    "sharedroom": [
+    "*LockRoomTx",
     "*ReadPlayerRoomTx",
     "*ReadRoomTx",
     "Join",
@@ -5506,9 +5990,12 @@
     "*AttemptTx",
     "*CloseTx",
     "*ReplayTx",
+    "*ResolveBatchForClientBattle",
     "*ResolveDetached",
     "*StartManyTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "commerceprivilege": [
     "*SnapshotTx"
@@ -5531,6 +6018,9 @@
     "LockFrameStackOwnershipTx",
     "Validate"
    ],
+   "interface:oneonone.OwnedHeroReader": [
+    "*ListHeroesTx"
+   ],
    "interface:oneonone.Roster": [
     "*OverlayMID1"
    ],
@@ -5539,6 +6029,7 @@
    ],
    "store:contentstore": [
     "*ActiveRevision",
+    "*HeroFactionsTx",
     "*OneOnOneCatalogTx",
     "*ReadPlayerDisplayCatalogTx"
    ],
@@ -5557,19 +6048,50 @@
    ]
   },
   "operator": {
+   "adventure": [
+    "*ActiveTypesTx",
+    "*InsertOccurrenceTx"
+   ],
+   "characterhero": [
+    "*OperatorHeroesTx"
+   ],
+   "guildcore": [
+    "*SetActivityPointsTx"
+   ],
    "i5": [
+    "*OperatorInventoryTx",
     "*OperatorWalletTx"
    ],
+   "playerdata": [
+    "*Clone"
+   ],
+   "playerdisplay": [
+    "*OperatorRenameTx"
+   ],
+   "store:auditstore": [
+    "*ListEventsTx"
+   ],
+   "store:guildstore": [
+    "*OperatorGuildPageTx"
+   ],
    "store:i4store": [
+    "*CreateServerTx",
     "*FindPlayersTx",
     "*OperatorPlayerTx",
     "*OperatorServersTx",
     "*PlayerNamesTx",
-    "*RenameServersTx"
+    "*RenameServersTx",
+    "*RetireServerTx"
    ],
    "store:identitystore": [
     "*ListOnlineSessionsTx",
     "*OnlineCountsByServerTx"
+   ],
+   "worldboss": [
+    "*CycleRevisionTx",
+    "*InsertCycleRevisionTx",
+    "*LockCycleHeadTx",
+    "*SetCycleTx"
    ]
   },
   "operatoragent": {
@@ -5580,6 +6102,9 @@
     "NewField",
     "WithDefault",
     "WithEnum"
+   ],
+   "operatormedia": [
+    "MediaPath"
    ],
    "otabuild": [
     "Build",
@@ -5603,6 +6128,13 @@
    "campaign": [
     "*ResetOperatorCampaignDaily"
    ],
+   "characterhero": [
+    "*SetOperatorHeroStatsTx",
+    "Error"
+   ],
+   "commerceprivilege": [
+    "*OperatorSetVIPTx"
+   ],
    "dailyconsume": [
     "*ResetOperatorDailyBuys"
    ],
@@ -5610,14 +6142,19 @@
     "*ResetOperatorDormGlue"
    ],
    "i5": [
+    "*AdjustStackTx",
     "*AdminGrant",
     "*AdminGrantTx",
     "*AdminSendMail",
     "*AdminSendMailTx",
+    "*DebitScalarTx",
+    "*DebitTemporalTx",
     "*OperatorCreateRedeemTx",
     "*OperatorDisableRedeemTx",
+    "*OperatorSetProgressionTx",
     "*ResetOperatorOccultTickets",
     "*ResetOperatorSkillPoints",
+    "BindContentRevision",
     "IsPermanentGrantRefusal"
    ],
    "illusion": [
@@ -5639,9 +6176,16 @@
    "operatorcatalog": [
     "GrantLine"
    ],
+   "store:contentstore": [
+    "*ActiveRevision"
+   ],
    "store:i4store": [
     "*AllPlayerIDsTx",
+    "*OperatorPlayerTx",
     "*ServerPlayerIDsTx"
+   ],
+   "store:identitystore": [
+    "*FindLiveSessionIDsForPlayersTx"
    ],
    "summon": [
     "*ResetOperatorSummonFree"
@@ -5664,6 +6208,9 @@
     "StaleRevision",
     "WithDefault",
     "WithEnum"
+   ],
+   "store:eventstore": [
+    "*ActiveRunPinsTx"
    ],
    "store:otastore": [
     "*FlushTx",
@@ -5728,8 +6275,18 @@
    ]
   },
   "playerdata": {
+   "store:contentstore": [
+    "*ActiveRevision",
+    "*ReadPlayerDisplayCatalogTx"
+   ],
    "store:i4store": [
-    "*LockPlayerRootsTx"
+    "*AllocateClonePlayerTx",
+    "*LockPlayerRootsTx",
+    "*RebuildPlayerDirectoryTx"
+   ],
+   "store:identitystore": [
+    "*CloneLoginExistsTx",
+    "*CreateCloneAccountTx"
    ]
   },
   "playerdirectory": {},
@@ -5877,6 +6434,9 @@
    ]
   },
   "publication": {
+   "events": [
+    "*NoticeOccurrencesTx"
+   ],
    "generation": [
     "DecisionAt",
     "Run"
@@ -5893,7 +6453,8 @@
     "LockKey"
    ],
    "store:i4store": [
-    "*LockPlayerRootsTx"
+    "*LockPlayerRootsTx",
+    "*OperatorServersTx"
    ]
   },
   "publicprofile": {
@@ -6106,7 +6667,10 @@
     "*ComfortFactTx"
    ],
    "store:i4store": [
+    "*AdvanceRankingRefreshCursorTx",
     "*LastLoginAtTx",
+    "*ListLogicalServersAfterTx",
+    "*ListRankingRefreshBatchTx",
     "*LockPlayerRootsTx",
     "*ProfilesTx",
     "*ServerTx"
@@ -6208,9 +6772,57 @@
     "*RecordTx",
     "*SnapshotTx"
    ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
    "store:contentstore": [
     "*ActiveRevision",
+    "*ItemKindsTx",
     "*ShopCatalogTx"
+   ],
+   "store:i4store": [
+    "*LockPlayerRootsTx"
+   ],
+   "store:kernelstore": [
+    "*FindTx",
+    "*PutTx"
+   ]
+  },
+  "skinshop": {
+   "generation": [
+    "DecisionAt",
+    "Operation",
+    "Run"
+   ],
+   "i5": [
+    "*ApplyMaterialExchangeTx",
+    "*FenceActorTx",
+    "*LockEconomyOwnerTx",
+    "*LockScalarTx",
+    "*PrepareMaterialExchangeGrantTx",
+    "*ReadStackTx",
+    "*SaveScalarTx",
+    "*SettleGrantTx"
+   ],
+   "interface:skinshop.Heroes": [
+    "*FindHeroByOriginTx",
+    "*ListHeroSkinEntitlementsForPlayerTx",
+    "*LockHeroByPartnerIDTx",
+    "*SaveHeroSkinEntitlementTx"
+   ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "store:contentstore": [
+    "*ActiveRevision"
    ],
    "store:i4store": [
     "*LockPlayerRootsTx"
@@ -6258,6 +6870,13 @@
     "*FenceActorTx",
     "*PrepareMaterialExchangeTx"
    ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
    "playerroot": [
     "Validate"
    ],
@@ -6302,6 +6921,12 @@
    ]
   },
   "socialgift": {
+   "adventure": [
+    "*ObserveTx"
+   ],
+   "events": [
+    "*ObserveTx"
+   ],
    "generation": [
     "DecisionAt",
     "Operation",
@@ -6313,6 +6938,7 @@
    "i5": [
     "*FenceActorTx",
     "*GiftGrantIdentityExistsTx",
+    "*ObserveTx",
     "*ReadGrantEvidenceTx",
     "*SettleGrantTx",
     "*VerifyGiftBalanceTx"
@@ -6383,6 +7009,13 @@
    "i5": [
     "*FenceActorTx",
     "*SettleGrantTx"
+   ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
    ],
    "playerroot": [
     "Validate"
@@ -6506,12 +7139,16 @@
     "*SocialRecallRulesTx"
    ],
    "store:i4store": [
-    "*LockPlayerRootsTx"
+    "*LockPlayerRootsTx",
+    "*ServerTx"
    ],
    "store:kernelstore": [
     "*Find",
     "*FindTx",
     "*PutTx"
+   ],
+   "store:presencestore": [
+    "*LastSeenAtTx"
    ]
   },
   "socialrelation": {
@@ -6600,6 +7237,7 @@
     "*LockRootTx"
    ],
    "interface:spirit.HeroPort": [
+    "*ListHeroesTx",
     "*LockHeroByPartnerIDTx",
     "*LockRootTx",
     "*ReadHeroByPartnerIDTx",
@@ -6607,6 +7245,7 @@
    ],
    "store:contentstore": [
     "*HeroKindTx",
+    "*HeroKindsTx",
     "*ResolveFunctionGatePolicyTx",
     "*ResolveProgressionPolicyTx",
     "*SpiritCatalogTx",
@@ -6652,6 +7291,14 @@
     "*SnapshotTx",
     "Validate"
    ],
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault",
+    "WithEnum"
+   ],
    "store:contentstore": [
     "*ActiveRevision",
     "*SummonCatalogTx"
@@ -6673,10 +7320,14 @@
     "*CloseTx",
     "*ReplayTx",
     "*Resolve",
+    "*ResolveForClientBattle",
     "*ResultTx",
     "*StartEvidenceTx",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "Producer",
+    "RequestClientBattle"
    ],
    "commerceprivilege": [
     "*SnapshotTx"
@@ -6714,8 +7365,13 @@
     "*HeroTx",
     "*RobotForceTx"
    ],
+   "store:characterstore": [
+    "*OverlayMID1Heroes"
+   ],
    "store:contentstore": [
     "*ActiveRevision",
+    "*HeroFactionsTx",
+    "*HeroTemplateProgressionsTx",
     "*TopFloorCatalogTx"
    ],
    "store:guildstore": [
@@ -6735,6 +7391,21 @@
     "*Now"
    ]
   },
+  "topfloortuning": {
+   "operator": [
+    "Bounded",
+    "NewField",
+    "Refuse",
+    "StaleRevision",
+    "WithDefault"
+   ],
+   "topfloor": [
+    "*InsertTuningRevisionTx",
+    "*TuningRevisionCurrentTx",
+    "*TuningRevisionHistoryTx",
+    "*TuningRevisionTx"
+   ]
+  },
   "workplace": {
    "campaign": [
     "*ReadTx"
@@ -6747,24 +7418,30 @@
    ],
    "combat": [
     "*CloseTx",
-    "*Resolve",
+    "*ResolveForClientBattle",
     "*StartTx",
-    "*TerminalTx"
+    "*TerminalTx",
+    "IsClientBattleRequired",
+    "RequestClientBattle"
    ],
    "commerceprivilege": [
     "*SnapshotTx"
+   ],
+   "dailyconsume": [
+    "*AdvanceBuyTx",
+    "*LockBuyTx",
+    "*ReadBuyTx"
    ],
    "generation": [
     "DecisionAt",
     "Operation",
     "Run"
    ],
-   "guildrental": [
-    "*HeroOfferedTx"
-   ],
    "i5": [
+    "*ApplyMaterialExchangeTx",
     "*DebitTemporalTx",
     "*FenceActorTx",
+    "*PrepareMaterialExchangeGrantTx",
     "*PrepareTx",
     "*ReadFunctionEligibilityTx",
     "*RecordTx",
@@ -6864,6 +7541,9 @@
   "arena": [
    "cmd/gxb-api/top_floor_postgres.go"
   ],
+  "auction": [
+   "cmd/gxb-api/main_postgres.go"
+  ],
   "awakeningbattle": [
    "cmd/gxb-api/main_postgres.go"
   ],
@@ -6878,6 +7558,7 @@
   "campaign": [
    "cmd/gxb-api/top_floor_postgres.go"
   ],
+  "campaigndrop": [],
   "championsleague": [
    "cmd/gxb-api/top_floor_postgres.go"
   ],
@@ -6896,7 +7577,10 @@
    "cmd/gxb-api/main_postgres.go"
   ],
   "clientlog": [],
-  "combat": [],
+  "combat": [
+   "cmd/gxb-api/main_postgres.go",
+   "cmd/gxb-api/top_floor_postgres.go"
+  ],
   "commerceprivilege": [
    "cmd/gxb-api/main_postgres.go"
   ],
@@ -6925,7 +7609,8 @@
    "cmd/gxb-api/main_postgres.go"
   ],
   "events": [
-   "cmd/gxb-api/main_postgres.go"
+   "cmd/gxb-api/main_postgres.go",
+   "internal/application/events/modules.go"
   ],
   "frienddm": [
    "cmd/gxb-api/main_postgres.go"
@@ -7047,6 +7732,9 @@
   "shop": [
    "cmd/gxb-api/main_postgres.go"
   ],
+  "skinshop": [
+   "cmd/gxb-api/main_postgres.go"
+  ],
   "socialdismiss": [],
   "socialexchange": [
    "cmd/gxb-api/main_postgres.go"
@@ -7076,6 +7764,7 @@
   "topfloor": [
    "cmd/gxb-api/top_floor_postgres.go"
   ],
+  "topfloortuning": [],
   "workplace": [
    "cmd/gxb-api/workplace_postgres.go"
   ],

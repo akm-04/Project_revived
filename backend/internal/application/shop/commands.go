@@ -57,6 +57,7 @@ func (s Service) List(c context.Context, actor identity.ActorContext, op operati
 	return s.run(c, actor, op, true, func(c context.Context, sc gen.TimedScope, catalog d.Catalog) (map[string]any, error) {
 		list := make([]int64, 0, len(catalog.Shops))
 		for _, shop := range catalog.Shops {
+			// The bookshop opens from its own window; the client lists every other shop as a store tab (Shop.lua onShopList_).
 			if shop.Type == d.CourseBooksShopType {
 				continue
 			}
@@ -95,7 +96,7 @@ func (s Service) Buy(c context.Context, actor identity.ActorContext, request Buy
 		if err != nil {
 			return nil, err
 		}
-		row, err := s.currentState(c, sc, shop, actor.PlayerID)
+		row, err := s.currentState(c, sc, catalog, shop, actor.PlayerID)
 		if err != nil {
 			return nil, err
 		}
@@ -163,7 +164,7 @@ func (s Service) MultiBuy(c context.Context, actor identity.ActorContext, reques
 		if err != nil {
 			return nil, err
 		}
-		row, err := s.currentState(c, sc, shop, actor.PlayerID)
+		row, err := s.currentState(c, sc, catalog, shop, actor.PlayerID)
 		if err != nil {
 			return nil, err
 		}
@@ -432,10 +433,6 @@ func (s Service) settle(c context.Context, sc gen.TimedScope, actor identity.Act
 func (s Service) addCost(c context.Context, sc gen.TimedScope, catalog d.Catalog, slot d.StockSlot, price int64, pid identity.PlayerID, bill *settlement) error {
 	sellType := d.SellType(slot.SellType)
 	if key, ok := sellType.ScalarKey(); ok {
-		if sellType == d.SellSummonCoin {
-			// No summon_coin source or catalog row exists in this build (C13).
-			return d.ErrRefused
-		}
 		if amount, err := s.scalarBalance(c, sc, pid, key); err != nil {
 			return err
 		} else if amount-bill.scalars[key] < price {

@@ -34,6 +34,13 @@ func (v view) groupOpen(g d.TrialGroup) bool {
 	}
 	return v.trialOpen
 }
+
+// trialModifier is the stacked event modifier of this group's scope; a nil set
+// leaves the group unchanged.
+func (v view) trialModifier(g d.TrialGroup) d.TrialModifier {
+	return v.trialModifiers[TrialGroupScope(g.ID)]
+}
+
 func (s Mode) admit(c context.Context, q tx.Queryer, p identity.PlayerID, v view, r d.Record, kind, id, level int64) (d.Node, error) {
 	g, trial := v.catalog.Group(kind)
 	if !trial {
@@ -43,7 +50,7 @@ func (s Mode) admit(c context.Context, q tx.Queryer, p identity.PlayerID, v view
 	if err != nil {
 		return d.Node{}, err
 	}
-	return v.catalog.AdmitTrial(r.Progress, kind, id, level, v.day, buys[g.ConsumeID], v.groupOpen(g))
+	return v.catalog.AdmitTrialWithModifier(r.Progress, kind, id, level, v.day, buys[g.ConsumeID], v.groupOpen(g), v.trialModifier(g))
 }
 func (s Mode) trialProjection(c context.Context, q tx.Queryer, p identity.PlayerID, v view, r d.Record) (map[string]any, error) {
 	buys, err := s.trialBuys(c, q, p, v.day)
@@ -55,7 +62,7 @@ func (s Mode) trialProjection(c context.Context, q tx.Queryer, p identity.Player
 		if g.NextID != 0 && !g.Scheduled(v.catalog, v.day) {
 			continue
 		}
-		row := v.catalog.TrialRow(r.Progress, g, v.day, buys[g.ConsumeID], v.groupOpen(g))
+		row := v.catalog.TrialRowWithModifier(r.Progress, g, v.day, buys[g.ConsumeID], v.groupOpen(g), v.trialModifier(g))
 		rows := []any{}
 		for _, id := range g.Nodes {
 			rows = append(rows, map[string]any{"campaign_id": id, "star": r.Progress.State(id).Star})
@@ -72,8 +79,8 @@ func (s Mode) trialProjection(c context.Context, q tx.Queryer, p identity.Player
 }
 
 // TrialWorld is shared by115 and MID1, avoiding the lobby's empty placeholder.
-func (s Mode) TrialWorld(c context.Context, q tx.Queryer, p identity.PlayerID, revision string, at time.Time) (map[string]any, error) {
-	v, err := s.read(c, q, p, revision, at)
+func (s Mode) TrialWorld(c context.Context, q tx.Queryer, p identity.PlayerID, server identity.LogicalServerID, revision string, at time.Time) (map[string]any, error) {
+	v, err := s.read(c, q, p, server, revision, at)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +100,7 @@ func (s Mode) TrialLoad(c context.Context, a identity.ActorContext, mid uint16, 
 	var out map[string]any
 	revision, _ := op.Policies.Get("content")
 	_, _, err = s.Timed.Run(c, op, ModeProfile(), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
-		v, e := s.read(c, sc.Tx, a.PlayerID, revision, sc.Operation.DecisionAt())
+		v, e := s.read(c, sc.Tx, a.PlayerID, a.LogicalServerID, revision, sc.Operation.DecisionAt())
 		if e != nil {
 			return e
 		}
@@ -114,7 +121,7 @@ func (s Mode) TrialLoad(c context.Context, a identity.ActorContext, mid uint16, 
 			if !ok {
 				return d.ErrUnavailable
 			}
-			out = map[string]any{"challenges": []any{v.catalog.TrialRow(r.Progress, g, v.day, 0, v.groupOpen(g))}}
+			out = map[string]any{"challenges": []any{v.catalog.TrialRowWithModifier(r.Progress, g, v.day, 0, v.groupOpen(g), v.trialModifier(g))}}
 			return nil
 		}
 		out, e = s.trialProjection(c, sc.Tx, a.PlayerID, v, r)
@@ -138,7 +145,8 @@ func (s Mode) BuyTrial(c context.Context, a identity.ActorContext, id int64, op 
 		if !ok {
 			return nil, d.ErrUnavailable
 		}
-		if !v.groupOpen(group) || !group.Scheduled(v.catalog, v.day) || level < first.OpenLevel {
+		modifier := v.trialModifier(group)
+		if !v.groupOpen(group) || !group.Open(v.catalog, v.day, modifier.AllOpen) || level < first.OpenLevel {
 			return nil, d.ErrRefused
 		}
 		var rule d.DailyConsume
@@ -162,7 +170,7 @@ func (s Mode) BuyTrial(c context.Context, a identity.ActorContext, id int64, op 
 		if err != nil {
 			return nil, err
 		}
-		remaining := v.catalog.TrialRemaining(r.Progress, group, v.day, buys[group.ConsumeID])
+		remaining := v.catalog.TrialRemaining(r.Progress, group.WithAttempts(modifier.AttemptsMultiplier), v.day, buys[group.ConsumeID])
 		return map[string]any{"trial_info": map[string]any{"left_times": remaining}}, nil
 	})
 }

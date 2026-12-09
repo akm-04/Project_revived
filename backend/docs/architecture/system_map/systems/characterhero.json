@@ -2,11 +2,12 @@
  "background": [],
  "content": [
   "content_awakening_catalogs",
-  "content_daily_buy_input_catalogs"
+  "content_daily_buy_input_catalogs",
+  "content_hero_sell_award_catalogs"
  ],
  "contracts": [
   {
-   "count": 17,
+   "count": 19,
    "file": "docs/architecture/CUMULATIVE_CONTENT_GENERATION_LOCK.json"
   },
   {
@@ -22,7 +23,7 @@
    "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
   },
   {
-   "count": 5,
+   "count": 7,
    "file": "docs/architecture/reply_consumers/WAIVERS.json"
   },
   {
@@ -218,6 +219,14 @@
  ],
  "facts": {
   "consumers": {
+   "EQUIPMENT_ENCHANTED": {
+    "missions": [
+     108
+    ],
+    "stages": [
+     "I9-11"
+    ]
+   },
    "HERO_PROMOTED": {
     "missions": [
      2
@@ -236,6 +245,7 @@
    }
   },
   "emits": [
+   "EQUIPMENT_ENCHANTED",
    "HERO_PROMOTED",
    "HERO_SKILL_UPGRADED"
   ],
@@ -514,6 +524,7 @@
    "accounts",
    "content_awakening_catalogs",
    "content_daily_buy_input_catalogs",
+   "content_hero_sell_award_catalogs",
    "gameplay_contexts",
    "gxb_content_activation",
    "gxb_content_appearance_live",
@@ -565,6 +576,7 @@
  },
  "tests": {
   "integration": [
+   "logincapacity",
    "missions",
    "playerdisplay",
    "publicshowcase"
@@ -593,6 +605,7 @@
    "appearance_service_test.go",
    "awakening_clock_test.go",
    "awakening_compose_test.go",
+   "awakening_overlay_test.go",
    "awakening_skin_test.go",
    "base_observation_test.go",
    "ca4_5_recovery_test.go",
@@ -602,15 +615,19 @@
    "equipment_planner_oracle_test.go",
    "equipment_service_test.go",
    "equipment_state_test.go",
+   "fumo_mission_facts_test.go",
    "fumo_service_test.go",
    "journal_policy_native_test.go",
    "live_service_test.go",
    "practice_contribution_test.go",
    "progression_test.go",
+   "promotion_hooks_test.go",
    "promotion_restoration_test.go",
    "promotion_service_test.go",
    "raw_skill_receipt_test.go",
+   "roster_projection_tx_test.go",
    "service_test.go",
+   "skill_hooks_test.go",
    "skill_level_test.go"
   ]
  }

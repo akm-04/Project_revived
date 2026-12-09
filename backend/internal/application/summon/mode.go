@@ -19,6 +19,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/character"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/economy"
+	domainwavee11e "gxb.local/backend/v2/internal/domain/events/wavee11e"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/modes"
@@ -47,6 +48,15 @@ type Mode struct {
 	ReceiptRead  receipt.Reader
 	Broadcast    broadcast.Emitter
 	Achievements Achievements
+	// StickDrops is the optional 1138 carry-over drop hook; nil keeps every
+	// existing composition and test unchanged.
+	StickDrops StickDropHook
+}
+
+// StickDropHook rolls the 1138 Stick Bless drop of one summon purchase and
+// returns the item and count the purchase settlement must add.
+type StickDropHook interface {
+	SummonStickDropTx(context.Context, tx.Tx, identity.ActorContext, int64, int64, operation.Context, time.Time) (int64, int64, error)
 }
 
 // Achievements is the I9-11E C6 producer port: the high-water girl count of one
@@ -162,6 +172,13 @@ func (s Mode) catalog(c context.Context, q tx.Queryer, revision string) (d.Catal
 	return tuned, nil
 }
 
+// GachaponTradingCardsTx is the summon_coin one event gachapon pull pays under the
+// operator overlay (TRADING_CARD_SUMMON_GRANT_V1); the events lane grants it in its pull transaction.
+func (s Mode) GachaponTradingCardsTx(c context.Context, q tx.Queryer, revision string) (int64, error) {
+	catalog, err := s.catalog(c, q, revision)
+	return catalog.Policy.TradingCard.GachaponPerPull, err
+}
+
 func info(catalog *d.Catalog, s d.State, day int64) map[string]any {
 	rotation := catalog.Rotation(day)
 	out := map[string]any{
@@ -213,6 +230,20 @@ func (s Mode) OverlayMID1(c context.Context, q tx.Queryer, a identity.ActorConte
 // sxType is SummonType.Stone; its summon_index selects main_ids[index-1] as the hotspot.
 const sxType = 4
 
+// stickSummonBox is the 1138 campaign_dropbox row of one purchase family. The
+// client has one ordinary vending box, one SX box and one discount-voucher box.
+func stickSummonBox(family string) (int64, bool) {
+	switch family {
+	case d.Small, d.MediumPaid, d.MediumFree:
+		return domainwavee11e.DropVendingDiamondBox, true
+	case d.SX:
+		return domainwavee11e.DropVendingSXBox, true
+	case d.Ticket:
+		return domainwavee11e.DropVendingTicketBox, true
+	}
+	return 0, false
+}
+
 // Summon answers 50 for the classic buttons (Small, Medium, tickets) and SX.
 func (s Mode) Summon(c context.Context, a identity.ActorContext, q Pull, op operation.Context) (map[string]any, error) {
 	return s.purchase(c, a, "classic", q, op, func(c context.Context, sc gen.TimedScope, v view, state d.State) (map[string]any, d.State, error) {
@@ -242,7 +273,9 @@ func (s Mode) Summon(c context.Context, a identity.ActorContext, q Pull, op oper
 		if firstSmall && state.Counters[d.Small] >= 1 {
 			itemID, amount = v.catalog.Reward.ItemID, v.catalog.Reward.ItemNum
 		}
-		if out["result"], err = s.deliver(c, sc, a, v, slots, reward(itemID, amount, out), false); err != nil {
+		extra := reward(itemID, amount, out)
+		state, lines := tradingCard(out, &v.catalog, b.Family, b.Pulls, state)
+		if out["result"], err = s.deliver(c, sc, a, v, slots, append(extra, lines...), false, b.Family, b.Pulls, out); err != nil {
 			return nil, state, err
 		}
 		if isMediumTenPull(b) {
@@ -317,7 +350,9 @@ func (s Mode) sx(c context.Context, sc gen.TimedScope, a identity.ActorContext, 
 	slots, state := v.catalog.DrawSX(state, main[selector-1], cd.NewStream(sc.Operation.Operation().Derive("summon.sx/v1", 0)))
 	out := map[string]any{}
 	itemID, amount := v.catalog.Juice(b)
-	if out["result"], err = s.deliver(c, sc, a, v, slots, reward(itemID, amount, out), true); err != nil {
+	extra := reward(itemID, amount, out)
+	state, lines := tradingCard(out, &v.catalog, d.SX, 1, state)
+	if out["result"], err = s.deliver(c, sc, a, v, slots, append(extra, lines...), true, d.SX, 1, out); err != nil {
 		return nil, state, err
 	}
 	out["summon_info"] = info(&v.catalog, state, v.day)
@@ -333,12 +368,45 @@ func reward(itemID, amount int64, out map[string]any) []grant.Line {
 	return []grant.Line{{Kind: grant.StackItem, ItemID: itemID, Amount: amount}}
 }
 
+// eventItem adds an event-owned vending drop to the reply's items list, the
+// field the client already reads for event-exclusive items (I9_GACHA_V1
+// I10-GACHA-EVENT-DROPS).
+func eventItem(out map[string]any, itemID, amount int64) {
+	rows, _ := out["items"].([]any)
+	out["items"] = append(rows, map[string]any{"item_id": itemID, "item_num": amount})
+}
+
+// tradingCard adds one purchase's summon_coin tokens to the settle lines and its
+// stick_items entry to the reply (TRADING_CARD_SUMMON_GRANT_V1); zero tokens add neither.
+func tradingCard(out map[string]any, catalog *d.Catalog, family string, pulls int64, state d.State) (d.State, []grant.Line) {
+	tokens, carry := catalog.TradingCard(family, pulls, state.TradingCardSmallPulls)
+	state.TradingCardSmallPulls = carry
+	if tokens <= 0 {
+		return state, nil
+	}
+	entries, _ := out["stick_items"].([]any)
+	out["stick_items"] = append(entries, map[string]any{"item_id": int64(-1), "item_num": tokens, "type": d.TradingCardResourceKey})
+	return state, []grant.Line{{Kind: grant.ScalarCurrency, ResourceKey: d.TradingCardResourceKey, Amount: tokens}}
+}
+
 // deliver materializes the slots, settles their items with extra and records one SUMMON fact per slot.
 // announce is set for SX pulls, whose new rare girls are the SYSTEM_BROADCAST 3001 event.
-func (s Mode) deliver(c context.Context, sc gen.TimedScope, a identity.ActorContext, v view, slots []d.Slot, extra []grant.Line, announce bool) ([]any, error) {
+func (s Mode) deliver(c context.Context, sc gen.TimedScope, a identity.ActorContext, v view, slots []d.Slot, extra []grant.Line, announce bool, family string, pulls int64, out map[string]any) ([]any, error) {
 	rows, lines, newHeroes, err := s.materialize(c, sc, a.PlayerID, &v.catalog, v.revision, slots)
 	if err != nil {
 		return nil, err
+	}
+	if s.StickDrops != nil {
+		if boxID, known := stickSummonBox(family); known {
+			itemID, amount, err := s.StickDrops.SummonStickDropTx(c, sc.Tx, a, boxID, pulls, sc.Operation.Operation(), sc.Operation.DecisionAt())
+			if err != nil {
+				return nil, err
+			}
+			if amount > 0 {
+				extra = append(extra, grant.Line{Kind: grant.StackItem, ItemID: itemID, Amount: amount})
+				eventItem(out, itemID, amount)
+			}
+		}
 	}
 	if err = s.settle(c, sc, a, "classic", append(lines, extra...)); err != nil {
 		return nil, err
@@ -351,13 +419,24 @@ func (s Mode) deliver(c context.Context, sc gen.TimedScope, a identity.ActorCont
 			}
 		}
 	}
-	return rows, s.recordPull(c, sc, a, slots)
+	return rows, s.recordPull(c, sc, a, slots, family)
 }
 
-// recordPull records the purchase's SUMMON fact (G9) and juice purchase fact (D181) in the settling transaction.
-func (s Mode) recordPull(c context.Context, sc gen.TimedScope, a identity.ActorContext, slots []d.Slot) error {
+// recordPull records the purchase's SUMMON fact (G9), juice purchase fact (D181)
+// and the small/medium vending machine counter in the settling transaction.
+func (s Mode) recordPull(c context.Context, sc gen.TimedScope, a identity.ActorContext, slots []d.Slot, family string) error {
 	current := sc.Operation.Operation()
-	return s.Facts.RecordTx(c, sc.Tx, current, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "summon", SourceBusinessKey: current.ID.String(), Kind: SummonKind, Delta: int64(len(slots))}, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "summon", SourceBusinessKey: current.ID.String(), Kind: "VENDING_JUICE_PURCHASED", Delta: int64(len(slots))})
+	facts := []objective.Fact{
+		{PlayerID: a.PlayerID, SourceDomain: "summon", SourceBusinessKey: current.ID.String(), Kind: SummonKind, Delta: int64(len(slots))},
+		{PlayerID: a.PlayerID, SourceDomain: "summon", SourceBusinessKey: current.ID.String(), Kind: "VENDING_JUICE_PURCHASED", Delta: int64(len(slots))},
+	}
+	switch family {
+	case d.Small:
+		facts = append(facts, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "summon", SourceBusinessKey: current.ID.String(), Kind: "VENDING_SMALL_PURCHASED", Delta: int64(len(slots))})
+	case d.MediumPaid, d.MediumFree, d.Ticket:
+		facts = append(facts, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "summon", SourceBusinessKey: current.ID.String(), Kind: "VENDING_MEDIUM_PURCHASED", Delta: int64(len(slots))})
+	}
+	return s.Facts.RecordTx(c, sc.Tx, current, facts...)
 }
 
 // MagicPull is a 70 request: summon_time 1 or 10 for the stored Magic target partner_id.
@@ -395,10 +474,23 @@ func (s Mode) Magic(c context.Context, a identity.ActorContext, q MagicPull, op 
 		out := map[string]any{"result": rows, "stick_items": []any{map[string]any{"item_id": stone, "item_num": fragments}}}
 		itemID, amount := v.catalog.Juice(b)
 		lines = append(append(lines, grant.Line{Kind: grant.StackItem, ItemID: stone, Amount: fragments}), reward(itemID, amount, out)...)
+		state, tokens := tradingCard(out, &v.catalog, d.Magic, b.Pulls, state)
+		lines = append(lines, tokens...)
+		if s.StickDrops != nil {
+			dropID, dropCount, dropErr := s.StickDrops.SummonStickDropTx(c, sc.Tx, a, domainwavee11e.DropGachaBox, b.Pulls, sc.Operation.Operation(), sc.Operation.DecisionAt())
+			if dropErr != nil {
+				return nil, state, dropErr
+			}
+			if dropCount > 0 {
+				lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: dropID, Amount: dropCount})
+				stickItems, _ := out["stick_items"].([]any)
+				out["stick_items"] = append(stickItems, map[string]any{"item_id": dropID, "item_num": dropCount})
+			}
+		}
 		if err = s.settle(c, sc, a, "magic", lines); err != nil {
 			return nil, state, err
 		}
-		return out, state, s.recordPull(c, sc, a, slots)
+		return out, state, s.recordPull(c, sc, a, slots, d.Magic)
 	})
 }
 

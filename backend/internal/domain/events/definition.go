@@ -26,10 +26,20 @@ const (
 )
 
 // HookCampaignDropMultiplier is the first typed hook (ruling 10, EA-8).
-const HookCampaignDropMultiplier = "campaign.drop_multiplier"
+const (
+	HookCampaignDropMultiplier        = "campaign.drop_multiplier"
+	HookMarchRewardMultiplier         = "march.reward_multiplier"
+	HookTopFloorDailyMultiplier       = "topfloor.daily_multiplier"
+	HookWorkplaceSalaryMultiplier     = "workplace.salary_multiplier"
+	HookHeroPromotionRefundMultiplier = "hero.promotion_refund_multiplier"
+	HookMissionMealAllDay             = "mission.meal_all_day"
+	HookHeroSkillDiscount             = "hero.skill_discount"
+	HookTrialAttemptsMultiplier       = "campaign.trial_attempts_multiplier"
+	HookTrialAllOpen                  = "campaign.trial_all_open"
+)
 
-// maxDropMultiplier keeps the count multiplication far from int64 overflow.
-const maxDropMultiplier = 100
+// MaxDropMultiplier keeps the count multiplication far from int64 overflow.
+const MaxDropMultiplier = 100
 
 // maxClaimWindowHours matches the operator claim window bound (event_cycle_settings).
 const maxClaimWindowHours = 720
@@ -140,42 +150,109 @@ func (tier Tier) validate() error {
 // fields this server does not understand, so a definition cannot smuggle a
 // rule the owner ignores.
 type Hook struct {
-	Kind       string  `json:"hook"`
-	Scope      string  `json:"scope,omitempty"`
-	ItemKinds  []int64 `json:"item_kinds,omitempty"`
-	Multiplier int64   `json:"multiplier,omitempty"`
+	Kind        string  `json:"hook"`
+	Scope       string  `json:"scope,omitempty"`
+	ItemKinds   []int64 `json:"item_kinds,omitempty"`
+	Multiplier  int64   `json:"multiplier,omitempty"`
+	BasisPoints int64   `json:"basis_points,omitempty"`
 }
 
 func (hook Hook) validate() error {
 	if strings.TrimSpace(hook.Kind) == "" {
 		return fmt.Errorf("%w: a hook needs a kind", ErrInvalidDefinition)
 	}
-	if hook.Kind != HookCampaignDropMultiplier {
+	switch hook.Kind {
+	case HookCampaignDropMultiplier:
+		if hook.Scope != "normal" && hook.Scope != "elite" {
+			return fmt.Errorf("%w: %s scope must be normal or elite", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier < 1 {
+			return fmt.Errorf("%w: %s needs a multiplier of at least 1", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier > MaxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must not exceed %d", ErrInvalidDefinition, hook.Kind, MaxDropMultiplier)
+		}
+		if len(hook.ItemKinds) == 0 {
+			return fmt.Errorf("%w: %s needs item_kinds", ErrInvalidDefinition, hook.Kind)
+		}
+		seen := make(map[int64]struct{}, len(hook.ItemKinds))
+		for _, kind := range hook.ItemKinds {
+			if kind <= 0 {
+				return fmt.Errorf("%w: %s item_kinds must be positive", ErrInvalidDefinition, hook.Kind)
+			}
+			if _, duplicate := seen[kind]; duplicate {
+				return fmt.Errorf("%w: %s repeats item_kind %d", ErrInvalidDefinition, hook.Kind, kind)
+			}
+			seen[kind] = struct{}{}
+		}
+		return nil
+	case HookMarchRewardMultiplier:
+		if hook.Scope != "mana" && hook.Scope != "march_coin" {
+			return fmt.Errorf("%w: %s scope must be mana or march_coin", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier < 2 || hook.Multiplier > MaxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, MaxDropMultiplier)
+		}
+		return nil
+	case HookTopFloorDailyMultiplier:
+		if hook.Scope != "arena_coin" {
+			return fmt.Errorf("%w: %s scope must be arena_coin", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier < 2 || hook.Multiplier > MaxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, MaxDropMultiplier)
+		}
+		return nil
+	case HookWorkplaceSalaryMultiplier:
+		if hook.Scope != "normal_award" {
+			return fmt.Errorf("%w: %s scope must be normal_award", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier < 2 || hook.Multiplier > MaxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, MaxDropMultiplier)
+		}
+		return nil
+	case HookHeroPromotionRefundMultiplier:
+		if hook.Scope != "hero" {
+			return fmt.Errorf("%w: %s scope must be hero", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier < 2 || hook.Multiplier > MaxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, MaxDropMultiplier)
+		}
+		return nil
+	case HookMissionMealAllDay:
+		if hook.Scope != "daily_meal" {
+			return fmt.Errorf("%w: %s scope must be daily_meal", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier != 0 && hook.Multiplier != 1 {
+			return fmt.Errorf("%w: %s multiplier must be 0 or 1", ErrInvalidDefinition, hook.Kind)
+		}
+		return nil
+	case HookHeroSkillDiscount:
+		if hook.Scope != "skill_upgrade" {
+			return fmt.Errorf("%w: %s scope must be skill_upgrade", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.BasisPoints < 1 || hook.BasisPoints > 10000 {
+			return fmt.Errorf("%w: %s basis_points must be 1..10000", ErrInvalidDefinition, hook.Kind)
+		}
+		return nil
+	case HookTrialAttemptsMultiplier:
+		if hook.Scope != "prophecy" && hook.Scope != "sky_city" {
+			return fmt.Errorf("%w: %s scope must be prophecy or sky_city", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier < 2 || hook.Multiplier > MaxDropMultiplier {
+			return fmt.Errorf("%w: %s multiplier must be 2..%d", ErrInvalidDefinition, hook.Kind, MaxDropMultiplier)
+		}
+		return nil
+	case HookTrialAllOpen:
+		if hook.Scope != "sky_city" {
+			return fmt.Errorf("%w: %s scope must be sky_city", ErrInvalidDefinition, hook.Kind)
+		}
+		if hook.Multiplier != 0 && hook.Multiplier != 1 {
+			return fmt.Errorf("%w: %s multiplier must be 0 or 1", ErrInvalidDefinition, hook.Kind)
+		}
+		return nil
+	default:
 		return nil
 	}
-	if hook.Scope != "normal" && hook.Scope != "elite" {
-		return fmt.Errorf("%w: %s scope must be normal or elite", ErrInvalidDefinition, hook.Kind)
-	}
-	if hook.Multiplier < 1 {
-		return fmt.Errorf("%w: %s needs a multiplier of at least 1", ErrInvalidDefinition, hook.Kind)
-	}
-	if hook.Multiplier > maxDropMultiplier {
-		return fmt.Errorf("%w: %s multiplier must not exceed %d", ErrInvalidDefinition, hook.Kind, maxDropMultiplier)
-	}
-	if len(hook.ItemKinds) == 0 {
-		return fmt.Errorf("%w: %s needs item_kinds", ErrInvalidDefinition, hook.Kind)
-	}
-	seen := make(map[int64]struct{}, len(hook.ItemKinds))
-	for _, kind := range hook.ItemKinds {
-		if kind <= 0 {
-			return fmt.Errorf("%w: %s item_kinds must be positive", ErrInvalidDefinition, hook.Kind)
-		}
-		if _, duplicate := seen[kind]; duplicate {
-			return fmt.Errorf("%w: %s repeats item_kind %d", ErrInvalidDefinition, hook.Kind, kind)
-		}
-		seen[kind] = struct{}{}
-	}
-	return nil
 }
 
 // ClientRequirements is the OTA content an occurrence needs before it may run
@@ -218,13 +295,27 @@ func (requirements ClientRequirements) CoversRequest() otadomain.CoversRequest {
 	return otadomain.CoversRequest{ClientPaths: requirements.ClientPaths, LazyAssets: requirements.LazyAssets, MinCodeVersion: requirements.MinCodeVersion}
 }
 
+// CurrencyCarryover is the definition's per-occurrence-end policy for its
+// event currency items (CPO-24). An empty value keeps the legacy T0058 recycle
+// contract; KEEP preserves the items; CLEAR wipes them without conversion.
+type CurrencyCarryover string
+
+const (
+	CurrencyCarryoverKeep  CurrencyCarryover = "KEEP"
+	CurrencyCarryoverClear CurrencyCarryover = "CLEAR"
+)
+
 // Definition is one immutable deployed event revision (ruling 1).
 type Definition struct {
-	ActivityID         int64              `json:"activity_id"`
-	Revision           int64              `json:"revision"`
-	Archetype          Archetype          `json:"archetype"`
-	Hooks              []Hook             `json:"hooks,omitempty"`
-	Tiers              []Tier             `json:"tiers,omitempty"`
+	ActivityID int64     `json:"activity_id"`
+	Revision   int64     `json:"revision"`
+	Archetype  Archetype `json:"archetype"`
+	Hooks      []Hook    `json:"hooks,omitempty"`
+	Tiers      []Tier    `json:"tiers,omitempty"`
+	// Gifts names the gift.lua rows a MINIGAME module grants through its own
+	// claim arm. The deploy expands and validates them from the pinned content
+	// so a claim never needs a gift row the revision did not ship (EA-11).
+	Gifts              []int64            `json:"gifts,omitempty"`
 	ClientRequirements ClientRequirements `json:"client_requirements"`
 	DefaultDays        int64              `json:"default_days"`
 	// ClaimWindowHours is the definition's own claim window after ends_at.
@@ -232,6 +323,12 @@ type Definition struct {
 	// and RULE_MODIFIER the server setting). Event 1102's client accepts
 	// end_time + 86400 (Activity1102.lua:291), so its definition asks for 24 h.
 	ClaimWindowHours int64 `json:"claim_window_hours,omitempty"`
+	// CurrencyCarryover is CPO-24's per-definition policy switch. Empty keeps
+	// the T0058 recycle contract; KEEP opts out; CLEAR wipes CurrencyItemIDs.
+	CurrencyCarryover CurrencyCarryover `json:"currency_carryover,omitempty"`
+	// CurrencyItemIDs names the event currency stacks a CLEAR definition wipes
+	// at occurrence end. It is meaningful only together with CLEAR.
+	CurrencyItemIDs []int64 `json:"currency_item_ids,omitempty"`
 }
 
 // ParseDefinition decodes the one strict JSON value a deploy stores.
@@ -262,6 +359,9 @@ func (definition Definition) Validate() error {
 	if definition.ClaimWindowHours < 0 || definition.ClaimWindowHours > maxClaimWindowHours {
 		return fmt.Errorf("%w: claim_window_hours must be 0..%d", ErrInvalidDefinition, maxClaimWindowHours)
 	}
+	if err := validateCurrencyCarryover(definition.CurrencyCarryover, definition.CurrencyItemIDs); err != nil {
+		return err
+	}
 	switch definition.Archetype {
 	case ArchetypeRuleModifier:
 		if len(definition.Hooks) == 0 {
@@ -272,9 +372,22 @@ func (definition Definition) Validate() error {
 			return fmt.Errorf("%w: a TIERED_CLAIM needs at least one tier", ErrInvalidDefinition)
 		}
 	case ArchetypeExchange, ArchetypeDisplay:
+		if len(definition.Gifts) != 0 {
+			return fmt.Errorf("%w: only a MINIGAME names module gifts", ErrInvalidDefinition)
+		}
 	case ArchetypeMinigame:
 		if len(definition.Hooks) != 0 || len(definition.Tiers) != 0 {
 			return fmt.Errorf("%w: a MINIGAME takes no hooks or tiers", ErrInvalidDefinition)
+		}
+		seen := make(map[int64]struct{}, len(definition.Gifts))
+		for _, giftID := range definition.Gifts {
+			if giftID <= 0 {
+				return fmt.Errorf("%w: a module gift id must be positive", ErrInvalidDefinition)
+			}
+			if _, duplicate := seen[giftID]; duplicate {
+				return fmt.Errorf("%w: duplicate module gift %d", ErrInvalidDefinition, giftID)
+			}
+			seen[giftID] = struct{}{}
 		}
 	default:
 		return fmt.Errorf("%w: unknown archetype %q", ErrInvalidDefinition, definition.Archetype)
@@ -298,6 +411,36 @@ func (definition Definition) Validate() error {
 		return err
 	}
 	return nil
+}
+
+// validateCurrencyCarryover keeps the policy and its item list paired: CLEAR
+// names at least one currency item, and every other policy names none. CONVERT
+// is deliberately refused: CPO-24 has no gold/gem conversion.
+func validateCurrencyCarryover(carryover CurrencyCarryover, itemIDs []int64) error {
+	switch carryover {
+	case "", CurrencyCarryoverKeep:
+		if len(itemIDs) != 0 {
+			return fmt.Errorf("%w: currency_item_ids is only valid with currency_carryover CLEAR", ErrInvalidDefinition)
+		}
+		return nil
+	case CurrencyCarryoverClear:
+		if len(itemIDs) == 0 {
+			return fmt.Errorf("%w: currency_carryover CLEAR needs currency_item_ids", ErrInvalidDefinition)
+		}
+		seen := make(map[int64]struct{}, len(itemIDs))
+		for _, itemID := range itemIDs {
+			if itemID <= 0 {
+				return fmt.Errorf("%w: currency_item_ids must be positive", ErrInvalidDefinition)
+			}
+			if _, duplicate := seen[itemID]; duplicate {
+				return fmt.Errorf("%w: currency_item_ids repeats %d", ErrInvalidDefinition, itemID)
+			}
+			seen[itemID] = struct{}{}
+		}
+		return nil
+	default:
+		return fmt.Errorf("%w: unknown currency_carryover %q", ErrInvalidDefinition, carryover)
+	}
 }
 
 // GiftIDs lists the gift ids the deploy must expand (EA-4).

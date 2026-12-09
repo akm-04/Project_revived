@@ -193,7 +193,18 @@ func SettingsSetHandler(file SettingsFile, live *SettingsValue) operator.Handler
 		if err := next.Validate(); err != nil {
 			return nil, operator.Refuse(operator.CodePayloadInvalid, err.Error(), nil)
 		}
-		if next.ResPath != "" && !readableDirectory(next.ResPath) {
+		if next.ResPath == "" {
+			return nil, operator.Refuse(operator.CodePayloadInvalid, "res_path is required: an empty value would leave the OTA server with no asset folder", nil)
+		}
+		for _, assetPath := range []struct{ name, value, current string }{
+			{"apk_res_path", next.ApkResPath, live.Get().ApkResPath},
+			{"recovered_res_path", next.RecoveredResPath, live.Get().RecoveredResPath},
+		} {
+			if assetPath.value == "" && assetPath.current != "" {
+				return nil, operator.Refuse(operator.CodePayloadInvalid, fmt.Sprintf("%s is empty but currently %q; send the current value to keep it, or a new readable folder", assetPath.name, assetPath.current), nil)
+			}
+		}
+		if !readableDirectory(next.ResPath) {
 			return nil, operator.Refuse(operator.CodePayloadInvalid, fmt.Sprintf("res_path %q is not a readable folder", next.ResPath), nil)
 		}
 		if next.ApkResPath != "" && !readableDirectory(next.ApkResPath) {

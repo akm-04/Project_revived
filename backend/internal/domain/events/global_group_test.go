@@ -40,4 +40,12 @@ func TestGlobalGroupPhaseAndJoinable(t *testing.T) {
 	if !permanent.Joinable(at) {
 		t.Fatal("a permanent group joins new servers")
 	}
+
+	cancelled := GlobalGroup{StartsAt: at.Add(time.Hour), State: GroupCancelled, EndedAt: &ended}
+	if phase := cancelled.Phase(at); phase != PhaseCancelled {
+		t.Fatalf("cancelled group phase = %s, want CANCELLED", phase)
+	}
+	if cancelled.Joinable(at) {
+		t.Fatal("a cancelled group must not join new servers")
+	}
 }

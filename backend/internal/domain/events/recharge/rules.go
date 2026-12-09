@@ -127,16 +127,12 @@ type DayRange struct {
 	To   time.Time
 }
 
-// MaxPointDays bounds the daily sums of one 1103 read. The shipped boards run
-// two or three days; an operator occurrence longer than this counts only its
-// last MaxPointDays game days.
-const MaxPointDays = 32
-
-// DayWindows lists the game-day ranges intersecting [from, to), counted back
-// from the last day when the window spans more than max days. A window that
-// ends exactly on a 05:00 boundary does not include the next day.
-func DayWindows(from, to time.Time, max int) ([]DayRange, error) {
-	if from.IsZero() || to.IsZero() || max < 1 {
+// DayWindows lists every game-day range intersecting [from, to). A window that
+// ends exactly on a 05:00 boundary does not include the next day, and an
+// occurrence longer than the shipped boards keeps its early days, so no point
+// earned before the last 32 days is dropped.
+func DayWindows(from, to time.Time) ([]DayRange, error) {
+	if from.IsZero() || to.IsZero() {
 		return nil, ErrUnavailable
 	}
 	if !to.After(from) {
@@ -144,9 +140,6 @@ func DayWindows(from, to time.Time, max int) ([]DayRange, error) {
 	}
 	firstDay := modes.Day(from)
 	lastDay := modes.Day(to.Add(-time.Nanosecond))
-	if lastDay-firstDay+1 > int64(max) {
-		firstDay = lastDay - int64(max) + 1
-	}
 	out := make([]DayRange, 0, lastDay-firstDay+1)
 	for day := firstDay; day <= lastDay; day++ {
 		start := modes.DayBegins(day)

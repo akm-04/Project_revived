@@ -79,6 +79,7 @@ type Corpus struct {
 	present  map[string]bool
 	tables   map[string]TableRecord
 	cache    sync.Map
+	payloads sync.Map
 
 	battleOnce sync.Once
 	battles    map[int64]battle
@@ -172,6 +173,26 @@ func (c *Corpus) Module(name string) (string, bool) {
 	return v, ok
 }
 
+// TablePayload returns the verified canonical JSON bytes of one data table,
+// exactly what the server's TableParser seam decodes and what the OTA release
+// ships under app/gxb/battle_corpus/tables/. The bytes are checked against the
+// manifest before they are handed out.
+func (c *Corpus) TablePayload(name string) ([]byte, error) {
+	if v, ok := c.payloads.Load(name); ok {
+		return v.([]byte), nil
+	}
+	record, ok := c.tables[name]
+	if !ok {
+		return nil, fmt.Errorf("combat corpus: table %q is not in the pinned corpus", name)
+	}
+	data, err := payload(record.Payload, record.PayloadSHA256)
+	if err != nil {
+		return nil, err
+	}
+	v, _ := c.payloads.LoadOrStore(name, data)
+	return v.([]byte), nil
+}
+
 // Table decodes and verifies one data file on first use.
 func (c *Corpus) Table(name string) (*Table, error) {
 	if v, ok := c.cache.Load(name); ok {
@@ -181,7 +202,7 @@ func (c *Corpus) Table(name string) (*Table, error) {
 	if !ok {
 		return nil, fmt.Errorf("combat corpus: table %q is not in the pinned corpus", name)
 	}
-	data, err := payload(record.Payload, record.PayloadSHA256)
+	data, err := c.TablePayload(name)
 	if err != nil {
 		return nil, err
 	}

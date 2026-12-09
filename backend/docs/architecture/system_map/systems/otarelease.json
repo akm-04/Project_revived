@@ -223,7 +223,48 @@
     "name": "ota-settings-audit"
    }
   ],
-  "ranks": [],
+  "ranks": [
+   {
+    "name": "events.GrowthFundStateLockRank",
+    "rank": 367
+   },
+   {
+    "name": "events.LvbuStateLockRank",
+    "rank": 358
+   },
+   {
+    "name": "events.MoonWheelStateLockRank",
+    "rank": 374
+   },
+   {
+    "name": "events.NewDateStateLockRank",
+    "rank": 369
+   },
+   {
+    "name": "events.OnlineGiftStateLockRank",
+    "rank": 368
+   },
+   {
+    "name": "events.PetGiftStateLockRank",
+    "rank": 365
+   },
+   {
+    "name": "events.SevenLoginStateLockRank",
+    "rank": 359
+   },
+   {
+    "name": "events.SkinconsumeStateLockRank",
+    "rank": 356
+   },
+   {
+    "name": "events.SolarWheelStateLockRank",
+    "rank": 366
+   },
+   {
+    "name": "events.ZhugeStateLockRank",
+    "rank": 357
+   }
+  ],
   "row_lock_methods": {
    "ota_settings": [
     "otastore.LockSettingsTx"
@@ -264,6 +305,7 @@
  "name": "otarelease",
  "pushes": [],
  "stores": [
+  "internal/adapters/postgres/eventstore",
   "internal/adapters/postgres/otastore"
  ],
  "tables": {
@@ -275,6 +317,7 @@
    "ota_settings"
   ],
   "read": [
+   "event_occurrences",
    "ota_asset_misses",
    "ota_asset_served_daily",
    "ota_settings"

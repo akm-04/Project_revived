@@ -33,6 +33,11 @@ type roomRoleKey struct {
 	Role domainrt.PhysicalRole
 }
 
+type accountRoleKey struct {
+	Account identity.AccountID
+	Role    domainrt.PhysicalRole
+}
+
 // SessionMetadata is the immutable admission/liveness snapshot attached to one
 // physical realtime socket generation. It is routing evidence only; canonical
 // gameplay and identity truth remain with their existing owners.
@@ -132,18 +137,20 @@ func (s *registrySession) retire() {
 // secondary indices are delivery projections and never collapse all contexts
 // for one player into a global winner.
 type ConnectionRegistry struct {
-	mu       sync.Mutex
-	next     uint64
-	by       map[registryKey]*registrySession
-	byPlayer map[playerRoleKey]map[uint64]*registrySession
-	byRoom   map[roomRoleKey]map[uint64]*registrySession
+	mu        sync.Mutex
+	next      uint64
+	by        map[registryKey]*registrySession
+	byPlayer  map[playerRoleKey]map[uint64]*registrySession
+	byRoom    map[roomRoleKey]map[uint64]*registrySession
+	byAccount map[accountRoleKey]map[uint64]*registrySession
 }
 
 func NewConnectionRegistry() *ConnectionRegistry {
 	return &ConnectionRegistry{
-		by:       make(map[registryKey]*registrySession),
-		byPlayer: make(map[playerRoleKey]map[uint64]*registrySession),
-		byRoom:   make(map[roomRoleKey]map[uint64]*registrySession),
+		by:        make(map[registryKey]*registrySession),
+		byPlayer:  make(map[playerRoleKey]map[uint64]*registrySession),
+		byRoom:    make(map[roomRoleKey]map[uint64]*registrySession),
+		byAccount: make(map[accountRoleKey]map[uint64]*registrySession),
 	}
 }
 
@@ -240,6 +247,20 @@ func (r *ConnectionRegistry) ByPlayerRole(playerID identity.PlayerID, role domai
 	return out
 }
 
+// ByAccountRole reports the admitted sockets of one account for a physical
+// role, oldest generation first. The harness delivery channel resolves the one
+// live World session of a bench target through it; it is routing evidence, not
+// gameplay authority.
+func (r *ConnectionRegistry) ByAccountRole(account identity.AccountID, role domainrt.PhysicalRole) []SessionHandle {
+	if r == nil || account.UUID().IsZero() || !role.Valid() {
+		return nil
+	}
+	r.mu.Lock()
+	out := snapshotSessions(r.byAccount[accountRoleKey{Account: account, Role: role}])
+	r.mu.Unlock()
+	return out
+}
+
 func (r *ConnectionRegistry) ByRoomRole(roomID int64, role domainrt.PhysicalRole) []SessionHandle {
 	if r == nil || roomID <= 0 || !role.Valid() {
 		return nil
@@ -261,6 +282,11 @@ func (r *ConnectionRegistry) addIndicesLocked(s *registrySession) {
 		r.byRoom[rk] = make(map[uint64]*registrySession)
 	}
 	r.byRoom[rk][s.meta.RegistryGeneration] = s
+	ak := accountRoleKey{Account: s.meta.AccountID, Role: s.meta.PhysicalRole}
+	if r.byAccount[ak] == nil {
+		r.byAccount[ak] = make(map[uint64]*registrySession)
+	}
+	r.byAccount[ak][s.meta.RegistryGeneration] = s
 }
 
 func (r *ConnectionRegistry) removeIndicesLocked(s *registrySession) {
@@ -276,6 +302,13 @@ func (r *ConnectionRegistry) removeIndicesLocked(s *registrySession) {
 		delete(bucket, s.meta.RegistryGeneration)
 		if len(bucket) == 0 {
 			delete(r.byRoom, rk)
+		}
+	}
+	ak := accountRoleKey{Account: s.meta.AccountID, Role: s.meta.PhysicalRole}
+	if bucket := r.byAccount[ak]; bucket != nil {
+		delete(bucket, s.meta.RegistryGeneration)
+		if len(bucket) == 0 {
+			delete(r.byAccount, ak)
 		}
 	}
 }

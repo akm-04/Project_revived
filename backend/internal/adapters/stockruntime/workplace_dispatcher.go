@@ -13,11 +13,12 @@ import (
 	"gxb.local/backend/v2/internal/protocol/httpedge"
 )
 
-var WorkplaceMIDs = []uint16{528, 530, 531, 532, 533}
+var WorkplaceMIDs = []uint16{528, 529, 530, 531, 532, 533}
 
 type WorkplacePort interface {
 	Load(context.Context, identity.ActorContext, operation.Context) (map[string]any, error)
 	SP(context.Context, identity.ActorContext, operation.Context) (map[string]any, error)
+	BuySP(context.Context, identity.ActorContext, operation.Context) (map[string]any, error)
 	Log(context.Context, identity.ActorContext, operation.Context) (map[string]any, error)
 	Dispatch(context.Context, identity.ActorContext, app.Dispatch, operation.Context) (map[string]any, error)
 	Claim(context.Context, identity.ActorContext, int64, operation.Context) (map[string]any, error)
@@ -40,13 +41,15 @@ func (m WorkplaceDispatcher) Dispatch(c context.Context, r httpedge.DispatchRequ
 	var body map[string]any
 	var err error
 	switch r.Envelope.MID {
-	case 528, 530, 533:
+	case 528, 529, 530, 533:
 		if !onlyStockGameplayParams(p) {
 			return bad
 		}
 		switch r.Envelope.MID {
 		case 528:
 			body, err = m.Service.SP(c, a, op)
+		case 529:
+			body, err = m.Service.BuySP(c, a, op)
 		case 530:
 			body, err = m.Service.Load(c, a, op)
 		case 533:

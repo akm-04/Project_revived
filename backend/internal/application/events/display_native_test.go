@@ -126,7 +126,7 @@ func TestDisplayOccurrenceGrantsNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := claims.Claim(context.Background(), actor, op, displayGrantActivityID, 1, 1); !errors.Is(err, appevents.ErrClaimRejected) {
+	if _, err := claims.Claim(context.Background(), actor, op, appevents.RewardRequest{ActivityID: displayGrantActivityID, AwardID: 1, Choice: 1, HasAward: true}); !errors.Is(err, appevents.ErrClaimRejected) {
 		t.Fatalf("a DISPLAY claim must be refused, got %v", err)
 	}
 	if count := e4ClaimCount(t, p, occurrence.ID); count != 0 {

@@ -118,6 +118,42 @@ func TestOccurrenceCourageAndDefeat(t *testing.T) {
 	}
 }
 
+func TestOccurrenceFixedCycleAndDefaultReset(t *testing.T) {
+	catalog := sourceCatalog(t)
+	occurrence := Occurrence{LogicalServerID: 1, Generation: 1, CurrentBoss: 10013, Courage: 0, CycleMode: FixedCycleMode, CycleBossIDs: []int64{10013, 10014}}
+	if err := occurrence.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	boss, ok := catalog.Boss(10013)
+	if !ok {
+		t.Fatal("missing 10013")
+	}
+	occurrence.Courage = boss.NeedBrave
+	if defeated, restarted := occurrence.Defeat(catalog); len(defeated) != 1 || restarted || occurrence.CurrentBoss != 10014 || occurrence.Generation != 1 {
+		t.Fatalf("fixed step %v restarted=%v occurrence=%+v", defeated, restarted, occurrence)
+	}
+	boss, ok = catalog.Boss(10014)
+	if !ok {
+		t.Fatal("missing 10014")
+	}
+	occurrence.Courage = boss.NeedBrave
+	if defeated, restarted := occurrence.Defeat(catalog); len(defeated) != 1 || !restarted || occurrence.CurrentBoss != 10013 || occurrence.Courage != 0 || occurrence.Generation != 2 {
+		t.Fatalf("fixed wrap %v restarted=%v occurrence=%+v", defeated, restarted, occurrence)
+	}
+	occurrence.CycleMode, occurrence.CycleBossIDs = "", nil
+	boss, ok = catalog.Boss(10012)
+	if !ok {
+		t.Fatal("missing 10012")
+	}
+	occurrence.CurrentBoss, occurrence.Courage = 10012, boss.NeedBrave
+	if defeated, restarted := occurrence.Defeat(catalog); len(defeated) != 1 || restarted || occurrence.CurrentBoss != 10013 {
+		t.Fatalf("default chain %v restarted=%v occurrence=%+v", defeated, restarted, occurrence)
+	}
+	if ValidCycle(nil) || ValidCycle([]int64{10011, 10011}) || ValidCycle([]int64{10010}) || !ValidCycle([]int64{10015, 10011}) {
+		t.Fatal("cycle validation")
+	}
+}
+
 func TestPlayerResetBestHitAndSweep(t *testing.T) {
 	at := time.Date(2026, 10, 31, 12, 0, 0, 0, time.FixedZone("GMT+8", 8*3600))
 	day := modes.Day(at)
@@ -178,6 +214,35 @@ func TestRankOrderAndTies(t *testing.T) {
 	total.AddHurt(5, 6)
 	if total.Hurt != 15 || total.FirstHurtAt != 4 {
 		t.Fatal(total)
+	}
+}
+
+func TestCycleDocumentValidation(t *testing.T) {
+	valid := []CycleDocument{
+		{All: true, Mode: CycleDefault},
+		{Server: 1, Mode: CycleDefault},
+		{Server: 1, Mode: CycleCurrentBoss, BossIDs: []int64{10012}},
+		{All: true, Mode: FixedCycleMode, BossIDs: []int64{10013, 10014}},
+	}
+	for _, document := range valid {
+		if err := document.Validate(); err != nil {
+			t.Fatalf("valid document refused: %+v", document)
+		}
+	}
+	invalid := []CycleDocument{
+		{Mode: CycleDefault},
+		{All: true, Server: 1, Mode: CycleDefault},
+		{All: true, Mode: "bogus"},
+		{All: true, Mode: CycleDefault, BossIDs: []int64{10011}},
+		{All: true, Mode: CycleCurrentBoss, BossIDs: []int64{10011, 10012}},
+		{All: true, Mode: CycleCurrentBoss, BossIDs: []int64{10016}},
+		{All: true, Mode: FixedCycleMode, BossIDs: []int64{10011, 10011}},
+		{All: true, Mode: FixedCycleMode},
+	}
+	for _, document := range invalid {
+		if err := document.Validate(); err == nil {
+			t.Fatalf("invalid document accepted: %+v", document)
+		}
 	}
 }
 

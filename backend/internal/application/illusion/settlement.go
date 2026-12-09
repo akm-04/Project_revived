@@ -7,11 +7,14 @@ import (
 	"slices"
 	"time"
 
+	cb "gxb.local/backend/v2/internal/application/combat"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	"gxb.local/backend/v2/internal/application/i5"
+	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
 	d "gxb.local/backend/v2/internal/domain/illusion"
+	"gxb.local/backend/v2/internal/domain/sharedroom"
 	"gxb.local/backend/v2/internal/foundation/ids"
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/tx"
@@ -88,7 +91,101 @@ func (r Reconciler) Reconcile(c context.Context, timed gen.TimedOperation, limit
 		_, err := s.Store.PurgeExpiredReportsTx(c, sc.Tx, sc.Operation.DecisionAt(), s.RetentionDays, int64(limit))
 		return err
 	})
+	if err != nil {
+		return out, err
+	}
+	scanned, settled, skipped, err := s.completeRoomAttempts(c, timed.Operation(), max(limit-out.Scanned, 0))
+	out.Scanned += scanned
+	out.Settled += settled
+	out.Noops += skipped
 	return out, err
+}
+
+// completeRoomAttempts resolves and settles the due client battle attempts of
+// this mode outside room membership (A-270). A closed room has no request path
+// left, so the reconciler owns the terminal SERVER fallback and the frozen
+// roster's settlement.
+func (s Mode) completeRoomAttempts(c context.Context, op operation.Context, limit int) (scanned, settled, skipped int, err error) {
+	if limit < 1 {
+		return 0, 0, 0, nil
+	}
+	now, err := s.Timed.Binder.Time.Now(c)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	return s.Combat.CompleteRoomAttempts(c, "ILLUSION", now, limit, func(attempt cd.Attempt) error {
+		return s.completeRoomAttempt(c, op, attempt)
+	})
+}
+
+func (s Mode) completeRoomAttempt(c context.Context, op operation.Context, attempt cd.Attempt) error {
+	server, roomID, err := cb.RoomRef(attempt.Locator)
+	if err != nil {
+		return err
+	}
+	if _, err = s.Combat.Resolve(c, op, attempt.ID); err != nil {
+		return err
+	}
+	_, found, err := s.RoomStore.ReadRoomTx(c, s.Fresh, roomID)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return s.settleDetachedTeamAttempt(c, op, attempt, server, roomID)
+	}
+	occurrence, err := attemptOccurrence(server, attempt)
+	if err != nil {
+		return err
+	}
+	_, _, err = s.Timed.Run(c, op, profile(), tx.Options{Isolation: tx.Serializable}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
+		locked, found, err := s.RoomStore.LockRoomTx(c, sc.Tx, roomID)
+		if err != nil || !found {
+			return err
+		}
+		members, err := s.Combat.AttemptMembersTx(c, sc.Tx, attempt.ID)
+		if err != nil {
+			return err
+		}
+		if _, err = s.Players.LockPlayerRootsTx(c, sc.Tx, locked.LogicalServerID, members); err != nil {
+			return err
+		}
+		_, err = s.settleTeamAttempt(c, sc, &locked, attempt.ID, occurrence, sc.Operation.DecisionAt(), nil)
+		return err
+	})
+	return err
+}
+
+// settleDetachedTeamAttempt finishes a due attempt whose room row was purged.
+// The frozen locator, generation and roster are enough: the room contributes
+// only its id and server, and the TerminalTx receipt settles each member once.
+func (s Mode) settleDetachedTeamAttempt(c context.Context, op operation.Context, attempt cd.Attempt, server identity.LogicalServerID, roomID int64) error {
+	occurrence, err := attemptOccurrence(server, attempt)
+	if err != nil {
+		return err
+	}
+	room := sharedroom.Room{ID: roomID, LogicalServerID: server}
+	_, _, err = s.Timed.Run(c, op, profile(), tx.Options{Isolation: tx.Serializable}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
+		members, err := s.Combat.AttemptMembersTx(c, sc.Tx, attempt.ID)
+		if err != nil {
+			return err
+		}
+		if _, err = s.Players.LockPlayerRootsTx(c, sc.Tx, server, members); err != nil {
+			return err
+		}
+		_, err = s.settleTeamAttempt(c, sc, &room, attempt.ID, occurrence, sc.Operation.DecisionAt(), nil)
+		return err
+	})
+	return err
+}
+
+// attemptOccurrence rebuilds the occurrence the attempt froze from its
+// generation, never from the occurrence open at settlement time.
+func attemptOccurrence(server identity.LogicalServerID, attempt cd.Attempt) (d.Occurrence, error) {
+	var roomID, openDay, campaignID int64
+	if _, err := fmt.Sscanf(attempt.GenerationRef, "ILLUSION_TEAM/%d/%d/%d", &roomID, &openDay, &campaignID); err != nil {
+		return d.Occurrence{}, cd.ErrInvalid
+	}
+	return d.Occurrence{LogicalServerID: int64(server), CampaignID: campaignID, OpenDay: openDay}, nil
 }
 
 // shortcut: one occurrence's participants and guild members all settle inside

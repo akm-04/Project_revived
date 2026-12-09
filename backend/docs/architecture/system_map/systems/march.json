@@ -201,8 +201,10 @@
    "i9_5a_march.json"
   ],
   "unit": [
+   "reward_hooks_test.go",
    "scale_coherence_test.go",
    "settle_balance_test.go",
+   "settle_exchange_test.go",
    "start_choice_conformance_test.go"
   ]
  }

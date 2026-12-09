@@ -118,7 +118,7 @@ func (s Service) ReadAwakening(ctx context.Context, actor identity.ActorContext,
 		return nil, e
 	}
 	var body map[string]any
-	_, e = s.Runner.Run(ctx, timed.Operation(), s.profile(), tx.Options{Isolation: tx.Serializable}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(ctx context.Context, tr tx.Scope) error {
+	_, e = s.Runner.Run(ctx, timed.Operation(), s.profile(), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, nil, func(ctx context.Context, tr tx.Scope) error {
 		if e := s.Store.FenceActorTx(ctx, tr.Tx, actor, scope.DecisionAt); e != nil {
 			return e
 		}

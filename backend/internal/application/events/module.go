@@ -1,6 +1,9 @@
 package events
 
-import "gxb.local/backend/v2/internal/application/operator"
+import (
+	"gxb.local/backend/v2/internal/application/operator"
+	eventsdomain "gxb.local/backend/v2/internal/domain/events"
+)
 
 // Module is the events module (I11A_ARCHITECTURE_V1 section 2): the definition,
 // schedule and occurrence commands plus the bounded occurrence list read.
@@ -20,6 +23,7 @@ func (commands Commands) Module() operator.Module {
 			}, Handler: commands.definitionListHandler},
 			{Name: "events.schedule", Class: operator.ClassLive, Help: "Create one occurrence per logical server after the OTA coverage gate; a global scope covers every current and future server.", Fields: []operator.Field{
 				operator.NewField("activity_id", operator.FieldInt, true, "client activity id"),
+				operator.NewField("run_id", operator.FieldInt, false, "staged skin-event run id from events.run.list; it must belong to activity_id and be carried by both active OTA releases"),
 				operator.NewField("scope", operator.FieldString, false, "server (default) or global (all current and future servers)").WithEnum(scheduleScopeServer, scheduleScopeGlobal),
 				operator.NewField("logical_server_ids", operator.FieldArray, false, "one to one hundred servers for a server-scope schedule"),
 				operator.NewField("start", operator.FieldString, false, "RFC3339 start; omitted starts at the next 05:00 GMT+8 boundary"),
@@ -44,6 +48,15 @@ func (commands Commands) Module() operator.Module {
 				occurrenceField(),
 				operator.NewField("limit", operator.FieldInt, false, "claim page size").Bounded(1, MaxClaimsLimit),
 			}, Handler: commands.occurrenceShowHandler},
+			{Name: "events.run.validate", Class: operator.ClassLive, Help: "Validate and compile one configurable event run without staging it.", Fields: runDefinitionFields(), Handler: commands.runValidateHandler},
+			{Name: "events.run.stage", Class: operator.ClassLive, Help: "Validate and store one immutable configurable event run.", Fields: runDefinitionFields(), Handler: commands.runStageHandler},
+			{Name: "events.run.list", Class: operator.ClassLive, Help: "List staged configurable event runs, newest first.", Fields: []operator.Field{
+				operator.NewField("limit", operator.FieldInt, false, "page size").Bounded(1, 100),
+				operator.NewField("after", operator.FieldInt, false, "run_id of the previous page's last row"),
+			}, Handler: commands.runListHandler},
+			{Name: "events.run.show", Class: operator.ClassLive, Help: "Show one staged configurable event run, its definition and its catalogue.", Fields: []operator.Field{
+				operator.NewField("run_id", operator.FieldInt, true, "staged run id from events.run.list"),
+			}, Handler: commands.runShowHandler},
 		},
 		Reads: []operator.Read{
 			{Name: "events.list", Help: "One page of occurrences, newest start first; without server, the global groups plus server-only occurrences.", Fields: []operator.Field{
@@ -54,7 +67,17 @@ func (commands Commands) Module() operator.Module {
 				operator.NewField("limit", operator.FieldInt, false, "page size").Bounded(1, MaxListLimit),
 				operator.NewField("cursor", operator.FieldString, false, "next_cursor of the previous page"),
 			}},
+			{Name: "events.asset_status", Help: "Generated asset completeness per activity; an activity the generated file does not carry answers UNKNOWN.", Fields: []operator.Field{
+				operator.NewField("activity_id", operator.FieldInt, false, "client activity id; omitted returns the whole catalogue"),
+			}},
 		},
+	}
+}
+
+func runDefinitionFields() []operator.Field {
+	return []operator.Field{
+		operator.NewField("definition", operator.FieldObject, true, "the configurable run definition: skin_consume_pair or academy_market (rule 3)"),
+		operator.NewField("art_probe", operator.FieldObject, false, "agent-probed art bytes: role -> {sha256,width,height,decoded}; omit for a code-only template"),
 	}
 }
 
@@ -83,5 +106,7 @@ func definitionFields() []operator.Field {
 		operator.NewField("client_requirements", operator.FieldObject, false, "client content the OTA gate must cover"),
 		operator.NewField("default_days", operator.FieldInt, false, "factory duration when the operator omits one"),
 		operator.NewField("default_start", operator.FieldString, false, "factory start time"),
+		operator.NewField("currency_carryover", operator.FieldString, false, "occurrence-end policy for the event currency; omitted keeps the T0058 recycle contract").WithEnum(string(eventsdomain.CurrencyCarryoverKeep), string(eventsdomain.CurrencyCarryoverClear)),
+		operator.NewField("currency_item_ids", operator.FieldArray, false, "event currency item ids a CLEAR definition wipes at occurrence end"),
 	}
 }

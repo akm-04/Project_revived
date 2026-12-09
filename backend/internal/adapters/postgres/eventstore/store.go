@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gxb.local/backend/v2/internal/adapters/postgres/kernelstore"
 	appevents "gxb.local/backend/v2/internal/application/events"
@@ -42,6 +43,8 @@ type occurrenceRow struct {
 	CancelledAt         *time.Time `json:"cancelled_at"`
 	SettledAt           *time.Time `json:"settled_at"`
 	CreatedAt           time.Time  `json:"created_at"`
+	RunID               *int64     `json:"run_id"`
+	RunSHA256           *string    `json:"run_sha256"`
 }
 
 func (row occurrenceRow) domain() events.Occurrence {
@@ -50,6 +53,7 @@ func (row occurrenceRow) domain() events.Occurrence {
 		StartsAt: row.StartsAt.UTC(), EndsAt: utcPtr(row.EndsAt), ClaimUntil: utcPtr(row.ClaimUntil), Source: row.Source,
 		Revision: row.Revision, GlobalGroupID: row.GlobalGroupID, CreatedByCommand: row.CreatedByCommand, EndedEarlyByCommand: row.EndedEarlyByCommand,
 		CancelledByCommand: row.CancelledByCommand, CancelledAt: utcPtr(row.CancelledAt), SettledAt: utcPtr(row.SettledAt), CreatedAt: row.CreatedAt.UTC(),
+		RunID: row.RunID, RunSHA256: row.RunSHA256,
 	}
 }
 
@@ -68,7 +72,7 @@ const occurrenceColumns = `jsonb_build_object(
 	'global_group_id',global_group_id,
 	'created_by_command',created_by_command,'ended_early_by_command',ended_early_by_command,
 	'cancelled_by_command',cancelled_by_command,'cancelled_at',cancelled_at,
-	'settled_at',settled_at,'created_at',created_at)`
+	'settled_at',settled_at,'created_at',created_at,'run_id',run_id,'run_sha256',run_sha256)`
 
 func decodeOccurrences(raw string) ([]events.Occurrence, error) {
 	var rows []occurrenceRow
@@ -100,7 +104,7 @@ func mapWriteError(err error) error {
 	return err
 }
 
-const selectDefinition = `SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 AND revision=$2`
+const selectDefinition = `SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 AND revision=$2`
 
 type definitionRow struct {
 	ActivityID         int64     `json:"activity_id"`
@@ -110,6 +114,7 @@ type definitionRow struct {
 	DeployedByCommand  string    `json:"deployed_by_command"`
 	DeployedAt         time.Time `json:"deployed_at"`
 	SyncConflictSHA256 string    `json:"sync_conflict_sha256"`
+	ContentRevision    string    `json:"content_revision"`
 }
 
 func scanDefinition(row *definitionRow) (*appevents.DefinitionRecord, error) {
@@ -117,7 +122,7 @@ func scanDefinition(row *definitionRow) (*appevents.DefinitionRecord, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &appevents.DefinitionRecord{ActivityID: row.ActivityID, Revision: row.Revision, Body: definition, SHA256: row.SHA256, DeployedByCommand: row.DeployedByCommand, DeployedAt: row.DeployedAt.UTC(), SyncConflictSHA256: row.SyncConflictSHA256}, nil
+	return &appevents.DefinitionRecord{ActivityID: row.ActivityID, Revision: row.Revision, Body: definition, SHA256: row.SHA256, DeployedByCommand: row.DeployedByCommand, DeployedAt: row.DeployedAt.UTC(), SyncConflictSHA256: row.SyncConflictSHA256, ContentRevision: row.ContentRevision}, nil
 }
 
 // DefinitionTx reads one immutable revision.
@@ -126,7 +131,7 @@ func (Store) DefinitionTx(ctx context.Context, query tx.Queryer, activityID, rev
 		return nil, errInvalid
 	}
 	var row definitionRow
-	if err := query.QueryRow(ctx, selectDefinition, activityID, revision).Scan(&row.ActivityID, &row.Revision, &row.Body, &row.SHA256, &row.DeployedByCommand, &row.DeployedAt); err != nil {
+	if err := query.QueryRow(ctx, selectDefinition, activityID, revision).Scan(&row.ActivityID, &row.Revision, &row.Body, &row.SHA256, &row.DeployedByCommand, &row.DeployedAt, &row.ContentRevision); err != nil {
 		if errors.Is(err, kernelstore.ErrNoRows) {
 			return nil, nil
 		}
@@ -135,7 +140,7 @@ func (Store) DefinitionTx(ctx context.Context, query tx.Queryer, activityID, rev
 	return scanDefinition(&row)
 }
 
-const selectLatestDefinition = `SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at FROM event_definitions WHERE activity_id=$1 ORDER BY revision DESC LIMIT 1`
+const selectLatestDefinition = `SELECT activity_id,revision,body::text,sha256,deployed_by_command,deployed_at,COALESCE(content_revision,'') FROM event_definitions WHERE activity_id=$1 ORDER BY revision DESC LIMIT 1`
 
 // LatestDefinitionTx reads the newest deployed revision of an activity.
 func (Store) LatestDefinitionTx(ctx context.Context, query tx.Queryer, activityID int64) (*appevents.DefinitionRecord, error) {
@@ -143,7 +148,7 @@ func (Store) LatestDefinitionTx(ctx context.Context, query tx.Queryer, activityI
 		return nil, errInvalid
 	}
 	var row definitionRow
-	if err := query.QueryRow(ctx, selectLatestDefinition, activityID).Scan(&row.ActivityID, &row.Revision, &row.Body, &row.SHA256, &row.DeployedByCommand, &row.DeployedAt); err != nil {
+	if err := query.QueryRow(ctx, selectLatestDefinition, activityID).Scan(&row.ActivityID, &row.Revision, &row.Body, &row.SHA256, &row.DeployedByCommand, &row.DeployedAt, &row.ContentRevision); err != nil {
 		if errors.Is(err, kernelstore.ErrNoRows) {
 			return nil, nil
 		}
@@ -155,9 +160,10 @@ func (Store) LatestDefinitionTx(ctx context.Context, query tx.Queryer, activityI
 const listDefinitions = `SELECT COALESCE(jsonb_agg(jsonb_build_object(
 	'activity_id',activity_id,'revision',revision,'body',body::text,'sha256',sha256,
 	'deployed_by_command',deployed_by_command,'deployed_at',deployed_at,
-	'sync_conflict_sha256',COALESCE(sync_conflict_sha256,'')) ORDER BY activity_id,revision DESC),'[]'::jsonb)::text
+	'sync_conflict_sha256',COALESCE(sync_conflict_sha256,''),
+	'content_revision',COALESCE(content_revision,'')) ORDER BY activity_id,revision DESC),'[]'::jsonb)::text
 FROM (
-	SELECT d.activity_id,d.revision,d.body,d.sha256,d.deployed_by_command,d.deployed_at,c.shipped_sha256 AS sync_conflict_sha256
+	SELECT d.activity_id,d.revision,d.body,d.sha256,d.deployed_by_command,d.deployed_at,d.content_revision,c.shipped_sha256 AS sync_conflict_sha256
 	FROM event_definitions d
 	LEFT JOIN event_definition_sync_conflicts c ON c.activity_id=d.activity_id AND c.revision=d.revision
 	WHERE ($1=0 OR d.activity_id=$1)
@@ -190,11 +196,11 @@ func (Store) ListDefinitionsTx(ctx context.Context, query tx.Queryer, activityID
 	return out, nil
 }
 
-const insertDefinition = `INSERT INTO event_definitions(activity_id,revision,body,sha256,deployed_by_command,deployed_at)
-VALUES($1,$2,$3::jsonb,$4,$5,$6)`
+const insertDefinition = `INSERT INTO event_definitions(activity_id,revision,body,sha256,deployed_by_command,deployed_at,content_revision)
+VALUES($1,$2,$3::jsonb,$4,$5,$6,$7)`
 
 // InsertDefinitionTx stores one immutable revision; a duplicate revision is
-// appevents.ErrRevisionExists.
+// appevents.ErrRevisionExists. An empty ContentRevision stores SQL NULL.
 func (Store) InsertDefinitionTx(ctx context.Context, transaction tx.Tx, record appevents.DefinitionRecord, commandKey string, at time.Time) error {
 	if transaction == nil || commandKey == "" || at.IsZero() || record.ActivityID <= 0 || record.Revision <= 0 || record.SHA256 == "" {
 		return errInvalid
@@ -203,7 +209,7 @@ func (Store) InsertDefinitionTx(ctx context.Context, transaction tx.Tx, record a
 	if err != nil {
 		return err
 	}
-	effect, err := transaction.Exec(ctx, insertDefinition, record.ActivityID, record.Revision, string(body), record.SHA256, commandKey, at.UTC())
+	effect, err := transaction.Exec(ctx, insertDefinition, record.ActivityID, record.Revision, string(body), record.SHA256, commandKey, at.UTC(), nullableText(record.ContentRevision))
 	if err != nil {
 		return mapWriteError(err)
 	}
@@ -285,8 +291,8 @@ func (Store) OverlapsTx(ctx context.Context, query tx.Queryer, server, activityI
 
 const insertOccurrence = `INSERT INTO event_occurrences(
 	logical_server_id,activity_id,definition_revision,starts_at,ends_at,claim_until,source,revision,
-	global_group_id,created_by_command,cancelled_by_command,cancelled_at,settled_at,created_at)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,NULL,NULL,$11) RETURNING id`
+	global_group_id,created_by_command,cancelled_by_command,cancelled_at,settled_at,created_at,run_id,run_sha256)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,NULL,NULL,$11,$12,$13) RETURNING id`
 
 // InsertOccurrenceTx stores one occurrence; the overlap exclusion maps to
 // appevents.ErrOccurrenceOverlap.
@@ -302,7 +308,7 @@ func (Store) InsertOccurrenceTx(ctx context.Context, transaction tx.Tx, occurren
 	err := transaction.QueryRow(ctx, insertOccurrence,
 		occurrence.LogicalServerID, occurrence.ActivityID, occurrence.DefinitionRevision, occurrence.StartsAt.UTC(),
 		utcPtr(occurrence.EndsAt), utcPtr(occurrence.ClaimUntil), occurrence.Source, occurrence.Revision,
-		occurrence.GlobalGroupID, command, occurrence.CreatedAt.UTC(),
+		occurrence.GlobalGroupID, command, occurrence.CreatedAt.UTC(), occurrence.RunID, occurrence.RunSHA256,
 	).Scan(&id)
 	if err != nil {
 		return 0, mapWriteError(err)
@@ -312,8 +318,8 @@ func (Store) InsertOccurrenceTx(ctx context.Context, transaction tx.Tx, occurren
 
 const insertGroupOccurrence = `INSERT INTO event_occurrences(
 	logical_server_id,activity_id,definition_revision,starts_at,ends_at,claim_until,source,revision,
-	global_group_id,created_by_command,cancelled_by_command,cancelled_at,settled_at,created_at)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,NULL,NULL,$11)
+	global_group_id,created_by_command,cancelled_by_command,cancelled_at,settled_at,created_at,run_id,run_sha256)
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NULL,NULL,NULL,$11,$12,$13)
 ON CONFLICT (global_group_id, logical_server_id) DO NOTHING RETURNING id`
 
 // InsertGroupOccurrenceTx stores one group occurrence unless the server already
@@ -331,7 +337,7 @@ func (Store) InsertGroupOccurrenceTx(ctx context.Context, transaction tx.Tx, occ
 	err := transaction.QueryRow(ctx, insertGroupOccurrence,
 		occurrence.LogicalServerID, occurrence.ActivityID, occurrence.DefinitionRevision, occurrence.StartsAt.UTC(),
 		utcPtr(occurrence.EndsAt), utcPtr(occurrence.ClaimUntil), occurrence.Source, occurrence.Revision,
-		occurrence.GlobalGroupID, command, occurrence.CreatedAt.UTC(),
+		occurrence.GlobalGroupID, command, occurrence.CreatedAt.UTC(), occurrence.RunID, occurrence.RunSHA256,
 	).Scan(&id)
 	if errors.Is(err, kernelstore.ErrNoRows) {
 		return 0, false, nil
@@ -389,6 +395,29 @@ func (Store) ActiveOccurrencesTx(ctx context.Context, query tx.Queryer, server i
 	}
 	var raw string
 	if err := query.QueryRow(ctx, selectActiveOccurrences, server, at.UTC()).Scan(&raw); err != nil {
+		return nil, err
+	}
+	return decodeOccurrences(raw)
+}
+
+// selectNoticeWindow is T0080's lobby-notice source: this server's own
+// occurrences that are running or claimable now, or still scheduled. A global
+// group is copied to every server that could take it, so a local skip or
+// cancellation must not leak another server's copy. Cancelled and settled rows
+// stay in the result and publication applies the lifecycle state, keeping this
+// read free of policy.
+const selectNoticeWindow = `SELECT COALESCE(jsonb_agg(` + occurrenceColumns + ` ORDER BY activity_id, starts_at, id),'[]'::jsonb)::text
+FROM event_occurrences
+WHERE logical_server_id=$1
+AND (starts_at > $2 OR ends_at IS NULL OR ends_at > $2 OR claim_until > $2)`
+
+// NoticeWindowTx reads the lobby-notice window of one server.
+func (Store) NoticeWindowTx(ctx context.Context, query tx.Queryer, server int64, at time.Time) ([]events.Occurrence, error) {
+	if query == nil || server <= 0 || at.IsZero() {
+		return nil, errInvalid
+	}
+	var raw string
+	if err := query.QueryRow(ctx, selectNoticeWindow, server, at.UTC()).Scan(&raw); err != nil {
 		return nil, err
 	}
 	return decodeOccurrences(raw)
@@ -724,6 +753,64 @@ func (Store) HasClaimTx(ctx context.Context, query tx.Queryer, playerID, occurre
 	return claimed, nil
 }
 
+const occurrenceAwardClaimExists = `SELECT EXISTS(
+	SELECT 1 FROM player_event_claims WHERE occurrence_id=$1 AND player_id=$2 AND period=$3
+)`
+
+const periodClaimOutsideOccurrence = `SELECT EXISTS(
+	SELECT 1 FROM player_event_claims WHERE player_id=$1 AND tier=$2 AND period=$3 AND occurrence_id<>$4
+)`
+
+// OccurrenceAwardClaimTx reports whether one player holds the occurrence-scoped
+// award marker stored under awardKey, whatever its tier.
+func (Store) OccurrenceAwardClaimTx(ctx context.Context, query tx.Queryer, occurrenceID, playerID int64, awardKey string) (bool, error) {
+	if query == nil || occurrenceID <= 0 || playerID <= 0 || !validAwardKey(awardKey) {
+		return false, errInvalid
+	}
+	var claimed bool
+	if err := query.QueryRow(ctx, occurrenceAwardClaimExists, occurrenceID, playerID, awardKey).Scan(&claimed); err != nil {
+		return false, err
+	}
+	return claimed, nil
+}
+
+// PeriodClaimOutsideOccurrenceTx reports whether one player holds a claim of
+// this tier and period in a different occurrence. A family whose claim window
+// spans occurrences (month card 1173) uses it so the occurrence cannot make a
+// window claim look unclaimed. The shared player root lock serializes the
+// caller's check and insert.
+func (Store) PeriodClaimOutsideOccurrenceTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID, tier int64, period string) (bool, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 || tier <= 0 ||
+		!utf8.ValidString(period) || utf8.RuneCountInString(period) < 1 || utf8.RuneCountInString(period) > 32 {
+		return false, errInvalid
+	}
+	var claimed bool
+	if err := query.QueryRow(ctx, periodClaimOutsideOccurrence, playerID, tier, period, occurrenceID).Scan(&claimed); err != nil {
+		return false, err
+	}
+	return claimed, nil
+}
+
+const countOccurrenceAwardClaims = `SELECT COUNT(*) FROM player_event_claims WHERE occurrence_id=$1 AND period=$2`
+
+// CountOccurrenceAwardClaimsTx counts the award markers one occurrence holds
+// under awardKey. A server total is this bounded aggregate, never a page.
+func (Store) CountOccurrenceAwardClaimsTx(ctx context.Context, query tx.Queryer, occurrenceID int64, awardKey string) (int64, error) {
+	if query == nil || occurrenceID <= 0 || !validAwardKey(awardKey) {
+		return 0, errInvalid
+	}
+	var count int64
+	if err := query.QueryRow(ctx, countOccurrenceAwardClaims, occurrenceID, awardKey).Scan(&count); err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
+// validAwardKey bounds an award marker to the claim ledger's period column.
+func validAwardKey(awardKey string) bool {
+	return utf8.ValidString(awardKey) && utf8.RuneCountInString(awardKey) >= 1 && utf8.RuneCountInString(awardKey) <= 32
+}
+
 const activeHooks = `SELECT COALESCE(jsonb_agg(hook ORDER BY occurrence_id,ordinality),'[]'::jsonb)::text FROM (
 	SELECT o.id AS occurrence_id,h.hook,h.ord AS ordinality
 	FROM event_occurrences o
@@ -755,10 +842,28 @@ func (Store) ActiveHooksTx(ctx context.Context, query tx.Queryer, server int64, 
 const selectClaim = `SELECT player_id,occurrence_id,tier,period,choice,claimed_at,grant_receipt,COALESCE(award_body::text,''),payload_version
 FROM player_event_claims WHERE player_id=$1 AND occurrence_id=$2 AND tier=$3 AND period=$4`
 
+// ClaimTx reads one exact claim row by its full primary key. A missing row is
+// nil; every other failure propagates, and the read never inserts.
+func (Store) ClaimTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID, tier int64, period string) (*appevents.Claim, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 || tier <= 0 || !utf8.ValidString(period) || utf8.RuneCountInString(period) < 1 || utf8.RuneCountInString(period) > 32 {
+		return nil, errInvalid
+	}
+	var row claimRow
+	if err := query.QueryRow(ctx, selectClaim, playerID, occurrenceID, tier, period).
+		Scan(&row.PlayerID, &row.OccurrenceID, &row.Tier, &row.Period, &row.Choice, &row.ClaimedAt, &row.GrantReceipt, &row.AwardBody, &row.PayloadVersion); err != nil {
+		if errors.Is(err, kernelstore.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	claim := row.domain()
+	return &claim, nil
+}
+
 // InsertClaimTx inserts a claim; on the unique (player, occurrence, tier,
 // period) key it returns the existing row with inserted false.
 func (Store) InsertClaimTx(ctx context.Context, transaction tx.Tx, claim appevents.Claim) (appevents.Claim, bool, error) {
-	if transaction == nil || claim.PlayerID <= 0 || claim.OccurrenceID <= 0 || claim.Tier <= 0 || claim.Period == "" || claim.Choice < 1 || claim.Choice > 3 || claim.ClaimedAt.IsZero() || claim.GrantReceipt == "" {
+	if transaction == nil || claim.PlayerID <= 0 || claim.OccurrenceID <= 0 || claim.Tier <= 0 || claim.Period == "" || claim.Choice < 1 || claim.Choice > 10 || claim.ClaimedAt.IsZero() || claim.GrantReceipt == "" {
 		return appevents.Claim{}, false, errInvalid
 	}
 	if len(claim.AwardBody) != 0 && !json.Valid(claim.AwardBody) {
@@ -795,7 +900,7 @@ WHERE player_id=$1 AND occurrence_id=$2 AND tier=$3 AND period=$4 AND choice=$5`
 // UpdateClaimReplyTx stores the granted MID 231 reply on the claim row, so the
 // same command re-answers it without a second grant (EA-7).
 func (Store) UpdateClaimReplyTx(ctx context.Context, transaction tx.Tx, claim appevents.Claim, body json.RawMessage) error {
-	if transaction == nil || claim.PlayerID <= 0 || claim.OccurrenceID <= 0 || claim.Tier <= 0 || claim.Period == "" || claim.Choice < 1 || claim.Choice > 3 || claim.PayloadVersion < 0 || !json.Valid(body) {
+	if transaction == nil || claim.PlayerID <= 0 || claim.OccurrenceID <= 0 || claim.Tier <= 0 || claim.Period == "" || claim.Choice < 1 || claim.Choice > 10 || claim.PayloadVersion < 0 || !json.Valid(body) {
 		return errInvalid
 	}
 	effect, err := transaction.Exec(ctx, updateClaimReply, claim.PlayerID, claim.OccurrenceID, claim.Tier, claim.Period, claim.Choice, string(body), claim.PayloadVersion)
@@ -836,6 +941,217 @@ func (Store) ClaimsForPlayerTx(ctx context.Context, query tx.Queryer, playerID, 
 		out = append(out, row.domain())
 	}
 	return out, nil
+}
+
+const selectPlayerPeriodPrefixClaims = `SELECT COALESCE(jsonb_agg(jsonb_build_object(	'player_id',player_id,'occurrence_id',occurrence_id,'tier',tier,'period',period,
+	'choice',choice,'claimed_at',claimed_at,'grant_receipt',grant_receipt,
+	'award_body',COALESCE(award_body::text,''),'payload_version',payload_version)
+	ORDER BY (substring(period,length($3)+1))::bigint,tier),'[]'::jsonb)::text
+FROM player_event_claims
+WHERE player_id=$1 AND occurrence_id=$2 AND left(period,length($3))=$3`
+
+// ClaimsForPlayerPeriodPrefixTx reads every claim row of one player occurrence
+// under one period prefix, ordered by the numeric ordinal the period carries
+// after the prefix. It is the lossless history a caller needs when the ordinal
+// or walk of the rows themselves is the state (1050's board walk), so it must
+// not stop at the bounded page. The scan is scoped to one player and one
+// occurrence.
+func (Store) ClaimsForPlayerPeriodPrefixTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID int64, prefix string) ([]appevents.Claim, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 ||
+		!utf8.ValidString(prefix) || utf8.RuneCountInString(prefix) < 1 || utf8.RuneCountInString(prefix) > 32 {
+		return nil, errInvalid
+	}
+	var raw string
+	if err := query.QueryRow(ctx, selectPlayerPeriodPrefixClaims, playerID, occurrenceID, prefix).Scan(&raw); err != nil {
+		return nil, err
+	}
+	var rows []claimRow
+	if err := json.Unmarshal([]byte(raw), &rows); err != nil {
+		return nil, err
+	}
+	out := make([]appevents.Claim, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, row.domain())
+	}
+	return out, nil
+}
+
+const selectPlayerPeriodClaimCounts = `SELECT COALESCE(jsonb_object_agg(choice::text,count),'{}'::jsonb)::text
+FROM (
+	SELECT choice,COUNT(*) AS count FROM player_event_claims
+	WHERE player_id=$1 AND occurrence_id=$2 AND period=$3
+	GROUP BY choice
+	ORDER BY choice
+	LIMIT $4
+) grouped`
+
+// PlayerPeriodClaimCountsTx counts one player's claims of one occurrence in one
+// period per choice, the client tier a caller records in that column. It is one
+// bounded aggregate over the shared claim ledger, never a truncated page, so
+// claims stored on earlier days can never push today's rows past a page
+// boundary.
+func (Store) PlayerPeriodClaimCountsTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID int64, period string, limit int) (map[int64]int64, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 || limit < 1 || limit > 64 ||
+		!utf8.ValidString(period) || utf8.RuneCountInString(period) < 1 || utf8.RuneCountInString(period) > 32 {
+		return nil, errInvalid
+	}
+	var raw string
+	if err := query.QueryRow(ctx, selectPlayerPeriodClaimCounts, playerID, occurrenceID, period, limit).Scan(&raw); err != nil {
+		return nil, err
+	}
+	grouped := make(map[string]int64)
+	if err := json.Unmarshal([]byte(raw), &grouped); err != nil {
+		return nil, err
+	}
+	out := make(map[int64]int64, len(grouped))
+	for key, count := range grouped {
+		choice, err := strconv.ParseInt(key, 10, 64)
+		if err != nil {
+			return nil, err
+		}
+		out[choice] = count
+	}
+	return out, nil
+}
+
+const selectPlayerAwardCounts = `SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text
+FROM (
+	SELECT tier,COUNT(*) AS count FROM player_event_claims
+	WHERE player_id=$1 AND occurrence_id=$2
+	GROUP BY tier
+) grouped`
+
+const selectPlayerAwardPeriodPrefixCounts = `SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text
+FROM (
+	SELECT tier,COUNT(*) AS count FROM player_event_claims
+	WHERE player_id=$1 AND occurrence_id=$2 AND left(period,length($3))=$3
+	GROUP BY tier
+) grouped`
+
+// ClaimCountsByAwardTx counts one player's claims per award (the ledger's tier)
+// of one occurrence. It is one bounded aggregate over the shared claim ledger,
+// never a truncated page, so an unlimited row's purchase ordinal never collides
+// at a page boundary.
+func (Store) ClaimCountsByAwardTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID int64) (map[int64]int64, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 {
+		return nil, errInvalid
+	}
+	return claimAwardCounts(ctx, query, selectPlayerAwardCounts, playerID, occurrenceID)
+}
+
+const selectPlayerAwardPrefixCounts = `SELECT COALESCE(jsonb_object_agg(tier::text,count),'{}'::jsonb)::text
+FROM (
+	SELECT tier,COUNT(*) AS count FROM player_event_claims
+	WHERE player_id=$1 AND occurrence_id=$2 AND left(period,length($3))=$3
+	GROUP BY tier
+) grouped`
+
+// ClaimCountsByAwardPrefixTx counts one player's claims per award (the ledger's
+// tier) of one occurrence inside one period family (day:, draw:, ex:, ...).
+// Families share tier ids, so a caller that mixes draws and exchanges must
+// scope its count by the prefix that names its family. It is one bounded
+// aggregate, never a truncated page.
+func (Store) ClaimCountsByAwardPrefixTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID int64, periodPrefix string) (map[int64]int64, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 ||
+		!utf8.ValidString(periodPrefix) || utf8.RuneCountInString(periodPrefix) < 1 || utf8.RuneCountInString(periodPrefix) > 32 {
+		return nil, errInvalid
+	}
+	return claimAwardCounts(ctx, query, selectPlayerAwardPrefixCounts, playerID, occurrenceID, periodPrefix)
+}
+
+const countAwardBodyItem = `SELECT COUNT(*) FROM player_event_claims
+WHERE player_id=$1 AND occurrence_id=$2
+AND EXISTS (SELECT 1 FROM unnest($3::text[]) AS prefix WHERE left(period,length(prefix))=prefix)
+AND award_body @> jsonb_build_object('awards', jsonb_build_array(jsonb_build_object('table_id',$4::bigint)))`
+
+// CountAwardBodyItemTx counts one player's occurrence claims under the given
+// period prefixes whose stored award body carries one stock table id. It is one
+// complete aggregate over the claim ledger, never a truncated page, so a rare
+// win past the 1000-row page still counts.
+func (Store) CountAwardBodyItemTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID int64, periodPrefixes []string, tableID int64) (int64, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 || tableID <= 0 ||
+		len(periodPrefixes) < 1 || len(periodPrefixes) > 8 {
+		return 0, errInvalid
+	}
+	for _, prefix := range periodPrefixes {
+		if !utf8.ValidString(prefix) || utf8.RuneCountInString(prefix) < 1 || utf8.RuneCountInString(prefix) > 32 {
+			return 0, errInvalid
+		}
+	}
+	var count int64
+	if err := query.QueryRow(ctx, countAwardBodyItem, playerID, occurrenceID, periodPrefixes, tableID).Scan(&count); err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
+func claimAwardCounts(ctx context.Context, query tx.Queryer, statement string, arguments ...any) (map[int64]int64, error) {
+	var raw string
+	if err := query.QueryRow(ctx, statement, arguments...).Scan(&raw); err != nil {
+		return nil, err
+	}
+	grouped := make(map[string]int64)
+	if err := json.Unmarshal([]byte(raw), &grouped); err != nil {
+		return nil, err
+	}
+	out := make(map[int64]int64, len(grouped))
+	for key, count := range grouped {
+		awardID, err := strconv.ParseInt(key, 10, 64)
+		if err != nil {
+			return nil, err
+		}
+		out[awardID] = count
+	}
+	return out, nil
+}
+
+// ClaimCountsByAwardPeriodPrefixTx counts one player's claims per award (the
+// ledger's tier) of one occurrence whose period starts with prefix. A permanent
+// occurrence's weekly family reads only the current week, so its lifetime rows
+// never push the count past a page limit.
+func (Store) ClaimCountsByAwardPeriodPrefixTx(ctx context.Context, query tx.Queryer, playerID, occurrenceID int64, prefix string) (map[int64]int64, error) {
+	if query == nil || playerID <= 0 || occurrenceID <= 0 ||
+		!utf8.ValidString(prefix) || utf8.RuneCountInString(prefix) < 1 || utf8.RuneCountInString(prefix) > 32 {
+		return nil, errInvalid
+	}
+	var raw string
+	if err := query.QueryRow(ctx, selectPlayerAwardPeriodPrefixCounts, playerID, occurrenceID, prefix).Scan(&raw); err != nil {
+		return nil, err
+	}
+	grouped := make(map[string]int64)
+	if err := json.Unmarshal([]byte(raw), &grouped); err != nil {
+		return nil, err
+	}
+	out := make(map[int64]int64, len(grouped))
+	for key, count := range grouped {
+		awardID, err := strconv.ParseInt(key, 10, 64)
+		if err != nil {
+			return nil, err
+		}
+		out[awardID] = count
+	}
+	return out, nil
+}
+
+const countOccurrenceTierPlayers = `SELECT COUNT(*) FROM (
+	SELECT player_id FROM player_event_claims
+	WHERE occurrence_id=$1 AND period=$2 AND tier=ANY($3)
+	GROUP BY player_id HAVING COUNT(DISTINCT tier)=$4
+) completers`
+
+// CountOccurrenceTierPlayersTx counts the distinct players of one occurrence
+// that hold a claim for every requested tier. It is one bounded aggregate over
+// the shared claim ledger, never a truncated page.
+func (Store) CountOccurrenceTierPlayersTx(ctx context.Context, query tx.Queryer, occurrenceID int64, period string, tiers []int64) (int64, error) {
+	if query == nil || occurrenceID <= 0 || len(tiers) == 0 || len(tiers) > 64 ||
+		!utf8.ValidString(period) || utf8.RuneCountInString(period) < 1 || utf8.RuneCountInString(period) > 32 {
+		return 0, errInvalid
+	}
+	var count int64
+	if err := query.QueryRow(ctx, countOccurrenceTierPlayers, occurrenceID, period, tiers, len(tiers)).Scan(&count); err != nil {
+		return 0, err
+	}
+	return count, nil
 }
 
 type groupRow struct {

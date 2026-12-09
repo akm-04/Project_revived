@@ -115,6 +115,9 @@ func MissionProjection(view MissionView, at time.Time, family objective.StockFam
 		if instance.ClaimState == objective.Claimed && !missionEntitlement(instance.ObjectiveID, view.Definitions) {
 			continue
 		}
+		if !missionMealProjected(definitions[instance.ObjectiveID], view.MealAllDay, at) {
+			continue
+		}
 		f := missionFamily(instance)
 		completedUnclaimed := instance.CompletedAt != nil && instance.ClaimState != objective.Claimed
 		hidden := definitions[instance.ObjectiveID].Presentation.Hidden
@@ -190,6 +193,41 @@ func MissionProjection(view MissionView, at time.Time, family objective.StockFam
 	return out
 }
 
+// missionMealProjected selects the meal set the server projects at at: when
+// at is zero (badge-only awakening redmark composition with no clock read),
+// already-materialized meal rows stay eligible so 2701 is not cleared. When at
+// is non-zero, Condition 111 is shown only while Event 1030 is inactive and
+// inside its window; Condition 118 is shown only while Event 1030 is active
+// and inside its preview/claim window (Task.lua:519-534).
+func missionMealProjected(definition objective.MissionDefinition, allDay bool, at time.Time) bool {
+	kind := definition.Presentation.Condition
+	if kind != 111 && kind != 118 {
+		return true
+	}
+	if at.IsZero() {
+		return true
+	}
+	if allDay != (kind == 118) {
+		return false
+	}
+	projected, err := definition.MealProjected(at)
+	return err == nil && projected
+}
+
+// missionMealClaimable enforces the strict offered-set and claim-window check
+// before MID 161 grants a meal reward.
+func missionMealClaimable(definition objective.MissionDefinition, allDay bool, at time.Time) bool {
+	kind := definition.Presentation.Condition
+	if kind != 111 && kind != 118 {
+		return true
+	}
+	if allDay != (kind == 118) || at.IsZero() {
+		return false
+	}
+	claimable, err := definition.MealClaimable(at)
+	return err == nil && claimable
+}
+
 func (m MissionMaterializer) definitionTx(ctx context.Context, q tx.Queryer, instance objective.Instance) (objective.MissionDefinition, error) {
 	definitions, err := m.Catalog.MissionDefinitionsTx(ctx, q, instance.ContentRevision)
 	if err != nil {
@@ -201,6 +239,21 @@ func (m MissionMaterializer) definitionTx(ctx context.Context, q tx.Queryer, ins
 		}
 	}
 	return objective.MissionDefinition{}, ErrObjectiveNotFound
+}
+
+// observeDailyMedalFact reports the medal points a daily mission claim granted.
+// It calls the observer directly so it never re-enters recordMission.
+func (s Service) observeDailyMedalFact(ctx context.Context, t tx.Tx, op operation.Context, player identity.PlayerID, businessKey string, amount int64) error {
+	if amount <= 0 || s.FactObserver == nil {
+		return nil
+	}
+	return s.FactObserver.ObserveTx(ctx, t, op, objective.Fact{
+		PlayerID:          player,
+		SourceDomain:      "i5.daily_mission",
+		SourceBusinessKey: businessKey,
+		Kind:              objective.DailyQuestMedalKind,
+		Delta:             amount,
+	})
 }
 
 func (s Service) ClaimMission(ctx context.Context, actor identity.ActorContext, id int64, hint string, op operation.Context) (ObjectiveClaimResult, error) {
@@ -224,7 +277,7 @@ func (s Service) ClaimMission(ctx context.Context, actor identity.ActorContext, 
 		}
 	}
 	if selected.ObjectiveID == 0 {
-		return s.ClaimObjectiveByID(ctx, actor, id, hint, op)
+		return s.ClaimObjectiveByID(ctx, actor, id, hint, timed.Operation())
 	}
 	hero := int64(0)
 	if selected.Family == objective.Partner {
@@ -274,6 +327,9 @@ func (s Service) ClaimMission(ctx context.Context, actor identity.ActorContext, 
 		definition, err := s.Missions.definitionTx(ctx, tr.Tx, instance)
 		if err != nil {
 			return err
+		}
+		if !missionMealClaimable(definition, view.MealAllDay, scope.DecisionAt) {
+			return ErrMissionRefused
 		}
 		observed := scope
 		observed.ContentRevision = instance.ContentRevision
@@ -341,6 +397,9 @@ func (s Service) ClaimMission(ctx context.Context, actor identity.ActorContext, 
 		if err := s.Missions.Store.SaveMissionRootTx(ctx, tr.Tx, root, view.Root.StateVersion); err != nil {
 			return err
 		}
+		if err := s.observeDailyMedalFact(ctx, tr.Tx, timed.Operation(), actor.PlayerID, fmt.Sprintf("%s:%d:%s:%s", instance.ProgramID, id, generation, instance.DefinitionRevision), definition.Huoyue); err != nil {
+			return err
+		}
 		updated, err := s.Missions.MaterializeTx(ctx, tr.Tx, scope)
 		if err != nil {
 			return err
@@ -380,15 +439,12 @@ func (s Service) ClaimMission(ctx context.Context, actor identity.ActorContext, 
 	return out, err
 }
 
+// missionRewardOperation settles the reward against the operation's admission
+// content revision and records the instance revision beside it, so a mission
+// materialized under an older revision still grants energy whose temporal row
+// was rebound to the active revision.
 func missionRewardOperation(source operation.Context, revision string) (operation.Context, error) {
-	refs := source.Policies.Refs()
-	old, _ := source.Policies.Get("content")
-	for i := range refs {
-		if refs[i].Name == "content" {
-			refs[i].Version = revision
-		}
-	}
-	refs = append(refs, policy.Ref{Name: "mission-admission-content", Version: old})
+	refs := append(source.Policies.Refs(), policy.Ref{Name: missionContentPolicyRefName, Version: revision})
 	var err error
 	source.Policies, err = policy.NewSet(refs...)
 	return source, err

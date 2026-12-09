@@ -64,10 +64,9 @@ func TestI9_12VoyageMissionDoesNotAdvanceOnLossNative(t *testing.T) {
 	}
 }
 
-// TestI9_12VoyageSweepCountsOncePerActionNative proves one sweep action counts
-// one Voyage finish even when it sweeps several runs (I9_11_TRIAL_SWEEP_V1 T6,
-// owner rule 2026-11-28). Two trial uses are consumed, but 10030 advances once.
-func TestI9_12VoyageSweepCountsOncePerActionNative(t *testing.T) {
+// TestI9_12VoyageSweepCountsRunsNative proves a sweep of N runs counts N Voyage
+// finishes (owner rule 2026-12-07). Two trial uses are consumed and 10030 advances 2.
+func TestI9_12VoyageSweepCountsRunsNative(t *testing.T) {
 	p := pool(t)
 	s := campaignMode(t, p)
 	at := prophecyDay(time.Now())
@@ -90,7 +89,7 @@ func TestI9_12VoyageSweepCountsOncePerActionNative(t *testing.T) {
 	if got := trialUsed(t, p, a.PlayerID); got != 2 {
 		t.Fatalf("sweep consumed %d trial uses, want 2", got)
 	}
-	if got := missionProgress(t, p, a.PlayerID, 10030); got != 1 {
-		t.Fatalf("Voyage mission after a two-run sweep = %d, want 1", got)
+	if got := missionProgress(t, p, a.PlayerID, 10030); got != 2 {
+		t.Fatalf("Voyage mission after a two-run sweep = %d, want 2", got)
 	}
 }

@@ -2,6 +2,7 @@ package elementstore
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"gxb.local/backend/v2/internal/domain/character"
 	elementequipment "gxb.local/backend/v2/internal/domain/elementequipment"
@@ -140,4 +141,42 @@ func (Store) InitFreshHeroTx(ctx context.Context, t tx.Tx, ref character.HeroRef
 		return errors.New("elementequipment: fresh facet absent")
 	}
 	return nil
+}
+
+// ForPlayerTx reads the player's Element root and every Hero facet in two owner
+// reads for one roster projection.
+func (Store) ForPlayerTx(c context.Context, q tx.Queryer, p identity.PlayerID) (Root, map[int64]elementequipment.HeroRoot, error) {
+	root, e := (Store{}).ReadRootTx(c, q, p)
+	if e != nil {
+		return root, nil, e
+	}
+	var raw string
+	if e = q.QueryRow(c, `SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY partner_id),'[]'::jsonb)::text FROM player_element_heroes t WHERE player_id=$1`, int64(p)).Scan(&raw); e != nil {
+		return root, nil, e
+	}
+	var rows []struct {
+		PartnerID      int64           `json:"partner_id"`
+		StateVersion   int64           `json:"state_version"`
+		Facts          json.RawMessage `json:"facts"`
+		PayloadVersion int16           `json:"payload_version"`
+		CreatedAt      time.Time       `json:"created_at"`
+		UpdatedAt      time.Time       `json:"updated_at"`
+	}
+	if e = json.Unmarshal([]byte(raw), &rows); e != nil {
+		return root, nil, e
+	}
+	out := make(map[int64]elementequipment.HeroRoot, len(rows))
+	for _, row := range rows {
+		var facet elementequipment.HeroRoot
+		facet.Player, facet.PartnerID, facet.Version = p, row.PartnerID, row.StateVersion
+		facet.CreatedAt, facet.UpdatedAt = row.CreatedAt.UTC(), row.UpdatedAt.UTC()
+		if e = payload.Decode("player_element_heroes", row.PayloadVersion, row.Facts, &facet.Facts); e != nil {
+			return root, nil, e
+		}
+		if !facet.Player.Valid() || facet.PartnerID <= 0 || facet.Version < 1 || facet.CreatedAt.IsZero() || facet.UpdatedAt.Before(facet.CreatedAt) {
+			return root, nil, elementequipment.ErrUnqualified
+		}
+		out[facet.PartnerID] = facet
+	}
+	return root, out, nil
 }

@@ -1,0 +1,14 @@
+{
+  "activity_id": 1011,
+  "revision": 1,
+  "archetype": "RULE_MODIFIER",
+  "hooks": [
+    {
+      "hook": "march.reward_multiplier",
+      "scope": "march_coin",
+      "multiplier": 2
+    }
+  ],
+  "client_requirements": {},
+  "default_days": 3
+}

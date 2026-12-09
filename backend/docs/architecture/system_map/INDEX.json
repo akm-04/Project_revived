@@ -31,6 +31,7 @@
   ],
   "LoginReconcilers": [
    "i4store.PlayerLoginActivity",
+   "appeventssevenlogin.LoginReconciler",
    "socialrecall.LoginReconciler",
    "appi5.MailExpiryLoginReconciler",
    "appi5.SignInBootstrap",
@@ -46,6 +47,11 @@
    "100": "playerdisplay",
    "1025": "compat",
    "1026": "compat",
+   "1040": "events",
+   "1041": "events",
+   "1042": "events",
+   "1043": "events",
+   "1051": "itemsenergy",
    "1056": "bookskill",
    "1057": "bookskill",
    "1058": "bookskill",
@@ -78,7 +84,11 @@
    "115": "campaign",
    "1152": "realtimeauth",
    "116": "campaign",
+   "1168": "events",
+   "1169": "events",
    "117": "campaign",
+   "1173": "events",
+   "1174": "events",
    "118": "campaign",
    "119": "playerdisplay",
    "121": "realtimeauth",
@@ -112,7 +122,10 @@
    "1314": "arena",
    "1315": "arena",
    "132": "characterpractice",
+   "1328": "events",
+   "1329": "events",
    "133": "characterpractice",
+   "1330": "events",
    "134": "characterpet",
    "1344": "illusion",
    "1345": "illusion",
@@ -140,6 +153,8 @@
    "1406": "inscription",
    "1407": "inscription",
    "1537": "publication",
+   "1552": "events",
+   "1553": "events",
    "1568": "conquerschool",
    "1569": "conquerschool",
    "1570": "conquerschool",
@@ -234,6 +249,15 @@
    "2141": "course",
    "2142": "course",
    "2144": "characterhero",
+   "2208": "events",
+   "2209": "events",
+   "2210": "events",
+   "2211": "events",
+   "2224": "events",
+   "2225": "events",
+   "2226": "events",
+   "2227": "events",
+   "2228": "events",
    "229": "activitydirectory",
    "23": "playerdisplay",
    "230": "i5",
@@ -250,6 +274,9 @@
    "2313": "memoir",
    "2314": "memoir",
    "2315": "memoir",
+   "2336": "auction",
+   "2337": "auction",
+   "2338": "auction",
    "234": "activitydirectory",
    "2362": "occult",
    "2363": "occult",
@@ -295,6 +322,8 @@
    "2429": "adventure",
    "2430": "adventure",
    "2431": "adventure",
+   "2466": "events",
+   "2467": "events",
    "2480": "oneonone",
    "2481": "oneonone",
    "2482": "oneonone",
@@ -329,14 +358,22 @@
    "2524": "dormhouse",
    "2525": "dormhouse",
    "2526": "dormhouse",
+   "2544": "events",
+   "2548": "events",
    "2561": "i5",
    "2563": "guildcore",
    "2564": "guildcore",
    "2565": "guildcore",
+   "2569": "events",
+   "2572": "events",
    "2576": "campaign",
    "26": "i5",
    "2608": "heroevolution",
    "2609": "heroevolution",
+   "2656": "events",
+   "2688": "events",
+   "2689": "events",
+   "2690": "events",
    "2693": "dormhouse",
    "2694": "dormhouse",
    "2695": "dormhouse",
@@ -367,6 +404,7 @@
    "282": "topfloor",
    "283": "topfloor",
    "284": "topfloor",
+   "2848": "events",
    "2849": "elementequipment",
    "285": "topfloor",
    "2850": "elementequipment",
@@ -393,13 +431,22 @@
    "2962": "dodgeball",
    "2963": "dodgeball",
    "2964": "dodgeball",
+   "2976": "events",
+   "2977": "events",
    "2979": "characterhero",
    "298": "topfloor",
+   "2980": "skinshop",
+   "2981": "skinshop",
    "2982": "shop",
    "299": "topfloor",
+   "2992": "events",
    "30": "realtimeauth",
    "300": "topfloor",
+   "3003": "events",
+   "3004": "events",
+   "3005": "events",
    "301": "ranking",
+   "3035": "events",
    "304": "characterhero",
    "305": "characterhero",
    "306": "summon",
@@ -414,7 +461,9 @@
    "3099": "godstrial",
    "3100": "godstrial",
    "3101": "godstrial",
+   "3104": "events",
    "3106": "events",
+   "3108": "events",
    "3112": "spirit",
    "3113": "spirit",
    "3114": "spirit",
@@ -452,6 +501,7 @@
    "515": "frienddm",
    "52": "characterhero",
    "528": "workplace",
+   "529": "workplace",
    "53": "characterhero",
    "530": "workplace",
    "531": "workplace",
@@ -597,7 +647,9 @@
    "96": "itemsenergy",
    "97": "itemsenergy",
    "98": "playerdisplay",
-   "99": "heroassets"
+   "99": "heroassets",
+   "9901": "combat",
+   "9903": "combat"
   },
   "table_to_system": {
    "account_provider_bindings": "bootstrap",
@@ -629,7 +681,10 @@
    "arena_settlements": "arena",
    "arena_tournament_periods": "arena",
    "arena_tournament_rooms": "arena",
+   "auction_bids": "auction",
+   "auction_lots": "auction",
    "broadcast_outbox": "broadcast",
+   "campaign_drop_tuning": "campaign",
    "campaign_nodes": "campaign",
    "campaign_players": "campaign",
    "client_log_capabilities": "clientlog",
@@ -638,10 +693,12 @@
    "combat_attempt_members": "combat",
    "combat_attempts": "combat",
    "combat_attestations": "combat",
+   "combat_client_jobs": "combat",
    "combat_locator_roots": "combat",
    "combat_member_settlements": "combat",
    "combat_report_blobs": "combat",
    "combat_resolutions": "combat",
+   "combat_route_tuning": "combat",
    "combat_snapshots": "combat",
    "combat_start_packages": "combat",
    "commerce_charge_cards": "commerceprivilege",
@@ -651,17 +708,37 @@
    "commerce_recharge_tuning": "commerceprivilege",
    "commerce_vip_awards": "commerceprivilege",
    "dodgeball_players": "dodgeball",
+   "event_anniversary_gacha_state": "events",
+   "event_card_match_state": "events",
+   "event_cv_link_state": "events",
    "event_cycle_settings": "events",
    "event_definition_sync_conflicts": "events",
    "event_definitions": "events",
+   "event_flip_gift_state": "events",
    "event_global_groups": "events",
+   "event_growthfund_state": "events",
+   "event_market_carts": "events",
+   "event_market_player_buys": "events",
+   "event_market_server_buys": "events",
+   "event_moonwheel_state": "events",
+   "event_newdate_state": "events",
+   "event_newyear_blessing_wish": "events",
    "event_occurrences": "events",
+   "event_onlinegift_state": "events",
+   "event_petgift_state": "events",
+   "event_player_facts": "events",
+   "event_secret_shop_state": "events",
+   "event_sevenlogin_state": "events",
+   "event_skin_runs": "events",
+   "event_solarwheel_state": "events",
+   "event_text_paper_quiz_state": "events",
    "friend_dm_delivery": "frienddm",
    "friend_dm_occurrences": "frienddm",
    "friend_dm_projection_receipts": "frienddm",
    "friend_dm_roots": "frienddm",
    "gameplay_context_credentials": "bootstrap",
    "gameplay_contexts": "bootstrap",
+   "gm_catcher_mode": "gmquestion",
    "godstrial_players": "godstrial",
    "guild_activity_awards": "guildcore",
    "guild_applications": "guildcore",
@@ -737,6 +814,7 @@
    "operator_bulk_targets": "operator",
    "operator_commands": "operator",
    "operator_session_holds": "bootstrap",
+   "operator_tuning_history": "commerceprivilege",
    "ota_activations": "otarelease",
    "ota_asset_misses": "otarelease",
    "ota_asset_served_daily": "otarelease",
@@ -769,6 +847,7 @@
    "player_event_lvbu_state": "events",
    "player_event_skinconsume_state": "events",
    "player_event_zhuge_state": "events",
+   "player_gm_answers": "gmquestion",
    "player_gm_questions": "gmquestion",
    "player_guild_activity_days": "guildcore",
    "player_guild_activity_totals": "guildcore",
@@ -818,6 +897,7 @@
    "player_spirit_heroes": "spirit",
    "player_spirit_roots": "spirit",
    "players": "bootstrap",
+   "publication_auto_hidden": "publication",
    "publication_items": "publication",
    "publication_picture_reads": "publication",
    "publication_sets": "publication",
@@ -827,6 +907,7 @@
    "ranking_girls_periods": "ranking",
    "ranking_girls_roots": "ranking",
    "ranking_girls_snapshots": "ranking",
+   "ranking_refresh_cursors": "bootstrap",
    "realtime_presence_leases": "socialpresence",
    "realtime_presence_owner_state": "socialpresence",
    "request_journal": "clientlog",
@@ -836,6 +917,7 @@
    "shared_rooms": "sharedroom",
    "shop_players": "shop",
    "shop_tuning": "shop",
+   "skinshop_tuning": "skinshop",
    "social_blocks": "socialrelation",
    "social_exchange_tuning": "socialexchange",
    "social_friend_requests": "socialrelation",
@@ -874,6 +956,8 @@
    "workplace_players": "workplace",
    "worldboss_attempt_settlements": "worldboss",
    "worldboss_attempts": "worldboss",
+   "worldboss_cycle_history": "worldboss",
+   "worldboss_cycle_tuning": "worldboss",
    "worldboss_occurrences": "worldboss",
    "worldboss_player_totals": "worldboss",
    "worldboss_players": "worldboss"
@@ -900,7 +984,7 @@
   },
   {
    "callees": 16,
-   "callers": 1,
+   "callers": 3,
    "mids": 20,
    "name": "adventure",
    "path": "internal/application/adventure",
@@ -915,6 +999,15 @@
    "path": "internal/application/arena",
    "purpose": "composes the Arena owner (C5D_ARENA_SEASON_MODE_V1): entry, defense, matching, START/FIGHT/STOP through the Combat foundation, terminal star/point settlement, missions, exchanges, season settlement mail and history facts",
    "tables": 13
+  },
+  {
+   "callees": 7,
+   "callers": 0,
+   "mids": 3,
+   "name": "auction",
+   "path": "internal/application/auction",
+   "purpose": "owns the I10B auction commands: the global lot read (MID 2336), the bid history read (MID 2337), the escrowed bid (MID 2338) and the operator lot lifecycle",
+   "tables": 2
   },
   {
    "callees": 8,
@@ -941,7 +1034,7 @@
    "name": "bootstrap",
    "path": "internal/application/bootstrap",
    "purpose": "",
-   "tables": 13
+   "tables": 14
   },
   {
    "callees": 0,
@@ -959,7 +1052,16 @@
    "name": "campaign",
    "path": "internal/application/campaign",
    "purpose": "composes the Campaign mode (I9_CAMPAIGN_V1): the world map (112, MID1 detail[\"112\"]), FIGHT (113) and FIGHT_RESULT (114) for Normal and Super nodes",
-   "tables": 2
+   "tables": 3
+  },
+  {
+   "callees": 1,
+   "callers": 0,
+   "mids": 0,
+   "name": "campaigndrop",
+   "path": "internal/application/campaigndrop",
+   "purpose": "owns the operator campaign drop multiplier overlay: tuning.campaigndrop.set/restore/reset and the get/status/revisions reads",
+   "tables": 0
   },
   {
    "callees": 15,
@@ -989,8 +1091,8 @@
    "tables": 0
   },
   {
-   "callees": 27,
-   "callers": 17,
+   "callees": 28,
+   "callers": 20,
    "mids": 24,
    "name": "characterhero",
    "path": "internal/application/characterhero",
@@ -998,7 +1100,7 @@
    "tables": 7
   },
   {
-   "callees": 14,
+   "callees": 15,
    "callers": 5,
    "mids": 15,
    "name": "characterpet",
@@ -1034,22 +1136,22 @@
    "tables": 4
   },
   {
-   "callees": 10,
-   "callers": 19,
-   "mids": 0,
+   "callees": 12,
+   "callers": 20,
+   "mids": 2,
    "name": "combat",
    "path": "internal/application/combat",
    "purpose": "composes the Combat owner: START freezes an immutable snapshot and durable attempt inside the mode's caller transaction, Resolve runs the isolated worker outside locks and persists the resolution once, and TerminalTx settles the attempt once inside the mode's terminal transaction",
-   "tables": 9
+   "tables": 11
   },
   {
-   "callees": 8,
-   "callers": 19,
+   "callees": 10,
+   "callers": 20,
    "mids": 3,
    "name": "commerceprivilege",
    "path": "internal/application/commerceprivilege",
    "purpose": "owns narrow canonical manual privilege facts",
-   "tables": 6
+   "tables": 7
   },
   {
    "callees": 3,
@@ -1080,7 +1182,7 @@
   },
   {
    "callees": 2,
-   "callers": 5,
+   "callers": 6,
    "mids": 0,
    "name": "dailyconsume",
    "path": "internal/application/dailyconsume",
@@ -1093,7 +1195,7 @@
    "mids": 0,
    "name": "dailyreset",
    "path": "internal/application/dailyreset",
-   "purpose": "owns the game-day reset signal: the first successful reply of a new game day carries economy_.daily_updates with the client's daily counters, so the stock client clears its reset-sensitive caches",
+   "purpose": "owns the game-day reset signal: successful replies of a new game day carry economy_.daily_updates with the client's daily counters, so the stock client clears its reset-sensitive caches",
    "tables": 0
   },
   {
@@ -1142,13 +1244,13 @@
    "tables": 2
   },
   {
-   "callees": 9,
-   "callers": 1,
-   "mids": 2,
+   "callees": 19,
+   "callers": 4,
+   "mids": 44,
    "name": "events",
    "path": "internal/application/events",
    "purpose": "applies the I11A event owner commands and serves its bounded reads (I11A_EVENTS_V1)",
-   "tables": 10
+   "tables": 29
   },
   {
    "callees": 7,
@@ -1170,7 +1272,7 @@
   },
   {
    "callees": 5,
-   "callers": 63,
+   "callers": 66,
    "mids": 0,
    "name": "generation",
    "path": "internal/application/generation",
@@ -1178,13 +1280,13 @@
    "tables": 0
   },
   {
-   "callees": 6,
+   "callees": 7,
    "callers": 0,
    "mids": 2,
    "name": "gmquestion",
    "path": "internal/application/gmquestion",
    "purpose": "",
-   "tables": 1
+   "tables": 3
   },
   {
    "callees": 11,
@@ -1215,7 +1317,7 @@
   },
   {
    "callees": 9,
-   "callers": 2,
+   "callers": 3,
    "mids": 20,
    "name": "guildcore",
    "path": "internal/application/guildcore",
@@ -1241,8 +1343,8 @@
    "tables": 0
   },
   {
-   "callees": 10,
-   "callers": 3,
+   "callees": 9,
+   "callers": 2,
    "mids": 9,
    "name": "guildrental",
    "path": "internal/application/guildrental",
@@ -1304,8 +1406,8 @@
    "tables": 1
   },
   {
-   "callees": 14,
-   "callers": 64,
+   "callees": 15,
+   "callers": 66,
    "mids": 25,
    "name": "i5",
    "path": "internal/application/i5",
@@ -1340,9 +1442,9 @@
    "tables": 4
   },
   {
-   "callees": 8,
+   "callees": 9,
    "callers": 2,
-   "mids": 9,
+   "mids": 10,
    "name": "itemsenergy",
    "path": "internal/application/itemsenergy",
    "purpose": "settles the stock item-use, sell, energy-buy, golden-hand and exchange-code commands",
@@ -1376,7 +1478,7 @@
    "tables": 1
   },
   {
-   "callees": 11,
+   "callees": 12,
    "callers": 1,
    "mids": 12,
    "name": "memoir",
@@ -1394,7 +1496,7 @@
    "tables": 5
   },
   {
-   "callees": 5,
+   "callees": 6,
    "callers": 1,
    "mids": 0,
    "name": "missioninputs",
@@ -1412,7 +1514,7 @@
    "tables": 4
   },
   {
-   "callees": 13,
+   "callees": 14,
    "callers": 4,
    "mids": 10,
    "name": "oneonone",
@@ -1421,8 +1523,8 @@
    "tables": 8
   },
   {
-   "callees": 3,
-   "callers": 8,
+   "callees": 11,
+   "callers": 21,
    "mids": 0,
    "name": "operator",
    "path": "internal/application/operator",
@@ -1430,7 +1532,7 @@
    "tables": 2
   },
   {
-   "callees": 3,
+   "callees": 4,
    "callers": 0,
    "mids": 0,
    "name": "operatoragent",
@@ -1448,7 +1550,7 @@
    "tables": 0
   },
   {
-   "callees": 13,
+   "callees": 17,
    "callers": 0,
    "mids": 0,
    "name": "operatorgrant",
@@ -1458,7 +1560,7 @@
   },
   {
    "callees": 0,
-   "callers": 0,
+   "callers": 1,
    "mids": 0,
    "name": "operatormedia",
    "path": "internal/application/operatormedia",
@@ -1475,7 +1577,7 @@
    "tables": 0
   },
   {
-   "callees": 2,
+   "callees": 3,
    "callers": 2,
    "mids": 3,
    "name": "otarelease",
@@ -1493,8 +1595,8 @@
    "tables": 1
   },
   {
-   "callees": 1,
-   "callers": 0,
+   "callees": 3,
+   "callers": 1,
    "mids": 0,
    "name": "playerdata",
    "path": "internal/application/playerdata",
@@ -1512,7 +1614,7 @@
   },
   {
    "callees": 17,
-   "callers": 7,
+   "callers": 8,
    "mids": 9,
    "name": "playerdisplay",
    "path": "internal/application/playerdisplay",
@@ -1556,13 +1658,13 @@
    "tables": 5
   },
   {
-   "callees": 5,
-   "callers": 0,
+   "callees": 6,
+   "callers": 1,
    "mids": 4,
    "name": "publication",
    "path": "internal/application/publication",
    "purpose": "",
-   "tables": 3
+   "tables": 4
   },
   {
    "callees": 26,
@@ -1628,13 +1730,22 @@
    "tables": 2
   },
   {
-   "callees": 8,
+   "callees": 9,
    "callers": 0,
    "mids": 6,
    "name": "shop",
    "path": "internal/application/shop",
    "purpose": "owns the I9-11C core-shop commands",
    "tables": 2
+  },
+  {
+   "callees": 7,
+   "callers": 0,
+   "mids": 2,
+   "name": "skinshop",
+   "path": "internal/application/skinshop",
+   "purpose": "owns the operator-controlled skin shop: MID 2980 info, MID 2981 purchase, and the tuning.skinshop operator writers/reads",
+   "tables": 1
   },
   {
    "callees": 5,
@@ -1646,7 +1757,7 @@
    "tables": 0
   },
   {
-   "callees": 7,
+   "callees": 8,
    "callers": 1,
    "mids": 1,
    "name": "socialexchange",
@@ -1664,7 +1775,7 @@
    "tables": 0
   },
   {
-   "callees": 11,
+   "callees": 13,
    "callers": 2,
    "mids": 0,
    "name": "socialgift",
@@ -1682,7 +1793,7 @@
    "tables": 3
   },
   {
-   "callees": 8,
+   "callees": 9,
    "callers": 1,
    "mids": 3,
    "name": "socialinvite",
@@ -1709,7 +1820,7 @@
    "tables": 0
   },
   {
-   "callees": 7,
+   "callees": 8,
    "callers": 1,
    "mids": 2,
    "name": "socialrecall",
@@ -1754,7 +1865,7 @@
    "tables": 3
   },
   {
-   "callees": 7,
+   "callees": 8,
    "callers": 1,
    "mids": 5,
    "name": "summon",
@@ -1763,8 +1874,8 @@
    "tables": 2
   },
   {
-   "callees": 16,
-   "callers": 6,
+   "callees": 17,
+   "callers": 7,
    "mids": 23,
    "name": "topfloor",
    "path": "internal/application/topfloor",
@@ -1772,9 +1883,18 @@
    "tables": 17
   },
   {
+   "callees": 2,
+   "callers": 0,
+   "mids": 0,
+   "name": "topfloortuning",
+   "path": "internal/application/topfloortuning",
+   "purpose": "",
+   "tables": 0
+  },
+  {
    "callees": 16,
-   "callers": 19,
-   "mids": 5,
+   "callers": 18,
+   "mids": 6,
    "name": "workplace",
    "path": "internal/application/workplace",
    "purpose": "",
@@ -1782,12 +1902,12 @@
   },
   {
    "callees": 12,
-   "callers": 2,
+   "callers": 3,
    "mids": 5,
    "name": "worldboss",
    "path": "internal/application/worldboss",
    "purpose": "",
-   "tables": 5
+   "tables": 7
   }
  ]
 }

@@ -2,6 +2,7 @@ package operatoragent
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -108,6 +109,11 @@ type Maintenance struct {
 	Tokens     *TokenHolder
 	Operations *Operations
 	Guard      *BackendGuard
+	// Root is the agent root holding agent.json; the P1/P2 setup gate reads it.
+	Root string
+	// Database is the managed PostgreSQL control; nil or unmanaged skips the
+	// database step of RestartAll.
+	Database *DatabaseControl
 }
 
 // StartBackend mints the per-start operator token and launches the backend. The
@@ -125,26 +131,6 @@ func StartBackend(backend BackendControl, tokens *TokenHolder, closed bool) erro
 	return nil
 }
 
-// RestartBackend stops the backend and starts it again; the caller holds the
-// busy guard for the whole pair, so no start, stop or maintenance flow
-// interleaves it. A failure after the stop leaves the backend stopped and the
-// refusal says so.
-func RestartBackend(backend BackendControl, tokens *TokenHolder, closed bool) error {
-	if err := backend.Stop(); err != nil {
-		return err
-	}
-	if err := StartBackend(backend, tokens, closed); err != nil {
-		// The release guard's refusal names the remedy; keep its code so a GUI
-		// restart reports "publish an assets release" and not a generic failure.
-		var refusal *Refusal
-		if errors.As(err, &refusal) && refusal.Code == CodeBackendNoAssetsRelease {
-			return Refuse(refusal.Code, "the backend is now stopped: "+refusal.Message)
-		}
-		return Refuse(CodeBackendRestartFailed, "the backend is now stopped: the restart could not start it: "+err.Error())
-	}
-	return nil
-}
-
 // Publish activates the release in process; the ota.publish reply returns only
 // after serving refreshed, then session.logout_all forces the relog. It never
 // stops or restarts the backend.
@@ -157,11 +143,164 @@ func (maintenance Maintenance) Withdraw(ctx context.Context, version, reason, se
 	return maintenance.run(ctx, "ota.withdraw", version, reason, semanticKey, true)
 }
 
+// Stop forces every player to log in again and then stops the backend. A
+// backend that is not running has nothing to log out, so the step records the
+// skip instead of sending a command no client can act on.
+func (maintenance Maintenance) Stop(ctx context.Context, reason string) (Operation, error) {
+	if err := maintenance.Guard.Acquire(); err != nil {
+		return Operation{}, err
+	}
+	defer maintenance.Guard.Unlock()
+
+	steps := make([]Step, 0, 2)
+	if maintenance.Backend.Status().Running {
+		steps = append(steps, tolerateFailure(maintenance.logoutStep(reason)))
+	} else {
+		steps = append(steps, Step{Name: "session.logout_all", Run: func(context.Context) (any, error) {
+			return map[string]string{"skipped": "the backend is not running"}, nil
+		}})
+	}
+	steps = append(steps, Step{Name: "stop backend", Run: func(context.Context) (any, error) {
+		return nil, maintenance.Backend.Stop()
+	}})
+	return maintenance.Operations.Run(ctx, "backend.stop", steps)
+}
+
+// tolerateFailure records a failed step and lets the operation go on. Stop
+// uses it for the logout: a hung backend must still stop, and Start logs
+// everyone out again anyway.
+func tolerateFailure(step Step) Step {
+	return Step{Name: step.Name, Run: func(ctx context.Context) (any, error) {
+		result, err := step.Run(ctx)
+		if err != nil {
+			return map[string]string{"failed": err.Error()}, nil
+		}
+		return result, nil
+	}}
+}
+
+// Start launches the backend and then forces every player to log in again, so
+// a backend stopped outside the tool or after a crash also ends its sessions.
+func (maintenance Maintenance) Start(ctx context.Context, closed bool, reason string) (Operation, error) {
+	if err := maintenance.Guard.Acquire(); err != nil {
+		return Operation{}, err
+	}
+	defer maintenance.Guard.Unlock()
+	if err := requireSetup(CheckSetup(maintenance.Root), setupKeysBackend...); err != nil {
+		return Operation{}, err
+	}
+
+	steps := []Step{
+		{Name: "start backend", Run: func(context.Context) (any, error) {
+			return nil, StartBackend(maintenance.Backend, maintenance.Tokens, closed)
+		}},
+		maintenance.logoutStep(reason),
+	}
+	return maintenance.Operations.Run(ctx, "backend.start", steps)
+}
+
+// Restart stops and starts the backend and then forces every player to log in
+// again. A failure after the stop leaves the backend stopped; the refusal says
+// so and keeps the release guard's own code.
+func (maintenance Maintenance) Restart(ctx context.Context, closed bool, reason string) (Operation, error) {
+	if err := maintenance.Guard.Acquire(); err != nil {
+		return Operation{}, err
+	}
+	defer maintenance.Guard.Unlock()
+	if err := requireSetup(CheckSetup(maintenance.Root), setupKeysBackend...); err != nil {
+		return Operation{}, err
+	}
+
+	steps := []Step{
+		{Name: "stop backend", Run: func(context.Context) (any, error) {
+			return nil, maintenance.Backend.Stop()
+		}},
+		{Name: "start backend", Run: func(context.Context) (any, error) {
+			if err := StartBackend(maintenance.Backend, maintenance.Tokens, closed); err != nil {
+				return nil, restartStartRefusal(err)
+			}
+			return nil, nil
+		}},
+		maintenance.logoutStep(reason),
+	}
+	return maintenance.Operations.Run(ctx, "backend.restart", steps)
+}
+
+// RestartAll is S4: stop the backend, restart the managed database, start the
+// backend, then prove the operator API answers. Each step is recorded, so a
+// failure stops at a known step. The database step is skipped when PostgreSQL
+// is managed outside the tool.
+func (maintenance Maintenance) RestartAll(ctx context.Context, reason string) (Operation, error) {
+	if err := maintenance.Guard.Acquire(); err != nil {
+		return Operation{}, err
+	}
+	defer maintenance.Guard.Unlock()
+	if err := requireSetup(CheckSetup(maintenance.Root), setupKeysBackend...); err != nil {
+		return Operation{}, err
+	}
+
+	steps := []Step{
+		{Name: "stop backend", Run: func(context.Context) (any, error) {
+			return nil, maintenance.Backend.Stop()
+		}},
+		{Name: "restart database", Run: func(ctx context.Context) (any, error) {
+			if maintenance.Database == nil || !maintenance.Database.Managed() {
+				return map[string]string{"skipped": "PostgreSQL is managed outside the tool"}, nil
+			}
+			if err := maintenance.Database.Restart(ctx); err != nil {
+				return nil, err
+			}
+			return map[string]string{"state": "restarted"}, nil
+		}},
+		{Name: "start backend", Run: func(context.Context) (any, error) {
+			return nil, StartBackend(maintenance.Backend, maintenance.Tokens, false)
+		}},
+		{Name: "health check", Run: func(ctx context.Context) (any, error) {
+			if maintenance.Operator == nil {
+				return map[string]string{"verified": "false"}, nil
+			}
+			version, err := maintenance.Operator.Version(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"migration": version.Migration}, nil
+		}},
+	}
+	return maintenance.Operations.Run(ctx, "backend.restart_all", steps)
+}
+
+// logoutStep logs every session out with a reason that names what happened; a
+// stop, start or restart each mints its own key, so no two commands replay.
+func (maintenance Maintenance) logoutStep(reason string) Step {
+	key, err := newLogoutSemanticKey()
+	if err != nil {
+		return Step{Name: "session.logout_all", Run: func(context.Context) (any, error) { return nil, err }}
+	}
+	return Step{Name: "session.logout_all", Run: func(ctx context.Context) (any, error) {
+		return maintenance.logoutAll(ctx, reason, key)
+	}}
+}
+
+// restartStartRefusal keeps the release guard's code so a GUI restart reports
+// "publish an assets release" and also says the backend is now stopped.
+func restartStartRefusal(err error) error {
+	var refusal *Refusal
+	if errors.As(err, &refusal) && refusal.Code == CodeBackendNoAssetsRelease {
+		return Refuse(refusal.Code, "the backend is now stopped: "+refusal.Message)
+	}
+	return Refuse(CodeBackendRestartFailed, "the backend is now stopped: the restart could not start it: "+err.Error())
+}
+
 func (maintenance Maintenance) run(ctx context.Context, command, version, reason, semanticKey string, maintenanceWindow bool) (Operation, error) {
 	if err := maintenance.Guard.Acquire(); err != nil {
 		return Operation{}, err
 	}
 	defer maintenance.Guard.Unlock()
+	if command == "ota.publish" {
+		if err := requireSetup(CheckSetup(maintenance.Root), setupKeysPublish...); err != nil {
+			return Operation{}, err
+		}
+	}
 
 	var revision int64
 	steps := make([]Step, 0, 7)
@@ -216,7 +355,7 @@ func (maintenance Maintenance) run(ctx context.Context, command, version, reason
 			return json.RawMessage(response.Body), nil
 		}},
 		Step{Name: "session.logout_all", Run: func(ctx context.Context) (any, error) {
-			return maintenance.logoutAll(ctx, command, version, semanticKey)
+			return maintenance.logoutAll(ctx, logoutAllReason(command, version), logoutAllSemanticKey(semanticKey))
 		}})
 	if maintenanceWindow {
 		steps = append(steps,
@@ -230,15 +369,15 @@ func (maintenance Maintenance) run(ctx context.Context, command, version, reason
 
 // logoutAll is the maintenance step that makes every client relogin and take
 // MID 2 (I11A_1_PLAN L6 item 3). It runs only after the publish committed.
-func (maintenance Maintenance) logoutAll(ctx context.Context, command, version, semanticKey string) (any, error) {
+func (maintenance Maintenance) logoutAll(ctx context.Context, reason, semanticKey string) (any, error) {
 	response, err := maintenance.Operator.Command(ctx, OperatorRequest{
 		Name: "session.logout_all",
 		Envelope: operator.Envelope{
 			Principal:   "root",
 			Role:        operator.RoleRoot,
 			Scope:       "global",
-			Reason:      logoutAllReason(command, version),
-			SemanticKey: logoutAllSemanticKey(semanticKey),
+			Reason:      reason,
+			SemanticKey: semanticKey,
 		},
 		Payload: json.RawMessage(`{}`),
 	})
@@ -264,4 +403,14 @@ func logoutAllReason(command, version string) string {
 func logoutAllSemanticKey(semanticKey string) string {
 	digest := sha256.Sum256([]byte("session.logout_all\x00" + semanticKey))
 	return hex.EncodeToString(digest[:])
+}
+
+// newLogoutSemanticKey mints a fresh key for one backend lifecycle logout. The
+// bus accepts 1-128 characters, so 16 random bytes encode to a safe 32.
+func newLogoutSemanticKey() (string, error) {
+	var raw [16]byte
+	if _, err := rand.Read(raw[:]); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(raw[:]), nil
 }

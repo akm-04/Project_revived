@@ -33,6 +33,30 @@ func ServerModule() operator.Module {
 				operator.NewField("api", operator.FieldString, false, "game API URL; absolute http or https"),
 				operator.NewField("assets", operator.FieldString, false, "assets URL; absolute http or https"),
 			}},
+			{Name: "server.restart_all", Class: operator.ClassMaintenance, Route: operator.RouteAgent, Help: "Stop the backend, restart the managed PostgreSQL service, start the backend and check its health, as one recorded operation; a failure stops at the named step."},
+		},
+		Reads: []operator.Read{
+			{Name: "server.diagnose", Help: "One report of the P1 paths, the P2 toolchain, the database, the backend process and health, the public URL pings and the free disk of the agent root and the snapshot folder."},
+		},
+	}
+}
+
+// DatabaseModule is the agent's database module (S2): it only exists while
+// agent.json has a database block; otherwise every command refuses with
+// AGENT_DATABASE_UNMANAGED.
+func DatabaseModule() operator.Module {
+	return operator.Module{
+		ID:         "database",
+		Title:      "Database",
+		Role:       operator.RoleRoot,
+		LogChannel: "database",
+		Screen:     operator.Screen{Tab: "Server"},
+		Commands: []operator.CommandSpec{
+			{Name: "database.status", Class: operator.ClassMaintenance, Route: operator.RouteAgent, Help: "Report pg_ctl status and probe the backend DSN over TCP and SQL; refused while agent.json has no database block."},
+			{Name: "database.start", Class: operator.ClassMaintenance, Route: operator.RouteAgent, Help: "Start the managed PostgreSQL service with pg_ctl, waiting up to 60 s; the log goes to the database log file the Logs tab reads."},
+			{Name: "database.stop", Class: operator.ClassMaintenance, Route: operator.RouteAgent, Help: "Stop the managed PostgreSQL service; refused while the backend runs unless force is set.", Fields: []operator.Field{
+				operator.NewField("force", operator.FieldBool, false, "stop even though the backend is running"),
+			}},
 		},
 	}
 }
@@ -85,6 +109,7 @@ func AgentOTAModule() operator.Module {
 				operator.NewField("version", operator.FieldString, false, "release number; omitted builds the lane's next last-component increment; a lower number is a rollback"),
 				operator.NewField("rollback", operator.FieldBool, false, "acknowledge a number below the lane's active release; clients must clear app data or reinstall to take it"),
 				operator.NewField("lazy_refresh", operator.FieldBool, false, "rewrite lazyFile.json from the active assets release"),
+				operator.NewField("run_id", operator.FieldInt, false, "stage a configurable skin-event run over the release"),
 			}},
 			{Name: "ota.publish", Class: operator.ClassMaintenance, Route: operator.RouteAgent, Help: "Publish inside a maintenance window.", Fields: []operator.Field{
 				operator.NewField("version", operator.FieldString, true, "release number"),
@@ -92,6 +117,26 @@ func AgentOTAModule() operator.Module {
 			{Name: "ota.withdraw", Class: operator.ClassMaintenance, Route: operator.RouteAgent, Help: "Withdraw an active release; installed clients keep it.", Fields: []operator.Field{
 				operator.NewField("version", operator.FieldString, true, "release number"),
 			}},
+		},
+	}
+}
+
+// AgentAPKModule is the agent's APK build module (S3b): one maintenance long
+// operation that runs the app_repack script and reports the signed APK. The
+// build never publishes or distributes it.
+func AgentAPKModule() operator.Module {
+	return operator.Module{
+		ID:         "apk",
+		Title:      "APK build",
+		Role:       operator.RoleRoot,
+		LogChannel: "apk",
+		Commands: []operator.CommandSpec{
+			{Name: "apk.build", Class: operator.ClassMaintenance, Route: operator.RouteAgent,
+				Help: "Build the signed client APK from the app_repack folder. Without build_dir the build writes build_v2 inside app_repack, so a second build replaces the previous signed APK there; pass a different build_dir to keep it. With keystore_path the signer uses that keystore and the passwords from the configured 0600 password files; otherwise it uses its built-in debug key. Rebuild after changing the server URL; install over the old app only with the same key.", Fields: []operator.Field{
+					operator.NewField("keystore_path", operator.FieldString, false, "absolute keystore file; empty uses the signer's built-in debug key"),
+					operator.NewField("keystore_alias", operator.FieldString, false, "alias inside the keystore; required with keystore_path"),
+					operator.NewField("build_dir", operator.FieldString, false, "absolute build folder; default <app_repack>/build_v2"),
+				}},
 		},
 	}
 }

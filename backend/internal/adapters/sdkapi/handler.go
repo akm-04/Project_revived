@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	appidentity "gxb.local/backend/v2/internal/application/identitylifecycle"
 )
@@ -26,6 +27,11 @@ const (
 	packageInfoMID  = "65305"
 	sessionCookie   = "QQWSID"
 	maximumBodySize = 64 << 10
+
+	// slowRequestThreshold is the one diagnostic line the SDK ingress writes for
+	// a login/anonymous/register request slower than this (T0080). It names the
+	// MID and the duration only; the payload is already logged redacted.
+	slowRequestThreshold = 200 * time.Millisecond
 )
 
 // Service is the SDK application port.
@@ -53,6 +59,7 @@ func (handler Handler) ServeHTTP(writer http.ResponseWriter, request *http.Reque
 }
 
 func (handler Handler) serve(writer http.ResponseWriter, request *http.Request) {
+	started := time.Now()
 	body, ok := requestBody(request)
 	mid := "malformed"
 	payload := map[string]any{}
@@ -60,6 +67,11 @@ func (handler Handler) serve(writer http.ResponseWriter, request *http.Request) 
 		mid = fmt.Sprint(body["mid"])
 		payload, _ = body["payload"].(map[string]any)
 	}
+	defer func() {
+		if elapsed := time.Since(started); elapsed >= slowRequestThreshold {
+			log.Printf("sdk slow_request mid=%s duration_ms=%d", mid, elapsed.Milliseconds())
+		}
+	}()
 	logRequest(mid, request, payload)
 	if !ok {
 		writeSuccess(writer, nil)
@@ -223,13 +235,12 @@ func stringField(payload map[string]any, key string) string {
 	return value
 }
 
-// shortDeviceIDDigest keeps the telemetry correlatable without logging the
-// device identifier that now stands in for a recovery secret.
-func shortDeviceIDDigest(deviceID string) string {
-	if deviceID == "" {
+// shortDigest keeps telemetry correlatable without logging the identifier.
+func shortDigest(value string) string {
+	if value == "" {
 		return ""
 	}
-	digest := sha256.Sum256([]byte(deviceID))
+	digest := sha256.Sum256([]byte(value))
 	return hex.EncodeToString(digest[:6])
 }
 
@@ -244,9 +255,9 @@ func logRequest(mid string, request *http.Request, payload map[string]any) {
 	}
 	add("user_agent", request.UserAgent())
 	add("x_forwarded_for", request.Header.Get("X-Forwarded-For"))
-	add("login_email", stringField(payload, "login_email"))
+	add("login_email_digest", shortDigest(stringField(payload, "login_email")))
 	add("uid", stringField(payload, "uid"))
-	add("device_id_digest", shortDeviceIDDigest(stringField(payload, "device_id")))
+	add("device_id_digest", shortDigest(stringField(payload, "device_id")))
 	add("device_type", stringField(payload, "device_type"))
 	add("os_version", stringField(payload, "os_version"))
 	add("sdk_version", stringField(payload, "sdk_version"))

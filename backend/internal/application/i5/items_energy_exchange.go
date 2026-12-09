@@ -35,7 +35,19 @@ type TxItemsEnergyExchange interface {
 	ApplyItemsEnergyExchangeTx(context.Context, tx.Tx, *PreparedItemsEnergyExchange) (ItemsEnergyExchangeResult, error)
 }
 
-var _ TxItemsEnergyExchange = Service{}
+// TxItemsEnergyEntityExchange is the entity-permitting sibling of
+// TxItemsEnergyExchange. It keeps the same debit/restoration union and lock
+// plan but accepts PARTNER_ENTITY and SPECIALIZED_DOMAIN restoration lines, so
+// the owning materializer writes its typed rows inside the same transaction.
+type TxItemsEnergyEntityExchange interface {
+	PrepareItemsEnergyEntityExchangeTx(context.Context, tx.Tx, identity.ActorContext, ItemsEnergyExchangeRequest, operation.Context) (*PreparedItemsEnergyExchange, error)
+	ApplyItemsEnergyExchangeTx(context.Context, tx.Tx, *PreparedItemsEnergyExchange) (ItemsEnergyExchangeResult, error)
+}
+
+var (
+	_ TxItemsEnergyExchange       = Service{}
+	_ TxItemsEnergyEntityExchange = Service{}
+)
 
 // A box restoration mixes stack items, scalars, temporal energy and player exp,
 // so this pair accepts those four kinds; entity and specialized lines stay with
@@ -58,6 +70,17 @@ func validateItemsEnergyRestoration(plan grant.Plan) error {
 // before any mutation, exactly like the CA4-1 stack-only pair.
 func (s Service) PrepareItemsEnergyExchangeTx(ctx context.Context, t tx.Tx, actor identity.ActorContext, request ItemsEnergyExchangeRequest, op operation.Context) (*PreparedItemsEnergyExchange, error) {
 	prepared, err := s.prepareMaterialExchangeTx(ctx, t, actor, MaterialExchangeRequest{Cost: request.Cost, Restoration: request.Restoration, AllowOverflowMail: request.AllowOverflowMail}, op, validateItemsEnergyRestoration)
+	if err != nil {
+		return nil, err
+	}
+	return &PreparedItemsEnergyExchange{exchange: prepared}, nil
+}
+
+// PrepareItemsEnergyEntityExchangeTx is the full-plan variant: plan.Validate is
+// the only restoration validator, so every grant destination reached the
+// existing PrepareMaterialExchangeGrantTx union.
+func (s Service) PrepareItemsEnergyEntityExchangeTx(ctx context.Context, t tx.Tx, actor identity.ActorContext, request ItemsEnergyExchangeRequest, op operation.Context) (*PreparedItemsEnergyExchange, error) {
+	prepared, err := s.PrepareMaterialExchangeGrantTx(ctx, t, actor, MaterialExchangeRequest{Cost: request.Cost, Restoration: request.Restoration, AllowOverflowMail: request.AllowOverflowMail}, op)
 	if err != nil {
 		return nil, err
 	}

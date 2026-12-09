@@ -54,6 +54,13 @@ type Ranked struct {
 	Occupant Occupant
 }
 
+// OfferCandidate is one occupant of a probed band plus the one eligibility fact
+// LOAD needs: a player occupant counts only with a saved defense.
+type OfferCandidate struct {
+	Ranked
+	Defended bool
+}
+
 type Ladder struct {
 	Server          identity.LogicalServerID
 	ContentRevision string
@@ -105,6 +112,7 @@ type Player struct {
 	Defense         []int64
 	DefensePet      int64
 	DefenseSetAt    *time.Time
+	SealTableID     int64
 	Fights          int64
 	Wins            int64
 	WinStreak       int64
@@ -115,7 +123,7 @@ type Player struct {
 
 func (p Player) Validate() error {
 	if !p.PlayerID.Valid() || !p.Server.Valid() || int64(p.PlayerID)/RegionStride != int64(p.Server) || len(p.ContentRevision) != 64 || p.BestRank < 1 || p.TicketsLeft < 0 || p.Purchases < 0 ||
-		p.RefreshCount < 0 || len(p.Offered) > 3 || len(p.Defense) > DefenseSlots || p.DefensePet < 0 || p.Fights < 0 || p.Wins < 0 || p.Wins > p.Fights || p.WinStreak < 0 || p.WinStreak > p.Wins ||
+		p.RefreshCount < 0 || len(p.Offered) > 3 || len(p.Defense) > DefenseSlots || p.DefensePet < 0 || p.SealTableID < 0 || p.Fights < 0 || p.Wins < 0 || p.Wins > p.Fights || p.WinStreak < 0 || p.WinStreak > p.Wins ||
 		p.StateVersion < 1 || p.CreatedAt.IsZero() || p.UpdatedAt.Before(p.CreatedAt) {
 		return ErrConflict
 	}

@@ -4,6 +4,7 @@ import "fmt"
 
 const (
 	CodeSetupRequired        = "AGENT_SETUP_REQUIRED"
+	CodeSetupIncomplete      = "AGENT_SETUP_INCOMPLETE"
 	CodeAlreadySetUp         = "AGENT_ALREADY_SET_UP"
 	CodeLoginRefused         = "AGENT_LOGIN_REFUSED"
 	CodeUnauthorized         = "AGENT_UNAUTHORIZED"
@@ -101,6 +102,16 @@ const (
 	// CodeBackupRecoveryRequired refuses a backend lifecycle action while a
 	// restore left restore-state.json to be settled (A-222).
 	CodeBackupRecoveryRequired = "AGENT_BACKUP_RECOVERY_REQUIRED"
+
+	// CodeAPKPreflight refuses an APK build before its operation starts; the
+	// message names every failing check (S3b).
+	CodeAPKPreflight = "AGENT_APK_PREFLIGHT"
+
+	// database control refusals (S2): an absent database block means the tool
+	// does not manage PostgreSQL; a running backend owns the connection.
+	CodeDatabaseUnmanaged      = "AGENT_DATABASE_UNMANAGED"
+	CodeDatabaseBackendRunning = "AGENT_DATABASE_BACKEND_RUNNING"
+	CodeDatabaseFailed         = "AGENT_DATABASE_FAILED"
 
 	// terminal refusals (G42): the shell exists only while the agent listens on
 	// loopback and only for an authenticated session (G42).

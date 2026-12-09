@@ -27,6 +27,12 @@ func validateContentRevision(revision string) error {
 	return nil
 }
 
+// BindContentRevision pins an operation to one immutable content revision so
+// owner transactions outside I5's own methods settle against the same content.
+func BindContentRevision(op operation.Context, revision string) (operation.Context, error) {
+	return bindContentRevision(op, revision)
+}
+
 func bindContentRevision(op operation.Context, revision string) (operation.Context, error) {
 	if err := validateContentRevision(revision); err != nil {
 		return operation.Context{}, err
@@ -56,6 +62,33 @@ func requireContentRevision(op operation.Context) (string, error) {
 		return "", err
 	}
 	return revision, nil
+}
+
+// bindInstanceContentRevisionTx keeps the operation's admission revision as
+// the grant content policy and records the stored instance revision under its
+// own ref: the reward plan comes from the instance, but temporal rows settle at
+// the revision they were rebound to.
+func (s Service) bindInstanceContentRevisionTx(ctx context.Context, q tx.Queryer, op operation.Context, revision string) (operation.Context, error) {
+	bound, err := s.bindActiveContentTx(ctx, q, op)
+	if err != nil {
+		return operation.Context{}, err
+	}
+	if revision == "" {
+		return bound, nil
+	}
+	refs := bound.Policies.Refs()
+	for _, ref := range refs {
+		if ref.Name != missionContentPolicyRefName {
+			continue
+		}
+		if ref.Version != revision {
+			return operation.Context{}, ErrContentRevisionConflict
+		}
+		return bound, nil
+	}
+	refs = append(refs, policy.Ref{Name: missionContentPolicyRefName, Version: revision})
+	bound.Policies, err = policy.NewSet(refs...)
+	return bound, err
 }
 
 func (s Service) bindActiveContentTx(ctx context.Context, q tx.Queryer, op operation.Context) (operation.Context, error) {

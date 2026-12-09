@@ -26,6 +26,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/character"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/economy"
+	domainwavee11e "gxb.local/backend/v2/internal/domain/events/wavee11e"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/domain/modes"
@@ -70,6 +71,12 @@ type Mode struct {
 	ReceiptRead  receipt.Reader
 	BattleCounts BattleCountObserver
 	Drops        DropModifiers
+	TrialHooks   TrialModifiers
+	StickDrops   StickDropHook
+
+	// Exchange closes a result's energy debit and reward grant as one canonical
+	// lock union (D-07).
+	Exchange i5.TxTemporalGrant
 }
 
 // BattleCountObserver records the Girls Log count of one first settled battle.
@@ -188,6 +195,17 @@ func locator(a identity.ActorContext) cd.Locator {
 	return cd.Locator{DomainKind: "CAMPAIGN", AuthorityScope: fmt.Sprintf("server:%d", a.LogicalServerID), DomainLocator: fmt.Sprintf("player:%d", a.PlayerID)}
 }
 
+// stickCampaignBox is the 1138 campaign_dropbox row of a settled node type.
+func stickCampaignBox(nodeType int64) (int64, bool) {
+	switch nodeType {
+	case d.Normal:
+		return domainwavee11e.DropCampaignNormalBox, true
+	case d.Super:
+		return domainwavee11e.DropCampaignEliteBox, true
+	}
+	return 0, false
+}
+
 // generation is the one open stage of the player's single campaign session (D103).
 func generation(kind, id int64) string {
 	return fmt.Sprintf("%d/%d", kind, id)
@@ -217,7 +235,7 @@ func retry() tx.RetryPolicy {
 
 func (s Mode) ready() bool {
 	return s.Timed.Runner.DB != nil && s.Timed.Binder.Time != nil && s.Fresh != nil && s.Store != nil && s.Content != nil && s.Fence != nil && s.Functions != nil &&
-		s.Directory != nil && s.Heroes != nil && s.HeroExp != nil && s.Combat != nil && s.Energy != nil && s.Grants != nil && s.Stages != nil && s.Facts != nil &&
+		s.Directory != nil && s.Heroes != nil && s.HeroExp != nil && s.Combat != nil && s.Energy != nil && s.Grants != nil && s.Exchange != nil && s.Stages != nil && s.Facts != nil &&
 		s.Receipts != nil && s.ReceiptRead != nil && s.Drops != nil
 }
 
@@ -239,15 +257,16 @@ func (s Mode) pin(c context.Context, op operation.Context) (operation.Context, e
 
 // view is what every campaign request reads before it decides.
 type view struct {
-	catalog   d.Catalog
-	revision  string
-	superOpen bool
-	trialOpen bool
-	cloudOpen bool
-	day       int64
+	catalog        d.Catalog
+	revision       string
+	superOpen      bool
+	trialOpen      bool
+	cloudOpen      bool
+	day            int64
+	trialModifiers map[string]d.TrialModifier
 }
 
-func (s Mode) read(c context.Context, q tx.Queryer, pid identity.PlayerID, revision string, at time.Time) (view, error) {
+func (s Mode) read(c context.Context, q tx.Queryer, pid identity.PlayerID, server identity.LogicalServerID, revision string, at time.Time) (view, error) {
 	catalog, err := s.Content.CampaignCatalogTx(c, q, revision)
 	if err != nil {
 		return view{}, err
@@ -265,12 +284,16 @@ func (s Mode) read(c context.Context, q tx.Queryer, pid identity.PlayerID, revis
 	if err != nil {
 		return view{}, err
 	}
-	return view{catalog: catalog, revision: revision, superOpen: superOpen, trialOpen: trialOpen, cloudOpen: cloudOpen, day: modes.Day(at)}, nil
+	modifiers, err := s.trialModifiersTx(c, q, server, at)
+	if err != nil {
+		return view{}, err
+	}
+	return view{catalog: catalog, revision: revision, superOpen: superOpen, trialOpen: trialOpen, cloudOpen: cloudOpen, day: modes.Day(at), trialModifiers: modifiers}, nil
 }
 
 // World is the one projection of 112 and MID1 detail["112"] (F13, C2).
-func (s Mode) World(c context.Context, q tx.Queryer, pid identity.PlayerID, revision string, at time.Time) (map[string]any, error) {
-	v, err := s.read(c, q, pid, revision, at)
+func (s Mode) World(c context.Context, q tx.Queryer, pid identity.PlayerID, server identity.LogicalServerID, revision string, at time.Time) (map[string]any, error) {
+	v, err := s.read(c, q, pid, server, revision, at)
 	if err != nil {
 		return nil, err
 	}
@@ -290,7 +313,7 @@ func (s Mode) Load(c context.Context, a identity.ActorContext, op operation.Cont
 	}
 	revision, _ := op.Policies.Get("content")
 	_, _, err = s.Timed.Run(c, op, ModeProfile(), tx.Options{Isolation: tx.RepeatableRead, ReadOnly: true}, retry(), nil, func(c context.Context, sc gen.TimedScope) error {
-		out, err = s.World(c, sc.Tx, a.PlayerID, revision, sc.Operation.DecisionAt())
+		out, err = s.World(c, sc.Tx, a.PlayerID, a.LogicalServerID, revision, sc.Operation.DecisionAt())
 		return err
 	})
 	return out, err
@@ -402,7 +425,7 @@ func (s Mode) Fight(c context.Context, a identity.ActorContext, request Fight, o
 			return err
 		}
 		revision, _ := current.Policies.Get("content")
-		v, err := s.read(c, sc.Tx, a.PlayerID, revision, at)
+		v, err := s.read(c, sc.Tx, a.PlayerID, a.LogicalServerID, revision, at)
 		if err != nil {
 			return err
 		}
@@ -537,7 +560,8 @@ func (s Mode) start(c context.Context, sc gen.TimedScope, a identity.ActorContex
 	// A pending replay returns the frozen numbers, so only a fresh roll reads
 	// the event modifier (EA-8).
 	pendingReplay := record.PendingGeneration == generation(node.Type, node.ID)
-	var multipliers, kinds map[int64]int64
+	var multipliers dropModifiers
+	var kinds map[int64]int64
 	if !pendingReplay {
 		multipliers, err = s.dropMultipliersTx(c, sc.Tx, a, node.Type, record.Progress.State(node.ID).Star == 0, at)
 		if err != nil {
@@ -661,7 +685,7 @@ func (s Mode) settle(c context.Context, sc gen.TimedScope, a identity.ActorConte
 		return Settled{}, false, err
 	}
 	revision, _ := current.Policies.Get("content")
-	v, err := s.read(c, sc.Tx, a.PlayerID, revision, at)
+	v, err := s.read(c, sc.Tx, a.PlayerID, a.LogicalServerID, revision, at)
 	if err != nil {
 		return Settled{}, false, err
 	}
@@ -750,12 +774,16 @@ func (s Mode) settle(c context.Context, sc gen.TimedScope, a identity.ActorConte
 	if err != nil {
 		return Settled{}, false, err
 	}
-	if err = s.debit(c, sc, a.PlayerID, outcome.Energy); err != nil {
-		return Settled{}, false, err
-	}
 	body := map[string]any{"is_win": 0, "result": 0, "items": []any{}}
 	for key, value := range awakeChanges {
 		body[key] = value
+	}
+	// A defeat settles only its defeat cost; a win settles energy with the grant
+	// inside settleWin so the overflow-mail lock never follows the debit (D-07).
+	if !outcome.Win {
+		if err = s.debit(c, sc, a.PlayerID, outcome.Energy); err != nil {
+			return Settled{}, false, err
+		}
 	}
 	if outcome.Win {
 		body["is_win"], body["result"] = 1, 1
@@ -782,7 +810,7 @@ func (s Mode) settle(c context.Context, sc gen.TimedScope, a identity.ActorConte
 		if g.NextID != 0 {
 			key = "challenge"
 		}
-		body[key] = v.catalog.TrialRow(outcome.Progress, g, v.day, buys[g.ConsumeID], v.groupOpen(g))
+		body[key] = v.catalog.TrialRowWithModifier(outcome.Progress, g, v.day, buys[g.ConsumeID], v.groupOpen(g), v.trialModifier(g))
 	}
 	balances, functions := changes.Recorded(c)
 	stored := map[string]any{}
@@ -810,7 +838,11 @@ func (s Mode) settle(c context.Context, sc gen.TimedScope, a identity.ActorConte
 		if node.Type == d.Super {
 			kind = SuperWinKind
 		}
-		if err = s.Facts.RecordTx(c, sc.Tx, current, objective.Fact{PlayerID: a.PlayerID, SourceDomain: "campaign", SourceBusinessKey: attested.Attempt.ID.String(), Kind: kind, Delta: 1}); err != nil {
+		scoped, e := s.scopedCampaignFacts(c, sc.Tx, a.PlayerID, attested.Attempt.ID.String(), heroes, v.catalog.HeroFactions)
+		if e != nil {
+			return Settled{}, false, e
+		}
+		if err = s.Facts.RecordTx(c, sc.Tx, current, append([]objective.Fact{{PlayerID: a.PlayerID, SourceDomain: "campaign", SourceBusinessKey: attested.Attempt.ID.String(), Kind: kind, Delta: 1}}, scoped...)...); err != nil {
 			return Settled{}, false, err
 		}
 		if group, trial := v.catalog.Group(node.Type); trial {
@@ -878,6 +910,58 @@ func (s Mode) debit(c context.Context, sc gen.TimedScope, pid identity.PlayerID,
 	return err
 }
 
+// settleWin spends the win's energy and settles its grant under one canonical
+// 610 -> 700+ union, so the reward's overflow-mail lock never follows the energy
+// debit (D-07). A zero energy cost leaves only the grant to settle.
+// scopedCampaignFacts names the partners and factions that cleared the node.
+// The 1140/1146/1152/1197 windows read these kinds, so a clear counts only for
+// the hero or faction that actually fought it.
+func (s Mode) scopedCampaignFacts(c context.Context, q tx.Queryer, player identity.PlayerID, attempt string, formation []int64, factions map[int64]int64) ([]objective.Fact, error) {
+	if s.Heroes == nil || len(formation) == 0 {
+		return nil, nil
+	}
+	heroes, err := s.Heroes.ListHeroesTx(c, q, player)
+	if err != nil {
+		return nil, err
+	}
+	originOf := make(map[int64]int64, len(heroes))
+	for _, hero := range heroes {
+		originOf[hero.PartnerID] = hero.OriginTableID
+	}
+	seenPartner, seenFaction := map[int64]bool{}, map[int64]bool{}
+	facts := make([]objective.Fact, 0, len(formation)*2)
+	for _, partnerID := range formation {
+		origin, known := originOf[partnerID]
+		if !known || seenPartner[origin] {
+			continue
+		}
+		seenPartner[origin] = true
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "campaign", SourceBusinessKey: attempt, Kind: objective.ScopedKind(objective.CampaignWinPartnerKind, origin), Delta: 1})
+		faction, mapped := factions[origin]
+		if !mapped || seenFaction[faction] {
+			continue
+		}
+		seenFaction[faction] = true
+		facts = append(facts, objective.Fact{PlayerID: player, SourceDomain: "campaign", SourceBusinessKey: attempt, Kind: objective.ScopedKind(objective.CampaignWinFactionKind, faction), Delta: 1})
+	}
+	return facts, nil
+}
+
+func (s Mode) settleWin(c context.Context, sc gen.TimedScope, a identity.ActorContext, energy int64, plan grant.Plan, current operation.Context, options i5.GrantTxOptions) (i5.GrantResult, error) {
+	if energy <= 0 {
+		return s.Grants.SettleGrantTx(c, sc.Tx, a, plan, current, options)
+	}
+	prepared, err := s.Exchange.PrepareTemporalGrantTx(c, sc.Tx, a, i5.TemporalGrantRequest{TemporalKey: campaignEnergy, TemporalAmount: energy, Restoration: plan, Options: options}, current)
+	if err != nil {
+		return i5.GrantResult{}, err
+	}
+	result, err := s.Exchange.ApplyTemporalGrantTx(c, sc.Tx, prepared)
+	if err != nil {
+		return i5.GrantResult{}, err
+	}
+	return result.Grant, nil
+}
+
 // reward grants a win's value (mana, player exp, star_gift, frozen drops),
 // then hero exp at the player level after that exp, the kind-2 openings of a
 // first Normal clear and the objective fact.
@@ -893,6 +977,19 @@ func (s Mode) reward(c context.Context, sc gen.TimedScope, a identity.ActorConte
 	}
 	if outcome.PlayerExp > 0 {
 		lines = append(lines, grant.Line{Kind: grant.PlayerExp, Amount: outcome.PlayerExp})
+	}
+	if s.StickDrops != nil {
+		if boxID, known := stickCampaignBox(node.Type); known {
+			itemID, amount, err := s.StickDrops.CampaignStickDropTx(c, sc.Tx, a, boxID, 1, current, at)
+			if err != nil {
+				return err
+			}
+			if amount > 0 {
+				lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: itemID, Amount: amount})
+				items, _ := body["items"].([]any)
+				body["items"] = append(items, map[string]any{"item_id": itemID, "item_num": amount})
+			}
+		}
 	}
 	if record.PendingGeneration == generation(node.Type, node.ID) {
 		for _, item := range record.PendingItems {
@@ -915,9 +1012,13 @@ func (s Mode) reward(c context.Context, sc gen.TimedScope, a identity.ActorConte
 		return errors.Join(err, d.ErrUnavailable)
 	}
 	level := profile.Level
-	if len(lines) > 0 {
+	if len(lines) == 0 {
+		if err := s.debit(c, sc, a.PlayerID, outcome.Energy); err != nil {
+			return err
+		}
+	} else {
 		plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "campaign", Operation: "result", BusinessKey: "campaign:attempt:" + attempt, Occurrence: current.ID.String(), PolicyVersion: d.ContractID}, Lines: lines}
-		granted, err := s.Grants.SettleGrantTx(c, sc.Tx, a, plan, current, i5.GrantTxOptions{AllowOverflowMail: true, CommittedCampaignFirstClears: campaignFirstClears(node, outcome)})
+		granted, err := s.settleWin(c, sc, a, outcome.Energy, plan, current, i5.GrantTxOptions{AllowOverflowMail: true, CommittedCampaignFirstClears: campaignFirstClears(node, outcome)})
 		if err != nil {
 			return err
 		}
@@ -970,12 +1071,12 @@ func (s Mode) OverlayMID1(c context.Context, q tx.Queryer, a identity.ActorConte
 	if err != nil {
 		return err
 	}
-	world, err := s.World(c, q, a.PlayerID, revision, at)
+	world, err := s.World(c, q, a.PlayerID, a.LogicalServerID, revision, at)
 	if err != nil {
 		return err
 	}
 	detail["112"] = world
-	trials, err := s.TrialWorld(c, q, a.PlayerID, revision, at)
+	trials, err := s.TrialWorld(c, q, a.PlayerID, a.LogicalServerID, revision, at)
 	if err != nil {
 		return err
 	}

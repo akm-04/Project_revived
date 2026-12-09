@@ -2,6 +2,7 @@ package events
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -90,9 +91,41 @@ type MinigameClaim interface {
 }
 
 // DailyClaim is the MID 231 arm of a MINIGAME child whose client sends no
-// award_id (activity 1109, ZR R18). Only such a child implements it.
+// award_id (the no-award event clients, ZR R18). Only such a child implements
+// it; the built child's capability is the whole routing rule.
 type DailyClaim interface {
 	ClaimDaily(context.Context, identity.ActorContext, int64, operation.Context) (ClaimResult, error)
+}
+
+// RewardRequest is the parsed stock MID 231 request the opt-in transactional
+// arm receives. HasAward describes the request shape, not a daily policy.
+type RewardRequest struct {
+	ActivityID int64
+	AwardID    int64
+	Choice     int
+	HasAward   bool
+	// SubAwardID is the client's optional sub_award_id on a no-award MID 231
+	// request: event 1187 sends 1 (single pull) or 2 (ten pulls) with no
+	// award_id (Activities.lua:145-149, Activity1187.lua:77,112).
+	SubAwardID int64 `json:"sub_award_id,omitempty"`
+	// ChoiceIDs is the client's optional selection list (MID 231 choice_ids).
+	// An absent list omits the field, keeping the stored receipt fingerprint
+	// byte-identical to a request recorded before this seam.
+	ChoiceIDs []int64 `json:"choice_ids,omitempty"`
+}
+
+// TransactionalClaims is the opt-in MID 231 capability: the child owns its
+// rules and effects and returns the terminal application result for the
+// receipt. ClaimService runs it through MutationRunner.
+type TransactionalClaims interface {
+	ClaimRewardTx(context.Context, MutationScope, RewardRequest) (ClaimResult, error)
+}
+
+// TransactionalDailyClaims additionally accepts a request with no award_id.
+// Only a compiled child that says so keeps the no-award wire arm.
+type TransactionalDailyClaims interface {
+	TransactionalClaims
+	AllowsNoAwardClaim() bool
 }
 
 // ClaimService serves MID 231: one generic TIERED_CLAIM path dispatching by
@@ -107,6 +140,8 @@ type ClaimService struct {
 	Content   ContentRevision
 	Minigames map[int64]MinigameClaim
 	Modules   Modules
+	// Mutations runs the opt-in TransactionalClaims path in the shared order.
+	Mutations MutationRunner
 	ChoiceGrant
 }
 
@@ -115,9 +150,89 @@ type ClaimService struct {
 // (Activity1071.lua:190-193, SelectHeroGiftBagWindow.lua:203-207,
 // SelfPlayer.lua:4366-4381). BaseInfo is the refreshed MID 229 details object a
 // child activity's client assigns to its model after a claim (Activity1103.lua:279).
+// SignTimes and LuckyStar are transport-only counters (I11A_EVENTS_SIX_FOUNDATION_V1
+// F5); omitempty keeps an absent counter off the wire, while claimStoredReply
+// separately keeps both out of the stored award_body.
 type ClaimResult struct {
-	Awards   []map[string]any `json:"awards"`
-	BaseInfo map[string]any   `json:"base_info,omitempty"`
+	Awards    []map[string]any `json:"awards"`
+	BaseInfo  map[string]any   `json:"base_info,omitempty"`
+	SignTimes *int64           `json:"sign_times,omitempty"`
+	LuckyStar *int64           `json:"lucky_star,omitempty"`
+	// GiftTimes, AwardTime and ServerTime are event 1029's online-gift
+	// counters the client assigns to its model after a claim
+	// (Activity1029.lua:168-169,187). They stay off the wire when absent.
+	GiftTimes  *int64 `json:"gift_times,omitempty"`
+	AwardTime  *int64 `json:"award_time,omitempty"`
+	ServerTime *int64 `json:"server_time,omitempty"`
+	// Counters are the module's declared additional top-level int64 success
+	// fields. They stay off JSON here; the adapter merges validated values.
+	Counters map[string]int64 `json:"-"`
+	// RecordInfo is the shared {cur_num, record} draw-progress block the
+	// client assigns after a pull or a guarantee claim (Activity1187.lua:131,
+	// :221). It stays off the wire when absent.
+	RecordInfo *RecordInfo `json:"record_info,omitempty"`
+	// AwardFlags is the refreshed 1-based day vector event 1066 assigns from
+	// act_info.award_flag after eating a cake (Activity1066.lua:186). The
+	// adapter maps it as that one typed block; it stays off the wire when nil.
+	AwardFlags []int64 `json:"award_flags,omitempty"`
+	// ActivityInfo carries the refreshed details object for children whose
+	// stock client assigns reply.activity_info after a claim (Activity1061.lua:233),
+	// parallel to BaseInfo for 1103.
+	ActivityInfo map[string]any `json:"activity_info,omitempty"`
+	// PrayMsg and PrayPlayer are event 1085's blessing reply block: the client
+	// passes both to NewYearBlessingWindow after the claim
+	// (Activity1085.lua:105-110, NewYearBlessingWindow.lua:13-15). They stay off
+	// the wire when absent.
+	PrayMsg    *string `json:"pray_msg,omitempty"`
+	PrayPlayer *Prayer `json:"pray_player,omitempty"`
+	// WrapAwardBlock tells the MID 231 adapter to also emit reply.award =
+	// {"awards": awards} for stock windows that read arg.award.awards
+	// (Activity1061.lua:225-227).
+	WrapAwardBlock bool `json:"wrap_award_block,omitempty"`
+	// BuyTimes is the refreshed per-row purchase counter event 1144 assigns
+	// from reply.buy_times (Sakura2018.lua:92-94).
+	BuyTimes map[string]int64 `json:"buy_times,omitempty"`
+	// NumMap and IsAwarded are event 1171's refreshed decode board and bingo
+	// flags (Activity1171.lua:95-118); ScratchStatus and CardPos are event
+	// 1055's refreshed scratch board (Activity1055.lua:432-434). They stay off
+	// the wire when absent.
+	NumMap        []int64 `json:"num_map,omitempty"`
+	IsAwarded     []int64 `json:"is_awarded,omitempty"`
+	ScratchStatus []int64 `json:"scratch_status,omitempty"`
+	CardPos       []int64 `json:"card_pos,omitempty"`
+	// ShadowMap, AwardStatus and HoleLocation are event 1070's MID 231 dig
+	// reply: the 5x6 board, the current floor's special flags and the exit cell
+	// the client opens its next-floor window from (StarTreasureMainWindow.lua:430-452).
+	// They stay off the wire when nil.
+	ShadowMap    []int64 `json:"shadow_map,omitempty"`
+	AwardStatus  []int64 `json:"award_status,omitempty"`
+	HoleLocation *int64  `json:"hole_location,omitempty"`
+}
+
+// Prayer is event 1085's blessing author block: the stock window reads lev,
+// player_name and region, and formats the add-friend action from player_id and
+// the two avatar fields (NewYearBlessingWindow.lua:31-33,49,89-94).
+type Prayer struct {
+	PlayerID      int64
+	PlayerName    string
+	Level         int64
+	Region        int64
+	AvatarID      int64
+	AvatarFrameID int64
+}
+
+// RecordInfo is the stock draw-progress block: cur_num is the pull count
+// inside the current pity window and record the unclaimed guarantee rewards.
+type RecordInfo struct {
+	CurNum int64 `json:"cur_num"`
+	Record int64 `json:"record"`
+}
+
+// claimStoredReply is the kept player_event_claims.award_body shape. It excludes
+// the transport-only counters so shared serialization cannot add keys to a
+// strict-version stored payload (F5).
+type claimStoredReply struct {
+	Awards []map[string]any `json:"awards"`
 }
 
 func (s ClaimService) ready() bool {
@@ -140,7 +255,28 @@ func ClaimRetry() tx.RetryPolicy {
 // order is actor fence, player root 315, occurrence FOR SHARE 355, the
 // character roster (only when the choice names a hero) and the i5 grant ranks
 // 610+ (EA-9, EA-10). A repeat of the same command re-reads the stored reply.
-func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op operation.Context, activityID, tierID int64, choiceIndex int) (ClaimResult, error) {
+func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op operation.Context, request RewardRequest) (ClaimResult, error) {
+	activityID, tierID, choiceIndex := request.ActivityID, request.AwardID, request.Choice
+	// A compiled module that is not served refuses every arm, fresh or replay,
+	// before the transactional or legacy path reads anything.
+	if s.Modules.compiledDisabled(activityID) {
+		return ClaimResult{}, ErrClaimRejected
+	}
+	// The opt-in transactional arm is selected before the legacy readiness
+	// guard: an item-only child must not depend on unused hero/level/content
+	// ports.
+	module := s.Modules.registeredModule(activityID)
+	if module.TransactionalClaims != nil {
+		if !actor.PlayerID.Valid() || op.ID.IsZero() || op.StartedAt.IsZero() || activityID <= 0 || tierID <= 0 {
+			return ClaimResult{}, ErrUnavailable
+		}
+		return s.claimTransactional(ctx, actor, op, module, request)
+	}
+	// Only an opt-in child can interpret the client's selection list; silently
+	// ignoring it on the legacy path would award the wrong choice.
+	if len(request.ChoiceIDs) > 0 {
+		return ClaimResult{}, ErrClaimMalformed
+	}
 	if !s.ready() || !actor.PlayerID.Valid() || op.ID.IsZero() || op.StartedAt.IsZero() || activityID <= 0 || tierID <= 0 {
 		return ClaimResult{}, ErrUnavailable
 	}
@@ -148,7 +284,14 @@ func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op
 	// transaction; dropping the module from the list turns this arm off too.
 	// Every other activity keeps the generic TIERED_CLAIM path below.
 	if child, present := s.Minigames[activityID]; present && s.Modules.Minigame(activityID) != nil {
-		return child.ClaimMilestone(ctx, actor, activityID, tierID, choiceIndex, op)
+		result, err := child.ClaimMilestone(ctx, actor, activityID, tierID, choiceIndex, op)
+		if err != nil {
+			return ClaimResult{}, err
+		}
+		if err := validateRewardCounters(result, s.Modules.rewardCounters(activityID)); err != nil {
+			return ClaimResult{}, err
+		}
+		return result, nil
 	}
 	var out ClaimResult
 	_, err := s.Runner.Run(ctx, op, ClaimProfile(), tx.Options{Isolation: tx.Serializable}, ClaimRetry(), nil, func(c context.Context, scope tx.Scope) error {
@@ -227,7 +370,7 @@ func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op
 			return err
 		}
 		out = ClaimResult{Awards: awards}
-		body, version, err := payload.Encode(out)
+		body, version, err := payload.Encode(claimStoredReply{Awards: awards})
 		if err != nil {
 			return err
 		}
@@ -240,12 +383,42 @@ func (s ClaimService) Claim(ctx context.Context, actor identity.ActorContext, op
 	return out, nil
 }
 
-// ClaimDaily serves a no-tier MID 231 request. Only the events contract's
-// no-award client (1109) may omit award_id; every other activity stays a
-// malformed claim.
+// DailyClaimAvailable reports whether a registered MINIGAME child owns the
+// no-award MID 231 request of this activity. The dispatcher asks this instead
+// of keeping a second activity-id list; a removed module still answers through
+// ClaimDaily's own refusal.
+func (s ClaimService) DailyClaimAvailable(activityID int64) bool {
+	if child, present := s.Minigames[activityID]; present {
+		if _, daily := child.(DailyClaim); daily {
+			return true
+		}
+	}
+	module := s.Modules.registeredModule(activityID)
+	if module.TransactionalClaims == nil {
+		return false
+	}
+	daily, ok := module.TransactionalClaims.(TransactionalDailyClaims)
+	return ok && daily.AllowsNoAwardClaim()
+}
+
+// ClaimDaily serves a no-tier MID 231 request. The built child that owns the
+// activity decides whether it accepts a missing award_id; an unbuilt module or
+// a child without the no-award arm still refuses. The child owns its own
+// transaction and readiness, so the generic tier-path dependencies are not
+// required here.
 func (s ClaimService) ClaimDaily(ctx context.Context, actor identity.ActorContext, op operation.Context, activityID int64) (ClaimResult, error) {
-	if !s.ready() || activityID != 1109 {
+	if activityID <= 0 {
 		return ClaimResult{}, ErrClaimMalformed
+	}
+	if s.Modules.compiledDisabled(activityID) {
+		return ClaimResult{}, ErrClaimRejected
+	}
+	if module := s.Modules.registeredModule(activityID); module.TransactionalClaims != nil {
+		daily, ok := module.TransactionalClaims.(TransactionalDailyClaims)
+		if !ok || !daily.AllowsNoAwardClaim() {
+			return ClaimResult{}, ErrClaimRejected
+		}
+		return s.claimTransactional(ctx, actor, op, module, RewardRequest{ActivityID: activityID, HasAward: false})
 	}
 	child, present := s.Minigames[activityID]
 	if !present || s.Modules.Minigame(activityID) == nil {
@@ -255,7 +428,74 @@ func (s ClaimService) ClaimDaily(ctx context.Context, actor identity.ActorContex
 	if !ok {
 		return ClaimResult{}, ErrClaimRejected
 	}
-	return daily.ClaimDaily(ctx, actor, activityID, op)
+	result, err := daily.ClaimDaily(ctx, actor, activityID, op)
+	if err != nil {
+		return ClaimResult{}, err
+	}
+	if err := validateRewardCounters(result, s.Modules.rewardCounters(activityID)); err != nil {
+		return ClaimResult{}, err
+	}
+	return result, nil
+}
+
+// ClaimDraw serves a no-tier MID 231 request that carries sub_award_id, the
+// event 1187 single/ten pull selector. Only a transactional daily child may
+// own it; the request stays award-less so the draw and the guarantee gift
+// remain distinguishable.
+func (s ClaimService) ClaimDraw(ctx context.Context, actor identity.ActorContext, op operation.Context, activityID, subAwardID int64) (ClaimResult, error) {
+	if activityID <= 0 || subAwardID <= 0 {
+		return ClaimResult{}, ErrClaimMalformed
+	}
+	if s.Modules.compiledDisabled(activityID) {
+		return ClaimResult{}, ErrClaimRejected
+	}
+	module := s.Modules.registeredModule(activityID)
+	if module.TransactionalClaims == nil {
+		return ClaimResult{}, ErrClaimRejected
+	}
+	daily, ok := module.TransactionalClaims.(TransactionalDailyClaims)
+	if !ok || !daily.AllowsNoAwardClaim() {
+		return ClaimResult{}, ErrClaimRejected
+	}
+	return s.claimTransactional(ctx, actor, op, module, RewardRequest{ActivityID: activityID, HasAward: false, SubAwardID: subAwardID})
+}
+
+// claimTransactional runs one opt-in child through the shared mutation runtime
+// and decodes the terminal application snapshot it stored.
+func (s ClaimService) claimTransactional(ctx context.Context, actor identity.ActorContext, op operation.Context, module Module, request RewardRequest) (ClaimResult, error) {
+	if !s.Mutations.ready() {
+		return ClaimResult{}, ErrUnavailable
+	}
+	parameters, err := json.Marshal(request)
+	if err != nil {
+		return ClaimResult{}, err
+	}
+	mutation := MutationRequest{ActivityID: request.ActivityID, Action: mutationActionClaim, Parameters: parameters,
+		ResultSchema: claimSnapshotSchema, PolicyVersion: ClaimPolicyVersion}
+	raw, err := s.Mutations.Run(ctx, actor, op, mutation, func(c context.Context, scope MutationScope) (json.RawMessage, error) {
+		result, err := module.TransactionalClaims.ClaimRewardTx(c, scope, request)
+		if err != nil {
+			return nil, err
+		}
+		if err := validateRewardCounters(result, module.RewardCounters); err != nil {
+			return nil, err
+		}
+		return encodeClaimSnapshot(result)
+	})
+	if err != nil {
+		return ClaimResult{}, err
+	}
+	result, err := decodeClaimSnapshot(raw)
+	if err != nil {
+		return ClaimResult{}, err
+	}
+	// The snapshot may come from any terminal path (fresh, collision replay or
+	// UNKNOWN reconciliation); validate it against the current declarations so
+	// a removed or reserved counter can never reach the adapter.
+	if err := validateRewardCounters(result, module.RewardCounters); err != nil {
+		return ClaimResult{}, err
+	}
+	return result, nil
 }
 
 // PinContentRevision binds the active content revision to the operation, once
@@ -280,7 +520,12 @@ func replayStoredClaim(stored Claim, choiceIndex int, out *ClaimResult) error {
 	if len(stored.AwardBody) == 0 {
 		return claimRejected("the tier is already claimed")
 	}
-	return payload.Decode("player_event_claims", stored.PayloadVersion, stored.AwardBody, out)
+	var reply claimStoredReply
+	if err := payload.Decode("player_event_claims", stored.PayloadVersion, stored.AwardBody, &reply); err != nil {
+		return err
+	}
+	out.Awards = reply.Awards
+	return nil
 }
 
 // resolveChoice maps the stock sub_award_id to a choice: absent or zero means

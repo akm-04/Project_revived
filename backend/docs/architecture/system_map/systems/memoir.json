@@ -43,6 +43,10 @@
    {
     "lock_timeout_ms": 5000,
     "name": "memoir"
+   },
+   {
+    "lock_timeout_ms": 500,
+    "name": "memoir-tuning"
    }
   ],
   "ranks": [],
@@ -58,13 +62,21 @@
    ],
    "memoir_players": [
     "memoirstore.LockTx"
+   ],
+   "memoir_tuning": [
+    "memoirstore.TuningRevisionCurrentTx"
+   ],
+   "operator_tuning_history": [
+    "memoirstore.TuningRevisionCurrentTx"
    ]
   },
   "row_locks": [
    "account_sessions",
    "accounts",
    "gameplay_contexts",
-   "memoir_players"
+   "memoir_players",
+   "memoir_tuning",
+   "operator_tuning_history"
   ],
   "unresolved_methods": []
  },
@@ -189,11 +201,14 @@
    "gxb_operation_receipts",
    "memoir_players",
    "memoir_tuning",
+   "operator_tuning_history",
    "player_function_eligibility"
   ],
   "written": [
    "gxb_operation_receipts",
-   "memoir_players"
+   "memoir_players",
+   "memoir_tuning",
+   "operator_tuning_history"
   ]
  },
  "tests": {
@@ -206,11 +221,13 @@
   ],
   "unit": [
    "battle_test.go",
+   "client_battle_test.go",
    "final_award_test.go",
    "player_test.go",
    "reads_test.go",
    "run_test.go",
-   "start_choice_conformance_test.go"
+   "start_choice_conformance_test.go",
+   "tuning_commands_test.go"
   ]
  }
 }

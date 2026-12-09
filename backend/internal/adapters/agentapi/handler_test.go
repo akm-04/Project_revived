@@ -26,6 +26,61 @@ type backendRecorder struct {
 	body          []byte
 }
 
+// validSetupRoot lays out the P1/P2 setup the maintenance gates read.
+func validSetupRoot(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	binary := filepath.Join(root, "gxb-api")
+	if err := os.WriteFile(binary, []byte("#!/bin/sh\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	otaRoot := filepath.Join(root, "ota")
+	resPath := filepath.Join(root, "res")
+	for _, directory := range []string{otaRoot, resPath} {
+		if err := os.MkdirAll(directory, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(resPath, "placeholder.png"), []byte("res\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	settings, err := json.Marshal(map[string]any{"lazy_fetch": "auto", "res_path": resPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(otaRoot, "settings.json"), settings, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	toolchain := filepath.Join(root, "tools")
+	if err := os.MkdirAll(toolchain, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, output := range map[string]string{
+		"go":         "go version go1.99.0 linux/amd64",
+		"pg_dump":    "pg_dump (PostgreSQL) 17.0",
+		"pg_restore": "pg_restore (PostgreSQL) 17.0",
+		"psql":       "psql (PostgreSQL) 17.0",
+	} {
+		script := "#!/bin/sh\nprintf '%s\\n' '" + output + "'\n"
+		if err := os.WriteFile(filepath.Join(toolchain, name), []byte(script), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	config, err := json.Marshal(map[string]any{
+		"listen":         "127.0.0.1:8090",
+		"ota_root":       otaRoot,
+		"toolchain_path": toolchain,
+		"backend":        map[string]any{"binary": binary, "operator_addr": "127.0.0.1:8091"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "agent.json"), config, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
 func newForwardingHandler(t *testing.T) (Handler, *backendRecorder, string) {
 	t.Helper()
 	credentials := operatoragent.NewCredentials(t.TempDir())
@@ -66,8 +121,14 @@ func newForwardingHandler(t *testing.T) (Handler, *backendRecorder, string) {
 		Credentials: credentials,
 		Sessions:    sessions,
 		Operator:    operatorclient.New(backend.URL, tokens),
-		Listen:      testListen,
-		Guard:       &operatoragent.BackendGuard{},
+		Maintenance: operatoragent.Maintenance{
+			Operator:   operatorclient.New(backend.URL, tokens),
+			Tokens:     tokens,
+			Operations: operatoragent.NewOperations(t.TempDir(), nil, time.Now),
+			Guard:      &operatoragent.BackendGuard{},
+			Root:       validSetupRoot(t),
+		},
+		Listen: testListen,
 	}
 	return handler, recorder, session
 }
@@ -136,6 +197,194 @@ func TestForwardedCommandCarriesTheExpectedRevision(t *testing.T) {
 	}
 }
 
+type handlerDatabaseTools struct {
+	dumpErr error
+}
+
+func (tools handlerDatabaseTools) Dump(_ context.Context, _ string, destination string) error {
+	if tools.dumpErr != nil {
+		return tools.dumpErr
+	}
+	return os.WriteFile(destination, []byte("dump"), 0o600)
+}
+func (tools handlerDatabaseTools) VerifyDump(context.Context, string) error      { return nil }
+func (tools handlerDatabaseTools) Restore(context.Context, string, string) error { return nil }
+func (tools handlerDatabaseTools) Execute(context.Context, string, string) error { return nil }
+func (tools handlerDatabaseTools) Migrate(context.Context, string, string) error { return nil }
+func (tools handlerDatabaseTools) Query(context.Context, string, string) (string, error) {
+	return `{"accounts":1,"players":0}`, nil
+}
+
+type retireRecordingOperator struct {
+	mutex    sync.Mutex
+	commands []string
+	status   int
+	body     string
+}
+
+func (client *retireRecordingOperator) Version(context.Context) (operator.VersionInfo, error) {
+	return operator.VersionInfo{Migration: 244}, nil
+}
+
+func (client *retireRecordingOperator) Command(_ context.Context, request operatoragent.OperatorRequest) (operatoragent.BackendResponse, error) {
+	client.mutex.Lock()
+	defer client.mutex.Unlock()
+	client.commands = append(client.commands, request.Name)
+	return operatoragent.BackendResponse{Status: client.status, Body: []byte(client.body)}, nil
+}
+
+func (client *retireRecordingOperator) Read(context.Context, string, string) (operatoragent.BackendResponse, error) {
+	return operatoragent.BackendResponse{Status: http.StatusNotFound, Body: []byte(`{"error_code":"OPERATOR_UNKNOWN_READ"}`)}, nil
+}
+
+func (client *retireRecordingOperator) forwarded() []string {
+	client.mutex.Lock()
+	defer client.mutex.Unlock()
+	return append([]string(nil), client.commands...)
+}
+
+func newRetireHandler(t *testing.T, tools operatoragent.DatabaseTools) (Handler, *retireRecordingOperator, *operatoragent.BackupService, string) {
+	t.Helper()
+	handler, _, session := newForwardingHandler(t)
+	environment := filepath.Join(t.TempDir(), "backend.env")
+	if err := os.WriteFile(environment, []byte("GXB_POSTGRES_DSN=postgres://postgres@127.0.0.1:5432/gxb\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	client := &retireRecordingOperator{status: http.StatusOK, body: `{"state":"DONE","result":{"server_id":3,"name":"S3","visible_servers":4}}`}
+	backup := &operatoragent.BackupService{
+		Directory:       t.TempDir(),
+		EnvironmentFile: environment,
+		Tools:           tools,
+		Operator:        client,
+		Operations:      operatoragent.NewOperations(t.TempDir(), nil, time.Now),
+		Guard:           &operatoragent.BackendGuard{},
+		Now:             time.Now,
+	}
+	handler.Operator = client
+	handler.Backup = backup
+	return handler, client, backup, session
+}
+
+func TestServerRetireTakesAPinnedSnapshotBeforeForwarding(t *testing.T) {
+	handler, client, backup, session := newRetireHandler(t, handlerDatabaseTools{})
+	recorder := serveAgent(handler, http.MethodPost, "/agent/v1/commands/server.retire", session, `{"reason":"retire","semantic_key":"retire-1","payload":{"server_id":3,"confirm_name":"S3"}}`)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body)
+	}
+	if forwarded := client.forwarded(); len(forwarded) != 1 || forwarded[0] != "server.retire" {
+		t.Fatalf("forwarded = %v", forwarded)
+	}
+	var reply struct {
+		Snapshot struct {
+			ID   string `json:"id"`
+			Name string `json:"name"`
+		} `json:"snapshot"`
+		Result map[string]any `json:"result"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &reply); err != nil {
+		t.Fatalf("body = %s (%v)", recorder.Body, err)
+	}
+	if reply.Snapshot.ID == "" || reply.Snapshot.Name != "pre-retire 3" {
+		t.Fatalf("snapshot = %+v", reply.Snapshot)
+	}
+	if reply.Result["server_id"] != float64(3) {
+		t.Fatalf("the backend result was changed: %s", recorder.Body)
+	}
+	manifestBytes, err := os.ReadFile(filepath.Join(backup.Directory, reply.Snapshot.ID+".json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest operatoragent.BackupManifest
+	if err := json.Unmarshal(manifestBytes, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	if manifest.Name != "pre-retire 3" || !manifest.Pinned || manifest.Kind != operatoragent.BackupKindPreDelete {
+		t.Fatalf("manifest = %+v", manifest)
+	}
+}
+
+func TestServerRetireWithoutTheBackupServiceIsAPermanentRefusal(t *testing.T) {
+	handler, client, session := newForwardingHandler(t)
+	recorder := serveAgent(handler, http.MethodPost, "/agent/v1/commands/server.retire", session, `{"reason":"retire","semantic_key":"retire-0","payload":{"server_id":3,"confirm_name":"S3"}}`)
+	if recorder.Code != http.StatusConflict || refusalCodeOf(t, recorder) != operatoragent.CodeBackupToolsMissing {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body)
+	}
+	if client.bodyBytes != 0 {
+		t.Fatalf("the retire was forwarded without a snapshot service: %s", client.body)
+	}
+}
+
+func TestServerRetireIsRefusedWhenTheSnapshotFails(t *testing.T) {
+	handler, client, _, session := newRetireHandler(t, handlerDatabaseTools{dumpErr: errors.New("pg_dump is broken")})
+	recorder := serveAgent(handler, http.MethodPost, "/agent/v1/commands/server.retire", session, `{"reason":"retire","semantic_key":"retire-2","payload":{"server_id":3,"confirm_name":"S3"}}`)
+	if recorder.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body)
+	}
+	if forwarded := client.forwarded(); len(forwarded) != 0 {
+		t.Fatalf("the retire was forwarded after a failed snapshot: %v", forwarded)
+	}
+	if !strings.Contains(recorder.Body.String(), operatoragent.CodeBackupToolFailed) {
+		t.Fatalf("body = %s", recorder.Body)
+	}
+}
+
+func TestDiagnoseReadIsServedLocally(t *testing.T) {
+	handler, _, session := newForwardingHandler(t)
+	handler.Diagnose = &operatoragent.Diagnostics{Root: t.TempDir(), Now: time.Now}
+	recorder := serveAgent(handler, http.MethodGet, "/agent/v1/reads/server.diagnose", session, "")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body)
+	}
+	var report operatoragent.DiagnoseReport
+	if err := json.Unmarshal(recorder.Body.Bytes(), &report); err != nil {
+		t.Fatalf("body = %s (%v)", recorder.Body, err)
+	}
+	if len(report.Sections) != 6 || report.Sections[0].Name != "setup" {
+		t.Fatalf("report = %+v", report)
+	}
+}
+
+func TestDatabaseCommandsAreServedLocally(t *testing.T) {
+	handler, _, session := newForwardingHandler(t)
+	root := t.TempDir()
+	dataDir := filepath.Join(root, "data")
+	if err := os.MkdirAll(dataDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	pgCtl := filepath.Join(root, "pg_ctl")
+	if err := os.WriteFile(pgCtl, []byte("#!/bin/sh\nif [ \"$1\" = status ]; then echo 'pg_ctl: server is running (PID: 4)'; fi\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	handler.Database = &operatoragent.DatabaseControl{
+		Config:            &operatoragent.DatabaseConfig{DataDir: dataDir, PgCtl: pgCtl},
+		Root:              root,
+		LookupEnvironment: func(string) string { return "" },
+		Now:               time.Now,
+	}
+	recorder := serveAgent(handler, http.MethodPost, "/agent/v1/commands/database.status", session, `{"reason":"status","semantic_key":"db-1","payload":{}}`)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status route = %d, body = %s", recorder.Code, recorder.Body)
+	}
+	var status operatoragent.DatabaseStatus
+	if err := json.Unmarshal(recorder.Body.Bytes(), &status); err != nil {
+		t.Fatalf("body = %s (%v)", recorder.Body, err)
+	}
+	if !status.Running || !status.Managed {
+		t.Fatalf("status = %+v", status)
+	}
+
+	handler.Database = &operatoragent.DatabaseControl{Root: root}
+	recorder = serveAgent(handler, http.MethodPost, "/agent/v1/commands/database.start", session, `{"reason":"start","semantic_key":"db-2","payload":{}}`)
+	if recorder.Code != http.StatusConflict || refusalCodeOf(t, recorder) != operatoragent.CodeDatabaseUnmanaged {
+		t.Fatalf("unmanaged start = %d %s", recorder.Code, recorder.Body)
+	}
+
+	handler.Database = nil
+	recorder = serveAgent(handler, http.MethodPost, "/agent/v1/commands/database.status", session, `{"reason":"status","semantic_key":"db-3","payload":{}}`)
+	if recorder.Code != http.StatusConflict || refusalCodeOf(t, recorder) != operatoragent.CodeDatabaseUnmanaged {
+		t.Fatalf("unconfigured status = %d %s", recorder.Code, recorder.Body)
+	}
+}
 func paddedCommandRequest(size int) string {
 	head := `{"reason":"r","semantic_key":"k","payload":"`
 	tail := `"}`
@@ -505,17 +754,15 @@ func TestBackendStartRefusedWhileMaintenanceRuns(t *testing.T) {
 	tokens := &operatoragent.TokenHolder{}
 	operations := operatoragent.NewOperations(t.TempDir(), nil, time.Now)
 	blocking := &blockingOperator{entered: make(chan struct{}), release: make(chan struct{})}
-	maintenance := operatoragent.Maintenance{Operator: blocking, Operations: operations, Guard: guard}
+	maintenance := operatoragent.Maintenance{Backend: coverageBackend{}, Operator: blocking, Tokens: tokens, Operations: operations, Guard: guard, Root: validSetupRoot(t)}
 	handler := Handler{
 		Credentials: credentials,
 		Sessions:    sessions,
 		Backend:     coverageBackend{},
 		Operator:    blocking,
-		Tokens:      tokens,
 		Maintenance: maintenance,
 		Operations:  operations,
 		Listen:      testListen,
-		Guard:       guard,
 	}
 
 	finished := make(chan error, 1)
@@ -573,7 +820,20 @@ func (dashboardVersionState) Version(context.Context) (operator.VersionInfo, err
 }
 
 type dashboardReadState struct {
+	mutex sync.Mutex
 	reads []string
+}
+
+func (state *dashboardReadState) record(name string) {
+	state.mutex.Lock()
+	defer state.mutex.Unlock()
+	state.reads = append(state.reads, name)
+}
+
+func (state *dashboardReadState) recorded() []string {
+	state.mutex.Lock()
+	defer state.mutex.Unlock()
+	return append([]string(nil), state.reads...)
 }
 
 func (state *dashboardReadState) Command(context.Context, operatoragent.OperatorRequest) (operatoragent.BackendResponse, error) {
@@ -585,7 +845,7 @@ func (state *dashboardReadState) Version(context.Context) (operator.VersionInfo,
 }
 
 func (state *dashboardReadState) Read(_ context.Context, name, _ string) (operatoragent.BackendResponse, error) {
-	state.reads = append(state.reads, name)
+	state.record(name)
 	switch name {
 	case "server.list":
 		return operatoragent.BackendResponse{Status: 200, Body: []byte(`{"servers":[{"server_id":1,"name":"Alpha","open":true,"online_count":3}]}`)}, nil
@@ -618,8 +878,14 @@ func TestDashboardReadIsComposedByTheAgent(t *testing.T) {
 	if !summary.Backend.Running || len(summary.Servers) != 1 || summary.Servers[0].OnlineCount != 3 || summary.Version == nil {
 		t.Fatalf("summary = %+v", summary)
 	}
-	if len(reads.reads) != 3 {
-		t.Fatalf("backend reads = %v", reads.reads)
+	recorded := reads.recorded()
+	if len(recorded) != 3 {
+		t.Fatalf("backend reads = %v", recorded)
+	}
+	for _, name := range []string{"server.list", "events.list", "ota.status"} {
+		if !containsString(recorded, name) {
+			t.Fatalf("backend reads = %v, missing %s", recorded, name)
+		}
 	}
 }
 
@@ -663,7 +929,7 @@ func TestBackupRoutesUseTheAgentService(t *testing.T) {
 		Guard:      guard,
 		Now:        time.Now,
 	}
-	handler := Handler{Credentials: credentials, Sessions: sessions, Backup: backup, Listen: testListen, Guard: guard}
+	handler := Handler{Credentials: credentials, Sessions: sessions, Backup: backup, Listen: testListen}
 
 	listed := serveAgent(handler, http.MethodGet, "/agent/v1/backup/list", session, "")
 	if listed.Code != http.StatusOK || !strings.Contains(listed.Body.String(), `"keep":5`) {
@@ -696,6 +962,15 @@ func TestBackupRoutesUseTheAgentService(t *testing.T) {
 	streamRestore := serveAgent(handler, http.MethodPost, "/agent/v1/backup/restore", session, `{"id":"20260101T000000.000000000Z-manual","reason":"r","stream":true}`)
 	if streamRestore.Code != http.StatusConflict || refusalCodeOf(t, streamRestore) != operatoragent.CodeBackupToolsMissing {
 		t.Fatalf("streaming restore without tools: %d %s", streamRestore.Code, streamRestore.Body)
+	}
+
+	restorePlayerMissingFields := serveAgent(handler, http.MethodPost, "/agent/v1/backup/restore-player", session, `{"id":"20260101T000000.000000000Z-manual","reason":"r"}`)
+	if restorePlayerMissingFields.Code != http.StatusConflict || refusalCodeOf(t, restorePlayerMissingFields) != operatoragent.CodeBodyInvalid {
+		t.Fatalf("player restore without player id: %d %s", restorePlayerMissingFields.Code, restorePlayerMissingFields.Body)
+	}
+	streamRestorePlayer := serveAgent(handler, http.MethodPost, "/agent/v1/backup/restore-player", session, `{"id":"20260101T000000.000000000Z-manual","player_id":7,"reason":"r","stream":true}`)
+	if streamRestorePlayer.Code != http.StatusConflict || refusalCodeOf(t, streamRestorePlayer) != operatoragent.CodeBackupToolsMissing {
+		t.Fatalf("streaming player restore without tools: %d %s", streamRestorePlayer.Code, streamRestorePlayer.Body)
 	}
 
 	previewWithoutName := serveAgent(handler, http.MethodGet, "/agent/v1/backup/restore-preview", session, "")
@@ -761,5 +1036,61 @@ func TestBackupRoutesUseTheAgentService(t *testing.T) {
 	wrongMethod := serveAgent(handler, http.MethodGet, "/agent/v1/backup/snapshot", session, "")
 	if wrongMethod.Code != http.StatusNotFound {
 		t.Fatalf("wrong method: %d %s", wrongMethod.Code, wrongMethod.Body)
+	}
+}
+
+func containsString(values []string, wanted string) bool {
+	for _, value := range values {
+		if value == wanted {
+			return true
+		}
+	}
+	return false
+}
+
+// TestSetupStatusRouteAnswersTheReadinessReport proves the GUI-token route the
+// dashboard warning and the CLI setup status read.
+func TestSetupStatusRouteAnswersTheReadinessReport(t *testing.T) {
+	credentials := operatoragent.NewCredentials(t.TempDir())
+	if err := credentials.Setup("test password"); err != nil {
+		t.Fatal(err)
+	}
+	sessions := operatoragent.NewSessions(time.Now)
+	generation, err := credentials.Generation()
+	if err != nil {
+		t.Fatal(err)
+	}
+	session, _, err := sessions.Login(generation)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := validSetupRoot(t)
+	handler := Handler{
+		Credentials: credentials,
+		Sessions:    sessions,
+		Settings:    &operatoragent.SettingsService{Root: root},
+		Listen:      testListen,
+	}
+	recorder := serveAgent(handler, http.MethodGet, setupStatusPath, session, "")
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", recorder.Code, recorder.Body)
+	}
+	var report operatoragent.SetupReport
+	if err := json.Unmarshal(recorder.Body.Bytes(), &report); err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Items) != 4 {
+		t.Fatalf("items = %+v", report.Items)
+	}
+	for _, key := range []string{operatoragent.SetupKeyBackendPath, operatoragent.SetupKeyOTARoot, operatoragent.SetupKeyResPath} {
+		item := operatoragent.SetupItem{}
+		for _, candidate := range report.Items {
+			if candidate.Key == key {
+				item = candidate
+			}
+		}
+		if !item.OK {
+			t.Fatalf("item %s = %+v", key, item)
+		}
 	}
 }

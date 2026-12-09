@@ -1,0 +1,14 @@
+{
+  "activity_id": 1015,
+  "revision": 1,
+  "archetype": "RULE_MODIFIER",
+  "hooks": [
+    {
+      "hook": "workplace.salary_multiplier",
+      "scope": "normal_award",
+      "multiplier": 2
+    }
+  ],
+  "client_requirements": {},
+  "default_days": 3
+}

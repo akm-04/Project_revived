@@ -64,8 +64,8 @@ func splitTerminalPath(path string) (string, string, bool) {
 	return id, action, true
 }
 
-// serveTerminalOpen starts one shell after a fresh password check, and only
-// while the agent listens on loopback (G42).
+// serveTerminalOpen starts one confined terminal after a fresh password check,
+// and only while the agent listens on loopback (G42/G45).
 func (handler Handler) serveTerminalOpen(writer http.ResponseWriter, request *http.Request) {
 	if handler.Terminal == nil {
 		writeRefusal(writer, http.StatusServiceUnavailable, operatoragent.CodeFailed, "the terminal is not configured")
@@ -153,7 +153,7 @@ func (handler Handler) serveTerminalClose(writer http.ResponseWriter, request *h
 	writeJSON(writer, http.StatusOK, map[string]string{"state": "closed"})
 }
 
-// serveTerminalStream writes the pseudo terminal output as server-sent events,
+// serveTerminalStream writes the confined terminal output as server-sent events,
 // one base64 chunk per event, with a keepalive comment between chunks (G42).
 func (handler Handler) serveTerminalStream(writer http.ResponseWriter, request *http.Request, id string) {
 	if handler.Terminal == nil {

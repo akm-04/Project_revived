@@ -1,6 +1,7 @@
 package combat
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -63,6 +64,21 @@ func (r StartRequest) kind() (d.TrustProfile, d.ReplaySpec, d.ResolverStatus) {
 	return profile, replay, d.ResolverNotRequired
 }
 
+// newAttemptKind is the tuple a NEW attempt of this registration freezes: the
+// mode's new-attempt trust, its registered replay answer and the matching
+// resolver status. A flagged mode never builds a ServerReport attempt; the
+// request profile only proves the caller is one of the mode's accepted trusts.
+func (r StartRequest) newAttemptKind(registration d.ModeRegistration) (d.TrustProfile, d.ReplaySpec, d.ResolverStatus) {
+	profile, replay := registration.NewAttemptTrust(), registration.Replay
+	if replay == (d.ReplaySpec{}) && profile.ServerResolution() {
+		replay = d.ReplaySpec{Response: d.ReplayStoredReport}
+	}
+	if profile.ServerResolution() {
+		return profile, replay, d.ResolverPending
+	}
+	return profile, replay, d.ResolverNotRequired
+}
+
 // StartTx runs inside the mode's START transaction, which holds the mode roots
 // (601..608) before combat's locator lock (609). The scope must witness that
 // same transaction; START commits before any resolver work.
@@ -93,13 +109,15 @@ func (s Service) StartManyTx(ctx context.Context, t tx.Tx, scope ca.CoherentRead
 
 // validateStartMode refuses a START that is not the tuple its registered mode
 // declares, before anything is read or staged (PASS763 I8-REGISTRATION-TUPLE).
-func validateStartMode(request StartRequest) error {
-	registration, ok := d.LookupMode(request.Mode)
-	if !ok || request.Locator.DomainKind != registration.Family {
+// A CLIENT_CAPABLE mode accepts both the server-issued profile a new attempt
+// freezes and the ServerReport profile an attempt opened before the flag froze
+// (CLIENT_BATTLE_ROUTE_V3 ruling 1).
+func validateStartMode(registration d.ModeRegistration, request StartRequest) error {
+	if request.Locator.DomainKind != registration.Family {
 		return d.ErrInvalid
 	}
 	profile, replay, _ := request.kind()
-	if profile != registration.Trust || replay != registration.Replay {
+	if !registration.AcceptsTrust(profile) || replay != registration.Replay {
 		return d.ErrInvalid
 	}
 	if request.Battle.Context != nil && request.Battle.Context.Transform != registration.Transform {
@@ -115,11 +133,24 @@ func validateStartMode(request StartRequest) error {
 	return nil
 }
 
+// registration is the START tuple lookup; a native test may flag one mode
+// without touching the production registry.
+func (s Service) registration(key d.ModeKey) (d.ModeRegistration, bool) {
+	if s.Modes != nil {
+		return s.Modes(key)
+	}
+	return d.LookupMode(key)
+}
+
 func (s Service) start(ctx context.Context, t tx.Tx, scope ca.CoherentReadScope, request StartRequest, f *freezer) (Started, error) {
-	if err := validateStartMode(request); err != nil {
+	registration, registered := s.registration(request.Mode)
+	if !registered {
+		return Started{}, d.ErrInvalid
+	}
+	if err := validateStartMode(registration, request); err != nil {
 		return Started{}, err
 	}
-	profile, replay, status := request.kind()
+	profile, replay, status := request.newAttemptKind(registration)
 	if t == nil || scope.Validate() != nil || scope.Queryer() != tx.Queryer(t) || !request.Actor.PlayerID.Valid() || request.Actor.ContextID.UUID().IsZero() || !request.Locator.Valid() || request.GenerationRef == "" || len(request.StartFingerprint) != 64 || !request.ResultDeadline.After(scope.ObservedAt) {
 		return Started{}, d.ErrInvalid
 	}
@@ -139,7 +170,7 @@ func (s Service) start(ctx context.Context, t tx.Tx, scope ca.CoherentReadScope,
 	if err != nil {
 		return Started{}, err
 	}
-	sameKind := found && existing.TrustProfile == profile && existing.Replay == replay && existing.ActorPlayer == int64(request.Actor.PlayerID)
+	sameKind := found && registration.AcceptsTrust(existing.TrustProfile) && existing.Replay == replay && existing.ActorPlayer == int64(request.Actor.PlayerID)
 	sameStage := sameKind && existing.StartFingerprint == request.StartFingerprint && existing.GenerationRef == request.GenerationRef
 	if sameStage {
 		return s.replayStartTx(ctx, t, existing, members)
@@ -153,7 +184,7 @@ func (s Service) start(ctx context.Context, t tx.Tx, scope ca.CoherentReadScope,
 	if err = f.admit(ctx, request.Locator, members, request.Battle); err != nil {
 		return Started{}, err
 	}
-	snapshot, err := f.freeze(ctx, request.Locator, request.Battle, request.Challenge, profile)
+	snapshot, err := f.freeze(ctx, request.Locator, request.Battle, request.Challenge, profile, registration.EntropyPolicy())
 	if err != nil {
 		return Started{}, err
 	}
@@ -298,6 +329,17 @@ func resolveProfile() tx.Profile {
 // Resolve runs after START commits and holds no database lock while the
 // worker runs. A replay loads the persisted resolution and never reruns entropy.
 func (s Service) Resolve(ctx context.Context, op operation.Context, attemptID ids.UUID) (Resolved, error) {
+	return s.resolve(ctx, op, attemptID, nil)
+}
+
+// resolve is Resolve with the optional explicit request decision. A nil
+// decision is the SERVER path: no gate runs and no job is issued, which is what
+// every background caller and ResolveDetached get by construction.
+func (s Service) resolve(ctx context.Context, op operation.Context, attemptID ids.UUID, decision *ClientBattleDecision) (Resolved, error) {
+	if s.Samples != nil {
+		started := time.Now()
+		defer func() { s.Samples.ObserveResolve(time.Since(started)) }()
+	}
 	attempt, found, err := s.Store.ReadAttemptTx(ctx, s.Fresh, attemptID)
 	if err != nil {
 		return Resolved{}, err
@@ -314,6 +356,48 @@ func (s Service) Resolve(ctx context.Context, op operation.Context, attemptID id
 	if !attempt.Runnable() {
 		return Resolved{Attempt: attempt}, fmt.Errorf("%w: %s", d.ErrResolverPermanent, attempt.ResolverFailure)
 	}
+	// CLIENT_BATTLE_ROUTE_V3 ruling 3: only an explicit request decision opens
+	// the eligibility gate and the job issue, and it must do so before any
+	// worker is dispatched. A nil decision continues on the SERVER path.
+	if decision != nil {
+		deferred, err := s.issueClientJob(ctx, op, attempt.ID, *decision)
+		if err != nil {
+			return Resolved{}, err
+		}
+		if deferred != nil {
+			return Resolved{}, deferred
+		}
+		attempt, found, err = s.Store.ReadAttemptTx(ctx, s.Fresh, attemptID)
+		if err != nil {
+			return Resolved{}, err
+		}
+		if !found {
+			return Resolved{}, ErrAttemptNotFound
+		}
+		if attempt.State != d.Staged {
+			return s.loadTx(ctx, s.Fresh, attempt)
+		}
+		if !attempt.Runnable() {
+			return Resolved{Attempt: attempt}, fmt.Errorf("%w: %s", d.ErrResolverPermanent, attempt.ResolverFailure)
+		}
+	}
+	// CLIENT_BATTLE_ROUTE_V3 ruling 5 step 5: before dispatching a worker, read
+	// the same persisted decision every caller reads. An unexpired ISSUED job or
+	// an UPLOADED one belongs to the client, so the server caller waits as it
+	// does for a busy attempt. A job past its deadline is expired before the
+	// worker runs, with the fallback the tuning names in that transaction
+	// (CLIENT_BATTLE_DEFAULT_NO_SILENT_FALLBACK_V1 ruling 4).
+	jobDecision, err := s.clientJobDecision(ctx, op, attempt.ID)
+	if err != nil {
+		return Resolved{}, err
+	}
+	if jobDecision.Busy {
+		return Resolved{Attempt: attempt}, d.ErrNotReady
+	}
+	if jobDecision.FailureReason != "" {
+		reason := clientBattleFailedCode + ":" + jobDecision.FailureReason
+		return Resolved{}, errors.Join(fmt.Errorf("%w: %s", d.ErrResolverPermanent, reason), s.recordFailure(ctx, op, attempt.ID, true, reason))
+	}
 	// The worker only runs the deployed corpus; an attempt frozen under another
 	// one can never reproduce its battle (D25c).
 	if attempt.RulesCorpusID != s.Rules.ID() {
@@ -321,6 +405,10 @@ func (s Service) Resolve(ctx context.Context, op operation.Context, attemptID id
 		return Resolved{}, errors.Join(retired, s.recordFailure(ctx, op, attempt.ID, true, corpusRetired))
 	}
 	snapshot, err := s.Store.ReadSnapshotTx(ctx, s.Fresh, attempt.SnapshotHash)
+	if err != nil {
+		return Resolved{}, err
+	}
+	frozen, err := d.DecodeSnapshot(snapshot, attempt.SnapshotHash)
 	if err != nil {
 		return Resolved{}, err
 	}
@@ -343,16 +431,26 @@ func (s Service) Resolve(ctx context.Context, op operation.Context, attemptID id
 		}
 		return Resolved{}, errors.Join(workerErr, s.recordFailure(ctx, op, attempt.ID, permanent, workerErr.Error()))
 	}
+	// CLIENT_BATTLE_ROUTE_V3 ruling 11: a server result of an attempt whose
+	// frozen stream is the client engine's stores version 2 with the actual
+	// policy, because version 1 can only derive the legacy HMAC stream. Every
+	// legacy stream keeps version 1 and its frozen bytes and hash.
 	resolution := d.Resolution{AttemptID: attempt.ID.String(), SnapshotHash: attempt.SnapshotHash, RulesCorpusID: output.CorpusID, Outcome: output.Outcome,
-		ReportSHA256: d.ReportHash(output.Report), ReportBytes: int64(len(output.Report)), ReportEncoding: d.ReportEncoding, EntropyDraws: output.EntropyDraws, EntropyReseeds: output.EntropyReseeds}
+		ReportSHA256: d.ReportHash(output.Report), ReportBytes: int64(len(output.Report)), ReportEncoding: d.ReportEncoding, EntropyDraws: output.EntropyDraws, EntropyReseeds: output.EntropyReseeds,
+		EvidenceVersion: d.ResolutionEvidenceV1, Producer: d.ProducerServerWorkerV1, StreamPolicy: d.EntropyPolicyVersion, EngineABI: d.EngineABINone}
+	if frozen.EntropyPolicy == d.ClientEntropyPolicyVersion {
+		resolution.EvidenceVersion = d.ResolutionEvidenceV2
+		resolution.StreamPolicy = d.ClientEntropyPolicyVersion
+	}
 	if err = resolution.Validate(attempt, output.Report); err != nil {
 		return Resolved{}, err
 	}
-	hash, _, err := resolution.Hash()
+	hash, _, err := resolution.CanonicalResolution(resolution.EvidenceVersion)
 	if err != nil {
 		return Resolved{}, err
 	}
 	var out Resolved
+	var fallbackFailure string
 	evidence := resolutionEvidence{store: s.Store, reader: s.Fresh, attempt: attempt.ID, hash: hash}
 	result, err := s.Runner.Run(ctx, op, resolveProfile(), tx.Options{Isolation: tx.RepeatableRead}, tx.RetryPolicy{MaxAttempts: 3, RetryDefiniteAbort: true}, evidence, func(ctx context.Context, scope tx.Scope) error {
 		current, err := s.Store.LockAttemptTx(ctx, scope.Tx, attempt.ID)
@@ -364,6 +462,16 @@ func (s Service) Resolve(ctx context.Context, op operation.Context, attemptID id
 				return d.ErrIntegrity
 			}
 			out = Resolved{Attempt: current, Resolution: resolution, Report: output.Report}
+			return nil
+		}
+		failed, err := s.serverFallbackTx(ctx, scope.Tx, current.ID)
+		if err != nil {
+			return err
+		}
+		if failed != "" {
+			// The job became a NONE decision while the worker ran; commit the
+			// expiry and store no server result (ruling 4).
+			fallbackFailure = failed
 			return nil
 		}
 		next, err := current.Resolve(hash)
@@ -378,6 +486,10 @@ func (s Service) Resolve(ctx context.Context, op operation.Context, attemptID id
 	})
 	if err != nil {
 		return Resolved{}, err
+	}
+	if fallbackFailure != "" {
+		reason := clientBattleFailedCode + ":" + fallbackFailure
+		return Resolved{}, errors.Join(fmt.Errorf("%w: %s", d.ErrResolverPermanent, reason), s.recordFailure(ctx, op, attempt.ID, true, reason))
 	}
 	if result.Reconciled {
 		return s.loadByID(ctx, attempt.ID)
@@ -545,6 +657,113 @@ func (s Service) CloseTx(ctx context.Context, t tx.Tx, request TerminalRequest) 
 		return Closed{}, err
 	}
 	return Closed{Attempt: next}, s.Store.SaveAttemptTx(ctx, t, next, current.StateVersion)
+}
+
+// CloseFailedRunTx closes every unresolved attempt of one failed run inside
+// the mode's transaction. It exists for a run whose required round failed
+// permanently: the remaining Staged and ResolutionReady rounds are siblings of
+// that failure and may close before their result deadline, while a run with no
+// permanent failure stays protected by the ordinary closable rule.
+func (s Service) CloseFailedRunTx(ctx context.Context, t tx.Tx, requests []TerminalRequest) ([]Closed, error) {
+	if t == nil || len(requests) == 0 {
+		return nil, d.ErrInvalid
+	}
+	ordered := append([]TerminalRequest(nil), requests...)
+	for _, request := range ordered {
+		if !validTerminalRequest(request) {
+			return nil, d.ErrInvalid
+		}
+	}
+	slices.SortFunc(ordered, func(left, right TerminalRequest) int {
+		if order := cmp.Compare(left.Locator.DomainKind, right.Locator.DomainKind); order != 0 {
+			return order
+		}
+		if order := cmp.Compare(left.Locator.AuthorityScope, right.Locator.AuthorityScope); order != 0 {
+			return order
+		}
+		return cmp.Compare(left.Locator.DomainLocator, right.Locator.DomainLocator)
+	})
+	for _, request := range ordered {
+		if err := s.Store.LockLocatorTx(ctx, t, request.Locator); err != nil {
+			return nil, err
+		}
+	}
+	type failedRunAttempt struct {
+		request TerminalRequest
+		open    d.Attempt
+		found   bool
+	}
+	attempts := make([]failedRunAttempt, len(ordered))
+	permanentFailure := false
+	allClosable := true
+	anyOpen := false
+	for index, request := range ordered {
+		open, found, err := s.Store.FindUnresolvedTx(ctx, t, request.Locator)
+		if err != nil {
+			return nil, err
+		}
+		attempts[index] = failedRunAttempt{request: request, open: open, found: found}
+		if !found {
+			continue
+		}
+		anyOpen = true
+		if open.State == d.Staged && open.ResolverStatus == d.ResolverPermanentFailed {
+			permanentFailure = true
+		}
+		if !open.Closable(request.At) {
+			allClosable = false
+		}
+	}
+	if anyOpen && !permanentFailure && !allClosable {
+		return nil, d.ErrStale
+	}
+	closed := make([]Closed, 0, len(attempts))
+	for _, item := range attempts {
+		if !item.found {
+			done, found, err := s.Store.FindTerminalTx(ctx, t, item.request.Locator, item.request.SemanticReceiptID)
+			if err != nil || !found {
+				return nil, errors.Join(err, ErrAttemptNotFound)
+			}
+			if done.TerminalKind != item.request.TerminalKind {
+				return nil, d.ErrStale
+			}
+			closed = append(closed, Closed{Attempt: done, Replayed: true})
+			continue
+		}
+		if item.open.GenerationRef != item.request.GenerationRef {
+			return nil, d.ErrStale
+		}
+		_, used, err := s.Store.FindTerminalTx(ctx, t, item.request.Locator, item.request.SemanticReceiptID)
+		if err != nil {
+			return nil, err
+		}
+		if used {
+			return nil, d.ErrStale
+		}
+		current, err := s.Store.LockAttemptTx(ctx, t, item.open.ID)
+		if err != nil {
+			return nil, err
+		}
+		next := current
+		if current.Closable(item.request.At) {
+			next, err = current.Close(item.request.TerminalKind, item.request.SemanticReceiptID, item.request.At)
+		} else {
+			next, err = current.CloseSiblingOfFailedRun(item.request.TerminalKind, item.request.SemanticReceiptID, item.request.At)
+		}
+		if err != nil {
+			return nil, err
+		}
+		if err = s.Store.SaveAttemptTx(ctx, t, next, current.StateVersion); err != nil {
+			return nil, err
+		}
+		closed = append(closed, Closed{Attempt: next})
+	}
+	return closed, nil
+}
+
+func validTerminalRequest(request TerminalRequest) bool {
+	return request.Locator.Valid() && request.GenerationRef != "" && request.TerminalKind != "" &&
+		request.SemanticReceiptID != "" && !request.At.IsZero()
 }
 
 type AttestRequest struct {
@@ -893,9 +1112,51 @@ func (s Service) ReplayTx(ctx context.Context, q tx.Queryer, id ids.UUID, retent
 	return resolved, err == nil, err
 }
 
+// ResolutionTx reads one attempt's persisted resolution without requiring the
+// attempt to be terminal, so a mode can score a round that is still
+// RESOLUTION_READY (the tournament retirement prefix check). found is false
+// when the attempt has no resolution yet.
+func (s Service) ResolutionTx(ctx context.Context, q tx.Queryer, id ids.UUID) (Resolved, bool, error) {
+	attempt, found, err := s.Store.ReadAttemptTx(ctx, q, id)
+	if err != nil || !found || attempt.ResolutionHash == "" {
+		return Resolved{}, false, err
+	}
+	resolved, err := s.loadTx(ctx, q, attempt)
+	if err != nil {
+		return Resolved{}, false, err
+	}
+	return resolved, true, nil
+}
+
 // AttemptTx reads one attempt so its owning mode can decide closure.
 func (s Service) AttemptTx(ctx context.Context, q tx.Queryer, id ids.UUID) (d.Attempt, bool, error) {
 	return s.Store.ReadAttemptTx(ctx, q, id)
+}
+
+// MaxPendingRoomAttempts bounds one reconciler tick's completion scan; the
+// generation reconciler caps a whole provider at MaxReconcileBatch.
+const MaxPendingRoomAttempts = 64
+
+// PendingRoomAttempts reads the room attempts of one mode whose client job no
+// longer belongs to a client: declined, expired, or issued past its deadline.
+// A mode reconciler resolves them through plain Resolve (SERVER fallback) and
+// settles the frozen roster outside room membership (A-270).
+func (s Service) PendingRoomAttempts(ctx context.Context, q tx.Queryer, domainKind string, now time.Time, limit int) ([]d.Attempt, error) {
+	identifiers, err := s.Store.PendingRoomAttemptIDsTx(ctx, q, domainKind, now, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]d.Attempt, 0, len(identifiers))
+	for _, identifier := range identifiers {
+		attempt, found, err := s.Store.ReadAttemptTx(ctx, q, identifier)
+		if err != nil {
+			return nil, err
+		}
+		if found {
+			out = append(out, attempt)
+		}
+	}
+	return out, nil
 }
 
 // CurrentAttempt is a locator's attempt with the frozen START facts its mode

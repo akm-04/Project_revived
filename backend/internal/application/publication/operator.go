@@ -22,10 +22,17 @@ const (
 	defaultShowTimeLayout = time.RFC3339
 )
 
+// NoticeSync is the automatic-notice recompute the events owner and this
+// owner's operator commands invoke in their own transaction.
+type NoticeSync interface {
+	ReconcileNoticesTx(context.Context, tx.Tx, []int64, time.Time) error
+}
+
 // OperatorCommands installs and clears publication sets on the operator bus
 // (I11A_OPERATOR_COMMANDS_V1 ruling: publication.install/clear).
 type OperatorCommands struct {
 	Store   Store
+	Notices NoticeSync
 	Clock   func() time.Time
 	NewUUID func() (ids.UUID, error)
 }
@@ -53,11 +60,13 @@ func (commands OperatorCommands) Module() operator.Module {
 		LogChannel: "publication",
 		Screen:     operator.Screen{Tab: "Notices", Columns: []string{"family", "set_id", "server_id", "starts_at", "ends_at"}},
 		Commands: []operator.CommandSpec{
-			{Name: "publication.install", Class: operator.ClassLive, Help: "Install one revisioned set of one family; a new set id makes it visible at starts_at.", Fields: installFields(), Handler: commands.installHandler},
-			{Name: "publication.clear", Class: operator.ClassLive, Help: "Install an empty set of the family so the client falls back to its defaults.", Fields: []operator.Field{
+			{Name: "publication.install", Class: operator.ClassLive, Help: "Install one revisioned manual set of one family; automatic event entries are merged after it.", Fields: installFields(), Handler: commands.installHandler},
+			{Name: "publication.clear", Class: operator.ClassLive, Help: "Install an empty manual set of the family so the client falls back to its defaults.", Fields: []operator.Field{
 				operator.NewField("family", operator.FieldString, true, "publication family").WithEnum(pub.Announcement, pub.Board, pub.Picture),
 				operator.NewField("server_id", operator.FieldInt, false, "logical server id; 0 (or omitted) is global"),
 			}, Handler: commands.clearHandler},
+			{Name: "publication.automatic.hide", Class: operator.ClassLive, Help: "Hide one automatic event notice on one server.", Fields: automaticFields(), Handler: commands.hideHandler},
+			{Name: "publication.automatic.show", Class: operator.ClassLive, Help: "Show a hidden automatic event notice on one server again.", Fields: automaticFields(), Handler: commands.showHandler},
 		},
 		Reads: []operator.Read{
 			{Name: "publication.show", Help: "The set each family selects at the current time, with its id and schedule.", Fields: []operator.Field{
@@ -71,9 +80,90 @@ func (commands OperatorCommands) Module() operator.Module {
 // Handlers registers both commands on the operator bus.
 func (commands OperatorCommands) Handlers() map[string]operator.Handler {
 	return map[string]operator.Handler{
-		"publication.install": commands.installHandler,
-		"publication.clear":   commands.clearHandler,
+		"publication.install":        commands.installHandler,
+		"publication.clear":          commands.clearHandler,
+		"publication.automatic.hide": commands.hideHandler,
+		"publication.automatic.show": commands.showHandler,
 	}
+}
+
+func automaticFields() []operator.Field {
+	return []operator.Field{
+		operator.NewField("server_id", operator.FieldInt, true, "logical server id whose automatic notice changes"),
+		operator.NewField("activity_id", operator.FieldInt, true, "client activity id whose automatic entry is hidden or shown"),
+	}
+}
+
+type automaticPayload struct {
+	ServerID   int64 `json:"server_id"`
+	ActivityID int64 `json:"activity_id"`
+}
+
+func decodeAutomatic(payload json.RawMessage) (identity.LogicalServerID, int64, error) {
+	var request automaticPayload
+	if err := decodeOperatorPayload(payload, &request); err != nil {
+		return 0, 0, err
+	}
+	if request.ServerID <= 0 || request.ActivityID <= 0 {
+		return 0, 0, operator.Refuse(operator.CodePayloadInvalid, "server_id and activity_id must be positive", nil)
+	}
+	return identity.LogicalServerID(request.ServerID), request.ActivityID, nil
+}
+
+type autoStore interface {
+	HideActivityTx(context.Context, tx.Tx, identity.LogicalServerID, int64, time.Time) error
+	ShowActivityTx(context.Context, tx.Tx, identity.LogicalServerID, int64) error
+}
+
+func (commands OperatorCommands) hideHandler(ctx context.Context, scope tx.Scope, command operator.Command) (any, error) {
+	return commands.hide(ctx, scope.Tx, command.Payload)
+}
+
+func (commands OperatorCommands) showHandler(ctx context.Context, scope tx.Scope, command operator.Command) (any, error) {
+	return commands.show(ctx, scope.Tx, command.Payload)
+}
+
+// AutomaticView is one publication.automatic.hide/show reply.
+type AutomaticView struct {
+	ServerID   int64 `json:"server_id"`
+	ActivityID int64 `json:"activity_id"`
+	Hidden     bool  `json:"hidden"`
+}
+
+// Hide marks one event's automatic entry hidden on one server and recomputes
+// the automatic set in the same transaction.
+func (commands OperatorCommands) hide(ctx context.Context, transaction tx.Tx, payload json.RawMessage) (AutomaticView, error) {
+	return commands.override(ctx, transaction, payload, true)
+}
+
+// Show removes a hide and recomputes the automatic set.
+func (commands OperatorCommands) show(ctx context.Context, transaction tx.Tx, payload json.RawMessage) (AutomaticView, error) {
+	return commands.override(ctx, transaction, payload, false)
+}
+
+func (commands OperatorCommands) override(ctx context.Context, transaction tx.Tx, payload json.RawMessage, hidden bool) (AutomaticView, error) {
+	store, ok := commands.Store.(autoStore)
+	if !ok || commands.Store == nil {
+		return AutomaticView{}, operator.ErrUnavailable
+	}
+	server, activityID, err := decodeAutomatic(payload)
+	if err != nil {
+		return AutomaticView{}, err
+	}
+	if hidden {
+		err = store.HideActivityTx(ctx, transaction, server, activityID, commands.now())
+	} else {
+		err = store.ShowActivityTx(ctx, transaction, server, activityID)
+	}
+	if err != nil {
+		return AutomaticView{}, err
+	}
+	if commands.Notices != nil {
+		if err := commands.Notices.ReconcileNoticesTx(ctx, transaction, []int64{int64(server)}, commands.now()); err != nil {
+			return AutomaticView{}, err
+		}
+	}
+	return AutomaticView{ServerID: int64(server), ActivityID: activityID, Hidden: hidden}, nil
 }
 
 func installFields() []operator.Field {
@@ -130,7 +220,11 @@ func (payload installPayload) Set(setID ids.UUID, at time.Time) (pub.Set, error)
 	if err != nil {
 		return pub.Set{}, err
 	}
-	return pub.Set{ID: setID, Family: family, ServerID: int32(payload.ServerID), StartsAt: startsAt, EndsAt: endsAt, Items: items}, nil
+	for index := range items {
+		items[index].Source = pub.SourceManual
+		items[index].ActivityID = 0
+	}
+	return pub.Set{ID: setID, Family: family, ServerID: int32(payload.ServerID), StartsAt: startsAt, EndsAt: endsAt, Items: items, Source: pub.SourceManual}, nil
 }
 
 func (payload installPayload) items(family string) ([]pub.Item, error) {
@@ -223,7 +317,19 @@ func (commands OperatorCommands) Install(ctx context.Context, transaction tx.Tx,
 		}
 		return FamilyView{}, err
 	}
+	if err := commands.reconcileNotices(ctx, transaction, canonical); err != nil {
+		return FamilyView{}, err
+	}
 	return setView(canonical, true), nil
+}
+
+// reconcileNotices keeps the automatic merge current after a manual board or
+// picture install or clear; a login notice has no automatic family.
+func (commands OperatorCommands) reconcileNotices(ctx context.Context, transaction tx.Tx, set pub.Set) error {
+	if commands.Notices == nil || set.Family == pub.Announcement {
+		return nil
+	}
+	return commands.Notices.ReconcileNoticesTx(ctx, transaction, []int64{int64(set.ServerID)}, commands.now())
 }
 
 func (commands OperatorCommands) clearHandler(ctx context.Context, scope tx.Scope, command operator.Command) (any, error) {
@@ -248,7 +354,7 @@ func (commands OperatorCommands) Clear(ctx context.Context, transaction tx.Tx, p
 	if err != nil {
 		return FamilyView{}, err
 	}
-	set := pub.Set{ID: setID, Family: family, ServerID: int32(request.ServerID), StartsAt: commands.now(), Items: []pub.Item{}}
+	set := pub.Set{ID: setID, Family: family, ServerID: int32(request.ServerID), StartsAt: commands.now(), Items: []pub.Item{}, Source: pub.SourceManual}
 	canonical, digest, err := set.Canonical()
 	if err != nil {
 		return FamilyView{}, operator.Refuse(operator.CodePayloadInvalid, "the clear set is invalid: "+err.Error(), nil)
@@ -256,18 +362,23 @@ func (commands OperatorCommands) Clear(ctx context.Context, transaction tx.Tx, p
 	if err := commands.Store.InstallTx(ctx, transaction, canonical, digest); err != nil {
 		return FamilyView{}, err
 	}
+	if err := commands.reconcileNotices(ctx, transaction, canonical); err != nil {
+		return FamilyView{}, err
+	}
 	return setView(canonical, false), nil
 }
 
 // FamilyView is one publication.show entry.
 type FamilyView struct {
-	Family   string     `json:"family"`
-	SetID    string     `json:"set_id"`
-	ServerID int64      `json:"server_id"`
-	StartsAt time.Time  `json:"starts_at"`
-	EndsAt   *time.Time `json:"ends_at,omitempty"`
-	Visible  bool       `json:"visible"`
-	Items    []pub.Item `json:"items"`
+	Family           string     `json:"family"`
+	SetID            string     `json:"set_id"`
+	ServerID         int64      `json:"server_id"`
+	StartsAt         time.Time  `json:"starts_at"`
+	EndsAt           *time.Time `json:"ends_at,omitempty"`
+	Visible          bool       `json:"visible"`
+	Source           string     `json:"source,omitempty"`
+	Items            []pub.Item `json:"items"`
+	HiddenActivities []int64    `json:"hidden_activities,omitempty"`
 }
 
 // ShowReply is the publication.show reply.
@@ -280,7 +391,7 @@ func setView(set pub.Set, visible bool) FamilyView {
 	if items == nil {
 		items = []pub.Item{}
 	}
-	return FamilyView{Family: set.Family, SetID: set.ID.String(), ServerID: int64(set.ServerID), StartsAt: set.StartsAt.UTC(), EndsAt: set.EndsAt, Visible: visible, Items: items}
+	return FamilyView{Family: set.Family, SetID: set.ID.String(), ServerID: int64(set.ServerID), StartsAt: set.StartsAt.UTC(), EndsAt: set.EndsAt, Visible: visible, Source: set.Source, Items: items}
 }
 
 // OperatorRead answers publication.show.
@@ -324,7 +435,18 @@ func (read OperatorRead) Show(ctx context.Context, familyFilter string, serverID
 			if view.ID.IsZero() {
 				continue
 			}
-			reply.Families = append(reply.Families, setView(view, visible))
+			familyView := setView(view, visible)
+			if family == pub.Board || family == pub.Picture {
+				if reader, ok := read.Store.(interface {
+					HiddenActivitiesTx(context.Context, tx.Queryer, identity.LogicalServerID) ([]int64, error)
+				}); ok {
+					familyView.HiddenActivities, err = reader.HiddenActivitiesTx(ctx, scope.Tx, identity.LogicalServerID(serverID))
+					if err != nil {
+						return err
+					}
+				}
+			}
+			reply.Families = append(reply.Families, familyView)
 		}
 		return nil
 	})

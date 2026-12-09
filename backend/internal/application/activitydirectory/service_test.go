@@ -2,6 +2,7 @@ package activitydirectory
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -179,5 +180,16 @@ func TestMalformedProjectionAndUnsupportedDetailsFailClosed(t *testing.T) {
 				t.Fatal("malformed projection accepted")
 			}
 		})
+	}
+}
+
+func TestTypedDetailSlicesAreNormalised(t *testing.T) {
+	got, err := cloneDetails(map[string]any{"map_info": map[string]any{"map": []any{[]int64{1, 0, 2}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := got.(map[string]any)["map_info"].(map[string]any)["map"].([]any)[0].([]any)
+	if len(row) != 3 || row[2] != json.Number("2") {
+		t.Fatalf("row=%#v", row)
 	}
 }

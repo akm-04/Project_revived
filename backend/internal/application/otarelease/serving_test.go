@@ -608,3 +608,58 @@ func TestVerifyActiveVolumes(t *testing.T) {
 		t.Fatalf("size mismatch err=%v", err)
 	}
 }
+
+func TestActivityBannerServesVerifiedActivityArtOnly(t *testing.T) {
+	root := t.TempDir()
+	res := t.TempDir()
+	release := servingRow(t, "1.631.1", domain.LaneAssets, 12, []string{"src_64/app/a.lua"})
+	releasePath := filepath.Join(root, "updates", string(domain.LaneAssets))
+	if err := os.MkdirAll(releasePath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(releasePath, volumeName(release.Version)), bytes.Repeat([]byte("v"), 12), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	banner := []byte("banner-bytes")
+	bannerPath := filepath.Join(res, "res", "web", "images", "activities", "1185.png")
+	if err := os.MkdirAll(filepath.Dir(bannerPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bannerPath, banner, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sidecar := map[string]any{"entries": []resAsset{
+		{Path: "res/web/images/activities/1185.png", MD5: md5Hex(banner), Size: int64(len(banner))},
+		{Path: "res/web/images/activities/1186.png", MD5: md5Hex([]byte("missing")), Size: 7},
+	}}
+	data, err := json.Marshal(sidecar)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := strings.TrimSuffix(volumeName(release.Version), ".001")
+	if err := os.WriteFile(filepath.Join(releasePath, base+".res.json"), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rows := []domain.RawRelease{release}
+	serving := &Serving{
+		Load: func(context.Context) ([]domain.RawRelease, error) { return rows, nil },
+		Root: root, Settings: NewSettingsValue(testSettings(domain.LazyFetchOn, res)),
+		PublicEngineURL: "http://engine.example",
+	}
+	picture, small, ok := serving.ActivityBanner(context.Background(), 1185)
+	if !ok {
+		t.Fatal("a verified activity banner must be returned")
+	}
+	if picture != "http://engine.example/res/1185.png."+md5Hex(banner) {
+		t.Fatalf("picture = %q", picture)
+	}
+	if small != picture {
+		t.Fatalf("a missing variant falls back to the banner: %q", small)
+	}
+	if _, _, ok := serving.ActivityBanner(context.Background(), 1186); ok {
+		t.Fatal("an unverified banner must not be returned")
+	}
+	if _, _, ok := serving.ActivityBanner(context.Background(), 1187); ok {
+		t.Fatal("an unrecovered banner must not be returned")
+	}
+}

@@ -49,6 +49,7 @@ local files = {}
 local digests = {}
 local defaults = {}
 local sourceDocument = "{}"
+local catalogDocument = "[]"
 
 local fileUtils = {
 	isFileExist = function(self, path)
@@ -58,6 +59,9 @@ local fileUtils = {
 		return true
 	end,
 	getStringFromFile = function(self, path)
+		if path == STEP_DIRECTORY .. "version.json" then
+			return catalogDocument
+		end
 		return sourceDocument
 	end,
 	createDirectory = function(self, path) end,
@@ -148,5 +152,15 @@ run(staleMaps(), "1.632.0")
 ok(manager.maps["__lazy__res___web___a.png"] == nil, "a new stamp runs the pass again")
 ok(counters.flushes == 1, "the new run flushes once")
 ok(defaults[STAMP_KEY] == "1.632.0", "the new applied asset version replaces the stamp")
+
+catalogDocument = cjson.encode({
+	{ path = "res/web/c.png", md5 = "md5-c", size = 1, force = 0, gxb_unserved = 1 },
+	{ path = "res/web/b.png", md5 = "md5-b-expected", size = 1, force = 0 },
+})
+files[STEP_DIRECTORY .. "version.json"] = true
+run(staleMaps(), "1.632.1")
+ok(manager.maps["__lazy__res___web___c.png"] == nil, "a marker the catalogue flags unserved is removed")
+ok(manager.maps["__lazy__res___web___b.png"] ~= nil, "an unflagged catalogue row keeps its mismatched marker")
+ok(manager.maps["__lazy__res___web___d.png"] == nil, "the md5 reconcile still runs beside the unserved pass")
 
 print(string.format("%d assertions", counters.assertions))

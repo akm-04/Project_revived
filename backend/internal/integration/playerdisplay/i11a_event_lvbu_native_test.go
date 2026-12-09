@@ -74,7 +74,7 @@ func lvbuServices(t *testing.T, p *pg.Pool) lvbuFixture {
 		Heroes: heroSvc, HeroWire: hero.StockAwardHero, Fragments: content, Roster: heroDB,
 		Awakenings: characterstore.RawAwakeningStore{}, Privileges: privilegeProvider(p), Stacks: values, Balances: values,
 	}
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, content, appi5.SettlementMail{Store: values}))...)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, content, appi5.SettlementMail{Store: values}, &appeventslvbu.Service{}))...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func lvbuCommands(t *testing.T, p *pg.Pool) appevents.Commands {
 	if err != nil {
 		t.Fatal(err)
 	}
-	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: p}, appi5.SettlementMail{Store: i5store.Store{Queryer: p}}))...)
+	modules, err := appevents.NewModules(append(appevents.CoreModules(), appeventslvbu.Module(eventstore.Store{}, contentstore.Store{Queryer: p}, appi5.SettlementMail{Store: i5store.Store{Queryer: p}}, &appeventslvbu.Service{}))...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -324,22 +324,15 @@ func TestEventLvbuL1DetailsAndRules(t *testing.T) {
 		}
 	})
 
-	t.Run("random team free then paid and set team", func(t *testing.T) {
+	// Bug #153: the client's LvbuFestival.initialTeam takes the length of
+	// xyd.splitToNumber(details.partner_ids), so the wire must always carry the
+	// five ids; an empty string becomes nil and crashes the page. This pins the
+	// mid-run wire after a roll, a team set and a move.
+	t.Run("details mid-run keeps the five-hero team", func(t *testing.T) {
 		a := actor(t, p)
-		lvbu, _ := services.forActor(a)
-		first := requireLvbuReply(t, 1424, lvbu.Dispatch(ctx, playtestRequest(a, 1424, map[string]any{})))
-		if first["free_change_times"] != int64(0) {
-			t.Fatalf("free change %#v", first)
-		}
-		ids, _ := first["partner_ids"].(string)
-		if len(parsePipe(ids)) != 15 {
-			t.Fatalf("random ids %q", ids)
-		}
-		candidates := parsePipe(ids)
-		outside := outsideCandidate(candidates)
-		bad := []string{strconv.FormatInt(candidates[0], 10), strconv.FormatInt(candidates[1], 10), strconv.FormatInt(candidates[2], 10), strconv.FormatInt(candidates[3], 10), strconv.FormatInt(outside, 10)}
-		requireLvbuRefused(t, lvbu.Dispatch(ctx, playtestRequest(a, 1425, map[string]any{"team_str": strings.Join(bad, "|")})))
-		// Groups draw their pool with replacement, so a hero can repeat across groups.
+		lvbu, activity := services.forActor(a)
+		rolled := requireLvbuReply(t, 1424, lvbu.Dispatch(ctx, playtestRequest(a, 1424, map[string]any{})))
+		candidates := rolled["partner_ids"].([]int64)
 		picked := []string{}
 		seen := map[int64]bool{}
 		for _, id := range candidates {
@@ -347,6 +340,47 @@ func TestEventLvbuL1DetailsAndRules(t *testing.T) {
 				seen[id] = true
 				picked = append(picked, strconv.FormatInt(id, 10))
 			}
+		}
+		team := strings.Join(picked, "|")
+		requireLvbuReply(t, 1425, lvbu.Dispatch(ctx, playtestRequest(a, 1425, map[string]any{"team_str": team})))
+		requireLvbuReply(t, 1426, lvbu.Dispatch(ctx, playtestRequest(a, 1426, map[string]any{"campaign_id": int64(0), "event_id": int64(0), "is_succ": int64(1)})))
+		body := requireLvbuReply(t, 234, activity.Dispatch(ctx, playtestRequest(a, 234, map[string]any{"activity_id": int64(1083)})))
+		details, ok := body["details"].(map[string]any)
+		if !ok {
+			t.Fatalf("details %#v", body["details"])
+		}
+		if details["partner_ids"] != team || details["cur_select"] != team || details["random_ids"] != "" {
+			t.Fatalf("mid-run details %#v", details)
+		}
+		if ids := parsePipe(details["partner_ids"].(string)); len(ids) != 5 {
+			t.Fatalf("mid-run partner_ids %q", details["partner_ids"])
+		}
+	})
+
+	t.Run("random team free then paid and set team", func(t *testing.T) {
+		a := actor(t, p)
+		lvbu, _ := services.forActor(a)
+		first := requireLvbuReply(t, 1424, lvbu.Dispatch(ctx, playtestRequest(a, 1424, map[string]any{})))
+		if first["free_change_times"] != int64(0) {
+			t.Fatalf("free change %#v", first)
+		}
+		candidates, _ := first["partner_ids"].([]int64)
+		if len(candidates) != 15 {
+			t.Fatalf("random ids %#v", first["partner_ids"])
+		}
+		outside := outsideCandidate(candidates)
+		bad := []string{strconv.FormatInt(candidates[0], 10), strconv.FormatInt(candidates[1], 10), strconv.FormatInt(candidates[2], 10), strconv.FormatInt(candidates[3], 10), strconv.FormatInt(outside, 10)}
+		requireLvbuRefused(t, lvbu.Dispatch(ctx, playtestRequest(a, 1425, map[string]any{"team_str": strings.Join(bad, "|")})))
+		seen := map[int64]bool{}
+		for _, id := range candidates {
+			if seen[id] {
+				t.Fatalf("1424 repeated hero %d: %v", id, candidates)
+			}
+			seen[id] = true
+		}
+		picked := []string{}
+		for _, id := range candidates[:5] {
+			picked = append(picked, strconv.FormatInt(id, 10))
 		}
 		team := strings.Join(picked, "|")
 		good := requireLvbuReply(t, 1425, lvbu.Dispatch(ctx, playtestRequest(a, 1425, map[string]any{"team_str": team})))
@@ -366,7 +400,7 @@ func TestEventLvbuL1DetailsAndRules(t *testing.T) {
 		a := actor(t, p)
 		lvbu, _ := services.forActor(a)
 		rolled := requireLvbuReply(t, 1424, lvbu.Dispatch(ctx, playtestRequest(a, 1424, map[string]any{})))
-		candidates := parsePipe(rolled["partner_ids"].(string))
+		candidates := rolled["partner_ids"].([]int64)
 		selection := strings.Join([]string{
 			strconv.FormatInt(candidates[0], 10), strconv.FormatInt(candidates[1], 10), strconv.FormatInt(candidates[2], 10),
 		}, "|")

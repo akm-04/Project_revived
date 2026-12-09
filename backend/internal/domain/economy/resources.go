@@ -16,9 +16,12 @@ var (
 )
 
 // InsufficientBalanceError names the resource whose debit failed while still
-// matching ErrInsufficientBalance through errors.Is.
+// matching ErrInsufficientBalance through errors.Is. Held and Asked are the
+// balances at the failed debit when the caller knows them.
 type InsufficientBalanceError struct {
 	ResourceKey string
+	Held        int64
+	Asked       int64
 }
 
 func (e *InsufficientBalanceError) Error() string {
@@ -88,7 +91,7 @@ func (b ScalarBalance) Debit(amount int64, now time.Time) (ScalarBalance, error)
 		return ScalarBalance{}, errors.New("debit must be positive")
 	}
 	if b.Amount < amount {
-		return ScalarBalance{}, InsufficientBalance(b.ResourceKey)
+		return ScalarBalance{}, &InsufficientBalanceError{ResourceKey: b.ResourceKey, Held: b.Amount, Asked: amount}
 	}
 	b.Amount -= amount
 	b.StateVersion++
@@ -270,7 +273,7 @@ func (s TemporalState) Debit(amount int64, now time.Time, p TemporalPolicy) (Tem
 		return TemporalState{}, err
 	}
 	if m.StoredAmount < amount {
-		return TemporalState{}, InsufficientBalance(s.ResourceKey)
+		return TemporalState{}, &InsufficientBalanceError{ResourceKey: s.ResourceKey, Held: m.StoredAmount, Asked: amount}
 	}
 	m.StoredAmount -= amount
 	if m.StoredAmount < p.NaturalCap && m.RegenAnchorAt == nil {

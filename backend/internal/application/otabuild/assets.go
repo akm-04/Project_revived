@@ -39,13 +39,19 @@ type catalogRow struct {
 	Size    int64           `json:"size"`
 	Force   int             `json:"force"`
 	Version json.RawMessage `json:"version,omitempty"`
+	// Unserved flags a force=0 row no release serves, so the client patch
+	// lazy_marker_reconcile drops its device-seeded marker (OA-8 A2).
+	Unserved int `json:"gxb_unserved,omitempty"`
 }
 
 // assetFile is one exact-current file found on disk. source is the resolved
 // path (the bytes that are shipped) and relative is the candidate path relative
 // to res_path (the res index row and the V1 alias source).
 type assetFile struct {
+	// source names the file the assets lane streams; content is set instead by
+	// a staged run overlay, whose bytes do not come from the res tree.
 	source      string
+	content     []byte
 	relative    string
 	catalogPath string
 	archiveName string
@@ -69,10 +75,17 @@ type Report struct {
 	LazyConsidered int      `json:"lazy_considered"`
 	LazySupplied   int      `json:"lazy_supplied"`
 	LazyRetained   int      `json:"lazy_retained"`
+	LazyOmitted    int      `json:"lazy_omitted"`
 	LazyRecovered  int      `json:"lazy_recovered"`
 	Shipped        int      `json:"shipped"`
 	ShippedBytes   int64    `json:"shipped_bytes"`
 	ShippedSample  []string `json:"shipped_sample"`
+	// SidecarDropped is the lazy res rows the build refused to emit because
+	// the file is not under the root that would serve it: an unrecovered
+	// catalogue row the code release cannot serve, or an assets row that fails
+	// verification under res_path.
+	SidecarDropped       int      `json:"sidecar_dropped"`
+	SidecarDroppedSample []string `json:"sidecar_dropped_sample"`
 	// Replaced is the delivered paths a silent release overwrites with recovered
 	// bytes (OTA_SILENT_STOCK_REPLACE_V1); their bytes are in ShippedBytes.
 	Replaced       int      `json:"replaced"`
@@ -86,6 +99,11 @@ type Report struct {
 	RevertedSample     []string `json:"reverted_sample"`
 	Unrevertable       int      `json:"unrevertable"`
 	UnrevertableSample []string `json:"unrevertable_sample"`
+	// RunID and RunSHA256 name the staged skin-event run the release carries
+	// (I11A_SKIN_EVENT_BUILDER_V1 rule 5).
+	RunID      int64  `json:"run_id,omitempty"`
+	RunSHA256  string `json:"run_sha256,omitempty"`
+	RunOverlay int    `json:"run_overlay,omitempty"`
 }
 
 const reportSampleLimit = 100
@@ -94,14 +112,15 @@ type lazyStateSummary struct {
 	considered int
 	supplied   int
 	retained   int
+	omitted    int
 }
 
 // assetsPackage reads the stock catalogue and the asset lane's extra-catalogue
 // declarations, collects the exact-current files and produces the package
 // entries (found files, declared extras plus lazyFile.json) and the res sidecar
 // entries.
-func assetsPackage(resPath, version string, baseline stockBaseline) ([]packageEntry, []resSidecarEntry, Report, error) {
-	report := Report{Lane: string(otarelease.LaneAssets), Version: version, MissingSample: []string{}, MismatchSample: []string{}, ExtraSample: []string{}}
+func assetsPackage(resPath, version string, baseline stockBaseline, overlay map[string][]byte) ([]packageEntry, []resSidecarEntry, Report, error) {
+	report := Report{Lane: string(otarelease.LaneAssets), Version: version, MissingSample: []string{}, MismatchSample: []string{}, ExtraSample: []string{}, SidecarDroppedSample: []string{}}
 	rows, err := readCatalog(baseline)
 	if err != nil {
 		return nil, nil, report, err
@@ -113,6 +132,13 @@ func assetsPackage(resPath, version string, baseline stockBaseline) ([]packageEn
 	files, summary, err := collectExactAssets(rows, root)
 	if err != nil {
 		return nil, nil, report, err
+	}
+	if len(overlay) > 0 {
+		files, err = applyAssetsRunOverlay(files, overlay)
+		if err != nil {
+			return nil, nil, report, err
+		}
+		report.RunOverlay = len(overlay)
 	}
 	extras, err := readExtraCatalogue(root)
 	if err != nil {
@@ -173,7 +199,11 @@ func assetsPackage(resPath, version string, baseline stockBaseline) ([]packageEn
 	entries := make([]packageEntry, 0, len(files)+1)
 	sidecar := make([]resSidecarEntry, 0, len(files))
 	for _, file := range files {
-		entries = append(entries, packageEntry{path: file.archiveName, source: file.source, size: file.size, md5: file.md5})
+		if file.content != nil {
+			entries = append(entries, packageEntry{path: file.archiveName, content: file.content, size: file.size, md5: file.md5})
+		} else {
+			entries = append(entries, packageEntry{path: file.archiveName, source: file.source, size: file.size, md5: file.md5})
+		}
 		sidecar = append(sidecar, resSidecarEntry{Path: file.relative, MD5: file.md5, Size: file.size})
 	}
 	entries = append(entries, packageEntry{path: lazyFileMember, content: lazyBytes, size: int64(len(lazyBytes)), md5: md5Hex(lazyBytes)})

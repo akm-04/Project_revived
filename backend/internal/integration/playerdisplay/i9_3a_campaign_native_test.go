@@ -43,7 +43,7 @@ func campaignMode(t *testing.T, p *pg.Pool) app.Mode {
 		StoryWire: heroproj.StockAwardHero, StoryHeroes: hero.Service{AcquisitionStore: heroes, Acquisition: content, CollectionAdmission: hero.CatalogCollectionAdmission{Content: content}, FreshFacets: characterbirth.FreshHeroFacets()},
 		Pets: pet.Service{Store: heroes, Progression: content}, MaxColor: i5.CurrentMaxHeroColorProvider{},
 		Privileges: privilegeProvider(p), Costs: i5.MaterialCostDebiter{Store: values, Content: content}, Progression: values,
-		Combat: combatService(t, p), Energy: owner, Grants: owner, Stages: owner, Facts: i5.ObjectiveFacts{Owner: owner, Open: values}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, BattleCounts: battleCountObserver(p), Drops: noDropHooks{}}
+		Combat: combatService(t, p), Energy: owner, Grants: owner, Exchange: owner, Stages: owner, Facts: i5.ObjectiveFacts{Owner: owner, Open: values}, Receipts: kernelstore.Store{}, ReceiptRead: kernelstore.Reader{Queryer: p}, BattleCounts: battleCountObserver(p), Drops: noDropHooks{}}
 }
 
 // noDropHooks keeps event drop multipliers out of campaign fixtures that do not

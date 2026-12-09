@@ -38,6 +38,10 @@ type Decoded struct {
 	RawBytes  int64
 	RawSHA256 [32]byte
 	Upload    *Upload
+	// Payload is the exact decoded `payload` JSON of an ordinary form request.
+	// A route whose wire decoder must preserve raw member bytes (MID 9901's
+	// report) reads it instead of re-marshalling Params.
+	Payload []byte
 }
 
 func (d *Decoded) Cleanup() {
@@ -90,7 +94,8 @@ func decodeOrdinary(r *http.Request, cfg limits.Config) (*Decoded, *wire.EdgeErr
 	if len(payloads) != 1 || len(vals) != 1 {
 		return nil, bad("exactly one payload field required")
 	}
-	obj, err := decodeJSONObject([]byte(payloads[0]), cfg.JSONDepth, cfg.JSONNodes)
+	payload := []byte(payloads[0])
+	obj, err := decodeJSONObject(payload, cfg.JSONDepth, cfg.JSONNodes)
 	if err != nil {
 		return nil, bad("invalid JSON payload")
 	}
@@ -98,13 +103,21 @@ func decodeOrdinary(r *http.Request, cfg limits.Config) (*Decoded, *wire.EdgeErr
 	if !ok {
 		return nil, bad("numeric mid required")
 	}
-	if err := validateSocialRaw([]byte(payloads[0]), strictRawMID(mid), cfg.JSONDepth, cfg.JSONNodes); err != nil {
+	if err := validateSocialRaw(payload, strictRawMID(mid), cfg.JSONDepth, cfg.JSONNodes); err != nil {
+		if mid == mids.MIDClientBattleUpload {
+			return nil, badClientBattle("client battle raw JSON validation failed: " + err.Error())
+		}
 		return nil, bad("invalid Social JSON payload")
 	}
 	if d, known := mids.Lookup(mid); known && (d.Transport != mids.HTTP || d.Encoding != mids.Ordinary) {
 		return nil, bad("MID illegal for ordinary encoding")
 	}
-	return &Decoded{MID: mid, Params: obj, Encoding: wire.EncodingOrdinaryForm, RawBytes: int64(len(b)), RawSHA256: sha256.Sum256(b)}, nil
+	decoded := &Decoded{MID: mid, Params: obj, Encoding: wire.EncodingOrdinaryForm, RawBytes: int64(len(b)), RawSHA256: sha256.Sum256(b)}
+	// The client-battle and bench uploads decode their tagged unions from the exact bytes.
+	if mid == mids.MIDClientBattleUpload || mid == mids.MIDClientBenchUpload {
+		decoded.Payload = payload
+	}
+	return decoded, nil
 }
 
 type multipartCapture struct {
@@ -257,10 +270,19 @@ func decodeZlibCapture(cap *multipartCapture, cfg limits.Config) (*Decoded, *wir
 	if !ok {
 		return nil, bad("numeric mid required")
 	}
-	if !mids.IsZlibMID(mid) {
+	// MID 9901 also rides the stock zlib multipart form while the ordinary form
+	// stays accepted (CLIENT_BATTLE_DELIVERY_V1 rule 1).
+	if !mids.IsZlibMID(mid) && mid != mids.MIDClientBattleUpload {
 		return nil, bad("MID illegal for zlib encoding")
 	}
-	return &Decoded{MID: mid, Params: obj, Encoding: wire.EncodingZlibMultipart, RawBytes: cap.rawBytes, RawSHA256: cap.rawSHA256}, nil
+	decoded := &Decoded{MID: mid, Params: obj, Encoding: wire.EncodingZlibMultipart, RawBytes: cap.rawBytes, RawSHA256: cap.rawSHA256}
+	if mid == mids.MIDClientBattleUpload {
+		if err := validateSocialRaw(inflated, strictRawMID(mid), cfg.JSONDepth, cfg.JSONNodes); err != nil {
+			return nil, badClientBattle("client battle raw JSON validation failed: " + err.Error())
+		}
+		decoded.Payload = inflated
+	}
+	return decoded, nil
 }
 
 func decodeUploadCapture(cap *multipartCapture) (*Decoded, *wire.EdgeError) {
@@ -328,6 +350,14 @@ func cleanupCapture(cap *multipartCapture) {
 func bad(detail string) *wire.EdgeError {
 	return wire.NewError(wire.ErrMalformed, http.StatusBadRequest, "bad_request", detail)
 }
+
+// badClientBattle keeps MID 9901's symbolic refusal on an edge-level decode
+// failure (CLIENT_BATTLE_ROUTE_V3 ruling 14): the OTA hook reads the symbol,
+// while the D5 35028 body keeps the stock toast row.
+func badClientBattle(detail string) *wire.EdgeError {
+	return wire.NewError(wire.ErrMalformed, http.StatusBadRequest, "CLIENT_BATTLE_INVALID", detail)
+}
+
 func tooLarge(code, detail string) *wire.EdgeError {
 	return wire.NewError(wire.ErrTooLarge, http.StatusRequestEntityTooLarge, code, detail)
 }

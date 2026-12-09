@@ -90,6 +90,7 @@ const (
 	StaleTimePolicy               = "SOCIAL_DECISION_NOT_STALE_V1"
 	QualifiedSourceRevision       = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 	FriendCapacity          int64 = 80
+	InboundPendingCapacity  int64 = 100
 	RequestQuota            int64 = 9
 )
 
@@ -166,6 +167,7 @@ type Result struct {
 type CommandStore interface {
 	Store
 	CountActiveFriendsTx(context.Context, tx.Tx, identity.PlayerID) (int64, error)
+	CountInboundPendingTx(context.Context, tx.Tx, identity.PlayerID) (int64, error)
 	ActiveBlockTargetsTx(context.Context, tx.Tx, identity.PlayerID) ([]identity.PlayerID, error)
 	TouchRootTx(context.Context, tx.Tx, Root, time.Time) error
 	PutFriendshipTx(context.Context, tx.Tx, *Friendship, Friendship) error

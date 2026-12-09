@@ -69,7 +69,7 @@ type HeroSkillLevelPort interface {
 	SkillLevelView(context.Context, identity.ActorContext, int64, operation.Context) (apphero.HeroSkillLevelView, error)
 }
 type HeroRosterBodyPort interface {
-	Read(context.Context, identity.ActorContext, operation.Context, uint16, int64) (map[string]any, error)
+	ReadPartners(context.Context, identity.ActorContext, operation.Context) (map[string]any, error)
 }
 type HeroDispatcher struct {
 	Roster      HeroRosterBodyPort
@@ -215,9 +215,24 @@ func (d HeroDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchReque
 			}
 			skins[strconv.FormatInt(skin.ModelID, 10)] = value
 		}
-		body := map[string]any{"current_skin_id": got.CurrentSkinID, "skin_ids": skins}
+		hasSkin, isSkinOn, removeItem := int64(0), int64(0), int64(0)
+		if len(got.Skins) > 0 {
+			hasSkin = 1
+		}
+		if got.CurrentSkinID != 0 {
+			isSkinOn = 1
+		}
 		if got.RemoveItem {
-			body["remove_item"] = int64(1)
+			removeItem = 1
+		}
+		// The stock callback assigns has_skin/is_skin_on/skin_id and reads remove_item unconditionally (PetAttributeWindow0.lua:1620-1629).
+		body := map[string]any{
+			"current_skin_id": got.CurrentSkinID,
+			"has_skin":        hasSkin,
+			"is_skin_on":      isSkinOn,
+			"remove_item":     removeItem,
+			"skin_id":         got.CurrentSkinID,
+			"skin_ids":        skins,
 		}
 		return httpedge.Response{HTTPStatus: http.StatusOK, Body: body}
 	case 68: // UNLOCK_DYNAMIC_CARD — CA7-4 paid type-2 LIVE convergence
@@ -309,7 +324,7 @@ func (d HeroDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchReque
 			}
 		}
 		if d.Roster != nil {
-			body, err := d.Roster.Read(ctx, actor, req.Envelope.Operation, 49, 0)
+			body, err := d.Roster.ReadPartners(ctx, actor, req.Envelope.Operation)
 			if err != nil {
 				return failHero(err)
 			}
@@ -588,7 +603,7 @@ func (d HeroDispatcher) actor(ctx context.Context, req httpedge.DispatchRequest)
 		r := failureReply(sessionFailure())
 		return identity.ActorContext{}, &r
 	}
-	a, err := d.Authority.ResolveGameplayBearer(ctx, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
+	a, err := resolveGameplayActor(ctx, d.Authority, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
 	if err != nil {
 		r := authFailure(err)
 		return identity.ActorContext{}, &r

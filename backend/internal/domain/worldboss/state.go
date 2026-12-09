@@ -6,12 +6,35 @@ import (
 	"gxb.local/backend/v2/internal/domain/modes"
 )
 
+// FixedCycleMode is the stored occurrence mode whose rotation follows
+// CycleBossIDs instead of the catalog's predecessor/successor chain.
+const FixedCycleMode = "fixed_cycle"
+
+// Operator cycle modes (worldboss.set_cycle, M10).
+const (
+	CycleDefault     = "default"
+	CycleCurrentBoss = "current_boss"
+)
+
+// CycleChange is one server's worldboss.set_cycle result.
+type CycleChange struct {
+	ServerID     int64   `json:"server_id"`
+	Mode         string  `json:"mode"`
+	BossIDs      []int64 `json:"boss_ids"`
+	PreviousBoss int64   `json:"previous_boss"`
+	CurrentBoss  int64   `json:"current_boss"`
+}
+
 type Occurrence struct {
 	LogicalServerID int64 `json:"logical_server_id"`
 	Generation      int64 `json:"generation"`
 	CurrentBoss     int64 `json:"current_boss"`
 	Courage         int64 `json:"courage"`
 	CourageDay      int64 `json:"courage_day"`
+	// CycleMode is empty for the shipped 10011..10015 chain; FixedCycleMode
+	// makes Defeat follow CycleBossIDs. Operator worldboss.set_cycle owns it.
+	CycleMode    string  `json:"cycle_mode,omitempty"`
+	CycleBossIDs []int64 `json:"cycle_boss_ids,omitempty"`
 }
 
 // Board names one boss's damage ranking inside one occurrence generation.
@@ -30,7 +53,40 @@ func (o Occurrence) Validate() error {
 	if o.LogicalServerID <= 0 || o.Generation <= 0 || o.CurrentBoss < FirstBossID || o.CurrentBoss > LastBossID || o.Courage < 0 {
 		return ErrInvalid
 	}
-	return nil
+	if o.CycleMode == "" {
+		if len(o.CycleBossIDs) != 0 {
+			return ErrInvalid
+		}
+		return nil
+	}
+	if o.CycleMode != FixedCycleMode || !ValidCycle(o.CycleBossIDs) {
+		return ErrInvalid
+	}
+	for _, bossID := range o.CycleBossIDs {
+		if bossID == o.CurrentBoss {
+			return nil
+		}
+	}
+	return ErrInvalid
+}
+
+// ValidCycle reports whether ids is a non-empty, duplicate-free run of the
+// shipped boss band.
+func ValidCycle(ids []int64) bool {
+	if len(ids) == 0 {
+		return false
+	}
+	seen := make(map[int64]struct{}, len(ids))
+	for _, id := range ids {
+		if id < FirstBossID || id > LastBossID {
+			return false
+		}
+		if _, repeated := seen[id]; repeated {
+			return false
+		}
+		seen[id] = struct{}{}
+	}
+	return true
 }
 
 // Accept clamps reported damage against the current boss and adds it to courage.
@@ -47,6 +103,9 @@ func (o *Occurrence) Accept(c Catalog, reported int64) (int64, error) {
 // Defeat advances every crossed boss threshold and reports the defeated ids in
 // order. The terminal boss starts a new occurrence at the cycle head.
 func (o *Occurrence) Defeat(c Catalog) ([]int64, bool) {
+	if o.CycleMode == FixedCycleMode {
+		return o.defeatFixedCycle(c)
+	}
 	defeated := []int64{}
 	for {
 		boss, ok := c.Boss(o.CurrentBoss)
@@ -61,6 +120,39 @@ func (o *Occurrence) Defeat(c Catalog) ([]int64, bool) {
 			return defeated, true
 		}
 		o.CurrentBoss = boss.NextID
+	}
+}
+
+// defeatFixedCycle advances through the operator's stored order. Reaching the
+// end starts a new generation at that order's head, like the shipped chain.
+func (o *Occurrence) defeatFixedCycle(c Catalog) ([]int64, bool) {
+	defeated := []int64{}
+	for {
+		if !ValidCycle(o.CycleBossIDs) {
+			return defeated, false
+		}
+		index := -1
+		for position, bossID := range o.CycleBossIDs {
+			if bossID == o.CurrentBoss {
+				index = position
+				break
+			}
+		}
+		if index < 0 {
+			return defeated, false
+		}
+		boss, ok := c.Boss(o.CurrentBoss)
+		if !ok || o.Courage < boss.NeedBrave {
+			return defeated, false
+		}
+		defeated = append(defeated, boss.ID)
+		if index == len(o.CycleBossIDs)-1 {
+			o.Generation++
+			o.CurrentBoss = o.CycleBossIDs[0]
+			o.Courage = 0
+			return defeated, true
+		}
+		o.CurrentBoss = o.CycleBossIDs[index+1]
 	}
 }
 

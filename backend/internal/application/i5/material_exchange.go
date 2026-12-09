@@ -64,7 +64,18 @@ type TxMaterialExchange interface {
 	ApplyMaterialExchangeTx(context.Context, tx.Tx, *PreparedMaterialExchange) (MaterialExchangeResult, error)
 }
 
-var _ TxMaterialExchange = Service{}
+// TxMaterialExchangeGrant is the additive full-plan variant. It reuses the same
+// union preflight as TxMaterialExchange but accepts every grant destination, so
+// event purchases can close debit and grant locks before either writes.
+type TxMaterialExchangeGrant interface {
+	PrepareMaterialExchangeGrantTx(context.Context, tx.Tx, identity.ActorContext, MaterialExchangeRequest, operation.Context) (*PreparedMaterialExchange, error)
+	ApplyMaterialExchangeTx(context.Context, tx.Tx, *PreparedMaterialExchange) (MaterialExchangeResult, error)
+}
+
+var (
+	_ TxMaterialExchange      = Service{}
+	_ TxMaterialExchangeGrant = Service{}
+)
 
 func validateStackOnlyRestoration(plan grant.Plan) error {
 	if err := plan.Validate(); err != nil {
@@ -105,6 +116,10 @@ func rejectMaterialExchangeCollisions(cost MaterialCost, plan grant.Plan) error 
 // the opaque plan is allowed; discovering a new identity later is not.
 func (s Service) PrepareMaterialExchangeTx(ctx context.Context, t tx.Tx, actor identity.ActorContext, req MaterialExchangeRequest, op operation.Context) (*PreparedMaterialExchange, error) {
 	return s.prepareMaterialExchangeTx(ctx, t, actor, req, op, validateStackOnlyRestoration)
+}
+
+func (s Service) PrepareMaterialExchangeGrantTx(ctx context.Context, t tx.Tx, actor identity.ActorContext, req MaterialExchangeRequest, op operation.Context) (*PreparedMaterialExchange, error) {
+	return s.prepareMaterialExchangeTx(ctx, t, actor, req, op, func(plan grant.Plan) error { return plan.Validate() })
 }
 func (s Service) prepareMaterialExchangeTx(ctx context.Context, t tx.Tx, actor identity.ActorContext, req MaterialExchangeRequest, op operation.Context, validateRestoration func(grant.Plan) error) (*PreparedMaterialExchange, error) {
 	if err := s.validate(); err != nil {

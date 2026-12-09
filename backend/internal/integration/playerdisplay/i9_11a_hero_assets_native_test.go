@@ -592,8 +592,8 @@ func TestI9I11ANativeSkillUpgradeRefusalLeavesCommittedState(t *testing.T) {
 			actor := heroSkillLevelFixture(t, database, revision, testCase.mana, testCase.points, testCase.anchor)
 			dispatcher := stockruntime.HeroDispatcher{Authority: playtestAuthority{actor}, Service: i911aHeroService(database), SkillLevels: i911aHeroSkillService(database, i911aMissionFacts(database))}
 			// A root from the previous game day makes the first mission materialization roll over.
-			now := time.Now().UTC()
-			exec(t, database, `INSERT INTO player_mission_roots(player_id,day,week)VALUES($1,$2,$3) ON CONFLICT(player_id) DO UPDATE SET day=excluded.day,week=excluded.week`, int64(actor.PlayerID), modes.Day(now)-1, modes.WeekStart(now))
+			yesterday := time.Now().UTC().Add(-24 * time.Hour)
+			exec(t, database, `INSERT INTO player_mission_roots(player_id,day,week)VALUES($1,$2,$3) ON CONFLICT(player_id) DO UPDATE SET day=excluded.day,week=excluded.week`, int64(actor.PlayerID), modes.Day(yesterday), modes.WeekStart(yesterday))
 			before := i911aCommittedState(t, database, actor, 1)
 			response := i911aDispatch(t, dispatcher, actor, testCase.mid, testCase.params, op())
 			i911aExpect(t, response, http.StatusConflict, testCase.code)

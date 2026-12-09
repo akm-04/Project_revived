@@ -677,6 +677,12 @@ func (stalledLeague) ResolveDetached(context.Context, operation.Context, ids.UUI
 	return f
 }
 
+// ResolveDetachedForClientBattle forwards to this double's own flight, so the
+// request path keeps the stub's stall instead of the embedded service's.
+func (s stalledLeague) ResolveDetachedForClientBattle(c context.Context, op operation.Context, attempt ids.UUID, _ combat.ClientBattleDecision) (*combat.Flight, error) {
+	return s.ResolveDetached(c, op, attempt), nil
+}
+
 // I8_PARENT_CONTRACT_V1 generation_supersede rule 2: an open Champion League
 // fight replays its frozen START when only the lineup changed; after settlement
 // the recorded result still requires the same lineup.
@@ -752,6 +758,10 @@ func (leaguePermanentFlight) ResolveDetached(context.Context, operation.Context,
 	f := &combat.Flight{Done: make(chan struct{}), Err: cd.ErrResolverPermanent}
 	close(f.Done)
 	return f
+}
+
+func (s leaguePermanentFlight) ResolveDetachedForClientBattle(c context.Context, op operation.Context, attempt ids.UUID, _ combat.ClientBattleDecision) (*combat.Flight, error) {
+	return s.ResolveDetached(c, op, attempt), nil
 }
 func newLeagueGate(at time.Time, blockAt int) *leagueGateClock {
 	return &leagueGateClock{at: at, blockAt: blockAt, reached: make(chan struct{}), release: make(chan struct{})}

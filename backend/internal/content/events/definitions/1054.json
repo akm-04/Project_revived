@@ -1,0 +1,18 @@
+{
+  "activity_id": 1054,
+  "revision": 1,
+  "archetype": "MINIGAME",
+  "gifts": [
+    90006021,
+    90006022,
+    90006023,
+    90006024,
+    90006025,
+    90006026,
+    90006027
+  ],
+  "client_requirements": {
+    "min_code_version": "1.631.0"
+  },
+  "default_days": 7
+}

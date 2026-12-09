@@ -8,6 +8,7 @@ import (
 	apphero "gxb.local/backend/v2/internal/application/characterhero"
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/operation"
+	"gxb.local/backend/v2/internal/protocol/replyconformance"
 )
 
 type ca73AppearanceService struct {
@@ -47,6 +48,9 @@ func TestCA73MID60StockShapeAndConsumptionFlag(t *testing.T) {
 	if r.Body["current_skin_id"] != int64(40002006) || r.Body["remove_item"] != int64(1) {
 		t.Fatalf("MID60 body=%#v", r.Body)
 	}
+	if r.Body["has_skin"] != int64(1) || r.Body["is_skin_on"] != int64(1) || r.Body["skin_id"] != int64(40002006) {
+		t.Fatalf("MID60 legacy keys=%#v", r.Body)
+	}
 	skins, ok := r.Body["skin_ids"].(map[string]any)
 	if !ok || skins["40002006"] != expires || skins["40002007"] != int64(-1) {
 		t.Fatalf("MID60 skin_ids=%#v", r.Body["skin_ids"])
@@ -54,6 +58,14 @@ func TestCA73MID60StockShapeAndConsumptionFlag(t *testing.T) {
 	if _, invented := r.Body["server_time"]; invented {
 		t.Fatal("MID60 invented mandatory server_time")
 	}
+	replyconformance.Check(t, 60, r.Body)
+
+	appearance.skinResult = apphero.SkinOnResult{PartnerID: 7, StateVersion: 9}
+	base := d.Dispatch(context.Background(), heroReq(t, 60, map[string]any{"partner_id": int64(7), "item_id": int64(50001807)}))
+	if base.Body["has_skin"] != int64(0) || base.Body["is_skin_on"] != int64(0) || base.Body["skin_id"] != int64(0) || base.Body["remove_item"] != int64(0) {
+		t.Fatalf("MID60 base appearance=%#v", base.Body)
+	}
+	replyconformance.Check(t, 60, base.Body)
 }
 
 func TestCA73MID60Recovered35035UsesErrorHTTPStatus(t *testing.T) {

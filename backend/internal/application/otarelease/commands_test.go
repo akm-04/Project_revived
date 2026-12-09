@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"gxb.local/backend/v2/internal/application/operator"
+	"gxb.local/backend/v2/internal/domain/events"
 	domain "gxb.local/backend/v2/internal/domain/otarelease"
 	"gxb.local/backend/v2/internal/foundation/tx"
 )
@@ -314,6 +315,40 @@ func TestPublishSupersedesTheLaneAndKeepsCatalogSideBySide(t *testing.T) {
 	}
 }
 
+// BR3: a staged build the active release has passed by is refused; a build
+// registered as a rollback after that active release stays publishable.
+func TestPublishRefusesAStagedBuildTheActiveReleasePassedBy(t *testing.T) {
+	ctx := context.Background()
+	at := time.Unix(1000, 0).UTC()
+	active := buildPayload(t, "1.631.5", "code", 2000)
+	stale := buildPayload(t, "1.631.4", "code", 2000)
+	rollback := buildPayload(t, "1.631.3", "code", 2000)
+	store := newFakeStore()
+	commands := Commands{Store: store, Root: rootWithVolumes(t, active, stale, rollback)}
+	for _, request := range []domain.BuildRequest{active, stale, rollback} {
+		if _, err := commands.RegisterBuild(ctx, noTx{}, "cmd-"+request.Version, request, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	publishedAt := at.Add(time.Hour)
+	store.releases["1.631.5"].State = string(domain.StateActive)
+	store.releases["1.631.5"].PublishedAt = &publishedAt
+	staleBuiltAt := at
+	store.releases["1.631.4"].BuiltAt = &staleBuiltAt
+	rollbackBuiltAt := at.Add(2 * time.Hour)
+	store.releases["1.631.3"].BuiltAt = &rollbackBuiltAt
+
+	revision := int64(0)
+	_, err := commands.Publish(ctx, noTx{}, "cmd-publish-stale", &revision, "1.631.4", at.Add(3*time.Hour))
+	if refusalCode(t, err) != CodeStateInvalid {
+		t.Fatalf("stale publish err=%v", err)
+	}
+	revision = 0
+	if _, err := commands.Publish(ctx, noTx{}, "cmd-publish-rollback", &revision, "1.631.3", at.Add(3*time.Hour)); err != nil {
+		t.Fatalf("a rollback built after the active release must publish: %v", err)
+	}
+}
+
 func TestPublishRefusesNonBuiltAndStaleRevision(t *testing.T) {
 	ctx := context.Background()
 	at := time.Unix(1000, 0).UTC()
@@ -477,5 +512,93 @@ func TestRegisterBuildRefusesCodeRollbackBelowActiveAssets(t *testing.T) {
 	}
 	if store.releases["1.631.3"] != nil {
 		t.Fatal("refused rollback left a release row")
+	}
+}
+
+type runPinFake struct {
+	pins map[int64][]events.Occurrence
+	seen []int64
+}
+
+func (fake *runPinFake) ActiveRunPinsTx(_ context.Context, _ tx.Queryer, activityID int64, _ time.Time) ([]events.Occurrence, error) {
+	fake.seen = append(fake.seen, activityID)
+	return fake.pins[activityID], nil
+}
+
+func TestCheckRunPinsGuardsBothConfigurableActivities(t *testing.T) {
+	sha := strings.Repeat("a", 64)
+	other := strings.Repeat("b", 64)
+	manifest, err := json.Marshal(map[string]any{"run": map[string]any{"run_id": 7, "sha256": sha}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	release := domain.RawRelease{Manifest: manifest}
+	pinID := int64(9)
+	pinSHA := other
+	pins := &runPinFake{pins: map[int64][]events.Occurrence{1185: {{ID: 1, LogicalServerID: 1, RunID: &pinID, RunSHA256: &pinSHA}}}}
+	commands := Commands{Pins: pins}
+	refusalError := commands.checkRunPins(context.Background(), nil, release, time.Unix(1, 0))
+	var refusal *operator.Refusal
+	if !errors.As(refusalError, &refusal) || refusal.Code != CodeRunPinned {
+		t.Fatalf("error = %v", refusalError)
+	}
+	if len(pins.seen) != 2 || pins.seen[0] != 1149 || pins.seen[1] != 1185 {
+		t.Fatalf("activities read = %v", pins.seen)
+	}
+	runningSHA := sha
+	runningID := int64(7)
+	pins.pins[1185] = []events.Occurrence{{ID: 2, LogicalServerID: 1, RunID: &runningID, RunSHA256: &runningSHA}}
+	if err := commands.checkRunPins(context.Background(), nil, release, time.Unix(1, 0)); err != nil {
+		t.Fatalf("same run refused: %v", err)
+	}
+}
+
+// TestPublishUnstampedCodeReleaseRefusesALivePinnedRun proves a normal code
+// release cannot replace the client table a pinned 1185 occurrence still
+// serves.
+func TestPublishUnstampedCodeReleaseRefusesALivePinnedRun(t *testing.T) {
+	ctx := context.Background()
+	at := time.Unix(1000, 0).UTC()
+	request := buildPayload(t, "1.631.2", "code", 2000)
+	store := newFakeStore()
+	pinnedID := int64(9)
+	pinnedSHA := strings.Repeat("b", 64)
+	pins := &runPinFake{pins: map[int64][]events.Occurrence{
+		1185: {{ID: 4, LogicalServerID: 2, RunID: &pinnedID, RunSHA256: &pinnedSHA}},
+	}}
+	commands := Commands{Store: store, Root: rootWithVolumes(t, request), Pins: pins}
+	if _, err := commands.RegisterBuild(ctx, noTx{}, "cmd-build", request, at); err != nil {
+		t.Fatal(err)
+	}
+	revision := int64(0)
+	_, err := commands.Publish(ctx, noTx{}, "cmd-publish", &revision, "1.631.2", at)
+	var refusal *operator.Refusal
+	if !errors.As(err, &refusal) || refusal.Code != CodeRunPinned {
+		t.Fatalf("error = %v", err)
+	}
+	for _, fragment := range []string{"occurrence 4", "server 2", "run 9", "include its run in the code release"} {
+		if !strings.Contains(refusal.Message, fragment) {
+			t.Fatalf("refusal %q does not name %q", refusal.Message, fragment)
+		}
+	}
+	if store.releases["1.631.2"].State != string(domain.StateBuilt) || len(store.activations) != 0 {
+		t.Fatalf("refused publish changed state: state=%s activations=%d", store.releases["1.631.2"].State, len(store.activations))
+	}
+}
+
+// TestCheckUnstampedAssetsReleaseChecksOnly1149 proves an assets release reads
+// the one assets-carrying template, not 1185's code-only run.
+func TestCheckUnstampedAssetsReleaseChecksOnly1149(t *testing.T) {
+	pinnedID := int64(9)
+	pinnedSHA := strings.Repeat("b", 64)
+	pins := &runPinFake{pins: map[int64][]events.Occurrence{
+		1185: {{ID: 4, LogicalServerID: 2, RunID: &pinnedID, RunSHA256: &pinnedSHA}},
+	}}
+	commands := Commands{Pins: pins}
+	if err := commands.checkRunPins(context.Background(), nil, domain.RawRelease{Lane: "assets"}, time.Unix(1, 0)); err != nil {
+		t.Fatalf("assets release refused: %v", err)
+	}
+	if len(pins.seen) != 1 || pins.seen[0] != 1149 {
+		t.Fatalf("activities read = %v", pins.seen)
 	}
 }

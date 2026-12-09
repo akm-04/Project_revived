@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -19,7 +20,7 @@ func newTerminalHandler(t *testing.T) (Handler, string, *bytes.Buffer) {
 	output := &bytes.Buffer{}
 	toolLog := operatoragent.NewToolLog(output, time.Now)
 	service := operatoragent.NewTerminalService(toolLog, time.Now)
-	service.ShellPath = "/bin/cat"
+	service.CommandPath = "/bin/echo"
 	service.Environment = []string{"PATH=/usr/bin:/bin", "TERM=xterm-256color"}
 	t.Cleanup(service.Shutdown)
 	handler.Terminal = service
@@ -95,9 +96,86 @@ func TestTerminalInputResizeAndIdempotentClose(t *testing.T) {
 			t.Fatalf("the tool log leaked %q:\n%s", secret, log)
 		}
 	}
-	for _, expected := range []string{`"op":"terminal"`, `"step":"open"`, `"step":"close"`, `"pid":`} {
+	for _, expected := range []string{`"op":"terminal"`, `"step":"open"`, `"step":"close"`, `"terminal_id":`} {
 		if !strings.Contains(log, expected) {
 			t.Fatalf("the tool log lost %s:\n%s", expected, log)
+		}
+	}
+}
+
+func terminalInputBody(line string) string {
+	encoded := base64.StdEncoding.EncodeToString([]byte(line + "\r"))
+	return `{"data":"` + encoded + `"}`
+}
+
+func readTerminalPrompts(t *testing.T, attachment *operatoragent.TerminalAttachment, output *strings.Builder, want int) {
+	t.Helper()
+	deadline := time.After(5 * time.Second)
+	for {
+		if strings.Count(output.String(), operatoragent.TerminalPrompt) >= want {
+			return
+		}
+		select {
+		case chunk := <-attachment.Chunks:
+			output.Write(chunk)
+		case <-deadline:
+			t.Fatalf("the terminal printed %d prompts, want %d; output:\n%s", strings.Count(output.String(), operatoragent.TerminalPrompt), want, output.String())
+		}
+	}
+}
+
+func sendTerminalLine(t *testing.T, handler Handler, session, id string, attachment *operatoragent.TerminalAttachment, output *strings.Builder, line, expected string) {
+	t.Helper()
+	prompts := strings.Count(output.String(), operatoragent.TerminalPrompt)
+	start := output.Len()
+	recorder := serveAgent(handler, http.MethodPost, terminalPrefix+id+"/input", session, terminalInputBody(line))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("input %q = %d %s", line, recorder.Code, recorder.Body)
+	}
+	readTerminalPrompts(t, attachment, output, prompts+1)
+	if expected != "" && !strings.Contains(output.String()[start:], expected) {
+		t.Fatalf("the terminal did not answer %q with %q; output:\n%s", line, expected, output.String()[start:])
+	}
+}
+
+func TestTerminalConfinedCommandsThroughTheAgentRoute(t *testing.T) {
+	handler, session, _ := newTerminalHandler(t)
+	opened := openTerminal(t, handler, session)
+	attachment, err := handler.Terminal.Attach(session, opened.TerminalID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer attachment.Release()
+	output := &strings.Builder{}
+	readTerminalPrompts(t, attachment, output, 1)
+	for _, line := range []string{
+		"ls",
+		"pwd",
+		"sh",
+		"gxb-operator x | cat",
+		"$(id)",
+		"echo hi; id",
+		"gxb-operator backup list && id",
+		"`id`",
+		"FOO=bar backup list",
+		"cat < /etc/passwd",
+	} {
+		sendTerminalLine(t, handler, session, opened.TerminalID, attachment, output, line, operatoragent.TerminalRefusal)
+	}
+	for _, line := range []string{"gxb-operator backup list", "backup list", "combat route status", "help"} {
+		expected := strings.TrimPrefix(line, "gxb-operator ")
+		sendTerminalLine(t, handler, session, opened.TerminalID, attachment, output, line, "\r\n"+expected+"\r\n")
+	}
+}
+
+func TestTerminalAdapterNamesNoShell(t *testing.T) {
+	contents, err := os.ReadFile("terminal.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, forbidden := range []string{"/bin/sh", "/bin/bash", "sh -c", "bash -c"} {
+		if strings.Contains(string(contents), forbidden) {
+			t.Fatalf("terminal.go names a shell: %q", forbidden)
 		}
 	}
 }

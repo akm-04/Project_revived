@@ -40,6 +40,13 @@ type ActivityToucher interface {
 	TouchActivity(context.Context, identity.SessionID) error
 }
 
+// activityThrottle is the optional pre-spawn gate the shared SessionActivity
+// offers. When the configured toucher implements it, a throttled poll never
+// allocates the touch goroutine.
+type activityThrottle interface {
+	activityDue(identity.SessionID) bool
+}
+
 var (
 	ErrHTTPPollSessionFull  = errors.New("realtime HTTP poll session limit reached")
 	ErrHTTPPollUnknown      = errors.New("unknown realtime HTTP poll session")
@@ -279,6 +286,11 @@ type pollRequest struct {
 	ClientSequence uint64             `json:"client_sequence"`
 	Hold           bool               `json:"hold"`
 	Frames         []pollRequestFrame `json:"frames"`
+	// Closes names the logical sockets the client ended. The TCP transport
+	// learns this from the connection close; a poll client must say it, or a
+	// closed socket (a room refresh, closeChatRoom) stays admitted and keeps
+	// receiving direct pushes the phone can no longer read.
+	Closes []string `json:"closes"`
 }
 
 type pollOutboundFrame struct {
@@ -310,6 +322,10 @@ func (s *HTTPPollServer) handlePoll(w http.ResponseWriter, request *http.Request
 	}
 	session, status := s.sessionFor(poll.SessionID)
 	if status != 0 {
+		if status == http.StatusGone {
+			writePollSessionGone(w)
+			return
+		}
 		if status == http.StatusConflict {
 			writePollConflict(w)
 			return
@@ -327,6 +343,7 @@ func (s *HTTPPollServer) handlePoll(w http.ResponseWriter, request *http.Request
 	session.touchRequest(now)
 	defer session.touchRequest(time.Now())
 	session.acknowledge(poll.Ack)
+	session.closeSockets(poll.Closes)
 	if len(poll.Frames) > 0 {
 		if err := session.deliver(request.Context(), poll.ClientSequence, poll.Frames); err != nil {
 			if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
@@ -414,6 +431,14 @@ func (s *HTTPPollServer) decodeRequest(w http.ResponseWriter, request *http.Requ
 			return pollRequest{}, http.StatusBadRequest
 		}
 	}
+	if len(poll.Closes) > maxPollSocketsPerSession {
+		return pollRequest{}, http.StatusRequestEntityTooLarge
+	}
+	for _, tag := range poll.Closes {
+		if len(tag) == 0 || len(tag) > maxPollSocketTagBytes {
+			return pollRequest{}, http.StatusBadRequest
+		}
+	}
 	return poll, 0
 }
 
@@ -425,7 +450,12 @@ func (s *HTTPPollServer) sessionFor(id string) (*httpPollSession, int) {
 	session := s.sessions[id]
 	s.mutex.Unlock()
 	if session == nil || session.ctx.Err() != nil {
-		return nil, http.StatusConflict
+		// A poll session the process no longer has (idle expiry while the app
+		// was in the background, a restart) says nothing about the account
+		// session: the client reopens its sockets on a new poll session, and
+		// their admission answers the relogin signal only for a bearer that is
+		// not live (markSessionFailed).
+		return nil, http.StatusGone
 	}
 	return session, 0
 }
@@ -538,6 +568,9 @@ func (s *HTTPPollServer) touchActivity(session *httpPollSession) {
 	}
 	sessionID, ok := session.admittedSession()
 	if !ok {
+		return
+	}
+	if throttle, ok := s.Activity.(activityThrottle); ok && !throttle.activityDue(sessionID) {
 		return
 	}
 	go func() {
@@ -748,6 +781,30 @@ func (session *httpPollSession) markApplied(sequence uint64) {
 	session.appliedOrder = session.appliedOrder[1:]
 }
 
+// closeSockets ends the logical sockets the client closed. The socket's serve
+// loop returns, its registry entry is removed, and the client gets a closed
+// marker for the tag. A tag the session never saw is ignored: a close can race
+// the login that created it.
+func (session *httpPollSession) closeSockets(tags []string) {
+	if len(tags) == 0 {
+		return
+	}
+	sockets := make([]*pollSocketState, 0, len(tags))
+	session.mutex.Lock()
+	for _, tag := range tags {
+		socket := session.sockets[tag]
+		if socket == nil {
+			continue
+		}
+		delete(session.sockets, tag)
+		sockets = append(sockets, socket)
+	}
+	session.mutex.Unlock()
+	for _, socket := range sockets {
+		socket.cancel()
+	}
+}
+
 func (session *httpPollSession) socketFor(tag string) (*pollSocketState, bool) {
 	session.mutex.Lock()
 	if session.closed {
@@ -816,6 +873,14 @@ func writePollConflict(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
 	w.WriteHeader(http.StatusConflict)
+	_, _ = w.Write(body)
+}
+
+func writePollSessionGone(w http.ResponseWriter) {
+	body := []byte(`{"error_code":410}`)
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Length", strconv.Itoa(len(body)))
+	w.WriteHeader(http.StatusGone)
 	_, _ = w.Write(body)
 }
 

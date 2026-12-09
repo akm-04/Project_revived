@@ -217,6 +217,17 @@ func (s Service) ClaimSignIn(ctx context.Context, actor identity.ActorContext, o
 		if err = s.SignIn.Store.SaveSignInTx(ctx, tr.Tx, actor.PlayerID, next, root.StateVersion); err != nil {
 			return err
 		}
+		if s.FactObserver != nil {
+			if err := s.FactObserver.ObserveTx(ctx, tr.Tx, pinned, objective.Fact{
+				PlayerID:          actor.PlayerID,
+				SourceDomain:      "i5.sign_in",
+				SourceBusinessKey: fmt.Sprintf("signin:%s:%d", occurrence, next.Count),
+				Kind:              objective.DailySignInKind,
+				Delta:             1,
+			}); err != nil {
+				return err
+			}
+		}
 		raw, err := json.Marshal(out)
 		if err != nil {
 			return err

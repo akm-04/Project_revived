@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 
 	"gxb.local/backend/v2/internal/application/operatoragent"
@@ -16,8 +15,6 @@ import (
 // itself (I11A_ARCHITECTURE_V1 section 1): it starts the existing
 // gxb-player-data tool, which applies the file through the identity owner and
 // prints counts only.
-const playerDataBinaryEnvironment = "GXB_PLAYER_DATA_BINARY"
-
 func runSDKImport(root string, args []string) error {
 	if len(args) != 1 {
 		return errors.New("usage: sdk-import <accounts.json>")
@@ -26,7 +23,7 @@ func runSDKImport(root string, args []string) error {
 	if info, err := os.Stat(path); err != nil || info.IsDir() {
 		return fmt.Errorf("accounts file %q is not readable", path)
 	}
-	binary, err := playerDataBinary()
+	binary, err := operatoragent.ResolvePlayerDataBinary("")
 	if err != nil {
 		return err
 	}
@@ -42,24 +39,6 @@ func runSDKImport(root string, args []string) error {
 		return fmt.Errorf("sdk import: %w", err)
 	}
 	return nil
-}
-
-func playerDataBinary() (string, error) {
-	if configured := strings.TrimSpace(os.Getenv(playerDataBinaryEnvironment)); configured != "" {
-		return configured, nil
-	}
-	if path, err := exec.LookPath("gxb-player-data"); err == nil {
-		return path, nil
-	}
-	executable, err := os.Executable()
-	if err != nil {
-		return "", err
-	}
-	candidate := filepath.Join(filepath.Dir(executable), "gxb-player-data")
-	if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
-		return candidate, nil
-	}
-	return "", fmt.Errorf("gxb-player-data was not found; set %s", playerDataBinaryEnvironment)
 }
 
 func sdkImportDSN(root string) (string, error) {

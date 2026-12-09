@@ -55,6 +55,92 @@ func TestOptInRepositoryPatchesApplyToStock(t *testing.T) {
 	if strings.Count(patchedAwake, "var_39_2.illusionSkinId_ = 1") != 1 {
 		t.Fatalf("awake_claim_skin_refresh must select the awakening card exactly once")
 	}
+
+	_, tujian, err := applyPatchDirectory(filepath.Join(patchesRoot, "tujian_skin_index_bounds"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("tujian_skin_index_bounds: %v", err)
+	}
+	patchedTujian := string(tujian)
+	if strings.Contains(patchedTujian, "return arg_68_0.hero.illusionSkinId_ + 1") {
+		t.Fatalf("tujian_skin_index_bounds kept the unbounded illusion index")
+	}
+	if !strings.Contains(patchedTujian, "if var_68_1 < 1 or var_68_1 > #arg_68_1 then") {
+		t.Fatalf("tujian_skin_index_bounds must bound the skin index to the cards the hero has")
+	}
+
+	_, activityNormal, err := applyPatchDirectory(filepath.Join(patchesRoot, "activity_normal_missing_title"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("activity_normal_missing_title: %v", err)
+	}
+	if !strings.Contains(string(activityNormal), "if var_3_6 then") {
+		t.Fatalf("activity_normal_missing_title must guard the title sprite")
+	}
+
+	// T0050: the §7 forest shop row 30 and the gift that backs its preview.
+	_, shop, err := applyPatchDirectory(filepath.Join(patchesRoot, "zhuge_shop_row30_item"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("zhuge_shop_row30_item: %v", err)
+	}
+	shopRow := patchedTableRow(t, string(shop), "30")
+	for _, want := range []string{"\"90009206\"", "\"3\"", "\"-1\"", "\"Dot of Bamboo Stick x10\""} {
+		if !strings.Contains(shopRow, want) {
+			t.Fatalf("zhuge_shop_row30_item row 30 missing %s:\n%s", want, shopRow)
+		}
+	}
+	if got := strings.Count(shopRow, "\""); got != 28 {
+		t.Fatalf("zhuge_shop_row30_item row 30 has %d quoted values, want 14", got/2)
+	}
+	_, gift, err := applyPatchDirectory(filepath.Join(patchesRoot, "zhuge_shop_row30_gift"), stockSource{root: stockRoot}, map[string][]byte{})
+	if err != nil {
+		t.Fatalf("zhuge_shop_row30_gift: %v", err)
+	}
+	giftRow := patchedTableRow(t, string(gift), "90009206")
+	for _, want := range []string{"\"60001129\"", "\"10\""} {
+		if !strings.Contains(giftRow, want) {
+			t.Fatalf("zhuge_shop_row30_gift gift 90009206 missing %s:\n%s", want, giftRow)
+		}
+	}
+	if got := strings.Count(giftRow, "\""); got != 50 {
+		t.Fatalf("zhuge_shop_row30_gift gift 90009206 has %d quoted values, want 25", got/2)
+	}
+
+	// T0076: MID 231 awards carry a summon_coin entry (table_id -1) that must
+	// not reach Backpack:addItemsByID, and the guard chains with the two other
+	// SelfPlayer patches in directory-name order.
+	selfPlayer := map[string][]byte{}
+	var patchedSelfPlayer []byte
+	for _, name := range []string{"gachapon_currency_award_guard", "selfplayer_prefetch", "x01_voice_on_demand"} {
+		target, content, err := applyPatchDirectory(filepath.Join(patchesRoot, name), stockSource{root: stockRoot}, selfPlayer)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		selfPlayer[target] = content
+		patchedSelfPlayer = content
+	}
+	if !strings.Contains(string(patchedSelfPlayer), "\n\t\tif tonumber(iter_229_3.table_id) > 0 then\n\t\t\targ_229_0:getBackpack():addItemsByID(tonumber(iter_229_3.table_id), tonumber(iter_229_3.item_num))\n\t\tend\n") {
+		t.Fatalf("gachapon_currency_award_guard must guard the non-item award")
+	}
+	if strings.Count(string(patchedSelfPlayer), "addItemsByID(tonumber(iter_229_3.table_id)") != 1 {
+		t.Fatalf("gachapon_currency_award_guard must keep exactly one backpack call")
+	}
+	if !strings.Contains(string(patchedSelfPlayer), "arg_9_0:getAbtestGroupByKey") {
+		t.Fatalf("selfplayer_prefetch overlay missing from the composed output")
+	}
+	if !strings.Contains(string(patchedSelfPlayer), "GXB_LEGACY_VOICE_ROOT") {
+		t.Fatalf("x01_voice_on_demand overlay missing from the composed output")
+	}
+}
+
+// patchedTableRow returns one generated Lua table row as its source text.
+func patchedTableRow(t *testing.T, table, id string) string {
+	t.Helper()
+	start := strings.Index(table, "\n\t\t{\n\t\t\t\""+id+"\",")
+	if start < 0 {
+		t.Fatalf("row %s not found", id)
+	}
+	start++
+	end := strings.Index(table[start:], "\n\t\t}")
+	return table[start : start+end]
 }
 
 func awakenMissionRow(t *testing.T, table, id string) string {

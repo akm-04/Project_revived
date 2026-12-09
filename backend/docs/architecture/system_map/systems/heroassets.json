@@ -1,9 +1,14 @@
 {
  "background": [],
  "content": [
-  "content_daily_buy_input_catalogs"
+  "content_daily_buy_input_catalogs",
+  "content_hero_sell_award_catalogs"
  ],
  "contracts": [
+  {
+   "count": 1,
+   "file": "docs/architecture/CUMULATIVE_CONTENT_GENERATION_LOCK.json"
+  },
   {
    "count": 3,
    "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
@@ -159,6 +164,7 @@
    "account_sessions",
    "accounts",
    "content_daily_buy_input_catalogs",
+   "content_hero_sell_award_catalogs",
    "gameplay_contexts",
    "gxb_content_activation",
    "gxb_content_revisions",

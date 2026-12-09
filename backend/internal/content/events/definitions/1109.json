@@ -1,6 +1,6 @@
 {
   "activity_id": 1109,
-  "revision": 1,
+  "revision": 2,
   "archetype": "MINIGAME",
   "client_requirements": {
     "min_code_version": "1.631.0"

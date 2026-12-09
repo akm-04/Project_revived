@@ -16,6 +16,7 @@ import (
 	"gxb.local/backend/v2/internal/foundation/operation"
 	"gxb.local/backend/v2/internal/foundation/receipt"
 	"gxb.local/backend/v2/internal/foundation/tx"
+	"math"
 	"sort"
 	"time"
 )
@@ -34,7 +35,7 @@ func (s Mode) Dispatch(c context.Context, a identity.ActorContext, q Dispatch, o
 	return s.run(c, a, "dispatch", q, q.Partners, op, func(c context.Context, sc gen.TimedScope, v view, r *d.State) (map[string]any, error) {
 		if old := r.Slots[q.Team]; old != nil {
 			if old.Fingerprint != fingerprint {
-				return nil, d.ErrRefused
+				return nil, fmt.Errorf("%w: slot %d occupied by a different team", d.ErrRefused, q.Team)
 			}
 			return team(v, r, q.Team), nil
 		}
@@ -47,14 +48,23 @@ func (s Mode) Dispatch(c context.Context, a identity.ActorContext, q Dispatch, o
 			return nil, d.ErrInvalid
 		}
 		if !v.eligible[q.Job] {
-			return nil, d.ErrRefused
+			if job.RequireType == 2 {
+				return nil, fmt.Errorf("%w: job %d requires campaign %d", d.ErrRefused, q.Job, job.Require)
+			}
+			return nil, fmt.Errorf("%w: job %d requires level %d, player level %d", d.ErrRefused, q.Job, job.Require, v.level)
 		}
 		workers := []d.Worker{}
 		for _, id := range q.Partners {
 			h := v.locked[id]
 			crew, ok := v.catalog.Girl(h.OriginTableID)
-			if !ok || crew.Location != q.Team || r.Busy(id) {
-				return nil, d.ErrRefused
+			if !ok {
+				return nil, fmt.Errorf("%w: partner %d origin %d not in the crew catalogue", d.ErrRefused, id, h.OriginTableID)
+			}
+			if crew.Location != q.Team {
+				return nil, fmt.Errorf("%w: partner %d at location %d, team %d", d.ErrRefused, id, crew.Location, q.Team)
+			}
+			if slot := r.BusySlot(id); slot != 0 {
+				return nil, fmt.Errorf("%w: partner %d busy in slot %d", d.ErrRefused, id, slot)
 			}
 			force, err := s.force(c, sc, a, h.Ref(), v.revision)
 			if err != nil {
@@ -69,22 +79,30 @@ func (s Mode) Dispatch(c context.Context, a identity.ActorContext, q Dispatch, o
 		if quote.SP != q.SP {
 			return nil, d.ErrInvalid
 		}
+		salaryMultiplier, err := s.salaryQuantityMultiplier(c, sc.Tx, a.LogicalServerID, sc.Operation.DecisionAt())
+		if err != nil {
+			return nil, err
+		}
+		if salaryMultiplier > 1 && quote.Quantity > math.MaxInt64/salaryMultiplier {
+			return nil, d.ErrUnavailable
+		}
+		quantity := quote.Quantity * salaryMultiplier
 		if r.Sequence >= 9007199254740991 {
 			return nil, d.ErrUnavailable
 		}
 		r.Sequence++
 		o := &d.Occurrence{ID: fmt.Sprintf("%d:%d:%d", a.PlayerID, q.Team, r.Sequence), Team: q.Team, Job: q.Job, Revision: v.revision, PolicySHA: v.catalog.PolicySHA, Start: sc.Operation.DecisionAt().Unix(), Quote: quote, Workers: workers, Fingerprint: fingerprint, PartnersInfo: []map[string]any{}}
 		rng := cd.NewStream(sc.Operation.Operation().Derive("workplace.job-reward/v1", uint64(r.Sequence)))
-		normal := map[string]any{"award_type": job.Product, "item_num": quote.Quantity, "award_time": o.Start + quote.Seconds}
+		normal := map[string]any{"award_type": job.Product, "item_num": quantity, "award_time": o.Start + quote.Seconds}
 		o.Award = map[string]any{"normal_award": normal, "externa_crystal_award": int64(0), "chest_award": map[string]any{}, "battle_award": map[string]any{}}
-		if quote.Quantity > 0 {
+		if quantity > 0 {
 			switch job.Product {
 			case 1, 4, 5:
 				key := map[int64]string{1: "mana", 4: "magic_dust", 5: "magic_liquid"}[job.Product]
-				o.Lines = append(o.Lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: key, Amount: quote.Quantity})
+				o.Lines = append(o.Lines, grant.Line{Kind: grant.ScalarCurrency, ResourceKey: key, Amount: quantity})
 			case 3:
 				counts := map[int64]int64{}
-				for i := int64(0); i < quote.Quantity; i++ {
+				for i := int64(0); i < quantity; i++ {
 					counts[v.catalog.Scrolls[rng.Uniform(uint64(len(v.catalog.Scrolls)))]]++
 				}
 				items := []map[string]any{}
@@ -104,7 +122,7 @@ func (s Mode) Dispatch(c context.Context, a identity.ActorContext, q Dispatch, o
 					return nil, d.ErrUnavailable
 				}
 				normal["item_id"] = id
-				o.Lines = append(o.Lines, grant.Line{Kind: grant.StackItem, ItemID: id, Amount: quote.Quantity})
+				o.Lines = append(o.Lines, grant.Line{Kind: grant.StackItem, ItemID: id, Amount: quantity})
 			}
 		}
 		if !r.BonusUsed && r.BonusLocation == q.Team {

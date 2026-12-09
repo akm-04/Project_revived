@@ -27,7 +27,7 @@ const (
 	NoteRows        = 96
 	NoteMissionRows = 10
 	ShopRows        = 6
-	ShopItemRows    = 29
+	ShopItemRows    = 30
 	SweepEventRows  = 14
 	SweepCostRows   = 7
 
@@ -123,6 +123,27 @@ type ShopItem struct {
 	Condition int64 `json:"condition"`
 }
 
+// ShopItemOverlay is the §7 named policy row added to the client exchange
+// table: row 30, ten Dot of Bamboo Stick for three Azure Shards, no condition,
+// unlimited. The client draws the row from its own table, so the same row ships
+// as a silent OTA table patch.
+type ShopItemOverlay struct {
+	ID        int64 `json:"id"`
+	GiftID    int64 `json:"gift_id"`
+	Price     int64 `json:"price"`
+	BuyLimit  int64 `json:"buy_limit"`
+	Type      int64 `json:"type"`
+	Condition int64 `json:"condition"`
+}
+
+const (
+	ShopItemOverlayID    int64 = 30
+	ShopItemOverlayGift  int64 = 90009206
+	ShopItemOverlayPrice int64 = 3
+	ShopItemOverlayItem  int64 = 60001129
+	ShopItemOverlayNum   int64 = 10
+)
+
 // SweepEvent is one zhuge_sweep_event row.
 type SweepEvent struct {
 	ID           int64 `json:"id"`
@@ -200,6 +221,7 @@ type Catalog struct {
 	NoteMissions     []NoteMission           `json:"note_missions"`
 	Shop             []ShopRow               `json:"shop"`
 	ShopItems        []ShopItem              `json:"shop_items"`
+	ShopItemOverlays []ShopItemOverlay       `json:"shop_item_overlays"`
 	SweepEvents      []SweepEvent            `json:"sweep_events"`
 	SweepCosts       []SweepCost             `json:"sweep_costs"`
 	Summons          []Summon                `json:"summons"`
@@ -431,6 +453,30 @@ func (c Catalog) validateReferences() error {
 			return fmt.Errorf("zhuge catalog shop item %d gift %d", item.ID, item.GiftID)
 		}
 	}
+	if len(c.ShopItemOverlays) != 1 {
+		return errors.New("zhuge catalog shop item overlay")
+	}
+	shopOverlay := c.ShopItemOverlays[0]
+	if shopOverlay.ID != ShopItemOverlayID || shopOverlay.GiftID != ShopItemOverlayGift || shopOverlay.Price != ShopItemOverlayPrice || shopOverlay.BuyLimit != -1 || shopOverlay.Type != 1 || shopOverlay.Condition != 0 {
+		return errors.New("zhuge catalog shop item overlay identity")
+	}
+	foundShopOverlay := false
+	for _, item := range c.ShopItems {
+		if item.ID != shopOverlay.ID {
+			continue
+		}
+		if item.GiftID != shopOverlay.GiftID || item.Price != shopOverlay.Price || item.BuyLimit != shopOverlay.BuyLimit || item.Type != shopOverlay.Type || item.Condition != shopOverlay.Condition {
+			return errors.New("zhuge catalog shop item overlay row")
+		}
+		foundShopOverlay = true
+	}
+	if !foundShopOverlay {
+		return errors.New("zhuge catalog shop item overlay missing")
+	}
+	overlayGift, present := gifts[shopOverlay.GiftID]
+	if !present || overlayGift.Drops != 0 || len(overlayGift.Items) != 1 || overlayGift.Items[0].ItemID != ShopItemOverlayItem || overlayGift.Items[0].ItemNum != ShopItemOverlayNum {
+		return errors.New("zhuge catalog shop item overlay gift")
+	}
 	for _, dialog := range c.Dialogs {
 		if dialog.ResultType == 4 {
 			if _, present := gifts[dialog.ResultNum]; !present {
@@ -584,6 +630,36 @@ func (c Catalog) Dialog(id int64) (Dialog, bool) {
 		}
 	}
 	return Dialog{}, false
+}
+
+// Note reads one notebook task row.
+func (c Catalog) Note(id int64) (Note, bool) {
+	for _, note := range c.Notes {
+		if note.ID == id {
+			return note, true
+		}
+	}
+	return Note{}, false
+}
+
+// ShopRow reads one forest item shop row by item id.
+func (c Catalog) ShopRow(id int64) (ShopRow, bool) {
+	for _, row := range c.Shop {
+		if row.ID == id {
+			return row, true
+		}
+	}
+	return ShopRow{}, false
+}
+
+// ShopItem reads one azure-shard exchange row by its table id.
+func (c Catalog) ShopItem(id int64) (ShopItem, bool) {
+	for _, row := range c.ShopItems {
+		if row.ID == id {
+			return row, true
+		}
+	}
+	return ShopItem{}, false
 }
 
 // Gift reads one gift row.

@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 SCHEMA_VERSION = 1
-COMPILER_VERSION = "i11a-event-skinconsume-zhuge-l1"
+COMPILER_VERSION = "i10-vip-giftbag-v1"
 PARSER_VERSION = "lua-generated-v18-guild-invite"
 EXPECTED_SOURCE_ARCHIVE_SHA256 = "c7e98789524713f75da147be2037edd20fc86c8d03a90ab112df7fed7cf4abcf"
 SOURCE_PREFIX = "app-assets/output/assets/src_64/"
@@ -255,6 +255,7 @@ SOURCE_MANIFEST = [
     ("data/tables/guide_page.lua", "7cf246fa0d16d12954d9235b3b05fc918763dbe5c3e690b4d87999d3e1112802", "PRACTICE_TICKET_GUIDE_SOURCE_FACT"),
 ]
 
+SOURCE_MANIFEST.append(('data/tables/charge_list.lua', 'd60517c91b812eb4a026efa03cce9507ead8f704c2ea2926833248a8f862d1c3', 'I11A_EVENTS_WAVE_E4_V1'))
 SOURCE_MANIFEST.append(('app/model/PersonDisplay.lua', '022fcbf39167ac9197ce5034b32fd5833016742744ad3de118ceacf6f808cfb8', "PUBLIC_SHOWCASE_SELECTION_SOURCE_AUTHORITY"))
 SOURCE_MANIFEST.append(('app/windows/SelectHeroCardWindow.lua', 'e1db1b02194652043b289b2670501c0fc8226ccaba17c8e5eca1a915e715440e', "PUBLIC_SHOWCASE_SELECTION_SOURCE_AUTHORITY"))
 SOURCE_MANIFEST.append(('data/tables/name.lua', '2254bb1bb4283199a112cb94a7e14e82ac28cd29e3a19e281d11faf23d9ec316', 'PUBLIC_PROFILE_PREFERENCE_SOURCE_AUTHORITY'))
@@ -266,6 +267,9 @@ SOURCE_MANIFEST.append(('data/tables/title_system.lua','a91f9afa54ceba80d1fe752f
 SOURCE_MANIFEST.append(('data/tables/chat_bubble.lua','abed6a89251099b42345a6414265aceb6c70ed0099f4d8648386811dcb21f03e','PLAYER_DISPLAY_SOURCE_AUTHORITY'))
 SOURCE_MANIFEST.append(('data/tables/random_name.lua','bf47c258f7be691ee2bf15df19af0e8dfb0cf5a3f86945ec27d10edbf61854cc','PLAYER_DISPLAY_SOURCE_AUTHORITY'))
 SOURCE_MANIFEST.append(('data/tables/charge.lua','abfd3d35090fd10508dd1ec9c37ed576bcd15a0f6d5528c3a77b42d4f428b7f9','I9_10G_CHARGE_SOURCE_BOUNDARY'))
+SOURCE_MANIFEST.append(('data/tables/giftbag.lua','30f0de032be7f24d3f4e019ee263e4b50d7c982ca92b5a062c4e32b5ee20e0db','I10_VIP_GIFTBAG_SOURCE_BOUNDARY'))
+SOURCE_MANIFEST.append(('app/windows/GiftViewWindow.lua','f9590e8624df80b69a977f62d9df5fbba76df0e0c435db552575598d6d82f48c','I10_VIP_GIFTBAG_SOURCE_BOUNDARY'))
+SOURCE_MANIFEST.append(('app/windows/VipRechargeItem.lua','3baec5100cad9826c07bed517fc52426b29e75bb4df6dfdb1852bb4296961e6f','I10_VIP_GIFTBAG_SOURCE_BOUNDARY'))
 SOURCE_MANIFEST.append(('app/common/tables/ChargeTable.lua','855c97b94b02498a10d87df71fe9e1049bafdb9af3e5c6992d2f0e5a031ed21c','I9_10G_CHARGE_SOURCE_BOUNDARY'))
 SOURCE_MANIFEST.append(('app/windows/VipRechargeWindow.lua','3fac657db32f5cf8804ff37d581758977cfce951aad2ec5008d878a6395ae717','I9_10G_CHARGE_SOURCE_BOUNDARY'))
 
@@ -429,6 +433,8 @@ SOURCE_MANIFEST.append(('data/tables/10001258.lua','eacd22085391b67495362c85d20d
 SOURCE_MANIFEST.append(('data/tables/10001259.lua','ebc8bbf1c11f5ebabafbc9a34b56f7cf4a06e2a196cea19ce7ce2de32fbec4f0','I9_10B_DIALOG_SOURCE_BOUNDARY'))
 SOURCE_MANIFEST.append(('data/tables/10001273.lua','3f9a4d3f890d75d15e8b6fffa910952e068b403027df62a31c62815678a0f4a0','I9_10B_DIALOG_SOURCE_BOUNDARY'))
 SOURCE_MANIFEST.append(('data/tables/10001277.lua','08f56922d23ad71a646a1c0979aa723cc01baec452133e383b880c3ec6c761ca','I9_10B_DIALOG_SOURCE_BOUNDARY'))
+SOURCE_MANIFEST.append(('data/tables/activity_week.lua','8d48ece102362483454b0b1f389fac6ae820f2972aa6ef664da1aede8201f97f','I11A_EVENT_SEVENLOGIN_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_openserver.lua','68c2af5ff008641000a094869336dae61c6c7d2898aa7f8effbaef35554293b6','I11A_EVENTS_WAVE_E1_V1'))
 
 DIALOG_DUPLICATE_NODE_KEYS = {
     (10001007, 7, 701002),
@@ -444,7 +450,7 @@ ENABLED_CAPABILITIES = [
     "SUMMON_GACHA_I9_3E",
     "COMMERCE_CHARGE_I9_10G",
     "CAMPAIGN_MODE_I9_3A",
-    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A",
+    "CHAMPION_MARCH_I9_5A", "WORKPLACE_I9_5B", "PET_CAMPAIGN_I9_5C", "GODS_TRIAL_I9_6A","DODGEBALL_I9_6B", "MEMOIR_I9_6C", "WORLD_BOSS_I9_8A", "ILLUSION_I9_8B", "OCCULT_I9_8C", "ADVENTURE_I9_8D", "EVENT_LVBU_I11A", "EVENT_RECHARGE_I11A", "EVENT_RECHARGEBOARD_I11A", "EVENT_ZHUGE_I11A", "EVENT_SKINCONSUME_I11A", "EVENT_SEVENLOGIN_I11A", "EVENT_PETGIFT_I11A", "EVENT_SOLARWHEEL_I11A", "EVENT_MOONWHEEL_I11A", "EVENT_OPENSERVICE_I11A", "EVENT_NEWDATE_I11A", "EVENT_NEWSEVENLOGIN_I11A",
     "COSMETIC_TITLE_CONDITION_I7C6",
     "ACHIEVEMENT_CATALOG_I7C4FA",
     "CHAMPIONS_LEAGUE_I7C5F",
@@ -493,6 +499,7 @@ ENABLED_CAPABILITIES = [
     "SOCIAL_GIFT_I7A7A",
     "SOCIAL_CONTENT_I9_10E",
     "DAILY_BUY_INPUTS_I9_11B",
+    "HERO_SELL_AWARD_I10",
     "CORE_SHOPS_I9_11C",
     "COMPAT_MESSAGE_PUSH_I9_11D",
 ]
@@ -747,10 +754,21 @@ from conquer_mode_content import build_conquer_mode
 from course_content import build_course
 from social_content import build_social
 from daily_buy_content import build_daily_buy_inputs
+from wavee2_content import build_wavee2
+from wavee4_content import build_wavee4
+from wavee5_content import build_wavee5
 from compat_content import build_message_push
 from lvbu_content import build_lvbu
 from recharge_content import build_recharge
+from rechargeboard_content import build_rechargeboard
+from sevenlogin_content import build_sevenlogin
+from openservice_content import build_openservice
 from skinconsume_content import build_skinconsume
+from solarwheel_content import build_solarwheel
+from moonwheel_content import build_moonwheel
+from petgift_content import build_petgift
+from newdate_content import build_newdate
+from newsevenlogin_content import build_newsevenlogin
 from zhuge_content import build_zhuge
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_campaign.lua', '8a912f4ee43f4fdc9f275c0a2ba8a5f4ef7d6b337e080fc0e10c2c744906ef65', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_event.lua', 'c30f8f627dc6b033a4ce82ccdc6fc3a8fb0e4b70b994dd28d52f844789bea72a', 'I11A_EVENT_LVBU_V1'))
@@ -763,7 +781,47 @@ SOURCE_MANIFEST.append(('data/tables/activity_lvbu_match.lua', 'a6dfaa50f0641473
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_award.lua', '9b19fd17b91ff3e28f9710248f7a78a05dae81cfb2227ba817d2a583d349c440', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_mizhu_treasure.lua', 'f78f9ef9c2457b59521980be149bd26e2c4f4b7ef0be0bc8e5cc5adf07368774', 'I11A_EVENT_RECHARGE_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_goddess_strategy.lua', 'df364b29948321fb23bad6abaea6dd722709b1a58d2cea628337eb1120ec4ccc', 'I11A_EVENT_RECHARGE_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_petday.lua', '952a41a4e3040b9b48dd0227f7eb31cfa2099ddda8928b3e2efea3e4a320bc9c', 'I11A_RECHARGEBOARD_CONTENT_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_new_daycharge.lua', '65a4d9f5a7c9603564921b125af4cd700e9654779405befe759e5512131131c1', 'I11A_RECHARGEBOARD_CONTENT_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_new_charge.lua', '8357f7307133ff73b6484a4610974db82c0b0e2df252e0acd4b88a7a49e77ef0', 'I11A_RECHARGEBOARD_CONTENT_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_skin_consume_set.lua', 'e594ec2d5d4ae939cd7ca4ce6f91c105dab6682c6afcf9087f6b31c11e8f045a', 'I11A_EVENT_SKINCONSUME_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_square_turntable2.lua', '35cb783d9a08381f77bcddbd5fd24a6f9e9496884c2738957a447758f9439171', 'I11A_EVENTS_X33_FAMILIES_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_square_turntable2_shop.lua', '1a2bfb3530299f913b16876793d0714e37011b924161d3b1e786cc811cdaef3f', 'I11A_EVENTS_X33_FAMILIES_V1'))
+SOURCE_MANIFEST.append(('data/tables/summon.lua', 'e34ac8b360d0a623b4c846251e71db939d3920e9769ab40889c656904a39183d', 'I11A_EVENTS_X33_FAMILIES_V1'))
+SOURCE_MANIFEST.append(('data/tables/dropbox.lua', '82bcde6486b711f393bf74e54c6ac28239c04fb2d78adf3fd23ff56c1183e2cb', 'I11A_EVENTS_X33_FAMILIES_V1'))
+SOURCE_MANIFEST.append(('app/windows/activities/Activity1100.lua', 'e326117e0e94de14ad3d1c74f9460d09cce12412019009e59600bf85b989fc50', 'I11A_EVENTS_X33_FAMILIES_V1'))
+SOURCE_MANIFEST.append(('app/windows/ActivitySunRaffleShopWindow.lua', 'd6b5de738bb8751a46aac841c1b7c3bb489d57d664ecda6a0db1c03d93208757', 'I11A_EVENTS_X33_FAMILIES_V1'))
+SOURCE_MANIFEST.append(('app/common/tables/ActivitySunRaffleShopTable.lua', 'fca627547deb6dba95af527f80fc4eac755eff5c3af8eedafc687fcd9b33417e', 'I11A_EVENTS_X33_FAMILIES_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_square_turntable.lua', '53d5bd4844e577d6d4d27b3c522f9e5c32841d437d23e31ddcd7d0534006cb54', 'I11A_EVENTS_WAVE_E6_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_square_turntable_shop.lua', '7afb2c0f116945b0511e13980f14ab4ec47f0258454d1b078b0f56cabde595e8', 'I11A_EVENTS_WAVE_E6_V1'))
+SOURCE_MANIFEST.append(('app/windows/activities/Activity1090.lua', '742d5e8d26a5addb41f134da26d866bc7516c9de306fa741e40b9b688449086e', 'I11A_EVENTS_WAVE_E6_V1'))
+SOURCE_MANIFEST.append(('app/windows/ActivityMoonRaffleShopWindow.lua', 'fbd38054bc8ce18b32bdb52debc1dd46819f112b72d3f1a254832b02c18e609d', 'I11A_EVENTS_WAVE_E6_V1'))
+SOURCE_MANIFEST.append(('app/common/tables/ActivityMoonRaffleShopTable.lua', 'e5aec4cda67f52cc47037f0962fcbd5eda585ec36f9531ad1893250847cabf92', 'I11A_EVENTS_WAVE_E6_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_petgift.lua', 'b0132c5ebd43b9cba300f6fc034578dbdeb3a3f87f7ce3c8ce3d277d1ee7bad1', 'I11A_EVENT_PETGIFT_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_seven_day.lua', 'd72a3f0c1636cdb60e8c65ce7eb111b885d5a5eb0b425d7310af3169197a8d48', 'I11A_EVENTS_WAVE_E1_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_week_new.lua', '4b4958418672b8c2e79ab59e8079fe7abc8d481bf06dd585b2cd3f19238bc295', 'I11A_EVENTS_WAVE_E1_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_week_new2.lua', 'ed9a1833aa481eb6fd71c1314d7b065a87ca61944ff77e0966e630c5fc0bea00', 'I11A_EVENTS_WAVE_E1_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_charge.lua', 'a9307dde11c58d2968d54e461e9f4db9822eca1dea58646ac615424387ec9fc6', 'I11A_EVENTS_WAVE_E2_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_charge2.lua', '5ae6a3702aa756f7d3dbce197cc094f45272294b2167ddbe4d09ca494b0a6e0f', 'I11A_EVENTS_WAVE_E2_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_consume.lua', '901b61877130a5d532cf2001af4fe1b4236004f4d7c14ec80db66fce1f292062', 'I11A_EVENTS_WAVE_E2_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_consume2.lua', '5c010ce644d511720c3ad45eb21288209c2489941505b993dfc0342a6261c6a7', 'I11A_EVENTS_WAVE_E2_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_consume_item.lua', '274a9a0f120f62d88a8df94d9d2784ea92478b41b88893ca2963b2a1f62b7a29', 'I11A_EVENTS_WAVE_E2_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_new_consume.lua', 'bbf1ae11bff4fd40214e6bae5349229bddd4bc0038a631db34d879f7a138e0a5', 'I11A_EVENTS_WAVE_E2_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_vipoff.lua', 'f840f5b94691586c888d10ba0871f615ddf3cb637d46799bcf917b7eaf08cc0f', 'I11A_EVENTS_WAVE_E4_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_time_limit.lua', '409ee82e0bb76a47ff20b8336f95ea3db7774a8fe65805654b9df7f87f5d56b3', 'I11A_EVENTS_WAVE_E4_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_month_limit.lua', '4bd63fc2e3b82d71826f55ce2665f1ed5d0fca01a1ac612042fa1370ce6d5b67', 'I11A_EVENTS_WAVE_E4_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_month_limit2.lua', '09b3910c0deb401098116facc44a580a39f7047e1322fe8fe0a8ecab3bbf7807', 'I11A_EVENTS_WAVE_E4_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_month_limit3.lua', '792c2945abf6d89dbf967e84faf0a51f37bf2a53f9b9f78fa1572304a47e3351', 'I11A_EVENTS_WAVE_E4_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_select_gift.lua', 'e0f54a70f5dc0aa7fc4b8110f04a7fe07e71c1f2c6d12487be02d04ed8ef17bd', 'I11A_EVENTS_WAVE_E4_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_sp_shop_normal.lua', '4e1c6f766d687f406efb51795986047bc2889c7d9916ae175c01bf2a4a9cb2c2', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_sp_shop_locked.lua', '8b1eef687c93a2de9333c8f5da088cd7308d544ea51acd282d715f748bb06c4c', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_sp_shop_discount.lua', 'c23deb4eb286583bd5f9391e2719d2617113ef38cce027a46744269cd060c948', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_sp_shop_mission.lua', 'b2a6781eed92aedb08e86bbf61b134479889f365a2dbd7559b769371b1c8f902', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_market_item.lua', '9849128921565649d7d34ac2ac10c90eded7fe47f5eaf28a3ccf0a8d81e148e4', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_market_discount.lua', '8f1f27b85a1b6d3bc755deac9f80ff82d5da61c899ee3feec04a7d11c01cd599', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_integral.lua', 'e93b411738074c862b0ee79f2fb97c3d26bf0542ff976ca019ad3ec87ff78684', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_mission.lua', 'fded6c2897a4d8ce2a4503784ffc9cb489a90237dafcacdd3dc42a20a11545d5', 'I11A_EVENTS_WAVE_E5_V1'))
+SOURCE_MANIFEST.append(('data/tables/activity_de_exchange.lua', '8e44e73cfdc3f02e72b0b055b8732a4613f52eff14f37259739d4985fa642d22', 'I11A_EVENTS_WAVE_E5_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_hero.lua', '136cd3e78f379f8a69671c2b7ee8df066e9365a469b1010aac8dac3d9ea575d2', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/activity_lvbu_team_select.lua', '4c23691828e4fee812ba05e56cf1a2ceba984f41308b981ce1cb39c0818cdb41', 'I11A_EVENT_LVBU_V1'))
 SOURCE_MANIFEST.append(('data/tables/zhuge_partner.lua', '49a0f407a1f484ce7b980b79a225313ddc91ce1919b1f27f5fd580301fe7a981', 'I11A_EVENT_ZHUGE_V1'))
@@ -834,6 +892,9 @@ class SourceArchive:
 
 
 _STRING_RE = re.compile(r'"((?:\\.|[^"\\])*)"', re.S)
+# giftbag.lua carries bare decimals in its condition column (0.0423611111111);
+# every other generated table is all-quoted, so this only widens value literals.
+_VALUE_RE = re.compile(r'"((?:\\.|[^"\\])*)"|(-?\d+(?:\.\d+)?)', re.S)
 
 
 def _decode_lua_string(raw: str) -> str:
@@ -906,11 +967,13 @@ def parse_generated_lua_table(data: bytes) -> list[dict[str, str]]:
         raise CompileError("generated Lua keys are empty or duplicated")
     result: list[dict[str, str]] = []
     for row_index, block in enumerate(_top_level_row_blocks(rows_block), start=1):
-        # Strictly allow only quoted string values, commas, braces and whitespace.
-        scrubbed = _STRING_RE.sub('""', block)
+        # Strictly allow only quoted strings and bare numbers, plus commas, braces
+        # and whitespace.
+        scrubbed = _VALUE_RE.sub('""', block)
         if re.search(r"[^\s{},\"]", scrubbed):
             raise CompileError(f"unsupported expression in generated Lua row {row_index}")
-        values = [_decode_lua_string(m.group(1)) for m in _STRING_RE.finditer(block)]
+        values = [(_decode_lua_string(m.group(1)) if m.group(1) is not None else m.group(2))
+                  for m in _VALUE_RE.finditer(block)]
         if len(values) != len(keys):
             raise CompileError(
                 f"generated Lua row {row_index} has {len(values)} values, expected {len(keys)}"
@@ -1165,29 +1228,294 @@ def compile_dialog_relationship(
     return list(nodes_by_node_id.values()), duplicate_node_keys, placeholders, unresolved_edges
 
 
+# Gift rows the Wave E1 activities (I11A_EVENTS_WAVE_E1_V1) grant. Their
+# definitions are MINIGAME and carry no tiers, so the definition scan below
+# cannot see these ids. Source: activity.lua:29 (1001 no award_id),
+# activity_first_charge.lua:1-24 (1001 award_id 1..3), activity_levelup.lua:11-31
+# (1020), misc.lua:3934-3935 (1096), activity_greenhand_gift.lua:11-25 (1099).
+WAVE_E1_CLIENT_ACTIVITY_GIFT_IDS = (
+    90001001, 90001736, 90001737, 90001738,
+    90001019, 90001020, 90001021, 90001620, 90001626, 90001627, 90001628,
+)
+
+# Gift rows the Wave E2 activities (I11A_EVENTS_WAVE_E2_V1) grant. Their
+# definitions are MINIGAME and carry no tiers, so the definition scan below
+# cannot see these ids. Source: the activity_charge/charge2/consume/
+# consume2/consume_item/new_consume tables and activity.lua:739 (1035).
+WAVE_E2_CLIENT_ACTIVITY_GIFT_IDS = (
+    90001027, 90001028, 90001029, 90001030, 90001031,
+    98791014, 98791015, 98791016, 98791017, 98791018, 98791019, 98791020, 98791021, 98791022, 98791023,
+    90001033, 90001034, 90001035, 90001036, 90001037,
+    98791024, 98791025, 98791026, 98791027, 98791028, 98791029, 98791030, 98791031, 98791032, 98791033,
+    91203126, 91203127, 91203128, 91203129, 91203130, 91203131, 91203132,
+    90001451, 90001452, 90001453, 90001454, 90001455, 90001456, 99990126,
+    90001067,
+)
+
+# Gift rows the Wave E4 activities grant that no shipped event definition of
+# this leaf names: 1044's activity_vipoff rows (its definition is the sibling
+# leaf's) and 1173's misc.lua activity_monthcard_gift_id. The IAP pack gifts
+# arrive through this leaf's own definitions. Source: activity_vipoff.lua:18-199,
+# misc.lua:activity_monthcard_gift_id.
+WAVE_E4_CLIENT_ACTIVITY_GIFT_IDS = (
+    91990170, 91990171, 91990172, 91990173, 91990174, 91990175, 91990176,
+    91990180, 91990181, 91990182, 91990183, 91990184, 91990185,
+    90002000,
+)
+
+# Gift rows the Wave E5 exchange shops grant. 1018's activity_integral rows are
+# the sibling leaf's runtime and 1180's buy-count missions are this leaf's, so
+# neither reaches the definition scan through tiers; both are named here.
+# Source: activity_integral.lua, activity_sp_shop_mission.lua.
+WAVE_E5_CLIENT_ACTIVITY_GIFT_IDS = (
+    90003001, 90003002, 90003003, 90003004, 90003005, 90003006, 90003007,
+    90002109, 90002110, 90002111, 90002112, 90002113, 90002114,
+)
+
+# Gift rows event 1167 Opening Carnival grants. Its task table is a tierless
+# MINIGAME table, so the definition scan below cannot see these ids. Source:
+# data/tables/activity_openserver_new.lua (35 task rows) and
+# data/tables/activity_openserver_gift_new.lua (5 milestone rows).
+NEWOPENSERVICE_CLIENT_ACTIVITY_GIFT_IDS = (
+    90034101, 90034102, 90034103, 90034104, 90034105,
+    90034201, 90034202, 90034203, 90034204, 90034205,
+    90034206, 90034207, 90034208, 90034209, 90034210,
+    90034211, 90034212, 90034213, 90034214, 90034215,
+    90034216, 90034217, 90034218, 90034219, 90034220,
+    90034221, 90034222, 90034223, 90034224, 90034225,
+    90034226, 90034227, 90034228, 90034229, 90034230,
+    90034231, 90034232, 90034233, 90034234, 90034235,
+)
+
+# The fifteen paid recall packs of event 1159 carry gift.vip_exp equal to their
+# crystal and are expanded by the commerce tap, not by a claim, so 1159's
+# definition names only the free binding gifts. Source: vip.lua recall_gift and
+# charge_list.lua 80007001-80007015 -> gifts 90001855-90001869.
+WAVE_E8I1B_PAID_RECALL_GIFT_IDS = (
+    90001855, 90001856, 90001857, 90001858, 90001859,
+    90001860, 90001861, 90001862, 90001863, 90001864,
+    90001865, 90001866, 90001867, 90001868, 90001869,
+)
+
+# Event 1195's VIP 9 welfare gift carries five skin fragments, which the
+# deterministic gift path refuses because skin_fragment has no settled backend
+# scalar owner. The row stays in the exported catalogue so the client table is
+# complete, but 1195.json leaves it out of the deploy gift set.
+WAVE_E8I1B_UNSETTLED_WELFARE_GIFT_IDS = (99002166,)
+
+
+# Gift rows the Wave E9C activities grant. 1076's activity_fusion_reward rows
+# and 1168's activity_consume_pool / activity_consume_pool_exchange rows are
+# client activity tables, so the tierless MINIGAME definitions cannot name
+# them. Source: data/tables/activity_fusion_reward.lua,
+# data/tables/activity_consume_pool.lua,
+# data/tables/activity_consume_pool_exchange.lua.
+WAVE_E9C_CLIENT_ACTIVITY_GIFT_IDS = (
+    89001001, 89001002, 89001003, 89001004, 89001005, 89001006, 89001007, 89001008, 89001009, 89001010,
+    89001011, 89001012, 89001013, 89001014, 89001015, 89001016, 89001017, 89001018, 89001019, 89001020,
+    89001021, 89001022, 89001023, 89001024, 89001025, 89001026, 89001027, 89001028, 89001029, 89001030,
+    89001031, 89001032, 89001033, 89001034, 89001035, 89001036, 89001037, 89001038, 89001039, 89001040,
+    89001041, 89001042, 89001043, 89001044, 89001045, 89001046, 89001047, 89001048, 89001049, 89001050,
+    89001051, 89001052, 89001053, 89001054, 89001055, 89001056, 89001057, 89001058, 89001059, 89001060,
+    89001061, 89001062, 89001063, 89001064, 89001065, 89001066, 89001067, 89001068, 89001069, 89001070,
+    89001071, 89001072, 89001073, 89001074, 89001075, 89001076, 89001077, 89001078, 89001079, 89001080,
+    89001081, 89001082, 89001083, 89001084, 89001085, 89001086, 89001087, 89001088, 89001089, 89001091,
+    89001092, 89001093, 89001094, 89001095, 89001096, 89001097, 89001098, 89001099, 89001100, 89001101,
+    89001102, 89001103,
+    90001552, 90001553, 90001554, 90001555, 90001556, 90001557,
+)
+
+# Gift rows the Wave E10H activities grant. 1075's activity_firework_shop.lua
+# rows and 1089's activity_cook_rice_ball.lua rows are client tables behind
+# tierless MINIGAME definitions, so the definition scan cannot see them. The
+# two yuanxiao gifts carry random drop groups (550012/550013), which the
+# generator exports together with their dropboxes. Source:
+# data/tables/activity_firework_shop.lua, data/tables/activity_cook_rice_ball.lua.
+WAVE_E10H_CLIENT_ACTIVITY_GIFT_IDS = (
+    90001487, 90001488, 90001489, 90001490, 90001491, 90001492,
+    90001494, 90001495, 90001496, 90001497, 90001498, 90001499,
+    777001, 777002, 777003, 777004, 777005, 777006,
+    90001460, 90001461, 90001462, 90001463, 90001464,
+    90001593, 90001594,
+)
+
 def event_definition_gift_ids() -> list[int]:
     """Gift ids named by the shipped event definitions (EA-11). The definitions
     are checked-in server data; the compiler exports the referenced stock gift
-    rows so events.definition.deploy can expand them from the content read."""
+    rows so events.definition.deploy can expand them from the content read.
+    Client-activity gifts of a tierless MINIGAME are named by the activity
+    tables instead and are added explicitly."""
     directory = Path(__file__).resolve().parents[1] / "internal/content/events/definitions"
-    ids: set[int] = set()
+    ids: set[int] = set(WAVE_E1_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(WAVE_E2_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(WAVE_E4_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(WAVE_E5_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(NEWOPENSERVICE_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(WAVE_E8I1B_PAID_RECALL_GIFT_IDS)
+    ids.update(WAVE_E8I1B_UNSETTLED_WELFARE_GIFT_IDS)
+    ids.update(WAVE_E9C_CLIENT_ACTIVITY_GIFT_IDS)
+    ids.update(WAVE_E10H_CLIENT_ACTIVITY_GIFT_IDS)
     if not directory.is_dir():
-        return []
+        return sorted(ids)
     for path in sorted(directory.glob("*.json")):
         try:
             definition = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
             raise CompileError(f"event definition {path.name}: {exc}") from exc
         tiers = definition.get("tiers")
-        if not isinstance(tiers, list):
-            continue
-        for tier in tiers:
+        for tier in tiers if isinstance(tiers, list) else []:
             choices = tier.get("choices") if isinstance(tier, dict) else None
             for choice in choices or []:
                 gift = choice.get("gift_id") if isinstance(choice, dict) else None
                 if isinstance(gift, int) and gift > 0:
                     ids.add(gift)
+        gifts = definition.get("gifts")
+        for gift in gifts if isinstance(gifts, list) else []:
+            if isinstance(gift, int) and gift > 0:
+                ids.add(gift)
     return sorted(ids)
+
+
+HERO_SELL_AWARD_CAPABILITY = "HERO_SELL_AWARD_I10"
+# Gift scalars the items-energy box path already grants (box.go giftRewards); the
+# remaining gift scalar columns are refused there and keep a gift out of this
+# deterministic catalogue too.
+_HERO_SELL_AWARD_SCALARS = (
+    "crystal",
+    "mana",
+    "arena_coin",
+    "march_coin",
+    "friendship_coin",
+    "energy",
+    "spirit_energy",
+    "exp",
+)
+_HERO_SELL_AWARD_BLOCKED_SCALARS = (
+    "vip_exp",
+    "lucky_coin",
+    "skin_fragment",
+    "badge",
+    "soul",
+    "vip",
+    "ex_badge",
+    "tutor_coin",
+    "skin_coin",
+)
+
+
+def _pipe_ids(raw: str, label: str) -> list[int]:
+    text = (raw or "").strip()
+    if text in ("", "0"):
+        return []
+    out = []
+    for part in text.split("|"):
+        part = part.strip()
+        if part == "":
+            # item 50001188 carries empty slots in the stock gifts column.
+            continue
+        out.append(parse_int(part, label=label, allow_zero=False, allow_negative=False))
+    return out
+
+
+def build_hero_sell_award(items: list[dict[str, str]], gift_rows: list[dict[str, str]]) -> dict[str, Any]:
+    """Compile the MID 1051 HERO_SELL_AWARD reverse index.
+
+    item.lua's gifts column names the choice gifts each hero-sell pack can open;
+    gift.lua carries the deterministic reward of each choice. Gifts the box path
+    would refuse (random drops, equip/summon rows, blocked scalars, unusable item
+    rows) are counted and left out so the command refuses them instead of
+    silently losing part of the award.
+    """
+    items_by_id: dict[int, dict[str, str]] = {}
+    for index, row in enumerate(items, start=1):
+        item_id = parse_int(row["id"], label=f"item[{index}].id", allow_zero=False, allow_negative=False)
+        items_by_id[item_id] = row
+    owners: dict[int, list[int]] = {}
+    owner_items = 0
+    for item_id, row in items_by_id.items():
+        gifts = _pipe_ids(row.get("gifts", ""), f"item[{item_id}].gifts")
+        if gifts:
+            owner_items += 1
+        for gift_id in gifts:
+            owners.setdefault(gift_id, []).append(item_id)
+    gifts_by_id: dict[int, dict[str, str]] = {}
+    for index, row in enumerate(gift_rows, start=1):
+        raw = (row.get("id") or "").strip()
+        if raw == "":
+            continue
+        gift_id = parse_int(raw, label=f"gift[{index}].id", allow_zero=False, allow_negative=False)
+        gifts_by_id[gift_id] = row
+    rows: list[dict[str, Any]] = []
+    missing = 0
+    unusable = 0
+    duplicates = 0
+    for gift_id in sorted(owners):
+        item_ids = sorted(owners[gift_id])
+        if len(item_ids) > 1:
+            duplicates += 1
+        row = gifts_by_id.get(gift_id)
+        if row is None:
+            missing += 1
+            continue
+        item_lines = _pipe_ids(row.get("items", ""), f"gift[{gift_id}].items")
+        item_nums = _pipe_ids(row.get("item_nums", ""), f"gift[{gift_id}].item_nums")
+        if not item_lines or len(item_lines) != len(item_nums):
+            unusable += 1
+            continue
+        if _pipe_ids(row.get("drops", ""), f"gift[{gift_id}].drops"):
+            unusable += 1
+            continue
+        if (row.get("equip") or "0").strip() not in ("", "0"):
+            unusable += 1
+            continue
+        if parse_int(row.get("summon_id") or "0", label=f"gift[{gift_id}].summon_id", allow_zero=True, allow_negative=False) != 0:
+            unusable += 1
+            continue
+        if any(parse_int(row.get(key) or "0", label=f"gift[{gift_id}].{key}", allow_negative=False) != 0 for key in _HERO_SELL_AWARD_BLOCKED_SCALARS):
+            unusable += 1
+            continue
+        valid = True
+        for item_id in item_lines:
+            item = items_by_id.get(item_id)
+            if item is None:
+                valid = False
+                break
+            item_type = parse_int(item.get("type") or "0", label=f"item[{item_id}].type", allow_negative=True)
+            if item_type == 24:
+                valid = False
+                break
+            stack = parse_int(item.get("stack") or "0", label=f"item[{item_id}].stack", allow_zero=True, allow_negative=True)
+            if not (item_type == -1 and stack == 0) and stack <= 0:
+                valid = False
+                break
+        if not valid:
+            unusable += 1
+            continue
+        entry: dict[str, Any] = {
+            "gift_id": gift_id,
+            "owners": item_ids,
+            "items": item_lines,
+            "item_nums": item_nums,
+        }
+        for key in _HERO_SELL_AWARD_SCALARS:
+            entry[key] = parse_int(row.get(key) or "0", label=f"gift[{gift_id}].{key}", allow_negative=False)
+        rows.append(entry)
+    if not rows:
+        raise CompileError("hero-sell award catalogue is empty")
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "policy_id": HERO_SELL_AWARD_CAPABILITY,
+        "source": "data/tables/item.lua+data/tables/gift.lua",
+        "source_row_counts": {
+            "owner_items": owner_items,
+            "gift_links": len(owners),
+            "resolved_gifts": len(rows),
+            "missing_gift_rows": missing,
+            "unusable_gifts": unusable,
+            "duplicate_gift_owners": duplicates,
+        },
+        "gifts": rows,
+    }
 
 
 def build_item_presentation(items: list[dict[str, str]]) -> dict[str, Any]:
@@ -1398,7 +1726,12 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         else:
             cls = "SCALAR_CURRENCY"
             status = "QUALIFIED" if name in economy_names else "SOURCE_KNOWN"
-            activation = "ENABLED_R4" if name in {"mana", "crystal", "arena_coin", "march_coin", "guild_coin"} else "OWNER_REQUIRED"
+            # I11A_EVENTS_WAVE_E11D_V1: activity 1055's scratch card is the
+            # income owner and spender of lucky_coin (ScratchCard.lua
+            # buyLuckyCoins, misc.scratchCardCost), so it settles like the
+            # other event currencies.
+            settlement_enabled = {"mana", "crystal", "arena_coin", "march_coin", "guild_coin", "lucky_coin"}
+            activation = "ENABLED_R4" if name in settlement_enabled else "OWNER_REQUIRED"
         resources.append({
             "catalog_status": status,
             "class": cls,
@@ -1446,10 +1779,25 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
     resources.append({"catalog_status":"QUALIFIED","class":"SCALAR_CURRENCY",
         "definition_key":"scalar_currency:lvbu_coin","resource_key":"lvbu_coin",
         "settlement_activation":"ENABLED_R4","source_asset_id":-20})
+    # I10 CPO-26 option A: shop type 30 prices its slots in summon_coin
+    # (dropbox sell_type 25, currencyType.SUMMON_COIN = 25). No asset.lua row exists.
+    if "summon_coin" not in economy_names or "summon_coin" in asset_by_name:
+        raise CompileError("Summon shop summon_coin named scalar identity drift")
+    resources.append({"catalog_status":"QUALIFIED","class":"SCALAR_CURRENCY",
+        "definition_key":"scalar_currency:summon_coin","resource_key":"summon_coin",
+        "settlement_activation":"ENABLED_R4"})
     # I7C-5C 1 on 1 is the income owner of the named top_coin scalar (no numeric asset ID).
     if "top_coin" not in economy_names or "top_coin" in asset_by_name:
         raise CompileError("1 on 1 top_coin named scalar identity drift")
     resources.append({"catalog_status":"QUALIFIED","class":"SCALAR_CURRENCY","definition_key":"scalar_currency:top_coin","resource_key":"top_coin","settlement_activation":"ENABLED_R4"})
+    # I9_ILLUSION_V1 C9/C11: the 22:00 Fantasy settlement pays paradise_coin
+    # (eco_type.lua:151-155 row 21 "Fantasy Coin"; SelfPlayer.lua:149
+    # illusionCoin) and shop type 12 spends it. No asset.lua row exists.
+    if "paradise_coin" not in economy_names or "paradise_coin" in asset_by_name:
+        raise CompileError("Illusion paradise_coin named scalar identity drift")
+    resources.append({"catalog_status":"QUALIFIED","class":"SCALAR_CURRENCY",
+        "definition_key":"scalar_currency:paradise_coin","resource_key":"paradise_coin",
+        "settlement_activation":"ENABLED_R4","source_asset_id":-21})
     # I7C-5D Arena is the income owner of the named region_coin and king_coin scalars (no numeric asset IDs).
     for key in ("region_coin", "king_coin"):
         if key not in economy_names or key in asset_by_name:
@@ -2835,13 +3183,26 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         if stone > 0:
             stone_item_by_item[item_id] = stone
 
+    item_types = {int(row["id"]): int(row["type"]) for row in
+                  (items.values() if isinstance(items, dict) else items)}
     artifacts = {
         "pet_campaign_catalog.json":build_petcampaign(blobs,parse_generated_lua_table,resources),
         "gods_trial_catalog.json":build_godstrial(blobs,parse_generated_lua_table,items),
         "world_boss_catalog.json":build_world_boss(blobs,parse_generated_lua_table),
         "event_lvbu_catalog.json":build_lvbu(blobs,parse_generated_lua_table),
         "event_recharge_catalog.json":build_recharge(blobs,parse_generated_lua_table),
+        "event_rechargeboard_catalog.json":build_rechargeboard(blobs,parse_generated_lua_table,parse_encoded_item_table),
+        "event_wave_e2_catalog.json":build_wavee2(blobs,parse_generated_lua_table,parse_generated_lua_table(blobs["data/tables/activity.lua"].data)),
+        "event_wave_e4_catalog.json":build_wavee4(blobs,parse_generated_lua_table,parse_generated_lua_table(blobs["data/tables/activity.lua"].data),gift_rows),
+        "event_wave_e5_catalog.json":build_wavee5(blobs,parse_generated_lua_table,parse_generated_lua_table(blobs["data/tables/activity.lua"].data),{int(item["id"]):int(item["type"]) for item in items}),
+        "event_sevenlogin_catalog.json":build_sevenlogin(blobs,parse_generated_lua_table,parse_encoded_item_table),
+        "event_openservice_catalog.json":build_openservice(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_skinconsume_catalog.json":build_skinconsume(blobs,parse_generated_lua_table),
+        "event_solarwheel_catalog.json":build_solarwheel(blobs,parse_generated_lua_table),
+        "event_moonwheel_catalog.json":build_moonwheel(blobs,parse_generated_lua_table),
+        "event_petgift_catalog.json":build_petgift(blobs,parse_generated_lua_table,parse_encoded_item_table),
+        "event_newdate_catalog.json":build_newdate(blobs,parse_generated_lua_table,parse_encoded_item_table),
+        "event_newsevenlogin_catalog.json":build_newsevenlogin(blobs,parse_generated_lua_table,parse_encoded_item_table),
         "event_zhuge_catalog.json":build_zhuge(blobs,parse_generated_lua_table,parse_base64_indexed_lua_table,indexed_field),
         "illusion_catalog.json":build_illusion(blobs,parse_generated_lua_table),
         "occult_catalog.json":build_occult(blobs,parse_generated_lua_table),
@@ -2852,7 +3213,7 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         "march_catalog.json":build_march(blobs,parse_generated_lua_table,parse_base64_indexed_lua_table,indexed_field,resources),
         "campaign_catalog.json":build_campaign(blobs,parse_generated_lua_table,parse_base64_indexed_lua_table,indexed_field,items),
         "summon_catalog.json":build_summon(blobs,parse_generated_lua_table,parse_base64_indexed_lua_table,indexed_field),
-        "charge_catalog.json":build_charge(blobs,parse_generated_lua_table),
+        "charge_catalog.json":build_charge(blobs,parse_generated_lua_table,item_types,resources),
         "top_floor_catalog.json":top_floor_artifact,
         "one_on_one_catalog.json":build_one_on_one(blobs,parse_generated_lua_table),
         "arena_catalog.json":dict(build_arena(blobs,parse_generated_lua_table), tournament=build_tournament(blobs,parse_generated_lua_table)),
@@ -2881,6 +3242,7 @@ def build_artifacts(blobs: dict[str, SourceBlob], archive_sha256: str) -> dict[s
         "social_gift_catalog.json": social_gift_artifact,
         "social_input_catalog.json": build_social(blobs, parse_generated_lua_table, CompileError),
         "daily_buy_input_catalog.json": build_daily_buy_inputs(items, gift_rows, dropbox_rows, vip_rows, monthly_privilege_rows, refresh_cost_rows, misc_by_key, daily_consume_rows, CompileError, event_definition_gift_ids()),
+        "hero_sell_award_catalog.json": build_hero_sell_award(items, gift_rows),
         "shop_catalog.json": build_shop_catalog(
             parse_generated_lua_table(blobs["data/tables/shop_config.lua"].data),
             {table: parse_generated_lua_table(blobs[f"data/tables/{table}.lua"].data) for table in (

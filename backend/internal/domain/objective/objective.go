@@ -44,6 +44,25 @@ type Fact struct {
 // PVPFightKind is one finished fight in a lobby PK mode: Top Floor, 1on1, ranked Arena and Champion League (task_req 106, D92).
 const PVPFightKind = "PVP_FIGHT"
 
+// PVPWinKind is one won fight in a lobby PK mode (Top Floor, 1on1, ranked Arena);
+// it is recorded beside PVPFightKind in the same settlement batch.
+const PVPWinKind = "PVP_WIN"
+
+// ChampionStageClearKind is one won Champion League stage battle; Value is the
+// cleared stage number (Match.Intent).
+const ChampionStageClearKind = "CHAMPION_STAGE_CLEAR"
+
+// MarchFinishedKind is one finished March stage, the producer fact event 1167's
+// day-2 mission 2005 counts (NewOpenServiceWindow.lua:425-440).
+const MarchFinishedKind = "MARCH_FINISHED"
+
+// DailyQuestMedalKind is the daily quest activity/medal points granted by a
+// daily mission claim; Delta is the granted amount.
+const DailyQuestMedalKind = "DAILY_QUEST_MEDAL"
+
+// DailySignInKind records a completed daily sign-in claim (I11A_EVENTS_WAVE_E5_V1).
+const DailySignInKind = "DAILY_SIGN_IN"
+
 // CampaignSweepKind is one campaign sweep action, the Raid Ticket use that can
 // trigger Adventure 10001 (D368).
 const CampaignSweepKind = "CAMPAIGN_SWEEP"
@@ -56,9 +75,27 @@ const IntimacyImprovedKind = "INTIMACY_IMPROVED"
 // Adventure 10003 (C4, D368).
 const ShopPurchaseKind = "SHOP_PURCHASE"
 
-// VoyageFinishedKind is one finished Voyage (time_travel) stage or one Voyage
-// sweep action; it feeds mission 10030 (fact 125, I9-MISSION-PRODUCERS).
+// VoyageFinishedKind counts finished Voyage (time_travel) stages; a Voyage
+// sweep emits one fact whose delta is the number of swept runs. It feeds
+// mission 10030 (fact 125, I9-MISSION-PRODUCERS).
 const VoyageFinishedKind = "VOYAGE_FINISHED"
+
+// Partner- and faction-scoped settlement facts. The event fact read port
+// filters by kind only, so the scope is part of the kind instead of the value
+// column. Every producer emits one per participating hero or faction.
+const (
+	PVPFightPartnerKind          = "PVP_FIGHT_PARTNER"
+	PVPFightFactionKind          = "PVP_FIGHT_FACTION"
+	CampaignWinPartnerKind       = "CAMPAIGN_WIN_PARTNER"
+	CampaignWinFactionKind       = "CAMPAIGN_WIN_FACTION"
+	PromotedPartnerKind          = "HERO_PROMOTED_PARTNER"
+	HeroOrangeColor        int64 = 12
+)
+
+// ScopedKind names one partner or faction scope of a settlement fact.
+func ScopedKind(base string, scope int64) string {
+	return base + ":" + strconv.FormatInt(scope, 10)
+}
 
 func (f Fact) Validate() error {
 	if !f.PlayerID.Valid() || strings.TrimSpace(f.SourceDomain) == "" || strings.TrimSpace(f.SourceBusinessKey) == "" || strings.TrimSpace(f.Kind) == "" {

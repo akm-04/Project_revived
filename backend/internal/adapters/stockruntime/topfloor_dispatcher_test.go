@@ -16,11 +16,13 @@ import (
 )
 
 type topFloorFake struct {
-	start   app.StartCommand
-	defense []int64
-	pet     int64
-	report  []byte
-	calls   int
+	start    app.StartCommand
+	defense  []int64
+	pet      int64
+	report   []byte
+	calls    int
+	sealOpen bool
+	seal     int64
 }
 
 var topFloorRobot = d.Display{Occupant: d.Occupant{Robot: 7}, Rank: 9, Name: "Hoper Bao", Level: 6, AvatarID: 110001001, FrameID: 120001001, Heroes: []map[string]any{{"partner_id": int64(10001002), "table_id": int64(10001002)}}}
@@ -36,6 +38,14 @@ func (f *topFloorFake) Refresh(c context.Context, a identity.ActorContext, o ope
 func (f *topFloorFake) SaveDefense(_ context.Context, _ identity.ActorContext, heroes []int64, pet int64, _ operation.Context) error {
 	f.calls++
 	f.defense, f.pet = heroes, pet
+	return nil
+}
+func (f *topFloorFake) SealHero(_ context.Context, _ identity.ActorContext, table int64, _ operation.Context) error {
+	f.calls++
+	if !f.sealOpen {
+		return d.ErrRefused
+	}
+	f.seal = table
 	return nil
 }
 func (f *topFloorFake) PreFight(context.Context, identity.ActorContext, int64, operation.Context) error {
@@ -76,6 +86,7 @@ func TestI9_10TopFloorRefusalWire(t *testing.T) {
 		code   int64
 	}{
 		{fmt.Errorf("moved: %w", d.ErrOfferStale), 409, topFloorRankChangedError},
+		{fmt.Errorf("seal: %w", d.ErrSealHeroChanged), 409, 31005},
 		{fmt.Errorf("no defense: %w", d.ErrDefenseRequired), 409, unprovenRefusalCode},
 	} {
 		response := failTopFloor(check.err)
@@ -172,5 +183,13 @@ func TestI7C5BTopFloorWireShapes(t *testing.T) {
 	}
 	if r := dispatcher.Dispatch(context.Background(), heroReq(t, 292, map[string]any{"table_id": n("1")})); r.HTTPStatus != 409 || r.Body["error_code"] != unprovenRefusalCode {
 		t.Fatal("seal hero must stay closed", r)
+	}
+	f.sealOpen = true
+	sealed := call(292, map[string]any{"table_id": n("10001001")})
+	if f.seal != 10001001 || len(sealed) != 0 {
+		t.Fatal("seal hero open", f.seal, sealed)
+	}
+	if r := dispatcher.Dispatch(context.Background(), heroReq(t, 292, map[string]any{"table_id": n("0")})); r.HTTPStatus != 400 {
+		t.Fatal("seal hero accepted a zero table id", r)
 	}
 }

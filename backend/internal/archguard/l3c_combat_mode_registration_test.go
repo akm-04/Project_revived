@@ -48,8 +48,13 @@ func TestL3CEveryCombatStartBuilderNamesItsMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if builders != 28 {
-		t.Fatalf("%d combat START builders, want the 28 registered by COMBAT_MODE_REGISTRY_V1", builders)
+	// internal/domain/combat/modes.go registers 31 keys; ARENA_PLAYOFFS and
+	// ARENA_FRIEND_FIGHT share one builder, as do PET_CAMPAIGN and
+	// PET_CAMPAIGN_PRACTICE, so 29 compiled builders exist. Event 1132's Snow
+	// Brawl registers one runtime mode (EVT_1132_SNOW_BRAWL), so 30 builders
+	// exist in the tree.
+	if builders != 30 {
+		t.Fatalf("%d combat START builders, want 30 builder sites for the 31 compiled keys plus the Snow Brawl runtime row", builders)
 	}
 }
 

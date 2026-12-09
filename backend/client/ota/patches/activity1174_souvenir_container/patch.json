@@ -1,0 +1,8 @@
+{
+  "target": "app/windows/activities/Activity1174.lua",
+  "stock_sha256": "ab8a49ef38d05c6e74fad9736ec92ae9b92a5fd916d9a9352bc2de3cccb4d80e",
+  "kind": "replace_exact",
+  "anchor": "\t\tcontaself.containeriner:getChildByName(\"lingqu_txt\"):setString(var_0_1:translation(\"SAKURA_CLOSED\"))\n",
+  "insert": "overlay.lua",
+  "origin": "wavee8i1b P2 (Luna sweep): Activity1174.lua:379 references the stock typo contaself.containeriner instead of arg_15_0.container, so the ended-activity countdown branch errors. Use the activity's own container; the neighbouring tolua.isnull guard stays."
+}

@@ -267,12 +267,61 @@ func (s Service) EnsureBuiltinInstalled(ctx context.Context, op operation.Contex
 			if gotEventRecharge != 1 {
 				return errors.New("content registry event recharge count")
 			}
+			gotEventRechargeboard, err := s.Repo.InsertEventRechargeboard(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventRechargeboard != 1 {
+				return errors.New("content registry event rechargeboard count")
+			}
+			gotEventSevenLogin, err := s.Repo.InsertEventSevenLogin(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventSevenLogin != 1 {
+				return errors.New("content registry event sevenlogin count")
+			}
 			gotEventSkinconsume, err := s.Repo.InsertEventSkinconsume(tctx, scope.Tx, b)
 			if err != nil {
 				return err
 			}
 			if gotEventSkinconsume != 1 {
 				return errors.New("content registry event skinconsume count")
+			}
+			gotEventSolarwheel, err := s.Repo.InsertEventSolarwheel(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventSolarwheel != 1 {
+				return errors.New("content registry event solarwheel count")
+			}
+			gotEventMoonwheel, err := s.Repo.InsertEventMoonwheel(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventMoonwheel != 1 {
+				return errors.New("content registry event moonwheel count")
+			}
+			gotEventPetgift, err := s.Repo.InsertEventPetgift(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventPetgift != 1 {
+				return errors.New("content registry event petgift count")
+			}
+			gotEventNewDate, err := s.Repo.InsertEventNewDate(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventNewDate != 1 {
+				return errors.New("content registry event newdate count")
+			}
+			gotEventNewSevenLogin, err := s.Repo.InsertEventNewSevenLogin(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotEventNewSevenLogin != 1 {
+				return errors.New("content registry event newsevenlogin count")
 			}
 			gotEventZhuge, err := s.Repo.InsertEventZhuge(tctx, scope.Tx, b)
 			if err != nil {
@@ -441,6 +490,13 @@ func (s Service) EnsureBuiltinInstalled(ctx context.Context, op operation.Contex
 			}
 			if gotDailyBuy != 1 {
 				return errors.New("content registry: daily-buy payload count drift")
+			}
+			gotHeroSellAward, err := s.Repo.InsertHeroSellAward(tctx, scope.Tx, b)
+			if err != nil {
+				return err
+			}
+			if gotHeroSellAward != 1 {
+				return errors.New("content registry: hero-sell award payload count drift")
 			}
 			gotShop, err := s.Repo.InsertShop(tctx, scope.Tx, b)
 			if err != nil {

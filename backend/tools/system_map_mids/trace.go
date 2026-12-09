@@ -988,21 +988,19 @@ func factKindsInFunction(decl *ast.FuncDecl, file *ast.File, info *types.Info) [
 			return true
 		}
 		for _, argument := range call.Args {
-			literal := factLiteral(argument, assignments)
-			if literal == nil {
-				continue
-			}
-			for _, element := range literal.Elts {
-				pair, isPair := element.(*ast.KeyValueExpr)
-				if !isPair {
-					continue
-				}
-				key, isIdent := pair.Key.(*ast.Ident)
-				if !isIdent || key.Name != "Kind" {
-					continue
-				}
-				for _, value := range constStrings(pair.Value, assignments, info, 0) {
-					found[value] = true
+			for _, literal := range factLiterals(argument, assignments, 0) {
+				for _, element := range literal.Elts {
+					pair, isPair := element.(*ast.KeyValueExpr)
+					if !isPair {
+						continue
+					}
+					key, isIdent := pair.Key.(*ast.Ident)
+					if !isIdent || key.Name != "Kind" {
+						continue
+					}
+					for _, value := range constStrings(pair.Value, assignments, info, 0) {
+						found[value] = true
+					}
 				}
 			}
 		}

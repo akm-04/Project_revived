@@ -33,12 +33,16 @@ type Fence interface {
 }
 type Owner interface {
 	InsertQuestionTx(context.Context, tx.Tx, domain.Question) error
-	ListQuestionsTx(context.Context, tx.Queryer, identity.PlayerID, identity.LogicalServerID, time.Time) ([]domain.Question, error)
+	ListThreadsTx(context.Context, tx.Queryer, domain.ThreadFilter) ([]domain.Thread, error)
+	InsertAnswerTx(context.Context, tx.Tx, domain.Answer) error
+	CatcherSettingTx(context.Context, tx.Queryer) (domain.CatcherSetting, error)
+	SaveCatcherSettingTx(context.Context, tx.Tx, domain.CatcherSetting) error
 }
 type Acknowledgement struct{}
 type Entry struct {
 	Question domain.Question
 	Profile  playerdirectory.Profile
+	Answer   *domain.Answer
 }
 type Service struct {
 	Timed         generation.TimedRunner
@@ -107,10 +111,23 @@ func (service Service) Ask(ctx context.Context, actor identity.ActorContext, mes
 			output = &ack
 			return err
 		}
+		setting, err := service.Owner.CatcherSettingTx(ctx, scope.Tx)
+		if err != nil {
+			return err
+		}
+		if setting.Mode == domain.ModeAllowList && !setting.Allows(string(actor.AccountUID)) {
+			return domain.ErrNotAllowed
+		}
 		question := candidate
 		question.AskedAt = scope.Operation.DecisionAt()
 		if err := service.Owner.InsertQuestionTx(ctx, scope.Tx, question); err != nil {
 			return err
+		}
+		if setting.Mode == domain.ModeOff {
+			answer := domain.Answer{Question: question.Operation, Message: domain.TurnedOffAnswer, AnsweredAt: scope.Operation.DecisionAt(), Command: domain.AutomaticCommand, Automatic: true}
+			if err := service.Owner.InsertAnswerTx(ctx, scope.Tx, answer); err != nil {
+				return err
+			}
 		}
 		references := current.Policies.Refs()
 		if _, found := current.Policies.Get("gmquestion"); !found {
@@ -158,6 +175,7 @@ func (service Service) Ask(ctx context.Context, actor identity.ActorContext, mes
 	}
 	return *output, nil
 }
+
 func (service Service) List(ctx context.Context, actor identity.ActorContext, current operation.Context) ([]Entry, error) {
 	if service.Timed.Runner.DB == nil || service.Timed.Binder.Time == nil || service.Fence == nil || service.Owner == nil || service.Directory == nil {
 		return nil, ErrUnavailable
@@ -171,14 +189,14 @@ func (service Service) List(ctx context.Context, actor identity.ActorContext, cu
 		if err := service.Fence.FenceActorTx(ctx, scope.Tx, actor, scope.Operation.DecisionAt()); err != nil {
 			return err
 		}
-		questions, err := service.Owner.ListQuestionsTx(ctx, scope.Tx, actor.PlayerID, actor.LogicalServerID, scope.Operation.DecisionAt())
+		threads, err := service.Owner.ListThreadsTx(ctx, scope.Tx, domain.ThreadFilter{Player: actor.PlayerID, Server: actor.LogicalServerID, Limit: domain.HistoryLimit})
 		if err != nil {
 			return err
 		}
-		if len(questions) > domain.HistoryLimit {
+		if len(threads) > domain.HistoryLimit {
 			return ErrProof
 		}
-		if len(questions) == 0 {
+		if len(threads) == 0 {
 			return nil
 		}
 		profile, found, err := service.Directory.ProfileTx(ctx, scope.Tx, actor.PlayerID)
@@ -188,11 +206,29 @@ func (service Service) List(ctx context.Context, actor identity.ActorContext, cu
 		if !found || profile.PlayerID != actor.PlayerID || profile.Validate() != nil {
 			return ErrProof
 		}
-		for _, question := range questions {
-			if question.Validate() != nil || question.Player != actor.PlayerID || question.Server != actor.LogicalServerID || question.AskedAt.After(scope.Operation.DecisionAt()) {
+		// The store returns newest first; MID 4 projects oldest first.
+		for index := 0; index < len(threads)/2; index++ {
+			threads[index], threads[len(threads)-1-index] = threads[len(threads)-1-index], threads[index]
+		}
+		// A backward clock step leaves rows dated after this decision; they stay
+		// hidden until the clock passes them, as the old asked_at bound did.
+		decisionAt := scope.Operation.DecisionAt()
+		for _, thread := range threads {
+			question := thread.Question
+			if question.Validate() != nil || question.Player != actor.PlayerID || question.Server != actor.LogicalServerID {
 				return ErrProof
 			}
-			output = append(output, Entry{Question: question, Profile: profile})
+			if question.AskedAt.After(decisionAt) {
+				continue
+			}
+			answer := thread.Answer
+			if answer != nil && answer.Question != question.Operation {
+				return ErrProof
+			}
+			if answer != nil && answer.AnsweredAt.After(decisionAt) {
+				answer = nil
+			}
+			output = append(output, Entry{Question: question, Profile: profile, Answer: answer})
 		}
 		return nil
 	})

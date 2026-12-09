@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -142,6 +143,14 @@ type branchRecord struct {
 }
 
 func load() {
+	required, err := parse(generated)
+	if err != nil {
+		panic("replyconformance: embedded obligations: " + err.Error())
+	}
+	requiredByMID = required
+}
+
+func parse(source []byte) (map[uint16]midObligations, error) {
 	var document struct {
 		MIDs map[string]struct {
 			Paths         []json.RawMessage                  `json:"paths"`
@@ -149,14 +158,23 @@ func load() {
 			Branches      map[string]map[string]branchRecord `json:"branches"`
 		} `json:"mids"`
 	}
-	if err := json.Unmarshal(generated, &document); err != nil {
-		panic("replyconformance: embedded obligations: " + err.Error())
+	if err := json.Unmarshal(source, &document); err != nil {
+		return nil, err
 	}
-	requiredByMID = make(map[uint16]midObligations)
-	for text, record := range document.MIDs {
+	texts := make([]string, 0, len(document.MIDs))
+	for text := range document.MIDs {
+		texts = append(texts, text)
+	}
+	sort.Strings(texts)
+	required := make(map[uint16]midObligations)
+	for _, text := range texts {
+		record := document.MIDs[text]
 		number, err := strconv.ParseUint(text, 10, 16)
 		if err != nil {
 			continue
+		}
+		if len(record.Branches) > 1 {
+			return nil, fmt.Errorf("MID %d declares %d outer discriminators", number, len(record.Branches))
 		}
 		entry := midObligations{unconditional: parseObligation(record.Paths)}
 		for discriminator, values := range record.Branches {
@@ -171,9 +189,10 @@ func load() {
 			}
 		}
 		if len(entry.unconditional.paths) > 0 || len(entry.branches) > 0 {
-			requiredByMID[uint16(number)] = entry
+			required[uint16(number)] = entry
 		}
 	}
+	return required, nil
 }
 
 func parseObligation(rawPaths []json.RawMessage) obligation {
@@ -282,26 +301,38 @@ func member(container any, key string) (any, bool) {
 	if reflected.Kind() != reflect.Struct {
 		return nil, false
 	}
-	index, present := jsonFieldIndex(reflected.Type(), key)
+	field, present := jsonFieldIndex(reflected.Type(), key)
 	if !present {
 		return nil, false
 	}
-	return reflected.FieldByIndex(index).Interface(), true
+	value, err := reflected.FieldByIndexErr(field.index)
+	if err != nil {
+		return nil, false
+	}
+	if field.omitEmpty && isEmptyValue(value) {
+		return nil, false
+	}
+	return value.Interface(), true
+}
+
+type jsonField struct {
+	index     []int
+	omitEmpty bool
 }
 
 // jsonFieldIndex maps a JSON key to its field path, so the walker reads a
 // typed reply exactly as encoding/json emits it.
-func jsonFieldIndex(structType reflect.Type, key string) ([]int, bool) {
+func jsonFieldIndex(structType reflect.Type, key string) (jsonField, bool) {
 	if cached, ok := fieldIndexes.Load(structType); ok {
-		index, present := cached.(map[string][]int)[key]
-		return index, present
+		field, present := cached.(map[string]jsonField)[key]
+		return field, present
 	}
-	fields := map[string][]int{}
+	fields := map[string]jsonField{}
 	for _, field := range reflect.VisibleFields(structType) {
 		if field.PkgPath != "" {
 			continue
 		}
-		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		name, options, _ := strings.Cut(field.Tag.Get("json"), ",")
 		if name == "-" {
 			continue
 		}
@@ -312,12 +343,37 @@ func jsonFieldIndex(structType reflect.Type, key string) ([]int, bool) {
 			name = field.Name
 		}
 		if _, present := fields[name]; !present {
-			fields[name] = field.Index
+			fields[name] = jsonField{index: field.Index, omitEmpty: hasOption(options, "omitempty")}
 		}
 	}
 	fieldIndexes.Store(structType, fields)
-	index, present := fields[key]
-	return index, present
+	field, present := fields[key]
+	return field, present
+}
+
+func hasOption(options, want string) bool {
+	for option := range strings.SplitSeq(options, ",") {
+		if option == want {
+			return true
+		}
+	}
+	return false
+}
+
+// isEmptyValue mirrors encoding/json's omitempty rule, so a field the encoder
+// omits is reported absent instead of present.
+func isEmptyValue(value reflect.Value) bool {
+	switch value.Kind() {
+	case reflect.Array, reflect.Map, reflect.Slice, reflect.String:
+		return value.Len() == 0
+	case reflect.Bool,
+		reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64, reflect.Uintptr,
+		reflect.Float32, reflect.Float64,
+		reflect.Interface, reflect.Pointer:
+		return value.IsZero()
+	}
+	return false
 }
 
 func elements(value any) []any {

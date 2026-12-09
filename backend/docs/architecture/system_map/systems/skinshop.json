@@ -1,0 +1,199 @@
+{
+ "background": [],
+ "content": [],
+ "contracts": [
+  {
+   "count": 1,
+   "file": "docs/architecture/popup_catalog/POPUP_CATALOG.json"
+  },
+  {
+   "count": 3,
+   "file": "docs/architecture/reply_consumers/REPLY_CONSUMERS.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11A_HERO_ASSETS_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11C_CORE_SHOPS_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11D_COMPAT_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_11E_ACHIEVEMENTS_V2.json"
+  },
+  {
+   "count": 2,
+   "file": "docs/i9/I9_11_T34_REPAIRS_V1.md"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_COMMERCE_CHARGE_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_GACHA_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_HERO_RECOMMEND_PRIVATE_POLICY_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_LIBRARY_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_MODE_FOUNDATION_V2.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_MODE_FOUNDATION_V3.json"
+  },
+  {
+   "count": 2,
+   "file": "docs/i9/I9_MODE_SURFACE_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/I9_WORKPLACE_PRIVATE_POLICY_V1.json"
+  },
+  {
+   "count": 1,
+   "file": "docs/i9/LEAD_SEAMS_I9-11_V2.md"
+  }
+ ],
+ "decorated_by": [],
+ "dispatcher_files": [
+  "internal/adapters/stockruntime/skinshop_dispatcher.go"
+ ],
+ "facts": {
+  "consumers": {},
+  "emits": [],
+  "reads": []
+ },
+ "locks": {
+  "profiles": [
+   {
+    "lock_timeout_ms": 5000,
+    "name": "skinshop"
+   },
+   {
+    "lock_timeout_ms": 500,
+    "name": "skinshop-tuning"
+   }
+  ],
+  "ranks": [],
+  "row_lock_methods": {
+   "account_sessions": [
+    "i5store.FenceActorTx"
+   ],
+   "accounts": [
+    "i5store.FenceActorTx"
+   ],
+   "gameplay_contexts": [
+    "i5store.FenceActorTx"
+   ],
+   "operator_tuning_history": [
+    "skinshopstore.TuningCurrentTx"
+   ],
+   "player_currency_balances": [
+    "i5store.LockScalarTx"
+   ],
+   "player_economy_owners": [
+    "i5store.LockEconomyOwnerTx"
+   ],
+   "players": [
+    "i4store.LockPlayerRootsTx"
+   ],
+   "skinshop_tuning": [
+    "skinshopstore.TuningCurrentTx"
+   ]
+  },
+  "row_locks": [
+   "account_sessions",
+   "accounts",
+   "gameplay_contexts",
+   "operator_tuning_history",
+   "player_currency_balances",
+   "player_economy_owners",
+   "players",
+   "skinshop_tuning"
+  ],
+  "unresolved_methods": []
+ },
+ "login": [],
+ "mids": [
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/skinshop_dispatcher.go",
+    "line": 31
+   },
+   "mid": 2980,
+   "name": "SKIN_SHOP_INFO"
+  },
+  {
+   "handler": {
+    "file": "internal/adapters/stockruntime/skinshop_dispatcher.go",
+    "line": 31
+   },
+   "mid": 2981,
+   "name": "SKIN_SHOP_BUY"
+  }
+ ],
+ "name": "skinshop",
+ "pushes": [],
+ "stores": [
+  "internal/adapters/postgres/contentstore",
+  "internal/adapters/postgres/i4store",
+  "internal/adapters/postgres/i5store",
+  "internal/adapters/postgres/kernelstore",
+  "internal/adapters/postgres/skinshopstore"
+ ],
+ "tables": {
+  "owned": [
+   "skinshop_tuning"
+  ],
+  "read": [
+   "account_sessions",
+   "accounts",
+   "gameplay_contexts",
+   "gxb_content_activation",
+   "gxb_operation_receipts",
+   "operator_tuning_history",
+   "player_currency_balances",
+   "player_economy_owners",
+   "player_gain_events",
+   "player_hero_skin_entitlements",
+   "player_heroes",
+   "player_item_stacks",
+   "player_spend_events",
+   "players",
+   "skinshop_tuning"
+  ],
+  "written": [
+   "gxb_operation_receipts",
+   "operator_tuning_history",
+   "player_crystal_spend_days",
+   "player_currency_balances",
+   "player_gain_events",
+   "player_hero_skin_entitlements",
+   "player_heroes",
+   "player_spend_events",
+   "skinshop_tuning"
+  ]
+ },
+ "tests": {
+  "integration": [
+   "playerdisplay"
+  ],
+  "scenarios_naming": [],
+  "unit": [
+   "tuning_catalog_test.go"
+  ]
+ }
+}

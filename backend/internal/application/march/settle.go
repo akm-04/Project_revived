@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 
@@ -69,7 +70,11 @@ func (s Mode) Result(c context.Context, a identity.ActorContext, q Result, op op
 			if r.Rewards == nil {
 				r.Rewards = map[string][]any{}
 			}
-			r.Rewards[strconv.FormatInt(r.NextStage(), 10)] = s.freezeReward(v, *r, sc, r.NextStage())
+			frozen, err := s.freezeReward(c, v, *r, sc, a.LogicalServerID, r.NextStage())
+			if err != nil {
+				return nil, err
+			}
+			r.Rewards[strconv.FormatInt(r.NextStage(), 10)] = frozen
 		}
 		c, err = s.Facts.PrepareTx(c, sc.Tx, a.PlayerID, sc.Operation)
 		if err != nil {
@@ -141,7 +146,11 @@ func refusalReply(out map[string]any) bool {
 	}
 }
 
-func (s Mode) freezeReward(v view, r d.Run, sc gen.TimedScope, stage int64) []any {
+func (s Mode) freezeReward(c context.Context, v view, r d.Run, sc gen.TimedScope, server identity.LogicalServerID, stage int64) ([]any, error) {
+	manaMultiplier, marchCoinMultiplier, err := s.rewardMultipliers(c, sc.Tx, server, sc.Operation.DecisionAt())
+	if err != nil {
+		return nil, err
+	}
 	rng := cd.NewStream(sc.Operation.Operation().Derive("march.stage-reward/v1", uint64(stage)))
 	rows := []any{}
 	for _, item := range v.catalog.Draw(false, r.LifetimeChests+1, rng) {
@@ -149,8 +158,16 @@ func (s Mode) freezeReward(v view, r d.Run, sc gen.TimedScope, stage int64) []an
 	}
 	mana := float64(v.level*v.catalog.Policy.ManaPerLevel) * v.catalog.Factors("expedition_mana_param")[stage-1]
 	mana *= float64(9500+rng.Uniform(1001)) / 10000
-	rows = append(rows, map[string]any{"table_id": int64(-1), "mana": true, "item_num": int64(mana)}, map[string]any{"table_id": int64(-1), "march_coin": true, "item_num": v.catalog.Policy.MarchCoin})
-	return rows
+	manaAmount := int64(mana)
+	if manaMultiplier > 1 && manaAmount > math.MaxInt64/manaMultiplier {
+		return nil, d.ErrUnavailable
+	}
+	marchCoinAmount := v.catalog.Policy.MarchCoin
+	if marchCoinMultiplier > 1 && marchCoinAmount > math.MaxInt64/marchCoinMultiplier {
+		return nil, d.ErrUnavailable
+	}
+	rows = append(rows, map[string]any{"table_id": int64(-1), "mana": true, "item_num": manaAmount * manaMultiplier}, map[string]any{"table_id": int64(-1), "march_coin": true, "item_num": marchCoinAmount * marchCoinMultiplier})
+	return rows, nil
 }
 func (s Mode) Chest(c context.Context, a identity.ActorContext, stage int64, op operation.Context) (map[string]any, error) {
 	return s.run(c, a, "chest", stage, nil, op, func(c context.Context, sc gen.TimedScope, v view, r *d.Run) (map[string]any, error) {
@@ -169,8 +186,11 @@ func (s Mode) Chest(c context.Context, a identity.ActorContext, stage int64, op 
 		if err != nil {
 			return nil, err
 		}
-		awards, err := s.awards(c, sc, a, v, "stage/"+key, rows)
+		awards, plan, err := s.awardPlan(c, sc, a, v, "stage/"+key, rows)
 		if err != nil {
+			return nil, err
+		}
+		if err = s.settleAwards(c, sc, a, plan); err != nil {
 			return nil, err
 		}
 		if err = r.AdvanceChest(stage); err != nil {
@@ -194,34 +214,53 @@ func (s Mode) Extra(c context.Context, a identity.ActorContext, op operation.Con
 		if err != nil {
 			return nil, err
 		}
-		_, err = s.Costs.DebitMaterialCostTx(c, sc.Tx, a.PlayerID, i5.MaterialCost{Scalars: []i5.ScalarMaterialCost{{ResourceKey: "crystal", Amount: 50}}}, sc.Operation.Operation())
-		if err != nil {
-			return nil, err
-		}
 		rng := cd.NewStream(sc.Operation.Operation().Derive("march.extra-reward/v1", 0))
 		rows := []any{}
 		for _, item := range v.catalog.Draw(true, 0, rng) {
 			rows = append(rows, map[string]any{"table_id": item[0], "item_num": item[1]})
 		}
-		awards, err := s.awards(c, sc, a, v, "extra", rows)
+		cost := i5.MaterialCost{Scalars: []i5.ScalarMaterialCost{{ResourceKey: "crystal", Amount: 50}}}
+		awards, plan, err := s.awardPlan(c, sc, a, v, "extra", rows)
 		if err != nil {
 			return nil, err
+		}
+		if len(plan.Lines) == 0 {
+			// An empty content roll creates no grant lock to union, so the plain
+			// debit stays.
+			if _, err = s.Costs.DebitMaterialCostTx(c, sc.Tx, a.PlayerID, cost, sc.Operation.Operation()); err != nil {
+				return nil, err
+			}
+		} else {
+			if s.Exchange == nil {
+				return nil, d.ErrUnavailable
+			}
+			prepared, e := s.Exchange.PrepareMaterialExchangeGrantTx(c, sc.Tx, a, i5.MaterialExchangeRequest{Cost: cost, Restoration: plan, AllowOverflowMail: true}, sc.Operation.Operation())
+			if e != nil {
+				return nil, e
+			}
+			if _, e = s.Exchange.ApplyMaterialExchangeTx(c, sc.Tx, prepared); e != nil {
+				return nil, e
+			}
 		}
 		r.Extra = true
 		r.Version++
 		return map[string]any{"map_info": r.Projection()["map_info"], "hero_status": map[string]any{}, "rewards": awards}, nil
 	})
 }
-func (s Mode) awards(c context.Context, sc gen.TimedScope, a identity.ActorContext, v view, name string, rows []any) ([]any, error) {
+
+// awardPlan resolves one frozen reward row set into the client rows and the I5
+// grant plan it settles. Hero awards mutate the character owner here, before any
+// I5 value write, so a paid claim can close the whole lock union first (C8).
+func (s Mode) awardPlan(c context.Context, sc gen.TimedScope, a identity.ActorContext, v view, name string, rows []any) ([]any, grant.Plan, error) {
 	catalog, err := s.Content.SummonCatalogTx(c, sc.Tx, v.revision)
 	if err != nil {
-		return nil, err
+		return nil, grant.Plan{}, err
 	}
 	out, lines := []any{}, []grant.Line{}
 	for _, raw := range rows {
 		row, ok := raw.(map[string]any)
 		if !ok {
-			return nil, d.ErrUnavailable
+			return nil, grant.Plan{}, d.ErrUnavailable
 		}
 		n := number(row["item_num"])
 		if n <= 0 {
@@ -242,23 +281,23 @@ func (s Mode) awards(c context.Context, sc gen.TimedScope, a identity.ActorConte
 		id := number(row["table_id"])
 		if _, hero := catalog.Hero(id); hero {
 			if n != 1 {
-				return nil, d.ErrInvalid
+				return nil, grant.Plan{}, d.ErrInvalid
 			}
 			h, admission, err := s.Heroes.AwardStoryPartnerTx(c, sc.Tx, a.PlayerID, id, v.revision, sc.Operation.Operation())
 			if err != nil {
-				return nil, err
+				return nil, grant.Plan{}, err
 			}
 			if admission == nil {
 				stone, err := catalog.Fragments(id)
 				if err != nil {
-					return nil, err
+					return nil, grant.Plan{}, err
 				}
 				id, n = stone[0], stone[1]
 				out = append(out, map[string]any{"table_id": id, "item_num": n, "is_partner": false, "to_stone": true})
 			} else {
 				wire, err := s.HeroWire(h)
 				if err != nil {
-					return nil, err
+					return nil, grant.Plan{}, err
 				}
 				wire["is_partner"] = true
 				out = append(out, wire)
@@ -269,12 +308,18 @@ func (s Mode) awards(c context.Context, sc gen.TimedScope, a identity.ActorConte
 		}
 		lines = append(lines, grant.Line{Kind: grant.StackItem, ItemID: id, Amount: n})
 	}
-	if len(lines) > 0 {
-		op := sc.Operation.Operation()
-		plan := grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "march", Operation: name, BusinessKey: fmt.Sprintf("march:%s:%s", op.ID.String(), name), Occurrence: op.ID.String(), PolicyVersion: d.PolicyID}, Lines: lines}
-		if _, err = s.Grants.SettleGrantTx(c, sc.Tx, a, plan, op, i5.GrantTxOptions{AllowOverflowMail: true}); err != nil {
-			return nil, err
-		}
+	if len(lines) == 0 {
+		return out, grant.Plan{}, nil
 	}
-	return out, nil
+	op := sc.Operation.Operation()
+	return out, grant.Plan{PlayerID: a.PlayerID, Source: grant.SourceIdentity{Domain: "march", Operation: name, BusinessKey: fmt.Sprintf("march:%s:%s", op.ID.String(), name), Occurrence: op.ID.String(), PolicyVersion: d.PolicyID}, Lines: lines}, nil
+}
+
+// settleAwards grants one plan built by awardPlan through the plain I5 seam.
+func (s Mode) settleAwards(c context.Context, sc gen.TimedScope, a identity.ActorContext, plan grant.Plan) error {
+	if len(plan.Lines) == 0 {
+		return nil
+	}
+	_, err := s.Grants.SettleGrantTx(c, sc.Tx, a, plan, sc.Operation.Operation(), i5.GrantTxOptions{AllowOverflowMail: true})
+	return err
 }

@@ -63,7 +63,7 @@ func (s Mode) Claim(c context.Context, a identity.ActorContext, teamID int64, op
 		}
 		pending = r.Slots[teamID]
 		if pending != nil && !pending.Ready(sc.Operation.DecisionAt().Unix()) {
-			return d.ErrRefused
+			return fmt.Errorf("%w: slot %d job not ready before %d", d.ErrRefused, teamID, pending.Start+pending.Quote.Seconds)
 		}
 		return nil
 	})
@@ -79,7 +79,13 @@ func (s Mode) Claim(c context.Context, a identity.ActorContext, teamID int64, op
 		if err != nil {
 			return nil, d.ErrUnavailable
 		}
-		if _, err = s.Combat.Resolve(c, op, id); err != nil {
+		// The claim request is the only workplace resolve site; there is no
+		// background caller, so this is the one place the decision exists.
+		decision := cb.RequestClientBattle(c, a, cd.ModeWorkplace)
+		if _, err = s.Combat.ResolveForClientBattle(c, op, id, decision); err != nil {
+			if cb.IsClientBattleRequired(err) {
+				return nil, err
+			}
 			if !errors.Is(err, cd.ErrResolverPermanent) {
 				return nil, err
 			}
@@ -96,10 +102,13 @@ func (s Mode) Claim(c context.Context, a identity.ActorContext, teamID int64, op
 			if last := r.Last[teamID]; last != nil {
 				return last, nil
 			}
-			return nil, d.ErrRefused
+			return nil, fmt.Errorf("%w: slot %d has no job to claim", d.ErrRefused, teamID)
 		}
-		if o.ID != generation || !o.Ready(sc.Operation.DecisionAt().Unix()) {
-			return nil, d.ErrRefused
+		if o.ID != generation {
+			return nil, fmt.Errorf("%w: slot %d was replaced by a new job", d.ErrRefused, teamID)
+		}
+		if !o.Ready(sc.Operation.DecisionAt().Unix()) {
+			return nil, fmt.Errorf("%w: slot %d job not ready before %d", d.ErrRefused, teamID, o.Start+o.Quote.Seconds)
 		}
 		cat, err := s.Content.WorkplaceCatalogTx(c, sc.Tx, o.Revision)
 		if err != nil {

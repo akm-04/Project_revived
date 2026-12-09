@@ -1,7 +1,7 @@
 "use strict";
 
 import { describeReply, request } from "../transport.js";
-import { actionRow, navigateButton, pageHeader } from "../components/format.js";
+import { actionRow, formatBytes, navigateButton, pageHeader } from "../components/format.js";
 import { confirmAction } from "../components/confirm_action.js";
 
 const statusRead = "/agent/v1/reads/ota.status";
@@ -151,6 +151,8 @@ function createLaneCard(lane, reloadPage) {
   let nextVersion = "";
   let activeVersion = "";
   let stagedVersion = "";
+  let observedStagedVersion = "";
+  let stagedRollback = false;
   let userEdited = false;
   let rollbackRequired = false;
   let checkGeneration = 0;
@@ -161,11 +163,17 @@ function createLaneCard(lane, reloadPage) {
   // refreshPublish makes the publish state obvious: an active warning button
   // with no hint, or a disabled secondary button with the reason beside it.
   function refreshPublish() {
-    const allowed = stagedVersion !== "";
+    const stale = isStale(stagedVersion, activeVersion);
+    const blockedStale = stale && !stagedRollback;
+    staleWarning.hidden = !blockedStale;
+    staleWarning.textContent = blockedStale
+      ? "The staged " + stagedVersion + " is not newer than the active " + activeVersion + ". It cannot be published as it is; stage it again with the rollback acknowledgement, or build a newer number. A rollback: " + rollbackWarningText + "."
+      : "";
+    const allowed = stagedVersion !== "" && !blockedStale;
     publish.disabled = !allowed;
     publish.className = "btn " + (allowed ? "btn-warning" : "btn-secondary");
-    publishHint.hidden = allowed;
-    publishHint.textContent = allowed ? "" : "Stage a build first";
+    publishHint.hidden = allowed || blockedStale;
+    publishHint.textContent = allowed || blockedStale ? "" : "Stage a build first";
   }
 
   function refreshForm() {
@@ -260,8 +268,11 @@ function createLaneCard(lane, reloadPage) {
     if (stage.disabled) {
       return;
     }
-    await stageLane(lane, versionInput.value.trim(), rollbackRequired, activeVersion, log);
+    const staged = await stageLane(lane, versionInput.value.trim(), rollbackRequired, activeVersion, log);
     await reloadPage();
+    stagedRollback = staged && rollbackRequired;
+    refreshPublish();
+    refreshForm();
   }
   publish.addEventListener("click", () => {
     void publishLane(lane, stagedVersion, isStale(stagedVersion, activeVersion), log).finally(() => reloadPage());
@@ -275,6 +286,10 @@ function createLaneCard(lane, reloadPage) {
       nextVersion = typeof proposedNextVersion === "string" ? proposedNextVersion : "";
       activeVersion = optionalText(summary, "active_version").value;
       stagedVersion = optionalText(summary, "built_not_published").value;
+      if (stagedVersion !== observedStagedVersion) {
+        observedStagedVersion = stagedVersion;
+        stagedRollback = false;
+      }
       values.get("active").textContent = activeVersionText(summary);
       setPublishedTime(values.get("published"), summary);
       const stale = isStale(stagedVersion, activeVersion);
@@ -283,13 +298,13 @@ function createLaneCard(lane, reloadPage) {
       if (stagedVersion !== "") {
         setLocalTime(values.get("staged_at"), summary && summary.built_at);
       }
-      values.get("size").textContent = stagedVersion === "" ? "Nothing staged" : sizeText(summary && summary.size);
+      if (stagedVersion === "") {
+        setSizeText(values.get("size"), 0, "Nothing staged");
+      } else {
+        setSizeText(values.get("size"), summary && summary.size, "unknown");
+      }
       nextVersionNote.textContent = nextVersionNoteText(nextVersion);
       refreshPublish();
-      staleWarning.hidden = !stale;
-      staleWarning.textContent = stale
-        ? "The staged " + stagedVersion + " is not newer than the active " + activeVersion + ". Publishing it is a rollback: " + rollbackWarningText + "."
-        : "";
       if (!userEdited) {
         versionInput.value = nextVersion;
         checkedVersion = nextVersion;
@@ -452,14 +467,14 @@ function activitySections(body) {
       field: listField(body, "built"),
       empty: "No builds are staged yet.",
       columns: ["Version", "Lane", "Size", "Built"],
-      row: (entry) => [stringField(entry, "version"), stringField(entry, "lane"), sizeText(entry && entry.total_size), timeText(entry && entry.built_at)],
+      row: (entry) => [stringField(entry, "version"), stringField(entry, "lane"), sizeValue(entry && entry.total_size), timeText(entry && entry.built_at)],
     },
     {
       title: "Publish and withdraw actions",
       field: listField(body, "activations"),
       empty: "Nothing has been published or withdrawn yet.",
       columns: ["Version", "Action", "When"],
-      row: (entry) => [stringField(entry, "version"), stringField(entry, "action"), timeText(entry && entry.at)],
+      row: (entry) => [stringField(entry, "version"), actionText(stringField(entry, "action")), timeText(entry && entry.at)],
     },
     {
       title: "Served asset requests",
@@ -467,6 +482,7 @@ function activitySections(body) {
       empty: "No asset requests have been served yet.",
       columns: ["Path", "Hits"],
       row: (entry) => [stringField(entry, "path"), presentCount(entry && entry.hits)],
+      collapsed: true,
     },
     {
       title: "Missed asset requests",
@@ -474,6 +490,7 @@ function activitySections(body) {
       empty: "No asset request has been missed yet.",
       columns: ["Path", "Hits", "Last seen"],
       row: (entry) => [stringField(entry, "path"), presentCount(entry && entry.hits), timeText(entry && entry.last_seen)],
+      collapsed: true,
     },
   ];
 }
@@ -485,12 +502,14 @@ function listField(body, key) {
   return { known: true, list: Array.isArray(body[key]) ? body[key] : [] };
 }
 
+// The asset request lists grow with every served file, so they stay collapsed
+// in a native details element and expand on click (G37, G26).
 function activitySection(section) {
-  const block = document.createElement("section");
-  block.className = "mt-3";
-  const title = document.createElement("h4");
-  title.className = "module-title";
-  title.textContent = section.title;
+  const block = document.createElement(section.collapsed ? "details" : "section");
+  block.className = section.collapsed ? "border rounded p-2 mt-3" : "mt-3";
+  const title = document.createElement(section.collapsed ? "summary" : "h4");
+  title.className = section.collapsed ? "fw-bold" : "module-title";
+  title.textContent = section.collapsed ? activityCountText(section) : section.title;
   block.append(title);
   if (!section.field.known) {
     const unknown = document.createElement("p");
@@ -521,7 +540,14 @@ function activitySection(section) {
     const row = document.createElement("tr");
     for (const value of section.row(entry && typeof entry === "object" ? entry : {})) {
       const cell = document.createElement("td");
-      cell.textContent = value;
+      if (value !== null && typeof value === "object") {
+        cell.textContent = value.text;
+        if (value.title) {
+          cell.title = value.title;
+        }
+      } else {
+        cell.textContent = value;
+      }
       row.append(cell);
     }
     tableBody.append(row);
@@ -532,6 +558,26 @@ function activitySection(section) {
   wrap.append(table);
   block.append(wrap);
   return block;
+}
+
+function activityCountText(section) {
+  if (!section.field.known) {
+    return section.title;
+  }
+  return section.title + " (" + section.field.list.length + ")";
+}
+
+function actionText(action) {
+  switch (action) {
+    case "PUBLISH":
+      return "Published";
+    case "WITHDRAW":
+      return "Withdrawn";
+    case "":
+      return "unknown";
+    default:
+      return action;
+  }
 }
 
 function presentCount(value) {
@@ -580,7 +626,7 @@ async function stageLane(lane, version, rollback, activeVersion, log) {
     summary,
   });
   if (confirmed === null) {
-    return;
+    return false;
   }
   log.replaceChildren();
   log.append(paragraph("status", "Building…"));
@@ -593,41 +639,42 @@ async function stageLane(lane, version, rollback, activeVersion, log) {
   }
   const reply = await request(buildPath, { method: "POST", body: requestBody });
   if (reply.unauthorized) {
-    return;
+    return false;
   }
   if (!reply.ok) {
     log.replaceChildren();
     log.append(paragraph("status", describeReply(reply)));
-    return;
+    return false;
   }
   const operationID = reply.body && typeof reply.body === "object" ? reply.body.operation_id : "";
   if (typeof operationID !== "string" || operationID === "") {
     log.replaceChildren();
     log.append(paragraph("status", describeReply(reply)));
-    return;
+    return false;
   }
   const operation = await pollOperation(operationID);
   if (operation === null) {
     log.replaceChildren();
     log.append(paragraph("status", "The operation did not finish; check it on the Logs page."));
-    return;
+    return false;
   }
   log.replaceChildren();
   if (operation.unauthorized) {
-    return;
+    return false;
   }
   if (!operation.ok) {
     log.append(paragraph("status", describeReply(operation)));
-    return;
+    return false;
   }
   const record = operation.body && typeof operation.body === "object" ? operation.body : {};
   if (record.state === "FAILED") {
     log.append(paragraph("status", "The build failed: " + valueText(record.error)));
-    return;
+    return false;
   }
   const builtVersion = stagedBuildVersion(record);
   log.append(paragraph("hint", builtVersion === "" ? "The backend finished the build." : "The backend registered version " + builtVersion + "."));
   log.append(logBox(record));
+  return true;
 }
 
 function stagedBuildVersion(operation) {
@@ -701,7 +748,7 @@ function createReleaseCheck() {
   title.textContent = "Check a release number";
   const help = document.createElement("p");
   help.className = "module-help";
-  help.textContent = "Asks ota.release whether any lane holds this exact version.";
+  help.textContent = "Asks the release registry whether any lane holds this exact version.";
   const row = document.createElement("div");
   row.className = "row g-2 align-items-end";
   const inputColumn = document.createElement("div");
@@ -892,11 +939,23 @@ function setLocalTime(cell, value) {
   cell.title = value + " (UTC)";
 }
 
-function sizeText(size) {
-  if (!Number.isFinite(Number(size)) || Number(size) <= 0) {
+function sizeValue(size) {
+  const bytes = Number(size);
+  if (!Number.isFinite(bytes) || bytes <= 0) {
     return "unknown";
   }
-  return Number(size) + " bytes";
+  return { text: formatBytes(bytes), title: String(bytes) + " bytes" };
+}
+
+function setSizeText(cell, size, emptyText) {
+  cell.removeAttribute("title");
+  const bytes = Number(size);
+  if (!Number.isFinite(bytes) || bytes <= 0) {
+    cell.textContent = emptyText;
+    return;
+  }
+  cell.textContent = formatBytes(bytes);
+  cell.title = String(bytes) + " bytes";
 }
 
 function valueText(value) {

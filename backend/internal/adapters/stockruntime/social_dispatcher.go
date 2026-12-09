@@ -179,7 +179,7 @@ func (d SocialDispatcher) Dispatch(ctx context.Context, req httpedge.DispatchReq
 	if req.Envelope.Claims.Token == "" {
 		return failureReply(sessionFailure())
 	}
-	a, e := d.Authority.ResolveGameplayBearer(ctx, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
+	a, e := resolveGameplayActor(ctx, d.Authority, req.Envelope.Claims.Token, req.Envelope.ReceivedAt)
 	if e != nil {
 		return authFailure(e)
 	}

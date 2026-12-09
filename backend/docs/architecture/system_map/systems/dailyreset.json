@@ -25,7 +25,9 @@
  ],
  "tables": {
   "owned": [],
-  "read": [],
+  "read": [
+   "player_daily_reset_marks"
+  ],
   "written": [
    "player_daily_reset_marks"
   ]

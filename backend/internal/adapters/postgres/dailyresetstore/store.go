@@ -31,6 +31,20 @@ func (store Store) Advance(ctx context.Context, player identity.PlayerID, day in
 	return stored == day, nil
 }
 
+// Pending is the non-consuming form of Advance: an absent row is pending, and the stored day is compared without
+// writing. A read reply repeats the signal while the marker lags; a state reply advances it.
+func (store Store) Pending(ctx context.Context, player identity.PlayerID, day int64) (bool, error) {
+	if store.Queryer == nil || !player.Valid() {
+		return false, errors.New("daily reset marker: invalid input")
+	}
+	var stored int64
+	err := store.Queryer.QueryRow(ctx, `SELECT COALESCE((SELECT last_day FROM player_daily_reset_marks WHERE player_id=$1), 0)`, int64(player)).Scan(&stored)
+	if err != nil {
+		return false, err
+	}
+	return stored < day, nil
+}
+
 // Set never moves the marker backwards: a login whose ReceivedAt is earlier than a concurrent reply that already
 // advanced the day must not let the next reply repeat the signal.
 func (store Store) Set(ctx context.Context, player identity.PlayerID, day int64) error {

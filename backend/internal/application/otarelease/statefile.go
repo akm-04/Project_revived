@@ -40,8 +40,6 @@ var errInvalidState = errors.New("otarelease: invalid OTA release state")
 // the OA-10 rollback-reuse audit trail keep.
 type StoredRelease struct {
 	domain.RawRelease
-	BuiltAt      *time.Time `json:"built_at,omitempty"`
-	PublishedAt  *time.Time `json:"published_at,omitempty"`
 	SupersededAt *time.Time `json:"superseded_at,omitempty"`
 	WithdrawnAt  *time.Time `json:"withdrawn_at,omitempty"`
 	ReplacedAt   *time.Time `json:"replaced_at,omitempty"`
@@ -705,7 +703,11 @@ func storedRelease(release domain.Release, id int64, at time.Time) (StoredReleas
 	if err != nil {
 		return StoredRelease{}, err
 	}
-	manifest, err := json.Marshal(map[string]any{"files": release.Manifest})
+	manifestDocument := map[string]any{"files": release.Manifest}
+	if release.Run != nil {
+		manifestDocument["run"] = release.Run
+	}
+	manifest, err := json.Marshal(manifestDocument)
 	if err != nil {
 		return StoredRelease{}, err
 	}
@@ -714,8 +716,8 @@ func storedRelease(release domain.Release, id int64, at time.Time) (StoredReleas
 		RawRelease: domain.RawRelease{
 			ID: id, Version: release.Version.String(), Lane: string(release.Lane), State: string(domain.StateBuilt),
 			PackageFiles: packageFiles, TotalSize: release.TotalSize, MD5: release.MD5, SHA256: release.SHA256, Manifest: manifest,
+			BuiltAt: &builtAt,
 		},
-		BuiltAt: &builtAt,
 	}, nil
 }
 

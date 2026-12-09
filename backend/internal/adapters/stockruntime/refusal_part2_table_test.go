@@ -120,6 +120,7 @@ func TestPart2ConquerLeagueFailureRows(t *testing.T) {
 		{"conquer insufficient", failConquer(economy.ErrInsufficientBalance), http.StatusConflict, unprovenRefusalCode, ""},
 		{"conquer fallback", failConquer(errors.New("conquer dependency")), http.StatusInternalServerError, unprovenRefusalCode, ""},
 		{"league refused", failLeague(championsleague.ErrRefused), http.StatusConflict, unprovenRefusalCode, ""},
+		{"league closed", failLeague(championsleague.ErrClosed), http.StatusConflict, unprovenRefusalCode, ""},
 		{"league invalid", failLeague(championsleague.ErrInvalid), http.StatusBadRequest, 0, "league_request_refused"},
 		{"league fallback", failLeague(errors.New("league dependency")), http.StatusInternalServerError, unprovenRefusalCode, ""},
 	})

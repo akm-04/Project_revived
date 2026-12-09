@@ -1,0 +1,1490 @@
+{
+  "policy": "MRG32K3A_CLIENT_V1",
+  "domain": "gxb-combat/client-stream/v1",
+  "constants": {
+    "first_modulus": 4294967087,
+    "second_modulus": 4294944443,
+    "multiplier12": 1403580,
+    "multiplier13": -810728,
+    "multiplier21": 527612,
+    "multiplier23": -1370589,
+    "maximum_exact_integer": 9007199254740991,
+    "maximum_random": 2147483648
+  },
+  "seeding": [
+    {
+      "name": "t45_synthetic_root",
+      "root_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "seed_words": [
+        2741068143,
+        3430848350,
+        2588649425,
+        1825341568,
+        1112922261,
+        1234780261
+      ],
+      "first": {
+        "first": 2795800210,
+        "second": 1119156453,
+        "u": "0x1.8fbe37f8ca8d8p-2"
+      }
+    },
+    {
+      "name": "reduction_root",
+      "root_hex": "2c1126dee380d8cb64f7b9c4ad767d482876d66147ad165bef311106b81fc680",
+      "seed_words": [
+        1807650309,
+        2615601703,
+        3370812558,
+        3561493450,
+        4294960596,
+        3033272670
+      ],
+      "first": {
+        "first": 286151677,
+        "second": 2618218563,
+        "u": "0x1.d3fded203e50bp-2"
+      }
+    }
+  ],
+  "runs": [
+    {
+      "name": "standard_12345",
+      "seed_words": [
+        12345,
+        12345,
+        12345,
+        12345,
+        12345,
+        12345
+      ],
+      "checkpoints": [
+        {
+          "step": 1,
+          "first": 3023790853,
+          "second": 2478282264,
+          "u": "0x1.041e683b58b4bp-3"
+        },
+        {
+          "step": 2,
+          "first": 3023790853,
+          "second": 1655725443,
+          "u": "0x1.462c171103d2cp-2"
+        },
+        {
+          "step": 3,
+          "first": 3385359573,
+          "second": 2057415812,
+          "u": "0x1.3c9b42453e25ep-2"
+        },
+        {
+          "step": 4,
+          "first": 1322208174,
+          "second": 2070190165,
+          "u": "0x1.a6d566678d633p-1"
+        },
+        {
+          "step": 5,
+          "first": 2930192941,
+          "second": 1978299747,
+          "u": "0x1.c5e5e7c0cacc5p-3"
+        },
+        {
+          "step": 6,
+          "first": 2462079208,
+          "second": 171163572,
+          "u": "0x1.11193345e479bp-1"
+        },
+        {
+          "step": 7,
+          "first": 2386811717,
+          "second": 321902337,
+          "u": "0x1.ec5012a0010f2p-2"
+        },
+        {
+          "step": 8,
+          "first": 2989318136,
+          "second": 1462200156,
+          "u": "0x1.6c17e397d368fp-2"
+        },
+        {
+          "step": 9,
+          "first": 3378525425,
+          "second": 2794459678,
+          "u": "0x1.1681177a48e31p-3"
+        },
+        {
+          "step": 10,
+          "first": 1773647758,
+          "second": 2822254363,
+          "u": "0x1.82ff107e6f3d6p-1"
+        },
+        {
+          "step": 1000,
+          "first": 1411745448,
+          "second": 1471537888,
+          "u": "0x1.f8df4788356a2p-1"
+        },
+        {
+          "step": 1000000,
+          "first": 1825656393,
+          "second": 211657771,
+          "u": "0x1.80cea9b0a7e9ep-2"
+        }
+      ],
+      "million": {
+        "steps": 1000000,
+        "sum_first": 2148904099814184,
+        "sum_second": 2149011744259870,
+        "first": 1825656393,
+        "second": 211657771,
+        "u": "0x1.80cea9b0a7e9ep-2"
+      }
+    },
+    {
+      "name": "zero_triples_repaired",
+      "seed_words": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "checkpoints": [
+        {
+          "step": 1,
+          "first": 592852,
+          "second": 4294101466,
+          "u": "0x1.641291214f15fp-12"
+        },
+        {
+          "step": 2,
+          "first": 592852,
+          "second": 1908070559,
+          "u": "0x1.1c9c65af3f12ap-1"
+        },
+        {
+          "step": 3,
+          "first": 3185751641,
+          "second": 3124743091,
+          "u": "0x1.d175547a2f54ap-7"
+        },
+        {
+          "step": 4,
+          "first": 3581159857,
+          "second": 3202675884,
+          "u": "0x1.68f3517545b23p-4"
+        },
+        {
+          "step": 5,
+          "first": 1808333264,
+          "second": 4208475195,
+          "u": "0x1.c3c2f47f0e66ap-2"
+        },
+        {
+          "step": 6,
+          "first": 1821863892,
+          "second": 2684484608,
+          "u": "0x1.992ae75272dbfp-1"
+        },
+        {
+          "step": 7,
+          "first": 3475481008,
+          "second": 2131320499,
+          "u": "0x1.40790cf8625a9p-2"
+        },
+        {
+          "step": 8,
+          "first": 1937065297,
+          "second": 2725294615,
+          "u": "0x1.a2092625a76f0p-1"
+        },
+        {
+          "step": 9,
+          "first": 2501757139,
+          "second": 1494150336,
+          "u": "0x1.e076e21e6097cp-3"
+        },
+        {
+          "step": 10,
+          "first": 715449654,
+          "second": 2266511977,
+          "u": "0x1.47195501c4951p-1"
+        },
+        {
+          "step": 1000,
+          "first": 3952736559,
+          "second": 2057656782,
+          "u": "0x1.c3d27ef31b072p-2"
+        },
+        {
+          "step": 1000000,
+          "first": 263168957,
+          "second": 9758615,
+          "u": "0x1.e3578648b71d2p-5"
+        }
+      ],
+      "million": {
+        "steps": 1000000,
+        "sum_first": 2148568607615297,
+        "sum_second": 2144110505843328,
+        "first": 263168957,
+        "second": 9758615,
+        "u": "0x1.e3578648b71d2p-5"
+      }
+    },
+    {
+      "name": "modulus_minus_one",
+      "seed_words": [
+        4294967086,
+        4294967086,
+        4294967086,
+        4294944442,
+        4294944442,
+        4294944442
+      ],
+      "checkpoints": [
+        {
+          "step": 1,
+          "first": 4294374235,
+          "second": 842977,
+          "u": "0x1.ffd42e93dc65ep-1"
+        },
+        {
+          "step": 2,
+          "first": 4294374235,
+          "second": 2386873884,
+          "u": "0x1.c6c8966d82fa4p-2"
+        },
+        {
+          "step": 3,
+          "first": 1109215446,
+          "second": 1170201352,
+          "u": "0x1.f8badb9417d27p-1"
+        },
+        {
+          "step": 4,
+          "first": 713807230,
+          "second": 1092268559,
+          "u": "0x1.d2e246b757d97p-1"
+        },
+        {
+          "step": 5,
+          "first": 2486633823,
+          "second": 86469248,
+          "u": "0x1.1e1f36a6795c6p-1"
+        },
+        {
+          "step": 6,
+          "first": 2473103195,
+          "second": 1610459835,
+          "u": "0x1.9b57264e36cf2p-3"
+        },
+        {
+          "step": 7,
+          "first": 819486079,
+          "second": 2163623944,
+          "u": "0x1.5fc42a69cf627p-1"
+        },
+        {
+          "step": 8,
+          "first": 2357901790,
+          "second": 1569649828,
+          "u": "0x1.77de2b016482fp-3"
+        },
+        {
+          "step": 9,
+          "first": 1793209948,
+          "second": 2800794107,
+          "u": "0x1.87e2f85e6869dp-1"
+        },
+        {
+          "step": 10,
+          "first": 3579517433,
+          "second": 2028432466,
+          "u": "0x1.71ceb7c877f55p-2"
+        },
+        {
+          "step": 1000,
+          "first": 342230528,
+          "second": 2237287661,
+          "u": "0x1.1e17716c730c3p-1"
+        },
+        {
+          "step": 1000000,
+          "first": 4031798130,
+          "second": 4285185828,
+          "u": "0x1.e1cb3881751dfp-1"
+        }
+      ],
+      "million": {
+        "steps": 1000000,
+        "sum_first": 2146398479384703,
+        "sum_second": 2150833937156672,
+        "first": 4031798130,
+        "second": 4285185828,
+        "u": "0x1.e1cb3881751dfp-1"
+      }
+    },
+    {
+      "name": "synthetic_public_hmac_root",
+      "seed_words": [
+        2741068143,
+        3430848350,
+        2588649425,
+        1825341568,
+        1112922261,
+        1234780261
+      ],
+      "checkpoints": [
+        {
+          "step": 1,
+          "first": 2795800210,
+          "second": 1119156453,
+          "u": "0x1.8fbe37f8ca8d8p-2"
+        },
+        {
+          "step": 2,
+          "first": 2197004598,
+          "second": 1922606317,
+          "u": "0x1.05afc5649ed06p-4"
+        },
+        {
+          "step": 3,
+          "first": 366337834,
+          "second": 965919926,
+          "u": "0x1.b88634abed0adp-1"
+        },
+        {
+          "step": 4,
+          "first": 2317080863,
+          "second": 2950780307,
+          "u": "0x1.b47506d89f159p-1"
+        },
+        {
+          "step": 5,
+          "first": 834180854,
+          "second": 1242452435,
+          "u": "0x1.cf548a1c74b03p-1"
+        },
+        {
+          "step": 6,
+          "first": 79423907,
+          "second": 2778287365,
+          "u": "0x1.7c8a7069307b5p-2"
+        },
+        {
+          "step": 7,
+          "first": 3251051133,
+          "second": 3439608835,
+          "u": "0x1.e985acdfbc9c7p-1"
+        },
+        {
+          "step": 8,
+          "first": 2268695457,
+          "second": 3953477655,
+          "u": "0x1.3728866ed0ed4p-1"
+        },
+        {
+          "step": 9,
+          "first": 3133341651,
+          "second": 1406511637,
+          "u": "0x1.9bb558468357cp-2"
+        },
+        {
+          "step": 10,
+          "first": 2715394161,
+          "second": 3227097794,
+          "u": "0x1.c3000b2a70091p-1"
+        },
+        {
+          "step": 1000,
+          "first": 3369483476,
+          "second": 1554528812,
+          "u": "0x1.b0b80bff9589cp-2"
+        },
+        {
+          "step": 1000000,
+          "first": 3323026911,
+          "second": 1715745225,
+          "u": "0x1.7f34b18f5ad04p-2"
+        }
+      ],
+      "million": {
+        "steps": 1000000,
+        "sum_first": 2147028569655155,
+        "sum_second": 2146484061638409,
+        "first": 3323026911,
+        "second": 1715745225,
+        "u": "0x1.7f34b18f5ad04p-2"
+      }
+    },
+    {
+      "name": "all_words_max",
+      "seed_words": [
+        4294967295,
+        4294967295,
+        4294967295,
+        4294967295,
+        4294967295,
+        4294967295
+      ],
+      "checkpoints": [
+        {
+          "step": 1,
+          "first": 123313216,
+          "second": 2211011811,
+          "u": "0x1.07207dedca665p-1"
+        },
+        {
+          "step": 2,
+          "first": 123313216,
+          "second": 952428932,
+          "u": "0x1.9d296525b1a23p-1"
+        },
+        {
+          "step": 3,
+          "first": 1211409930,
+          "second": 3177750657,
+          "u": "0x1.15980a518b886p-1"
+        },
+        {
+          "step": 4,
+          "first": 1851944205,
+          "second": 1695992448,
+          "u": "0x1.29745291ae831p-5"
+        },
+        {
+          "step": 5,
+          "first": 2471182343,
+          "second": 3974132927,
+          "u": "0x1.4cd595fc6d89ep-1"
+        },
+        {
+          "step": 6,
+          "first": 990585880,
+          "second": 1150782647,
+          "u": "0x1.ece72eb07bd5fp-1"
+        },
+        {
+          "step": 7,
+          "first": 1345579048,
+          "second": 266059528,
+          "u": "0x1.0160a5511e865p-2"
+        },
+        {
+          "step": 8,
+          "first": 3477642685,
+          "second": 1738118480,
+          "u": "0x1.9ebc2304f8dc7p-2"
+        },
+        {
+          "step": 9,
+          "first": 674467385,
+          "second": 3810100865,
+          "u": "0x1.14681c7c94972p-2"
+        },
+        {
+          "step": 10,
+          "first": 2784647074,
+          "second": 1596660267,
+          "u": "0x1.1b3cf6c221888p-2"
+        },
+        {
+          "step": 1000,
+          "first": 1830490655,
+          "second": 521020300,
+          "u": "0x1.3833bb49aa083p-2"
+        },
+        {
+          "step": 1000000,
+          "first": 3199538012,
+          "second": 3961703387,
+          "u": "0x1.a5248eb62db3fp-1"
+        }
+      ],
+      "million": {
+        "steps": 1000000,
+        "sum_first": 2146548646169134,
+        "sum_second": 2146064797951294,
+        "first": 3199538012,
+        "second": 3961703387,
+        "u": "0x1.a5248eb62db3fp-1"
+      }
+    },
+    {
+      "name": "exact_moduli_repaired",
+      "seed_words": [
+        4294967087,
+        4294967087,
+        4294967087,
+        4294944443,
+        4294944443,
+        4294944443
+      ],
+      "checkpoints": [
+        {
+          "step": 1,
+          "first": 592852,
+          "second": 4294101466,
+          "u": "0x1.641291214f15fp-12"
+        },
+        {
+          "step": 2,
+          "first": 592852,
+          "second": 1908070559,
+          "u": "0x1.1c9c65af3f12ap-1"
+        },
+        {
+          "step": 3,
+          "first": 3185751641,
+          "second": 3124743091,
+          "u": "0x1.d175547a2f54ap-7"
+        },
+        {
+          "step": 4,
+          "first": 3581159857,
+          "second": 3202675884,
+          "u": "0x1.68f3517545b23p-4"
+        },
+        {
+          "step": 5,
+          "first": 1808333264,
+          "second": 4208475195,
+          "u": "0x1.c3c2f47f0e66ap-2"
+        },
+        {
+          "step": 6,
+          "first": 1821863892,
+          "second": 2684484608,
+          "u": "0x1.992ae75272dbfp-1"
+        },
+        {
+          "step": 7,
+          "first": 3475481008,
+          "second": 2131320499,
+          "u": "0x1.40790cf8625a9p-2"
+        },
+        {
+          "step": 8,
+          "first": 1937065297,
+          "second": 2725294615,
+          "u": "0x1.a2092625a76f0p-1"
+        },
+        {
+          "step": 9,
+          "first": 2501757139,
+          "second": 1494150336,
+          "u": "0x1.e076e21e6097cp-3"
+        },
+        {
+          "step": 10,
+          "first": 715449654,
+          "second": 2266511977,
+          "u": "0x1.47195501c4951p-1"
+        },
+        {
+          "step": 1000,
+          "first": 3952736559,
+          "second": 2057656782,
+          "u": "0x1.c3d27ef31b072p-2"
+        },
+        {
+          "step": 1000000,
+          "first": 263168957,
+          "second": 9758615,
+          "u": "0x1.e3578648b71d2p-5"
+        }
+      ],
+      "million": {
+        "steps": 1000000,
+        "sum_first": 2148568607615297,
+        "sum_second": 2144110505843328,
+        "first": 263168957,
+        "second": 9758615,
+        "u": "0x1.e3578648b71d2p-5"
+      }
+    },
+    {
+      "name": "mixed_zero_triples",
+      "seed_words": [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "checkpoints": [
+        {
+          "step": 1,
+          "first": 0,
+          "second": 4294101466,
+          "u": "0x1.a6aaa1576aa31p-13"
+        },
+        {
+          "step": 2,
+          "first": 1403580,
+          "second": 1908070559,
+          "u": "0x1.1cb5237f532cdp-1"
+        },
+        {
+          "step": 3,
+          "first": 4294156359,
+          "second": 3124743091,
+          "u": "0x1.16cf53328873ap-2"
+        },
+        {
+          "step": 4,
+          "first": 2941890554,
+          "second": 3202675884,
+          "u": "0x1.e0e97680bdb05p-1"
+        },
+        {
+          "step": 5,
+          "first": 489343630,
+          "second": 4208475195,
+          "u": "0x1.12946cef18988p-3"
+        },
+        {
+          "step": 6,
+          "first": 1831234280,
+          "second": 2684484608,
+          "u": "0x1.9a48dd7b5b33fp-1"
+        },
+        {
+          "step": 7,
+          "first": 2758233149,
+          "second": 2131320499,
+          "u": "0x1.2aef6d42e288cp-3"
+        },
+        {
+          "step": 8,
+          "first": 939574583,
+          "second": 2725294615,
+          "u": "0x1.2b2025910a1e8p-1"
+        },
+        {
+          "step": 9,
+          "first": 3228066636,
+          "second": 1494150336,
+          "u": "0x1.9d65db7fe2c25p-2"
+        },
+        {
+          "step": 10,
+          "first": 513534955,
+          "second": 2266511977,
+          "u": "0x1.2f07625835ffep-1"
+        },
+        {
+          "step": 1000,
+          "first": 3419012371,
+          "second": 2057656782,
+          "u": "0x1.44928e1bb7137p-2"
+        },
+        {
+          "step": 1000000,
+          "first": 401927481,
+          "second": 9758615,
+          "u": "0x1.76005b4fe04a3p-4"
+        }
+      ],
+      "million": {
+        "steps": 1000000,
+        "sum_first": 2148914045809854,
+        "sum_second": 2144110505843328,
+        "first": 401927481,
+        "second": 9758615,
+        "u": "0x1.76005b4fe04a3p-4"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "name": "legal_intervals",
+      "seed_words": [
+        12345,
+        12345,
+        12345,
+        12345,
+        12345,
+        12345
+      ],
+      "operations": [
+        {
+          "op": "randomseed",
+          "args": [
+            {
+              "kind": "number",
+              "value": 7
+            }
+          ],
+          "expect": {
+            "draws": 0,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [],
+          "expect": {
+            "u": "0x1.041e683b58b4bp-3",
+            "draws": 1,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 5
+            },
+            {
+              "kind": "number",
+              "value": 5
+            }
+          ],
+          "expect": {
+            "value": 5,
+            "draws": 2,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": -5
+            },
+            {
+              "kind": "number",
+              "value": -5
+            }
+          ],
+          "expect": {
+            "value": -5,
+            "draws": 3,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1
+            }
+          ],
+          "expect": {
+            "value": 1,
+            "draws": 4,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 2
+            }
+          ],
+          "expect": {
+            "value": 1,
+            "draws": 5,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 2147483648
+            }
+          ],
+          "expect": {
+            "value": 1145457874,
+            "draws": 6,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1
+            },
+            {
+              "kind": "number",
+              "value": 2147483648
+            }
+          ],
+          "expect": {
+            "value": 1032454741,
+            "draws": 7,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": -2147483648
+            },
+            {
+              "kind": "number",
+              "value": -1
+            }
+          ],
+          "expect": {
+            "value": -1383924622,
+            "draws": 8,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": -100
+            },
+            {
+              "kind": "number",
+              "value": 100
+            }
+          ],
+          "expect": {
+            "value": -73,
+            "draws": 9,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 9007199254740981
+            },
+            {
+              "kind": "number",
+              "value": 9007199254740991
+            }
+          ],
+          "expect": {
+            "value": 9007199254740989,
+            "draws": 10,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": -9007199254740991
+            },
+            {
+              "kind": "number",
+              "value": -9007199254740981
+            }
+          ],
+          "expect": {
+            "value": -9007199254740985,
+            "draws": 11,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "string",
+              "value": "6"
+            }
+          ],
+          "expect": {
+            "value": 3,
+            "draws": 12,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "randomseed",
+          "args": [
+            {
+              "kind": "string",
+              "value": "9"
+            }
+          ],
+          "expect": {
+            "draws": 12,
+            "reseeds": 2
+          }
+        }
+      ],
+      "final": {
+        "draws": 12,
+        "reseeds": 2
+      }
+    },
+    {
+      "name": "argument_errors",
+      "seed_words": [
+        12345,
+        12345,
+        12345,
+        12345,
+        12345,
+        12345
+      ],
+      "operations": [
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 0
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": -1
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 2147483649
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 9007199254740991
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1.5
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "nan"
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "infinity",
+              "value": 1
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "infinity",
+              "value": -1
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1
+            },
+            {
+              "kind": "number",
+              "value": 0
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 0
+            },
+            {
+              "kind": "number",
+              "value": 2147483648
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1
+            },
+            {
+              "kind": "number",
+              "value": 9007199254740991
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": -9007199254740991
+            },
+            {
+              "kind": "number",
+              "value": 9007199254740991
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": -9007199254740992
+            },
+            {
+              "kind": "number",
+              "value": 0
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1
+            },
+            {
+              "kind": "number",
+              "value": 2
+            },
+            {
+              "kind": "number",
+              "value": 3
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "randomseed",
+          "args": [
+            {
+              "kind": "nan"
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "randomseed",
+          "args": [
+            {
+              "kind": "infinity",
+              "value": 1
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "randomseed",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1.5
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "randomseed",
+          "args": [
+            {
+              "kind": "number",
+              "value": 9007199254740992
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "randomseed",
+          "args": [
+            {
+              "kind": "number",
+              "value": -9007199254740992
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 0,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [],
+          "expect": {
+            "u": "0x1.041e683b58b4bp-3",
+            "draws": 1,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 6
+            }
+          ],
+          "expect": {
+            "value": 2,
+            "draws": 2,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "randomseed",
+          "args": [
+            {
+              "kind": "number",
+              "value": 0
+            }
+          ],
+          "expect": {
+            "draws": 2,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "random",
+          "args": [],
+          "expect": {
+            "u": "0x1.3c9b42453e25ep-2",
+            "draws": 3,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "randomseed",
+          "args": [
+            {
+              "kind": "number",
+              "value": -5
+            }
+          ],
+          "expect": {
+            "draws": 3,
+            "reseeds": 2
+          }
+        },
+        {
+          "op": "random",
+          "args": [],
+          "expect": {
+            "u": "0x1.a6d566678d633p-1",
+            "draws": 4,
+            "reseeds": 2
+          }
+        }
+      ],
+      "final": {
+        "draws": 4,
+        "reseeds": 2
+      }
+    },
+    {
+      "name": "mixed_accounting",
+      "seed_words": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "operations": [
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 10
+            }
+          ],
+          "expect": {
+            "value": 1,
+            "draws": 1,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [],
+          "expect": {
+            "u": "0x1.1c9c65af3f12ap-1",
+            "draws": 2,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 0
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 2,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": -10
+            },
+            {
+              "kind": "number",
+              "value": -1
+            }
+          ],
+          "expect": {
+            "value": -10,
+            "draws": 3,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1
+            },
+            {
+              "kind": "number",
+              "value": 2147483648
+            }
+          ],
+          "expect": {
+            "value": 189241996,
+            "draws": 4,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1
+            },
+            {
+              "kind": "number",
+              "value": 2147483648
+            }
+          ],
+          "expect": {
+            "value": 947412624,
+            "draws": 5,
+            "reseeds": 0
+          }
+        },
+        {
+          "op": "randomseed",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1
+            }
+          ],
+          "expect": {
+            "draws": 5,
+            "reseeds": 1
+          }
+        },
+        {
+          "op": "randomseed",
+          "args": [
+            {
+              "kind": "number",
+              "value": 0
+            }
+          ],
+          "expect": {
+            "draws": 5,
+            "reseeds": 2
+          }
+        },
+        {
+          "op": "randomseed",
+          "args": [
+            {
+              "kind": "number",
+              "value": 1.5
+            }
+          ],
+          "expect": {
+            "error": "COMBAT_STREAM_ARGUMENT",
+            "draws": 5,
+            "reseeds": 2
+          }
+        },
+        {
+          "op": "random",
+          "args": [],
+          "expect": {
+            "u": "0x1.992ae75272dbfp-1",
+            "draws": 6,
+            "reseeds": 2
+          }
+        },
+        {
+          "op": "random",
+          "args": [
+            {
+              "kind": "number",
+              "value": 9007199254740990
+            },
+            {
+              "kind": "number",
+              "value": 9007199254740991
+            }
+          ],
+          "expect": {
+            "value": 9007199254740990,
+            "draws": 7,
+            "reseeds": 2
+          }
+        }
+      ],
+      "final": {
+        "draws": 7,
+        "reseeds": 2
+      }
+    }
+  ]
+}

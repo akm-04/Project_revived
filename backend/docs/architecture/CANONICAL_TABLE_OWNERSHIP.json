@@ -10,6 +10,56 @@
   },
   "schema_version": 1,
   "tables": {
+    "auction_bids": {
+      "owner": "Auction",
+      "migration": "migrations/00235_i10b_auction.sql",
+      "allowed_query_owners": [
+        "Auction"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/auctionstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/auctionstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "world",
+        "owner": [],
+        "via": null,
+        "kind": "ledger",
+        "backup": true,
+        "references": [
+          "player_id"
+        ],
+        "retention": null
+      }
+    },
+    "auction_lots": {
+      "owner": "Auction",
+      "migration": "migrations/00235_i10b_auction.sql",
+      "allowed_query_owners": [
+        "Auction"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/auctionstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/auctionstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "world",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [
+          "current_buyer"
+        ],
+        "retention": null
+      }
+    },
     "account_provider_bindings": {
       "allowed_query_owners": [
         "identity/logicalserver/bootstrap"
@@ -128,6 +178,7 @@
         "internal/adapters/postgres/i4store/",
         "internal/adapters/postgres/i5store/",
         "internal/adapters/postgres/identitystore/",
+        "internal/application/operatoragent/backup.go",
         "sql/i3/identity_bootstrap.sql"
       ],
       "allowed_write_paths": [
@@ -329,6 +380,31 @@
       "write_exceptions": [],
       "data": {
         "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_skin_runs": {
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/",
+        "sql/events/runs.sql"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/",
+        "sql/events/runs.sql"
+      ],
+      "migration": "migrations/00206_i11a_event_skin_runs.sql",
+      "owner": "events",
+      "write_exceptions": [],
+      "data": {
+        "scope": "server",
         "owner": [],
         "via": null,
         "kind": "state",
@@ -2500,6 +2576,56 @@
         "retention": null
       }
     },
+    "player_spend_events": {
+      "allowed_query_owners": [
+        "typed-economy"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/i5store/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/i5store/"
+      ],
+      "migration": "migrations/00213_i11a_player_spend_events.sql",
+      "owner": "typed-economy",
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "ledger",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "player_gain_events": {
+      "allowed_query_owners": [
+        "typed-economy"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/i5store/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/i5store/"
+      ],
+      "migration": "migrations/00216_i11a_player_gain_events.sql",
+      "owner": "typed-economy",
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "ledger",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "player_daily_reset_marks": {
       "owner": "player-core",
       "allowed_query_owners": [
@@ -3603,7 +3729,8 @@
         "sql/i3/identity_bootstrap.sql",
         "internal/adapters/postgres/i4store/",
         "internal/adapters/postgres/i5store/",
-        "internal/adapters/postgres/playerdatastore/restore.go"
+        "internal/adapters/postgres/playerdatastore/restore.go",
+        "internal/application/operatoragent/backup.go"
       ],
       "allowed_write_paths": [
         "sql/i3/identity_bootstrap.sql",
@@ -3628,6 +3755,29 @@
         "owner": [
           "player_id"
         ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "publication_auto_hidden": {
+      "allowed_query_owners": [
+        "Publication"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/publicationstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/publicationstore/"
+      ],
+      "migration": "migrations/00227_i11a_auto_notices.sql",
+      "owner": "Publication",
+      "write_exceptions": [],
+      "data": {
+        "scope": "server",
+        "owner": [],
         "via": null,
         "kind": "state",
         "backup": true,
@@ -4802,6 +4952,33 @@
       ],
       "migration": "migrations/00174_i9_11b_daily_buy_inputs.sql",
       "owner": "ItemsEnergy",
+      "write_exceptions": [],
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
+    "content_hero_sell_award_catalogs": {
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "sql/content/",
+        "internal/adapters/postgres/contentstore/",
+        "internal/adapters/postgres/contentqueries/"
+      ],
+      "allowed_write_paths": [
+        "sql/content/",
+        "internal/adapters/postgres/contentstore/",
+        "internal/adapters/postgres/contentqueries/"
+      ],
+      "migration": "migrations/00232_i10_hero_sell_award_catalog.sql",
+      "owner": "content-registry",
       "write_exceptions": [],
       "data": {
         "scope": "content",
@@ -6366,6 +6543,33 @@
         "retention": null
       }
     },
+    "ranking_refresh_cursors": {
+      "allowed_query_owners": [
+        "identity/logicalserver/bootstrap"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/i4store/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/i4store/"
+      ],
+      "migration": "migrations/00214_t0057_ranking_refresh_cursor.sql",
+      "owner": "identity/logicalserver/bootstrap",
+      "write_exceptions": [],
+      "data": {
+        "scope": "server",
+        "owner": [
+          "logical_server_id"
+        ],
+        "via": null,
+        "kind": "cache",
+        "backup": false,
+        "references": [
+          "player_id"
+        ],
+        "retention": null
+      }
+    },
     "operator_audit_events": {
       "allowed_query_owners": [
         "operations-audit"
@@ -6537,6 +6741,37 @@
         "review": "shared battle blob without a player key, treated as server data"
       }
     },
+    "combat_client_jobs": {
+      "allowed_query_owners": [
+        "Combat"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/combatstore/",
+        "internal/adapters/postgres/retentionstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/combatstore/"
+      ],
+      "migration": "migrations/00208_i8_client_battle_jobs.sql",
+      "owner": "Combat",
+      "write_exceptions": [
+        {
+          "finding_id": null,
+          "path": "internal/adapters/postgres/retentionstore/",
+          "reason": "CLIENT_BATTLE_ROUTE_V3 ruling 11: the job row is attempt-scoped with ON DELETE CASCADE, so the retention sweep's terminal-attempt delete removes it with its attempt."
+        }
+      ],
+      "data": {
+        "scope": "player",
+        "owner": [],
+        "via": "combat_attempts",
+        "kind": "ledger",
+        "backup": true,
+        "references": [],
+        "retention": null,
+        "review": "durable client battle job state and fallback decision; jobs follow attempt retention through the ON DELETE CASCADE foreign key (CLIENT_BATTLE_ROUTE_V3 ruling 11)"
+      }
+    },
     "combat_resolutions": {
       "allowed_query_owners": [
         "Combat"
@@ -6598,6 +6833,29 @@
         "references": [],
         "retention": null,
         "review": "immutable combat history (combat_append_only / combat_attempt_guard triggers): restore keeps it, like other ledgers (U7; audit A-076)"
+      }
+    },
+    "combat_route_tuning": {
+      "allowed_query_owners": [
+        "Combat"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/combatstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/combatstore/"
+      ],
+      "migration": "migrations/00207_i11a_combat_route_tuning.sql",
+      "owner": "Combat",
+      "write_exceptions": [],
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
       }
     },
     "combat_start_packages": {
@@ -7401,6 +7659,29 @@
         "via": null,
         "kind": "state",
         "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "campaign_drop_tuning": {
+      "owner": "Campaign",
+      "migration": "migrations/00242_i11a_campaign_drop_tuning.sql",
+      "allowed_query_owners": [
+        "Campaign"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/campaigndropstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/campaigndropstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
         "references": [],
         "retention": null
       }
@@ -8337,6 +8618,75 @@
         "retention": null
       }
     },
+    "content_event_rechargeboard_catalogs": {
+      "owner": "content-registry",
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00211_i11a_event_rechargeboard_catalog.sql",
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
+    "content_event_solarwheel_catalogs": {
+      "owner": "content-registry",
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00219_i11a_event_solarwheel.sql",
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
+    "content_event_moonwheel_catalogs": {
+      "owner": "content-registry",
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00223_i11a_event_moonwheel.sql",
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
     "content_event_skinconsume_catalogs": {
       "owner": "content-registry",
       "allowed_query_owners": [
@@ -8560,6 +8910,53 @@
         "references": [],
         "retention": null,
         "review": "immutable combat history (combat_append_only / combat_attempt_guard triggers): restore keeps it, like other ledgers (U7; audit A-076)"
+      }
+    },
+    "worldboss_cycle_history": {
+      "owner": "worldboss",
+      "allowed_query_owners": [
+        "worldboss"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/worldbossstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/worldbossstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00246_i11a_worldboss_cycle_history.sql",
+      "data": {
+        "scope": "infrastructure",
+        "owner": [],
+        "via": null,
+        "kind": "ledger",
+        "backup": true,
+        "references": [],
+        "retention": null,
+        "review": "I11A F4 operator cycle history, not a player table; append-only trigger, restore keeps it"
+      }
+    },
+    "worldboss_cycle_tuning": {
+      "owner": "worldboss",
+      "allowed_query_owners": [
+        "worldboss"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/worldbossstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/worldbossstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00246_i11a_worldboss_cycle_history.sql",
+      "data": {
+        "scope": "infrastructure",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
       }
     },
     "sdk_devices": {
@@ -10312,6 +10709,52 @@
         "retention": null
       }
     },
+    "player_gm_answers": {
+      "owner": "gmquestion",
+      "allowed_read_paths": [
+        "internal/adapters/postgres/gmquestionstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/gmquestionstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00230_i11a_gm_inbox.sql",
+      "allowed_query_owners": [
+        "gmquestion"
+      ],
+      "data": {
+        "scope": "player",
+        "owner": [],
+        "via": "player_gm_questions",
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "gm_catcher_mode": {
+      "owner": "gmquestion",
+      "allowed_read_paths": [
+        "internal/adapters/postgres/gmquestionstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/gmquestionstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00230_i11a_gm_inbox.sql",
+      "allowed_query_owners": [
+        "gmquestion"
+      ],
+      "data": {
+        "scope": "infrastructure",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "broadcast_outbox": {
       "owner": "broadcast",
       "migration": "migrations/00156_i9_10_broadcast_outbox.sql",
@@ -10448,6 +10891,29 @@
         "retention": null
       }
     },
+    "skinshop_tuning": {
+      "owner": "skinshop",
+      "migration": "migrations/00241_i11a_skinshop_tuning.sql",
+      "allowed_query_owners": [
+        "skinshop"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/skinshopstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/skinshopstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
     "operator_commands": {
       "owner": "operator",
       "allowed_query_owners": [
@@ -10467,6 +10933,35 @@
         "via": null,
         "kind": "ledger",
         "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "operator_tuning_history": {
+      "allowed_query_owners": [
+        "commerce-privilege"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/commerceprivilegestore/",
+        "internal/adapters/postgres/shopstore/",
+        "internal/adapters/postgres/skinshopstore/",
+        "internal/adapters/postgres/summonstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/commerceprivilegestore/",
+        "internal/adapters/postgres/shopstore/",
+        "internal/adapters/postgres/skinshopstore/",
+        "internal/adapters/postgres/summonstore/"
+      ],
+      "migration": "migrations/00233_i10_tuning_recharge_history.sql",
+      "owner": "commerce-privilege",
+      "write_exceptions": [],
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
         "references": [],
         "retention": null
       }
@@ -10694,6 +11189,56 @@
         "retention": null
       }
     },
+    "event_player_facts": {
+      "owner": "events",
+      "migration": "migrations/00215_i11a_event_player_facts.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "ledger",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_cv_link_state": {
+      "owner": "events",
+      "migration": "migrations/00236_i11a_event_wave_e8g1.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
     "event_cycle_settings": {
       "owner": "events",
       "migration": "migrations/00186_i11a_events.sql",
@@ -10772,6 +11317,156 @@
     "player_event_lvbu_state": {
       "owner": "events",
       "migration": "migrations/00197_i11a_event_lvbu_state.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_solarwheel_state": {
+      "owner": "events",
+      "migration": "migrations/00219_i11a_event_solarwheel.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_text_paper_quiz_state": {
+      "owner": "events",
+      "migration": "migrations/00236_i11a_event_wave_e8g1.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_moonwheel_state": {
+      "owner": "events",
+      "migration": "migrations/00223_i11a_event_moonwheel.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_flip_gift_state": {
+      "owner": "events",
+      "migration": "migrations/00224_i11a_event_flipgift.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_anniversary_gacha_state": {
+      "owner": "events",
+      "migration": "migrations/00231_i11a_event_wave_e7b.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_card_match_state": {
+      "owner": "events",
+      "migration": "migrations/00231_i11a_event_wave_e7b.sql",
       "allowed_query_owners": [
         "events"
       ],
@@ -10883,6 +11578,340 @@
       "data": {
         "scope": "infrastructure",
         "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "content_event_newdate_catalogs": {
+      "owner": "content-registry",
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00221_i11a_event_newdate.sql",
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
+    "content_event_newsevenlogin_catalogs": {
+      "owner": "content-registry",
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00221_i11a_event_newdate.sql",
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
+    "content_event_petgift_catalogs": {
+      "owner": "content-registry",
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00218_i11a_event_petgift.sql",
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_petgift_state": {
+      "owner": "events",
+      "migration": "migrations/00218_i11a_event_petgift.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_newdate_state": {
+      "owner": "events",
+      "migration": "migrations/00221_i11a_event_newdate.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_newyear_blessing_wish": {
+      "owner": "events",
+      "migration": "migrations/00236_i11a_event_wave_e8g1.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_secret_shop_state": {
+      "owner": "events",
+      "migration": "migrations/00222_i11a_event_wave_e5_shops.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": ["player_id"],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_market_carts": {
+      "owner": "events",
+      "migration": "migrations/00222_i11a_event_wave_e5_shops.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": ["player_id"],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_market_player_buys": {
+      "owner": "events",
+      "migration": "migrations/00222_i11a_event_wave_e5_shops.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": ["player_id"],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_market_server_buys": {
+      "owner": "events",
+      "migration": "migrations/00222_i11a_event_wave_e5_shops.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "server",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_sevenlogin_state": {
+      "owner": "events",
+      "migration": "migrations/00217_i11a_event_sevenlogin.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "content_event_sevenlogin_catalogs": {
+      "owner": "content-registry",
+      "allowed_query_owners": [
+        "content-registry"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/contentstore/"
+      ],
+      "write_exceptions": [],
+      "migration": "migrations/00217_i11a_event_sevenlogin.sql",
+      "data": {
+        "scope": "content",
+        "owner": [],
+        "via": null,
+        "kind": "state",
+        "backup": false,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_growthfund_state": {
+      "owner": "events",
+      "migration": "migrations/00220_i11a_event_growthfund_online.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
+        "via": null,
+        "kind": "state",
+        "backup": true,
+        "references": [],
+        "retention": null
+      }
+    },
+    "event_onlinegift_state": {
+      "owner": "events",
+      "migration": "migrations/00220_i11a_event_growthfund_online.sql",
+      "allowed_query_owners": [
+        "events"
+      ],
+      "allowed_read_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "allowed_write_paths": [
+        "internal/adapters/postgres/eventstore/"
+      ],
+      "write_exceptions": [],
+      "data": {
+        "scope": "player",
+        "owner": [
+          "player_id"
+        ],
         "via": null,
         "kind": "state",
         "backup": true,

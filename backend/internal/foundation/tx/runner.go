@@ -221,14 +221,11 @@ func waitDefiniteAbortRetry(ctx context.Context, op operation.Context, attempt i
 	}
 }
 
+const configureTimeoutsQuery = "SELECT set_config('lock_timeout', $1, true), set_config('statement_timeout', $2, true), set_config('transaction_timeout', $3, true)"
+
 func applyTimeouts(ctx context.Context, t Tx, p Profile) error {
-	settings := [][2]string{{"lock_timeout", pgDuration(p.LockTimeout)}, {"statement_timeout", pgDuration(p.StatementTimeout)}, {"transaction_timeout", pgDuration(p.TransactionTimeout)}}
-	for _, s := range settings {
-		if _, err := t.Exec(ctx, "SELECT set_config($1, $2, true)", s[0], s[1]); err != nil {
-			return err
-		}
-	}
-	return nil
+	_, err := t.Exec(ctx, configureTimeoutsQuery, pgDuration(p.LockTimeout), pgDuration(p.StatementTimeout), pgDuration(p.TransactionTimeout))
+	return err
 }
 func pgDuration(d time.Duration) string {
 	ms := d.Milliseconds()

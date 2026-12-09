@@ -4,9 +4,11 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"log"
 	"slices"
 	"time"
 
+	"gxb.local/backend/v2/internal/application/combat"
 	gen "gxb.local/backend/v2/internal/application/generation"
 	cd "gxb.local/backend/v2/internal/domain/combat"
 	"gxb.local/backend/v2/internal/domain/identity"
@@ -133,7 +135,7 @@ func (s Service) RecordReplay(c context.Context, recordID int64) (RecordReplay, 
 	if err != nil {
 		return RecordReplay{}, err
 	}
-	view.Report = result.Report
+	view.Report, view.Producer = result.Report, result.Producer()
 	return view, nil
 }
 
@@ -307,9 +309,12 @@ func (r Reconciler) Reconcile(c context.Context, op gen.TimedOperation, limit in
 		if attempt.State == cd.Staged && attempt.Closable(now) {
 			err = s.closeTask(c, fight, op.Operation())
 		} else {
-			_, err = s.finishTask(c, fight, op.Operation())
+			_, err = s.finishTask(c, fight, op.Operation(), nil)
 		}
 		if err != nil {
+			if combat.IsClientBattleRequired(err) {
+				log.Printf("topfloor: reconciler received client battle deferral for task fight %s: programming error", fight.Fight.AttemptID)
+			}
 			return out, err
 		}
 		out.Settled++
@@ -326,7 +331,10 @@ func (r Reconciler) fight(c context.Context, f d.Fight, op gen.TimedOperation, n
 	if attempt.State == cd.Staged && attempt.Closable(now) {
 		return s.close(c, f, op.Operation())
 	}
-	_, err = s.finish(c, f, op.Operation())
+	_, err = s.finish(c, f, op.Operation(), nil)
+	if combat.IsClientBattleRequired(err) {
+		log.Printf("topfloor: reconciler received client battle deferral for fight %s: programming error", f.AttemptID)
+	}
 	return err
 }
 

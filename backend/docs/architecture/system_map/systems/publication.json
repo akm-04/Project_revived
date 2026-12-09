@@ -157,6 +157,10 @@
    {
     "lock_timeout_ms": 2000,
     "name": "publication"
+   },
+   {
+    "lock_timeout_ms": 2000,
+    "name": "publication-notices"
    }
   ],
   "ranks": [],
@@ -230,6 +234,7 @@
  ],
  "tables": {
   "owned": [
+   "publication_auto_hidden",
    "publication_items",
    "publication_picture_reads",
    "publication_sets"
@@ -238,12 +243,15 @@
    "account_sessions",
    "accounts",
    "gameplay_contexts",
+   "logical_servers",
    "players",
+   "publication_auto_hidden",
    "publication_items",
    "publication_picture_reads",
    "publication_sets"
   ],
   "written": [
+   "publication_auto_hidden",
    "publication_items",
    "publication_picture_reads",
    "publication_sets"
@@ -255,6 +263,7 @@
   ],
   "scenarios_naming": [],
   "unit": [
+   "auto_test.go",
    "operator_test.go"
   ]
  }

@@ -10,15 +10,15 @@ import (
 	"gxb.local/backend/v2/internal/adapters/postgres/campaignstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/characterstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/contentstore"
+	"gxb.local/backend/v2/internal/adapters/postgres/dailyconsumestore"
 	"gxb.local/backend/v2/internal/adapters/postgres/i5store"
 	"gxb.local/backend/v2/internal/domain/economy"
 	"gxb.local/backend/v2/internal/domain/grant"
 	"gxb.local/backend/v2/internal/domain/modes"
 	"gxb.local/backend/v2/internal/foundation/tx"
 
-	"gxb.local/backend/v2/internal/adapters/postgres/guildstore"
 	"gxb.local/backend/v2/internal/adapters/postgres/workplacestore"
-	"gxb.local/backend/v2/internal/application/guildrental"
+	"gxb.local/backend/v2/internal/application/dailyconsume"
 	"gxb.local/backend/v2/internal/application/i5"
 	app "gxb.local/backend/v2/internal/application/workplace"
 	cd "gxb.local/backend/v2/internal/domain/combat"
@@ -38,7 +38,7 @@ func (f *workplaceTime) Now(_ context.Context) (time.Time, error) { return f.at,
 func workplaceMode(t *testing.T, p *pg.Pool, clock *workplaceTime) app.Mode {
 	m := marchMode(t, p)
 	owner := m.Grants.(i5.Service)
-	return app.Mode{Timed: m.Timed, Fresh: p, Store: workplacestore.Store{}, Content: contentstore.Store{Queryer: p}, Fence: m.Fence, Functions: m.Functions, Directory: m.Directory, Campaigns: campaignstore.Store{}, Heroes: m.Heroes, HeroLocks: characterstore.WorkplaceHeroPort{Store: characterstore.Store{Queryer: p}}, HeroWire: m.HeroWire, Opponents: topFloorService(t, p), Combat: combatService(t, p), Stats: m.Stats, Values: owner, Privileges: owner.Privileges, Facts: m.Facts, Receipts: m.Receipts, ReceiptRead: m.ReceiptRead, Broadcast: pg.BroadcastEmitter{}, Rental: guildrental.Reader{Store: guildstore.Store{Queryer: p}}, BattleObserver: libraryService(p, p)}
+	return app.Mode{Timed: m.Timed, Fresh: p, Store: workplacestore.Store{}, Content: contentstore.Store{Queryer: p}, Fence: m.Fence, Functions: m.Functions, Directory: m.Directory, Campaigns: campaignstore.Store{}, Heroes: m.Heroes, HeroLocks: characterstore.WorkplaceHeroPort{Store: characterstore.Store{Queryer: p}}, HeroWire: m.HeroWire, Opponents: topFloorService(t, p), Combat: combatService(t, p), Stats: m.Stats, Values: owner, Counters: dailyconsume.Service{Store: dailyconsumestore.Store{}}, Privileges: owner.Privileges, Facts: m.Facts, Receipts: m.Receipts, ReceiptRead: m.ReceiptRead, Broadcast: pg.BroadcastEmitter{}, BattleObserver: libraryService(p, p)}
 }
 func workplaceRecord(t *testing.T, p *pg.Pool, a identity.ActorContext) d.State {
 	t.Helper()
@@ -104,12 +104,6 @@ func TestI9_5BWorkplaceNativeLifecycle(t *testing.T) {
 	if _, err = s.Dispatch(ctx, a, bad, op()); !errors.Is(err, d.ErrRefused) {
 		t.Fatal("foreign/missing hero", err)
 	}
-	// A live rental offer withdraws the girl from workplace dispatch (Rental is wired).
-	exec(t, p, `INSERT INTO guild_rental_offers(lender_id,kind,unit_id,guild_id,force,rent_award,rent_time)VALUES($1,'HERO',$2,1,1,0,clock_timestamp())`, int64(a.PlayerID), h.PartnerID)
-	if _, err = s.Dispatch(ctx, a, request, op()); !errors.Is(err, d.ErrRefused) {
-		t.Fatal("a rented hero was dispatched", err)
-	}
-	exec(t, p, `DELETE FROM guild_rental_offers WHERE lender_id=$1 AND unit_id=$2`, int64(a.PlayerID), h.PartnerID)
 	// Drain via the real I5 owner; an unaffordable dispatch must roll back all job effects.
 	tr, err := p.Begin(ctx, tx.Options{Isolation: tx.Serializable})
 	if err != nil {
@@ -153,9 +147,12 @@ func TestI9_5BWorkplaceNativeLifecycle(t *testing.T) {
 		}
 		start = workplaceOperation(quote, len(job.Chests), false, 1)
 	}
+	// WORKPLACE_RENTAL_DISJOINT_V1: a live guild rental offer does not withdraw the girl.
+	exec(t, p, `INSERT INTO guild_rental_offers(lender_id,kind,unit_id,guild_id,force,rent_award,rent_time)VALUES($1,'HERO',$2,1,1,0,clock_timestamp())`, int64(a.PlayerID), h.PartnerID)
 	if _, err = s.Dispatch(ctx, a, request, start); err != nil {
-		t.Fatal("dispatch", err)
+		t.Fatal("dispatch with a live guild rental offer", err)
 	}
+	exec(t, p, `DELETE FROM guild_rental_offers WHERE lender_id=$1 AND unit_id=$2`, int64(a.PlayerID), h.PartnerID)
 	loaded, err := s.Load(ctx, a, op())
 	if err != nil {
 		t.Fatal("load after dispatch", err)
@@ -421,5 +418,124 @@ func TestI9_5BWorkplaceBonusUnlockSameDay(t *testing.T) {
 	again := workplaceRecord(t, p, a)
 	if again.BonusLocation != after.BonusLocation || again.BonusBase != after.BonusBase {
 		t.Fatal("load rerolled bonus")
+	}
+}
+
+func TestI9_5BWorkplaceBuySPNative(t *testing.T) {
+	p := pool(t)
+	rev := installed(t, p)
+	clock := &workplaceTime{at: time.Now().UTC().Add(time.Minute)}
+	s := workplaceMode(t, p, clock)
+	s.Timed.Binder.Time = clock
+	crystal := func(a identity.ActorContext) int64 {
+		balance, ok, err := (i5store.Store{}).ReadScalarTx(ctx, p, a.PlayerID, "crystal")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok {
+			return 0
+		}
+		return balance.Amount
+	}
+	newSPActor := func() identity.ActorContext {
+		a := bornActor(t, p)
+		compositeLevel(t, p, a, rev, 100)
+		if _, err := s.Load(ctx, a, op()); err != nil {
+			t.Fatal("load", err)
+		}
+		return a
+	}
+
+	buyer := newSPActor()
+	if _, err := privilegeService(p, p).ImportManual(ctx, authority(), importQ(buyer, uuid().String(), maximumCharge), op()); err != nil {
+		t.Fatal("vip import", err)
+	}
+	before := crystal(buyer)
+	for index, cost := range []int64{50, 50, 100} {
+		body, err := s.BuySP(ctx, buyer, op())
+		if err != nil {
+			t.Fatal("buy", index, err)
+		}
+		replyconformance.Check(t, 529, body)
+		if got := crystal(buyer); got != before-cost {
+			t.Fatalf("buy %d crystal %d, want %d", index, got, before-cost)
+		}
+		if fmt.Sprint(body["refresh_sp_times"]) != fmt.Sprint(index+1) {
+			t.Fatalf("buy %d refresh count %v", index, body["refresh_sp_times"])
+		}
+		before = crystal(buyer)
+	}
+	sp, err := s.SP(ctx, buyer, op())
+	if err != nil || fmt.Sprint(sp["sp"]) != "80" || fmt.Sprint(sp["refresh_sp_times"]) != "3" {
+		t.Fatal("528 after three buys", sp, err)
+	}
+	loaded, err := s.Load(ctx, buyer, op())
+	if err != nil {
+		t.Fatal("load", err)
+	}
+	info, ok := loaded["sp_info"].(map[string]any)
+	if !ok || fmt.Sprint(info["sp"]) != "80" || fmt.Sprint(info["refresh_sp_times"]) != "3" {
+		t.Fatal("530 after three buys", info)
+	}
+
+	// Replaying one operation applies exactly once.
+	replay := op()
+	before = crystal(buyer)
+	first, err := s.BuySP(ctx, buyer, replay)
+	if err != nil {
+		t.Fatal("replay first", err)
+	}
+	second, err := s.BuySP(ctx, buyer, replay)
+	if err != nil {
+		t.Fatal("replay second", err)
+	}
+	// The replay path decodes the recorded JSON, so compare rendered values.
+	if fmt.Sprint(first) != fmt.Sprint(second) {
+		t.Fatal("replay reply", first, second)
+	}
+	if got := crystal(buyer); got != before-100 {
+		t.Fatalf("replay crystal %d, want %d", got, before-100)
+	}
+	sp, err = s.SP(ctx, buyer, op())
+	if err != nil || fmt.Sprint(sp["refresh_sp_times"]) != "4" {
+		t.Fatal("replay counter", sp, err)
+	}
+
+	// The named counter normalises back to zero across the daily reset.
+	clock.at = clock.at.Add(24 * time.Hour)
+	sp, err = s.SP(ctx, buyer, op())
+	if err != nil || fmt.Sprint(sp["refresh_sp_times"]) != "0" {
+		t.Fatal("counter after reset", sp, err)
+	}
+	before = crystal(buyer)
+	if _, err = s.BuySP(ctx, buyer, op()); err != nil {
+		t.Fatal("buy after reset", err)
+	}
+	if got := crystal(buyer); got != before-50 {
+		t.Fatalf("first price after reset %d, want %d", got, before-50)
+	}
+
+	// VIP 0 allows exactly one purchase of the day.
+	limited := newSPActor()
+	if _, err = s.BuySP(ctx, limited, op()); err != nil {
+		t.Fatal("vip0 first buy", err)
+	}
+	if _, err = s.BuySP(ctx, limited, op()); !errors.Is(err, d.ErrRefused) {
+		t.Fatal("vip0 limit", err)
+	}
+	sp, err = s.SP(ctx, limited, op())
+	if err != nil || fmt.Sprint(sp["sp"]) != "60" || fmt.Sprint(sp["refresh_sp_times"]) != "1" {
+		t.Fatal("vip0 limit state", sp, err)
+	}
+
+	// A short crystal balance refuses without touching the counter or SP.
+	short := newSPActor()
+	exec(t, p, `UPDATE player_currency_balances SET amount=0 WHERE player_id=$1 AND resource_key='crystal'`, int64(short.PlayerID))
+	if _, err = s.BuySP(ctx, short, op()); !errors.Is(err, economy.ErrInsufficientBalance) {
+		t.Fatal("crystal short", err)
+	}
+	sp, err = s.SP(ctx, short, op())
+	if err != nil || fmt.Sprint(sp["sp"]) != "50" || fmt.Sprint(sp["refresh_sp_times"]) != "0" {
+		t.Fatal("crystal short state", sp, err)
 	}
 }

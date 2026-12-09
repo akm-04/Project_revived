@@ -17,7 +17,9 @@ import (
 	"time"
 
 	"gxb.local/backend/v2/internal/adapters/operatorclient"
+	"gxb.local/backend/v2/internal/adapters/otacorpus"
 	"gxb.local/backend/v2/internal/application/operatoragent"
+	"gxb.local/backend/v2/internal/content/combatcorpus"
 )
 
 type fakeBuildOperator struct {
@@ -133,20 +135,41 @@ func newBuildOperation(t *testing.T) (operatoragent.Build, *fakeBuildOperator, *
 	if err := os.WriteFile(filepath.Join(clientTree, "src", "Feature.lua"), []byte("return {}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	for _, name := range []string{"env.lua", "loader.lua", "runner.lua", "selftest.lua", "bootstrap.lua", "detmath.lua"} {
+		writeBuildTestFile(t, filepath.Join(clientTree, "src", "app", "gxb", "battle", name), []byte("-- fixture battle engine "+name+"\nreturn true\n"))
+	}
 	fake := &fakeBuildOperator{releaseEntered: make(chan struct{}), releaseGate: make(chan struct{})}
 	server := httptest.NewServer(fake)
 	t.Cleanup(server.Close)
 	tokens := &operatoragent.TokenHolder{}
 	tokens.Set("backend-token")
+	otaRoot := filepath.Join(root, "ota")
+	resPath := filepath.Join(root, "res")
+	for _, directory := range []string{otaRoot, resPath} {
+		if err := os.MkdirAll(directory, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(resPath, "placeholder.png"), []byte("res\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	settings, err := json.Marshal(map[string]any{"lazy_fetch": "auto", "res_path": resPath})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(otaRoot, "settings.json"), settings, 0o644); err != nil {
+		t.Fatal(err)
+	}
 	operations := operatoragent.NewOperations(filepath.Join(root, "ops"), nil, time.Now)
 	build := operatoragent.Build{
 		Config: operatoragent.Config{
-			OTARoot:       filepath.Join(root, "ota"),
+			OTARoot:       otaRoot,
 			StockBaseline: baseline,
 			ClientTree:    clientTree,
 		},
 		Operator:   operatorclient.New(server.URL, tokens),
 		Operations: operations,
+		Corpus:     loadCorpus(t),
 	}
 	return build, fake, operations, root
 }
@@ -221,10 +244,13 @@ func TestBuildOperationUsesTheSettingsVolumeCap(t *testing.T) {
 	if err := os.MkdirAll(build.Config.OTARoot, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(build.Config.OTARoot, "settings.json"), []byte(`{"lazy_fetch":"auto","res_path":"","volume_mb":1}`), 0o644); err != nil {
+	settings := fmt.Sprintf(`{"lazy_fetch":"auto","res_path":%q,"volume_mb":1}`, filepath.Join(root, "res"))
+	if err := os.WriteFile(filepath.Join(build.Config.OTARoot, "settings.json"), []byte(settings), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	large := make([]byte, 1_200_000)
+	// The code lane compiles every client .lua chunk, so the large source is a
+	// valid Lua string of incompressible bytes that survives the dump.
+	large := make([]byte, 700_000)
 	state := uint32(2463534242)
 	for index := range large {
 		state ^= state << 13
@@ -232,7 +258,13 @@ func TestBuildOperationUsesTheSettingsVolumeCap(t *testing.T) {
 		state ^= state << 5
 		large[index] = byte(state)
 	}
-	if err := os.WriteFile(filepath.Join(root, "client", "src", "Large.lua"), large, 0o644); err != nil {
+	var source strings.Builder
+	source.WriteString("return \"")
+	for _, value := range large {
+		fmt.Fprintf(&source, "\\%03d", value)
+	}
+	source.WriteString("\"\n")
+	if err := os.WriteFile(filepath.Join(root, "client", "src", "Large.lua"), []byte(source.String()), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
@@ -470,11 +502,12 @@ func TestBuildLazyRefreshUsesStockCatalog(t *testing.T) {
 	fake.activeAssets = "1.631.1"
 	recoveredPath := prepareLazyRefreshRelease(t, build.Config.OTARoot, root)
 	writeBuildTestFile(t, filepath.Join(recoveredPath, "web", "images", "recovered.png"), []byte("recovered"))
+	writeBuildTestFile(t, filepath.Join(root, "res", "web", "images", "delivered.png"), []byte("delivered"))
 
 	catalogDirectory := filepath.Join(root, "catalog")
 	rows := []map[string]any{
-		{"path": "res/web/images/delivered.png", "md5": strings.Repeat("d", 32), "size": 5, "force": 0},
-		{"path": "res/web/images/recovered.png", "md5": strings.Repeat("c", 32), "size": 4, "force": 0},
+		{"path": "res/web/images/delivered.png", "md5": lazyDeliveredMD5, "size": 9, "force": 0},
+		{"path": "res/web/images/recovered.png", "md5": "51a4384a60645a182c19c013a51b5510", "size": 9, "force": 0},
 	}
 	encoded, err := json.Marshal(rows)
 	if err != nil {
@@ -543,7 +576,7 @@ func prepareLazyRefreshRelease(t *testing.T, otaRoot, root string) string {
 		t.Fatal(err)
 	}
 	sidecar := map[string]any{"entries": []map[string]any{
-		{"path": "web/images/delivered.png", "md5": strings.Repeat("d", 32), "size": 5},
+		{"path": "web/images/delivered.png", "md5": lazyDeliveredMD5, "size": 9},
 	}}
 	encoded, err := json.Marshal(sidecar)
 	if err != nil {
@@ -555,7 +588,7 @@ func prepareLazyRefreshRelease(t *testing.T, otaRoot, root string) string {
 	if err := os.MkdirAll(recoveredPath, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	settings, err := json.Marshal(map[string]any{"lazy_fetch": "auto", "res_path": "", "recovered_res_path": recoveredPath, "volume_mb": 99})
+	settings, err := json.Marshal(map[string]any{"lazy_fetch": "auto", "res_path": filepath.Join(root, "res"), "recovered_res_path": recoveredPath, "volume_mb": 99})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -567,6 +600,11 @@ func prepareLazyRefreshRelease(t *testing.T, otaRoot, root string) string {
 }
 
 const (
+	// lazyDeliveredMD5 is the md5 of the "delivered" bytes the res_path fixture
+	// carries, so the lazy refresh verifies the assets row instead of trusting
+	// an empty res_path.
+	lazyDeliveredMD5 = "0e3a8d38d6a037ceca6885c6b654124e"
+
 	buildLedgerMD5 = "0123456789abcdef0123456789abcdef"
 	buildLedgerSHA = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 )
@@ -718,4 +756,34 @@ func equalBytes(left, right map[string][]byte) bool {
 		}
 	}
 	return true
+}
+
+func loadCorpus(t *testing.T) otacorpus.Source {
+	t.Helper()
+	corpus, err := combatcorpus.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return otacorpus.Source{Corpus: corpus}
+}
+
+// TestBuildStartRefusesIncompleteSetup proves the P1 gate on the OTA build: a
+// res_path settings.json cannot name stops the start before any backend read.
+func TestBuildStartRefusesIncompleteSetup(t *testing.T) {
+	build, fake, _, _ := newBuildOperation(t)
+	settings := `{"lazy_fetch":"auto","res_path":"","volume_mb":99}`
+	if err := os.WriteFile(filepath.Join(build.Config.OTARoot, "settings.json"), []byte(settings), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err := build.Start(context.Background(), operatoragent.BuildRequest{Lane: "code", Version: "1.631.2"})
+	var refusal *operatoragent.Refusal
+	if !errors.As(err, &refusal) || refusal.Code != operatoragent.CodeSetupIncomplete {
+		t.Fatalf("refusal = %v", err)
+	}
+	if !strings.Contains(refusal.Message, "Res path") {
+		t.Fatalf("the refusal does not name res_path: %s", refusal.Message)
+	}
+	if len(fake.calls) != 0 {
+		t.Fatalf("a refused build ran backend calls: %v", fake.calls)
+	}
 }

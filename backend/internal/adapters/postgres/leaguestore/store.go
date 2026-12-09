@@ -151,6 +151,30 @@ func (Store) IntentTx(c context.Context, q tx.Queryer, pid identity.PlayerID, in
 	}
 	return m, ok, e
 }
+
+// FightingMatchForAttackerTx is the attacker's own unresolved match, so a
+// stock re-send still finds it after a season or group rollover changed the
+// intent it was admitted under (A-265 a).
+func (Store) FightingMatchForAttackerTx(c context.Context, q tx.Queryer, pid identity.PlayerID) (d.Match, bool, error) {
+	return fightingMatch(c, q, "attacker", pid)
+}
+
+// FightingMatchForDefenderTx is the durable protection fence: a defender with
+// an unresolved match cannot be attacked again even after the timed protection
+// window passed or a rollover cleared ProtectedBy (A-265 c).
+func (Store) FightingMatchForDefenderTx(c context.Context, q tx.Queryer, pid identity.PlayerID) (d.Match, bool, error) {
+	return fightingMatch(c, q, "defender", pid)
+}
+
+func fightingMatch(c context.Context, q tx.Queryer, side string, pid identity.PlayerID) (d.Match, bool, error) {
+	var m d.Match
+	ok, e := read(c, q, "league_matches", `SELECT `+matchObject+`,payload_version FROM league_matches WHERE `+side+`=$1 AND payload->>'Status'='FIGHTING' ORDER BY wire_id DESC LIMIT 1`, &m, int64(pid))
+	if ok && e == nil {
+		e = m.Validate()
+	}
+	return m, ok, e
+}
+
 func (Store) PutMatchTx(c context.Context, t tx.Tx, m d.Match, old int64) (d.Match, error) {
 	if t == nil || m.Validate() != nil || m.Version != old+1 {
 		return m, d.ErrConflict

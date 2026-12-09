@@ -9,6 +9,7 @@ import (
 	"gxb.local/backend/v2/internal/domain/identity"
 	"gxb.local/backend/v2/internal/foundation/payload"
 	"gxb.local/backend/v2/internal/foundation/tx"
+	"slices"
 	"time"
 )
 
@@ -255,4 +256,130 @@ func (Store) EnsureHeroTx(ctx context.Context, t tx.Tx, ref character.HeroRef, n
 	}
 	_, e = t.Exec(ctx, `INSERT INTO player_dorm_heroes(player_id,partner_id,house_id,state_version,equipment,payload_version,lounge_anchor,lounge_fraction,created_at,updated_at)VALUES($1,$2,NULL,1,$3::jsonb,$4,NULL,0,$5,$5)ON CONFLICT(player_id,partner_id)DO NOTHING`, int64(ref.PlayerID), ref.PartnerID, string(equipment), version, now.UTC())
 	return e
+}
+
+// ForPlayerTx reads the Dorm root, every Hero facet and every room of one
+// player in three owner reads. Room residents are aggregated in owner scope
+// from the Hero facets, so no per-room read is issued.
+func (Store) ForPlayerTx(ctx context.Context, q tx.Queryer, pid identity.PlayerID) (dorm.Root, map[int64]dorm.HeroFacts, map[int64]dorm.Room, error) {
+	root, e := (Store{}).ReadRootTx(ctx, q, pid)
+	if e != nil {
+		return root, nil, nil, e
+	}
+	heroes, e := dormHeroFacetsTx(ctx, q, pid)
+	if e != nil {
+		return root, nil, nil, e
+	}
+	rooms, e := dormRoomsTx(ctx, q, pid)
+	if e != nil {
+		return root, nil, nil, e
+	}
+	for _, hero := range heroes {
+		if hero.HouseID == 0 {
+			continue
+		}
+		room, ok := rooms[hero.HouseID]
+		if !ok {
+			return root, nil, nil, dorm.ErrInvalidFacts
+		}
+		room.Residents = append(room.Residents, hero.PartnerID)
+		rooms[hero.HouseID] = room
+	}
+	for id, room := range rooms {
+		slices.Sort(room.Residents)
+		rooms[id] = room
+	}
+	return root, heroes, rooms, nil
+}
+
+func dormHeroFacetsTx(ctx context.Context, q tx.Queryer, pid identity.PlayerID) (map[int64]dorm.HeroFacts, error) {
+	var raw string
+	if e := q.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY partner_id),'[]'::jsonb)::text FROM player_dorm_heroes t WHERE player_id=$1`, int64(pid)).Scan(&raw); e != nil {
+		return nil, e
+	}
+	var rows []struct {
+		PartnerID      int64           `json:"partner_id"`
+		HouseID        *int64          `json:"house_id"`
+		StateVersion   int64           `json:"state_version"`
+		Equipment      json.RawMessage `json:"equipment"`
+		PayloadVersion int16           `json:"payload_version"`
+		LoungeAnchor   *time.Time      `json:"lounge_anchor"`
+		LoungeFraction int64           `json:"lounge_fraction"`
+		UpdatedAt      time.Time       `json:"updated_at"`
+	}
+	if e := json.Unmarshal([]byte(raw), &rows); e != nil {
+		return nil, e
+	}
+	out := make(map[int64]dorm.HeroFacts, len(rows))
+	for _, row := range rows {
+		f := dorm.HeroFacts{Player: pid, PartnerID: row.PartnerID, StateVersion: row.StateVersion, LoungeFraction: row.LoungeFraction, UpdatedAt: row.UpdatedAt.UTC()}
+		if row.HouseID != nil {
+			f.HouseID = *row.HouseID
+		}
+		if row.LoungeAnchor != nil {
+			f.LoungeAnchor = row.LoungeAnchor.UTC()
+		}
+		var flags []int64
+		if e := payload.Decode("player_dorm_heroes", row.PayloadVersion, row.Equipment, &flags); e != nil {
+			return nil, e
+		}
+		if len(flags) != 5 {
+			return nil, dorm.ErrInvalidFacts
+		}
+		copy(f.Equipment[:], flags)
+		if e := f.Validate(); e != nil {
+			return nil, e
+		}
+		out[f.PartnerID] = f
+	}
+	return out, nil
+}
+
+func dormRoomsTx(ctx context.Context, q tx.Queryer, pid identity.PlayerID) (map[int64]dorm.Room, error) {
+	var raw string
+	if e := q.QueryRow(ctx, `SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY house_id),'[]'::jsonb)::text FROM player_dorm_rooms t WHERE player_id=$1`, int64(pid)).Scan(&raw); e != nil {
+		return nil, e
+	}
+	var rows []struct {
+		HouseID          int64            `json:"house_id"`
+		TableID          int64            `json:"table_id"`
+		MainType         int64            `json:"house_type"`
+		CreationRevision string           `json:"creation_revision"`
+		Floor            int64            `json:"floor"`
+		Position         int64            `json:"position"`
+		Comfort          int64            `json:"comfort"`
+		ExpansionLevel   int64            `json:"expansion_level"`
+		StateVersion     int64            `json:"state_version"`
+		Layout           json.RawMessage  `json:"furniture_record"`
+		Pending          *json.RawMessage `json:"pending_expansion"`
+		PayloadVersion   int16            `json:"payload_version"`
+		LastEnterAt      *time.Time       `json:"last_enter_at"`
+		CreatedAt        time.Time        `json:"created_at"`
+		UpdatedAt        time.Time        `json:"updated_at"`
+	}
+	if e := json.Unmarshal([]byte(raw), &rows); e != nil {
+		return nil, e
+	}
+	out := make(map[int64]dorm.Room, len(rows))
+	for _, row := range rows {
+		r := dorm.Room{Player: pid, ID: row.HouseID, TableID: row.TableID, MainType: row.MainType, CreationRevision: row.CreationRevision, Floor: row.Floor, Position: row.Position, Comfort: row.Comfort, ExpansionLevel: row.ExpansionLevel, StateVersion: row.StateVersion, CreatedAt: row.CreatedAt.UTC(), UpdatedAt: row.UpdatedAt.UTC()}
+		if row.LastEnterAt != nil {
+			r.LastEnterAt = row.LastEnterAt.UTC()
+		}
+		if e := payload.Decode("player_dorm_rooms", row.PayloadVersion, row.Layout, &r.Layout); e != nil {
+			return nil, e
+		}
+		if row.Pending != nil {
+			var pending dorm.Expansion
+			if e := payload.Decode("player_dorm_rooms", row.PayloadVersion, *row.Pending, &pending); e != nil {
+				return nil, e
+			}
+			r.Pending = &pending
+		}
+		if e := r.Validate(); e != nil {
+			return nil, e
+		}
+		out[r.ID] = r
+	}
+	return out, nil
 }
