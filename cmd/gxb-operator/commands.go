@@ -576,7 +576,7 @@ func runCombat(root string, args []string) error {
 	}
 	name, found := combatReadName(args)
 	if !found {
-		return errors.New("usage: combat route status | combat bench start (--account <uuid> | --player <id> --server <id>) [--battles N] [--modes A,B] --reason <text> | combat bench status <bench_id> | combat bench evidence <bench_id> [job]")
+		return errors.New("usage: combat route status | combat bench start (--account <uuid> | --player <id> --server <id>) [--battles N] [--modes A,B] --reason <text> | combat bench status <bench_id> | combat bench evidence <bench_id> [job] | combat bench delete <bench_id> --reason <text>")
 	}
 	return runRead(root, []string{name})
 }
@@ -586,7 +586,7 @@ func runCombat(root string, args []string) error {
 // returns is the status read's only parameter.
 func runCombatBench(root string, args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: combat bench start (--account <uuid> | --player <id> --server <id>) [--battles N] [--modes A,B] --reason <text> | combat bench status <bench_id> | combat bench evidence <bench_id> [job]")
+		return errors.New("usage: combat bench start (--account <uuid> | --player <id> --server <id>) [--battles N] [--modes A,B] --reason <text> | combat bench status <bench_id> | combat bench evidence <bench_id> [job] | combat bench delete <bench_id> --reason <text>")
 	}
 	switch args[0] {
 	case "status":
@@ -635,6 +635,20 @@ func runCombatBench(root string, args []string) error {
 			return err
 		}
 		return printResult(status, body)
+	case "delete":
+		request, err := parseBenchDeleteArguments(args[1:])
+		if err != nil {
+			return err
+		}
+		client, err := newAgentClient(root, true)
+		if err != nil {
+			return err
+		}
+		status, body, err := client.request(http.MethodPost, "/agent/v1/commands/"+CommandClientBenchDeleteName, request)
+		if err != nil {
+			return err
+		}
+		return printResult(status, body)
 	default:
 		return fmt.Errorf("unknown combat bench command %q", args[0])
 	}
@@ -647,12 +661,38 @@ const (
 	ReadClientBenchEvidenceName   = "combat.client_bench.evidence"
 	CommandClientBenchStartName   = "combat.client_bench.start"
 	CommandClientBenchCleanupName = "combat.client_bench.cleanup"
+	CommandClientBenchDeleteName  = "combat.client_bench.delete"
 )
 
 const (
 	benchDefaultBattles = 20
 	benchMaxBattles     = 100
 )
+
+// parseBenchDeleteArguments builds the delete body: one bench id and the
+// reason and idempotency key every operator command carries.
+func parseBenchDeleteArguments(args []string) (map[string]any, error) {
+	if len(args) == 0 || args[0] == "" {
+		return nil, errors.New("usage: combat bench delete <bench_id> --reason <text> [--key <id>]")
+	}
+	flags := flag.NewFlagSet("combat bench delete", flag.ContinueOnError)
+	flags.SetOutput(os.Stderr)
+	reason := flags.String("reason", "", "why the operator deletes this bench run")
+	semanticKey := flags.String("key", "", "idempotency key; a new one is chosen when omitted")
+	if err := flags.Parse(args[1:]); err != nil {
+		return nil, err
+	}
+	if *reason == "" {
+		return nil, errors.New("--reason is required")
+	}
+	if err := defaultSemanticKey(semanticKey); err != nil {
+		return nil, err
+	}
+	return map[string]any{
+		"reason": *reason, "semantic_key": *semanticKey,
+		"payload": map[string]any{"bench_id": args[0]},
+	}, nil
+}
 
 // parseBenchStartArguments builds the CLIENT_BENCH_V2 start body: one player
 // (id plus logical server) or an account id, a battle count and the modes to

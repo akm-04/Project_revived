@@ -180,6 +180,7 @@
    "bench_evidence_test.go",
    "clientbatch_test.go",
    "clientbattle_test.go",
+   "clientbench_delete_test.go",
    "clientbench_delivery_test.go",
    "clientbench_test.go",
    "clientdeadline_test.go",

@@ -132,6 +132,7 @@
  },
  "tests": {
   "integration": [
+   "clientbench",
    "identitylogout",
    "playerdata",
    "playerdisplay",

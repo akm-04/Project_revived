@@ -62,6 +62,7 @@ var cliCommands = []CLICommand{
 	{Usage: "gxb-operator combat route status", Prefix: "gxb-operator combat route status", Summary: "Show the configured and effective battle route per mode, the global fallback, the process-local AUTO state and the last admission refusals; NONE failures, SERVER fallbacks and their last reasons appear when the job table exists."},
 	{Usage: "gxb-operator combat bench start (--account <uuid> | --player <id> --server <id>) [--battles N] [--modes A,B] --reason <text>", Prefix: "gxb-operator combat bench start ", Summary: "Bench one idle logged-in phone with N real client battles (1..100, default 20) and compare every result with the server; the reply names the process-local bench_id."},
 	{Usage: "gxb-operator combat bench status <bench_id>", Prefix: "gxb-operator combat bench status ", Summary: "Show one bench run's per-mode and overall client/server timings, match counts and mismatches."},
+	{Usage: "gxb-operator combat bench delete <bench_id> --reason <text>", Prefix: "gxb-operator combat bench delete ", Summary: "Delete one bench run and its stored job rows from the bench history; DONE, TIMED_OUT and READY runs only."},
 	{Usage: "gxb-operator log tail [-n N]", Prefix: "gxb-operator log tail ", Summary: "Tail the agent tool log."},
 	{Usage: "gxb-operator sdk-import <accounts.json>", Prefix: "gxb-operator sdk-import ", Summary: "Import stand-in accounts from a JSON file."},
 }
