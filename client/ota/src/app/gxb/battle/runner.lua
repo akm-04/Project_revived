@@ -1,4 +1,4 @@
--- GXB_CLIENT_ENGINE_V11 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
+-- GXB_CLIENT_ENGINE_V12 cooperative job runner (CLIENT_BATTLE_ROUTE_V3 ruling 8).
 -- A job runs in a coroutine whose only yield point is the driver frame boundary
 -- (combat_next_frame -> frame_done). The instruction hook checks the wall-time
 -- budget and raises; it never yields. The hook and JIT switch exist only inside
@@ -7,7 +7,7 @@
 -- under the battle hook. The hook also trips only for the job's own coroutine.
 local runnerModule = {}
 
-runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V11"
+runnerModule.EngineABI = "GXB_CLIENT_ENGINE_V12"
 
 local defaultBudgetMS = 10000
 -- Jobs run under the modal loading popup, so latency beats UI frame rate: each
@@ -17,12 +17,13 @@ local defaultSliceMS = 100
 local defaultFrameYield = 2000
 local defaultMemoryLimitKB = 524288
 local hookInstructions = 10000
--- V6 Opt E: a single-job release runs one bounded incremental GC step; a full
--- collection waits for finishWave unless the heap grew this far past what the
--- last full collection left. V11: the phone's whole-game heap sits above any
--- fixed ceiling (~540 MB live, 12-08), so the old 460 MB ceiling full-collected
--- after every job for ~320 ms while freeing ~15 MB.
-local releaseHeadroomKB = 65536
+-- A job's release runs one bounded incremental GC step; a full collection
+-- (~380 ms on the phone) runs only when the heap grew this far past what the
+-- last full collection left. V11 replaced a fixed 460 MB ceiling that the
+-- phone's ~530 MB live heap always passed. V12 (owner 12-09): 256 MB covers a
+-- worst-case 8-job Kratos wave (6-31 MB per job measured), and the wave end no
+-- longer forces a full collection before the held request goes back.
+local releaseHeadroomKB = 262144
 
 -- V6 Opt B2a: the parsed table-class instances of one corpus, built once in a
 -- dedicated table-init environment and reused by every job of the same
@@ -303,24 +304,8 @@ function handleMethods:release()
 	self.loader = nil
 	self.stream = nil
 	self.coroutine = nil
-	-- V6 Opt E: a stop-the-world collection here would walk the 50 MB live
-	-- table graph once per job. One bounded step keeps release cheap;
-	-- finishWave does the full collection at the end of the wave, and this
-	-- guard still collects at once if the live heap passes the ceiling.
 	pcall(collectgarbage, "step", 200)
-	local counted, kilobytes = pcall(collectgarbage, "count")
-	if not counted or type(kilobytes) ~= "number" then
-		return
-	end
-	local engine = self.engine
-	if engine.collected_kb == nil or kilobytes < engine.collected_kb then
-		engine.collected_kb = kilobytes
-		return
-	end
-	if kilobytes > engine.collected_kb + releaseHeadroomKB then
-		pcall(collectgarbage, "collect")
-		engine.collected_kb = collectgarbage("count")
-	end
+	self.engine:collectIfGrown()
 end
 
 function handleMethods:result_value()
@@ -547,12 +532,26 @@ function engineMethods:run(job)
 	return handle:result_value()
 end
 
--- V6 Opt E: the overlay calls this once when a batch wave ends (all jobs
--- uploaded, or the hold aborted), so the full collection runs once per wave
--- instead of once per job.
+function engineMethods:collectIfGrown()
+	local counted, kilobytes = pcall(collectgarbage, "count")
+	if not counted or type(kilobytes) ~= "number" then
+		return
+	end
+	if self.collected_kb == nil or kilobytes < self.collected_kb then
+		self.collected_kb = kilobytes
+		return
+	end
+	if kilobytes > self.collected_kb + releaseHeadroomKB then
+		pcall(collectgarbage, "collect")
+		self.collected_kb = collectgarbage("count")
+	end
+end
+
+-- The overlay calls this once when a wave ends (all jobs uploaded, or the hold
+-- aborted). It applies the same growth guard as release instead of forcing a
+-- full collection in front of the held request.
 function engineMethods:finishWave()
-	pcall(collectgarbage, "collect")
-	self.collected_kb = collectgarbage("count")
+	self:collectIfGrown()
 	return true
 end
 
