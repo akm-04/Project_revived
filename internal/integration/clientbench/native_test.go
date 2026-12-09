@@ -480,6 +480,13 @@ func TestClientBenchNativeRun(t *testing.T) {
 	if status.Delivery.RequestCount != len(chunks) || status.Delivery.TotalWallMS <= 0 || status.Delivery.ResultsPerSecond <= 0 {
 		t.Fatalf("throughput %+v", status.Delivery)
 	}
+	if status.Delivery.PhoneWall.Samples != 20 || status.Delivery.PhoneWall.MeanMS != 140 ||
+		status.Delivery.PhoneSetup.MeanMS != 20 || status.Delivery.OutsideEngine.MeanMS != 0 {
+		t.Fatalf("phone timing wall=%+v setup=%+v outside=%+v", status.Delivery.PhoneWall, status.Delivery.PhoneSetup, status.Delivery.OutsideEngine)
+	}
+	if status.Delivery.Jobs[0].WallMS != 140 || status.Delivery.Jobs[0].SetupMS != 20 || status.Delivery.Jobs[0].ServerMS <= 0 {
+		t.Fatalf("timing row %+v", status.Delivery.Jobs[0])
+	}
 
 	// A repeated upload of the same body is IDEMPOTENT and changes no count.
 	repeat := deliveryBenchPost(t, handler, chunks[0])

@@ -1131,10 +1131,16 @@ func TestGUIClientBenchPageKeepsTheV2PipelineIntact(t *testing.T) {
 		`async function poll() {`,
 		`function fillTiles(benchStatus, delivery) {`,
 		`function fillProgressTable(benchStatus) {`,
-		`groupedBarChart(groups, ["p50", "p95"],`,
-		`histogram(arrivals, 8,`,
-		`timelineBars(rows,`,
-		`barChart(bars, { label: "Results per upload request" })`,
+		`horizontalBarChart(groups, [`,
+		`lineChart(series, {`,
+		`function fillSummary(benchStatus, delivery) {`,
+		`"Run summary"`,
+		`"Where the time goes"`,
+		`"Battle number (issue order)"`,
+		`"Phone wall ms"`,
+		`"Gap between battles ms"`,
+		`"Issued to stored ms"`,
+		`"No sample: "`,
 		`progressBar.id = "client-bench-progress-bar";`,
 		`"Engine ABI"`,
 		`async function loadHistory() {`,
@@ -1152,8 +1158,11 @@ func TestGUIClientBenchPageKeepsTheV2PipelineIntact(t *testing.T) {
 	}
 	for _, fragment := range []string{
 		`export function barChart(rows, options) {`,
-		`export function lineChart(rows, options) {`,
+		`export function lineChart(series, options) {`,
+		`export function horizontalBarChart(rows, series, options) {`,
 		`document.createElementNS(namespace, name);`,
+		`gridLine(svg,`,
+		`labelStep`,
 	} {
 		if !strings.Contains(string(chart), fragment) {
 			t.Fatalf("svg_chart.js lost %q", fragment)
@@ -1182,6 +1191,65 @@ func TestGUIClientBenchPageKeepsTheV2PipelineIntact(t *testing.T) {
 	for _, lost := range []string{"battle-simulation-bench-account", "battle-simulation-bench-per-mode", "combat.client_bench.start"} {
 		if strings.Contains(string(routePage), lost) {
 			t.Fatalf("battle_simulation.js still carries the old bench card %q", lost)
+		}
+	}
+}
+
+// TestGUIClientBenchChartsAreReadable pins the 2026-12-09 owner chart rewrite:
+// one multi-series timing line over the run, a horizontal phone-vs-server mode
+// comparison, one titled metric panel per recent-run measure, and the Run
+// summary and stage breakdown tables. The overlapping timeline, histogram and
+// per-upload-request chart sections are gone.
+func TestGUIClientBenchChartsAreReadable(t *testing.T) {
+	contents, err := guiAssets.ReadFile("guiassets/components/client_bench_section.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(contents)
+	for _, required := range []string{
+		`runChart.id = "client-bench-run-chart";`,
+		`"Phone engine ms", color: "#206bc4"`,
+		`"Phone wall ms", color: "#f59f00"`,
+		`"Server reference ms", color: "#2fb344"`,
+		`xTitle: "Battle number (issue order)",`,
+		`yTitle: "Milliseconds",`,
+		`horizontalBarChart(groups, [`,
+		`{ label: "Phone mean ms", color: "#206bc4" },`,
+		`{ label: "Server median ms", color: "#f59f00" },`,
+		`["Total run time (s)", runs.map((run, index) => ({ label: labels[index], value: number(run.total_wall_ms) / 1000 })), "#206bc4"],`,
+		`["Mean engine time (ms)", runs.map((run, index) => ({ label: labels[index], value: number(run.mean_engine_ms) })), "#2fb344"],`,
+		`["Results per second", runs.map((run, index) => ({ label: labels[index], value: number(run.results_per_second) })), "#f59f00"],`,
+		`["Diverged jobs", runs.map((run, index) => ({ label: labels[index], value: number(run.diverged) })), "#d63939"],`,
+		`const panels = [`,
+		`summaryCard.id = "client-bench-summary-card";`,
+		`summaryStatsTable.id = "client-bench-summary-table";`,
+		`breakdownTable.id = "client-bench-breakdown-table";`,
+		`"Phone outside engine ms"`,
+		`"Gap between battles ms"`,
+		`"Issued to stored ms"`,
+		`"Server reference ms"`,
+		`"Outside engine (frame waits + job end)"`,
+		`"Total phone wall"`,
+		`appendNoSampleRow(progressBody, mode.name || mode.mode, 6);`,
+		`cell.textContent = "no sample";`,
+		`shortTimeLabel(run.started_at)`,
+	} {
+		if !strings.Contains(page, required) {
+			t.Fatalf("client bench lost the readable chart piece %q", required)
+		}
+	}
+	for _, removed := range []string{
+		`"Results per upload request"`,
+		`"Delivery timeline (issued to stored)"`,
+		`"Time to arrival"`,
+		`fillArrivalChart(`,
+		`fillTimelineChart(`,
+		`fillRequestChart(`,
+		`timelineBars(`,
+		`histogram(`,
+	} {
+		if strings.Contains(page, removed) {
+			t.Fatalf("client bench still carries the old unreadable chart %q", removed)
 		}
 	}
 }

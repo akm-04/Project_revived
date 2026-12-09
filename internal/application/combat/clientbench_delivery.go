@@ -35,6 +35,8 @@ type BenchDeliveryJob struct {
 	EngineABI     string
 	CorpusID      string
 	EngineMS      int64
+	WallMS        int64
+	SetupMS       int64
 	State         ClientUploadState
 	Result        ClientUploadResult
 	ReceivedAt    time.Time
@@ -282,6 +284,8 @@ func (runs *ClientBenchRuns) RecordDelivery(accountID string, playerID int64, co
 		return "", true, fmt.Errorf("%w: engine_abi or corpus_id does not match the issued bench job", ErrClientBattleInvalid)
 	}
 	job.EngineMS = upload.EngineMS
+	job.WallMS = upload.WallMS
+	job.SetupMS = upload.SetupMS
 	job.Result = upload.Result
 	job.ReceivedAt = now.UTC()
 	if upload.Result == ClientUploadDeclined {
@@ -528,10 +532,16 @@ type BenchDeliveryStatus struct {
 	TotalWallMS           int64                        `json:"total_wall_ms"`
 	ResultsPerSecond      float64                      `json:"results_per_second"`
 	TimeToArrival         d.BenchLatency               `json:"time_to_arrival"`
-	MaxOutboxDepth        *int64                       `json:"max_outbox_depth"`
-	Matches               int                          `json:"matches"`
-	Diverged              int                          `json:"diverged"`
-	Complete              bool                         `json:"complete"`
+	// PhoneWall, PhoneSetup, OutsideEngine and Gap are the V6 timing view the
+	// run summary reads. Each is empty when the phone sent no wall_ms.
+	PhoneWall      d.BenchLatency `json:"phone_wall"`
+	PhoneSetup     d.BenchLatency `json:"phone_setup"`
+	OutsideEngine  d.BenchLatency `json:"outside_engine"`
+	Gap            d.BenchLatency `json:"gap"`
+	MaxOutboxDepth *int64         `json:"max_outbox_depth"`
+	Matches        int            `json:"matches"`
+	Diverged       int            `json:"diverged"`
+	Complete       bool           `json:"complete"`
 }
 
 // BenchDeliveryJobStatus is one job's row.
@@ -541,6 +551,10 @@ type BenchDeliveryJobStatus struct {
 	Mode            d.ModeKey       `json:"mode"`
 	EngineABI       string          `json:"engine_abi"`
 	EngineMS        int64           `json:"engine_ms"`
+	WallMS          int64           `json:"wall_ms"`
+	SetupMS         int64           `json:"setup_ms"`
+	ServerMS        int64           `json:"server_ms"`
+	GapMS           int64           `json:"gap_ms"`
 	State           string          `json:"state"`
 	Result          string          `json:"result"`
 	ReceivedAt      time.Time       `json:"received_at"`
@@ -582,10 +596,16 @@ func buildDeliveryStatus(run BenchRun) *BenchDeliveryStatus {
 		Requests: make([]BenchDeliveryRequestStatus, 0, len(state.Requests)),
 	}
 	arrivals := make([]time.Duration, 0, len(state.Jobs))
+	phoneWall := make([]time.Duration, 0, len(state.Jobs))
+	phoneSetup := make([]time.Duration, 0, len(state.Jobs))
+	outsideEngine := make([]time.Duration, 0, len(state.Jobs))
+	gaps := make([]time.Duration, 0, len(state.Jobs))
+	var previousStoredAt time.Time
 	for index, job := range state.Jobs {
 		row := BenchDeliveryJobStatus{
 			Index: index, AttemptID: job.AttemptID.String(), Mode: job.Mode, EngineABI: job.EngineABI,
-			EngineMS: job.EngineMS, State: string(job.State), Result: string(job.Result), ReceivedAt: job.ReceivedAt,
+			EngineMS: job.EngineMS, WallMS: job.WallMS, SetupMS: job.SetupMS, ServerMS: job.Reference.WallMS,
+			State: string(job.State), Result: string(job.Result), ReceivedAt: job.ReceivedAt,
 			Duplicates: job.Duplicates, Runs: job.Runs, Matches: job.Matches, Outcome: job.Outcome,
 			Draws: job.Draws, Reseeds: job.Reseeds, ReportSHA256: job.ReportSHA256, DeclineReason: job.DeclineReason,
 		}
@@ -595,6 +615,23 @@ func buildDeliveryStatus(run BenchRun) *BenchDeliveryStatus {
 				status.Matches++
 			} else {
 				status.Diverged++
+			}
+			if !previousStoredAt.IsZero() && job.ReceivedAt.After(previousStoredAt) {
+				gap := job.ReceivedAt.Sub(previousStoredAt)
+				row.GapMS = gap.Milliseconds()
+				gaps = append(gaps, gap)
+			}
+			previousStoredAt = job.StoredAt
+			if previousStoredAt.IsZero() {
+				previousStoredAt = job.ReceivedAt
+			}
+			if job.WallMS > 0 {
+				wall := time.Duration(job.WallMS) * time.Millisecond
+				setup := time.Duration(job.SetupMS) * time.Millisecond
+				outside := wall - time.Duration(job.EngineMS)*time.Millisecond - setup
+				phoneWall = append(phoneWall, wall)
+				phoneSetup = append(phoneSetup, setup)
+				outsideEngine = append(outsideEngine, max(outside, 0))
 			}
 		}
 		if !job.ReceivedAt.IsZero() && job.ReceivedAt.After(state.IssuedAt) {
@@ -618,6 +655,10 @@ func buildDeliveryStatus(run BenchRun) *BenchDeliveryStatus {
 		status.MeanResultsPerRequest = float64(totalDeliveryResults(state.Requests)) / float64(status.RequestCount)
 	}
 	status.TimeToArrival = d.BenchLatencyOf(arrivals)
+	status.PhoneWall = d.BenchLatencyOf(phoneWall)
+	status.PhoneSetup = d.BenchLatencyOf(phoneSetup)
+	status.OutsideEngine = d.BenchLatencyOf(outsideEngine)
+	status.Gap = d.BenchLatencyOf(gaps)
 	end := state.lastStoredAt
 	if !state.FinishedAt.IsZero() {
 		end = state.FinishedAt
